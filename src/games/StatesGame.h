@@ -11,13 +11,11 @@
 
 #include "engine/Game.h"
 #include "engine/Course.h"
+#include "LevelGoal.h"
 #include "StatesCourse.h"
 #include "ui/Ui.h"
 #include "StateData.h"
-
-struct AppMetadata;
-
-const AppMetadata& statesAppMetadata();
+#include "catalog/GameListings.h"
 
 /*
  * US States and capitals.
@@ -39,19 +37,22 @@ public:
         return (current_ != nullptr && rounds_ > 0) ? Keep::Ask : Keep::No;
     }
     void resume(AppContext& host, uint32_t awayMs) override;
+    bool playsInPortrait() const override { return true; }
 
 private:
     enum class Phase : uint8_t { Asking, Feedback };
 
     static constexpr uint8_t OPTION_COUNT = 4;
 
-    Rect answerRect(uint8_t i) const;
-    Rect tierRect() const;
+    /* Geometry of the canvas it is given: landscape or portrait. */
+    Rect answerRect(uint8_t i, int16_t w, int16_t h) const;
+    Rect tierRect(int16_t w) const;
     void startLevel();
     bool canOffer(const StateFact* cand, bool close) const;
     void newQuestion();
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     uint8_t pool_[64] = {};        // STATE_FACTS rows of the level
     uint8_t states_ = 0;           // how many of them

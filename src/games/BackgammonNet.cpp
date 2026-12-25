@@ -10,6 +10,9 @@
 #include "BackgammonGame.h"
 
 #include "engine/NearbyPlay.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* Backgammon on two consoles, and the lobby that starts it.
  *
@@ -239,7 +242,7 @@ void BackgammonGame::startRemote(AppContext& host, const NearbySeat& seat, uint8
         /* Nothing is saved for an invitation, and nothing moves until it is
          * answered. It stays on the air until then, or until it is taken
          * back: Cancel, or leaving the screen. */
-        setMessage("Asking...");
+        setMessage(Lang::key("Asking..."));
     } else {
         host.nearbyPublish(session_, myPly_, myFrom_, myTo_, applied_);
         doOpening(host);   // which saves: the game is the console's from here
@@ -289,8 +292,8 @@ void BackgammonGame::pollRemote(AppContext& host, uint32_t now) {
      * game's. It may be several plies ahead: a turn is up to four moves, and
      * an ending sent straight after them replaces them all on the air. */
     if (heard && t.ended && t.ply != applied_ && atOrAfter(t.ply, applied_)) {
-        char note[32];
-        snprintf(note, sizeof(note), "%s ended the game", who);
+        char note[96];
+        snprintf(note, sizeof(note), tr("%s ended the game"), who);
         leaveRemote(host, note);
         return;
     }
@@ -310,7 +313,7 @@ void BackgammonGame::pollRemote(AppContext& host, uint32_t now) {
         if (self[0] == 0) {
             /* Nearby was switched off under the invitation and the service
              * took it down; it would not come back by itself. */
-            cancelAsk(host, "Nearby was switched off");
+            cancelAsk(host, Lang::key("Nearby was switched off"));
             return;
         }
         /* Both consoles asked each other at the same moment, and each is
@@ -406,7 +409,7 @@ bool BackgammonGame::closeRemote(AppContext& host, uint32_t now) {
      * is left to wait for. */
     if (owed && !watch_.paused() && now >= confirmUntilMs_) {
         confirmUntilMs_ = now + CONFIRM_MS;
-        setMessage("Again to leave");
+        setMessage(Lang::key("Again to leave"));
         host.beepError();
         markDirty();
         return false;
@@ -458,11 +461,12 @@ bool BackgammonGame::updatePause(AppContext& host, const TouchPoint& touch, uint
         if (watch_.state() != before) {
             /* The panel's own line, for once the card has been sent away. */
             const NearbyWatch::State state = watch_.state();
-            char line[24];
-            snprintf(line, sizeof(line), "%.10s %s", sideName(ourWhite_ ? Bg::BLACK : Bg::WHITE),
-                     state == NearbyWatch::State::Gone   ? "out of range"
-                     : state == NearbyWatch::State::Away ? "not in game"
-                                                         : "gone quiet");
+            char line[96];
+            snprintf(line, sizeof(line),
+                     state == NearbyWatch::State::Gone   ? tr("%s out of range")
+                     : state == NearbyWatch::State::Away ? tr("%s not in game")
+                                                         : tr("%s gone quiet"),
+                     sideName(ourWhite_ ? Bg::BLACK : Bg::WHITE));
             setMessage(line);
         }
         markDirty();

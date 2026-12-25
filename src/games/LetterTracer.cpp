@@ -22,7 +22,6 @@ void LetterTracer::configure(const Glyph* glyphs, const Set* sets,
     setCount_ = setCount > MAX_SETS ? MAX_SETS : setCount;
     coordW_ = coordW > 0 ? coordW : 200;
     coordH_ = coordH > 0 ? coordH : 200;
-    fitBox();
 }
 
 /* THE ONE SCALE, AND WHY THERE HAS TO BE ONE.
@@ -36,15 +35,44 @@ void LetterTracer::configure(const Glyph* glyphs, const Set* sets,
  *
  * So one scale for both axes, and the box is letterboxed inside the canvas
  * rather than stretched to it. A table authored square gets margins left and
- * right; a table authored to the canvas's own shape fills it. */
+ * right; a table authored to the canvas's own shape fills it.
+ *
+ * A printed word goes through the same letterbox, from the box it was spelled
+ * in (WORD_FRAME_*), which in landscape is the canvas itself: scale 1, the
+ * identity mapping it always had. */
+namespace {
+
+void fitInto(const Layout& l, int16_t cw, int16_t ch, float& scale, int16_t& x, int16_t& y) {
+    const float sx = static_cast<float>(l.drawW) / static_cast<float>(cw);
+    const float sy = static_cast<float>(l.drawH) / static_cast<float>(ch);
+    scale = sx < sy ? sx : sy;
+    x = static_cast<int16_t>(l.drawX + (l.drawW - static_cast<int16_t>(cw * scale)) / 2);
+    y = static_cast<int16_t>(l.drawY + (l.drawH - static_cast<int16_t>(ch * scale)) / 2);
+}
+
+}   // namespace
+
 void LetterTracer::fitBox() {
-    const float sx = static_cast<float>(DRAW_W) / static_cast<float>(coordW_);
-    const float sy = static_cast<float>(DRAW_H) / static_cast<float>(coordH_);
-    boxScale_ = sx < sy ? sx : sy;
-    boxX_ = static_cast<int16_t>(
-        DRAW_X + (DRAW_W - static_cast<int16_t>(coordW_ * boxScale_)) / 2);
-    boxY_ = static_cast<int16_t>(
-        DRAW_Y + (DRAW_H - static_cast<int16_t>(coordH_ * boxScale_)) / 2);
+    const bool words = spelled();
+    const int16_t cw = words ? WORD_FRAME_W : coordW_;
+    const int16_t ch = words ? WORD_FRAME_H : coordH_;
+    fitInto(layoutFor(canvasW_, canvasH_), cw, ch, boxScale_, boxX_, boxY_);
+    /* Landscape is the longer side across, whichever way the canvas is now. */
+    const int16_t landW = canvasW_ > canvasH_ ? canvasW_ : canvasH_;
+    const int16_t landH = canvasW_ > canvasH_ ? canvasH_ : canvasW_;
+    fitInto(layoutFor(landW, landH), cw, ch, refScale_, refX_, refY_);
+}
+
+bool LetterTracer::fitCanvas(int16_t w, int16_t h) {
+    if (w == canvasW_ && h == canvasH_) return false;
+    canvasW_ = w;
+    canvasH_ = h;
+    if (glyphs_ == nullptr || sets_ == nullptr || setCount_ == 0) return true;
+    placeGlyph();
+    guideOnPanel_ = false;   // whatever is on the panel was drawn the other way up
+    stopOnPanel_ = false;
+    markFullDirty();
+    return true;
 }
 
 bool LetterTracer::takeDirty() {
@@ -75,7 +103,9 @@ uint8_t LetterTracer::setStartIndex() const {
     return static_cast<uint8_t>(first + (esp_random() % s.count));
 }
 
-void LetterTracer::begin(uint8_t set) {
+void LetterTracer::begin(int16_t w, int16_t h, uint8_t set) {
+    canvasW_ = w;
+    canvasH_ = h;
     selectSet(set);
 }
 
@@ -161,23 +191,21 @@ void LetterTracer::loadGlyph() {
     nextPoint_ = 0;
     lastPulseChange_ = millis();
     pulseState_ = false;
-    /* A spelled word is laid out straight into canvas pixels, so it is drawn
-     * with the identity mapping; everything else goes through the letterbox
-     * its table was authored for. */
-    if (spelled()) {
-        spellWord();
-        boxScale_ = 1.0f;
-        boxX_ = DRAW_X;
-        boxY_ = DRAW_Y;
-    } else {
-        fitBox();
-    }
-    resampleWaypoints();
-    planArrows();
-    updateGuide();
+    /* A spelled word is laid out in its frame's pixels, once, whichever way
+     * up the device is; placeGlyph() then draws it through the letterbox, as
+     * it does a table. */
+    if (spelled()) spellWord();
+    placeGlyph();
     guideOnPanel_ = false;   // whatever is on the panel belongs to the old glyph
     stopOnPanel_ = false;
     markFullDirty();
+}
+
+void LetterTracer::placeGlyph() {
+    fitBox();
+    resampleWaypoints();
+    planArrows();
+    updateGuide();
 }
 
 void LetterTracer::previousGlyph() {
@@ -217,6 +245,9 @@ void LetterTracer::resampleWaypoints() {
         pts_[totalPts].x = scaleX(st.pts[0]);
         pts_[totalPts].y = scaleY(st.pts[1]);
         ++totalPts;
+        /* The last dot placed, in the table's own units -- see below. */
+        int16_t lastNx = st.pts[0];
+        int16_t lastNy = st.pts[1];
 
         const int16_t spacing = waypointSpacing();
         float distanceToNext = spacing;
@@ -236,18 +267,31 @@ void LetterTracer::resampleWaypoints() {
             while (walked + distanceToNext <= segLen && totalPts < MAX_POINTS) {
                 walked += distanceToNext;
                 const float ratio = walked / segLen;
-                pts_[totalPts].x = scaleX(static_cast<int16_t>(x1 + dx * ratio));
-                pts_[totalPts].y = scaleY(static_cast<int16_t>(y1 + dy * ratio));
+                lastNx = static_cast<int16_t>(x1 + dx * ratio);
+                lastNy = static_cast<int16_t>(y1 + dy * ratio);
+                pts_[totalPts].x = scaleX(lastNx);
+                pts_[totalPts].y = scaleY(lastNy);
                 ++totalPts;
                 distanceToNext = spacing;
             }
             distanceToNext -= (segLen - walked);
         }
 
-        const int16_t endX = scaleX(st.pts[(st.count - 1) * 2]);
-        const int16_t endY = scaleY(st.pts[(st.count - 1) * 2 + 1]);
+        const int16_t endNx = st.pts[(st.count - 1) * 2];
+        const int16_t endNy = st.pts[(st.count - 1) * 2 + 1];
+        const int16_t endX = scaleX(endNx);
+        const int16_t endY = scaleY(endNy);
+        /* Whether the last dot already sits on the end is asked on the
+         * landscape letterbox, not on this one: every other step above is in
+         * the table's units and so is the same at any scale, and this is the
+         * one that is not. Asked here, a letter has the same dots whichever
+         * way up it is, so the stroke and the dot a turned device was on are
+         * still the stroke and the dot. In landscape it is the same question
+         * it always was. */
+        auto refX = [&](int16_t n) { return static_cast<int16_t>(refX_ + n * refScale_); };
+        auto refY = [&](int16_t n) { return static_cast<int16_t>(refY_ + n * refScale_); };
         const bool duplicateEnd = totalPts > strokeStart_[s] &&
-            pts_[totalPts - 1].x == endX && pts_[totalPts - 1].y == endY;
+            refX(lastNx) == refX(endNx) && refY(lastNy) == refY(endNy);
         if (totalPts < MAX_POINTS && !duplicateEnd) {
             pts_[totalPts].x = endX;
             pts_[totalPts].y = endY;
@@ -277,23 +321,28 @@ void LetterTracer::updatePulsePhase() {
 }
 
 void LetterTracer::update(AppContext& host, const TouchPoint& touch) {
+    /* A touch is in the canvas it was read on: if the device turned since the
+     * last frame, the dots are moved to it before anything is hit-tested. */
+    Ui::Renderer& tft = host.display();
+    fitCanvas(tft.width(), tft.height());
+    const Layout l = layoutFor(canvasW_, canvasH_);
     if (touch.justPressed) {
         for (uint8_t i = 0; i < setCount_; ++i) {
-            if (!setTabRect(i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            if (!setTabRect(l, i, setCount_).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
                 continue;
             }
             selectSet(i);
             return;
         }
-        if (RETRY_BTN.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (l.retry.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             loadGlyph();
             return;
         }
-        if (PREV_BTN.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (l.prev.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             previousGlyph();
             return;
         }
-        if (NEXT_BTN.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (l.next.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             nextGlyph();
             return;
         }

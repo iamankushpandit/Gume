@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: grewords
+
 // Host-side test of src/games/GreCourse.h against the real word table.
 //
 //   g++ -std=c++17 -O2 -Wall -Wextra -I src -I src/games test/host/gre_course_test.cpp src/games/GreWordTable.cpp -o gre_course_test && ./gre_course_test

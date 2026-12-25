@@ -19,6 +19,7 @@
 #include <esp_timer.h>
 #include <time.h>
 #include <mbedtls/sha256.h>
+#include <mutex>
 
 #if GUME_TOUCH_CAPACITIVE
 #include <Wire.h>
@@ -26,10 +27,12 @@
 
 #include "BleBeacon.h"
 #include "BoardExpander.h"
+#include "PanelLamp.h"
 #include "modules/Modules.h"
 #include "ui/Ui.h"
+#include "ui/Lang.h"
 
-Board::Board() : sdSpi_(VSPI) {}
+Board::Board() {}
 
 #if !GUME_TOUCH_CAPACITIVE
 namespace {
@@ -227,7 +230,16 @@ void Board::begin() {
     applyWifiHostname();
     loadNtpEnabled();
     loadNtpResyncHours();
-    applyBrightness();
+    /* A new console starts at medium light and sound (StartLevels.h). Asked
+     * here, before anything of this start is recorded: the runtime adds the
+     * administrator and opens the setup after this. A power cut before that
+     * leaves the console as new as it was, and with the levels it has. */
+    const bool isNew = StartLevels::newConsole(setupStage(), playerCount());
+    if (isNew && PanelLamp::ours() && !prefs_.isKey("bright")) {
+        setBrightness(BRIGHTNESS_MEDIUM);           // and lights the panel with it
+    } else {
+        applyBrightness();
+    }
     loadTouchCalibration();
     /* What is clipped on: the profile says where each module could be, and
      * this decides whether it is there (hal/modules/Modules.h). Before audio
@@ -236,6 +248,10 @@ void Board::begin() {
      * a board without modules. */
     Modules::probeAll();
     beginAudio();
+    /* The sound after audio is up, and nothing has sounded yet. On Android the
+     * level audio starts with gives way to the tablet's own, and one set from
+     * then on is put on the tablet. */
+    if (isNew && hasSound() && !prefs_.isKey("sndVol")) setVolume(AUDIO_VOLUME_MEDIUM);
 #if GUME_HAS_AUDIO_DAC && !GUME_TOUCH_CAPACITIVE && !defined(TOUCH_CS)
     /* Again, after audio. On the 2.8-inch boards the touch clock is a DAC pad;
      * beginAudio() hands it back, and this puts it back into the state the
@@ -255,28 +271,83 @@ void Board::begin() {
     BleBeacon::begin(bleBeaconEnabled());
 }
 
+namespace {
+/* The slot's pins: the profile's, or on a bench image for a board whose slot
+ * is not in its profile yet, the pins that image was built to try. */
+#if defined(WASM_SPIKE_SD_CS)
+constexpr int8_t SD_CS = WASM_SPIKE_SD_CS;
+constexpr int8_t SD_MOSI = WASM_SPIKE_SD_MOSI;
+constexpr int8_t SD_MISO = WASM_SPIKE_SD_MISO;
+constexpr int8_t SD_SCLK = WASM_SPIKE_SD_SCLK;
+constexpr uint32_t SD_HZ = 16000000;
+#else
+constexpr int8_t SD_CS = BOARD.sd.cs;
+constexpr int8_t SD_MOSI = BOARD.sd.mosi;
+constexpr int8_t SD_MISO = BOARD.sd.miso;
+constexpr int8_t SD_SCLK = BOARD.sd.sclk;
+constexpr uint32_t SD_HZ = BOARD.sd.spiHz;
+#endif
+
+std::recursive_mutex& sdLock() {
+    static std::recursive_mutex lock;
+    return lock;
+}
+uint8_t sdDepth = 0;       // holds outstanding, under sdLock()
+bool sdSeen = false;       // what the last look at the slot found
+bool sdBusUp = false;
+}  // namespace
+
 bool Board::sdReady() const {
-    return sdMounted_;
+    return sdSeen;
 }
 
-bool Board::mountSd() {
-    if (!BOARD.hasSdSlot()) {
-        sdMounted_ = false;
-        return false;
-    }
+bool Board::sdHold() {
+    if (SD_CS == PIN_NONE) return false;
     /* On a board with modules, the slot is used only if the module wearing
      * its lines provides it; the table has already said which module that
      * is. Driving somebody else's lines as an SD card is what it prevents.
      * A constant true on every other board. */
-    if (!Modules::allows(ModuleCapability::Storage)) {
-        sdMounted_ = false;
+    if (!Modules::allows(ModuleCapability::Storage)) return false;
+    sdLock().lock();
+    if (sdDepth > 0) {
+        ++sdDepth;
+        return true;
+    }
+    static SPIClass bus(VSPI);
+    if (!sdBusUp) {
+        bus.begin(SD_SCLK, SD_MISO, SD_MOSI, SD_CS);
+        sdBusUp = true;
+    }
+    /* How many files may be open at once, and so how much heap the mount
+     * holds: FATFS keeps a file object with its own sector buffer for every
+     * one. The core's default is five, about 4 KB each on top of the
+     * volume's own work area. Nothing here holds more than two at once: a
+     * folder being walked (one) and an entry in it being read (two). */
+    constexpr uint8_t SD_MAX_OPEN_FILES = 2;
+    sdSeen = SD.begin(SD_CS, bus, SD_HZ, "/sd", SD_MAX_OPEN_FILES);
+    if (!sdSeen) {
+        SD.end();
+        sdLock().unlock();
         return false;
     }
-    sdSpi_.begin(BOARD.sd.sclk, BOARD.sd.miso, BOARD.sd.mosi, BOARD.sd.cs);
-    sdMounted_ = SD.begin(BOARD.sd.cs, sdSpi_, BOARD.sd.spiHz);
-    setRgb(!sdMounted_, sdMounted_, false);
-    Serial.printf("SD mount: %s\n", sdMounted_ ? "ok" : "failed");
-    return sdMounted_;
+    sdDepth = 1;
+    return true;
+}
+
+void Board::sdLetGo() {
+    if (sdDepth == 0) return;
+    if (--sdDepth == 0) SD.end();
+    sdLock().unlock();
+}
+
+bool Board::mountSd() {
+    const bool found = sdHold();
+    if (found) sdLetGo();
+    if (SD_CS != PIN_NONE) {
+        setRgb(!found, found, false);
+        Serial.printf("SD card: %s\n", found ? "found" : "none");
+    }
+    return found;
 }
 
 String Board::profileName(uint8_t index) {
@@ -286,6 +357,19 @@ String Board::profileName(uint8_t index) {
     const String stored = prefs_.isKey(key) ? prefs_.getString(key, "") : String();
     if (stored.length() > 0) return stored;
     return String("Player ") + static_cast<int>(index + 1);
+}
+
+const char* Board::shownProfileName(uint8_t index) {
+    if (index == GUEST_INDEX) return Lang::tr("Guest");
+    char key[10];
+    snprintf(key, sizeof(key), "pname%u", index);
+    shownName_[0] = '\0';
+    if (prefs_.isKey(key)) prefs_.getString(key, shownName_, sizeof(shownName_));
+    if (shownName_[0] == '\0') {
+        snprintf(shownName_, sizeof(shownName_), Lang::tr("Player %u"),
+                 static_cast<unsigned>(index + 1));
+    }
+    return shownName_;
 }
 
 void Board::copyProfileName(uint8_t index, char* out, size_t cap) {
@@ -348,6 +432,8 @@ void Board::removePlayer(uint8_t index) {
 
     visibilityCached_ = false;
 
+    lookProfile_ = 0xFF;
+
     if (oldActive == index) {
         setActiveProfile(GUEST_INDEX);
     } else if (oldActive > index && oldActive < n) {
@@ -381,39 +467,38 @@ Board::ThemeMode Board::themeMode() {
     return static_cast<ThemeMode>(cachedTheme_);
 }
 
+uint8_t Board::language() {
+    if (!languageCached_) {
+        cachedLanguage_ = prefs_.getUChar("language", 0);
+        languageCached_ = true;
+    }
+    return cachedLanguage_;
+}
+
+void Board::setLanguage(uint8_t id) {
+    prefs_.putUChar("language", id);
+    cachedLanguage_ = id;
+    languageCached_ = true;
+}
+
+uint8_t Board::setupStage() {
+    if (!setupStageCached_) {
+        cachedSetupStage_ = prefs_.getUChar("setupStage", 0);
+        setupStageCached_ = true;
+    }
+    return cachedSetupStage_;
+}
+
+void Board::setSetupStage(uint8_t stage) {
+    if (setupStage() == stage) return;
+    prefs_.putUChar("setupStage", stage);
+    cachedSetupStage_ = stage;
+}
+
 void Board::setThemeMode(ThemeMode mode) {
     prefs_.putUChar("themeMode", static_cast<uint8_t>(mode));
     cachedTheme_ = static_cast<uint8_t>(mode);
     themeCached_ = true;
-}
-
-Board::LayoutMode Board::layoutMode() {
-    if (!layoutCached_) {
-        cachedLayout_ = prefs_.getUChar("layoutMode", static_cast<uint8_t>(LayoutMode::Horizontal));
-        layoutCached_ = true;
-    }
-    return cachedLayout_ == static_cast<uint8_t>(LayoutMode::Vertical) ? LayoutMode::Vertical
-                                                                      : LayoutMode::Horizontal;
-}
-
-void Board::setLayoutMode(LayoutMode mode) {
-    prefs_.putUChar("layoutMode", static_cast<uint8_t>(mode));
-    cachedLayout_ = static_cast<uint8_t>(mode);
-    layoutCached_ = true;
-}
-
-bool Board::screenFlipped() {
-    if (!flipCached_) {
-        cachedFlip_ = prefs_.getBool("screenFlip", false);
-        flipCached_ = true;
-    }
-    return cachedFlip_;
-}
-
-void Board::setScreenFlipped(bool flipped) {
-    prefs_.putBool("screenFlip", flipped);
-    cachedFlip_ = flipped;
-    flipCached_ = true;
 }
 
 uint16_t Board::screenSaverSeconds() {
@@ -553,10 +638,118 @@ bool Board::wakeLockEnabled() {
     return cachedWakeLock_;
 }
 
+uint8_t Board::saverStyle() {
+    if (!saverStyleCached_) {
+        cachedSaverStyle_ = prefs_.getUChar("saverStyle", 0);
+        saverStyleCached_ = true;
+    }
+    return cachedSaverStyle_;
+}
+
+void Board::setSaverStyle(uint8_t style) {
+    prefs_.putUChar("saverStyle", style);
+    cachedSaverStyle_ = style;
+    saverStyleCached_ = true;
+}
+
+namespace {
+void lookKey(char* out, size_t cap, uint8_t profileIndex) {
+    snprintf(out, cap, "p%u_look", static_cast<unsigned>(profileIndex));
+}
+}
+
+PlayerLook::Look Board::playerLook(uint8_t profileIndex) {
+    if (!PlayerLook::hasOwn(profileIndex, GUEST_INDEX, adminProfileIndex()) ||
+        profileIndex >= playerCount()) {
+        return PlayerLook::Look{};
+    }
+    char key[12];
+    lookKey(key, sizeof(key), profileIndex);
+    /* isKey() first: a missing key is the usual case and getUShort() logs
+     * NOT_FOUND for it. */
+    if (!prefs_.isKey(key)) return PlayerLook::Look{};
+    return PlayerLook::unpack(prefs_.getUShort(key, 0));
+}
+
+uint16_t Board::playerCardId(uint8_t profileIndex) {
+    if (profileIndex == GUEST_INDEX || profileIndex >= playerCount()) return 0;
+    char key[12];
+    snprintf(key, sizeof(key), "p%u_cid", static_cast<unsigned>(profileIndex));
+    if (prefs_.isKey(key)) {
+        const uint16_t kept = prefs_.getUShort(key, 0);
+        if (kept != 0) return kept;
+    }
+    uint16_t drawn = 0;
+    for (uint8_t tries = 0; tries < 16 && drawn == 0; ++tries) {
+        drawn = static_cast<uint16_t>(esp_random());
+        for (uint8_t other = 0; other < playerCount() && drawn != 0; ++other) {
+            char otherKey[12];
+            snprintf(otherKey, sizeof(otherKey), "p%u_cid", static_cast<unsigned>(other));
+            if (other != profileIndex && prefs_.isKey(otherKey) && prefs_.getUShort(otherKey, 0) == drawn) {
+                drawn = 0;
+            }
+        }
+    }
+    if (drawn == 0) drawn = static_cast<uint16_t>(0x8000u | (profileIndex + 1u));
+    prefs_.putUShort(key, drawn);
+    return drawn;
+}
+
+bool Board::setPlayerLook(uint8_t profileIndex, PlayerLook::Look look) {
+    if (!PlayerLook::hasOwn(profileIndex, GUEST_INDEX, adminProfileIndex()) ||
+        profileIndex >= playerCount()) {
+        return false;
+    }
+    char key[12];
+    lookKey(key, sizeof(key), profileIndex);
+    const uint16_t v = PlayerLook::pack(look);
+    if (v == 0) {
+        if (prefs_.isKey(key)) prefs_.remove(key);   // nothing given: no entry
+    } else {
+        prefs_.putUShort(key, v);
+    }
+    if (profileIndex == lookProfile_) look_ = look;
+    return true;
+}
+
+PlayerLook::Look Board::activeLook() {
+    const uint8_t active = activeProfile();
+    if (lookProfile_ != active) {
+        look_ = playerLook(active);
+        lookProfile_ = active;
+    }
+    return look_;
+}
+
+Board::ThemeMode Board::activeThemeMode() {
+    const uint8_t console = static_cast<uint8_t>(themeMode());
+    return static_cast<ThemeMode>(PlayerLook::effective(
+        activeLook().theme, console, static_cast<uint8_t>(ThemeMode::Count)));
+}
+
+uint8_t Board::activeSaverStyle() {
+    const uint8_t own = activeLook().saver;
+    return own != PlayerLook::NONE ? own : saverStyle();
+}
+
 void Board::setWakeLockEnabled(bool enabled) {
     prefs_.putBool("wakeLock", enabled);
     cachedWakeLock_ = enabled;
     wakeLockCached_ = true;
+}
+
+bool Board::lettersShown() {
+    if (!lettersCached_) {
+        cachedLetters_ = prefs_.getBool("letters", true);
+        lettersCached_ = true;
+    }
+    return cachedLetters_;
+}
+
+void Board::setLettersShown(bool shown) {
+    prefs_.putBool("letters", shown);
+    cachedLetters_ = shown;
+    lettersCached_ = true;
 }
 
 bool Board::deepSleepEnabled() {
@@ -620,10 +813,27 @@ bool Board::setGameVisibleFor(GameVisibility::Key game, uint8_t profileIndex, bo
                       profileIndex, game.value);
         return false;
     }
+    storeVisibility(profileIndex, visibility_);
+    return true;
+}
+
+GameVisibility::Table Board::visibilityOf(uint8_t profileIndex) {
+    if (profileIndex == GUEST_INDEX) return GameVisibility::Table{};
+    if (!visibilityCached_ || visibilityProfile_ != profileIndex) {
+        loadVisibility(profileIndex);
+    }
+    return visibility_;
+}
+
+void Board::storeVisibility(uint8_t profileIndex, const GameVisibility::Table& table) {
+    if (profileIndex == GUEST_INDEX) return;
+    ++visibilityEpoch_;
+    if (&table != &visibility_) visibility_ = table;
+    visibilityProfile_ = profileIndex;
+    visibilityCached_ = true;
     char key[16];
     visibilityKey(key, sizeof(key), profileIndex);
     uint8_t blob[GameVisibility::BLOB_BYTES];
     visibility_.store(blob);
     prefs_.putBytes(key, blob, sizeof(blob));
-    return true;
 }

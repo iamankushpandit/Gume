@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: stateflags statemaps
+
 // Host-side test of src/games/StateImageCourse.h, the levels State Flags and
 // State Maps share, against the real state table (src/games/StateData.cpp,
 // compiled here through the PC build's Arduino shim).
@@ -82,7 +84,6 @@ int main() {
         CHECK(distinct >= n - n / 8, "level %d: %d of %d in a pass", level, distinct, n);
     }
     CHECK(outlineLookalike("WY", "CO") && !outlineLookalike("TX", "CA"), "look-alikes");
-    CHECK(capitalCounts(5) && !capitalCounts(4), "capital counts on 5");
 
     printf("%d checks, %d failures\n", checks, failures);
     return failures == 0 ? 0 : 1;

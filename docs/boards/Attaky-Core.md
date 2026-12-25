@@ -8,18 +8,17 @@ Media I/O module (microSD, speaker, microphone) on the back and a 1000 mAh
 battery module. One USB-C socket, on the Core, through a CH340X USB-serial
 chip. The ESP32-S3 module inside is the same N16R8 part as the Freenove board.
 
-**Not in the installer.** This build is not published: the web installer
-does not list the board, and its update check is told of no version. Build
-and flash it from source with `pio run -e app_attaky_core -t upload`; CI also
-keeps each run's image as a downloadable artifact. When it is published, the
-installer will label it "2.0-inch, capacitive touch, one USB-C port -- Attaky
-Core 1.0 in a Cyber Deck Plus".
+**In the installer.** The web installer offers it as "2.0-inch, capacitive
+touch, one USB-C port -- Attaky Core 1.0 in a Cyber Deck Plus", and Attaky's
+own firmware store offers the same image. From source:
+`pio run -e app_attaky_core -t upload`.
 
 **Its version:** the same as every other board, with the device after a
 `+` -- `5.14.0+attaky` on About, System Info and the `[boot]` line. The
-environment is `custom_env_kind = experimental`: CI builds it and attaches
-the image to the run, and no release, installer or update manifest carries
-it, so it never reports a newer version to update to.
+environment is `custom_env_kind = product`: every release carries its image,
+the web installer offers it, Attaky publish it on their
+[firmware store](https://fwstore.attaky.com/en/), and the update check tells
+its owner when a newer release is out, as on every board.
 
 **Which modules this build expects:** the Core, and Media I/O on the back for
 the SD slot and the speaker. The Expand modules share their pins, so before
@@ -103,7 +102,7 @@ keys each have one job, from the same table the RG40XX V uses
 | D-pad (gamepad, or the Core's) | move the selector; past a row's end, the next page; past a list's end, scroll |
 | A | press what the selector is on, for as long as it is held |
 | B | Home |
-| L1 / R1 | previous / next page |
+| L1 / R1 | previous / next page; R1 also goes on from a step of the first-time setup |
 | L2 / R2 | mute / lock |
 | Menu | the next tab, or Settings |
 | Select + Start, three seconds | restart |

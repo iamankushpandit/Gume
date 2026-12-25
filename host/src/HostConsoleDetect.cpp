@@ -54,6 +54,7 @@ Profile least() {
     Profile p;
     p.name = "Unknown console";
     p.controls = maskOf(DPad) | maskOf(A) | maskOf(B);
+    p.plays = 0;   // a d-pad and two buttons reach every game and play none of these well
     return p;
 }
 

@@ -13,6 +13,8 @@
 #include <string.h>
 #include <stdio.h>
 
+#include "ui/Lang.h"
+
 /* Multiply as a course: the tables in the order they are taught, then the
  * missing number, then division as the same facts read backwards, then both
  * mixed.
@@ -68,19 +70,19 @@ constexpr uint16_t between(uint8_t lo, uint8_t hi) {
  * starts at 2: x1 has been learned, and it was filling the hard levels with
  * questions that are not hard. */
 inline constexpr LevelSpec LEVELS[] = {
-    {"Twos, fives, tens",  Kind::Tables,  bits(2) | bits(5) | bits(10), 1, 10},
-    {"Threes and fours",   Kind::Tables,  bits(3) | bits(4), 1, 10},
-    {"Mix with 0 and 1",   Kind::Tables,
+    {Lang::key("Twos, fives, tens"),  Kind::Tables,  bits(2) | bits(5) | bits(10), 1, 10},
+    {Lang::key("Threes and fours"),   Kind::Tables,  bits(3) | bits(4), 1, 10},
+    {Lang::key("Mix with 0 and 1"),   Kind::Tables,
         bits(0) | bits(1) | bits(2) | bits(3) | bits(4) | bits(5) | bits(10), 0, 12},
-    {"Sixes and eights",   Kind::Tables,  bits(6) | bits(8), 2, 12},
-    {"Sevens and nines",   Kind::Tables,  bits(7) | bits(9), 2, 12},
-    {"Elevens, twelves",   Kind::Tables,  bits(11) | bits(12), 2, 12},
-    {"All the tables",     Kind::Tables,  between(2, 12), 2, 12},
-    {"Missing number",     Kind::Missing, between(2, 12), 2, 12},
-    {"Divide by 2, 5, 10", Kind::Divide,  bits(2) | bits(5) | bits(10), 1, 12},
-    {"Divide by 3, 4, 6, 8", Kind::Divide, bits(3) | bits(4) | bits(6) | bits(8), 2, 12},
-    {"Divide by 7, 9, 11, 12", Kind::Divide, bits(7) | bits(9) | bits(11) | bits(12), 2, 12},
-    {"Times and divide",   Kind::Mixed,   between(2, 12), 2, 12},
+    {Lang::key("Sixes and eights"),   Kind::Tables,  bits(6) | bits(8), 2, 12},
+    {Lang::key("Sevens and nines"),   Kind::Tables,  bits(7) | bits(9), 2, 12},
+    {Lang::key("Elevens, twelves"),   Kind::Tables,  bits(11) | bits(12), 2, 12},
+    {Lang::key("All the tables"),     Kind::Tables,  between(2, 12), 2, 12},
+    {Lang::key("Missing number"),     Kind::Missing, between(2, 12), 2, 12},
+    {Lang::key("Divide by 2, 5, 10"), Kind::Divide,  bits(2) | bits(5) | bits(10), 1, 12},
+    {Lang::key("Divide by 3, 4, 6, 8"), Kind::Divide, bits(3) | bits(4) | bits(6) | bits(8), 2, 12},
+    {Lang::key("Divide by 7, 9, 11, 12"), Kind::Divide, bits(7) | bits(9) | bits(11) | bits(12), 2, 12},
+    {Lang::key("Times and divide"),   Kind::Mixed,   between(2, 12), 2, 12},
 };
 inline constexpr uint8_t LEVEL_COUNT = sizeof(LEVELS) / sizeof(LEVELS[0]);
 
@@ -180,33 +182,30 @@ static_assert(everyNameFits(), "a level name is longer than the prompt line has 
  * largest factors, or a wrong option a little past it (see makeOptions()). */
 static_assert((TOP + 2) * TOP <= MAX_SHOWN, "an option would not fit in three figures");
 
-/* Where the game draws a question, stated here rather than in the game so
- * that the host test measures every question against the very numbers the
- * screen uses. The game asserts CANVAS_W against GAME_CANVAS_WIDTH.
+/* The room the screen gives a question, stated here rather than in the game
+ * so that the host test measures every question against the very numbers the
+ * screen is held to.
  *
- * The equation is not centred as one string. Its operator stands at OP_X and
- * the two sides are hung off it, the left one ending OP_GAP before it and the
- * right one starting OP_GAP after. Font 4 has no division sign, so the game
- * makes one from two glyphs drawn over each other, and a string with a gap in
- * it cannot be centred without measuring it -- which on a scaled panel
+ * The equation is not centred as one string. Its operator stands at a fixed
+ * x and the two sides are hung off it, the left one ending OP_GAP before it
+ * and the right one starting OP_GAP after. Font 4 has no division sign, so the
+ * game makes one from two glyphs drawn over each other, and a string with a
+ * gap in it cannot be centred without measuring it -- which on a scaled panel
  * textWidth() answers in the panel's pixels rather than the canvas's. A fixed
- * operator also keeps the sign still from one question to the next. OP_X is
- * the place that centres "7 x 8 = ?". */
+ * operator also keeps the sign still from one question to the next; it is
+ * placed where it centres "7 x 8 = ?".
+ *
+ * The screen has two layouts, landscape and portrait (MultiplicationGame.cpp),
+ * and these are the narrower of the two -- the portrait one, every time -- so
+ * one test of the course proves both. The game static_asserts each layout's
+ * room against them. */
 namespace Screen {
-inline constexpr int16_t CANVAS_W = 320;
-inline constexpr int16_t PANEL_X = 26;
-inline constexpr int16_t PANEL_Y = 70;
-inline constexpr int16_t PANEL_W = 268;
-inline constexpr int16_t PANEL_H = 56;
 inline constexpr int16_t PANEL_PAD = 8;     // past the rounded corner
-inline constexpr int16_t OP_X = 142;
 inline constexpr int16_t OP_GAP = 12;       // half an "x" in font 4, and a space
-inline constexpr int16_t LEFT_MAX_W = OP_X - OP_GAP - (PANEL_X + PANEL_PAD);
-inline constexpr int16_t RIGHT_MAX_W = PANEL_X + PANEL_W - PANEL_PAD - (OP_X + OP_GAP);
-inline constexpr int16_t BUTTON_W = 132;
-inline constexpr int16_t PROMPT_X = 20;
-inline constexpr int16_t PROMPT_W = CANVAS_W - 2 * PROMPT_X;
-static_assert(LEFT_MAX_W > 0 && RIGHT_MAX_W > 0, "the operator is outside the panel");
+inline constexpr int16_t LEFT_MAX_W = 70;   // panel edge to the operator's gap
+inline constexpr int16_t RIGHT_MAX_W = 106; // the operator's gap to the panel edge
+inline constexpr int16_t BUTTON_W = 102;    // an answer button
+inline constexpr int16_t PROMPT_W = 216;    // the strip between panel and buttons
 }   // namespace Screen
 
 /* The two sides of a question as text: "56" and "8 = ?". `left` holds three
@@ -225,8 +224,8 @@ struct Question {
     uint8_t correct = 0;            // which option is the answer
 
     const char* prompt() const {
-        if (op == Op::Divide) return "Tap the answer";
-        return hidden == 2 ? "Tap the product" : "Tap the missing number";
+        if (op == Op::Divide) return Lang::key("Tap the answer");
+        return hidden == 2 ? Lang::key("Tap the product") : Lang::key("Tap the missing number");
     }
 
     /* The text either side of the operator. */
@@ -488,10 +487,11 @@ inline Question makeQuestion(uint8_t level, uint16_t item, uint32_t rnd) {
 }
 
 /* "Level 4: Sixes and eights", for the prompt line after a climb. */
-inline void levelBanner(char* out, size_t size, uint8_t level) {
-    snprintf(out, size, "Level %u: %s", static_cast<unsigned>(level), spec(level).name);
+inline void levelBanner(char* out, size_t size, uint8_t level, Lang::Words tr = Lang::asIs) {
+    snprintf(out, size, tr("Level %u: %s"), static_cast<unsigned>(level), tr(spec(level).name));
 }
-/* "Level 12: " plus the longest name, and its terminator. */
-inline constexpr size_t BANNER_SIZE = 10 + LEVEL_NAME_MAX + 1;
+/* "Level 12: " plus the longest name, and its terminator -- three times over,
+ * for a translation: a letter may be two bytes, and a word longer. */
+inline constexpr size_t BANNER_SIZE = 3 * (10 + LEVEL_NAME_MAX + 1);
 
 }   // namespace MultiplicationCourse

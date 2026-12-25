@@ -8,8 +8,11 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "LudoGame.h"
+#include "ui/Lang.h"
 
 #include "engine/NearbyPlay.h"
+
+using Lang::tr;
 
 /* The table lobby: the consoles in the room and what each is doing, who is
  * asked to this console's table and who has sat down at it -- drawn here, and
@@ -28,18 +31,55 @@
 namespace {
 
 /* Up to four consoles as rows, then the computers and level the host is
- * offering, then Back and Start. */
-constexpr int16_t ROW_H = 30;
-constexpr int16_t ROW_PITCH = 34;
-constexpr int16_t ROWS_TOP = 36;
+ * offering, then Back and Start. Two layouts: landscape's is the one this
+ * screen always had; portrait's gives the rows a little more height and puts
+ * the computers and the level one above the other, full width, because side
+ * by side on the narrower canvas "Level: Normal" would be cut. */
+struct TableLayout {
+    int16_t rowX, rowW, rowH, rowPitch, rowsTop;
+    Rect computers, level, back, start;
+};
 constexpr uint8_t ROWS_SHOWN = 4;
-constexpr Rect COMPUTERS_RECT{8, 172, 148, 26};
-constexpr Rect TABLE_LEVEL_RECT{164, 172, 148, 26};
-constexpr Rect BACK_RECT{8, 204, 110, 30};
-constexpr Rect TABLE_START_RECT{202, 204, 110, 30};
-static_assert(ROWS_TOP + (ROWS_SHOWN - 1) * ROW_PITCH + ROW_H + Ui::BUTTON_SHADOW_DY <=
-                  COMPUTERS_RECT.y,
+
+constexpr TableLayout tableFor(bool tall) {
+    return tall ? TableLayout{8, 224, 34, 40, 36,
+                              Rect{8, 204, 224, 30}, Rect{8, 240, 224, 30},
+                              Rect{8, 280, 108, 32}, Rect{124, 280, 108, 32}}
+                : TableLayout{8, 304, 30, 34, 36,
+                              Rect{8, 172, 148, 26}, Rect{164, 172, 148, 26},
+                              Rect{8, 204, 110, 30}, Rect{202, 204, 110, 30}};
+}
+
+constexpr TableLayout LAND_TABLE = tableFor(false);
+constexpr TableLayout PORT_TABLE = tableFor(true);
+static_assert(LAND_TABLE.rowsTop + (ROWS_SHOWN - 1) * LAND_TABLE.rowPitch + LAND_TABLE.rowH +
+                          Ui::BUTTON_SHADOW_DY <= LAND_TABLE.computers.y &&
+                  PORT_TABLE.rowsTop + (ROWS_SHOWN - 1) * PORT_TABLE.rowPitch + PORT_TABLE.rowH +
+                          Ui::BUTTON_SHADOW_DY <= PORT_TABLE.computers.y,
               "the console rows run into the computers chip");
+static_assert(PORT_TABLE.computers.y + PORT_TABLE.computers.h + Ui::BUTTON_SHADOW_DY < PORT_TABLE.level.y &&
+                  PORT_TABLE.level.y + PORT_TABLE.level.h + Ui::BUTTON_SHADOW_DY < PORT_TABLE.back.y &&
+                  PORT_TABLE.back.y + PORT_TABLE.back.h + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH &&
+                  PORT_TABLE.rowX + PORT_TABLE.rowW + Ui::BUTTON_SHADOW_DX <= GAME_CANVAS_HEIGHT &&
+                  LAND_TABLE.back.y + LAND_TABLE.back.h + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_HEIGHT,
+              "the table's buttons run into each other or leave the canvas");
+
+/* A centred line in a strip, which every line here is in landscape; on
+ * portrait's narrower canvas one that does not fit takes two. */
+void drawNote(Ui::Renderer& tft, const Rect& r, const char* text, uint16_t colour, uint8_t font) {
+    if (tft.textWidth(text, font) <= r.w) {
+        Ui::drawLabel(tft, r, text, colour, font, Align::Center);
+        return;
+    }
+    const int16_t lineH = max<int16_t>(font == 1 ? 12 : 18, Lang::lineHeight(font));
+    char lines[2][Ui::WRAP_LINE_MAX];
+    const uint8_t n = Ui::wrapLines(tft, text, r.w, font, lines, 2);
+    const uint8_t shown = n < 2 ? n : 2;
+    for (uint8_t i = 0; i < shown; ++i) {
+        Ui::drawLabel(tft, Rect{r.x, static_cast<int16_t>(r.y + i * lineH), r.w, r.h}, lines[i],
+                      colour, font, Align::Center);
+    }
+}
 
 /* How often the list of consoles is re-read. It changes every few seconds at
  * most, and reading it walks a table under a lock. */
@@ -54,13 +94,14 @@ constexpr uint32_t LEFT_OUT_NOTICE_MS = 1200;
 
 }   // namespace
 
-Rect LudoGame::tableRowRect(uint8_t row) {
-    return Rect{8, static_cast<int16_t>(ROWS_TOP + row * ROW_PITCH), 304, ROW_H};
+Rect LudoGame::tableRowRect(uint8_t row) const {
+    const TableLayout l = tableFor(tall_);
+    return Rect{l.rowX, static_cast<int16_t>(l.rowsTop + row * l.rowPitch), l.rowW, l.rowH};
 }
-Rect LudoGame::tableComputersRect() { return COMPUTERS_RECT; }
-Rect LudoGame::tableLevelRect() { return TABLE_LEVEL_RECT; }
-Rect LudoGame::tableBackRect() { return BACK_RECT; }
-Rect LudoGame::tableStartRect() { return TABLE_START_RECT; }
+Rect LudoGame::tableComputersRect() const { return tableFor(tall_).computers; }
+Rect LudoGame::tableLevelRect() const { return tableFor(tall_).level; }
+Rect LudoGame::tableBackRect() const { return tableFor(tall_).back; }
+Rect LudoGame::tableStartRect() const { return tableFor(tall_).start; }
 
 // ---- what a row says ---------------------------------------------------------
 
@@ -86,9 +127,11 @@ LudoGame::TableRow LudoGame::tableRow(AppContext& host, const NearbySeat& p) {
 
 void LudoGame::renderTable(AppContext& host) {
     Ui::Renderer& tft = host.display();
-    tft.fillRect(0, TOP_BAR_HEIGHT, GAME_CANVAS_WIDTH,
-                 GAME_CANVAS_HEIGHT - TOP_BAR_HEIGHT, Ui::bg());
-    char line[40];
+    const int16_t w = tft.width();
+    tft.fillRect(0, TOP_BAR_HEIGHT, w, tft.height() - TOP_BAR_HEIGHT, Ui::bg());
+    const int16_t lineW = static_cast<int16_t>(w - 16);
+    const TableLayout l = tableFor(tall_);
+    char line[120];   // three times the English, for a translation
 
     if (role_ == Role::Guest) {
         const char* who = hostId_;
@@ -99,19 +142,19 @@ void LudoGame::renderTable(AppContext& host) {
         }
         const bool leftOut = leftOut_;
         if (leftOut) {
-            snprintf(line, sizeof(line), "%s's game", who);
+            snprintf(line, sizeof(line), tr("%s's game"), who);
         } else {
-            snprintf(line, sizeof(line), "You joined %s's game.", who);
+            snprintf(line, sizeof(line), tr("You joined %s's game."), who);
         }
-        Ui::drawLabel(tft, Rect{8, 64, 304, 18}, line, Ui::text(), 2, Align::Center);
-        Ui::drawLabel(tft, Rect{8, 90, 304, 18},
-                      leftOut ? "Started without you." : "Waiting for it to start...",
+        drawNote(tft, Rect{8, 64, lineW, 18}, line, Ui::text(), 2);
+        Ui::drawLabel(tft, Rect{8, 90, lineW, 18},
+                      leftOut ? tr("Started without you.") : tr("Waiting for it to start..."),
                       leftOut ? Ui::warning() : Ui::muted(), 2, Align::Center);
-        Ui::drawLabel(tft, Rect{8, 150, 304, 12},
-                      host.batteryLow() ? "Battery low: a nearby game may not finish."
-                                        : "Moves travel by Bluetooth. Anyone near hears them.",
-                      host.batteryLow() ? Ui::warning() : Ui::muted(), 1, Align::Center);
-        Ui::drawButton(tft, BACK_RECT, "Back", Ui::panel(), Ui::outline(), Ui::text());
+        drawNote(tft, Rect{8, 150, lineW, 12},
+                 host.batteryLow() ? tr("Battery low: a nearby game may not finish.")
+                                   : tr("Moves travel by Bluetooth. Anyone near hears them."),
+                 host.batteryLow() ? Ui::warning() : Ui::muted(), 1);
+        Ui::drawButton(tft, l.back, tr("Back"), Ui::panel(), Ui::outline(), Ui::text());
         return;
     }
 
@@ -119,11 +162,10 @@ void LudoGame::renderTable(AppContext& host) {
     if (rows == 0) {
         /* The empty case names who can fix it: switching the radio on is an
          * admin's job, playing once it is on is not. */
-        Ui::drawLabel(tft, Rect{8, 70, 304, 18}, "Nobody nearby yet.", Ui::text(), 2,
+        Ui::drawLabel(tft, Rect{8, 70, lineW, 18}, tr("Nobody nearby yet."), Ui::text(), 2,
                       Align::Center);
-        Ui::drawLabel(tft, Rect{8, 96, 304, 12},
-                      "An administrator can switch Beacon and Nearby on.", Ui::muted(), 1,
-                      Align::Center);
+        drawNote(tft, Rect{8, 96, lineW, 12},
+                 tr("An administrator can switch Beacon and Nearby on."), Ui::muted(), 1);
     }
     for (uint8_t r = 0; r < rows; ++r) {
         const NearbySeat& p = peers_[r];
@@ -133,27 +175,27 @@ void LudoGame::renderTable(AppContext& host) {
         uint16_t ink = Ui::text();
         switch (tableRow(host, p)) {
             case TableRow::InvitesUs:
-                snprintf(line, sizeof(line), "%s invites you", who);
+                snprintf(line, sizeof(line), tr("%s invites you"), who);
                 fill = Ui::success();
-                ink = TFT_BLACK;
+                ink = Ui::inkFor(fill);
                 break;
             case TableRow::Joined:
-                snprintf(line, sizeof(line), "%s joined", who);
+                snprintf(line, sizeof(line), tr("%s joined"), who);
                 fill = Ui::panel();
-                ink = Ui::success();
+                ink = Ui::readOn(Ui::success(), fill);
                 break;
             case TableRow::Asked:
-                snprintf(line, sizeof(line), "Asking %s...", who);
+                snprintf(line, sizeof(line), tr("Asking %s..."), who);
                 fill = Ui::panel();
                 break;
             case TableRow::TheirTable:
-                snprintf(line, sizeof(line), "%s's table", who);
+                snprintf(line, sizeof(line), tr("%s's table"), who);
                 break;
             case TableRow::Busy: {
                 /* Not a button, so not drawn as one. No outline: a fill and
                  * an outline of one rectangle is what the d-pad's selector
                  * stops on. No shadow: nothing here lifts off the page. */
-                snprintf(line, sizeof(line), "%s is playing %s", who,
+                snprintf(line, sizeof(line), tr("%s is playing %s"), who,
                          p.partnerName[0] != 0 ? p.partnerName : p.partner);
                 tft.fillRoundRect(row.x, row.y, row.w, row.h, 6, Ui::surface());
                 tft.setTextColor(Ui::muted(), Ui::surface());
@@ -164,10 +206,10 @@ void LudoGame::renderTable(AppContext& host) {
                 continue;
             }
             case TableRow::AskBusy:
-                snprintf(line, sizeof(line), "Invite %s (in a game)", who);
+                snprintf(line, sizeof(line), tr("Invite %s (in a game)"), who);
                 break;
             case TableRow::Ask:
-                snprintf(line, sizeof(line), "Invite %s", who);
+                snprintf(line, sizeof(line), tr("Invite %s"), who);
                 break;
         }
         Ui::drawButton(tft, row, line, fill, Ui::outline(), ink);
@@ -177,20 +219,19 @@ void LudoGame::renderTable(AppContext& host) {
          * the battery is low, which outranks it: a console that dies
          * mid-game cannot tell anyone. */
         const bool low = host.batteryLow();
-        Ui::drawLabel(tft,
-                      Rect{8, static_cast<int16_t>(ROWS_TOP + rows * ROW_PITCH + 4), 304, 12},
-                      low ? "Battery low: a nearby game may not finish."
-                          : "Moves travel by Bluetooth. Anyone near hears them.",
-                      low ? Ui::warning() : Ui::muted(), 1, Align::Center);
+        drawNote(tft, Rect{8, static_cast<int16_t>(l.rowsTop + rows * l.rowPitch + 4), lineW, 12},
+                 low ? tr("Battery low: a nearby game may not finish.")
+                     : tr("Moves travel by Bluetooth. Anyone near hears them."),
+                 low ? Ui::warning() : Ui::muted(), 1);
     }
 
-    snprintf(line, sizeof(line), "Computers: %u", static_cast<unsigned>(computers_));
-    Ui::drawButton(tft, COMPUTERS_RECT, line, Ui::surface(), Ui::outline(), Ui::text());
-    Ui::drawButton(tft, TABLE_LEVEL_RECT,
-                   level_ == Ludo::Level::Easy ? "Level: Easy" : "Level: Normal",
+    snprintf(line, sizeof(line), tr("Computers: %u"), static_cast<unsigned>(computers_));
+    Ui::drawButton(tft, l.computers, line, Ui::surface(), Ui::outline(), Ui::text());
+    Ui::drawButton(tft, l.level,
+                   level_ == Ludo::Level::Easy ? tr("Level: Easy") : tr("Level: Normal"),
                    Ui::surface(), Ui::outline(), Ui::text());
-    Ui::drawButton(tft, BACK_RECT, "Back", Ui::panel(), Ui::outline(), Ui::text());
-    Ui::drawPagerButton(tft, TABLE_START_RECT, "Start", hostCanStart(host));
+    Ui::drawButton(tft, l.back, tr("Back"), Ui::panel(), Ui::outline(), Ui::text());
+    Ui::drawPagerButton(tft, l.start, tr("Start"), hostCanStart(host));
 }
 
 // ---- opening and leaving -------------------------------------------------------
@@ -279,8 +320,10 @@ void LudoGame::sitAt(AppContext& host, const NearbySeat& seat) {
     markDirty();
 }
 
-void LudoGame::tableGone(AppContext& host, uint32_t now, bool sayLeft, const char* note) {
-    snprintf(lobbyNote_, sizeof(lobbyNote_), "%s", note);
+void LudoGame::tableGone(AppContext& host, uint32_t now, bool sayLeft, const char* note,
+                         const char* who) {
+    lobbyNote_ = note;
+    snprintf(lobbyNoteWho_, sizeof(lobbyNoteWho_), "%s", who != nullptr ? who : "");
     if (!sayLeft) {
         /* Nobody is counting this console, so there is nobody to tell. */
         if (!wordHeld_) {
@@ -381,19 +424,17 @@ bool LudoGame::guestWait(AppContext& host, uint32_t now) {
         /* Said as a leaving, in case a table is counting this console after
          * all: one it could not make out the roster of is as stuck with us
          * as without. A table we were never at does not hear it. */
-        tableGone(host, now, true, "Table started without you");
+        tableGone(host, now, true, Lang::key("Table started without you"));
         return true;
     }
     if (closedCount_ >= CLOSED_AFTER) {
-        char note[sizeof(lobbyNote_)];
         const char* who = hostId_;
         for (uint8_t i = 0; i < peerCount_; ++i) {
             if (sameId(peers_[i].deviceId, hostId_) && peers_[i].name[0] != 0) {
                 who = peers_[i].name;
             }
         }
-        snprintf(note, sizeof(note), "%s closed the table", who);
-        tableGone(host, now, false, note);
+        tableGone(host, now, false, Lang::key("%s closed the table"), who);
         return true;
     }
     if (wordHeld_) {

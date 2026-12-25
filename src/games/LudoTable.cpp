@@ -8,8 +8,11 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "LudoGame.h"
+#include "ui/Lang.h"
 
 #include "engine/NearbyPlay.h"
+
+using Lang::tr;
 
 /* Ludo across consoles: forming the table, and carrying each console's turns
  * in order. The table lobby itself is in LudoLobby.cpp, and the pause for a
@@ -59,10 +62,10 @@ const char* LudoGame::seatLabel(uint8_t seat) const {
         return "";
     }
     if (p >= chairCount_ || chairDropped(p)) {
-        return "CPU";
+        return tr("CPU");
     }
     if (p == selfChair_) {
-        return "You";
+        return tr("You");
     }
     return chairs_[p].name[0] != 0 ? chairs_[p].name : chairs_[p].id;
 }
@@ -431,7 +434,8 @@ void LudoGame::pollTable(AppContext& host, uint32_t now) {
              * ended it rather than leaving a young player to wonder where the game
              * went. Our own turn comes off the air: this console is in no game
              * now, and the ending we heard is carried by the one that sent it. */
-            snprintf(lobbyNote_, sizeof(lobbyNote_), "%s ended the game",
+            lobbyNote_ = Lang::key("%s ended the game");
+            snprintf(lobbyNoteWho_, sizeof(lobbyNoteWho_), "%s",
                      chairs_[c].name[0] != 0 ? chairs_[c].name : chairs_[c].id);
             host.nearbyStop();
             ended_ = true;
@@ -454,7 +458,8 @@ void LudoGame::pollTable(AppContext& host, uint32_t now) {
         Ludo::Net::atOrAfter(hostWord.ack, static_cast<uint8_t>(
                                                (applied_ + Ludo::Net::MAX_HUMANS) &
                                                Ludo::Net::PLY_MASK))) {
-        snprintf(lobbyNote_, sizeof(lobbyNote_), "Table went on without you");
+        lobbyNote_ = Lang::key("Table went on without you");
+        lobbyNoteWho_[0] = 0;
         host.nearbyStop();
         ended_ = true;
         closeTable(host);
@@ -515,7 +520,8 @@ void LudoGame::pollTable(AppContext& host, uint32_t now) {
              * computer now holds -- so back to the lobby, told why, the same
              * way an ending is. Our word comes off the air: we are in no
              * game now. */
-            snprintf(lobbyNote_, sizeof(lobbyNote_), "%.9s played on without you",
+            lobbyNote_ = Lang::key("%s played on without you");
+            snprintf(lobbyNoteWho_, sizeof(lobbyNoteWho_), "%s",
                      chairs_[c].name[0] != 0 ? chairs_[c].name : chairs_[c].id);
             host.nearbyStop();
             ended_ = true;

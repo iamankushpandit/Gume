@@ -8,25 +8,15 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "LudoGame.h"
+#include "ui/Lang.h"
 #include "engine/AppRegistry.h"
+
+using Lang::tr;
 
 /* Game flow, input and saving. The board geometry and every pixel of drawing
  * are in LudoBoard.cpp; the rules are in LudoRules.cpp. */
 
 namespace {
-
-constexpr AppMetadata LUDO_METADATA = {
-    "ludo",
-    "Ludo",
-    nullptr,
-    "race home",
-    "Ludo",
-    "Race four tokens home. Play friends or CPU.",
-    nullptr,
-    LauncherIcon::Ludo,
-    35,
-    true,
-};
 
 /* One square of a hop. Slow enough to count along with, which is how a
  * young player checks that a 5 went five squares. */
@@ -57,10 +47,6 @@ constexpr uint32_t BLINK_MS = 400;
 
 }   // namespace
 
-const AppMetadata& ludoAppMetadata() {
-    return LUDO_METADATA;
-}
-
 const char* LudoGame::title() const {
     return ludoAppMetadata().title;
 }
@@ -88,13 +74,15 @@ uint32_t LudoGame::pace(uint32_t ms) const {
     return ms / 4;
 }
 
-void LudoGame::setMessage(const char* text) {
-    snprintf(message_, sizeof(message_), "%s", text);
+void LudoGame::setMessage(const char* english) {
+    message_ = english != nullptr ? english : "";
+    messageWho_[0] = 0;
     messageSeat_ = Ludo::NO_SEAT;
 }
 
 void LudoGame::setWaiting(uint8_t seat) {
-    snprintf(message_, sizeof(message_), "%s", "Waiting for");
+    message_ = Lang::key("Waiting for");
+    messageWho_[0] = 0;
     messageSeat_ = seat;
 }
 
@@ -164,12 +152,17 @@ void LudoGame::enterTurn(uint32_t now, bool bonus) {
     if (state_.over) {
         phase_ = Phase::Over;
         seatsStale_ = true;
-        messageSeat_ = Ludo::NO_SEAT;
+        /* Whole sentences, one a colour, so a language can agree the verb
+         * with the colour's name. */
+        static const char* const WINS[Ludo::SEATS] = {
+            Lang::key("Red wins!"), Lang::key("Green wins!"), Lang::key("Yellow wins!"),
+            Lang::key("Blue wins!")};
         for (uint8_t s = 0; s < Ludo::SEATS; ++s) {
             if (Ludo::playing(state_, s) && state_.place[s] == 1) {
-                snprintf(message_, sizeof(message_), "%s wins!", seatName(s));
+                setMessage(WINS[s]);
             }
         }
+        messageSeat_ = Ludo::NO_SEAT;
         markDirty();
         return;
     }
@@ -190,12 +183,12 @@ void LudoGame::enterTurn(uint32_t now, bool bonus) {
             } else {
                 autoToken_ = onlyChoice();
                 timerMs_ = now + AUTO_MOVE_MS;
-                setMessage(autoToken_ == Ludo::NO_TOKEN ? "Pick a token" : "");
+                setMessage(autoToken_ == Ludo::NO_TOKEN ? Lang::key("Pick a token") : "");
             }
         } else {
             phase_ = Phase::Notice;
             timerMs_ = now + pace(NOTICE_MS);
-            setMessage(state_.sixes >= 3 ? "Three 6s!" : "No move");
+            setMessage(state_.sixes >= 3 ? Lang::key("Three 6s!") : Lang::key("No move"));
         }
         markDirty();
         return;
@@ -207,11 +200,11 @@ void LudoGame::enterTurn(uint32_t now, bool bonus) {
      * have already rolled", which is exactly wrong for whoever is next. */
     face_ = 0;
     if (isComputer(seat)) {
-        setMessage("Thinking...");
+        setMessage(Lang::key("Thinking..."));
     } else if (remoteSeat(seat)) {
         setWaiting(seat);
     } else {
-        setMessage(bonus ? "Roll again!" : "Tap to roll");
+        setMessage(bonus ? Lang::key("Roll again!") : Lang::key("Tap to roll"));
         /* A person here has the die. Not on a bonus roll: the turn did not
          * come round, it never left, and "Roll again!" already says so. */
         if (!bonus) {
@@ -238,7 +231,7 @@ void LudoGame::doRoll(AppContext& host, uint32_t now) {
             } else {
                 autoToken_ = onlyChoice();
                 timerMs_ = now + AUTO_MOVE_MS;
-                setMessage(autoToken_ == Ludo::NO_TOKEN ? "Pick a token" : "");
+                setMessage(autoToken_ == Ludo::NO_TOKEN ? Lang::key("Pick a token") : "");
             }
             break;
         case Ludo::RollResult::NoMove: {
@@ -249,13 +242,13 @@ void LudoGame::doRoll(AppContext& host, uint32_t now) {
             }
             phase_ = Phase::Notice;
             timerMs_ = now + pace(NOTICE_MS);
-            setMessage(anyOut ? "No move" : "Need a 6");
+            setMessage(anyOut ? Lang::key("No move") : Lang::key("Need a 6"));
             break;
         }
         case Ludo::RollResult::Forfeit:
             phase_ = Phase::Notice;
             timerMs_ = now + pace(NOTICE_MS);
-            setMessage("Three 6s!");
+            setMessage(Lang::key("Three 6s!"));
             break;
     }
     /* A roll nobody could use is decided the moment it is made, so a seat
@@ -526,7 +519,7 @@ void LudoGame::updatePlay(AppContext& host, const TouchPoint& touch, uint32_t no
                  * itself still waits for a press -- one that fired by itself
                  * seconds after the tap would be a surprise. */
                 rollHeld_ = false;
-                setMessage(rollBonus_ ? "Roll again!" : "Tap to roll");
+                setMessage(rollBonus_ ? Lang::key("Roll again!") : Lang::key("Tap to roll"));
                 markDirty();
             }
             if (computer) {
@@ -539,7 +532,7 @@ void LudoGame::updatePlay(AppContext& host, const TouchPoint& touch, uint32_t no
                 if (net_ && !canPublish(host)) {
                     /* Somebody has not caught up with our last move yet --
                      * no one seat to name, so not "Waiting for". */
-                    setMessage("One moment...");
+                    setMessage(Lang::key("One moment..."));
                     rollHeld_ = true;
                     markDirty();
                 } else {
@@ -585,6 +578,19 @@ void LudoGame::updatePlay(AppContext& host, const TouchPoint& touch, uint32_t no
 }
 
 void LudoGame::update(AppContext& host, const TouchPoint& touch) {
+    /* The player pressed this console's invitation on the launcher and said
+     * Join: take it as a press on this lobby's Accept, wherever the game
+     * opened (AppContext::nearbyTakeJoin()). */
+    {
+        NearbySeat join;
+        if (host.nearbyTakeJoin(join)) {
+            openTable(host);
+            sitAt(host, join);
+            markFullDirty();
+            return;
+        }
+    }
+    takeCanvas(host.display());
     const uint32_t now = millis();
     if (!(mode_ == Mode::Play && net_)) {
         tickWord(host, now);

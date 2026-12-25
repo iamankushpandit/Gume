@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: numberline
+
 // Host-side test of src/games/NumberLineCourse.h: the levels of Number Line
 // and the questions each one asks. The header is pure C++, and this file is
 // what proves it, since it will not compile otherwise.

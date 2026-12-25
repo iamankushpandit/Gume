@@ -8,8 +8,13 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "SettingsApp.h"
+#include "hal/PhoneLink.h"
 
 #include "hal/Board.h"
+#include "hal/ScreenPin.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* The PIN pad, and the Admin tab that is the only way into it.
  *
@@ -35,17 +40,51 @@ constexpr int16_t PIN_DOT_PITCH_BIG = 40;
 int16_t pinDotY(int16_t screenH) { return static_cast<int16_t>(screenH / 2 - 12); }
 }
 
-/* Admin tab: one action for now. Sized like a Device-tab row. */
+/* The Admin tab's rows, stated top down against 240px: tab baseline at 52,
+ * the PIN row 58-88, two lines about the PIN at 93 and 105, the admin's name
+ * at 120 (lower in Hindi, whose lines are taller), setting up again and the
+ * tour side by side 140-170, the calibration row 176-206, and the footer at
+ * 220. There is no room for a fifth thing here. */
 Rect SettingsApp::changePinRect() const { return Rect{8, 58, 304, 30}; }
+Rect SettingsApp::setupAgainRect() const { return Rect{8, 140, 148, 30}; }
+Rect SettingsApp::tourRect() const { return Rect{164, 140, 148, 30}; }
+Rect SettingsApp::recalibrateRect() const { return Rect{8, 176, 304, 30}; }
 
-/* Below the PIN row and its explanation, clear of the footer.
- *
- * The vertical stack is measured against 240px: tab baseline at 52, the PIN
- * row 58-88, two lines of explanation at 100 and 116, the admin's name at
- * 140, this row 164-194, and the footer at 220. That leaves 26px between the
- * button and the footer, which is the tightest gap on the tab -- check it
- * before adding a fourth thing here. */
-Rect SettingsApp::recalibrateRect() const { return Rect{8, 164, 304, 30}; }
+bool SettingsApp::kioskShown() const {
+    return !BOARD.touch.needsCalibration() && ScreenPin::available();
+}
+
+/* Yes and No ask Android to pin and to stop, as the setup's step does, and
+ * store the answer for every start after. As the device owner the first
+ * press arms and the second gives the tablet back: Braino stops being its
+ * owner, no reset needed, and the answer becomes No so that nothing pins
+ * again at the next start. */
+void SettingsApp::pressKiosk(GameHost& host) {
+    Board& board = host.board();
+    if (ScreenPin::owned()) {
+        if (!confirmGiveBack_) {
+            confirmGiveBack_ = true;
+        } else {
+            confirmGiveBack_ = false;
+            /* No is stored first: Android may close Braino while it lets
+             * go, and the next start must not pin again. Should it fail,
+             * Braino is still the owner, which pins whatever is stored. */
+            board.setScreenPinChoice(ScreenPin::Choice::No);
+            if (ScreenPin::giveBack()) {
+                board.beepOk();
+            } else {
+                board.beepError();
+            }
+        }
+        markControl(recalibrateRect());
+        return;
+    }
+    const bool on = board.screenPinChoice() != ScreenPin::Choice::Yes;
+    board.setScreenPinChoice(on ? ScreenPin::Choice::Yes : ScreenPin::Choice::No);
+    ScreenPin::pin(on);
+    board.beepOk();
+    markControl(recalibrateRect());
+}
 
 /* Abandons a half-finished PIN change. Without it a mis-tap on Change PIN
  * traps the admin on the pad with no way back. */
@@ -112,6 +151,32 @@ void SettingsApp::confirmPin(GameHost& host) {
     switch (pinTask_) {
         case PinTask::None:
             break;      // pad is not in use
+        case PinTask::Current: {
+            const bool ok = value == board.adminPin();
+            PhoneLink::pinJudged(ok);   // counted when a phone typed it
+            if (!ok) {
+                host.beepError();
+                markDirty();            // the dots go back to empty; the pad stays
+                return;
+            }
+            pinTask_ = PinTask::SetNew;
+            host.beepOk();
+            break;
+        }
+        case PinTask::Erase: {
+            const bool ok = value == board.adminPin();
+            PhoneLink::pinJudged(ok);   // counted when a phone typed it
+            if (!ok) {
+                host.beepError();
+                markDirty();            // the dots go back to empty; the pad stays
+                return;
+            }
+            pinTask_ = PinTask::None;
+            if (host.requireCapability(APP_CAP_FACTORY_RESET, "factory reset")) {
+                board.factoryReset();   // starts the console again
+            }
+            break;
+        }
         case PinTask::SetNew:
             pendingPin_ = value;
             pinTask_ = PinTask::ConfirmNew;
@@ -211,19 +276,19 @@ void SettingsApp::renderPinPadChrome(GameHost& host, const char* heading) {
     const int16_t W = static_cast<int16_t>(tft.width());
     const int16_t H = static_cast<int16_t>(tft.height());
 
-    Ui::drawButton(tft, pinCancelRect(), "Back", Ui::panel(), Ui::outline(),
-                   Ui::text(), false, 1);
+    Ui::drawButton(tft, pinCancelRect(), tr("Back"), Ui::panel(), Ui::outline(),
+                   Ui::text(), false, Ui::Type::Caption);
 
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(TC_DATUM);
-    tft.drawString(heading, W / 2, 38, 2);
+    tft.drawString(heading, W / 2, 38, Ui::Type::Text);
 
     if (keypad_.hidden()) {
         /* The twelve keys are the keyboard's now: the dots move to the
          * middle and grow (renderPinDots()), with the hint under them. */
         Ui::Typing::drawHint(tft, W, static_cast<int16_t>(pinDotY(H) + PIN_DOT_R_BIG + 14));
         Ui::Typing::drawToggle(tft, Ui::Typing::toggleRect(W, H));
-        Ui::Typing::drawAccept(tft, Ui::Typing::acceptRect(W, H), "OK");
+        Ui::Typing::drawAccept(tft, Ui::Typing::acceptRect(W, H), tr("OK"));
         tft.setTextDatum(TL_DATUM);
         return;
     }
@@ -241,16 +306,16 @@ void SettingsApp::renderPinPadChrome(GameHost& host, const char* heading) {
                 digitLabel[0] = static_cast<char>('1' + row * PIN_PAD_COLS + col);
                 label = digitLabel;
             } else if (col == 0) {
-                label = "DEL";
-                fill  = Ui::rgb(150, 60, 60);
+                label = tr("DEL");
+                fill  = Ui::stopFill();
             } else if (col == 1) {
                 label = "0";
             } else {
-                label = "OK";
-                fill  = Ui::rgb(45, 154, 96);
+                label = tr("OK");
+                fill  = Ui::goFill();
             }
 
-            Ui::drawButton(tft, r, label, fill, Ui::outline(), Ui::text(), false, 2);
+            Ui::drawButton(tft, r, label, fill, Ui::outline(), Ui::inkFor(fill), false, Ui::Type::Text);
         }
     }
     tft.setTextDatum(TL_DATUM);
@@ -289,25 +354,35 @@ void SettingsApp::renderAdminTab(GameHost& host) {
     const int16_t W = static_cast<int16_t>(tft.width());
     const bool admin = isAdmin(board);
 
-    Ui::drawButton(tft, changePinRect(), "Change admin PIN",
+    Ui::drawButton(tft, changePinRect(), tr("Change admin PIN"),
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(),
-                   admin ? Ui::text() : Ui::muted(), false, 2);
+                   admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
 
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
-    tft.drawString("The PIN guards the admin profile. It", 8, 100, 1);
-    tft.drawString("ships as 0000 -- change it.", 8, 116, 1);
+    const int16_t guardEnd = Ui::drawLines(
+        tft,
+        board.adminPin() == 0 ? tr("The PIN guards the admin profile. It\nis still 0000 -- change it.")
+                              : tr("The PIN guards the admin profile."),
+        8, 93, static_cast<int16_t>(W - 16), 12);
 
     /* Name the admin rather than restating that one exists: if the profile is
      * renamed this follows it. */
-    char who[40];
+    char who[96];
     const uint8_t adminIdx = board.adminProfileIndex();
     if (adminIdx == Board::GUEST_INDEX) {
-        snprintf(who, sizeof(who), "No admin profile is set");
+        snprintf(who, sizeof(who), "%s", tr("No admin profile is set"));
     } else {
-        snprintf(who, sizeof(who), "Admin profile: %s", board.profileName(adminIdx).c_str());
+        snprintf(who, sizeof(who), tr("Admin profile: %s"), board.shownProfileName(adminIdx));
     }
-    tft.drawString(who, 8, 140, 1);
+    tft.drawString(who, 8, max<int16_t>(120, guardEnd), Ui::Type::Caption);
+
+    Ui::drawButton(tft, setupAgainRect(), tr("Set up again"),
+                   admin ? Ui::panel() : Ui::surface(), Ui::outline(),
+                   admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
+    Ui::drawButton(tft, tourRect(), tr("Take the tour"),
+                   admin ? Ui::panel() : Ui::surface(), Ui::outline(),
+                   admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
 
     /* Offered only where there is something to calibrate. A capacitive
      * controller reports pixels, so the wizard returns immediately and the
@@ -315,13 +390,34 @@ void SettingsApp::renderAdminTab(GameHost& host) {
      * the Sound tab refuses to draw its rows on a board with no codec. Say
      * why rather than leaving a gap. */
     if (BOARD.touch.needsCalibration()) {
-        Ui::drawButton(tft, recalibrateRect(), "Recalibrate touch",
+        Ui::drawButton(tft, recalibrateRect(), tr("Recalibrate touch"),
                        admin ? Ui::panel() : Ui::surface(), Ui::outline(),
-                       admin ? Ui::text() : Ui::muted(), false, 2);
+                       admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
+    } else if (kioskShown()) {
+        /* A tablet: nothing to calibrate, and the row keeps it on Braino.
+         * As its device owner Braino is kept whatever is chosen, so the row
+         * is the way to give the tablet back, armed by a first press. The
+         * words say only what Android does: pinned, Android's own way out
+         * still leaves. */
+        const char* label;
+        if (ScreenPin::owned()) {
+            label = tr(ScreenPin::words(confirmGiveBack_ ? ScreenPin::Words::GiveBackAgain
+                                                         : ScreenPin::Words::GiveBack));
+        } else {
+            label = tr(ScreenPin::words(board.screenPinChoice() == ScreenPin::Choice::Yes
+                                            ? ScreenPin::Words::KeptYes
+                                            : ScreenPin::Words::KeptNo));
+        }
+        Ui::drawButton(tft, recalibrateRect(), label,
+                       admin ? Ui::panel() : Ui::surface(), Ui::outline(),
+                       admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
     } else {
-        tft.drawString("This panel needs no calibration.", 8, 172, 1);
+        tft.setTextColor(Ui::muted(), Ui::bg());    // a button leaves its own
+        tft.setTextDatum(TL_DATUM);
+        tft.drawString(tr("This panel needs no calibration."), 8, 186, Ui::Type::Caption);
     }
 
+    tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TC_DATUM);
     /* Names the PIN now that it is not the only control on the tab. It used to
      * read "Entered twice..." and sat directly under a Recalibrate button,
@@ -329,8 +425,8 @@ void SettingsApp::renderAdminTab(GameHost& host) {
      * font 1 this is 44 characters against a 320px panel, which measures
      * whole -- TFT_eSPI drops characters off the right edge without a mark,
      * so check any rewording rather than assuming it fits. */
-    tft.drawString(admin ? "The PIN is entered twice, and must match."
-                         : "Only the admin can change settings.",
-                   W / 2, static_cast<int16_t>(tft.height() - 20), 1);
+    tft.drawString(admin ? tr("The PIN is entered twice, and must match.")
+                         : tr("Only the admin can change settings."),
+                   W / 2, static_cast<int16_t>(tft.height() - 20), Ui::Type::Caption);
     tft.setTextDatum(TL_DATUM);
 }

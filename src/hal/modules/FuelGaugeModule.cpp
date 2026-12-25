@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "Modules.h"
+#include "ui/Lang.h"
 
 /* The power module's gauge. Attaky make three power modules and they carry
  * three different chips, all on the touch bus:
@@ -228,7 +229,7 @@ bool readBattery(float& volts, uint8_t& percent) {
             Serial.printf("[battery] gauge %s at 0x%02X, %lu mV\n", nameOf(s_gauge),
                           static_cast<unsigned>(s_address), static_cast<unsigned long>(mv));
         } else {
-            Serial.println("[battery] no gauge answering (MAX17048, INA226, INA219 tried)");
+            Serial.printf("[battery] no gauge answering (MAX17048, INA226, INA219 tried)\n");
         }
     }
     if (!answered) {
@@ -239,7 +240,7 @@ bool readBattery(float& volts, uint8_t& percent) {
 }
 
 constexpr Modules::Driver DRIVER = {
-    /* name           */ "Power module",
+    /* name           */ Lang::key("Power module"),
     /* tag            */ "fuel-gauge",
     /* order          */ 30,
     /* provides       */ static_cast<uint8_t>(ModuleCapability::Battery),

@@ -10,8 +10,8 @@ anybody writes code.
 Each entry says **what** it is, **why** it might be worth doing, its
 **status** -- *idea*, *partly done*, or *blocked on the owner* -- and, where it
 matters, what it costs against the two budgets that bind on a board: **flash**
-(2,706,117 of 3,145,728 bytes of the app partition, 86.0%, on the 4 MB boards,
-leaving about 429 KB) and the **20 ms frame budget**.
+(3,608,929 of 3,670,016 bytes of the app partition, 98.3%, on the 4 MB boards,
+leaving about 62 KB) and the **20 ms frame budget**.
 
 Three things are deliberately not repeated here: `docs/FRAMEWORK_PLAN.md` (the
 framework design, summarised in section 3), `docs/RENDER_AUDIT.md` (an
@@ -239,8 +239,9 @@ learn every target from one place.
 
 ### 2.7 The Attaky Core before it is offered
 
-**What.** The Attaky Core is an *experimental* environment: CI builds it, and
-nothing public carries it. Before it moves to *product*:
+**Status: the move is done.** The Attaky Core became a *product* in 5.16.0,
+by the maintainer's decision: its firmware is on Attaky's firmware store. The
+device checks below are still worth making, and none of them blocks it:
 
 - flash the consolidated build and check on the device: the round-key symbols
   on quiz answers from the first question; that the selector never matches a
@@ -261,18 +262,18 @@ executable -- a different threat model, needing signed images and verified
 boot whatever else is decided.
 
 **There is nowhere to put a second image today.** Every ESP32 environment
-uses `huge_app.csv`, which has one 3 MB app slot (`app0`, labelled `ota_0`)
+uses `partitions.csv`, which has one 3.5 MB app slot (`app0`, labelled `ota_0`)
 and no `ota_1`, so `esp_ota_get_next_update_partition()` has nothing to return.
 
 - **The FNK0104B could have it nearly free.** It declares 16 MB of flash but
-  still uses the 4 MB `huge_app.csv`, stranding 12 MB. The stock
-  `app3M_spiffs9M_fact512k_16MB.csv` gives two 3 MB slots -- the size the
-  firmware already targets -- plus a 512 KB factory slot for a recovery image.
+  still uses the 4 MB `partitions.csv`, leaving the 12 MB above 0x400000
+  unallocated -- on purpose, for this decision. Two 3.5 MB slots -- the size
+  the firmware targets -- and a recovery image fit there with room to spare.
 - **The 4 MB boards cannot.** The best stock OTA layout, `min_spiffs.csv`, has
-  two slots of 1,966,080 bytes. The firmware is 2,706,117: **740,037 bytes
-  (about 723 KB, 38%) over**. Removing NimBLE and the BT controller saves about
-  192 KB, not a third of the gap.
-- **Over Wi-Fi, never Bluetooth.** A ~2.7 MB image over a BLE connection at a
+  two slots of 1,966,080 bytes, against a firmware of about 3 MB: **over a
+  megabyte (more than half) too big**. Removing NimBLE and the BT controller saves about
+  192 KB, not a fifth of the gap.
+- **Over Wi-Fi, never Bluetooth.** A ~3 MB image over a BLE connection at a
   realistic 50-100 kbps is four to seven minutes of holding still; it needs a
   connection the beacon deliberately does not accept, and a phone app or Web
   Bluetooth page to drive it.
@@ -551,8 +552,8 @@ batches per frame so it never blocks.
 
 ### 4.7 Content packs on the SD card
 
-**What.** `docs/SD_CONTENT_SPEC.md` describes a `/games` tree, but the card is
-used only for Memory and Counting settings. A quiz whose question bank lives on
+**What.** `docs/SD_CONTENT_SPEC.md` describes a `/games` tree, but only
+Memory's settings are read from it. A quiz whose question bank lives on
 the card would let content be written by someone who does not build firmware,
 and is 1.1's "games as libraries" reached from the other end.
 
@@ -560,6 +561,66 @@ and is 1.1's "games as libraries" reached from the other end.
 console, not a missing tile. And parsing must allocate nothing per frame.
 
 **Status: idea.** Saves flash rather than costing it, for the data.
+
+### 4.8 The administrator sets the level a player starts from
+
+**What.** The administrator already chooses which games each player sees (the
+pencil menu's per-player Games list). Extend that list so that, for a game that
+is a course, the administrator can also pick the level the player starts at --
+an administrator who knows a player is past counting to ten can put them
+at the right level on the first visit instead of letting the ladder climb
+there question by question.
+
+**Why it is mostly there already.** The level is per player and per game, kept
+in the one course blob (`AppRuntimeKeep.cpp`) under the game's id, and the
+serial console's `level <id> <n>` already sets it -- but only for the *active*
+player, and only from a cable. This would be the same write, for any player,
+from the screen.
+
+**Decide first:**
+
+- **Starting level or current level?** Setting the level outright is what
+  `level` does and needs nothing new. A separate "start no lower than" floor
+  would change the ladder's rules (a miss could not take the player below it)
+  and needs its own storage -- argue whether that is wanted at all.
+- **Admin-only, like visibility.** It goes behind the same actor check
+  (`isAdminProfile(activeProfile())`) as the Games list, and the list stays
+  readable by everyone.
+- **A game that is open or kept.** The console's answer holds: a level set now
+  applies on the next visit, and a kept game carries on at the level it has.
+- **Every level needs a good name first.** Level 1 is the wrong start for
+  most players, and an administrator cannot choose "level 4 of Math" without
+  knowing what level 4 asks. Each course's levels need a short name that
+  says what is practised ("Adding within 20", "Carrying tens"), shown in the
+  picker instead of a bare number. The names a level-up already shows are the
+  start; go through every course's `...Course.h`, check every level has one,
+  and that it says what is practised, not only how hard it is. This is
+  the bulk of the work.
+- **Games with tracks** (`money:2`) need a way to pick the track as well.
+- **The console**: `level` could grow a slot argument
+  (`level <slot> <id> <n>`) so a bench or a classroom (1.2) is set up the same
+  way, without changing what the existing form means.
+
+**Status: idea.** No flash cost to speak of; the screen is the cost.
+
+### 4.9 The games in Spanish, French, Hindi and Russian
+
+**What.** The system screens come in five languages everywhere. The games
+are translated on Linux and Android (5.16.0) and stay in English on the
+ESP32 boards; this entry is what is left: the boards.
+
+**Why.** A player who reads Hindi can find a game today and cannot read its
+question.
+
+**Cost.** About 165 KB for every game's own text in all four languages, and
+about 610 KB more for the facts in Botany, Animals, Human Body and Space. The
+app partition has about 200 KB left.
+
+**Status: blocked on the owner** for the boards, three times over: where the
+room comes from (a larger `app0`, an image a language, or fewer games
+converted); how a name is
+typed in Cyrillic or Devanagari, since the on-screen keyboard has Latin letters
+only; and who reads the drafts, because nobody who speaks these languages has.
 
 ---
 
@@ -645,7 +706,7 @@ is optional, and the table is about those.
 | E32R32P (3.2-inch) | The same 240x320 as the 2.8-inch on a bigger panel: every letter physically larger. Sound. | No case. Volume ceiling inherited rather than tuned by ear. |
 | E32R28T-1 (2.8-inch, reference) | The board everything is tested on, with the only printable case, an SD slot and sound since 5.10.0. | Smallest panel of the resistive boards. |
 | ESP32-2432S028, dual-USB | Only if you already have one. | No battery hardware: run it from USB power. No case. |
-| Attaky Core | Experimental, not offered. | -- |
+| Attaky Core | The Cyber Deck Plus: keys, a clip-on keyboard and gamepad, swappable modules. Also on Attaky's firmware store. | 2.0-inch panel; no battery gauge yet. |
 
 **Generate the fact columns, hand-write only the judgement.** Audio backend,
 SD, resolution, touch, flash and whether `cases/<name>/` exists come from the
@@ -745,12 +806,92 @@ reading the panel back.
 
 **Status: idea.**
 
+### 7.4 A case with a built-in handle: a bar that becomes a purse
+
+**What.** A handle built into the case that moves between two positions.
+Out, it is a handle, and the console is carried like a small purse -- on a
+wrist, or hooked on a bag. Back in, it sits flush with the case and the
+console is a plain bar again, with nothing sticking out to catch in a pocket
+or get in the way of the screen and the buttons.
+
+**Purse in portrait only.** The handle sits at one short end of the case, so
+when it is out the console hangs upright, in portrait, from that end. It is
+never a purse in landscape: a handle along a long edge would let the console
+swing sideways and hang off-balance.
+
+**Three ways to build it** -- the first two the owner's, the third a
+suggestion. Print more than one and see which survives a week of being
+carried:
+
+- **A. A hinge that turns one way only.** The handle folds flat into a recess
+  on the back and swings up over the short end. It turns in one direction
+  only -- out from folded to open and back -- with a hard stop at each end, so
+  it can never swing past open or over the screen.
+
+  ![Hinge: the handle folded flush on the back at one short end in landscape, swung up over that end with the console upright in portrait, and a side view of the hinge turning one way only between two hard stops](ideas/case-handle.svg)
+
+- **B. A sliding semicircle, like a padlock's shackle.** Two straight legs run
+  in channels inside the case. Pushed in, only the top of the curve shows,
+  flush with the short end; pulled straight up, the curve stands above it as a
+  handle. A collar on each leg meets a narrower lip at the top of its channel,
+  so it slides out to a stop and cannot be pulled free. It moves in a straight
+  line only and never turns, so it needs no space behind the case to swing
+  through -- but the two channels take room inside the case, beside the board
+  and the battery.
+
+  ![Slider: the semicircle pushed into the case flush with the short end, pulled straight up as a handle with the console upright in portrait, and a cutaway of one channel where a collar stops against a lip](ideas/case-handle-slide.svg)
+
+- **C. A soft loop that tucks into a groove.** A loop of flexible filament
+  (TPU) anchored at two points on the long sides near the short end. Tucked
+  in, it lies in a groove round that end, held by two lips; pulled out, it
+  bends up as a handle. Nothing turns and nothing slides, so there is no
+  hinge to wear loose, no channel to jam with grit and no gap to pinch a
+  finger. It needs a printer that can print flexible filament, or a loop
+  printed separately and pressed into the anchors, and it will wear before
+  a rigid handle does -- so it is the one part made to be replaced.
+
+  ![Soft loop: tucked into a groove round the short end, pulled out as a handle with the console upright in portrait, and a cut through the groove showing two lips holding the loop](ideas/case-handle-strap.svg)
+
+**Suggested: A, then C.** The hinge is the simplest to print and to get
+right: one pin, two stops, no tight sliding fit, and it adds nothing inside a
+case that already has the board and the battery to hold. B looks the neatest,
+but its channels compete for that same room, its collars and lips are small
+printed ledges that carry the whole console's weight, and a straight sliding
+fit printed on a hobby printer is either loose or stuck. C is the fallback if
+the hinge pinches fingers or wears loose in use: it gives up some stiffness
+for having no mechanism at all.
+
+**Why.** A console that young players carry from room to room gets dropped. A
+handle that is part of the case is always there, unlike a lanyard that has to
+be threaded and gets lost, and folding it away keeps the bar shape for play.
+
+**Decide first:**
+
+- **Stops and clicks:** for A and B, each end has a hard stop that is part
+  of the print and takes the console's weight hanging from it, and a click
+  (a detent) that holds the handle where it is put, so it does not flop while
+  the console is held or slide out in a pocket.
+- **Strength:** the handle and what holds it -- the hinge pin, the slider's
+  collars and lips, or the loop's two anchors -- take the console's whole
+  weight, battery included, and the force of it being swung. Print orientation, wall
+  thickness and pin size matter; a pivot or a lip printed along its layers
+  will split.
+- **Nothing in the way:** folded, it must not cover the screen, a button, the
+  USB socket, the speaker or the reset hole; open, it must not stop the
+  console lying flat on a table.
+- **Safety:** no gap that can pinch a finger as it closes or slides in, and
+  no sharp edges (7.1 was told its edges are sharp).
+- **Which case first:** probably the 2.8-inch boards' case, the most printed.
+  Like the other cases it is designed outside this repository (7.1).
+
+**Status: idea.**
+
 ---
 
 ## 8. Accessibility
 
-The ground is strong and should not be broken by accident: nine themes
-including High Contrast, every pairing checked against WCAG floors
+The ground is strong and should not be broken by accident: twenty-five themes
+including High Contrast and Colour-safe, every pairing checked against WCAG floors
 (`check_contrast.py`) and every screen seen in every theme; brightness floored
 so a player cannot dim themselves out of the setting; nothing that depends on
 colour alone.
@@ -814,9 +955,10 @@ a few lines of rules is a splash worth its moment.
   only Mute silences it. A global device setting with a RAM mirror like the
   others; a few bytes.
 - **Hide the Settings gear from players who are not admin.** Deferred on
-  2026-09-07 and never revisited. Today Settings is readable by everyone and
-  writable only by the admin, on purpose; hiding it would change that promise,
-  so it is the owner's call.
+  2026-09-07; **the owner decided it on 2026-11-20 and it is done in 5.16.0**:
+  Settings, Wi-Fi and System Info are admin-only (`APP_CAP_ADMIN_ONLY`), with
+  no tile and no gear for anyone else. See "Settings, Wi-Fi and System Info
+  are the admin's alone" in `CLAUDE.md`.
 
 **Status: idea.**
 
@@ -863,7 +1005,7 @@ Kept so that nobody re-opens them as ideas.
 | A Space quiz | `SpaceGame` over `SpaceCourse.h`: eight levels, generated questions on the planets and the layers of air. |
 | Roman numerals | `RomanGame` over `RomanCourse.h`. |
 | Chess against the console | `ChessAi.cpp`: two computer levels, searched across frames. |
-| Two-console play over the beacon | Nearby play: Chess, Go, Backgammon, Sea Battle, Ludo (section 5). |
+| Two-console play over the beacon | Nearby play: Chess, Go, Backgammon, Sea Battle, Ludo, Mancala (section 5). |
 | A drill that adapts | 27 courses on `src/engine/Course.h`. |
 | Seven system screens named `*Game` | Renamed `*App` (`AboutApp`, `WifiApp`, ...). |
 | Launcher tile labels failing contrast | `Ui::onFill()` / `onFillSoft()` choose the ink per fill; `check_contrast.py`. |

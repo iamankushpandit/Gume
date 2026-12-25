@@ -12,12 +12,11 @@
 #include "engine/Course.h"
 #include "engine/Game.h"
 #include "engine/RecentQuestions.h"
+#include "LevelGoal.h"
 #include "MathCourse.h"
+#include "PracticeFront.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& mathAppMetadata();
+#include "catalog/GameListings.h"
 
 class MathGame : public AppGame {
 public:
@@ -34,10 +33,17 @@ public:
      * visit with no correct answer in it yet. The level is not a reason to
      * keep the game: it is stored, and New game finds it where it was. */
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
+    void end(AppContext& host) override;
 
 private:
-    Rect answerRect(uint8_t index) const;
+    /* The level questions come from: the ladder's when playing, the one the
+     * player picked when practising. */
+    uint8_t level() const { return front_.practising() ? front_.level() : ladder_.level(); }
+    /* Play or Practice has been chosen: a fresh round at level(). */
+    void startRound();
+    Rect answerRect(uint8_t index, int16_t w, int16_t h) const;
     void startLevel();
     void newQuestion();
     void climb(AppContext& host, Course::Ladder::Step step);
@@ -54,11 +60,17 @@ private:
      * small enough to number, so every one comes up before any comes back,
      * and RecentQuestions on the levels above, where there are too many. */
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
+    /* Play or Practice, on the way in (games/PracticeFront.h). */
+    PracticeFront front_;
+    /* When the question on screen was dealt: practice records how long each
+     * answer took. */
+    uint32_t questionAt_ = 0;
     Course::QuestionDeck deck_;
     RecentQuestions recent_;
     uint16_t item_ = 0;
     /* The level the prompt strip names for this question, after a step up;
-     * 0 for the plain "Tap the answer". Set for the question after the one
+     * 0 for how far the next level is. Set for the question after the one
      * that climbed, because that is the first question of the new level. */
     uint8_t announce_ = 0;
     uint8_t announceNext_ = 0;
@@ -75,7 +87,10 @@ private:
      * A fixed buffer rather than a String, and filled once per question: the
      * memory rule in the root CLAUDE.md is about small allocations repeated
      * for hours, and a quiz question every few seconds is exactly that shape. */
-    char problem_[MathCourse::STORY_MAX] = {};
+    /* The story is told as it is drawn, from this, so that it is in the
+     * language that is current then: a game kept across a change of
+     * language would otherwise come back with its question in the old one. */
+    uint32_t storySeed_ = 0;
     bool wordProblem_ = false;
 
     /* What each button currently shows: 0 unanswered, 1 correct, 2 wrong.

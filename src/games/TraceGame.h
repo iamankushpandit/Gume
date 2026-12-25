@@ -13,10 +13,7 @@
 #include "TracingCourse.h"
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& traceAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Trace printed letters and digits: ABC, abc, 123.
  *
@@ -36,6 +33,7 @@ public:
     void update(AppContext& host, const TouchPoint& touch) override;
     void render(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
 
     /* The glyph data model, kept here as aliases so TraceGlyphData.cpp -- 260
      * lines of hand-authored letterforms -- did not have to be touched by a
@@ -49,5 +47,4 @@ private:
 
     LetterTracer tracer_;
     TracingCourse::Progress course_;
-    char note_[TracingCourse::NOTE_MAX] = {};
 };

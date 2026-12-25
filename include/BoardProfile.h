@@ -27,7 +27,7 @@
  * Not every board can be supported, and this file is where that is decided.
  * Braino! needs a colour panel of at least the size the games are drawn at,
  * touch as its only input, a controllable backlight, and a 4 MB part to hold
- * the 3 MB app. A board missing any of those cannot run this firmware, and
+ * the 3.5 MB app. A board missing any of those cannot run this firmware, and
  * `include/BoardConfig.h` refuses to compile for it rather than producing
  * something that boots into a screen nobody can read or press. Saying no at
  * the compiler is the kindest place to say it.
@@ -67,7 +67,11 @@ struct PanelProfile {
      * an ILI9341 build on an ST7789-style panel draws everything perfectly
      * with every channel flipped, which reads as a theme bug rather than as a
      * wrong driver. Board::begin() acts on it -- TFT_eSPI's TFT_INVERT_COLORS
-     * macro cannot, because only its ST7789/ST7735 init paths consult it. */
+     * macro cannot, because only its ST7789/ST7735 init paths consult it.
+     * It is relative to the driver: change the driver and this may change
+     * with it. Every probe that draws on a board's panel (audiodiag,
+     * batdiag) applies it the same way, or the probe and the app disagree
+     * by one inversion and look like they need different drivers. */
     bool    invertColours;
 };
 
@@ -112,16 +116,19 @@ struct TouchProfile {
      * It is wired on every board here, and on one of them it is useless: the
      * 4-inch E32R40T brings it out on GPIO36, an input-only pin with no
      * internal pull, and populates no external pull-up. It therefore floats
-     * LOW and reports a permanent, false pen-down. The resistive gate accepts
-     * a press when the IRQ is low OR pressure is high, so an unusable IRQ does
-     * not degrade touch -- it defeats it entirely, reporting a touch on every
-     * poll forever.
+     * LOW and reports a permanent, false pen-down.
+     *
+     * Pressure is what decides a press on every resistive board (idle noise
+     * reads 10-20, a real press 2000+). A usable IRQ is used only to say NO:
+     * when it reads high nothing is touching and the conversions are skipped.
+     * It once said yes as well -- IRQ low OR pressure high -- and a line that
+     * dipped low with nothing on the glass reported a press in a corner
+     * (issue 262). Setting this false skips the line altogether: a line with
+     * no pull-up can float either way, and a floating HIGH would hide every
+     * real press.
      *
      * This is a property of the board (is the resistor fitted?), not of the
-     * controller, which is why it lives here rather than being inferred. A
-     * board setting this false is telling the firmware to gate on pressure
-     * alone, which is a clean signal on these panels: idle noise reads 10-20
-     * and a real press 2000+. */
+     * controller, which is why it lives here rather than being inferred. */
     bool     irqUsable;
     int8_t   sda;                 // capacitive only
     int8_t   scl;                 // capacitive only
@@ -361,7 +368,7 @@ struct AudioProfile {
 };
 
 /* What the part has, as distinct from what the PCB wires. `flashBytes` gates
- * support outright: the app partition is 3 MB (huge_app.csv), so a 4 MB part
+ * support outright: the app partition is 3.5 MB (partitions.csv), so a 4 MB part
  * is the floor and nothing smaller can hold this firmware. It is declared
  * rather than probed because the answer has to be known before the build, not
  * after it has failed to fit. */

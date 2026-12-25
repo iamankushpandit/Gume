@@ -15,20 +15,24 @@
 #include <TFT_eSPI.h>
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 
-#include "BoardConfig.h"   // TOUCH_HIT_SLOP
-#include "ui/Stops.h"      // what the screen says about its board
+#include "ui/LauncherLayout.h"   // how the button with the player's name looks
+#include "ui/Stops.h"            // what the screen says about its board, and its page key
 
 namespace {
-/* Ui::BUTTON_SHADOW_DX and DY, the offset of the fill drawn before the button.
- * Not read from Ui.h: a little slack costs nothing, and a theme may change it. */
-constexpr int32_t SHADOW_REACH = 4;
+/* How far the fill before a button's own may sit from it and be its shadow:
+ * Ui::BUTTON_SHADOW_DX and DY, 2 and 3, on a game's canvas stretched by up to
+ * twice (ScaledRenderer). At 4, a button upright on a 480x320 panel was one
+ * on some rows and none on others, by how its place rounded. */
+constexpr int32_t SHADOW_REACH = 6;
 constexpr int32_t SMALLEST_CONTROL = 12;
 constexpr int MIN_CARD_CONTROLS = 4;
-constexpr int32_t NAME_AIR = 3;   // between the player's name and the selector
+constexpr int32_t ROUND_NAME_REACH = 24;   // from a round control to the middle of its name
 }   // namespace
 
-void TFT_eSPI::noteFocusFill(int32_t x, int32_t y, int32_t w, int32_t h) {
+void TFT_eSPI::noteFocusFill(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t color) {
     if (vpDatum_) {
         x += vpX_;
         y += vpY_;
@@ -37,10 +41,10 @@ void TFT_eSPI::noteFocusFill(int32_t x, int32_t y, int32_t w, int32_t h) {
     const int32_t dy = focusFill_.y - y;
     const bool shadowed = focusFill_.w == w && focusFill_.h == h && dx > 0 && dx <= SHADOW_REACH &&
                           dy >= 0 && dy <= SHADOW_REACH;
-    focusFill_ = FocusFill{x, y, w, h, shadowed};
+    focusFill_ = FocusFill{x, y, w, h, shadowed, color};
 }
 
-void TFT_eSPI::noteFocusOutline(int32_t x, int32_t y, int32_t w, int32_t h) {
+void TFT_eSPI::noteFocusOutline(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r, uint16_t color) {
     if (vpDatum_) {
         x += vpX_;
         y += vpY_;
@@ -73,6 +77,35 @@ void TFT_eSPI::noteFocusOutline(int32_t x, int32_t y, int32_t w, int32_t h) {
     *slot = FocusMark{true, focusFill_.shadowed, x, y, w, h,
                       static_cast<int16_t>(std::min(fx0, fx1)), static_cast<int16_t>(std::min(fy0, fy1)),
                       static_cast<int16_t>(std::max(fx0, fx1)), static_cast<int16_t>(std::max(fy0, fy1))};
+    /* How it looks, for the ring drawn round it (HostInput::selectorSpans()). */
+    slot->radius = static_cast<int16_t>(r);
+    slot->fill = focusFill_.color;
+    slot->outline = color;
+}
+
+/* What a control says: the first words drawn inside it. For BRAINO_WALK_LOG,
+ * and for the phone's remote, which types by pressing the key that says the
+ * letter (HostPhonesType.cpp) and so needs it on every build. */
+void TFT_eSPI::noteFocusLabel(const char* text, int32_t cx, int32_t cy) {
+    if (vpDatum_) {
+        cx += vpX_;
+        cy += vpY_;
+    }
+    /* Words under the middle of a round control are its name, whatever is
+     * inside it: a player's bubble holds one letter, and the name is below. */
+    for (FocusMark& m : focus_) {
+        if (!m.valid || m.w != m.h || 2 * m.radius + 1 < m.w) continue;
+        const int32_t below = cy - (m.y + m.h);
+        if (below <= 0 || below > ROUND_NAME_REACH || std::abs(cx - (m.x + m.w / 2)) > 2) continue;
+        std::snprintf(m.label, sizeof(m.label), "%s", text);
+        return;
+    }
+    FocusMark* in = nullptr;
+    for (FocusMark& m : focus_) {
+        if (!m.valid || cx < m.x || cx >= m.x + m.w || cy < m.y || cy >= m.y + m.h) continue;
+        if (!in || m.w * m.h < in->w * in->h) in = &m;
+    }
+    if (in && in->label[0] == 0) std::snprintf(in->label, sizeof(in->label), "%s", text);
 }
 
 /* A fill over a control's middle has taken it away, unless the fill sits inside
@@ -86,12 +119,27 @@ void TFT_eSPI::forgetFocusUnder(int32_t x, int32_t y, int32_t w, int32_t h) {
         if (cx < x || cx >= x + w || cy < y || cy >= y + h) continue;
         const bool inside = x >= m.x && y >= m.y && x + w <= m.x + m.w && y + h <= m.y + m.h;
         if (!inside) m.valid = false;
+        else if (2 * w * h >= m.w * m.h) m.label[0] = 0;   // repainted whole: what it says comes next
     }
 }
 
 void TFT_eSPI::forgetFocus() {
     for (FocusMark& m : focus_) m.valid = false;
     focusFill_ = FocusFill{};
+}
+
+static const char* iconName(TFT_eSPI::Icon icon) {
+    switch (icon) {
+        case TFT_eSPI::Icon::Home: return "home";
+        case TFT_eSPI::Icon::Profile: return "name";
+        case TFT_eSPI::Icon::Lock: return "lock";
+        case TFT_eSPI::Icon::Mute: return "speaker";
+        case TFT_eSPI::Icon::Phone: return "phone";
+        case TFT_eSPI::Icon::Rotate: return "rotate";
+        case TFT_eSPI::Icon::Settings: return "gear";
+        case TFT_eSPI::Icon::Search: return "search";
+    }
+    return "";
 }
 
 int TFT_eSPI::focusTargets(FocusBox* out, int max) const {
@@ -124,13 +172,17 @@ int TFT_eSPI::focusTargets(FocusBox* out, int max) const {
             bool holdsAnother = false;
             for (const FocusMark& o : focus_) {
                 if (!o.valid || &o == &m) continue;
+                /* Only a smaller card is held: of two drawn one inside the
+                 * other -- a game's icon on its tile on the splash -- each has
+                 * the other's centre, and neither was a stop (issue 179). */
+                if (static_cast<int32_t>(o.w) * o.h >= static_cast<int32_t>(m.w) * m.h) continue;
                 const int32_t cx = o.x + o.w / 2;
                 const int32_t cy = o.y + o.h / 2;
                 if (cx >= m.x && cx < m.x + m.w && cy >= m.y && cy < m.y + m.h) holdsAnother = true;
             }
             if (holdsAnother) continue;
         }
-        out[count++] = FocusBox{m.fx0, m.fy0, m.fx1, m.fy1, false};
+        out[count++] = FocusBox{m.fx0, m.fy0, m.fx1, m.fy1, false, m.label, m.radius, m.fill, m.outline, true};
     }
     /* Tabs are not drawn as a fill and an outline of one rectangle (see
      * Ui::drawTab: a rounded fill, a square foot, three edges), so they are
@@ -142,34 +194,41 @@ int TFT_eSPI::focusTargets(FocusBox* out, int max) const {
         int16_t ax = 0, ay = 0, bx = 0, by = 0;
         logicalToFrame(t.x, t.top, ax, ay);
         logicalToFrame(t.x + t.w - 1, t.bottom - 1, bx, by);
-        out[count++] = FocusBox{std::min(ax, bx), std::min(ay, by), std::max(ax, bx), std::max(ay, by), false};
+        out[count++] = FocusBox{std::min(ax, bx), std::min(ay, by), std::max(ax, bx), std::max(ay, by), false, "tab"};
     }
-    for (const Icon icon : {Icon::Home, Icon::Profile, Icon::Lock, Icon::Mute, Icon::Settings}) {
+    for (const Icon icon : {Icon::Home, Icon::Profile, Icon::Search, Icon::Lock, Icon::Mute, Icon::Phone, Icon::Rotate,
+                            Icon::Settings}) {
         const IconTrack* t = iconTrack(icon);
         if (!t || count >= max) continue;
-        int32_t x0 = t->x, y0 = t->y, x1 = t->x + t->w - 1, y1 = t->y + t->h - 1;
-        if (icon == Icon::Profile) {
-            /* The name as drawn, not the rect it may fill: in landscape that
-             * rect runs under the padlock, and the runtime takes a tap within
-             * the padlock's slop as Lock before the launcher sees it. So the
-             * box also stops short of that, and A presses on the name. */
-            const int slot = static_cast<int>(t - icons_[static_cast<int>(Icon::Profile)]);
-            const IconTrack& lock = icons_[static_cast<int>(Icon::Lock)][slot];
-            /* With air round it: the selector's innermost line is drawn on
-             * the box's edge, so a box cut to the glyphs lays it across them. */
-            x0 = t->tx0 - NAME_AIR;
-            y0 = t->ty0 - NAME_AIR;
-            y1 = t->ty1 + NAME_AIR;
-            x1 = t->tx1 + NAME_AIR;
-            if (lock.w > 0 && lock.y < t->ty1 && lock.y + lock.h > t->ty0) {
-                x1 = std::min<int32_t>(x1, lock.x - TOUCH_HIT_SLOP - 1);
-            }
-            if (x1 < x0) continue;
-        }
+        /* The player's name is a button as wide as the name, not as the room
+         * it may fill. */
+        const bool button = icon == Icon::Profile;
+        const int32_t x0 = button ? t->bx0 : t->x, y0 = button ? t->by0 : t->y;
+        const int32_t x1 = button ? t->bx1 : t->x + t->w - 1, y1 = button ? t->by1 : t->y + t->h - 1;
         int16_t ax = 0, ay = 0, bx = 0, by = 0;
         logicalToFrame(x0, y0, ax, ay);
         logicalToFrame(x1, y1, bx, by);
-        out[count++] = FocusBox{std::min(ax, bx), std::min(ay, by), std::max(ax, bx), std::max(ay, by), true};
+        FocusBox& box = out[count++];
+        box = FocusBox{std::min(ax, bx), std::min(ay, by), std::max(ax, bx), std::max(ay, by), true, iconName(icon)};
+        if (button) {
+            box.edged = true;
+            box.radius = LauncherLayout::nameRadius();
+            box.outline = LauncherLayout::nameOutline();
+        }
     }
     return count;
+}
+
+bool TFT_eSPI::pageOnTarget(int16_t& fx, int16_t& fy) const {
+    Rect r;
+    if (!Ui::pageOn(r)) return false;
+    logicalToFrame(r.x + r.w / 2, r.y + r.h / 2, fx, fy);
+    return true;
+}
+
+bool TFT_eSPI::nextStopTarget(int16_t& fx, int16_t& fy) const {
+    Rect r;
+    if (!Ui::nextStop(r)) return false;
+    logicalToFrame(r.x + r.w / 2, r.y + r.h / 2, fx, fy);
+    return true;
 }

@@ -8,6 +8,8 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "Board.h"
+#include "DataFiles.h"
+#include "SecretStore.h"
 #include "Watchdog.h"
 
 #include <string.h>
@@ -268,6 +270,7 @@ void Board::migrateGameVisibility(const uint16_t* keyAtIndex, uint8_t count) {
     Serial.printf("[storage] game visibility: %u setting(s) now keyed by game\n", moved);
     prefs_.putUShort("schema", STORAGE_SCHEMA_VERSION);
     visibilityCached_ = false;
+    lookProfile_ = 0xFF;
 }
 
 void Board::legacyScopedKeyForProfile(char* out, size_t cap, uint8_t profileIndex, const char* key) {
@@ -299,6 +302,7 @@ void Board::setActiveProfile(uint8_t index) {
     cachedProfile_ = index;
     profileCached_ = true;
     visibilityCached_ = false;
+    lookProfile_ = 0xFF;
 }
 
 uint8_t Board::playerCount() {
@@ -319,6 +323,7 @@ void Board::setAdminProfileIndex(uint8_t index) {
     prefs_.putUChar("admin_idx", index);
     cachedAdminIdx_ = index;
     adminIdxCached_ = true;
+    lookProfile_ = 0xFF;   // the administrator has no look of their own
 }
 
 uint16_t Board::adminPin() {
@@ -347,8 +352,13 @@ bool Board::isAdminProfile(uint8_t profileIndex) {
 void Board::factoryReset() {
     Watchdog::pause();
     Serial.println("[reset] erasing all stored data");
+    brightLevel_.forget();   // a stepped level owes nothing to a console being erased
+    volumeLevel_.forget();
+    clearWifiCredentials();   // and off the network, which can outlive this program
+    DataFiles::removeAll();   // practice history: the data partition's files
     prefs_.clear();
     prefs_.end();
+    Watchdog::keepRecordThrough(SecretStore::eraseAll);
     ESP.restart();
 }
 

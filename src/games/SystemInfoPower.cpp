@@ -15,6 +15,9 @@
 #include "SystemInfoApp.h"
 
 #include "hal/PowerMonitor.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 namespace {
 
@@ -48,11 +51,11 @@ void SystemInfoApp::buildPowerRows(GameHost& host) {
     const PowerReading& now = rep.now;
     const PowerLedger& ledger = rep.ledger;
     char text[RowList::VALUE_MAX];
-    char label[PowerLedger::LABEL_SIZE];
+    char label[RowList::LABEL_MAX];
 
     rows_.clear();
     rows_.addSection("Now");
-    rows_.addRow("Measured by", rep.source);
+    rows_.addRow("Measured by", tr(rep.source));
     if (now.percent >= 0) {
         if (now.cellMillivolts != PowerReading::UNKNOWN) {
             snprintf(text, sizeof(text), "%d%%  %ld.%02ld V", now.percent,
@@ -63,15 +66,15 @@ void SystemInfoApp::buildPowerRows(GameHost& host) {
         }
         rows_.addRow("Battery", text);
     } else {
-        rows_.addRow("Battery", "Not measured");
+        rows_.addRow("Battery", tr("Not measured"));
     }
     if (now.milliamps != PowerReading::UNKNOWN) {
         snprintf(text, sizeof(text), "%ld mA", static_cast<long>(now.milliamps));
         rows_.addRow(now.milliamps < 0 ? "Charging at" : "Draw", now.milliamps < 0 ? text + 1 : text);
     } else {
-        rows_.addRow("Draw", "No current sensor", Ui::muted());
+        rows_.addRow("Draw", tr("No current sensor"), Ui::muted());
     }
-    rows_.addRow("On charger", now.onCharger == 1 ? "Yes" : now.onCharger == 0 ? "No" : "Cannot tell");
+    rows_.addRow("On charger", now.onCharger == 1 ? tr("Yes") : now.onCharger == 0 ? tr("No") : tr("Cannot tell"));
     if (now.cpuPercent >= 0 && now.cpuMhz != PowerReading::UNKNOWN) {
         snprintf(text, sizeof(text), "%d%%  %ld MHz", now.cpuPercent, static_cast<long>(now.cpuMhz));
         rows_.addRow("CPU", text);
@@ -84,7 +87,7 @@ void SystemInfoApp::buildPowerRows(GameHost& host) {
         rows_.addRow("Real lamp", text);
     }
     for (uint8_t i = 0; i < now.detailCount; ++i) {
-        rows_.addRow(now.details[i].label, now.details[i].value);
+        rows_.addRow(now.details[i].label, tr(now.details[i].value));
     }
 
     rows_.addSection("Result");
@@ -97,7 +100,7 @@ void SystemInfoApp::buildPowerRows(GameHost& host) {
     uint8_t order[PowerLedger::MAX_STATES];
     ledger.ranked(order);
     if (ledger.count() > 0 && ledger.sharePercent(order[0]) > 0) {
-        PowerLedger::label(ledger.row(order[0]).state, label, sizeof(label));
+        PowerLedger::label(ledger.row(order[0]).state, label, sizeof(label), tr);
         snprintf(text, sizeof(text), "%s (%u%%)", label, ledger.sharePercent(order[0]));
         rows_.addRow("Most drain", text, Ui::warning());
     }
@@ -111,14 +114,14 @@ void SystemInfoApp::buildPowerRows(GameHost& host) {
 
     rows_.addSection("States");
     if (ledger.count() == 0) {
-        rows_.addRow("Measuring", "Nothing on battery yet", Ui::muted());
+        rows_.addRow("Measuring", tr("Nothing on battery yet"), Ui::muted());
     }
     for (uint8_t i = 0; i < ledger.count(); ++i) {
         const PowerLedger::Row& row = ledger.row(order[i]);
-        PowerLedger::label(row.state, label, sizeof(label));
+        PowerLedger::label(row.state, label, sizeof(label), tr);
         formatCost(row, text, sizeof(text));
-        rows_.addRow(label, text);
+        rows_.addTextRow(label, text);
     }
-    rows_.addRow("Key", "W Wi-Fi  B Bluetooth  L lights", Ui::muted());
-    rows_.addAction("Start over");
+    rows_.addRow("Key", tr("W Wi-Fi  B Bluetooth  L lights"), Ui::muted());
+    rows_.addAction(tr("Start over"));
 }

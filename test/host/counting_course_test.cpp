@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: counting
+
 // Host-side test of src/games/CountingCourse.h: the levels of Counting and
 // the questions each one asks. Like engine/Course.h, the header is pure C++,
 // and this file is what proves it, since it will not compile otherwise.

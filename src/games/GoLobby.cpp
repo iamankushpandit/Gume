@@ -11,6 +11,10 @@
 
 #include <string.h>
 
+#include "ui/Lang.h"
+
+using Lang::tr;
+
 /* The Go lobby: every console in the room and what it is doing, drawn and
  * answered. What a press on a row does -- inviting, accepting, taking an
  * invitation back -- and the game that follows are GoNet.cpp's. */
@@ -70,27 +74,28 @@ void GoGame::rowLabel(const NearbySeat& seat, Row row, char* out, size_t len) {
     switch (row) {
         case Row::Invites:
             /* With the game it would be: the answer plays their rules. */
-            snprintf(out, len, "%s invites you: %s%s", who,
-                     Go::rulesName(static_cast<Go::Rules>(seat.session & SETTING_RULES)),
-                     (seat.session & SETTING_BIG) != 0 ? ", 19x19" : "");
+            snprintf(out, len,
+                     (seat.session & SETTING_BIG) != 0 ? tr("%s invites you: %s, 19x19")
+                                                       : tr("%s invites you: %s"),
+                     who, tr(Go::rulesName(static_cast<Go::Rules>(seat.session & SETTING_RULES))));
             break;
         case Row::TooBig:
-            snprintf(out, len, "%s: 19x19, needs a bigger screen", who);
+            snprintf(out, len, tr("%s: 19x19, needs a bigger screen"), who);
             break;
         case Row::NoRules:
-            snprintf(out, len, "%s: rules this console lacks", who);
+            snprintf(out, len, tr("%s: rules this console lacks"), who);
             break;
         case Row::Asking:
-            snprintf(out, len, "%s is asking %s", who, partner);
+            snprintf(out, len, tr("%s is asking %s"), who, partner);
             break;
         case Row::Playing:
-            snprintf(out, len, "%s is playing %s", who, partner);
+            snprintf(out, len, tr("%s is playing %s"), who, partner);
             break;
         case Row::PlayBusy:
-            snprintf(out, len, "Play %s (in a game)", who);
+            snprintf(out, len, tr("Play %s (in a game)"), who);
             break;
         case Row::Play:
-            snprintf(out, len, "Play %s", who);
+            snprintf(out, len, tr("Play %s"), who);
             break;
     }
 }
@@ -130,8 +135,8 @@ void GoGame::updateLobby(AppContext& host, const TouchPoint& touch) {
     if (!touch.justPressed) {
         return;
     }
-    if (lobbyNote_[0] != 0) {
-        lobbyNote_[0] = 0;   // "A4F2 ended the game" has been read
+    if (lobbyNote_ != nullptr) {
+        lobbyNote_ = nullptr;   // "A4F2 ended the game" has been read
         lobbyStale_ = true;
         markDirty();
     }
@@ -187,41 +192,32 @@ void GoGame::renderLobby(AppContext& host) {
     /* The chips: board size only where 19x19 is offered, rules, level. Each
      * is a label over a value with a small arrow, and a tap cycles it. */
     const uint8_t chips = BIG_BOARD_AVAILABLE ? 3 : 2;
-    const char* labels[3] = {"Rules", "Level", "Board"};
-    char values[3][16];
-    snprintf(values[0], sizeof(values[0]), "%s", Go::rulesName(rules_));
-    snprintf(values[1], sizeof(values[1]), "%s", level_ == Go::Level::Easy ? "Easy" : "Medium");
+    const char* labels[3] = {tr("Rules"), tr("Level"), tr("Board")};
+    char values[3][48];
+    snprintf(values[0], sizeof(values[0]), "%s", tr(Go::rulesName(rules_)));
+    snprintf(values[1], sizeof(values[1]), "%s", level_ == Go::Level::Easy ? tr("Easy") : tr("Medium"));
     snprintf(values[2], sizeof(values[2]), "%s", boardSize_ > 9 ? "19x19" : "9x9");
     for (uint8_t i = 0; i < chips; ++i) {
-        const Rect c = lobbyChipRect(i, chips);
-        tft.fillRoundRect(c.x, c.y, c.w, c.h, 6, Ui::surface());
-        tft.drawRoundRect(c.x, c.y, c.w, c.h, 6, Ui::outline());
-        tft.setTextDatum(TL_DATUM);
-        tft.setTextColor(Ui::muted(), Ui::surface());
-        tft.drawString(labels[i], c.x + 7, c.y + 3, 1);
-        tft.setTextColor(Ui::text(), Ui::surface());
-        tft.drawString(values[i], c.x + 7, c.y + 12, 2);
-        tft.fillTriangle(c.x + c.w - 16, c.y + 11, c.x + c.w - 8, c.y + 11, c.x + c.w - 12,
-                         c.y + 17, Ui::muted());
+        Ui::drawChip(tft, lobbyChipRect(i, chips), labels[i], values[i]);
     }
 
     /* The two rows for playing here. Over a game still in the player's own
      * save, the row of its kind says it carries that game on, and the other
      * is not offered: starting one would write over the game being kept, and
      * a game is only ever given up with End game. */
-    static const char* const HERE[2] = {"Pass and play", "Play the computer"};
-    static const char* const CARRY_ON[2] = {"Carry on pass and play",
-                                            "Carry on with the computer"};
+    static const char* const HERE[2] = {Lang::key("Pass and play"), Lang::key("Play the computer")};
+    static const char* const CARRY_ON[2] = {Lang::key("Carry on pass and play"),
+                                            Lang::key("Carry on with the computer")};
     for (uint8_t row = 0; row < 2; ++row) {
         const Mode kind = row == 0 ? Mode::Local : Mode::Computer;
         if (shelved_ != Mode::Lobby && shelved_ != kind) {
-            drawPlainRow(tft, lobbyRowRect(row), HERE[row]);
+            drawPlainRow(tft, lobbyRowRect(row), tr(HERE[row]));
             continue;
         }
-        Ui::drawButton(tft, lobbyRowRect(row), shelved_ == kind ? CARRY_ON[row] : HERE[row],
+        Ui::drawButton(tft, lobbyRowRect(row), tr(shelved_ == kind ? CARRY_ON[row] : HERE[row]),
                        Ui::panel(), Ui::outline(), Ui::text());
     }
-    char label[48];
+    char label[144];   // three times the English, for a translation
     for (uint8_t i = 0; i < seatCount_; ++i) {
         const Rect r = lobbyRowRect(static_cast<uint8_t>(i + 2));
         const Row row = rowFor(seats_[i]);
@@ -229,20 +225,36 @@ void GoGame::renderLobby(AppContext& host) {
         if (rowTakesPress(row)) {
             const bool invites = row == Row::Invites;
             Ui::drawButton(tft, r, label, invites ? Ui::success() : Ui::surface(), Ui::outline(),
-                           invites ? static_cast<uint16_t>(TFT_BLACK) : Ui::text());
+                           invites ? Ui::inkFor(Ui::success()) : Ui::text());
             continue;
         }
         drawPlainRow(tft, r, label);   // only says what that console is doing
     }
     /* Why a game just vanished; else a low battery, which outranks the usual
      * note; else what nearby play is and who can switch it on. */
-    const bool low = lobbyNote_[0] == 0 && seatCount_ > 0 && host.batteryLow();
-    const char* note = lobbyNote_[0] != 0 ? lobbyNote_
-                       : low              ? "Battery low: a nearby game may not finish."
-                       : seatCount_ > 0   ? "Moves travel by Bluetooth. Anyone near hears them."
-                                          : "An administrator can switch Beacon and Nearby on.";
+    const bool noted = lobbyNote_ != nullptr;
+    const bool low = !noted && seatCount_ > 0 && host.batteryLow();
+    char noteText[144];
+    if (noted) snprintf(noteText, sizeof(noteText), tr(lobbyNote_), lobbyNoteWho_);
+    const char* note = noted            ? noteText
+                       : low            ? tr("Battery low: a nearby game may not finish.")
+                       : seatCount_ > 0 ? tr("Moves travel by Bluetooth. Anyone near hears them.")
+                                        : tr("An administrator can switch Beacon and Nearby on.");
     tft.setTextDatum(BC_DATUM);
-    tft.setTextColor(lobbyNote_[0] != 0 || low ? Ui::warning() : Ui::muted(), Ui::bg());
-    tft.drawString(note, GAME_CANVAS_WIDTH / 2, GAME_CANVAS_HEIGHT - 4, lobbyNote_[0] != 0 ? 2 : 1);
+    tft.setTextColor(Ui::readOn(noted || low ? Ui::warning() : Ui::muted(), Ui::bg()), Ui::bg());
+    const uint8_t font = noted ? 2 : 1;
+    const int16_t w = tft.width(), h = tft.height();
+    /* One line where it fits, which is landscape; two on portrait's
+     * narrower canvas, the second on the line the one would have used. */
+    if (tft.textWidth(note, font) <= w - 16) {
+        tft.drawString(note, w / 2, h - 4, font);
+    } else {
+        char lines[2][Ui::WRAP_LINE_MAX];
+        const uint8_t n = Ui::wrapLines(tft, note, static_cast<int16_t>(w - 16), font, lines, 2);
+        const int16_t lineH = max<int16_t>(font == 1 ? 11 : 17, Lang::lineHeight(font));
+        for (uint8_t i = 0; i < n && i < 2; ++i) {
+            tft.drawString(lines[i], w / 2, static_cast<int16_t>(h - 4 - (n - 1 - i) * lineH), font);
+        }
+    }
     tft.setTextDatum(TL_DATUM);
 }

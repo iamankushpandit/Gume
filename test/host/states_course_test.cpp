@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: states
+
 // Host-side test of src/games/StatesCourse.h against the real state table
 // (src/games/StateData.cpp, compiled through the PC build's Arduino shim).
 //

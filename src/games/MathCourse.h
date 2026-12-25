@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "engine/Course.h"
+#include "ui/Lang.h"
 
 /* WHAT MATH TEACHES, IN THE ORDER IT TEACHES IT.
  *
@@ -50,13 +51,14 @@ constexpr uint8_t LEVEL_COUNT = 12;
 constexpr int16_t MAX_OPERAND = 999;
 constexpr int16_t MAX_SHOWN = 9999;
 
-/* What the screen leaves for each piece of text, in pixels. MathGame.cpp
- * static_asserts its own layout against these, so a change on either side
- * that would stop a question fitting fails to compile rather than cutting a
- * digit off on the panel. */
-constexpr int16_t QUESTION_TEXT_W = 252;   // the question panel, less 8px a side
-constexpr int16_t PROMPT_W = 280;          // the strip between panel and buttons
-constexpr int16_t LABEL_W = 120;           // an answer button, less drawButton's 6px a side
+/* What the screen leaves for each piece of text, in pixels: the narrower of
+ * its two layouts, landscape and portrait, so one test of the course proves
+ * both. MathGame.cpp static_asserts each layout against these, so a change on
+ * either side that would stop a question fitting fails to compile rather than
+ * cutting a digit off on the panel. The portrait canvas is the narrow one. */
+constexpr int16_t QUESTION_TEXT_W = 200;   // the question panel, less 8px a side
+constexpr int16_t PROMPT_W = 216;          // the strip between panel and buttons
+constexpr int16_t LABEL_W = 90;            // an answer button, less drawButton's 6px a side
 
 /* Font 4's advance widths for the only characters an equation uses. Font 4
  * has no other glyphs that matter here; these are TFT_eSPI's widtbl_f32. */
@@ -130,18 +132,18 @@ struct Level {
  * sign means, and reading a sentence is the harder half at that stage; at
  * level 12 the question IS the shape of the equation, which a story hides. */
 inline constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"Add within 10", addWithinCount(), false, 1},
-    {"Take away within 10", takeWithinCount(), false, 0},
-    {"Number bonds", static_cast<uint16_t>(bondsPerForm() * BOND_FORMS), false, 0},
-    {"Cross ten", static_cast<uint16_t>(crossPairCount() + 2 * TEENS), true, 1},
-    {"Back through ten", static_cast<uint16_t>(TEENS * 9), true, 1},
-    {"Tens and ones", 0, true, 1},
-    {"Ones across a ten", 0, true, 1},
-    {"Two digits, no regrouping", 0, true, 1},
-    {"Carrying", 0, true, 1},
-    {"Borrowing", 0, true, 1},
-    {"Three digits", 0, true, 1},
-    {"Missing numbers", 0, false, 1},
+    {Lang::key("Add within 10"), addWithinCount(), false, 1},
+    {Lang::key("Take away within 10"), takeWithinCount(), false, 0},
+    {Lang::key("Number bonds"), static_cast<uint16_t>(bondsPerForm() * BOND_FORMS), false, 0},
+    {Lang::key("Cross ten"), static_cast<uint16_t>(crossPairCount() + 2 * TEENS), true, 1},
+    {Lang::key("Back through ten"), static_cast<uint16_t>(TEENS * 9), true, 1},
+    {Lang::key("Tens and ones"), 0, true, 1},
+    {Lang::key("Ones across a ten"), 0, true, 1},
+    {Lang::key("Two digits, no regrouping"), 0, true, 1},
+    {Lang::key("Carrying"), 0, true, 1},
+    {Lang::key("Borrowing"), 0, true, 1},
+    {Lang::key("Three digits"), 0, true, 1},
+    {Lang::key("Missing numbers"), 0, false, 1},
 };
 
 constexpr bool poolsFitTheDeck() {
@@ -171,11 +173,13 @@ constexpr size_t longestName() {
     }
     return best;
 }
-constexpr size_t LEVEL_LINE_MAX = sizeof("Level 12: ") + longestName();
+/* Room for a translation: a letter may be two bytes, and a language's words
+ * longer than English's. */
+constexpr size_t LEVEL_LINE_MAX = 3 * (sizeof("Level 12: ") + longestName());
 static_assert(LEVEL_COUNT < 100, "the level line has room for two digits");
 
-inline void levelLine(uint8_t n, char* out, size_t len) {
-    snprintf(out, len, "Level %u: %s", static_cast<unsigned>(n), level(n).name);
+inline void levelLine(uint8_t n, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(n), tr(level(n).name));
 }
 
 /* ---- a question ---------------------------------------------------------- */
@@ -754,17 +758,21 @@ inline constexpr const char* NAMES[] = {
 };
 constexpr uint8_t NAME_COUNT = sizeof(NAMES) / sizeof(NAMES[0]);
 
+/* Each is a plural that follows a number of two or more: a translation is
+ * the form its language uses there. */
 inline constexpr const char* THINGS[] = {
-    "apples", "marbles", "stickers", "pencils", "shells", "buttons",
-    "grapes", "blocks", "coins", "leaves", "beads", "crayons",
-    "acorns", "stamps", "cherries", "pebbles",
+    Lang::key("apples"), Lang::key("marbles"), Lang::key("stickers"), Lang::key("pencils"),
+    Lang::key("shells"), Lang::key("buttons"), Lang::key("grapes"), Lang::key("blocks"),
+    Lang::key("coins"), Lang::key("leaves"), Lang::key("beads"), Lang::key("crayons"),
+    Lang::key("acorns"), Lang::key("stamps"), Lang::key("cherries"), Lang::key("pebbles"),
 };
 constexpr uint8_t THING_COUNT = sizeof(THINGS) / sizeof(THINGS[0]);
 constexpr uint8_t STORY_SHAPES = 3;    // for each of adding and taking away
 
 /* 128 holds the longest template with two four-digit numbers, two of the
- * longest names and the longest thing; the host test writes every one. */
-constexpr size_t STORY_MAX = 128;
+ * longest names and the longest thing in English; the host test writes every
+ * one. A translation may take three times the bytes. */
+constexpr size_t STORY_MAX = 384;
 
 /* Which questions may be told as a story. Only a sum or a take-away, never
  * a missing number, and only with two or more of each thing: "1 more go in"
@@ -781,50 +789,51 @@ inline bool storyFits(uint8_t n, const Question& q) {
  * ASKING the question, not a different question, which is what keeps the
  * four answer buttons and the whole scoring path identical. */
 inline void tellStory(const Question& q, uint8_t shape, uint8_t who, uint8_t other, uint8_t thing,
-                      char* out, size_t len) {
+                      char* out, size_t len, Lang::Words tr = Lang::asIs) {
     const char* name = NAMES[who % NAME_COUNT];
     /* Two names, and they must differ or the question reads as nonsense. */
     uint8_t second = static_cast<uint8_t>(other % NAME_COUNT);
     if (second == who % NAME_COUNT) second = static_cast<uint8_t>((second + 1) % NAME_COUNT);
-    const char* things = THINGS[thing % THING_COUNT];
+    const char* things = tr(THINGS[thing % THING_COUNT]);
     const unsigned a = static_cast<unsigned>(q.a);
     const unsigned b = static_cast<unsigned>(q.b);
 
     if (adds(q.form)) {
         switch (shape % STORY_SHAPES) {
             case 0:
-                snprintf(out, len, "%s has %u %s and finds %u more. How many now?", name, a, things, b);
+                snprintf(out, len, tr("%s has %u %s and finds %u more. How many now?"), name, a, things, b);
                 break;
             case 1:
-                snprintf(out, len, "There are %u %s in a box. %u more go in. How many in all?", a, things, b);
+                snprintf(out, len, tr("There are %u %s in a box. %u more go in. How many in all?"), a, things, b);
                 break;
             default:
-                snprintf(out, len, "%s picks %u %s on Monday and %u on Tuesday. How many?", name, a, things, b);
+                snprintf(out, len, tr("%s picks %u %s on Monday and %u on Tuesday. How many?"), name, a, things, b);
                 break;
         }
         return;
     }
     switch (shape % STORY_SHAPES) {
         case 0:
-            snprintf(out, len, "%s has %u %s and gives %u away. How many are left?", name, a, things, b);
+            snprintf(out, len, tr("%s has %u %s and gives %u away. How many are left?"), name, a, things, b);
             break;
         case 1:
-            snprintf(out, len, "%u %s are on the table. %u are taken away. How many stay?", a, things, b);
+            snprintf(out, len, tr("%u %s are on the table. %u are taken away. How many stay?"), a, things, b);
             break;
         default:
-            snprintf(out, len, "%s has %u %s. %s has %u. How many more has %s?", name, a, things,
+            snprintf(out, len, tr("%s has %u %s. %s has %u. How many more has %s?"), name, a, things,
                      NAMES[second], b, name);
             break;
     }
 }
 
-inline void tellStory(const Question& q, uint32_t rnd, char* out, size_t len) {
+inline void tellStory(const Question& q, uint32_t rnd, char* out, size_t len,
+                      Lang::Words tr = Lang::asIs) {
     Dice d(rnd);
     const uint8_t shape = static_cast<uint8_t>(d.below(STORY_SHAPES));
     const uint8_t who = static_cast<uint8_t>(d.below(NAME_COUNT));
     const uint8_t other = static_cast<uint8_t>(d.below(NAME_COUNT));
     const uint8_t thing = static_cast<uint8_t>(d.below(THING_COUNT));
-    tellStory(q, shape, who, other, thing, out, len);
+    tellStory(q, shape, who, other, thing, out, len, tr);
 }
 
 }   // namespace MathCourse

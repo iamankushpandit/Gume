@@ -1,0 +1,80 @@
+# E32R28T-1 side, 10 KB native stack (spike after 9f4f9ac)
+# The duel app (wasm/duel/duel.wasm, 5,417 bytes) played between an E32R40T
+# (COM8: Wi-Fi connected, beacon and Nearby on) and an E32R28T-1 (COM11:
+# beacon and Nearby on, no Wi-Fi saved), each with the app in its own flash.
+# Device ids are redacted. Lines are as the board printed them.
+
+[wdt] up=120s frames=1804 worst=1362ms heap=97880 min=70400 ctx='Profiles'
+[power] t=121 pct=100 mv=4224 ma=-1 charger=-1 cpu=55 mhz=240 state="Awake full B" Wi-Fi radio="Off" BT control="Up"
+[wdt] up=150s frames=3304 worst=1362ms heap=97880 min=70400 ctx='Profiles'
+[wasm] SD cs=5: no card in 665 ms, type=0 size=0MB
+[heap] 'Profiles' left 2092 bytes short (99972 -> 97880)
+[wasm] ---- duel.wasm, runtime wasm3 0.5.0, area 320x210
+[wasm] heap before load: free=97880 min=70160 largest=90100 stack_left=5240
+[wasm] wifi: no station to stop
+[wasm] native stack: 10240 B of the heap
+[wasm] SD cs=5: no card in 671 ms, type=0 size=0MB
+[wasm] SD cs=5: no card in 665 ms, type=0 size=0MB
+[wasm] read from flash:/apps
+[wasm] heap after runtime: free=79868 largest=69620 code_pages=0
+[wasm] heap after parse: free=73424 largest=65524 code_pages=0
+[wasm] linear memory 2048 B (app's __heap_base 1600, cap 49152)
+[wasm] heap after load: free=70308 largest=63476 code_pages=0
+[wasm] heap after compile: free=57448 largest=51188 code_pages=12
+[wasm] heap after freeing the file: free=62884 largest=51188 code_pages=12
+[wasm] app: duel ready
+[wasm] load: file=5417 B read=1360.1ms runtime=0.4ms parse=3.9ms load=0.6ms link=2.0ms compile=8.2ms init=2.4ms total=1377.6ms
+[wasm] memory: linear=2048 B (cap 49152, app uses 1600 to __heap_base) wasm_stack=1024 B runtime_heap=24740 B largest_block 77812 -> 51188
+[wasm] heap after load: free=62620 min=54560 largest=51188 stack_left=5240
+ok running="duel"
+[wasm] app: accepted xxxx session 43, we start
+[wasm] app: took 1, left 20
+[wasm] app: they took 3, left 17
+[wasm] app: took 1, left 16
+[wdt] up=180s frames=4672 worst=1605ms heap=62620 min=60144 ctx='Wasm'
+[wasm] app: they took 2, left 14
+[power] t=181 pct=100 mv=4230 ma=-1 charger=-1 cpu=65 mhz=240 state="Awake full B" Wi-Fi radio="Off" BT control="Up"
+[wasm] app: took 1, left 13
+[wasm] app: they took 1, left 12
+[wasm] app: took 3, left 9
+[wasm] app: they took 3, left 6
+[wasm] app: took 1, left 5
+[wasm] app: they took 3, left 2
+[wasm] app: lost: took the last stone
+[wdt] up=210s frames=6131 worst=1605ms heap=62612 min=60144 ctx='Wasm'
+[wdt] up=240s frames=7561 worst=1605ms heap=62612 min=60144 ctx='Wasm'
+[power] t=241 pct=100 mv=4228 ma=-1 charger=-1 cpu=52 mhz=240 state="Awake full B" Wi-Fi radio="Off" BT control="Up"
+[wdt] up=270s frames=8991 worst=1605ms heap=62612 min=60144 ctx='Wasm'
+[wdt] up=300s frames=10421 worst=1605ms heap=62612 min=60144 ctx='Wasm'
+[power] t=301 pct=100 mv=4228 ma=-1 charger=-1 cpu=57 mhz=240 state="Awake full B" Wi-Fi radio="Off" BT control="Up"
+[wdt] up=330s frames=11724 worst=1605ms heap=62612 min=60144 ctx='ScreenSaver'
+[wdt] up=360s frames=13028 worst=1605ms heap=62612 min=60144 ctx='ScreenSaver'
+[power] t=361 pct=100 mv=4224 ma=-1 charger=-1 cpu=55 mhz=240 state="Saver full B" Wi-Fi radio="Off" BT control="Up"
+[wdt] up=390s frames=14330 worst=1605ms heap=62612 min=60144 ctx='ScreenSaver'
+
+## duel.log as kept
+  163204 ---- duel.wasm, runtime wasm3 0.5.0, area 320x210
+  163215 heap before load: free=97880 min=70160 largest=90100 stack_left=5240
+  163215 wifi: no station to stop
+  163215 native stack: 10240 B of the heap
+  164576 read from flash:/apps
+  164577 heap after runtime: free=79868 largest=69620 code_pages=0
+  164581 heap after parse: free=73424 largest=65524 code_pages=0
+  164592 linear memory 2048 B (app's __heap_base 1600, cap 49152)
+  164592 heap after load: free=70308 largest=63476 code_pages=0
+  164603 heap after compile: free=57448 largest=51188 code_pages=12
+  164616 app: duel ready
+  166859 app: accepted xxxx session 43, we start
+  168370 app: took 1, left 20
+  174010 app: they took 3, left 17
+  175522 app: took 1, left 16
+  181091 app: they took 2, left 14
+  182604 app: took 1, left 13
+  188193 app: they took 1, left 12
+  189715 app: took 3, left 9
+  194288 app: they took 3, left 6
+  195798 app: took 1, left 5
+  201365 app: they took 3, left 2
+  202879 app: lost: took the last stone
+  403414 mark duel        238786ms frames=6567 fps_avg=48.0 fps_min=12.8 frame_ms_avg=0.38 frame_ms_max=65.31 native=23% calls/frame=0 free=62612 largest=51188 stack_deepest=7240
+  403414 ran 6567 frames in 238776ms

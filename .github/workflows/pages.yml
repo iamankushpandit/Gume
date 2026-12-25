@@ -13,6 +13,15 @@ name: Pages
 # tools/gen_site.py, and publishes the result to GitHub Pages. The flash button
 # on the page is only as fresh as this run, so it runs on every push to main.
 #
+# It deploys only when every release of the version on main is out --
+# v<version> and its cards, tools/release_ready.py's list. The Install tab,
+# the card links and firmware/latest.txt (which every console with Wi-Fi
+# reads) all name that version, so a site deployed when a release reaches
+# main, before release.yml has built, booted and published its images, sends
+# people to downloads that do not exist yet and tells consoles to update to
+# one. So the push that brings a release to main deploys nothing, and
+# release.yml starts this workflow again once it has published everything.
+#
 # Enable it once, in Settings -> Pages -> Build and deployment -> GitHub Actions.
 
 on:
@@ -33,7 +42,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  ready:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.ready.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is every release of this version out?
+        id: ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/release_ready.py --github-output
+          if grep -q '^ready=false' "$GITHUB_OUTPUT"; then
+            echo "::notice::Not deploying: this version is not fully released yet. release.yml starts this workflow again when it is."
+          fi
+
   build:
+    needs: ready
+    if: needs.ready.outputs.ready == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -101,7 +129,9 @@ jobs:
       # it is a page that fails the one reader who came for it. Artifacts
       # expire 30 days after the run, so when this step fails on an old
       # entry the fix is to remove it from site/experimental.json, or to
-      # re-run the branch's CI and point the entry at the new run.
+      # re-run the branch's CI and point the entry at the new run (its `run`
+      # and `run_created`). check_docs.py warns from 25 days and fails from
+      # 30, so a pull request finds this before a deploy does.
       - name: Fetch the experimental builds the page offers
         env:
           GH_TOKEN: ${{ github.token }}
@@ -213,19 +243,21 @@ jobs:
           path: .pio/build_cache
           key: objects-pages-${{ runner.os }}-${{ hashFiles('platformio.ini') }}-${{ github.sha }}
 
-      # Flash is the scarce resource here (3 MB partition), so put the image
-      # size where a reviewer sees it without opening the build log.
+      # Flash is the scarce resource here (the app partition in
+      # partitions.csv), so put the image size where a reviewer sees it
+      # without opening the build log. The capacity is read from the table.
       - name: Report image sizes
         run: |
+          cap=$(python -c "import sys; sys.path.insert(0, 'tools'); import elf_size; print(elf_size.FLASH_CAPACITY)")
           {
             echo '### Firmware image sizes'
             echo
-            echo '| Environment | firmware.bin | of 3,145,728 |'
+            echo "| Environment | firmware.bin | of $cap |"
             echo '|---|---:|---:|'
             for env in $(python tools/envs.py --product); do
               bytes=$(stat -c%s ".pio/build/$env/firmware.bin")
               printf '| %s | %s | %.1f%% |\n' "$env" "$bytes" \
-                "$(python -c "print($bytes / 3145728 * 100)")"
+                "$(python -c "print($bytes / $cap * 100)")"
             done
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -265,6 +297,17 @@ jobs:
           # worse than failing: it looks like it works.
           test "$copied" -gt 0
           echo "Copied binaries for $copied environment(s)."
+
+      # The images compile in other people's libraries, whose licences ask
+      # that a copy of the binary carry their notices: the same file a
+      # release attaches, with every licence text in full, from the copies
+      # kept in tools/third_party/licences/. The page's footer links it. It
+      # refuses a text missing or changed, a fetched library
+      # tools/third_party.py does not list, and anything in an image built
+      # above that is on no list, so it fails here rather than publishing an
+      # image whose terms it does not carry.
+      - name: Put the libraries' licences beside the firmware
+        run: python tools/third_party.py notices --out _site/firmware/THIRD-PARTY-LICENSES.txt
 
       # A manifest that points at a missing .bin fails only at flash time, in
       # the user's browser, halfway through erasing their board. Check here.

@@ -7,13 +7,15 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: systeminfo
+
 // Host-side test of the battery drain analysis, compiled against the real
 // src/hal/PowerLedger.cpp, with readings written by hand the way a platform's
 // PowerProbe would produce them. It will not compile if Arduino reaches the
 // ledger, which is what keeps the analysis the same on every platform.
 //
 // Run by CI (tools/run_host_tests.py), not by pio test. From the repository root:
-//   g++ -std=c++17 -Isrc/hal test/host/power_ledger_test.cpp src/hal/PowerLedger.cpp -o /tmp/ledger && /tmp/ledger
+//   g++ -std=c++17 -Isrc -Isrc/hal test/host/power_ledger_test.cpp src/hal/PowerLedger.cpp -o /tmp/ledger && /tmp/ledger
 
 #include <cstdio>
 #include <cstdlib>

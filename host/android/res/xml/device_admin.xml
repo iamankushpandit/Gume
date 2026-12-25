@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+
+<!--
+  What BrainoAdmin asks of the device as an administrator: nothing. Android
+  needs this file to accept it as the device owner at all
+  (docs/ANDROID-KIOSK.md); being the owner is what lets Braino keep the
+  screen on itself, and that needs no policy listed here.
+-->
+<device-admin>
+    <uses-policies />
+</device-admin>

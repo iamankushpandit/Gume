@@ -11,6 +11,11 @@
 
 #include "engine/NearbyPlay.h"
 #include "hal/Board.h"
+#include "hal/DevicePose.h"
+#include "hal/ScreenPin.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* The screen itself: lifecycle, the tab strip, and the one touch handler that
  * routes everything else.
@@ -30,10 +35,19 @@
 
 const char* SettingsApp::title() const { return "Settings"; }
 
+namespace {
+bool adminTabNext = false;   // openOnAdminTab(), taken by the next begin()
+}
+
+void SettingsApp::openOnAdminTab() { adminTabNext = true; }
+
 void SettingsApp::begin(GameHost& host) {
     (void)host.requireCapability(APP_CAP_DEVICE_SETTINGS, "open settings");
     confirmReset_ = false;
-    tab_ = Tab::Device;
+    tab_ = adminTabNext ? Tab::Admin : Tab::Device;
+    adminTabNext = false;
+    held_ = Held::None;
+    repeat_.release();
     enteredPin_ = 0;
     enteredPinDigits_ = 0;
     pinTask_ = PinTask::None;
@@ -72,6 +86,17 @@ void SettingsApp::syncPanel(GameHost& host) {
 }
 
 void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
+    updateControls(host, touch);
+    /* The saver's preview moves every frame. A frame in which nothing else
+     * changed asks for a render that draws the preview alone; any other
+     * repaint draws it too, after the controls. */
+    if (previewShown(host.board()) && !needsRender()) {
+        previewOnly_ = true;
+        markDirty();
+    }
+}
+
+void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
     syncPanel(host);
     /* The keyboard came off with the PIN pad up and its keys left off: put
      * them back, or the PIN could not be finished. */
@@ -88,7 +113,20 @@ void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
         }
         return;
     }
+    /* A minus or a plus held down steps again on its own, at a calm pace,
+     * until the finger lifts or leaves it (LevelSlide::Repeat). */
+    if (held_ != Held::None) {
+        if (!touch.down || !heldRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            held_ = Held::None;
+            repeat_.release();
+        } else if (!touch.justPressed) {
+            if (repeat_.due(millis())) stepLevel(host, held_, true);
+            return;
+        }
+    }
     if (!touch.justPressed) return;
+    held_ = Held::None;
+    repeat_.release();
 
     Board& board = host.board();
 
@@ -115,6 +153,7 @@ void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
              * lives on: coming back to a Device tab already saying "Tap to
              * ERASE" is one stray press from wiping the console. */
             confirmReset_ = false;
+            confirmGiveBack_ = false;
             markFullDirty();
         }
         return;
@@ -137,8 +176,18 @@ void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
     }
 
     if (tab_ == Tab::Admin) {
+        if (setupAgainRect().contains(touch.x, touch.y, 2)) {
+            host.openSetup(false);
+            return;
+        }
+        if (tourRect().contains(touch.x, touch.y, 2)) {
+            host.openSetup(true);
+            return;
+        }
         if (changePinRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-            pinTask_ = PinTask::SetNew;
+            /* The present PIN first, 0000 too: being the administrator is no
+             * evidence of who is holding the console now. */
+            pinTask_ = PinTask::Current;
             keypad_.begin();
             enteredPin_ = 0;
             enteredPinDigits_ = 0;
@@ -157,6 +206,12 @@ void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
             recalibrateRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             board.runTouchCalibration();
             markFullDirty();
+        }
+        if (kioskShown() && recalibrateRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            pressKiosk(host);
+        } else if (confirmGiveBack_) {
+            confirmGiveBack_ = false;      // a press anywhere else disarms it
+            markControl(recalibrateRect());
         }
         return;
     }
@@ -181,29 +236,22 @@ void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
             markDirty();
             return;
         }
-        if (volumeRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        /* The minus and the plus at the ends of the volume's bar; the bar
+         * itself takes no touch (issue 185). */
+        const bool less = Ui::levelLess(volumeRect()).contains(touch.x, touch.y, TOUCH_HIT_SLOP);
+        if (less || Ui::levelMore(volumeRect()).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             if (!board.soundEnabled()) {
-                /* Dragging a slider you cannot hear is not setting a volume,
-                 * it is guessing at one. Refuse out loud and leave the stored
-                 * level alone. */
+                /* A step you cannot hear is not setting a volume, it is
+                 * guessing at one. Refuse out loud and leave the level. */
                 board.beepError();
                 return;
             }
-            board.setVolume(Ui::sliderValueAt(volumeRect(), touch.x, 0,
-                                              Board::AUDIO_VOLUME_MAX));
-            /* The new level, at the new level. This is the only way to set a
-             * volume by ear rather than by number. */
-            board.playSound(Sound::Coin);
-            /* The slider AND its readout, which sits 12px above it (see
-             * renderSoundTab). Dragging is the fastest-repainting thing in
-             * this app -- a drag is a touch every frame -- so it is the one
-             * that most needed to stop clearing the whole tab. */
-            markControl(Rect{volumeRect().x,
-                             static_cast<int16_t>(volumeRect().y - 14),
-                             volumeRect().w,
-                             static_cast<int16_t>(volumeRect().h + 14)});
+            held_ = less ? Held::VolumeLess : Held::VolumeMore;
+            repeat_.press(millis());
+            stepLevel(host, held_, false);
             return;
         }
+        if (volumeRect().contains(touch.x, touch.y, 0)) return;   // the bar: nothing, and nothing near it
         if (testCueRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             board.playSound(board.soundEnabled() ? Sound::Victory : Sound::Correct);
             if (!board.soundEnabled()) board.beepError();
@@ -235,6 +283,15 @@ void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
         }
         if (idleAfterRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             cycleScreenSaver(board); markDirty(); return;   // footnote restates it
+        }
+        if (saverStyleRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            /* Split like the theme button: the left half steps back. */
+            if (board.idleAction() != Board::IdleAction::SleepOnly) {
+                const Rect r = saverStyleRect();
+                cycleSaverStyle(board, touch.x < r.x + r.w / 2);
+                markControl(r);
+            }
+            return;
         }
         if (sleepAfterRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             // Inert unless the saver actually hands over to sleep.
@@ -284,7 +341,9 @@ void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
          * it in. */
         markFullDirty(); return;
     }
-    if (layoutRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+    /* Empty where the screen cannot turn, and an empty rect at 0,0 would
+     * still take a press near the corner within the slop. */
+    if (layoutRect().w > 0 && layoutRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         /* Four positions on one button, split like the theme button beside
          * it: the right half turns the screen a quarter on, the left half a
          * quarter back.
@@ -302,13 +361,27 @@ void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
          * and the flip is the half that also turns the games. */
         const Rect box = layoutRect();
         const bool back = touch.x < box.x + box.w / 2;
-        const uint8_t current = static_cast<uint8_t>(
-            (board.screenFlipped() ? 2 : 0) +
-            (board.layoutMode() == Board::LayoutMode::Vertical ? 1 : 0));
-        const uint8_t next = static_cast<uint8_t>((current + (back ? 3 : 1)) & 3);
-        board.setLayoutMode((next & 1) ? Board::LayoutMode::Vertical
-                                       : Board::LayoutMode::Horizontal);
-        board.setScreenFlipped((next & 2) != 0);
+        /* A device with a motion sensor has a fifth position, Auto, where the
+         * device's pose decides (Board::autoRotate()); it sits after Portrait
+         * 180, so one step back from Landscape reaches it. Without a sensor
+         * there are four, exactly as before, and the Auto setting is never
+         * written. While Auto is on, layoutMode() and screenFlipped() answer
+         * from the pose, so Auto is position 4 rather than whatever they say. */
+        const bool sensed = DevicePose::available();
+        const uint8_t positions = sensed ? 5 : 4;
+        const uint8_t current = (sensed && board.autoRotate())
+            ? 4
+            : static_cast<uint8_t>((board.screenFlipped() ? 2 : 0) +
+                                   (board.layoutMode() == Board::LayoutMode::Vertical ? 1 : 0));
+        const uint8_t next = static_cast<uint8_t>((current + (back ? positions - 1 : 1)) % positions);
+        if (next == 4) {
+            board.setAutoRotate(true);
+        } else {
+            if (sensed) board.setAutoRotate(false);
+            board.setLayoutMode((next & 1) ? Board::LayoutMode::Vertical
+                                           : Board::LayoutMode::Horizontal);
+            board.setScreenFlipped((next & 2) != 0);
+        }
         markControl(box);
         /* This screen is always landscape, so of the four steps only the two
          * that cross the flip turn what is in front of the owner. The runtime
@@ -319,6 +392,9 @@ void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
     }
     if (lightRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         board.setRgbEnabled(!board.rgbEnabled()); markControl(lightRect()); return;
+    }
+    if (lettersRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        board.setLettersShown(!board.lettersShown()); markControl(lettersRect()); return;
     }
     if (bleRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         board.setBleBeaconEnabled(!board.bleBeaconEnabled());
@@ -340,9 +416,17 @@ void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
     }
     if (resetRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         if (confirmReset_) {
-            if (host.requireCapability(APP_CAP_FACTORY_RESET, "factory reset")) {
-                board.factoryReset();
-            }
+            /* The PIN before anything is erased, 0000 too: being the
+             * administrator is no evidence of who is holding the console now,
+             * and this is the one change nothing can take back. */
+            confirmReset_ = false;
+            pinTask_ = PinTask::Erase;
+            keypad_.begin();
+            enteredPin_ = 0;
+            enteredPinDigits_ = 0;
+            pendingPin_ = 0;
+            markFullDirty();
+            return;
         }
         confirmReset_ = true;
         markControl(resetRect()); return;
@@ -357,23 +441,67 @@ void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
     if (ntpSyncRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         cycleNtpResyncHours(board); markControl(ntpSyncRect()); return;
     }
-    if (brightRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-        board.setBrightness(Ui::sliderValueAt(brightRect(), touch.x, Board::BRIGHTNESS_MIN));
-        /* The slider and the readout above it -- same shape as the volume
-         * one, and the same reason: a drag is a touch every frame. */
-        markControl(Rect{brightRect().x,
-                         static_cast<int16_t>(brightRect().y - 14),
-                         brightRect().w,
-                         static_cast<int16_t>(brightRect().h + 14)});
+    if (languageRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        /* Split like the theme button, and through both setters like it: the
+         * board keeps the choice and Lang draws by it. The runtime sees the
+         * change and repaints the whole screen (BrainoApp::tickLanguage()). */
+        const Rect box = languageRect();
+        const bool back = touch.x < box.x + box.w / 2;
+        uint8_t next = board.language();
+        do {
+            next = static_cast<uint8_t>((next + (back ? Lang::COUNT - 1 : 1)) % Lang::COUNT);
+        } while (!Lang::available(static_cast<Lang::Id>(next)));
+        board.setLanguage(next);
+        Lang::setCurrent(static_cast<Lang::Id>(next));
         return;
     }
+    const bool less = Ui::levelLess(brightRect()).contains(touch.x, touch.y, TOUCH_HIT_SLOP);
+    if (less || Ui::levelMore(brightRect()).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        held_ = less ? Held::BrightLess : Held::BrightMore;
+        repeat_.press(millis());
+        stepLevel(host, held_, false);
+        return;
+    }
+}
+
+Rect SettingsApp::heldRect() const {
+    switch (held_) {
+        case Held::BrightLess: return Ui::levelLess(brightRect());
+        case Held::BrightMore: return Ui::levelMore(brightRect());
+        case Held::VolumeLess: return Ui::levelLess(volumeRect());
+        case Held::VolumeMore: return Ui::levelMore(volumeRect());
+        default: return Rect{0, 0, 0, 0};
+    }
+}
+
+/* One step, from a press (`held` false) or a held button: applied now,
+ * stored once the presses stop (Board::stepVolume(), issue 185), heard at the
+ * new level as LevelSlide::heard() says, and the bar with its readout
+ * repainted. */
+void SettingsApp::stepLevel(GameHost& host, Held which, bool held) {
+    Board& board = host.board();
+    const bool up = which == Held::BrightMore || which == Held::VolumeMore;
+    if (which == Held::VolumeLess || which == Held::VolumeMore) {
+        const bool moved = board.stepVolume(up, held);
+        if (LevelSlide::heard(moved, held)) board.playSound(Sound::Coin);
+        if (moved || !held) markLevel(volumeRect());
+    } else if (board.stepBrightness(up, held) || !held) {
+        markLevel(brightRect());
+    }
+}
+
+/* The readout sits 10 to 12px above the row (renderDeviceTab,
+ * renderSoundTab), so the repaint takes in 14 rows above it. */
+void SettingsApp::markLevel(const Rect& row) {
+    markControl(Rect{row.x, static_cast<int16_t>(row.y - 14), row.w,
+                     static_cast<int16_t>(row.h + 14)});
 }
 
 void SettingsApp::renderStatic(GameHost& host) {
     syncPanel(host);
     Ui::Renderer& tft = host.display();
     Ui::clear(tft);
-    Ui::drawTopBar(host.board(), title());
+    if (pinTask_ == PinTask::None) Ui::drawTopBar(host.board(), title());
 
     /* The change-PIN flow owns the whole screen while it runs, so it gets no
      * tab strip. Entering and leaving it are both full repaints, so the strip
@@ -383,8 +511,10 @@ void SettingsApp::renderStatic(GameHost& host) {
      * the heading and Back do not change while a PIN is being typed, and
      * repainting them on every digit is what made this screen flash. */
     if (pinTask_ != PinTask::None) {
-        renderPinPadChrome(host, pinTask_ == PinTask::SetNew ? "Enter new PIN"
-                                                             : "Re-enter new PIN");
+        renderPinPadChrome(host, pinTask_ == PinTask::Current ||
+                                         pinTask_ == PinTask::Erase ? tr("Enter Admin PIN")
+                                 : pinTask_ == PinTask::SetNew ? tr("Enter new PIN")
+                                                               : tr("Re-enter new PIN"));
         return;
     }
 
@@ -392,9 +522,9 @@ void SettingsApp::renderStatic(GameHost& host) {
      * these labels whole. Check a new one against the narrowest tab before
      * adding it -- TFT_eSPI drops characters off the right edge without a mark
      * rather than truncating visibly. */
-    static const char* const TAB_LABELS[TAB_COUNT] = {"Device", "Power", "Sound", "Admin"};
+    static const char* const TAB_LABELS[TAB_COUNT] = {Lang::key("Device"), Lang::key("Power"), Lang::key("Sound"), Lang::key("Admin")};
     for (uint8_t i = 0; i < TAB_COUNT; ++i) {
-        Ui::drawTab(tft, tabRect(i), TAB_LABELS[i], static_cast<Tab>(i) == tab_);
+        Ui::drawTab(tft, tabRect(i), tr(TAB_LABELS[i]), static_cast<Tab>(i) == tab_);
     }
     Ui::drawTabBaseline(tft, 52, 0, panelW_, tabRectFor(tab_));
 }
@@ -420,6 +550,17 @@ void SettingsApp::markControl(const Rect& r) {
 void SettingsApp::renderDynamic(GameHost& host) {
     syncPanel(host);
     Ui::Renderer& tft = host.display();
+    const bool previewFrame = previewOnly_;
+    previewOnly_ = false;
+    const bool showPreview = previewShown(host.board());
+    if (!showPreview) previewRunning_ = false;
+
+    /* Nothing changed but the preview: move it on and touch nothing else. */
+    if (previewFrame && showPreview && previewRunning_ && !needsFullRender() &&
+        dirtyRect_.w <= 0) {
+        Savers::previewFrame(preview_, tft, millis());
+        return;
+    }
 
     /* A keypress changes four dots. It does not need the body cleared, and
      * clearing it is precisely what the flicker was -- so this returns before
@@ -479,4 +620,18 @@ void SettingsApp::renderDynamic(GameHost& host) {
     tft.setTextDatum(TL_DATUM);
     if (!whole) tft.resetViewport();
     dirtyRect_ = Rect{0, 0, 0, 0};
+
+    /* Start the preview over wherever the repaint reached its box: the tab
+     * renderer has just painted the box black under it. A repaint clipped
+     * to another control leaves it running. */
+    if (showPreview) {
+        const Rect saver = saverStyleRect();
+        const bool reached = whole || !(box.x + box.w <= saver.x || saver.x + saver.w <= box.x ||
+                                        box.y + box.h <= saver.y || saver.y + saver.h <= box.y);
+        if (reached || !previewRunning_) {
+            Savers::previewBegin(preview_, tft, saverPreviewArea(),
+                                 Savers::fromStored(host.board().saverStyle()), millis());
+            previewRunning_ = true;
+        }
+    }
 }

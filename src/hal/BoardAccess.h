@@ -18,6 +18,8 @@ public:
     TFT_eSPI& raw() { return board_.display(); }
     Board::ThemeMode themeMode() { return board_.themeMode(); }
     void setThemeMode(Board::ThemeMode mode) { board_.setThemeMode(mode); }
+    uint8_t language() { return board_.language(); }
+    void setLanguage(uint8_t id) { board_.setLanguage(id); }
     Board::LayoutMode layoutMode() { return board_.layoutMode(); }
     void setLayoutMode(Board::LayoutMode mode) { board_.setLayoutMode(mode); }
     bool screenFlipped() { return board_.screenFlipped(); }

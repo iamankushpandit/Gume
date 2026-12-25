@@ -31,6 +31,8 @@ public:
         return out;
     }
     uint8_t operator[](int i) const { return b_[i & 3]; }
+    bool operator==(const IPAddress& other) const { return raw() == other.raw(); }
+    bool operator!=(const IPAddress& other) const { return !(*this == other); }
     String toString() const {
         char buf[16];
         snprintf(buf, sizeof(buf), "%u.%u.%u.%u", b_[0], b_[1], b_[2], b_[3]);

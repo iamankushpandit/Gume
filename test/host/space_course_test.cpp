@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: space
+
 // Host-side test of src/games/SpaceCourse.h: every question Space can ask.
 //
 //   g++ -std=c++17 -O2 -Wall -Wextra -I src -I src/games test/host/space_course_test.cpp -o space_course_test && ./space_course_test
@@ -18,7 +20,9 @@
 // between, the rocky/gas/ice answer is the only one of its kind among the
 // four, the longest or shortest year really is, and the layer above or
 // below really is. Plus every level holding enough to deal, and a deck
-// covering each level before repeating.
+// covering each level before repeating. And the portrait layout's narrower
+// budgets: the question within three lines of 25, and the fact -- set in
+// Text there, 16px -- within three lines of 216px at font 2's own widths.
 #include "SpaceCourse.h"
 #include "engine/Course.h"
 
@@ -64,6 +68,50 @@ static int linesFor(const char* text, int width) {
     return lines;
 }
 
+/* Font 2's advances, ' ' to '~': TFT_eSPI's Font16, as tools/lang_fit.py
+ * has them. Text is measured in pixels, because a character count at an
+ * average width calls a fact of narrow letters too long. */
+static const unsigned char FONT2[95] = {
+    6, 3, 4, 9, 8, 9, 9, 3, 7, 7, 8, 6, 3, 6, 5, 7,
+    8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 3, 3, 6, 6, 6, 8,
+    9, 8, 8, 8, 8, 8, 8, 8, 8, 4, 8, 8, 7, 10, 8, 8,
+    8, 8, 8, 8, 8, 8, 8, 10, 8, 8, 8, 4, 7, 4, 7, 9,
+    4, 7, 7, 7, 7, 7, 6, 7, 7, 4, 5, 6, 4, 8, 7, 8,
+    7, 8, 6, 6, 5, 7, 8, 8, 6, 7, 7, 5, 3, 5, 8};
+
+static int font2Width(const char* s, int n) {
+    int w = 0;
+    for (int i = 0; i < n; ++i) {
+        const unsigned char c = static_cast<unsigned char>(s[i]);
+        w += (c >= 32 && c < 127) ? FONT2[c - 32] : 8;
+    }
+    return w;
+}
+
+/* Lines `text` needs when wrapped by word into `px` pixels of font 2. */
+static int linesForPx(const char* text, int px) {
+    int lines = 1, col = 0;
+    const char* p = text;
+    const int space = FONT2[0];
+    while (*p) {
+        while (*p == ' ') ++p;
+        int n = 0;
+        while (p[n] && p[n] != ' ') ++n;
+        if (n == 0) break;
+        const int w = font2Width(p, n);
+        if (col == 0) {
+            col = w;
+        } else if (col + space + w <= px) {
+            col += space + w;
+        } else {
+            ++lines;
+            col = w;
+        }
+        p += n;
+    }
+    return lines;
+}
+
 static int indexOf(const char* const* names, int n, const char* s) {
     for (int i = 0; i < n; ++i)
         if (strcmp(names[i], s) == 0) return i;
@@ -84,6 +132,12 @@ int main() {
                 make(level, item, seed * 2654435761u, q);
                 CHECK(linesFor(q.text, 36) <= 3, "L%d question too long: %s", level, q.text);
                 CHECK(linesFor(q.fact, 48) <= 2, "L%d fact too long: %s", level, q.fact);
+                /* Portrait: a 200px panel, 25 characters at font 2's 8px,
+                 * and a 216px note strip of three lines of Text.
+                 * SpaceGame.cpp static_asserts its portrait layout against
+                 * these numbers. */
+                CHECK(linesFor(q.text, 25) <= 3, "L%d question too long for portrait: %s", level, q.text);
+                CHECK(linesForPx(q.fact, 216) <= 3, "L%d fact too long for portrait: %s", level, q.fact);
                 for (int o = 0; o < 4; ++o) {
                     CHECK(strlen(q.options[o]) >= 1 && strlen(q.options[o]) <= 20,
                           "L%d option '%s'", level, q.options[o]);

@@ -56,6 +56,9 @@ installs them, clearing the directory first). None of that is OS: it is what
 TRIGGER_PATHS is for -- the paths whose change makes the card worth
 rebuilding at all.
 
+PI_TRIGGER_PATHS is the same for the Raspberry Pi images (pi-image.yml),
+kept here so both card workflows' triggers have one home and one check.
+
     python3 tools/card_inputs.py key            # the OS base's name
     python3 tools/card_inputs.py list [KIND]    # files of one kind (default os)
     python3 tools/card_inputs.py explain        # every file and its kind
@@ -72,6 +75,13 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARD = os.path.join(ROOT, "host", "rg40xxv")
 CARD_PREFIX = "host/rg40xxv/"
+# Braino's own Buildroot packages, shared with every Linux image
+# (host/buildroot/). The card reads them as much as its own tree, so they are
+# listed with it, relative to host/rg40xxv/ like everything else here:
+# "../buildroot/package/braino/braino.mk".
+SHARED = os.path.join(ROOT, "host", "buildroot")
+SHARED_PREFIX = "host/buildroot/"
+SHARED_REL = "../buildroot/"
 
 OS = "os"
 OVERLAY = "overlay"
@@ -88,7 +98,8 @@ BASE_EPOCH = 2
 RULES = (
     ("README.md", NOT_BUILT),
     ("write-card.ps1", NOT_BUILT),
-    ("package/braino/*", EVERY_BUILD),
+    ("update-card.ps1", NOT_BUILT),
+    ("../buildroot/package/braino/*", EVERY_BUILD),
     ("board/overlay/*", OVERLAY),
     ("board/post-image.sh", EVERY_BUILD),
     ("board/extlinux.conf", EVERY_BUILD),
@@ -102,6 +113,9 @@ RULES = (
 #   host/**                  the card's own tree, and Braino's PC sources
 #   src/**, include/**       Braino
 #   tools/braino-badge.svg   the product mark host/CMakeLists.txt embeds
+#   tools/wasm3_patch.py     the change that build makes to wasm3
+#   wasm/braino.h            the calls a card game may make, which src/wasm/
+#                            includes
 #   tools/card_inputs.py     this file: which runs are full is decided here
 #   LICENSE, NOTICE.md       packed into the image's legal-info
 # and not the Markdown under host/, nor the muOS packer, which the image
@@ -111,12 +125,48 @@ TRIGGER_PATHS = (
     "src/**",
     "include/**",
     "tools/braino-badge.svg",
+    "tools/wasm3_patch.py",
+    "wasm/braino.h",
     "tools/card_inputs.py",
     "LICENSE",
     "NOTICE.md",
     ".github/workflows/card-image.yml",
     "!host/**/*.md",
     "!host/muos/**",
+)
+
+# What pi-image.yml's `paths:` filters must say, for both pull requests and
+# pushes, in this order: everything the two Raspberry Pi images are built
+# from. The same reasoning as TRIGGER_PATHS, with the Pi's own exceptions:
+#   host/**                   both Pi trees, host/buildroot/, host/consoles/
+#                             and Braino's PC sources
+#   src/**, include/**        Braino
+#   tools/braino-badge.svg    the product mark host/CMakeLists.txt embeds
+#   tools/wasm3_patch.py      the change that build makes to wasm3
+#   wasm/braino.h             the calls a card game may make, which src/wasm/
+#                             includes
+#   tools/pi_qemu_smoke.sh    the boot check every image must pass
+#   LICENSE, NOTICE.md        packed into the image's legal-info
+# and not the Markdown under host/, nor the trees no Pi reads: the RG40XX V's,
+# muOS's packer, Android's and the web build's. A pull request that reaches
+# any of it builds both images and boots both in QEMU, as a release does.
+PI_TRIGGER_PATHS = (
+    "host/**",
+    "src/**",
+    "include/**",
+    "tools/braino-badge.svg",
+    "tools/wasm3_patch.py",
+    "wasm/braino.h",
+    "tools/pi_qemu_smoke.sh",
+    "tools/pack_pi_update.py",
+    "LICENSE",
+    "NOTICE.md",
+    ".github/workflows/pi-image.yml",
+    "!host/**/*.md",
+    "!host/muos/**",
+    "!host/rg40xxv/**",
+    "!host/android/**",
+    "!host/web/**",
 )
 
 
@@ -138,11 +188,12 @@ def files():
     they would in a build, count.
     """
     found = []
-    for top, dirs, names in os.walk(CARD):
-        dirs[:] = [d for d in dirs if d != "__pycache__"]
-        for name in names:
-            path = os.path.join(top, name)
-            found.append(os.path.relpath(path, CARD).replace(os.sep, "/"))
+    for tree in (CARD, SHARED):
+        for top, dirs, names in os.walk(tree):
+            dirs[:] = [d for d in dirs if d != "__pycache__"]
+            for name in names:
+                path = os.path.join(top, name)
+                found.append(os.path.relpath(path, CARD).replace(os.sep, "/"))
     return sorted(found, key=lambda rel: rel.encode("utf-8"))
 
 
@@ -185,9 +236,12 @@ def needs(paths):
     """
     for path in paths:
         path = path.replace("\\", "/")
-        if not path.startswith(CARD_PREFIX):
+        if path.startswith(SHARED_PREFIX):
+            rel = SHARED_REL + path[len(SHARED_PREFIX):]
+        elif path.startswith(CARD_PREFIX):
+            rel = path[len(CARD_PREFIX):]
+        else:
             continue
-        rel = path[len(CARD_PREFIX):]
         kind = kind_of(rel)
         if kind == OS:
             return "full"

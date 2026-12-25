@@ -52,8 +52,8 @@ the free space by hand.
 
 ## Which boards
 
-Braino supports four 2.8-inch board names — `E32R28T-1`, `ESP32-2432S028R`,
-`ESP32-2432S028-inv` and `ESP32-2432S028Rv3` — and they share this outline, so
+Braino supports two 2.8-inch boards, `E32R28T-1` and `ESP32-2432S028-inv`; the
+`ESP32-2432S028R` and `ESP32-2432S028Rv3` are not supported. All four share this outline, so
 this shell is the case for all of them. That is the maintainer's own fitting on
 the 2.8-inch boards to hand, not a measurement of every variant: if yours does
 not fit, that is worth [an issue](https://github.com/iamankushpandit/Gume/issues),

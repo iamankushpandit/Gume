@@ -11,6 +11,8 @@
 
 #include "BoardConfig.h"
 #include "engine/Game.h"
+#include "engine/Savers.h"
+#include "hal/LevelSlide.h"
 #include "ui/TypingPanel.h"
 #include "ui/Ui.h"
 
@@ -32,7 +34,23 @@ class SettingsApp : public Game {
 public:
     const char* title() const override;
     void begin(GameHost& host) override;
+    /* The next visit opens on the Admin tab, once: the way back from Set up
+     * again closed at its PIN. Static, because this screen is built afresh
+     * in the arena on every visit. */
+    static void openOnAdminTab();
     void update(GameHost& host, const TouchPoint& touch) override;
+    /* While a new PIN is typed the pad has the whole panel, its Back where
+     * Home would be: no header, and nothing for the runtime to take there. */
+    bool headerControls(int16_t, int16_t, Rect& lock, Rect& speaker) const override {
+        lock = speaker = Rect{0, 0, 0, 0};
+        return pinTask_ != PinTask::None;
+    }
+    bool renderChrome(GameHost& host) override {
+        return pinTask_ != PinTask::None || Game::renderChrome(host);
+    }
+    bool renderClock(GameHost& host) override {
+        return pinTask_ != PinTask::None || Game::renderClock(host);
+    }
     /* Two-phase. The tab bodies draw over each other's ground rather than
      * erasing themselves, so renderDynamic() clears the body REGION -- not the
      * screen. What that saves is the top bar and the tab strip, and the top bar
@@ -45,10 +63,13 @@ private:
     enum class Tab : uint8_t { Device, Power, Sound, Admin };
     static constexpr uint8_t TAB_COUNT = 4;
 
-    /* Settings is readable by everyone and writable only by the admin, so
-     * there is no lock screen here -- the PIN pad exists purely to set a new
-     * PIN, which is entered twice. */
-    enum class PinTask : uint8_t { None, SetNew, ConfirmNew };
+    /* Only the admin reaches Settings at all (APP_CAP_ADMIN_ONLY), and the PIN
+     * is asked on the way into the admin profile, so there is no lock screen
+     * here -- the PIN pad exists purely to set a new PIN, which is entered
+     * twice. */
+    /* Current: the PIN there is now, before a new one; Erase: the PIN before
+     * Tap to ERASE erases (issue 188's other doors). */
+    enum class PinTask : uint8_t { None, Current, SetNew, ConfirmNew, Erase };
 
     /* One accessor, four tabs: the strip is an even division of the width, so
      * stating it once is what keeps them the same size. Adding a fifth tab is
@@ -74,16 +95,26 @@ private:
     int16_t gridRowHeight() const;
     Rect gridCell(uint8_t row, uint8_t col) const;   // col 0/1
     Rect gridWide(uint8_t row) const;                // spans both columns
+    Rect gridThird(uint8_t row, uint8_t col) const;  // col 0..2, for short labels
 
     Rect tabRect(uint8_t index) const;
     Rect tabRectFor(Tab tab) const;
     Rect changePinRect() const;
+    /* The first-time setup once more, and the administrator's tour by itself
+     * (engine/SetupScreen.h). */
+    Rect setupAgainRect() const;
+    Rect tourRect() const;
     /* Re-runs the three-point touch wizard. It lives on Admin rather than
      * Device because Device has no room left and because this is maintenance,
      * not preference -- and it is the only way back from a calibration that
      * is present but wrong, which `hasTouchCalibration()` reports as fine and
      * so never re-runs on its own. */
     Rect recalibrateRect() const;
+    /* The tablet kept on Braino (hal/ScreenPin.h), in the calibration row's
+     * place: only where nothing needs calibrating and the platform can pin,
+     * so on Android alone. */
+    bool kioskShown() const;
+    void pressKiosk(GameHost& host);
     Rect pinCancelRect() const;
     Rect pinKeyRect(uint8_t row, uint8_t col, int16_t screenW, int16_t screenH) const;
     Rect pinDeleteRect(int16_t screenW, int16_t screenH) const;
@@ -94,6 +125,8 @@ private:
     Rect lightRect() const;
     Rect bleRect() const;
     Rect wifiRect() const;
+    Rect languageRect() const;
+    Rect lettersRect() const;
     Rect ntpSyncRect() const;
     Rect nearbyRect() const;
     Rect resetRect() const;
@@ -111,6 +144,9 @@ private:
 
     Rect idleActionRect() const;
     Rect idleAfterRect() const;
+    Rect saverStyleRect() const;   // the preview: right column, rows 1-3
+    Rect saverPreviewArea() const; // where the saver plays, inside it
+    Rect saverNameRect() const;    // the name strip along its foot
     Rect sleepAfterRect() const;
     Rect wakeLockRect() const;
     /* Only where SystemSuspend::supported(); elsewhere Hold to unlock keeps
@@ -120,6 +156,7 @@ private:
     void cycleScreenSaver(Board& board);
     void cycleSleepSeconds(Board& board);
     void cycleIdleAction(Board& board);
+    void cycleSaverStyle(Board& board, bool back);
     void cycleNtpResyncHours(Board& board);
     void renderDeviceTab(GameHost& host);
     void renderPowerTab(GameHost& host);
@@ -147,7 +184,18 @@ private:
     void deletePinDigit();
 
     Tab tab_ = Tab::Device;
+    /* The minus or the plus held down, which steps again on its own until
+     * the finger lifts or leaves it (issue 185, LevelSlide::Repeat). */
+    enum class Held : uint8_t { None, BrightLess, BrightMore, VolumeLess, VolumeMore };
+    Held held_ = Held::None;
+    LevelSlide::Repeat repeat_;
+    Rect heldRect() const;
+    void stepLevel(GameHost& host, Held which, bool held);
+    void markLevel(const Rect& row);
     bool confirmReset_ = false;
+    /* Giving the tablet back to Android asks for a second press, like the
+     * reset: it ends the full kiosk, which only a cable and a reset made. */
+    bool confirmGiveBack_ = false;
     uint16_t enteredPin_ = 0;
     /* Tracked separately from the value: "0000" and an empty field are the
      * same number, so the value alone cannot say how many digits are in. */
@@ -177,6 +225,14 @@ private:
      * that actually changed reaches the panel. That is why a control can be
      * repainted without any renderer knowing it is being repainted alone. */
     Rect dirtyRect_{0, 0, 0, 0};
+    /* The live picture of the chosen saver on the Power tab. It moves every
+     * frame, so a frame that changes nothing else asks for a render that
+     * draws the preview and nothing more (previewOnly_). */
+    Savers::Preview preview_;
+    bool previewOnly_ = false;
+    bool previewRunning_ = false;
+    void updateControls(GameHost& host, const TouchPoint& touch);
+    bool previewShown(Board& board) const;
 
     /* Repaint just this control's box. Pass the same Rect the control was
      * drawn from -- never a typed-in rectangle -- so the two cannot drift.

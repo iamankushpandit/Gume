@@ -12,6 +12,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "ui/Lang.h"
+
 /* WHAT SORTING TEACHES, LEVEL BY LEVEL.
  *
  * The game put four to six whole numbers on the board and asked for them in
@@ -75,8 +77,8 @@ struct Level {
 };
 
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"Three small numbers"}, {"To twenty"}, {"Both ways"}, {"Two digits"}, {"Look-alikes"},
-    {"Hundreds"},            {"Below zero"}, {"Decimals"}, {"Fractions"}, {"Mixed"},
+    {Lang::key("Three small numbers")}, {Lang::key("To twenty")}, {Lang::key("Both ways")}, {Lang::key("Two digits")}, {Lang::key("Look-alikes")},
+    {Lang::key("Hundreds")},            {Lang::key("Below zero")}, {Lang::key("Decimals")}, {Lang::key("Fractions")}, {Lang::key("Mixed")},
 };
 
 inline uint8_t clampLevel(uint8_t level) {
@@ -84,10 +86,11 @@ inline uint8_t clampLevel(uint8_t level) {
 }
 inline const char* levelName(uint8_t level) { return LEVELS[clampLevel(level) - 1].name; }
 
-constexpr uint8_t LEVEL_LINE_MAX = 30;
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+/* The English is under 30 bytes; a translation may take three times that. */
+constexpr uint8_t LEVEL_LINE_MAX = 90;
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 struct Round {

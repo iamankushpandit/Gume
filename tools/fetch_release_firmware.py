@@ -171,6 +171,12 @@ def group_assets(release):
             continue
         board = match.group("board")
         env = match.group("env")
+        # The board becomes a directory under site/_releases/ and then a path
+        # on the published site, and it comes from an asset's NAME. `[^-]+`
+        # lets through "..", a slash and a backslash, any of which writes the
+        # download somewhere else. A board is a word.
+        if not re.match(r"^[A-Za-z0-9_][A-Za-z0-9_.]*$", board) or ".." in board:
+            continue
         tree.setdefault(board, {}).setdefault(env, {})[match.group("part") + ".bin"] = (
             asset["browser_download_url"], asset.get("size", 0))
     return tree

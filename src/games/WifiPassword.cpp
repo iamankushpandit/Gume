@@ -10,6 +10,10 @@
 #include "WifiApp.h"
 #include <string.h>
 #include "hal/Board.h"
+#include "ui/Lang.h"
+#include "ui/LangText.h"
+
+using Lang::tr;
 
 /* The password phase of the Wi-Fi screen -- the field, Show, the on-screen
  * keys and what a keyboard types -- split from WifiApp.cpp, which keeps the
@@ -128,7 +132,9 @@ void WifiApp::renderPassword(GameHost& host) {
     const String ssid = selectedSsid_.length() ? selectedSsid_ : board.wifiSsid();
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
-    tft.drawString(String("< back   ") + ssid, baseX(8), baseY(36), 2);
+    char heading[96];
+    snprintf(heading, sizeof(heading), tr("< back   %s"), ssid.c_str());
+    tft.drawString(heading, baseX(8), baseY(36), Ui::Type::Text);
     /* The one shape on this screen that is not built from a Rect, and so
      * the one the mapping pass missed: it was still drawn at the design
      * size while the text inside it had moved, which put the caption
@@ -140,20 +146,14 @@ void WifiApp::renderPassword(GameHost& host) {
     tft.setTextDatum(ML_DATUM);
     /* One '*' per character unless Show is ticked: the length is still
      * there to count, which is what catches a missed or doubled key. */
-    String shown = password_.length() > 0 ? password_ : "Password";
-    if (password_.length() > 0 && !showPassword_) {
-        char stars[64];
-        const size_t n = password_.length() < sizeof(stars) - 1 ? password_.length()
-                                                                 : sizeof(stars) - 1;
-        memset(stars, '*', n);
-        stars[n] = '\0';
-        shown = stars;
-    }
+    char typed[64];
+    LangText::copy(typed, sizeof(typed), password_.c_str());
+    if (!showPassword_) memset(typed, '*', strlen(typed));
     const Rect show = showRect();
     const int16_t fieldTextMax = static_cast<int16_t>(show.x - field.x - 16);
-    while (shown.length() > 2 && tft.textWidth(shown, 2) > fieldTextMax) {
-        shown.remove(shown.length() - 1);
-    }
+    char shown[64];
+    Ui::shortenInto(tft, typed[0] != '\0' ? typed : tr("Password"), shown, sizeof(shown),
+                    fieldTextMax, Ui::Type::Text);
     /* The field is not cleared above the text's own width on a shorter
      * repaint, so wipe the text area first: deleting a character, or
      * switching '*'s for letters, must not leave the old tail behind. */
@@ -163,11 +163,11 @@ void WifiApp::renderPassword(GameHost& host) {
     /* Centred in the field rather than at a mapped y of its own, so the
      * two cannot drift apart again. */
     tft.drawString(shown, static_cast<int16_t>(field.x + 8),
-                   static_cast<int16_t>(field.y + field.h / 2), 2);
+                   static_cast<int16_t>(field.y + field.h / 2), Ui::Type::Text);
 
     /* Show: a box that fills with the success colour and carries a tick
      * when the password is visible, and the word beside it. */
-    Ui::drawButton(tft, show, "", Ui::panel(), Ui::outline(), Ui::text(), false, 2);
+    Ui::drawButton(tft, show, "", Ui::panel(), Ui::outline(), Ui::text(), false, Ui::Type::Text);
     const int16_t box = 14;
     const int16_t bx = static_cast<int16_t>(show.x + 6);
     const int16_t by = static_cast<int16_t>(show.y + (show.h - box) / 2);
@@ -182,8 +182,8 @@ void WifiApp::renderPassword(GameHost& host) {
     }
     tft.setTextColor(Ui::text(), Ui::panel());
     tft.setTextDatum(ML_DATUM);   // drawButton() leaves its own datum behind
-    tft.drawString("Show", static_cast<int16_t>(bx + box + 6),
-                   static_cast<int16_t>(show.y + show.h / 2), 2);
+    tft.drawString(tr("Show"), static_cast<int16_t>(bx + box + 6),
+                   static_cast<int16_t>(show.y + show.h / 2), Ui::Type::Text);
     /* THE KEYBOARD IS NOT REPAINTED PER KEYSTROKE.
      *
      * Every key used to call markFullDirty(), which clears the screen and
@@ -209,31 +209,31 @@ void WifiApp::renderPassword(GameHost& host) {
             for (uint8_t row = SYMBOL_FIRST_ROW; row < 4; ++row) {
                 for (uint8_t col = 0; col < 10; ++col) {
                     const char buf[2] = {KEYS_SYMBOL[row][col], 0};
-                    Ui::drawButton(tft, keyRect(row, col), buf, Ui::surface(), Ui::outline(), Ui::text(), false, 2);
+                    Ui::drawButton(tft, keyRect(row, col), buf, Ui::surface(), Ui::outline(), Ui::text(), false, Ui::Type::Text);
                 }
             }
             Ui::Typing::drawToggle(tft, baseRect(2, 208, 52, 24));
-            Ui::drawButton(tft, baseRect(246, 208, 72, 24), "JOIN", Ui::accent(), Ui::outline(), TFT_WHITE, false, 2);
+            Ui::drawButton(tft, baseRect(246, 208, 72, 24), tr("JOIN"), Ui::accent(), Ui::outline(), Ui::onFill(Ui::accent()), false, Ui::Type::Text);
             keyboardPainted_ = true;
         }
     } else if (!keyboardPainted_) {
         for (uint8_t row = 0; row < 4; ++row) {
             for (uint8_t col = 0; col < 10; ++col) {
                 char buf[2] = {keys[row][col], 0};
-                Ui::drawButton(tft, keyRect(row, col), String(buf), Ui::surface(), Ui::outline(), Ui::text(), false, 2);
+                Ui::drawButton(tft, keyRect(row, col), String(buf), Ui::surface(), Ui::outline(), Ui::text(), false, Ui::Type::Text);
             }
         }
         keyboardPainted_ = true;
     }
     if (!keypad_.hidden()) {
-        Ui::drawButton(tft, baseRect(2, 208, 52, 24), "CAPS",
+        Ui::drawButton(tft, baseRect(2, 208, 52, 24), tr("CAPS"),
                        capsLock_ ? Ui::accent() : Ui::surface(), Ui::outline(),
-                       capsLock_ ? TFT_WHITE : Ui::text(), false, 1);
+                       capsLock_ ? Ui::onFill(Ui::accent()) : Ui::text(), false, Ui::Type::Caption);
         Ui::drawButton(tft, baseRect(58, 208, 52, 24), symbols_ ? "abc" : "!#$",
                        symbols_ ? Ui::accent() : Ui::surface(), Ui::outline(),
-                       symbols_ ? TFT_WHITE : Ui::text(), false, 1);
-        Ui::drawButton(tft, baseRect(114, 208, 74, 24), "SPACE", Ui::surface(), Ui::outline(), Ui::text(), false, 1);
-        Ui::drawButton(tft, baseRect(192, 208, 50, 24), "DEL", Ui::panel(), Ui::outline(), Ui::text(), false, 1);
-        Ui::drawButton(tft, baseRect(246, 208, 72, 24), "JOIN", Ui::accent(), Ui::outline(), TFT_WHITE, false, 2);
+                       symbols_ ? Ui::onFill(Ui::accent()) : Ui::text(), false, Ui::Type::Caption);
+        Ui::drawButton(tft, baseRect(114, 208, 74, 24), tr("SPACE"), Ui::surface(), Ui::outline(), Ui::text(), false, Ui::Type::Caption);
+        Ui::drawButton(tft, baseRect(192, 208, 50, 24), tr("DEL"), Ui::panel(), Ui::outline(), Ui::text(), false, Ui::Type::Caption);
+        Ui::drawButton(tft, baseRect(246, 208, 72, 24), tr("JOIN"), Ui::accent(), Ui::outline(), Ui::onFill(Ui::accent()), false, Ui::Type::Text);
     }
 }

@@ -25,9 +25,11 @@
 namespace Focus {
 namespace {
 
-/* Ui::BUTTON_SHADOW_DX and DY, the offset of the fill drawn before a button.
- * Not read from Ui.h, as on the host: a little slack costs nothing. */
-constexpr int32_t SHADOW_REACH = 4;
+/* How far the fill before a button's own may sit from it and be its shadow:
+ * Ui::BUTTON_SHADOW_DX and DY, 2 and 3, on a game's canvas stretched by up to
+ * twice (ScaledRenderer). At 4, a button upright on a 480x320 panel was one
+ * on some rows and none on others, by how its place rounded. */
+constexpr int32_t SHADOW_REACH = 6;
 constexpr int32_t SMALLEST_CONTROL = 12;
 constexpr int MIN_CARD_CONTROLS = 4;
 constexpr int MAX_TABS = 8;
@@ -270,6 +272,10 @@ int targets(Target* out, int max) {
             bool holdsAnother = false;
             for (const Mark& o : s_marks) {
                 if (!o.valid || &o == &m) continue;
+                /* Only a smaller card is held: of two drawn one inside the
+                 * other -- a game's icon on its tile on the splash -- each has
+                 * the other's centre, and neither was a stop (issue 179). */
+                if (static_cast<int32_t>(o.w) * o.h >= static_cast<int32_t>(m.w) * m.h) continue;
                 const int32_t cx = o.x + o.w / 2;
                 const int32_t cy = o.y + o.h / 2;
                 if (cx >= m.x && cx < m.x + m.w && cy >= m.y && cy < m.y + m.h) holdsAnother = true;
@@ -282,6 +288,10 @@ int targets(Target* out, int max) {
         t.radius = m.radius;
         t.outline = m.outline;
         t.fill = m.fill;
+        /* drawButton()'s bevel, as it draws it: only for a button seen whole,
+         * since a clipped one's bevel rows may be outside the clip. */
+        t.bevel = m.button && m.w > 10 && m.h > 8 && m.vx0 == m.x && m.vy0 == m.y &&
+                  m.vx1 == m.x + m.w - 1 && m.vy1 == m.y + m.h - 1;
         out[count++] = t;
     }
     /* Tabs are not drawn as a fill and an outline of one rectangle (a rounded
@@ -295,6 +305,7 @@ int targets(Target* out, int max) {
         t.radius = 6;
         t.outline = Ui::outline();
         t.fill = tm.fill;
+        t.ink = Ui::text();   // the label the bar sits under
         t.tab = true;
         t.ring = Ring::TabBar;
         out[count++] = t;

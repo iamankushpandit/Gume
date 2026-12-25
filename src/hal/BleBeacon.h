@@ -316,6 +316,12 @@ bool enabled();
 /** True only while the controller is actually advertising. */
 bool active();
 
+/** The radio was asked to go on air and could not: there is no controller
+ * this program may use, or it would not start. What tells "Radio starting"
+ * apart from a radio that never will -- on Android, which gives an app no raw
+ * Bluetooth socket, Nearby read "Radio starting" for ever without it. */
+bool unavailable();
+
 /* The configured advertisement. Always populated once begin() has run, even
  * while advertising is stopped -- callers must label it as configured, not as
  * currently broadcast, unless active() is true. */

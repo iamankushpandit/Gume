@@ -11,14 +11,22 @@
 
 #include <Arduino.h>
 #include <Preferences.h>
+#include <atomic>
 #include <SD.h>
 #include <SPI.h>
 #include <TFT_eSPI.h>
 #include "BoardConfig.h"
 #include "hal/GameVisibility.h"
 #include "hal/HeldControls.h"
+#include "hal/LevelSlide.h"
+#include "hal/PlayerLook.h"
+#include "hal/ScreenPin.h"
 #include "hal/Sound.h"
+#include "hal/StartLevels.h"
 #include "hal/TouchTypes.h"
+#include "hal/TrafficLog.h"
+
+class WiFiClient;   // readHttpBody() takes one; only the two callers need the type
 
 /* Board headers that wire a speaker to the ESP32 built-in DAC define this to
  * 1. All other boards get 0 here, so the #if guards in BoardAudio.cpp and the
@@ -97,7 +105,23 @@ public:
         Classic = 6,
         Silver = 7,
         Pocket = 8,
-        Count = 9,
+        Ocean = 9,
+        Forest = 10,
+        Sunset = 11,
+        Candy = 12,
+        Aurora = 13,
+        Mocha = 14,
+        Rose = 15,
+        Slate = 16,
+        Arctic = 17,
+        Plum = 18,
+        Mint = 19,
+        Ember = 20,
+        Sand = 21,
+        Neon = 22,
+        ColourSafe = 23,
+        Coast = 24,
+        Count = 25,
     };
 
     enum class LayoutMode : uint8_t {
@@ -117,14 +141,26 @@ public:
 
     TFT_eSPI& display();
 
-    /* The battery is a percentage and nothing more. There is no charging
-     * state: the board brings no charge-status line out to a GPIO, so any
-     * "charging" answer was inferred from the cell voltage, and showing that
-     * guess as a fact was removed in 5.10.0. The TODO that stands: the divider
-     * ratio still wants a meter on a real board. */
+    /* On an ESP32 board the battery is a percentage and nothing more: the
+     * board brings no charge-status line out to a GPIO, so any "charging"
+     * answer was inferred from the cell voltage, and showing that guess as a
+     * fact was removed in 5.10.0. The TODO that stands: the divider ratio
+     * still wants a meter on a real board. */
     BatteryTelemetry readBatteryTelemetry();
     float getBatteryVoltage();
     int8_t getBatteryPercent();
+    /* Whether a charger is connected -- 1, 0, or -1 where the platform cannot
+     * tell (every ESP32 board) -- from platformPowerProbe().charger(), sampled
+     * by the battery task beside the percentage. A RAM read: safe per frame. */
+    int8_t batteryCharger() const { return charger_.load(std::memory_order_relaxed); }
+    /* Is there a battery to show: the board can sense one
+     * (BOARD.hasBatterySense()) and the platform says one is fitted
+     * (PowerProbe::batteryFitted()). Ask this, not the profile, wherever a
+     * badge, a warning or a battery row depends on it. Settled once in
+     * beginBatteryMonitor(); a RAM read. */
+    static bool batterySensed() {
+        return BOARD.hasBatterySense() && batteryFitted_.load(std::memory_order_relaxed);
+    }
     /* The percentage at or below the thresholds below. On the charger the
      * reading climbs past them within a minute or so, which is what clears
      * the warning. */
@@ -136,8 +172,20 @@ public:
     static constexpr int8_t BATTERY_LOW_PERCENT = 15;
     static constexpr int8_t BATTERY_CRITICAL_PERCENT = 5;
 
+    /* Whether a card answered the last time the slot was looked at. */
     bool sdReady() const;
+    /* Looks at the slot once, at boot: mounts the card and gives it back. */
     bool mountSd();
+    /* The card, mounted for one piece of work and given back after it. A
+     * mounted card holds heap from the mount until the unmount whether a
+     * file is open or not, and nothing reads the card for long: Memory its
+     * settings once a visit, a card game its code once and its saves now and
+     * then. So nobody keeps it. sdHold() is true with the card mounted, and
+     * every true is answered by one sdLetGo(); a false needs none. They nest,
+     * and they are safe from the loop and from a task at once. A card put in
+     * or taken out is therefore seen at the next hold, with no reboot. */
+    static bool sdHold();
+    static void sdLetGo();
 
     bool hasTouchCalibration() const;
     void runTouchCalibration();
@@ -225,9 +273,12 @@ public:
      *
      * AUDIO_VOLUME_DEFAULT sits at the ceiling, because the console's whole
      * problem in testing was being too quiet to hear across a room, and the
-     * ceiling is the level someone judged comfortable. */
+     * ceiling is the level someone judged comfortable. It is the level of a
+     * console with none stored; a new console has one stored as it starts,
+     * AUDIO_VOLUME_MEDIUM (hal/StartLevels.h). */
     static constexpr uint8_t AUDIO_VOLUME_MAX = BOARD.audio.maxVolume;
     static constexpr uint8_t AUDIO_VOLUME_DEFAULT = BOARD.audio.maxVolume;
+    static constexpr uint8_t AUDIO_VOLUME_MEDIUM = StartLevels::middle(0, AUDIO_VOLUME_MAX);
 
     /* The mute switch and the output level. Both are GLOBAL device settings,
      * like theme and brightness and unlike anything profile-scoped: the
@@ -246,6 +297,22 @@ public:
     void setSoundEnabled(bool on);
     uint8_t volume();
     void setVolume(uint8_t percent);
+    /* A press of the minus or the plus beside the volume or the brightness,
+     * in Settings or the setup: one step (LevelSlide::stepped()), applied at
+     * once and stored once, by tickLevels() when the presses have stopped or
+     * the finger lifts after holding, or by settleLevels() on the way out
+     * (issue 185, LevelSlide.h). `held` is a step a button held down made.
+     * False when the level was already at that end. setVolume() and
+     * setBrightness() store at once, as they always did: the device's own
+     * keys, the serial console. volume() and brightness() answer the level
+     * as applied. */
+    bool stepVolume(bool up, bool held = false);
+    bool stepBrightness(bool up, bool held = false);
+    /* Every frame, from the loop: stores a level the presses have left. */
+    void tickLevels(uint32_t nowMs, bool fingerDown);
+    /* Stores whatever a press still owes: the screen left, the saver,
+     * sleep, the lock, the program ending. */
+    void settleLevels();
 
     /* Whether this board can make a sound at all. Distinct from the mute
      * switch: a muted console could be unmuted, a board with no audio path
@@ -286,6 +353,11 @@ public:
     uint8_t activeProfile();
     void setActiveProfile(uint8_t index);
     String profileName(uint8_t index);
+    /** The name as a screen shows it: one somebody typed, as they typed it;
+     *  "Guest" and an unnamed "Player 2", which are the firmware's words, in
+     *  the language of the screens. profileName() is what is stored, edited
+     *  and sent to the serial console. Good until the next call. */
+    const char* shownProfileName(uint8_t index);
     /* The same name into a caller's buffer, allocating nothing -- for the
      * serial console, which compares and prints names from a fixed buffer. */
     void copyProfileName(uint8_t index, char* out, size_t cap);
@@ -349,8 +421,10 @@ public:
      * a game being played against another console. Kept under a slot of
      * their own (CONSOLE_SLOT), so they are untouched by a change of player,
      * by removing one, and by Guest's rule that nothing is written -- the
-     * other console is playing THIS console, whoever is holding it. Scores
-     * and progress never go here. */
+     * other console is playing THIS console, whoever is holding it. The
+     * card games the administrator approved, with their files' hashes
+     * (CardGrant::Approvals), are kept here too: an approval is the
+     * console's, not any player's. Scores and progress never go here. */
     static constexpr uint8_t CONSOLE_SLOT = 9;
     void loadConsoleBlob(const char* key, void* dst, size_t len);
     void saveConsoleBlob(const char* key, const void* src, size_t len);
@@ -358,11 +432,25 @@ public:
 
     ThemeMode themeMode();
     void setThemeMode(ThemeMode mode);
+
+    /* The language the screens are in, as Lang::Id's number: the HAL keeps
+     * it and does not know what it means. Global and RAM-mirrored. */
+    uint8_t language();
+    void setLanguage(uint8_t id);
+
+    /* How far the first-time setup has got, as engine/SetupFlow.h's one
+     * byte: nothing recorded, a step, or done. The console's, not a
+     * player's, and cleared with everything else by a factory reset. */
+    uint8_t setupStage();
+    void setSetupStage(uint8_t stage);
     /* Backlight brightness as a percentage. The floor is deliberately well
      * above zero: at very low duty the panel is unreadable, and a player who
-     * dragged it to the bottom would have no way to see the control to undo
-     * it. The slider's full travel maps to BRIGHTNESS_MIN..100. */
+     * took it to the bottom would have no way to see the control to undo
+     * it. The level's whole range is BRIGHTNESS_MIN..100, and 100 is
+     * the level of a console with none stored. BRIGHTNESS_MEDIUM is stored in
+     * a new one as it starts (hal/StartLevels.h). */
     static constexpr uint8_t BRIGHTNESS_MIN = 25;
+    static constexpr uint8_t BRIGHTNESS_MEDIUM = StartLevels::middle(BRIGHTNESS_MIN, 100);
     uint8_t brightness();
     void setBrightness(uint8_t percent);
     void applyBrightness();
@@ -387,9 +475,34 @@ public:
      *
      * Global and RAM-mirrored: it is read on every screen change. Off by
      * default, so a console that has never seen the setting sits exactly as
-     * it always did. */
+     * it always did.
+     *
+     * Where the screen cannot turn (ScreenTurns::possible() false, a
+     * television), this and layoutMode() answer unflipped landscape whatever
+     * is stored, and the stored choice is left as it was
+     * (hal/ScreenOrientation.h). */
     bool screenFlipped();
     void setScreenFlipped(bool flipped);
+    /* Auto: on a device with a motion sensor (DevicePose), the layout and the
+     * half-turn follow the way the device is held, and layoutMode() and
+     * screenFlipped() answer with that rather than the stored choice -- so
+     * every screen that already honours them turns with the device and none
+     * of them learns a new question. The stored choice is kept, and comes
+     * back when Auto is turned off.
+     *
+     * Global and RAM-mirrored, on by default: a device with a sensor turns
+     * out of the box. Where there is no sensor -- every ESP32 board -- it
+     * changes nothing and Settings does not offer it.
+     *
+     * The header's rotation lock is this same setting, not a second one:
+     * locked is Auto off. Turning it off while the pose is deciding stores
+     * the way the device is held as the layout and the flip, so the screen
+     * stays where it is (BoardDisplay.cpp). */
+    bool autoRotate();
+    void setAutoRotate(bool on);
+    /* Whether the pose is deciding right now: Auto on, a sensor present, and
+     * a pose settled. */
+    bool autoRotating();
     uint16_t screenSaverSeconds();
     void setScreenSaverSeconds(uint16_t seconds);
     /* What happens when the device has been idle for screenSaverSeconds().
@@ -444,6 +557,40 @@ public:
 
     bool wakeLockEnabled();
     void setWakeLockEnabled(bool enabled);
+    /* Whether the launcher shows its A to Z letters (issue 207). On by
+     * default; off, the rail goes and its search moves into the header. The
+     * console's, like the theme, and RAM-mirrored because every launcher
+     * paint and press asks it. */
+    bool lettersShown();
+    void setLettersShown(bool shown);
+    /* Which screen saver runs: a Savers::Style, stored as its number. Global
+     * and RAM-mirrored like the rest of the idle settings; Board does not
+     * know the styles, so it stores whatever it is given and Savers decides
+     * what an out-of-range value means. */
+    uint8_t saverStyle();
+    void setSaverStyle(uint8_t style);
+
+    /* A player's own theme and saver, given by the administrator in
+     * Profiles: PlayerLook::NONE for "the console's", else a ThemeMode or a
+     * Savers::Style number. One "p<N>_look" key per player (PlayerLook.h),
+     * moved and cleared with the player. Guest and the administrator have
+     * none -- they see the console's -- so a write for either is refused.
+     * The active player's is mirrored in RAM, reloaded on a change of
+     * player. */
+    PlayerLook::Look playerLook(uint8_t profileIndex);
+    bool setPlayerLook(uint8_t profileIndex, PlayerLook::Look look);
+    /* The number a card game's files are named by for this player
+     * (wasm/CardGame.h, saveName()): drawn at random the first time it is
+     * asked for, never 0, no two players' alike, and kept as "p<N>_cid" --
+     * so it moves with the player when one before them is removed, and is
+     * cleared with them. It says nothing about the player and is not the
+     * slot, which the next player is given. 0 for Guest, who keeps nothing. */
+    uint16_t playerCardId(uint8_t profileIndex);
+    /* What the active player sees: their own theme or saver if they have
+     * one, the console's if not. themeMode() and saverStyle() stay the
+     * console's. */
+    ThemeMode activeThemeMode();
+    uint8_t activeSaverStyle();
 
     /* Deep sleep: after a while asleep, suspend the whole device
      * (SystemSuspend). Off by default, global like every device setting, and
@@ -452,6 +599,14 @@ public:
      * every poll. */
     bool deepSleepEnabled();
     void setDeepSleepEnabled(bool enabled);
+
+    /* Whether the administrator wants the tablet kept on Braino
+     * (ScreenPin): not asked yet, yes or no. Global like every device
+     * setting, meaningful only where ScreenPin::available(), and cleared by
+     * a factory reset like the rest. RAM-mirrored because Settings' Admin
+     * tab reads it as it draws. In BoardKiosk.cpp. */
+    ScreenPin::Choice screenPinChoice();
+    void setScreenPinChoice(ScreenPin::Choice choice);
 
     /* Panel sleep. Backlight to zero and the controller to its low-power
      * state; the CPU stays up so touch still wakes it. This is NOT
@@ -473,6 +628,16 @@ public:
     /** False only when the player's table is full of other games and nothing
      *  was stored -- SLOTS is half as long again as the catalogue. */
     bool setGameVisibleFor(GameVisibility::Key game, uint8_t profileIndex, bool visible);
+    /* A player's whole table, and back again in ONE write -- for a screen
+     * that shows or hides many games at a press. A write a game would be up
+     * to fifty-seven of them. Guest has no table: storing one is dropped. */
+    GameVisibility::Table visibilityOf(uint8_t profileIndex);
+    void storeVisibility(uint8_t profileIndex, const GameVisibility::Table& table);
+    /* Counts writes of any player's table. A RAM read, so the runtime can
+     * tell on every frame that a game was given or taken back -- from a
+     * screen or from the serial console -- and work out again which card
+     * folders may be read (CardGrant::Readable). */
+    uint8_t visibilityEpoch() const { return visibilityEpoch_; }
     /* Schema 2 -> 3: the per-index visibility keys ("p0_gv12") become each
      * player's id-keyed blob. Board cannot know which game sits at an index,
      * so the runtime calls this straight after begin() with the key of the
@@ -490,6 +655,19 @@ public:
     }
     void clearWifiCredentials();
     bool hasWifiCredentials();
+    /* Off the network the console is on, or is still joining, with nothing
+     * left that could bring it back there. For a network that is not to be
+     * come back to: Forget, Reset device, and a join that was given up on. */
+    void leaveWifi();
+    /* A join the Wi-Fi screen was left in the middle of. It goes on, and the
+     * network is saved once the console is on it, as the screen would have;
+     * refused, or not made by `untilMs`, it is given up on and the console
+     * goes back to the network that is saved. */
+    void finishJoin(const char* ssid, const char* password, uint32_t untilMs);
+    bool joiningWifi() const { return pendingSsid_[0] != '\0'; }
+    /* A network is set up, as the first-time setup asks it: one is saved, or
+     * one has just been chosen and is being joined. */
+    bool wifiChosen() { return joiningWifi() || hasWifiCredentials(); }
     bool ntpEnabled();
     void setNtpEnabled(bool enabled);
     static constexpr uint8_t NTP_RESYNC_MIN_HOURS = 1;
@@ -528,8 +706,13 @@ public:
     /** Epoch of the last successful check, 0 if there has never been one. */
     time_t lastUpdateCheckEpoch();
     /* Once per frame from the runtime; does real work at most once a day, and
-     * only with Wi-Fi up and the clock synced. */
-    void tickUpdateCheck();
+     * only with Wi-Fi up, the clock synced, no game from a card open and a
+     * heap that can carry the handshake (hal/UpdateGate.h). The runtime says
+     * whether a game from a card is open and whether the card watcher is
+     * running. True asks it to stop the watcher: the check is due and waits
+     * only for that, so that it has the watcher's heap and no mount of the
+     * card begins during the handshake. */
+    bool tickUpdateCheck(bool cardGameOpen, bool cardsLooking);
     /* "a.b.c[-SUFFIX]" ordering. >0 when a is newer. A -SUFFIX pre-release
      * sorts BEFORE the release of the same number -- see the definition. */
     static int compareVersions(const char* a, const char* b);
@@ -561,6 +744,15 @@ public:
     void restWifiForSleep();
     void wakeWifiFromSleep();
     bool wifiResting() const { return wifiResting_; }
+    /* RadioDuty (hal/RadioDuty.h): where the station is on demand, start it
+     * for the time sync and the update check and stop it again once they
+     * are done (BoardRadioDuty.cpp). Once per frame from the runtime; returns
+     * at once everywhere else. */
+    void tickRadioDuty();
+    /* A screen that needs the network for itself -- Wi-Fi's scan and join --
+     * holds the station up while it is open. Counted; every hold is let go
+     * in the screen's end(). */
+    void holdWifi(bool on);
     bool timeSynced() const;
     uint32_t lastTimeSyncMs() const;
     time_t lastTimeSyncEpoch() const;
@@ -576,6 +768,9 @@ public:
     bool tzZoneChosen();
     uint8_t tzZoneIndex();
     void setTzZoneIndex(uint8_t index);
+    /* Back to automatic: the zone is looked up again, now if the network is
+     * up and otherwise when it next is; not at all with the time off. */
+    void setTzAutomatic();
     static uint8_t tzZoneCount();
     static const char* tzZoneName(uint8_t index);
     static const char* tzZonePosix(uint8_t index);
@@ -668,11 +863,19 @@ public:
     uint8_t networkActivityCount() const;
     NetworkActivity networkActivity(uint8_t newestFirstIndex) const;
 
+    /* Every request made to the internet in the last 31 days, with what came
+     * back (hal/TrafficLog.h, BoardTraffic.cpp). Kept in NVS, never sent.
+     * Loaded on first use and expired against the clock on every call, so
+     * read it on a rebuild, not per frame. */
+    const Traffic::Log& trafficLog();
+
 private:
     /* WiFi.mode(WIFI_STA) and WiFi.begin() with the saved network, the
      * station named first. Shared by beginTimeSync() and the wake from a
      * station rest. */
     void joinSavedNetwork(uint32_t now);
+    void tickPendingJoin(uint32_t now);
+    void dropPendingJoin();
 
     struct RawTouch {
         bool down = false;
@@ -699,7 +902,6 @@ private:
     void beep(uint16_t frequency, uint16_t ms);
 
     TFT_eSPI tft_;
-    SPIClass sdSpi_;
     Preferences prefs_;
     TouchCalibration cal_;
     TouchPoint lastTouch_;
@@ -709,7 +911,6 @@ private:
     /* The Core's key port as last read, kept for a failed read. */
     uint8_t keyLevel_ = 0xFF;
 #endif
-    bool sdMounted_ = false;
     uint8_t displayRotation_ = 1;
 
     enum class TimeSyncState : uint8_t { Idle, Connecting, Syncing, Synced };
@@ -720,12 +921,18 @@ private:
     uint32_t lastWifiBeginMs_ = 0;   // throttles our own WiFi.begin()
     bool wifiResting_ = false;       // station stopped while the panel sleeps
     bool tzAutoDetected_ = false;
+    /* finishJoin()'s network, in memory alone until it is joined: the longest
+     * name and password there are. */
+    char pendingSsid_[33] = {};
+    char pendingPass_[65] = {};
+    uint32_t pendingUntilMs_ = 0;
 
     /* Credentials are cached in RAM. hasWifiCredentials() is polled every
      * loop by the time-sync state machine; hitting NVS at ~27Hz wasted
      * cycles and flooded the log with nvs_get_str NOT_FOUND errors. */
     String wifiSsidCache_;
     String wifiPassCache_;
+    char shownName_[32] = {};           // shownProfileName()
     bool wifiCacheLoaded_ = false;
     /* 2: the scoped key format, migrated in begin(). 3: game visibility
      * keyed by id, migrated by migrateGameVisibility() once the runtime can
@@ -744,14 +951,45 @@ private:
     static void legacyScopedKeyForProfile(char* out, size_t cap, uint8_t profileIndex, const char* key);
     void logNetworkActivity(const char* fmt, ...);
     void noteTimeSyncSuccess();
+    /* Whether the console may ask the internet anything at all: a network
+     * saved and the time on. Asked by every call that makes a request. */
+    bool mayAskInternet();
+    void stopTimeSync();
+    /* BoardTraffic.cpp: one call at the place each request is made. */
+    void recordTraffic(const Traffic::Entry& entry);
+    void loadTraffic();
+    void saveTraffic();
+    /* lwIP's SNTP client asks on its own schedule, on its own task; its
+     * answers are counted there and recorded here, from the loop. */
+    void watchSntp();
+    void drainSntpAnswers();
+    /* The clock has just been set: date what was recorded before it. */
+    void trafficClockSet();
+    static Traffic::Host ntpHostFor(const char* host, const char* setServer);
     void loadNtpEnabled();
     void loadUpdateState();
     bool fetchUpdateManifest();
+    /* The body of an HTTP reply, into the caller's buffer: at most `want`
+     * bytes, and no longer than `withinMs` in all. Both of the firmware's
+     * HTTP requests read their reply through this and nothing else -- see
+     * the definition in BoardNetwork.cpp for what it refuses. */
+    static size_t readHttpBody(WiFiClient* stream, char* out, size_t want,
+                               uint32_t withinMs);
     bool updateStateLoaded_ = false;
     bool updateCheckEnabled_ = true;
     char latestVersion_[VERSION_STR_CAP] = {0};
     time_t lastUpdateCheckEpoch_ = 0;
     uint32_t updateAttemptMs_ = 0;
+    /* What the runtime said at the last tickUpdateCheck(): a game from a
+     * card is open, so the check waits and no radio is wanted for it. */
+    bool updateHeldOff_ = false;
+    /* RadioDuty's view of the update check: enabled, a day since the last
+     * one, not just tried, and not held off (BoardUpdate.cpp). */
+    bool updateCheckWanted();
+    bool radioWorkDue(uint32_t nowMs);
+    uint32_t radioUpSinceMs_ = 0;    // when the station last started; 0 unknown
+    uint32_t radioRetryAtMs_ = 0;    // not before this after work kept failing
+    uint8_t wifiHolds_ = 0;
     void loadNtpResyncHours();
     static uint8_t clampNtpResyncHours(uint8_t hours);
 
@@ -768,13 +1006,26 @@ private:
      * way -- this extends the same pattern to the rest of the hot settings. */
     bool profileCached_ = false;
     uint8_t playersEpoch_ = 0;
+    uint8_t visibilityEpoch_ = 0;
     uint8_t cachedProfile_ = 0;
     bool themeCached_ = false;
+    uint8_t cachedLanguage_ = 0;
+    bool languageCached_ = false;
+    uint8_t cachedSetupStage_ = 0;
+    bool setupStageCached_ = false;
     uint8_t cachedTheme_ = 0;
     bool layoutCached_ = false;
     uint8_t cachedLayout_ = 0;
     bool flipCached_ = false;
     bool cachedFlip_ = false;
+    /* What the owner stored, read through the mirrors above. layoutMode() and
+     * screenFlipped() may answer otherwise -- the pose, or a screen that
+     * cannot turn (hal/ScreenOrientation.h); these never do, and write
+     * nothing. */
+    bool storedPortrait();
+    bool storedFlipped();
+    bool autoRotCached_ = false;
+    bool cachedAutoRot_ = true;
     bool idleCached_ = false;
     uint16_t cachedIdleSecs_ = 0;
     bool idleActionCached_ = false;
@@ -782,13 +1033,19 @@ private:
     bool sleepSecsCached_ = false;
     uint16_t cachedSleepSecs_ = 0;
     bool wakeLockCached_ = false;
+    bool saverStyleCached_ = false;
+    uint8_t cachedSaverStyle_ = 0;
     /* Tag, hyphen, eight hex characters, terminator. Mirrored because the boot
      * banner, System Info and any tool asking "which board is this?" all read
      * it, and it never changes while the device is up. */
     char cachedDeviceId_[20] = {0};
     bool cachedWakeLock_ = true;
+    bool lettersCached_ = false;
+    bool cachedLetters_ = true;
     bool deepSleepCached_ = false;
     bool cachedDeepSleep_ = false;
+    bool screenPinCached_ = false;
+    ScreenPin::Choice cachedScreenPin_ = ScreenPin::Choice::Unasked;
     bool ntpEnabledCached_ = false;
     bool cachedNtpEnabled_ = true;
     bool ntpResyncCached_ = false;
@@ -810,8 +1067,12 @@ private:
     void loadPeerNames();
     bool soundCached_ = false;
     bool cachedSound_ = true;
-    bool volumeCached_ = false;
-    uint8_t cachedVolume_ = AUDIO_VOLUME_DEFAULT;
+    /* The volume and the brightness, as applied, with what a step of their
+     * minus and plus still owes storage. The brightness was an NVS read on
+     * every call. */
+    LevelSlide::Level volumeLevel_;
+    LevelSlide::Level brightLevel_;
+    void applyVolume(uint8_t percent);   // per backend: BoardAudioBackend.cpp, host/src/HostAudio.cpp
     bool adminIdxCached_ = false;
     uint8_t cachedAdminIdx_ = 0;
     bool adminPinCached_ = false;
@@ -842,6 +1103,10 @@ private:
      * with no entry is at its default, which the caller passes in. */
     bool visibilityCached_ = false;
     uint8_t visibilityProfile_ = 0xFF;
+    /* The active player's own look, and whose it is (0xFF: not loaded). */
+    uint8_t lookProfile_ = 0xFF;
+    PlayerLook::Look look_;
+    PlayerLook::Look activeLook();
     GameVisibility::Table visibility_;
     void loadVisibility(uint8_t profileIndex);
     /** Build "p<N>_gvis" without allocating. */
@@ -865,6 +1130,9 @@ private:
         int8_t pct = -1;
     };
     BatteryPublic batteryPublished_{};
+    std::atomic<int8_t> charger_{-1};
+    inline static std::atomic<bool> batteryFitted_{true};
+    void sampleCharger();
     portMUX_TYPE batteryMux_ = portMUX_INITIALIZER_UNLOCKED;
     TaskHandle_t batteryTaskHandle_ = nullptr;
 
@@ -928,6 +1196,10 @@ private:
     NetworkActivity networkActivity_[NETWORK_ACTIVITY_CAP]{};
     uint8_t networkActivityNext_ = 0;
     uint8_t networkActivityUsed_ = 0;
+    /* 2,052 bytes, static like the rest of the board: the log allocates
+     * nothing, and is read from NVS once. */
+    Traffic::Log trafficLog_;
+    bool trafficLoaded_ = false;
 };
 
 #include "BoardAccess.h"

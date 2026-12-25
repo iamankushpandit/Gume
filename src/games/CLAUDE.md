@@ -1,6 +1,6 @@
 # src/games
 
-One `.h`/`.cpp` pair per game or system screen. Settings, Wi-Fi, Profiles, Scores, System Info, About and Nearby are `Game` subclasses (`../engine/Game.h`); the launcher is also a `Game`, but it lives in `src/engine` because it is part of the runtime shell.
+One or more files per game or system screen (`tools/game_libs.py` works out which are whose). Settings, Wi-Fi, Profiles, Scores, System Info, About and Nearby are `Game` subclasses (`../engine/Game.h`); the launcher is also a `Game`, but it lives in `src/engine` because it is part of the runtime shell.
 
 ## Lifecycle
 
@@ -14,21 +14,21 @@ Keep keepsGame() const;                                   // what leaving keeps
 void resume(AppContext& host, uint32_t awayMs);           // optional
 ```
 
-System/UI screens that genuinely need privileged access still subclass `Game` directly and keep the `GameHost&` signatures. Right now that list is exactly: Launcher, Settings, Wi-Fi, Profiles, Scores, About, System Info and Nearby, plus the runtime's own `CarryOnScreen` in `src/engine`. Guard protected actions with `requireCapability()`.
+System/UI screens that genuinely need privileged access still subclass `Game` directly and keep the `GameHost&` signatures. Right now that list is exactly: Launcher, Settings, Wi-Fi, Profiles, Scores, About, System Info and Nearby, Expansions in `src/wasm`, and the runtime's own `CarryOnScreen`, `SplashScreen`, `SetupScreen`, `SearchScreen` and `CompatibilityScreen` in `src/engine`. Guard protected actions with `requireCapability()`. Profiles guards one more thing of its own: a change to a player is the administrator's, with the PIN given on that visit (`PickerEdit.h`, `ProfileApp::editAllowed()`; the root CLAUDE.md says why), and a new edit on that screen asks it.
 
-`main.cpp` calls `begin()` -> `render()` -> `clearDirty()` on launch, then each frame calls `update()` and re-renders only when `needsRender()` is true. On leaving, `end()` is called once via `leaveActiveGame()`, before the next screen's `begin()`.
+The runtime (`BrainoApp`, `src/engine/AppRuntime.cpp`) calls `begin()` -> `render()` -> `clearDirty()` on launch, then each frame calls `update()` and re-renders only when `needsRender()` is true. On leaving, `end()` is called once via `leaveActiveGame()`, before the next screen's `begin()`.
 
 The default `end()` does nothing, which is right for a game holding only its own members. Override it if your screen acquires anything that outlives a frame. Every transition also compares free heap against the value captured before `begin()` and logs `[heap] '<screen>' left N bytes short` if a screen does not hand it back: watch the serial log after adding one.
 
-**What a game owes a player who left in the middle.** Players press Home by mistake. The runtime keeps the game -- the instance is static, so everything is still there -- and brings it back with `resume()` in place of `begin()`. The game says how, as the screen is left, from `keepsGame()`:
+**What a game owes a player who left in the middle.** Players press Home by mistake. The runtime keeps the game -- the last game left is still built in the games' arena, so everything is still there -- and brings it back with `resume()` in place of `begin()`. Opening another game builds that one in its place and ends the kept one, so a game that must survive that, or a power cut, saves itself, as Chess, Go, Ludo, Backgammon, Sea Battle, Mirabble and Vepoly do (Mancala and Mosaic save only a game across consoles). The game says how, as the screen is left, from `keepsGame()`:
 
 | Answer | When | What the player gets |
 |---|---|---|
 | `Keep::Ask` (the default) | a round under way, a score, a puzzle part done | *Carry on? / New game*, then `resume()` or `begin()` |
-| `Keep::Quietly` | the screen holds a place, not a game -- the letter being traced, the open tab -- or the game has its own control to end one (every board game) | straight back, `resume()` |
+| `Keep::Quietly` | the screen holds a place, not a game -- the letter being traced, the open tab -- or the game has its own control to end one (most board games) | straight back, `resume()` |
 | `Keep::No` | a result or game-over screen, a menu, nothing achieved yet, a tool | `begin()`, as before |
 
-Decide it for every state the screen can be in. Two rules: **never Quietly for a state the player cannot leave by a control on the screen** -- with no question on the way in, that is a game they are shut in until the console is switched off -- and **never test for "nothing pressed yet"**, which the runtime already does.
+Decide it for every state the screen can be in. Two rules: **never Quietly for a state the player cannot leave by a control on the screen** -- with no question on the way in, that is a game they are shut in until another is opened or the console is switched off -- and **never test for "nothing pressed yet"**, which the runtime already does.
 
 `resume(host, awayMs)` is for a game with a clock. Every deadline and stopwatch is a `millis()` stamp, and the game was not running: move each on with `movedOn(stamp_, awayMs)`, or start it again where a fresh window is fairer (the mole that was up in Whack A Mole). Never reset progress, never draw -- a full repaint follows. **It is also called after the screen saver, sleep and the lock screen**, when nothing was lost, so it must leave a paused game exactly as it was, and it must be harmless on a result screen. A game with no `millis()` in it needs no `resume()` at all.
 
@@ -40,6 +40,7 @@ Inside `render()`, guard static chrome behind `if (needsFullRender())` and draw 
 
 - Prefer `AppGame` for ordinary games. Reach the system through `AppContext`: `display()` returns `Ui::Renderer&`, plus `content()`, scoped score/blob helpers, feedback helpers, `drawTopBar()`, `goHome()`, `relaunchActiveGame()`. Only system screens should still depend on `GameHost` / `Board`; `tools/check_catalog.py` fails if a playable app does.
 - Draw with `Ui::` functions so the active Dark/Light theme applies.
+- A string goes through `Lang::tr()` as it is drawn. Every game is converted: on Linux and Android a game is drawn in the console's language, and on the ESP32 boards in English, because the boards' tables carry only the system screens' strings. How, and what to leave alone, is in [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
 - Persist with `getScore()` / `setScore()` / `saveBestScore()` / `loadBlob()` / `saveBlob()` using a plain key: profile prefixing, app-scoped key translation and legacy-key migration all happen inside `Board`, and Guest writes are dropped automatically. Do not build storage keys yourself.
 - Hit test with `Rect{...}.contains(touch.x, touch.y, TOUCH_HIT_SLOP)`.
 - Feedback via `beepOk()` / `beepError()` for a right and a wrong answer: each
@@ -68,7 +69,7 @@ Inside `render()`, guard static chrome behind `if (needsFullRender())` and draw 
 
   Which boards those are has changed: the Freenove has a codec, and the
   E32R28T-1, the inverted-panel CYD, the E32R32P and the E32R40T drive the
-  ESP32's built-in DAC, the experimental Attaky Core drives a bare I2S
+  ESP32's built-in DAC, the Attaky Core drives a bare I2S
   amplifier (`GUME_HAS_AUDIO_I2S`), and the Linux build plays through SDL. Every app is offered on
   every board regardless -- `playSound()` compiles to nothing where there is no
   audio path, so an app needs no guard of its own, and one that leans on sound
@@ -107,7 +108,7 @@ Inside `render()`, guard static chrome behind `if (needsFullRender())` and draw 
 
 ## The four-button quiz screens
 
-Math, Multiplication, Space and Roman are one layout: header counters, a
+Math, Multiplication, Space, Roman, Spanish, Botany and Animals are one layout: header counters, a
 question panel, four answer buttons at
 `(18 + col * 152, 144 + row * 46, 132, 38)`, a strip between them. Time
 (`152 + row * 40`, 34 high, under its dial), Flag (`6 + col * 158`, under
@@ -147,7 +148,7 @@ that, so a label that overflows looks perfect in every mock-up.
 
 ## A quiz that is a course
 
-Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, GRE Words, Elements, Trace and Cursive keep each player's level between visits and
+Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Pencil Math, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, Spanish, Botany, Human Body, Animals, GRE Words, Elements, Circuits, Word Search, Crossword, Trace and Cursive keep each player's level between visits and
 deal every question of a level before any comes back. The pieces are
 `../engine/Course.h` (`Course::Ladder`, `Course::QuestionDeck`) and, for each
 game, a pure `<Game>Course.h` that knows its levels: how many questions each
@@ -212,6 +213,23 @@ What each line is guarding against:
   level in the strip over its first question (Counting, whose strip is under
   the picture, puts it on the question line and the question in the strip).
   A step down says nothing.
+- **How far the next level is, on every one of them.** `LevelGoal.{h,cpp}`
+  draws the ladder's meter as six dots -- a member `goal_` on the screen,
+  `goal_.beside()`, `between()`, `row()` or `draw()` -- and
+  `tools/check_game_libs.py` fails on a game that holds a `Course::Ladder`
+  and never draws them. Five rules. The dots stand beside the level where
+  the row has room, and what gives way is the streak or the best, never the
+  level. Pass `justUp` while the answer that moved the level up is on show:
+  the row is full then, though the ladder's meter is already 0. Call
+  `goal_.forget()` after anything clears the dots' place, or they are not
+  drawn again: between two answers only the dots that changed are painted.
+  The words ("3 more to Level 2", `LevelGoal::words()` or `line()`) only
+  where one answer is one step and the line has nothing better to say; a
+  prompt that tells the player what to do stays. And fit is measured, in all
+  five languages: `words()` takes the width and answers false where they do
+  not fit whole, and the screen then says its own short line ("Tap the
+  answer"); a row of dots is not cut short either, and at the highest level
+  it is full where "Top level" does not fit.
 - **The wrong options are the course header's job, and its test's.** Each
   `<Game>Course.h` builds them from the level's own mistakes -- the carry
   forgotten, the smaller digit taken from the larger, the neighbouring fact --
@@ -224,12 +242,14 @@ What each line is guarding against:
 
 The full checklist lives in the root `CLAUDE.md` under "Adding a game or an app": work through that, not this summary. It covers the docs, the screenshots and the verification steps, which is where things have actually been shipped broken. The code edits alone are:
 
-1. In the game's own `.cpp`, add one `AppMetadata` declaration and a `...AppMetadata()` accessor. Keep `id` stable; blurb must stay under ~46 chars. The metadata block also owns launcher icon, launcher index and default visibility.
-2. If the game records a score, declare one `AppScoreInfo` there too and point the metadata at it.
+1. In `../catalog/GameListings.cpp`, add the game's listing: one `AppMetadata` block under a `/* <index>: <GameFile> */` line and a `...AppMetadata()` accessor, declared in `GameListings.h`. Never in the game's own `.cpp`: the catalogue is what every build lists, the game's code is what only some builds carry. Keep `id` stable; blurb must stay under ~46 chars. The listing also owns launcher icon, launcher index and default visibility, and last the game's own version: 1 for a new game, raised only when the game plays or looks so that a player would call it another version, never for a fix, with its row in `docs/GAME-VERSIONS.md` in the same commit (issue 191; `check_catalog.py` holds the two together). The splash and About show it; nothing sends it.
+2. If the game records a score, declare one `AppScoreInfo` there too and point the listing at it; the game reads it as `...AppMetadata().score`.
 2b. If it asks questions at levels, make it a course (above): the level from `courseLevel()`, never from the score.
-2c. `GameInstances.h`: add the game's static instance as a member, and in `../engine/AppRegistry.cpp` the one-line accessor that returns it.
+2c. `GameInstances.h`: add the game's class to the arena's list, and in `../engine/AppRegistry.cpp` the one-line accessor, written `Seat<NewGame, GameBuild::has("<id>")>::in(games)` like its neighbours. That form is what lets a build leave the game's code out and still list it; no file here reads `GUME_GAMES_OUT`, and `python tools/game_libs.py` shows which files it takes to be the game's. `tools/check_game_libs.py` holds all three, and that a game with a level shows how far the next one is.
 3. `../engine/AppRegistry.cpp`: add a `metadataCatalogApp(...AppMetadata(), instance)` line at the same playable position as the metadata launcher index. `tools/check_catalog.py` verifies the index, icon binding and `AppGame` subclass.
 4. `../engine/AppRegistry.h`: update `PLAYABLE_APP_COUNT`.
+5. **Look at its splash before it joins the others.** Every game opens on a splash the runtime draws from that metadata -- the icon doubled on its tile colour, the title, the subtitle -- so the game draws none, and the metadata has to stand being shown that large. Open it from its tile on the PC build, both orientations, small panel and large, and look. `tools/check_catalog.py` refuses an empty icon, title or subtitle, a subtitle with no full stop, and either too long to fit; the look is yours. Step 5b in the root `CLAUDE.md`.
+6. **Its tests, in the same change, or it is not released** (step 16 in the root `CLAUDE.md`): a host test in `test/host/` of the game's pure logic -- the `...Course.h` or `...Rules.h` above is what it tests -- whose header names the game on a `// Covers: <id>` line before the first `#include`, and a play of it in `tools/walk_test.py` by keys and by touch, under `@plays("<id>", "keys")` and `@plays("<id>", "touch")`. `tools/check_game_tests.py` fails a game with neither; `tools/game_tests_baseline.json`, the games that came before the rule, may only shrink.
 
 Then the part that gets forgotten: a README table row and gallery image, a `tools/gen_screens.py` render function, regenerated screens, a changelog entry, and `python tools/check_docs.py` clean. A game that launches correctly and is invisible in every document describing the product is not finished.
 
@@ -242,6 +262,15 @@ The registry line still lands in a shared file, so two agents adding games at on
 Pick an `id` that nobody else is likely to be using concurrently, and re-read the catalog right before appending: it may have grown since you last looked.
 
 ## Two-player games on nearby consoles
+
+**Every game across consoles takes a join.** At the very top of its
+`update()`, before anything else, it asks `host.nearbyTakeJoin(seat)` and on
+a yes accepts that seat exactly as its lobby's Accept would -- `acceptInvite()`,
+`accept()`, `startRemote(..., false)`, or for Ludo `openTable()` then
+`sitAt()` -- whatever mode it opened in. That is what lets a player answer an
+invitation from the notice on the launcher and land in the game with that
+console, without finding it in a list. A new game across consoles adds the
+same hook.
 
 `AppContext`'s `nearby*` calls are a **service**, not a chess feature. A game
 gets seats (who is in the room, with the owner's own label for each), an
@@ -306,7 +335,8 @@ The other console is playing *this console*, whoever is holding it. So:
   against the computer -- that one stays in the player's slot (`saveBlob()`)
   and is there again when the nearby game is over.
 - **Every game saves under its own key** (`chess_game`, `go_game`, `bg_game`,
-  `sea_game`, `ludo_game`). All five used to save under `"game"`, so leaving a
+  `sea_game`, `ludo_game`, `mnc_game`, `mosaic_game`, `mb_game`, `mpoly_game`).
+  The first five used to save under `"game"`, so leaving a
   Chess game and then playing Ludo destroyed the Chess game. An old save is
   read from `"game"` once, if it validates as this game's and is not a nearby
   game, and never written there again.
@@ -411,7 +441,28 @@ a stop however few are left -- beside buttons the selector otherwise takes one
 to three plain squares for something to look at, which left a Ludo endgame
 with two tokens and a die unplayable from the keys. The second rectangle is
 for a control that stands apart from the board and is live with it (Ludo's
-die).
+die). **While the other side moves the board waits, not quiet**:
+`Ui::setBoardStops(rect, Ui::boardNow(live, waits))`, with *waits* while the
+computer thinks, the other console has the turn or a move is being shown
+(issue 180). Its squares stay stops and the game takes no press on them, so
+the ring stays where the player left it; a quiet board's stops went, the ring
+fell to the nearest button, and the next OK pressed New or "1 player".
+Mancala, Chess, Go, Backgammon, Ludo, Mirabble and Vepoly's hop say it; Sea
+Battle and Mosaic stay live through the computer's turn, and Tic-Tac-Toe's
+squares are always stops. Quiet is for a game that is over, a card over the
+board and an invitation not answered. `check_ring_while_computer_plays()` in
+`tools/walk_test.py` plays Mancala by keys and holds it.
+
+**A game whose first control changes what is kept says what plays it.**
+With keys the ring comes up on a screen's first control, and an OK too many
+lands there. Where that is Level, a track, Reset, New or a letter set's tab,
+the game names what plays it as it draws it, `Ui::setNextStop(tft, rect)`
+with the renderer it draws through (issue 176): the first answer, the first
+square, this console's first pit, the dot being traced. Name the same rect
+for every question, so a new one leaves the ring where the player put it;
+`check_ring_on_answers()` in `tools/walk_test.py` lists the games and the
+controls the ring must not come up on, and a new game of that kind goes in
+its `RING_NOT_ON`.
 
 Nothing about this transmits. It is derived from the ABSENCE of the beacon
 that is already there, which is why it needed no payload change and no
@@ -441,6 +492,58 @@ Who can use it:
   included -- see above.
 - **Naming a peer stays admin-only.** It is a device-wide label, not a personal
   one, and it is what every screen then calls that console.
+
+## Pencil Math
+
+The written methods on squared paper. Four courses in one game -- adding,
+taking away, times, dividing -- each on its own course **track**
+(`courseLevel(track)` / `setCourseLevel(level, track)`, the op's number), so a
+player can be on level 5 of one and level 2 of another. Split by the
+modularity rule: `PencilMathSheet.h` (the sheet: rows, columns, fixed glyphs,
+steps), `PencilMathAddSub.h` and `PencilMathMulDiv.h` (the methods), `PencilMathCourse.h`
+(levels, the draw, the words), all pure and proved by
+`test/host/pencil_math_course_test.cpp`; then `PencilMathLayout.h` (both orientations,
+static_asserted), `PencilMathGame.cpp` (flow) and `PencilMathDraw.cpp` (pixels).
+
+- **The screen knows no arithmetic.** A sum is a sheet of boxes plus a list of
+  steps, each naming the box it fills, its digit, the boxes it is worked FROM
+  (`focus`, lit while it is asked) and what writing it strikes through or
+  marks. The test replays every sheet and checks that a step is only ever
+  worked from boxes already on the paper -- which is the rule that puts every
+  carry, borrow, placeholder and remainder BEFORE the box that uses it. Add a
+  method by building its sheet, never by teaching the screen about it.
+- **Every box of the method is checked, not only the answer.** A sum counts
+  towards the ladder, and earns a star, only with no miss anywhere. Do not add
+  a path that fills a carry for the player and still counts the sum.
+- **Taught levels (1 to `DEMO_LEVELS`) work a sum first**, on a clock
+  (`LOOK_MS`, `WRITE_MS`). A worked example never counts.
+- **The box waiting for a digit blinks** (`BLINK_MS`): on its lit beat it is
+  filled three quarters of the way to the accent with a caret along its foot
+  (under the corner, for a division's carry). Without it, someone trying
+  the game could not tell where the 5 of 9 + 6 went. It changes colour,
+  never size, repaints that one box, and comes back lit on every new box and
+  every wrong digit. Those two clocks are the only `millis()` in the game, and
+  `resume()` moves both on.
+- **A shorter number gets 0s in front** (`PencilMathSheet::PAD`, drawn as a
+  muted 0): addition both numbers, subtraction the bottom, multiplication the
+  top and the two lines being added. So no carry is ever written out in front
+  as a special case -- the course test proves `CarryOut`/`MulCarryOut` are
+  never built -- and a young player sees 0 + 0 + the carried 1.
+- **Where a carry goes is shown as well as said**, through one "ghost" digit
+  drawn in the warning colour. `showNext()` flashes the next step's carry in
+  its box (or the leftover in the corner of a division's next digit), and
+  only on a taught level, in a worked example or on Hint, since it shows the
+  digit. `showArrival()` flashes a finished borrow's ten into its corner at
+  every level, since it shows only what the player already did. Typing the
+  1 of 14 where the 4 goes (`tensTyped_`) is explained, and on a taught level
+  is not a miss.
+- **Repaint is per box.** `drawCell()` paints one box whole and idempotently;
+  the flow marks boxes with `touchStep()`. A digit repaints two or three boxes.
+  The whole sheet is repainted for a new sum, a full render or a pivot.
+- **The paper's colours are the theme's**: panel, outline for the squares,
+  text, success for carries, warning for a digit written in after two misses,
+  error for a wrong one, accent for the box being asked. There is no RGB565
+  literal in the game.
 
 ## Chess and Sea Battle
 
@@ -667,6 +770,609 @@ rules as played.
 - **Saved packed**: two bits a point, so 19x19 is a hundred bytes. Undo is
   not saved. The lobby's chips are, and come back whatever else does.
 
+## Circuits
+
+The one course where the answer is built, not picked. `CircuitSim.h` works a
+circuit out and `CircuitsCourse.h` holds the levels, the puzzles and what is
+said about a circuit that was powered; both are pure, and
+`test/host/circuits_course_test.cpp` builds EVERY circuit a player can make
+from each puzzle's tray and requires a verdict whose line fits the screen.
+`CircuitsGame.cpp` is the flow, `CircuitsDraw.cpp` every pixel, and
+`CircuitsLayout.h` the one set of rectangles both read.
+
+- **A circuit is judged by working it out, never by comparing it with the
+  answer.** `Circuit::solve()` is nodal analysis over a 4x3 lattice: every
+  part a conductance, a cell a source with a tiny resistance of its own, one
+  linear system. So any design that does the job is right, and the same code
+  answers level 1 (is there a loop?) and level 12 (amps through two resistors
+  side by side). The answer a puzzle carries is only what is shown after
+  three failed tries, and what the test proves is reachable.
+- **A puzzle is a picture.** Five strings of seven characters, read by
+  `make()`; the key is at the top of `CircuitsCourse.h`. Each is dealt four
+  ways round (mirrored), and a mirror turns a cell round with its edge.
+- **Power is the answer, and only the first one moves the ladder.** The
+  player may switch on as often as they like; `tried_` keeps the second and
+  later tries from calling `Ladder::answer()`.
+- **A goal that mentions a switch is judged both ways**, every switch closed
+  and every switch open, and the screen shows both, alternating, while the
+  result is up.
+- **The units are chosen to be read.** A cell is 3 V and a bulb 3 ohms, so a
+  bulb is bright at 1 A; over 1.25 A it burns out. Change one and the puzzles
+  of levels 8 and 10 have to be worked again -- the test will say which.
+- **`drawEdge()` paints the whole box of its part and both leads**, so a part
+  placed, the power going on and the switches moving are each a repaint of
+  the edges whose `edgeCode()` changed and nothing else. Only a new puzzle
+  clears the board's area. A new part needs a case in `drawPart()` that
+  stays inside `REACH` along and `HALF_ACROSS` across.
+
+## Crossword
+
+A small crossword, made fresh for each puzzle. `CrosswordCourse.h` holds the
+eight levels, the words with their clues and the generator, and is pure: a
+puzzle is a function of (level, seed), and `test/host/crossword_course_test.cpp`
+builds 24,000 of them. `CrosswordGame.cpp` is the flow and the input,
+`CrosswordDraw.cpp` every pixel. Landscape only.
+
+- **The player chooses letters, never types them.** The chosen word's
+  letters are dealt as tiles under the grid, shuffled, with a few that are
+  not in it from level 4 on (`Level::extras`); a tile puts its letter in the
+  next empty square, Back takes the last one out. A keyboard on this panel
+  is too small for the players this is for, and choosing among a few
+  letters is the spelling worth practising.
+- **A puzzle is fair or it is not dealt.** Every word crosses one already
+  down at a shared letter; nothing touches a word's ends; no new letter sits
+  beside another, so every run of two or more letters across or down is one
+  of the puzzle's words; and the whole fits `MAX_ROWS` x `MAX_COLS`. A word
+  that cannot cross is put back for another (`WORD_TRIES`), so a puzzle is
+  built a word at a time. The test checks every one of those, and that the
+  words are all joined.
+- **A clue is a sentence a parent would say**, a capital to a full stop, at
+  most `CLUE_MAX` characters so it wraps to three lines of font 2 in its box.
+  Add a word only with a clue a young player can answer; the test holds the
+  length, the stop and that no word appears twice.
+- **A word is checked when its last square is filled.** Right, its squares
+  lock green, as does any word across it now complete, and the next word
+  still to do is chosen. Wrong, it shows red for `WRONG_MS` and its letters
+  go back to the tiles. **Hint** locks the first open square's letter.
+- **One answer per puzzle.** Finished with at most `SLIPS_ALLOWED` slips -- a
+  wrong word or a Hint -- it moves the ladder up; otherwise down.
+- **Every square and every tile is a stop**, a fill and an outline of one
+  box with its letter over it, and the clue box is one too: pressing it
+  moves to the next word, which is how the d-pad's selector reaches a word
+  whose squares all cross others. `repaintUnderRing()` puts the letter back.
+- **Only a new puzzle clears the screen.** A tile placed, a word chosen,
+  checked or hinted repaints the squares whose look or letter changed
+  (`drawnLook_`, `drawnChar_`), the tiles that changed, and the clue.
+
+## Word Search
+
+Find every word hidden in a grid. `WordSearchCourse.h` holds the eight
+levels, the word list and the generator, and is pure: a puzzle is a function
+of (level, seed), and `test/host/word_search_course_test.cpp` builds 24,000
+of them. `WordSearchGame.cpp` is the flow and the input, `WordSearchDraw.cpp`
+every pixel but the found words' pictures: `WordSearchPictures.cpp` scratches
+those free in the word's own boxes, from bytes in `WordPictures.h`'s format.
+
+- **A word is marked by its two ends, and either way of marking them works.**
+  A drag from one end to the other, or taps. The second is not a
+  convenience: the d-pad's selector presses by tapping, so without it a
+  console with keys could not play at all. A tap holds a start; each later
+  tap in a straight line from it moves the other end there, and the line is
+  judged only once it is a word -- R, E, D finds RED, and so does R then D
+  (`WordSearch::tapStep()`, host-tested). A line of taps that is not a word
+  yet is held, not a slip; it used to be judged at the second tap, so a
+  player tapping letter by letter was told R-E was wrong. A tap off the line
+  starts again there; a tap on either end lets go. A drag is judged where
+  the finger lifts, as always.
+- **A puzzle is fair or it is not dealt.** Each word reads exactly once in
+  the finished grid, in any of the eight directions -- which is why the list
+  has no palindrome and no two chosen words sit inside each other -- and the
+  filler letters never spell anything on `BLOCKED`, forwards or back. A word
+  added to the list must not contain a blocked string either way round; the
+  test says which, as it did for SHEEP.
+- **Two players are a mode, and the rules of it are `WordSearchTurns.h`'s.**
+  Every visit asks how to play (`WordSearchStart.cpp`: `Ui::ModeCard`s, and
+  the pictures on them; the way that player chose last, blob `way`, has the
+  frame). Two take turns over `WORDS_FOR_TWO`
+  (four) words on the opener's level grid; `WordSearchTwo.cpp` is the flow and
+  `WordSearchTwoDraw.cpp` what only they see, over the rectangles in
+  `WordSearchLayout.h` that both modes share. Six things are load-bearing:
+  - A line is judged by `WordSearch::judge()` alone. Exactly a word is its
+    finder's; a word with letters over on either end is the other player's;
+    no word is nobody's. The turn passes after each. Under three letters,
+    crooked or already found is a slip, and the turn stays.
+  - **Taps never find a word by themselves here** (`twoTap()`, not
+    `tapStep()`): finding it the moment the line is one would make a letter
+    too many impossible, and tell a player when to stop. The last letter
+    pressed again, or Check, judges it; a drag is judged `LIFT_GRACE_MS`
+    after the finger lifts, so a touch that drops out costs nobody a turn.
+  - A given word is finished, in the other player's mark. So every word ends
+    as somebody's, and Hint, which costs the turn, always lets a stuck pair
+    finish.
+  - A player is a shape as well as a colour everywhere -- a disc, a square --
+    and player 2's colour is `secondColour()`'s, because some themes' accent
+    and warning are nearly one colour (`word_search_turns_test.cpp` measures
+    every theme).
+  - Nothing in it moves the ladder, the kept level or the best score.
+  - Leaving mid-puzzle asks Carry on?, and a line half dragged is let go, not
+    judged. The choice and the result keep nothing.
+- **No list is a mode of its own, with a level of its own**
+  (`WordSearchNoList.h`, pure, `word_search_no_list_test.cpp`;
+  `WordSearchNoList.cpp` the rest). The grids are the levels' own; what is in
+  them is not said. Five things are load-bearing:
+  - **A real word is never refused.** Three letters or more, hidden there or
+    not, checked against Mirabble's list: a player who can see PLAN in PLANT
+    is right. A line reads the way it was marked, then the other way.
+  - A line is made as two players make one (`updateLine()`): taps are judged
+    by Check, because CAR found on the way to CARROT would stop the longer
+    word.
+  - The course asks about the hidden words alone -- all but
+    `MISSED_ALLOWED` is right -- and is track 1 (`NO_LIST_TRACK`), so
+    `level wordsearch:1` on the serial console. Done with nothing found is
+    not an answer.
+  - **How many are hidden is said from the start** (issue 189): "1 of 3", and
+    a line for each. They are all alike and fill in the order the words are
+    found (`wordOnLine()`), so an empty one tells nothing about its word. A
+    word nobody hid fills none: it is a "+1" beside the count, and is
+    written under the lines where a row is left. At the end the missed ones
+    are written on theirs and light in the grid, and stay until Next. The
+    level's block and the words' have a rule between them, or "6 to go" is
+    read as words: lying down it is the dots alone (`layoutForNoList()`).
+  - It moves no best score.
+- **How far the next level is, is on the screen** (`drawGoal()`): a dot for
+  each right puzzle a level takes, full for each in hand, and the number to
+  go. The meter can be below nothing after bad puzzles, so the number can be
+  more than the dots. At the top level there is none, and its room is the
+  eighth word's.
+- **One answer per puzzle**, for one player. Found with at most `SLIPS_ALLOWED` slips -- a
+  line that is not a word, or a Hint -- it moves the ladder up; otherwise
+  down. Words found along the way are not answers.
+- **Every cell is a stop**, a fill and an outline of one box with the letter
+  over it, and `Ui::setBoardStops()` makes all of them stops while the
+  puzzle is live. `repaintUnderRing()` puts the letter back.
+- **Only a new puzzle clears the grid.** A found word, a line being dragged,
+  a red line or a hint repaints the cells whose look changed (`drawnLook_`).
+- **A found word is scratched free to show what it names, a picture to a
+  box** (issue 183): LEG is three legs. The word turns green, then box after
+  box in the order it is read the letter is rubbed away in five slanting
+  strokes; all out -- drawn, not due, on frames too slow for a stroke each --
+  the pictures stay for `ENJOY_MS` and the green letters
+  come back, because another word may cross them. When each stroke is due and
+  which pixels it takes is `WordSearchScratch.h`, pure. Every word has its
+  own drawing: `word_search_pictures_test.cpp` fails on a word with none, so a
+  word added to `WORDS` is drawn in the same commit. Eight things are
+  load-bearing:
+  - **Only the word's own boxes are painted, and each pixel of one goes from
+    letter to picture once.** The letters come back as any cell does, by
+    its look (`Stale`), so a box two words share has the colour it has by
+    then.
+  - **A frame draws one stroke and no more** (`Scratched::next()`), whatever
+    it has to catch up with: after a grid painted afresh, or the selector's
+    ring lifted off a box, the boxes wait their turn as green letters. The
+    picture is read out of its bytes once a word (`WordPictures::Drawing`, a
+    member, about 2 KB of the games' arena), a shape is asked only about the
+    pixels its box reaches, and a root is taken only beside an edge. The
+    host test counts all three in every path and holds them to a limit.
+  - **One press ends it.** On one of the word's own boxes that is all the
+    press does; anywhere else it is also the press it is, so a fast player
+    goes straight on. For two, the turn has passed by then.
+  - **A picture is bytes, not code and not an image** (`WordPictures.h`): a
+    few shapes in a 100 x 100 box, about 112 bytes. The drawings are in
+    `WordPicturesAnimals.h`, `...Food.h`, `...Things.h` and `...Sky.h`, and
+    `WordPictureTable.h` says which word each is.
+  - **A box is 18 pixels at its smallest, so a picture is worked out, never
+    drawn small**: `Drawing::row()` gives each pixel its share of every
+    shape that covers part of it, a row at a time.
+    Hard-edged circles and triangles at that size are not a crab. It goes to
+    the panel's own pixels through `Renderer::drawFineRow()`, so the canvas
+    stretching it does not blur it and a television gets a smooth one.
+  - **`MORE` is where a small box stops**: the sparkle over GOLD, the snow
+    round the snowman. A word with none of it is drawn whole at every size.
+    `python tools/word_pictures.py` draws the sheets: **look at a new one at
+    the smallest box, on a dark and a light theme.**
+  - **The thing keeps its own colours in every theme, and every shape has
+    the theme's ink round it**, which is what keeps a white swan on a white
+    theme and a black bat on a black one.
+  - **One press brings every picture out, the next brings the letters back**;
+    neither reaches the grid. The cells stay stops the while, or the
+    selector would go to the nearest control left and an OK too many would
+    be Hint. A finished puzzle, and a turn for two, wait for the pictures.
+
+## Mancala
+
+`MancalaRules` (the rules and the computer, pure, host-tested by
+`test/host/mancala_rules_test.cpp`) under one screen in three files:
+`MancalaGame.cpp` (modes, a move, sowing, the computer), `MancalaDraw.cpp`
+(every pixel, the lobby included) and `MancalaNet.cpp` (the lobby, the
+nearby game and its save), over `MancalaLayout.h` (every rectangle and
+colour). Against the computer, two players passing one console, or another
+console in the room. The mode button cycles 1 player, 2 players and Nearby;
+in a nearby game it is not a button, and End -- asked twice -- is the way out.
+
+- **Across consoles each console draws itself at the bottom.** The board is
+  symmetric under a half turn, so the other console's pit p is our slot 7+p
+  and nothing else is translated. A move on the air is the pit from the
+  mover's side, `from` 0..5 and `to` the same with bit 5 set, so that no
+  move reads as the service's ending (`docs/BLE_BEACON_SPEC.md`).
+- **Plies number every move, by either console.** A seed in the mover's own
+  store is another move by the same side, so a count of only our own moves
+  could not tell an extra turn from a move we never heard. A console sows its
+  next move only once the other has acknowledged its last -- the air holds
+  one turn -- and the board is not a stop for the d-pad until it has. A move
+  off the air is played only if it is the next ply, the other side's turn
+  here, and legal in our position.
+- **The other console is sown live.** Its move arrives as a pit and is sown
+  here a seed at a time, exactly as ours is, while the other console sows the
+  same seeds; the poll waits while a move is being sown.
+- **The nearby game is the console's** (`mnc_game` in its slot), restored by
+  `begin()` and said again on the air. Everything else in the nearby rules
+  above holds as written: the lobby rows, the crossed invitation settled by
+  tag, the pause card from `NearbyWatch`, the low-battery footnote, and a
+  finished game's last word left a minute with `nearbyStopLater()`.
+
+- **A move is sown a seed at a time, and the rules say so.**
+  `startSow()` / `stepSow()` / `finishSow()` are the move in pieces, and
+  `play()` is the same move whole, for the search and the test; the test
+  plays thousands of games both ways and requires them identical. The screen
+  never works out where a seed goes itself.
+- **The computer runs in one call, and that is measured, not hoped.** Hard
+  is a depth-5 alpha-beta with a 6,000-node ceiling; the test records the
+  worst search over hundreds of games (2,708 positions when written), a few
+  milliseconds on the ESP32. Easy looks at its own move only and plays at
+  random one move in three -- a computer a young player can beat by planning.
+- **Repaint is per slot.** Each pit and store is one idempotent paint of its
+  whole box, halo included, keyed on its seed count and its *look* (the gold
+  ring on the pit last sown from, the cyan ring on the slot the latest seed
+  fell into, the gold name on the store whose owner is to move). A seed
+  landing repaints two slots and the message strip.
+- **The board is art, fixed in every theme**, like Go's wood: the walnut
+  tray, the hollows and the beads do not take the palette, and neither does
+  the ink on the wood, which is chosen against it. Only the buttons and the
+  tally above the tray are themed.
+- **Only the rows a person plays are stops.** A pressable pit is a fill and
+  an outline of one rectangle; the computer's pits and both stores are drawn
+  as two fills, which looks the same and is not a stop. Every halo starts
+  with a plain fill a pixel wider than its ring for the same reason. The
+  geometry's `static_assert`s keep every halo off its neighbours: they
+  caught the stores overlapping the end pits by a pixel the first time.
+## Mosaic
+
+Split like Backgammon: `MosaicRules` (the rules, the computer and the wire
+encoding) is pure and host-tested by `test/host/mosaic_rules_test.cpp`;
+`MosaicGame.cpp` (flow, timers, touch), `MosaicDraw.cpp` (the table),
+`MosaicScreens.cpp` (the lobby, How to play, the result card),
+`MosaicNet.cpp` (the lobby's consoles and the nearby game) and
+`MosaicSave.cpp`, all over `MosaicArt.h`, which is every rectangle and the
+five tile hues. `MosaicRules.h` states the rules as played.
+
+- **Legality has one definition: `Mo::refusal()`, through `Mo::legal()`**, and
+  one way to change the table: `Mo::play()`, which refuses an illegal move and
+  changes nothing. The row highlights, the computer, every refusal message and
+  every move off the air go through them.
+- **Every random choice is `State::rng`.** Locally the seed is `Entropy`;
+  across consoles `Mo::tableSeed()`, so both deal the same plates. The test
+  plays hundreds of seeded matches on two separate states fed the same moves through the wire
+  encoding and requires them byte-identical after every move.
+- **The tile hues are fixed, and each has a motif** -- a diamond, a sun, a
+  cross, a ring, four dots -- so the tiles can be told apart without the hue.
+  Everything else on the table is a theme role. Do not theme the hues: they
+  are the game, as Cinnamon's pads are.
+- **Repaint is per region**: five plates, the middle, the large board's
+  header, rows, wall and floor, the small board, the status box -- twelve
+  bits in `regions_`, each an idempotent draw that clears its own box from
+  `MosaicArt.h`. A move repaints three or four. `markFullDirty()` is for the
+  lobby, How to play, a new game and the result card.
+- **What a tap will do is drawn before it is done.** A take is ringed on its
+  plate; every row that can hold it is outlined, with the tiles shown faded
+  in the slots they would fill. Only the rows, the floor, plate tiles and the
+  middle's chips are stops; the wall, the small board, the hero picture and
+  the middle's table are not.
+- **The computer and the other console are shown at one pace**: the take
+  ringed for `CPU_SHOW_MS` / `REMOTE_SHOW_MS`, then the move. A move heard
+  from the other console counts as played (`applied_`) only when it lands, so
+  a screen left while it was being shown hears it again rather than losing it.
+- **The end of a round is watched a row at a time** (`tilingStep()`), and is
+  safe to run again from a saved state: a row already on the wall is empty and
+  a floor already charged is empty, so a restored game restarts it.
+- **Nearby is the lobby's third way to play**, as in Backgammon: rows for the
+  consoles in the room, the invitation's coin toss deciding which console
+  starts the first round, the outbox holding a second move until the first is
+  acked, `NearbyWatch` over the table, End game in the status box (asked
+  twice), and the game in the console's slot under `mosaic_game`. A game on
+  one console is not saved; the runtime keeps it, and *Carry on?* asks.
+## Mirabble
+
+A crossword game with letter tiles, split like Backgammon: `MirabbleRules`
+(the rules, the computer's search and the wire encoding) over the generated
+word table, both pure and host-tested by `test/host/mirabble_rules_test.cpp`;
+`MirabbleGame.cpp` (flow and input), `MirabbleDraw.cpp`, `MirabbleNet.cpp`
+(the lobby and the nearby game) and `MirabbleSave.cpp`. `MirabbleRules.h`
+states the rules as played. The board, its bonus squares and the tile set
+are Braino's own, not any published game's.
+
+- **Legality has one definition: `Mb::evaluate()`**, and one way to change
+  the game: `Mb::apply()` / `Mb::swap()`, which refuse and change nothing.
+  The live score on Play, the computer and every turn off the air go through
+  them. Tiles laid but not played are `pending_`, never in `st_`: the rack in
+  the rules' state still holds them, which is why a restored game simply has
+  them back on the rack.
+- **The word list is ENABLE, and it is a helper, not a referee.** Every word
+  of two to eight letters in the public-domain ENABLE list, unfiltered --
+  80,368 words, front-coded into 183 KB of bits plus a 10 KB bucket index
+  (`tools/third_party/wordlist/`, packed by `tools/gen_mirabble_words.py`;
+  change the list or the script and regenerate, never the table). The owner
+  chose it on 2026-12-01 in place of a 1,800-word hand-written list that did
+  not know CLUE, GLUE, TRUE or SUE; it replaced a rule here that said never
+  to import one, so the computer can now play any word on it. Never put a
+  tournament list (TWL, Collins) here: they are copyrighted. A word not on it
+  is still legal: the news line names it ("SUEZ not a word") and Play asks
+  "Play it anyway?" once, so a slip is not played by accident; the other
+  console never consults the list. The computer plays only list words.
+- **The computer reads the list in order and filters before it places.**
+  `WordCursor` walks the packed table without going back to the index, and
+  `tryWord()` drops a word before trying a square unless the rack plus the
+  letters already on the board can make it with at least one tile from the
+  rack. That filter is what keeps eighty thousand words inside the think
+  time: about 12 ms a search on a PC, which `mirabble_rules_test` prints.
+- **The computer has three levels, and the player picks one in the lobby.**
+  A Level chip beside *Play the computer* cycles Easy, Medium and Hard and is
+  kept under its own key (`mb_level`), not in the saved game, so the saved
+  game's layout did not change. `Mb::Level` is passed to `beginSearch()`;
+  **Easy never reads the whole list**: it plays from its own ~1,150 everyday
+  words of up to five letters (`MirabbleEasyWordTable.cpp`, written by hand
+  in `tools/gen_mirabble_easy_words.py` and each checked against ENABLE),
+  rejects any play whose words -- cross-words too -- are not all on it
+  (`allEasy()`), reads half of it each turn and prefers the best play at or
+  under `EASY_AIM` (8). The players are as young as three: a computer that
+  plays QI and ZA at them is a dictionary, not an opponent, however low its
+  score. Add a word to Easy's list only if a parent would read it aloud
+  without a pause. Medium two thirds, up to seven letters,
+  under `MEDIUM_AIM`; Hard reads everything and plays the best. An aim is a
+  preference, not a wall: with nothing under it, the lowest play over it.
+  `mirabble_rules_test` checks that each level scores less than the next on
+  the same positions and that Hard beats both over whole games, and prints
+  the averages -- look at them after changing an aim.
+- **A refused play says which rule.** `faultText()` names it in sixteen
+  characters -- the news strip is 106 px -- and an unknown word names the
+  word, so a crossing word the player did not mean is not a mystery.
+- **The computer runs across frames.** `stepSearch()` tries words until the
+  frame's `CPU_SLICE_US` is spent. Four turns in a row without a word,
+  by either side, end the game -- without that, two racks that can make
+  nothing swap for ever, which the host test caught.
+- **Two on one console hide the rack between turns** (`Phase::Handover`): the
+  rack area is one "Show tiles" button until the next player taps it. Saved
+  as Handover, so a game reopened never shows the other player's tiles.
+- **Repaint is per square**: 121 dirty bits, each square an idempotent draw
+  of the square, its bonus mark and any tile. Their tiles arriving over the
+  air appear one square at a time, in the "theirs" colour, before the turn is
+  played; the last turn by the other side stays in that colour until the
+  next. The panel is four parts behind hashes. The result card is drawn once,
+  over the board, and is fills only so it is not a stop.
+- **On the air** it is one ply per tile plus one to finish (`Mb::Net`): see
+  the root `CLAUDE.md` and `docs/BLE_BEACON_SPEC.md`. The racks never travel;
+  both consoles deal from `Mb::Net::tableSeed()`.
+## Vepoly
+
+It was MicroPoly until it was renamed before release, and its files,
+classes and id (`micropoly`) keep that name: the id keys every player's
+saved game, level and visibility, so changing it would reset them all.
+Only what a player sees says Vepoly -- the title, the banner on the board
+and the lobby's Start button.
+
+Split like Backgammon: `MicroPolyRules` (the rules, the Lucky deck, the
+computer and the wire encoding), pure and host-tested by
+`test/host/micropoly_rules_test.cpp`; `MicroPolyDeal` (how a computer
+weighs and haggles over a deal), pure and host-tested by
+`test/host/micropoly_deal_test.cpp`; `MicroPolyGame.cpp` (flow, input, the
+computer's pacing, the hop), `MicroPolyDraw.cpp`, `MicroPolyNet.cpp` (the
+lobby and the nearby game), `MicroPolySave.cpp` and `MicroPolyTrade.cpp` (the
+deal sheet). `MicroPolyRules.h` states
+the rules as played. Every square, street name and card is Vepoly's own:
+keep it that way, and do not borrow another game's names or art.
+
+- **Legality has one definition: `Mp::legal()`**, and one way to change the
+  game: `Mp::apply()`, which refuses an illegal choice and changes nothing.
+  The buttons, the computer and every choice from the air go through them.
+- **The dice and the Lucky deck are functions of the seed**, as in Ludo, so
+  a turn on the air is only the CHOICE a player made -- Roll, Pay the fine,
+  Buy, Pass, Build (with its street) or End. Money, cards and where a token
+  lands are worked out on each console. The test plays a twin game fed
+  through the wire encoding and requires it identical after every choice.
+- **The bank lends on a street.** Borrow (`Act::Mortgage`) pays half its
+  price; Repay (`Act::Unmortgage`) costs that and `MORTGAGE_INTEREST` percent
+  more. A street with a loan collects no rent, its colour cannot be built
+  on, and no street with a house on its colour can be borrowed on. The
+  computer repays when it is well off and never borrows for itself.
+- **Debt is settled by the bank, the same way on every console**: houses
+  sold first at half their cost, then a loan on each street, cheapest first;
+  a player who still cannot pay is out and their money goes to whoever they
+  owed. Streets stay the player's until then -- the bank used to sell them.
+- **Nobody goes out while the bank could still lend.** Computer or person,
+  a debt sells houses and then takes loans on every street before anyone is
+  out, and the test's four thousand games check every out says why
+  (`Event::outOwed`, `outOwedTo`, `outShort`). The news says it in a line,
+  the bank's help with a debt is named when it happens (`Event::raised`),
+  and the game-over card ranks everybody -- worth for those still in, the
+  round for those out (`State::outRound`). An out player's token stays on
+  its square, crossed out.
+- **Short of a street's price, a player may borrow to buy it** on the same
+  turn: `land()` offers the buy when the money plus `loanRoom()` covers it,
+  `canMortgage()` allows a loan while the buy is open, and the computer
+  borrows for a street that completes a pair or leaves it a cushion.
+- **Rents are one table, `Mp::RENT_TIMES`, and it is flat at the top**
+  ({1, 4, 10, 20, 30} times base). It was {1, 5, 15, 40, 60}, which made a
+  tower cost more than a whole starting purse; 3,000 simulated three-player
+  games showed more starting money only brought towers sooner. The street card and
+  the mock-up read the same table -- never type a multiplier.
+- **Going out shows what the player had**: `pay()` records the cash and
+  `property()` (streets and houses at cost, less loans) from before the bank
+  raised anything, in the event and in `State::outCash` / `outProperty`, and
+  the middle shows it on a card (`card_` is `OUT_CARD` plus the seat) until
+  the next roll or a tap. The game-over standings take the card and dice
+  area together: worth or the round out, then cash and property in columns.
+- **The board is drawn from above**: every special square, house, tower and
+  token has a lit top, a darker side and a shadow down and to the right
+  (`drawJailArt()`, `drawPoliceCarArt()`, `drawStartArt()`,
+  `drawThickCoin()`, `drawLuckyArt()`, `drawHouse3d()`, `drawTower3d()`).
+  Shapes in three tones of a colour, never an image. Nothing inside a square
+  is a fill and an outline of one rectangle, so the d-pad stops only on the
+  square itself.
+- **The streets are named for where the console is**: `Mp::useNames()` with
+  `namesForOffset()` of the clock's standard UTC offset picks US states for
+  the four US zones (each colour a pair of neighbouring states), Indian
+  states for India, and Vepoly's own names elsewhere or on an unset clock.
+  Names are display only -- prices, colours and rules never change -- so two
+  consoles in different zones still play one game; the two Lucky cards that
+  name a street follow the set.
+- **A street can change hands in a deal with a computer**, on the player's
+  own turn, before the roll or after it: buy one of its streets, sell one
+  of yours, or swap, with money either way (`MicroPolyDeal.h`). The
+  computer values a street at its price, more when the deal completes a pair
+  for either side and far more when it breaks its own, and asks a margin on
+  top that the lobby's *Deals* chip sets -- Easy, Fair or Tough. Each offer
+  in one haggle softens it, to a floor; when an offer falls short it
+  counters, and its counter stands on the next round. Fair and Tough stop
+  after a few offers in a turn. This was once ruled out ("nothing for a
+  young player to be argued out of by a computer"); the maintainer asked for
+  it, because a game whose streets are all sold had nothing left to build.
+  A street with a house on its colour, or with a loan, does not trade.
+  **Two people at one console deal by passing it**: an offer puts the terms
+  on the table, the other side answers Agree, Counter (money only -- the
+  streets are fixed once offered) or No deal, and a counter comes back the
+  same way. Nothing about it is the computer's temper.
+- **Loans and deals are this console's alone.** They change the rules state
+  but are not choices on the air -- `Net::decode()` refuses Act 7 and 8, and
+  the test requires that -- so a game across consoles offers neither: two
+  people across a room cannot haggle through a beacon. The bank's own loans
+  under debt are worked out on both consoles alike.
+- **The temper is kept in its own blob** (`mpoly_deals`) and the save's
+  version went to 2 when `State` gained the loans: a game saved before that
+  is not reopened, rather than read wrongly.
+- **The screen draws `view_`, not `state_`.** A choice is applied and saved
+  at once; the token walks a square at a time and `view_` becomes `state_`
+  when it arrives. Leaving mid-hop finishes the hop -- the rules already
+  have the move.
+- **Repaint is per square**: 24 squares, each an idempotent draw of its whole
+  box, plus the middle's card and dice and the panel's players, news and
+  buttons, each redrawn only when what it shows changed. `markFullDirty()`
+  is for entering the screen and starting a game.
+- **Nearby is two consoles**, the coin toss deciding who sits in seat 0 and
+  rolls first, and the session's low bit carrying Short or Long. Three or
+  four people play on one console, passing it.
+
+## Odd One Out
+
+`OddOneCourse.h` deals the grids and `OddOneTimes.h` keeps the times, both
+pure and proved by `test/host/odd_one_course_test.cpp`. `OddOneOutGame.cpp`
+is the run both modes share; `OddOneOutModes.cpp` is what belongs to one
+mode: the choice, Timed's chart and the ranking that ends a timed run, and
+Practice's strip.
+
+- **Every visit opens on the choice of mode** (`Phase::Choose`, `begin()`),
+  Timed or Practice, the one chosen last filled in the accent. Both cards are
+  a fill and an outline of one box, so the d-pad stops on them. The choice
+  is a menu: `keepsGame()` is No there. New game on *Carry on?* comes back to
+  it; Play again after a run does not -- it starts another run in the same
+  mode.
+- **One blob per player, `oddTimes`**: the mode chosen last and the fastest
+  right answer at each level in milliseconds (0 for none). It is written when
+  the mode changes or a level's fastest is beaten, never per answer. Guest's
+  is dropped like every Guest write.
+- **Timed is the game as it was, plus the chart.** A right answer shows its
+  green ring alone for `CHART_AFTER_MS`, then two bars over the middle of the
+  grid -- "You" and "Fastest", the player's best at that level BEFORE this
+  answer, each with its seconds -- until `CHART_HOLD_MS` after the tap. **The
+  gap is the point of it**, shown twice: the heading says it ("0.4 s behind
+  your fastest", "New fastest! 0.3 s faster", `OddOneTimes::chartHeading()`),
+  and the longer bar's stretch past the shorter one is drawn in the warning
+  colour, with a line where it starts. The gap is counted in the tenths the
+  bars are labelled with, never in milliseconds, so the three numbers on the
+  chart always agree; the host test checks that over every pair. A wrong answer has no chart: its time is not
+  comparable with a right one's. The chart is drawn once, as a partial
+  repaint; the next grid is a new scene and repaints whole anyway. Its
+  outline sits a pixel outside its fill so it is not a stop, and its bars
+  are plain fills. Only this player's best is compared: no `AppContext` call
+  reads another player's blob, and a score key per level per player would
+  be eight more NVS entries each.
+- **`resume()` moves on `feedbackUntil_` and `chartAt_`**, so the answer and
+  the chart keep the rest of their time; the reaction clock needs nothing,
+  because the full repaint that follows starts it again.
+- **Practice has no clock anywhere**: no time on the screen, nothing timed
+  or stored, no run that five wrong answers end, no ranking. The header is
+  the level and "Right 5 of 6"; once answered, the hint line says whether it
+  was right and a Next button (a stop) under the grid deals the next one.
+  Both stamps stay 0, so `resume()` moves nothing. `keepsGame()` is Ask once
+  a grid has been answered.
+- **Both modes move the course level.** The ladder counts right answers and
+  never speed, and the two modes deal the same grids, so a level earned in
+  Practice is the level Timed starts at and the reverse. Everything under
+  "A quiz that is a course" holds: `courseLevel()` read in `begin()` only,
+  one `answer()` per grid, `setCourseLevel()` only on a step.
+- **No level is answered by colour alone.** A colour round's odd card is
+  also `marked`, and `drawItem()` draws the mark -- a hole in the middle of
+  the shape -- where colour is not enough: a panel without
+  `PlayAbilities::COLOUR`, or the Colour-safe theme. Everywhere else it is
+  not drawn, so Colour and Close colours still ask the colour. That is why
+  Odd One Out does not ask for a colour screen in `GameNeeds.cpp`; the
+  course test deals every level with colour left out and fails if the odd
+  card is not still the only one of its kind. A new kind of difference
+  that a screen without colour cannot show needs the same second mark.
+- **The game is on the fixed 320x240 landscape canvas** (no `followsLayout`),
+  so there is no portrait layout to keep.
+
+## Elements
+
+`ElementsGame.cpp` (flow, the table, the tabs), `ElementsGroups.cpp` (the
+key in the chart's corner, the group picker and what a square says at each
+size), `ElementsCard.cpp` (an element's card and its atom) and
+`ElementsQuiz.cpp`, over `ElementData`, `ElementAtom.h` and
+`ElementGroups.h` (see Shared data).
+
+- **A square says as much as the panel has room for, measured.** On the
+  320x240 canvas, the symbol. Where `drawLettersArt()` answers yes for an
+  empty string at the number's height (the PC build at twice the canvas or
+  more), the number goes in the corner in the panel's own pixels; at three
+  times, the name under the symbol too, on Explore only -- on Quiz a name
+  would answer "Find Calcium". On the 4-inch board, where that answers no,
+  the number and symbol are drawn in font 1 through `physicalRenderer()`
+  once a square is 18 real pixels tall. Never a size typed in for a panel.
+- **Lighting a group dims the rest and keeps the colours**: a dimmed square
+  is its tint mixed 72% into the background with muted ink. A group lights
+  on Explore only; Quiz and Level draw the table as their course says.
+- **A line goes round each family on Explore, and it belongs to the squares**
+  (issue 192; `ElementMarks.h`, pure, held by `element_atom_test`). It stands
+  in the gap between two squares, on the sides where the other is of another
+  family or there is none, so no square is smaller for it. `drawGutter()`
+  draws a square's share, corners included; its neighbours would draw the
+  same, so any one of them brings it back. It is drawn in the panel's own
+  pixels from square to square: drawn on the canvas it left slivers and open
+  corners on every panel that is not a whole multiple of it. The ring of the
+  square picked stands in that gap too, so a ring that goes away is taken off
+  with `drawCellUnringed()`, never `drawCellResting()`. A full paint draws
+  the lines alone, each run as one rectangle (`drawLines()`): the two must
+  paint the same pixels, so change them together.
+- **A gas has a folded corner and a liquid waves along its foot**, told apart
+  by shape and place; a solid is plain. Explore only, because on the Quiz it
+  answers "which one is a gas?". They replaced frames inside the square,
+  which the symbol broke into brackets at 16 pixels. They are part of
+  `drawCell()`, after the letters, so whatever repaints a square brings them
+  back, and clear of the symbol at every size; the square picked has its ring
+  instead.
+- **The atom is a partial repaint, always.** `stepAtom()` moves whole shells
+  round-robin, at most `ATOM_MOVES_PER_FRAME` electrons a frame every
+  `ATOM_FRAME_MS`: each electron's old box (the dot and a pixel round it)
+  is filled with the background and the rings that pass through it are
+  drawn again through a viewport of that box, then the new dots go down.
+  The atom is drawn in the panel's own pixels (`physicalRenderer()`):
+  where the canvas is stretched more one way than the other -- the 4-inch
+  board, a 1280x720 television -- a ring is a circle and a position is
+  not, and electrons drawn on the canvas sat off their rings and bit them. Nothing on the card is
+  cleared for it. The orbits are slow (`ORBIT_MS_INNER`, a shell's dot moves
+  under 7px a round, which the host test holds) and nothing flashes.
+- **Words are translated where the games are** (Linux and Android); the
+  group labels and descriptions are `Lang::key()` entries in `ElementGroups.h`,
+  each a sentence `element_atom_test` holds to two lines of the corner key.
+
 ## Tracing games
 
 `LetterTracer` is the finger-tracing engine: waypoint resampling, hit testing,
@@ -795,12 +1501,60 @@ Two things to know before adding a control:
   label from a tap somewhere else entirely; the old whole-body clear covered
   that by accident and a clipped repaint does not.
 
+## About is laid out, not placed
+
+About's pages are subjects, and a page takes as many screens as its words
+need in the language it is in: the counter counts screens, so Hindi's About
+is 25 at 320x240 where English is 19. Every block on a page -- a heading, a
+paragraph, a label, a value -- goes through `AboutApp::Flow`, which asks
+`AboutPages::Placer` (pure, `test/host/about_pages_test.cpp`) where it
+stands: a gap under the block before it, or more where the language's
+letters stand above or below their cells (`Lang::above()` / `below()`), and
+the next screen when it would end past the panel's foot. Four things follow:
+
+- **No block is drawn at a row of its own.** A page used to put its lines
+  at fixed rows 14px apart; Hindi's letters are taller than that, and the
+  last line of the controls page sat on Prev and Next. A new line is a
+  `para()` (wrapped, in Text or Caption, never shrunk to fit), a `value()`
+  (one line fitted with the mark) or a `label()` (kept on the screen of the
+  value under it).
+- **A game's sentence in the list of games is whole.** The rows are 21px
+  apart; a sentence that does not fit on one line of Caption beside the name
+  takes two in the same row (`drawGameSentence()`, broken between words by
+  `Ui::wrapLines()`), and one that fits keeps to one, level with the name.
+  Where two of a language's lines are taller than a row -- Hindi's -- it
+  keeps to one, and its translation is said in fewer words until it fits
+  (issue 199: "Timed runs, or Practice with n." was what a 320 panel left of
+  a sentence). No page more and no smaller letters.
+- **Each page is laid out twice a repaint**: once without drawing, to count
+  every page's screens before the counter is drawn, then drawn. A render
+  function must therefore make the same calls whether `f.draw` is set or
+  not, and draw only when it is.
+- **A screen that goes on repeats the page's heading**, and the intro its
+  mark, so a reader dropped on the second screen knows where they are.
+- **What differs between consoles is decided in `AboutPages.h`**: which pages
+  are shown (`shown()`), what the Wi-Fi is used for (`wifiLine()`) and
+  whether the time zone is looked up (`zoneLine()`). Each takes the answers
+  the console gave and is held to every combination by the host test. Never
+  test a platform in `AboutApp.cpp`; ask `src/hal/`'s interface and decide
+  there.
+- **`tools/about_fit_test.py` is the check**: it turns every screen in all
+  five languages at 320x240 and 480x320 on the PC build -- as a Linux
+  console, as a board and as a tablet that takes no cards -- and fails on text
+  on a control, under the outline or over other words, on a line of words
+  shortened to fit (a text with no space in it, a commit or an address, is
+  fitted on purpose), or on a page that is shown where it should not be. It needs a build with
+  `-DBRAINO_CARD_GAMES=ON -DBRAINO_TEST_HOOKS=ON`. Run it after
+  changing a sentence About shows or a translation of one.
+
 ## Shared data
 
 - `CountryData.{h,cpp}`: 195 countries: ISO2, capital, continent, difficulty tier.
 - `CountryDataTable.cpp`: generated; edit `tools/gen_country_facts.py` and regenerate rather than hand-editing.
 - `ElementData.{h,cpp}`: all 118 elements: symbol, name, atomic number, chart cell, category, room-temperature state, difficulty tier, and one player-facing line. `.cpp` holds only the lookups.
 - `ElementDataTable.cpp`: generated; edit `tools/gen_elements.py` and regenerate. The generator is where the real checking lives — unique chart cells, fact length, tier lists naming real symbols.
+- `ElementAtom.h` + `ElementAtomTable.cpp` (generated by the same script): each element's electrons per shell (seven bytes) and the neutrons of its most common isotope, and the orbit arithmetic of the card's atom. The shells are the real configuration -- the script fills by the Madelung order and then applies the listed exceptions (Cr, Cu, Ag, Pd, Au...) -- and refuses to write a table whose shells do not add up to Z. `test/host/element_atom_test.cpp` checks it again.
+- `ElementGroups.h`: the groups a player can light up on the table -- the ten families, then Gases, Liquids and Solids -- with their plain-words labels, descriptions and the family tints.
 - `MazeData.{h,cpp}`: static maze layouts used by Maze; keep path data out of the redraw logic.
 - `StateData.{h,cpp}`: 50 US states: code, name, capital, tier.
 - `TraceGlyphData.{h,cpp}`: static trace stroke geometry used by Trace; keep glyph data out of the touch/render logic.

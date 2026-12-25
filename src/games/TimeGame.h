@@ -14,11 +14,9 @@
 #include "engine/RecentQuestions.h"
 #include "ui/Ui.h"
 
+#include "LevelGoal.h"
 #include "TimeCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& timeGameAppMetadata();
+#include "catalog/GameListings.h"
 
 /* A course in reading the clock: what each level asks, and the wrong
  * options each question offers, are in TimeCourse.h; this is the screen. */
@@ -33,15 +31,17 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
 
 private:
-    Rect answerRect(uint8_t index) const;
+    Rect answerRect(uint8_t index, int16_t w, int16_t h) const;
     void startLevel();
     void newQuestion();
     void drawClock(Ui::Renderer& tft) const;
     void drawPrompt(Ui::Renderer& tft) const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     /* Levels 6 and 9 are too many to number, and draw at random. */
     RecentQuestions recent_;

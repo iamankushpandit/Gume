@@ -16,6 +16,7 @@
 #include "AppVersion.h"
 #include "FirmwareVersion.h"
 #include "UpdateChannel.h"
+#include "UpdateGate.h"
 #include "Watchdog.h"
 
 /* Update availability -- the notice, not an update. The whole rationale, and
@@ -33,15 +34,9 @@ constexpr const char* KEY_CHECKED = "updChkAt";
 constexpr const char* KEY_NOTIFIED = "updNotAt";
 constexpr const char* KEY_NOTIFIED_VER = "updNotVer";
 
-/* Once a day. The NTP resync cadence is a different question with a different
- * default (6h), and borrowing it would have made this fire four times as often
- * as anybody wants for a thing that changes a few times a year. */
-constexpr uint32_t CHECK_INTERVAL_S = 24UL * 60UL * 60UL;
-
-/* Do not hammer a failing network. A check that fails -- captive portal, DNS
- * down, Pages having a bad day -- waits this long before trying again, rather
- * than retrying on every frame for the rest of the day. */
-constexpr uint32_t RETRY_INTERVAL_MS = 30UL * 60UL * 1000UL;
+/* Once a day, and a failed try waits half an hour: hal/UpdateGate.h, with
+ * the rest of when the check may run. */
+using UpdateGate::CHECK_INTERVAL_S;
 
 /* The manifest is a few hundred bytes and is read into this in one go. A fixed
  * buffer rather than http.getString(): this runs on the loop task, and the
@@ -60,6 +55,37 @@ uint32_t takeNumber(const char*& s) {
         ++s;
     }
     return n;
+}
+
+/* A released version and nothing else: "a.b.c", up to four digits each.
+ *
+ * This is what makes include/UpdateChannel.h's promise true. The manifest
+ * arrives over a connection whose certificate is deliberately not checked,
+ * so whoever runs the network a console has joined can write it, and the
+ * value it carries is drawn on the panel: in About, and in a notice put in
+ * front of whoever is holding the console. The promise is that such an
+ * answer can be wrong about a number and can do nothing else. Until this
+ * existed the value was any 23 characters -- "9.9 go to some.site" compared
+ * newer than every release and was shown as written.
+ *
+ * No suffix is accepted, and that loses nothing: tools/gen_site.py never
+ * writes a pre-release or a +device part into the manifest, because no
+ * console may be told to install one. */
+bool isReleaseVersion(const char* s) {
+    if (s == nullptr) return false;
+    for (int part = 0; part < 3; ++part) {
+        uint8_t digits = 0;
+        while (*s >= '0' && *s <= '9') {
+            if (++digits > 4) return false;
+            ++s;
+        }
+        if (digits == 0) return false;
+        if (part < 2) {
+            if (*s != '.') return false;
+            ++s;
+        }
+    }
+    return *s == '\0';
 }
 
 }   // namespace
@@ -106,6 +132,14 @@ void Board::loadUpdateState() {
     const size_t n = prefs_.getString(KEY_LATEST, latestVersion_,
                                       sizeof(latestVersion_));
     if (n == 0) latestVersion_[0] = '\0';
+    /* A value stored by a build from before the manifest was checked is held
+     * to the same rule as one that arrives today: anything that is not a
+     * release version is forgotten rather than shown. */
+    if (latestVersion_[0] != '\0' && !isReleaseVersion(latestVersion_)) {
+        latestVersion_[0] = '\0';
+        prefs_.remove(KEY_LATEST);
+        prefs_.remove(KEY_NOTIFIED_VER);
+    }
 }
 
 bool Board::updateCheckEnabled() {
@@ -167,6 +201,29 @@ bool Board::updateAvailable() {
  * carrying a second name for the same board. */
 bool Board::fetchUpdateManifest() {
     if (WiFi.status() != WL_CONNECTED) return false;
+
+    /* A TLS handshake needs one large block for mbedTLS's record buffers and
+     * tens of kilobytes besides. Started without them it does not fail at
+     * once: it waits out its timeouts, seconds of a frozen screen under the
+     * Pause below, and then fails anyway, having taken the last of the heap
+     * from whatever was running. A board without PSRAM gets there -- the
+     * 4-inch board was measured at 8 KB free with Nearby and a game open. So
+     * the heap is asked first (UpdateGate::heapCarries(), the figures and how
+     * they were measured beside it), and when it cannot carry a handshake
+     * nothing is sent: the request was never made, which is what the Traffic
+     * tab records, and the next try is half an hour away like any other
+     * failure. Asked here, in the call that would make the request, so that
+     * nothing can come between the answer and the handshake. */
+    const uint32_t freeHeap = ESP.getFreeHeap();
+    const uint32_t largest = ESP.getMaxAllocHeap();
+    if (!UpdateGate::heapCarries(freeHeap, largest)) {
+        Serial.printf("[update] not checked: heap too low for TLS (free %lu, largest %lu)\n",
+                      static_cast<unsigned long>(freeHeap), static_cast<unsigned long>(largest));
+        recordTraffic(Traffic::make(Traffic::Flow::Update, Traffic::Host::UpdateManifest,
+                                    Traffic::Result::NotSent, 0, 0));
+        return false;
+    }
+
     const Watchdog::Pause wdtPause;
 
     WiFiClientSecure client;
@@ -177,6 +234,10 @@ bool Board::fetchUpdateManifest() {
      * on every device in the field the day the root rotates, years from now.
      * See include/UpdateChannel.h. */
     client.setInsecure();
+    /* WiFiClientSecure waits 120 s for a handshake unless told otherwise,
+     * and that wait, under the Pause above, was the screen held for two
+     * minutes. A good network does it in under a second. */
+    client.setHandshakeTimeout(UpdateGate::HANDSHAKE_TIMEOUT_S);
 
     HTTPClient http;
     http.setTimeout(6000);
@@ -185,8 +246,17 @@ bool Board::fetchUpdateManifest() {
      * compiled-in host. */
     http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
 
+    /* What came back, for the Traffic tab: the version it named, never the
+     * manifest itself. */
+    const auto note = [this](Traffic::Result result, int code, size_t bytes) {
+        recordTraffic(Traffic::make(Traffic::Flow::Update, Traffic::Host::UpdateManifest, result,
+                                    static_cast<int16_t>(code),
+                                    static_cast<uint16_t>(bytes > 0xFFFF ? 0xFFFF : bytes)));
+    };
+
     if (!http.begin(client, BRAINO_UPDATE_MANIFEST_URL)) {
         logNetworkActivity("HTTP update begin fail");
+        note(Traffic::Result::NotSent, 0, 0);
         return false;
     }
     logNetworkActivity("HTTP update GET");
@@ -195,6 +265,7 @@ bool Board::fetchUpdateManifest() {
     if (code != 200) {
         Serial.printf("[update] manifest fetch failed, http %d\n", code);
         logNetworkActivity("HTTP update %d", code);
+        note(Traffic::Result::HttpStatus, code, 0);
         http.end();
         return false;
     }
@@ -202,28 +273,29 @@ bool Board::fetchUpdateManifest() {
     static char body[MANIFEST_CAP];
     size_t used = 0;
     {
-        /* One blocking read against the client's own timeout, rather than a
-         * poll loop with a delay() in it. Stream::readBytes already waits for
-         * as much as it was asked for or until the timeout, so the sleep was
-         * doing nothing the transport was not already doing -- and a delay()
-         * on a path the loop task reaches is exactly what
+        /* One read with one deadline for the whole body, and no delay() in
+         * it -- a delay() on a path the loop task reaches is exactly what
          * tools/check_frame_rules.py refuses, correctly. The whole fetch is
-         * still seconds long and still sits inside the Watchdog::Pause above;
-         * this removes a busy-wait, not the blocking. */
-        WiFiClient* stream = http.getStreamPtr();
-        stream->setTimeout(4000);
+         * still seconds long and still sits inside the Watchdog::Pause above.
+         *
+         * This was Stream::readBytes() behind stream->setTimeout(4000), and
+         * neither did what it looked like: that setTimeout() counts SECONDS
+         * and sets the socket's options, and readBytes() waits up to a
+         * second for each byte with no limit on the total. See
+         * readHttpBody() in BoardNetwork.cpp. */
         const int declared = http.getSize();
         size_t want = sizeof(body) - 1;
         if (declared > 0 && static_cast<size_t>(declared) < want) {
             want = static_cast<size_t>(declared);
         }
-        used = stream->readBytes(body, want);
+        used = readHttpBody(http.getStreamPtr(), body, want, 4000);
     }
     body[used] = '\0';
     http.end();
 
     if (used == 0) {
         logNetworkActivity("HTTP update empty");
+        note(Traffic::Result::BadReply, code, 0);
         return false;
     }
 
@@ -255,7 +327,9 @@ bool Board::fetchUpdateManifest() {
                                     value[vlen - 1] == '\t')) {
                     value[--vlen] = '\0';
                 }
-                if (vlen > 0 && vlen < VERSION_STR_CAP) {
+                /* Only a release version is taken; a line carrying anything
+                 * else is a line this manifest does not have. */
+                if (vlen > 0 && vlen < VERSION_STR_CAP && isReleaseVersion(value)) {
                     if (strcmp(line, "*") == 0) {
                         strncpy(fallback, value, sizeof(fallback) - 1);
                     } else if (strcmp(line, BOARD_NAME) == 0) {
@@ -281,6 +355,7 @@ bool Board::fetchUpdateManifest() {
     if (picked[0] == '\0') {
         Serial.println("[update] manifest had no entry for this board");
         logNetworkActivity("HTTP update no entry");
+        note(Traffic::Result::BadReply, code, used);
         return false;
     }
 
@@ -297,6 +372,23 @@ bool Board::fetchUpdateManifest() {
                   BOARD_NAME, latestVersion_, FIRMWARE_VERSION,
                   updateAvailable() ? " -- newer available" : "");
     logNetworkActivity("HTTP update ok %s", latestVersion_);
+    {
+        /* isReleaseVersion() has already said a.b.c in digits. */
+        unsigned long part[3] = {0, 0, 0};
+        const char* p = latestVersion_;
+        for (uint8_t i = 0; i < 3 && *p != '\0'; ++i) {
+            char* end = nullptr;
+            part[i] = strtoul(p, &end, 10);
+            if (part[i] > 255) part[i] = 255;
+            p = (*end == '.') ? end + 1 : end;
+        }
+        recordTraffic(Traffic::withVersion(
+            Traffic::make(Traffic::Flow::Update, Traffic::Host::UpdateManifest,
+                          Traffic::Result::Ok, static_cast<int16_t>(code),
+                          static_cast<uint16_t>(used > 0xFFFF ? 0xFFFF : used)),
+            static_cast<uint8_t>(part[0]), static_cast<uint8_t>(part[1]),
+            static_cast<uint8_t>(part[2])));
+    }
     return true;
 }
 
@@ -326,6 +418,25 @@ bool Board::updateNoticeDue() {
     return (now - last) >= static_cast<time_t>(CHECK_INTERVAL_S);
 }
 
+namespace {
+UpdateGate::Schedule scheduleOf(bool enabled, time_t lastCheck, uint32_t lastAttemptMs) {
+    UpdateGate::Schedule s;
+    s.enabled = enabled;
+    s.nowEpoch = static_cast<int64_t>(time(nullptr));
+    s.lastCheckEpoch = static_cast<int64_t>(lastCheck);
+    s.nowMs = millis();
+    s.lastAttemptMs = lastAttemptMs;
+    return s;
+}
+}   // namespace
+
+bool Board::updateCheckWanted() {
+    if (!mayAskInternet()) return false;
+    loadUpdateState();
+    return UpdateGate::radioWants(
+        scheduleOf(updateCheckEnabled_, lastUpdateCheckEpoch_, updateAttemptMs_), updateHeldOff_);
+}
+
 void Board::markUpdateNoticeShown() {
     prefs_.putString(KEY_NOTIFIED_VER, latestVersion_);
     const time_t now = time(nullptr);
@@ -340,25 +451,37 @@ void Board::markUpdateNoticeShown() {
  * Wi-Fi up, and it needs a synced clock, because the once-a-day gate is kept in
  * epoch seconds so that it survives a reboot. A device that is switched on for
  * ten minutes a day would otherwise check on every single power-up, which is
- * the one behaviour that would make this feel like telemetry. */
-void Board::tickUpdateCheck() {
+ * the one behaviour that would make this feel like telemetry.
+ *
+ * Which frame it may run on is hal/UpdateGate.h, and it is the same in every
+ * image: with games from a card in it as well, which until 5.16 had no check
+ * at all, because the handshake could not find the heap beside them and each
+ * try held the screen for two minutes. Now it waits while a game from a card
+ * is open, has the launcher's card watcher stopped first, and is not sent
+ * when the heap is short; the handshake is bounded (fetchUpdateManifest()). */
+bool Board::tickUpdateCheck(bool cardGameOpen, bool cardsLooking) {
     loadUpdateState();
-    if (!updateCheckEnabled_) return;
-    if (!timeSynced()) return;
-    if (WiFi.status() != WL_CONNECTED) return;
+    updateHeldOff_ = cardGameOpen;
+    if (!mayAskInternet()) return false;   // no Wi-Fi set up, or the time off
+    const UpdateGate::Schedule schedule =
+        scheduleOf(updateCheckEnabled_, lastUpdateCheckEpoch_, updateAttemptMs_);
+    if (!UpdateGate::due(schedule)) return false;   // nearly every frame
 
-    const time_t now = time(nullptr);
-    if (now <= 0) return;
-    if (lastUpdateCheckEpoch_ != 0 &&
-        now - lastUpdateCheckEpoch_ < static_cast<time_t>(CHECK_INTERVAL_S)) {
-        return;
+    UpdateGate::Moment moment;
+    moment.timeSynced = timeSynced();
+    moment.wifiUp = WiFi.status() == WL_CONNECTED;
+    moment.cardGameOpen = cardGameOpen;
+    moment.cardsLooking = cardsLooking;
+    switch (UpdateGate::next(schedule, moment)) {
+        case UpdateGate::Step::QuietCards:
+            return true;
+        case UpdateGate::Step::Ready:
+            break;
+        default:
+            return false;
     }
 
-    const uint32_t nowMs = millis();
-    if (updateAttemptMs_ != 0 && nowMs - updateAttemptMs_ < RETRY_INTERVAL_MS) {
-        return;
-    }
-    updateAttemptMs_ = nowMs;
-
+    updateAttemptMs_ = schedule.nowMs;
     fetchUpdateManifest();
+    return false;
 }

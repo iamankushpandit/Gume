@@ -1,7 +1,8 @@
 # Porting Braino! to another board
 
 This guide is for the ESP32 boards, product and experimental. The Linux
-platform -- the PC build and the RG40XX V image -- is not a board: it has its
+platform -- the PC build and the card images of the RG40XX V and the
+Raspberry Pi Zeros -- and Android are not boards: it has its
 own board header (`host/boards/host.h`), its console files and its own
 rulebook, [host/CLAUDE.md](../host/CLAUDE.md); see
 [A platform that is not an ESP32](#a-platform-that-is-not-an-esp32).
@@ -31,14 +32,14 @@ read or pressed.
 | A panel at least 320×240 in landscape | The playable games are drawn on a fixed canvas and position controls by arithmetic on it. A smaller panel puts buttons off the edge, and a player cannot press what is not there | Not supportable |
 | A touch controller | It is the only input this firmware requires. Keys, a keyboard and the BOOT key are optional extras, and nothing may be reachable only through them | Not supportable |
 | The backlight on a GPIO | Brightness is a setting with a readability floor, and the idle path blanks the screen rather than only dimming it | Not supportable |
-| 4 MB of flash | The app partition is 3 MB (`huge_app.csv`) and the firmware is most of it. No partitioning makes a 2 MB part fit | Not supportable |
+| 4 MB of flash | The app partition is 3.5 MB (`partitions.csv`) and the firmware is most of it. No partitioning makes a 2 MB part fit | Not supportable |
 
 Everything else is optional, and a board without it gets a firmware that
 quietly does without — no code change, just `PIN_NONE`:
 
 | Optional | What the firmware does without it |
 |---|---|
-| SD card slot | `sdReady()` is false; optional SD content simply is not loaded. Everything has defaults |
+| SD card slot | `sdReady()` is false; optional SD content simply is not loaded. The board takes no games from a card, so the launcher's card mark, Expansions and the tour's page about them are not shown (`WasmFiles::takesCards()`); only a bench image takes one, over the cable. Everything has defaults |
 | RGB LED | `beepOk()`/`beepError()` lose their green and red pulse. They still play their sound if the board has an audio path |
 | Speaker | With none of `GUME_HAS_AUDIO_CODEC`, `GUME_HAS_AUDIO_DAC` or `GUME_HAS_AUDIO_I2S` (a bare I2S amplifier with no codec) set, every `playSound()` is a silent no-op and Settings → Sound says the board cannot make sound. Every board supported today has an audio path |
 | Battery sense | The gauge blanks its digits, which is the honest reading for a board that cannot see a cell |
@@ -50,10 +51,11 @@ games look right on it.
 A board that clears all four but should not be offered yet is built as
 `custom_env_kind = experimental`: CI builds it and attaches the image to the
 run, and nothing public carries it (see "An experimental board is built and
-never published" in the root `CLAUDE.md`). The Attaky Core is the one today,
-and the worked example for keys, a clip-on keyboard, an I2S amplifier and
-modules that come off -- its standing rules are in
-[src/hal/CLAUDE.md](../src/hal/CLAUDE.md#the-attaky-core-experimental-standing-rules).
+never published" in the root `CLAUDE.md`). The Attaky Core started that
+way and is a product now. It is the worked example for keys, a clip-on
+keyboard, an I2S amplifier and modules that come off -- its standing rules
+are in
+[src/hal/CLAUDE.md](../src/hal/CLAUDE.md#the-attaky-core-standing-rules).
 
 ## Second: a supported board is one people can flash
 
@@ -206,14 +208,22 @@ spent once.
 [env:<something>]
 extends = esp32_common          ; esp32s3_common for an ESP32-S3 board
 custom_env_kind = product       ; or experimental, with -D GUME_EXPERIMENTAL=1
-build_src_filter = +<*> -<wifi_diag.cpp> -<battery_diag.cpp>
-lib_deps = ${common.lib_deps}
+custom_games_out = ${esp32_games_out.custom_games_out}
+build_src_filter = +<*> -<wifi_diag.cpp> -<battery_diag.cpp> -<s3_diag.cpp> -<diag4.cpp> -<audiodiag.cpp>
+lib_deps =
+    ${common.lib_deps}
+    ${card_games.lib_deps}
 lib_ldf_mode = deep+
 build_unflags = ${common.build_unflags}
 build_flags =
     ${common.build_flags}
     ${board_<id>.build_flags}
+    ${card_games.build_flags}
 ```
+
+`[esp32_games_out]` leaves the same games' code out of every ESP32 image, and
+`[card_games]` adds the runtime for games from a card; every product image
+composes both.
 
 One environment targets exactly one board; `check_boards.py` enforces that too.
 `custom_env_kind` is what every workflow reads (through `tools/envs.py`) to
@@ -295,7 +305,18 @@ A board that boots is not a board that ships. In the same commit:
 A new *board* needs nothing here. A new *platform* builds the same `src/`,
 unchanged, and answers what differs through the platform interfaces, one
 implementation each: `PanelSize` (`src/hal/PanelSize.h`), `PowerProbe`,
-`SystemSuspend`, `SleepPower` and `PanelArt` (`src/ui/PanelArt.h`). The Linux
+`SystemSuspend`, `SleepPower`, `PanelArt` (`src/ui/PanelArt.h`), `DevicePose`
+(`src/hal/DevicePose.h`, which way up a device with a motion sensor is held),
+`ScreenTurns` (`src/hal/ScreenTurns.h`, whether the screen can be turned at all:
+a television cannot, and the first-time setup does not ask), `PanelLamp`
+(`src/hal/PanelLamp.h`, whether the light behind the screen is the console's own
+to set: under a television it is not, and a new console does not start at medium
+brightness there), `SecretStore`
+(`src/hal/SecretStore.h`, how the Wi-Fi password is kept, which About says in
+that platform's own words, and what Forget and Reset device clear besides
+Braino's own settings), and the rest
+`tools/check_platforms.py` finds -- `RadioDuty`, `LauncherText`, `PhoneLink`,
+`PlayAbilities`, `DataFiles`, `SystemFacts`, `WasmFiles` and `WasmStack` today. The Linux
 platform in `host/` is the worked example, and [host/CLAUDE.md](../host/CLAUDE.md)
 its rulebook. `tools/check_platforms.py` checks that every interface the ESP32
 boards implement has a host implementation, and that nothing under `src/`

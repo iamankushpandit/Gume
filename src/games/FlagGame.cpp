@@ -10,37 +10,14 @@
 #include "FlagGame.h"
 #include "map_n_flag.h"
 #include "engine/AppRegistry.h"
+#include "ui/Lang.h"
+#include "ui/Stops.h"
+
+using Lang::tr;
 
 namespace {
 constexpr uint16_t FLAG_BG = 0xFFFF;   // white card behind the flag
 
-/* Shrink a label until it fits the given width, adding an ellipsis. Country
- * names like "United Arab Emirates" do not fit a half-width button at font 2. */
-String fitLabel(Ui::Renderer& tft, const String& in, int16_t maxW, uint8_t font) {
-    if (tft.textWidth(in, font) <= maxW) return in;
-    String s = in;
-    while (s.length() > 1 && tft.textWidth(s + ".", font) > maxW) {
-        s.remove(s.length() - 1);
-    }
-    return s + ".";
-}
-
-constexpr AppMetadata FLAG_METADATA = {
-    "flags",
-    "Flags",
-    "Guess the Flag",
-    "guess the flag",
-    "Flags",
-    "Name the flag, then its capital.",
-    nullptr,
-    LauncherIcon::Flag,
-    2,
-    true,
-};
-}
-
-const AppMetadata& flagAppMetadata() {
-    return FLAG_METADATA;
 }
 
 const char* FlagGame::title() const {
@@ -49,16 +26,125 @@ const char* FlagGame::title() const {
         : flagAppMetadata().title;
 }
 
-Rect FlagGame::flagRect() const  { return Rect{80, 48, 160, 120}; }
-Rect FlagGame::tierRect() const  { return Rect{132, 31, 56, 16}; }
+/* Two layouts, one per canvas (Game::playsInPortrait()). Landscape is the one
+ * this screen always had, number for number: the flag in the middle and a 2x2
+ * of answers under the prompt. Portrait keeps the flag card at the same size --
+ * it is artwork at a whole multiple, and a smaller card would drop it to 1x on
+ * a board whose canvas is its panel -- and stacks the four answers as
+ * full-width rows, which on a 240-wide canvas are WIDER than landscape's
+ * half-width buttons: no country name is cut there (the widest, Saint Vincent
+ * and the Grenadines, is 206px at font 2, against 206 of label room).
+ *
+ * State Flags and State Maps use the same frame, so the three name-it-then-
+ * its-capital games look alike whichever way up. Every draw and hit test asks
+ * layoutFor() with the canvas it has now, so a device pivoted mid-round
+ * redraws the same round the other way up. */
+namespace {
+struct Layout {
+    int16_t flagX, flagY;          // the 160x120 flag's corner (its card is 2px outside)
+    int16_t promptTop, promptH;    // the strip the prompt is cleared in
+    int16_t promptY;               // and the centre of its line
+    uint8_t promptLines;           // lines of font 1 a prompt too wide for one may take
+    int16_t buttonX, buttonTop, buttonW, buttonH;
+    uint8_t cols;                  // answers per row
+    int16_t colStep, rowStep;
+    int16_t tallyW, tallyH;        // each end of the counters row, as cleared
+};
 
-/* 2x2 grid of wide buttons. Four buttons across the bottom would only be 72px
- * each, which truncates most country names into uselessness. */
-Rect FlagGame::answerRect(uint8_t i) const {
-    const int16_t col = i % 2;
-    const int16_t row = i / 2;
-    return Rect{static_cast<int16_t>(6 + col * 158),
-                static_cast<int16_t>(186 + row * 27), 150, 25};
+constexpr int16_t FLAG_W = 160;
+constexpr int16_t FLAG_H = 120;
+
+constexpr Layout layoutFor(int16_t w, int16_t h) {
+    return h > w
+        ? Layout{static_cast<int16_t>((w - FLAG_W) / 2), 52,
+                 176, 21, 186, 2,
+                 12, 198, static_cast<int16_t>(w - 24), 28,
+                 1, 0, 30,
+                 static_cast<int16_t>(w / 2 - 28 - 8 - 4), 18}
+        : Layout{80, 48,
+                 166, 18, 176, 1,
+                 6, 186, 150, 25,
+                 2, 158, 27,
+                 static_cast<int16_t>(80 - 2 - 8 - 2), 20};
+}
+
+/* The capitals' counter, at the right end of the row: as wide as "+99" at
+ * Text. The dots stand between it and the level button. */
+constexpr int16_t BONUS_W = 27;
+
+/* The level button sits centred in the counters row in both; the counters'
+ * clear rects must stop short of it, because the button is repainted only
+ * when the level changes and a score change would otherwise wipe its ends. */
+constexpr Rect tierRectFor(int16_t w) {
+    return Rect{static_cast<int16_t>(w / 2 - 28), 31, 56, 16};
+}
+
+/* The dots: right of the level button, clear of its shadow. */
+constexpr Rect goalRectFor(int16_t w) {
+    const Rect t = tierRectFor(w);
+    const int16_t x = static_cast<int16_t>(t.x + t.w + Ui::BUTTON_SHADOW_DX + 3);
+    return Rect{x, static_cast<int16_t>(t.y + 2), static_cast<int16_t>(w - 8 - BONUS_W - x), 12};
+}
+
+/* And in words, in the empty column right of the flag's card. The portrait
+ * canvas has no such column, so there the dots say it alone. */
+constexpr Rect goalWordsFor(int16_t w, int16_t h) {
+    const Layout l = layoutFor(w, h);
+    const int16_t x = static_cast<int16_t>(l.flagX + FLAG_W + 2 + 5);
+    return h > w ? Rect{} : Rect{x, 56, static_cast<int16_t>(w - 4 - x), 72};
+}
+
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+constexpr int16_t lastRowBottom(const Layout& l) {
+    return static_cast<int16_t>(l.buttonTop + (4 / l.cols - 1) * l.rowStep + l.buttonH +
+                                Ui::BUTTON_SHADOW_DY);
+}
+/* Landscape's last row ends at 238 and its shadow one row past the canvas, as
+ * it always has; the portrait rows, shadow and all, are inside it. */
+static_assert(lastRowBottom(LAND) - Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_HEIGHT &&
+                  lastRowBottom(PORT) <= GAME_CANVAS_WIDTH,
+              "the answers would leave the canvas");
+static_assert(PORT.flagY + FLAG_H + 2 <= PORT.promptTop &&
+                  PORT.promptTop + PORT.promptH <= PORT.buttonTop,
+              "the portrait prompt strip would erase the flag card or the first answer");
+static_assert(PORT.promptH >= 2 * 8 + 2, "the portrait prompt strip cannot hold two lines of font 1");
+static_assert(PORT.flagY - 2 > 31 + 16 && PORT.flagX >= 10,
+              "the portrait flag card would cover the counters row or crowd the edge");
+static_assert(8 + LAND.tallyW <= tierRectFor(GAME_CANVAS_WIDTH).x &&
+                  8 + PORT.tallyW <= tierRectFor(GAME_CANVAS_HEIGHT).x,
+              "a counter's clear rect would erase the level button");
+static_assert(goalRectFor(GAME_CANVAS_WIDTH).w >= LevelGoal::ROW_W &&
+                  goalRectFor(GAME_CANVAS_HEIGHT).w >= LevelGoal::ROW_W,
+              "the dots would run into the capitals' counter");
+/* A counter repaints its own box when the score changes, and the flag card
+ * is not repainted with it: the box must stop short of the card, which sits
+ * 2px outside the flag. Landscape's was 90 wide and took a 20x5 notch out of
+ * each top corner of the card at every score; portrait's took its top row. */
+constexpr bool tallyClearsCard(const Layout& l, int16_t w) {
+    return 31 + l.tallyH <= l.flagY - 2 ||
+           (8 + l.tallyW <= l.flagX - 2 && w - 8 - l.tallyW >= l.flagX + FLAG_W + 2);
+}
+static_assert(tallyClearsCard(LAND, GAME_CANVAS_WIDTH) && tallyClearsCard(PORT, GAME_CANVAS_HEIGHT),
+              "a counter's clear rect would erase the flag card");
+static_assert(LAND.tallyH >= 18 && PORT.tallyH >= 18, "a counter's clear rect is shorter than its font 2 text");
+static_assert(PORT.buttonW - 10 >= 206, "a portrait answer is narrower than the widest country name");
+}  // namespace
+
+Rect FlagGame::flagRect(int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    return Rect{l.flagX, l.flagY, FLAG_W, FLAG_H};
+}
+Rect FlagGame::tierRect(int16_t w) const { return tierRectFor(w); }
+
+/* Landscape is a 2x2 grid of wide buttons: four across the bottom would only
+ * be 72px each, which truncates most country names into uselessness. */
+Rect FlagGame::answerRect(uint8_t i, int16_t w, int16_t h) const {
+    const Layout l = layoutFor(w, h);
+    const int16_t col = i % l.cols;
+    const int16_t row = i / l.cols;
+    return Rect{static_cast<int16_t>(l.buttonX + col * l.colStep),
+                static_cast<int16_t>(l.buttonTop + row * l.rowStep), l.buttonW, l.buttonH};
 }
 
 namespace FC = FlagCourse;
@@ -232,7 +318,8 @@ void FlagGame::update(AppContext& host, const TouchPoint& touch) {
     /* The level button steps up one and wraps, as the tier button did. It is
      * tested after the phase, so a tap during feedback no longer throws the
      * feedback away. */
-    if (tierRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+    const int16_t w = host.display().width(), h = host.display().height();
+    if (tierRect(w).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         ladder_.setLevel(ladder_.atTop() ? 1 : static_cast<uint8_t>(ladder_.level() + 1));
         host.setCourseLevel(ladder_.level());
         host.playSound(Sound::Select);
@@ -249,10 +336,10 @@ void FlagGame::update(AppContext& host, const TouchPoint& touch) {
      * won. A button the press is really inside wins now. */
     int8_t hit = -1;
     for (uint8_t i = 0; i < OPTION_COUNT && hit < 0; ++i) {
-        if (answerRect(i).contains(touch.x, touch.y, 0)) hit = static_cast<int8_t>(i);
+        if (answerRect(i, w, h).contains(touch.x, touch.y, 0)) hit = static_cast<int8_t>(i);
     }
     for (uint8_t i = 0; i < OPTION_COUNT && hit < 0; ++i) {
-        if (answerRect(i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) hit = static_cast<int8_t>(i);
+        if (answerRect(i, w, h).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) hit = static_cast<int8_t>(i);
     }
     if (hit < 0) return;
 
@@ -264,17 +351,17 @@ void FlagGame::update(AppContext& host, const TouchPoint& touch) {
         announce_ = false;   // the level's name has stood over its first flag
         ++rounds_;
         if (lastCorrect_) ++score_;
-        /* On the last level the flag alone does not move the ladder up: the
-         * capital that follows does. A wrong flag still counts. */
-        const bool counts = !FC::capitalCounts(ladder_.level()) || !lastCorrect_;
-        const bool up = counts && climb(host, lastCorrect_);
+        /* The flag is the question, on every level: it alone moves the
+         * ladder. The capital after a right flag is a bonus and can only add
+         * (to capBonus_). On the last level a wrong capital used to count as
+         * a wrong answer, taking back the right flag's credit. */
+        const bool up = climb(host, lastCorrect_);
         if (!up) lastCorrect_ ? host.beepOk() : host.beepError();
         feedbackUntil_ = now + 1500UL;
         phase_ = Phase::FeedbackCountry;
     } else {
-        if (lastCorrect_) ++capBonus_;
-        const bool up = FC::capitalCounts(ladder_.level()) && climb(host, lastCorrect_);
-        if (!up) lastCorrect_ ? host.beepOk() : host.beepError();
+        if (lastCorrect_) ++capBonus_;    // a bonus: never the ladder, never the score
+        lastCorrect_ ? host.beepOk() : host.beepError();
         feedbackUntil_ = now + 1600UL;
         phase_ = Phase::FeedbackCapital;
     }
@@ -296,23 +383,28 @@ void FlagGame::renderStatic(AppContext& host) {
     drawnCapBonus_ = 0xFFFF;
     drawnFlag_ = false;
     drawnLevel_ = 0xFF;
+    goal_.forget();
+    drawnToGo_ = 0xFF;
 }
 
 void FlagGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
+    const Layout l = layoutFor(w, h);
 
     if (score_ != drawnScore_ || rounds_ != drawnRounds_ || capBonus_ != drawnCapBonus_) {
-        tft.fillRect(8, 31, 90, 20, Ui::bg());
-        tft.fillRect(GAME_CANVAS_WIDTH - 8 - 90, 31, 90, 20, Ui::bg());
+        tft.fillRect(8, 31, l.tallyW, l.tallyH, Ui::bg());
+        tft.fillRect(static_cast<int16_t>(w - 8 - BONUS_W), 31, BONUS_W, l.tallyH, Ui::bg());
         char buf[16];
         tft.setTextDatum(TL_DATUM);
         tft.setTextColor(Ui::text(), Ui::bg());
         snprintf(buf, sizeof(buf), "%u/%u", score_, rounds_);
         tft.drawString(buf, 8, 33, 2);
         tft.setTextDatum(TR_DATUM);
-        tft.setTextColor(Ui::rgb(255, 200, 0), Ui::bg());
+        tft.setTextColor(Ui::readOn(Ui::rgb(255, 200, 0), Ui::bg()), Ui::bg());
         snprintf(buf, sizeof(buf), "+%u", capBonus_);
-        tft.drawString(buf, GAME_CANVAS_WIDTH - 8, 33, 2);
+        const bool narrow = tft.textWidth(buf, Ui::Type::Text) > BONUS_W;   // from "+100"
+        tft.drawString(buf, static_cast<int16_t>(w - 8), narrow ? 37 : 33, narrow ? Ui::Type::Caption : Ui::Type::Text);
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
         drawnRounds_ = rounds_;
@@ -325,10 +417,23 @@ void FlagGame::renderDynamic(AppContext& host) {
      * repaint. drawButton fills its fixed rect opaquely, so "Medium" over
      * "Easy" leaves nothing behind. */
     if (drawnLevel_ != ladder_.level()) {
-        char lv[12];
-        snprintf(lv, sizeof(lv), "Level %u", static_cast<unsigned>(ladder_.level()));
-        Ui::drawButton(tft, tierRect(), lv, Ui::panel(), Ui::outline(), Ui::text(), false, 1);
+        char lv[48];
+        snprintf(lv, sizeof(lv), tr("Level %u"), static_cast<unsigned>(ladder_.level()));
+        Ui::drawButton(tft, tierRect(w), lv, Ui::panel(), Ui::outline(), Ui::text(), false, 1);
         drawnLevel_ = ladder_.level();
+        drawnToGo_ = 0xFF;             // the words name the level after it
+    }
+
+    /* How far the next level is. A step up keeps the row full until the next
+     * flag, through the capital the right answer earned. */
+    const bool justUp = announce_ && phase_ != Phase::Country;
+    goal_.draw(tft, ladder_, justUp, goalRectFor(w));
+    const uint8_t toGo = justUp ? 0 : LevelGoal::toGo(ladder_);
+    const Rect words = goalWordsFor(w, h);
+    if (words.w > 0 && toGo != drawnToGo_) {
+        tft.fillRect(words.x, words.y, words.w, words.h, Ui::bg());
+        LevelGoal::column(tft, ladder_, justUp, words);
+        drawnToGo_ = toGo;
     }
 
     /* The flag card: drawCountryImageScaled at 2x paints 160x120 and is the
@@ -342,7 +447,7 @@ void FlagGame::renderDynamic(AppContext& host) {
      * fills the card back to background: without it a flag would be left
      * stranded under the "No countries available" message. */
     if (!drawnFlag_) {
-        const Rect fr = flagRect();
+        const Rect fr = flagRect(w, h);
         if (current_ != nullptr) {
             tft.fillRect(fr.x - 2, fr.y - 2, fr.w + 4, fr.h + 4, FLAG_BG);
             tft.drawRect(fr.x - 2, fr.y - 2, fr.w + 4, fr.h + 4, Ui::outline());
@@ -355,7 +460,7 @@ void FlagGame::renderDynamic(AppContext& host) {
     }
 
     if (current_ == nullptr) {
-        Ui::drawLabel(tft, Rect{20, 110, 280, 20}, "No countries available",
+        Ui::drawLabel(tft, Rect{20, 110, static_cast<int16_t>(w - 40), 20}, tr("No countries available"),
                       Ui::error(), 2, Align::Center);
         return;
     }
@@ -363,30 +468,44 @@ void FlagGame::renderDynamic(AppContext& host) {
     const bool capitalRound = (phase_ == Phase::CapitalBonus || phase_ == Phase::FeedbackCapital);
 
     /* "Which country?" against "Bonus! Capital of <name>?" -- wildly different
-     * lengths, so the line is cleared. It stops at 184, two rows above
-     * answerRect(0) at 186. */
+     * lengths, so the line is cleared. In landscape it stops at 184, two rows
+     * above answerRect(0) at 186; in portrait at 197, above 198. */
     if (!drawnPrompt_ || capitalRound != drawnCapital_) {
-        tft.fillRect(6, 166, GAME_CANVAS_WIDTH - 12, 18, Ui::bg());
+        tft.fillRect(6, l.promptTop, static_cast<int16_t>(w - 12), l.promptH, Ui::bg());
         const char* countryName = mnf_name(current_->iso2);
-        char prompt[64];
+        char prompt[192];
         bool named = false;
         if (capitalRound) {
-            snprintf(prompt, sizeof(prompt), "%s%s?",
-                     FC::capitalCounts(ladder_.level()) ? "Capital of " : "Bonus! Capital of ",
-                     countryName ? countryName : current_->iso2);
+            /* A country's name is the map-n-flag library's English, translated
+             * here as it is drawn; so is a capital's. */
+            snprintf(prompt, sizeof(prompt), tr("Bonus! Capital of %s?"),
+                     countryName ? tr(countryName) : current_->iso2);
         } else if (announce_) {
             /* A step up names the new level over its first flag. */
-            FC::levelLine(ladder_.level(), prompt, sizeof(prompt));
+            FC::levelLine(ladder_.level(), prompt, sizeof(prompt), Lang::tr);
             named = true;
         } else {
-            snprintf(prompt, sizeof(prompt), "Which country?");
+            snprintf(prompt, sizeof(prompt), "%s", tr("Which country?"));
         }
         /* Saint Vincent and the Grenadines is wider than the strip at font
-         * 2, and was cut short in a 48-byte buffer. */
-        const uint8_t font = tft.textWidth(prompt, 2) <= GAME_CANVAS_WIDTH - 14 ? 2 : 1;
+         * 2, and was cut short in a 48-byte buffer. On the narrow portrait
+         * strip eight bonus prompts are too wide even at font 1 (that one
+         * is 306px against 226), so there it wraps onto a second line of
+         * font 1 rather than running off both edges. */
+        const int16_t promptW = static_cast<int16_t>(w - 14);
+        const uint8_t font = tft.textWidth(prompt, 2) <= promptW ? 2 : 1;
         tft.setTextDatum(MC_DATUM);
-        tft.setTextColor((capitalRound || named) ? Ui::rgb(255, 200, 0) : Ui::text(), Ui::bg());
-        tft.drawString(prompt, GAME_CANVAS_WIDTH / 2, 176, font);
+        tft.setTextColor(Ui::readOn((capitalRound || named) ? Ui::rgb(255, 200, 0) : Ui::text(), Ui::bg()), Ui::bg());
+        char lines[2][Ui::WRAP_LINE_MAX];
+        const uint8_t needed = (font == 1 && l.promptLines > 1 && tft.textWidth(prompt, 1) > promptW)
+            ? Ui::wrapLines(tft, prompt, promptW, 1, lines, 2)
+            : 1;
+        if (needed == 2) {
+            tft.drawString(lines[0], static_cast<int16_t>(w / 2), static_cast<int16_t>(l.promptY - 5), 1);
+            tft.drawString(lines[1], static_cast<int16_t>(w / 2), static_cast<int16_t>(l.promptY + 5), 1);
+        } else {
+            tft.drawString(prompt, static_cast<int16_t>(w / 2), l.promptY, font);
+        }
         tft.setTextDatum(TL_DATUM);
         drawnPrompt_ = true;
     }
@@ -410,13 +529,20 @@ void FlagGame::renderDynamic(AppContext& host) {
         }
         const uint16_t fill = state == 1 ? Ui::success()
                             : (state == 2 ? Ui::error() : Ui::panel());
-        const uint16_t tc = state == 0 ? Ui::text() : TFT_BLACK;
+        const uint16_t tc = state == 0 ? Ui::text() : Ui::inkFor(fill);
         const char* raw = capitalRound ? opt->capital : mnf_name(opt->iso2);
-        const Rect r = answerRect(i);
-        Ui::drawButton(tft, r, fitLabel(tft, raw ? raw : opt->iso2, r.w - 10, 2),
-                       fill, Ui::outline(), tc, false, 2);
+        const Rect r = answerRect(i, w, h);
+        /* The whole name: drawButton() puts "Central African Republic" on
+         * two lines of Caption rather than cut it (issue 194). */
+        Ui::drawButton(tft, r, raw ? tr(raw) : opt->iso2, fill, Ui::outline(), tc, false,
+                       Ui::Type::Text);
         drawnBtn_[i] = state;
     }
+    /* The d-pad starts on the first answer, not on Level, where one OK too
+     * many moved the player to another level, which is kept (issue 176).
+     * The same rect for every question, so a new one leaves the ring where
+     * the player put it. */
+    Ui::setNextStop(tft, answerRect(0, w, h));
     drawnCapital_ = capitalRound;
     tft.setTextDatum(TL_DATUM);
 }

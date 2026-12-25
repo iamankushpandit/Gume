@@ -12,11 +12,9 @@
 #include "engine/Game.h"
 #include "games/BackgammonRules.h"
 #include "games/NearbyWatch.h"
+#include "ui/Lang.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& backgammonAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Backgammon for two: passing one console, against the computer, or against
  * another console in the room.
@@ -26,9 +24,11 @@ const AppMetadata& backgammonAppMetadata();
  * is, the dice, the tap-a-checker-then-a-point input, undo within a turn, and
  * the nearby session.
  *
- * Fixed 320x240 landscape canvas, no followsLayout -- a backgammon board is
- * landscape by nature -- with the board on the left and a narrow panel on the
- * right holding the dice, the pip counts, one line of news and the buttons.
+ * Both ways up (playsInPortrait()). A backgammon board is wider than it is
+ * tall, and so is either canvas once its top bar is off it. In landscape the
+ * board is on the left and a narrow panel on the right holds the dice, the
+ * pip counts, one line of news and the buttons; in portrait the board goes
+ * across the top and the panel under it (BackgammonDraw.cpp).
  * The board never flips: White (bottom, home bottom right) is the person in
  * a game against the computer, and in a nearby game each console's owner is
  * whichever colour the invitation's coin toss gave them.
@@ -60,6 +60,7 @@ public:
     /* A game on the board comes back as it was left, with no question asked:
      * End is this screen's own way out of one. In BackgammonSave.cpp. */
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
 
 private:
@@ -184,20 +185,20 @@ private:
     void take(const Saved& in);
 
     // ---- geometry and drawing (BackgammonDraw.cpp) -----------------------------
-    static Rect pointRect(uint8_t index);
-    static Rect barRect();
-    static Rect trayRect();
+    Rect pointRect(uint8_t index) const;
+    Rect barRect() const;
+    Rect trayRect() const;
     /** The whole board, for the pause card to centre on. */
-    static Rect boardArea();
+    Rect boardArea() const;
     /** The board and the tray: everything that is pressed only while moving. */
-    static Rect stopsRect();
-    static Rect lobbyRowRect(uint8_t row);
+    Rect stopsRect() const;
+    Rect lobbyRowRect(uint8_t row) const;
     static void drawSeatRow(Ui::Renderer& tft, const Rect& r, const NearbySeat& seat);
-    static Rect rollRect();
-    static Rect undoRect();
-    static Rect actionRect();
+    Rect rollRect() const;
+    Rect undoRect() const;
+    Rect actionRect() const;
     /** The point, BAR or OFF a tap means, or NO_POINT. */
-    static uint8_t placeAt(int16_t x, int16_t y);
+    uint8_t placeAt(int16_t x, int16_t y) const;
     void drawPoint(Ui::Renderer& tft, uint8_t index) const;
     void drawBar(Ui::Renderer& tft) const;
     void drawTray(Ui::Renderer& tft) const;
@@ -213,6 +214,12 @@ private:
     bool undoEnabled() const;
     void renderLobby(AppContext& host);
     static void drawChecker(Ui::Renderer& tft, int16_t cx, int16_t cy, uint8_t side);
+    /* Which way up the canvas is, read off the display at the top of every
+     * entry point -- update(), both renders and repaintUnderRing() -- so a
+     * console pivoted mid-game hit-tests and redraws against the canvas it
+     * has now. Nothing about the game is decided by it. */
+    bool tall_ = false;
+    void takeCanvas(Ui::Renderer& tft) { tall_ = tft.height() > tft.width(); }
     /* Mark a board place for repaint: a point 0..23, BAR or OFF. Moves repaint
      * the two or three places they touch; nothing else on the board redraws. */
     void markPlace(uint8_t place);
@@ -246,9 +253,14 @@ private:
     bool planned_ = false;
     uint32_t timerMs_ = 0;
 
-    char message_[24] = {0};
+    /* An English literal, translated as it is drawn, or a line composed in
+     * the language of messageIn_ -- room for a translation. A game kept
+     * across a change of language says its phase again (resume()). The
+     * lobby's note likewise. */
+    char message_[96] = {0};
+    Lang::Id messageIn_ = Lang::Id::English;
     uint32_t confirmUntilMs_ = 0;
-    char lobbyNote_[32] = {0};
+    char lobbyNote_[96] = {0};
     /* The lobby is up in front of a game the player has saved -- a console is
      * asking this one to play, or a nearby game has just finished -- and this
      * is that game's mode; Lobby when there is none. Its row carries the game

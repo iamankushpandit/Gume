@@ -1,0 +1,365 @@
+<!doctype html>
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Build your own games - Braino!</title>
+<meta name="description" content="Build your own games for Braino: one small file, put on a microSD card, plays on every console that takes a card. A whole example, and how to share it.">
+<meta property="og:title" content="Build your own games!">
+<meta property="og:description" content="One small file, a microSD card, and your game is on the console.">
+<meta property="og:image" content="https://iamankushpandit.github.io/Gume/assets/social-preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/braino-mark.svg" type="image/svg+xml">
+<style>
+  :root{
+    --ink:#0b0c10; --ink-2:#14161c; --line:rgba(255,255,255,.14);
+    --yellow:#ffd600; --fg:#fff; --muted:rgba(255,255,255,.66);
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --gutter:clamp(20px,5vw,72px);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--fg);font-family:var(--font);font-size:18px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  img{display:block;max-width:100%;height:auto}
+  h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+
+  {{NAV_CSS}}
+
+  .hero{padding:8vh var(--gutter) 3vh;max-width:1100px}
+  .hero h1{font-size:clamp(42px,6.4vw,96px);font-weight:900;letter-spacing:-.05em;line-height:.95;color:var(--yellow)}
+  .hero p{margin-top:24px;font-size:clamp(18px,1.6vw,22px);color:var(--muted);max-width:760px}
+  .hero p b{color:var(--fg)}
+  .get{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+  .get a{display:inline-block;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700;font-size:16px}
+  .get a.main{background:var(--yellow);color:var(--ink)}
+  .get a.alt{box-shadow:inset 0 0 0 1.5px var(--line)}
+
+  .show{margin:4vh 0 0;padding:0 var(--gutter)}
+  .show img{width:100%;max-width:1100px;margin:0 auto;border-radius:18px;box-shadow:0 0 0 1px var(--line),0 30px 70px rgba(0,0,0,.45)}
+
+  article{padding:2vh var(--gutter) 10vh}
+  article > p,article > ul:not(.needs),article > ol{max-width:860px}
+  article h2{margin:72px 0 14px;font-size:clamp(28px,3.2vw,42px);letter-spacing:-.03em}
+  article h3{margin:34px 0 10px;font-size:22px}
+  article p{margin:12px 0}
+  article ul,article ol{padding-left:24px}
+  article li{margin:8px 0}
+  article code{font-family:var(--mono);font-size:.86em;background:rgba(255,255,255,.08);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+  pre{margin:14px 0;overflow:auto;background:#000;border-radius:14px;padding:16px 18px;box-shadow:inset 0 0 0 1px var(--line)}
+  pre code{background:none;padding:0;font-size:14px;line-height:1.55;color:#e6e6e6;white-space:pre}
+  /* The code, in a window like an editor's: to read, scroll and copy. */
+  .editor{margin:20px 0;border-radius:14px;overflow:hidden;background:#0d1117;box-shadow:inset 0 0 0 1px var(--line),0 24px 60px rgba(0,0,0,.45)}
+  .editor .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:8px 10px 8px 18px;background:#1b2130;font:600 15px var(--mono)}
+  .editor pre{margin:0;max-height:min(620px,70vh);padding:14px 0;border-radius:0;box-shadow:none;background:none;color-scheme:dark}
+  .editor pre code{display:block;width:max-content;min-width:100%;padding:0 18px;counter-reset:l}
+  .editor code span{display:block}
+  .editor code span::before{counter-increment:l;content:counter(l);display:inline-block;width:2.2em;margin-right:1.4em;text-align:right;color:#6b7688}
+  .editor i{font-style:normal}
+  .editor .c{color:#8fd19e}
+  .editor .s{color:#ffc07a}
+  .editor .k{color:#8ab4ff}
+  .idea{display:block;margin:20px 0 8px;font-weight:700}
+  #idea{width:100%;padding:14px 16px;border:0;border-radius:14px;background:var(--ink-2);box-shadow:inset 0 0 0 1.5px var(--line);color:var(--fg);font:17px/1.5 var(--font);resize:vertical}
+  #idea:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+  .editor.plain pre{padding:16px 18px}
+  .editor.plain pre code{padding:0;counter-reset:none}
+  .editor.prompt pre code{width:auto;white-space:pre-wrap}
+  .editor.prompt code span{padding-left:3.6em;text-indent:-3.6em}
+  .editor.prompt code span::before{text-indent:0}
+  .copy{padding:8px 18px;border:0;border-radius:999px;background:var(--yellow);color:var(--ink);font:700 15px var(--font);cursor:pointer}
+  .copy:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  .note{margin:18px 0;padding:14px 18px;border-radius:14px;background:var(--ink-2);box-shadow:inset 0 0 0 1.5px var(--line);font-size:16px}
+  .note b{color:var(--yellow)}
+  .needs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:18px 0;padding:0;list-style:none}
+  .needs li{margin:0;padding:12px 14px;border-radius:14px;background:var(--ink-2);box-shadow:inset 0 0 0 1.5px var(--line);font-size:16px}
+  .needs.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+  .needs li{color:var(--muted)}
+  .needs li a{color:var(--fg)}
+  .needs li b{display:block;color:var(--yellow);font-size:18px;line-height:1.25;margin-bottom:4px}
+  figure{margin:20px 0 8px}
+  figure img{border-radius:12px;box-shadow:0 0 0 1px var(--line)}
+  figure a{display:block}
+  figcaption{margin-top:10px;font-size:15px;color:var(--muted)}
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px;margin:26px 0}
+  .shots figure{margin:0}
+  ol.steps{counter-reset:s;list-style:none;padding-left:0}
+  ol.steps > li{counter-increment:s;position:relative;padding-left:46px;margin:26px 0}
+  ol.steps > li::before{content:counter(s);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--yellow);color:var(--ink);font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center}
+
+  footer{padding:60px var(--gutter) 80px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;font-size:15px;color:var(--muted)}
+  footer a{color:#fff}
+  @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+{{COUNTER_SCRIPT}}
+</head>
+<body>
+
+{{NAV}}
+
+<main>
+<header class="hero">
+  <h1>Build your own<br>games!</h1>
+  <p>
+    Write a small game, put it on a microSD card, and it is on the console&rsquo;s
+    home screen among the others. <b>There is nothing to install.</b> Share the
+    file, and it plays on somebody else&rsquo;s Braino too.
+  </p>
+  <div class="get">
+    <a class="main" href="#write">Write your own</a>
+    <a class="alt" href="#ai">Ask an AI to build it</a>
+    <a class="alt" {{DOWNLOAD:cardgames-all-zip}}>Download a ready one</a>
+  </div>
+</header>
+
+<div class="show">
+  <picture>
+    <source srcset="assets/cards-play.png" media="(prefers-reduced-motion: reduce)">
+    <img src="assets/cards-play.gif" width="960" height="540" alt="A card slides into a console. The home screen reads it, a tile called Tap Square appears among the games, and a tap opens it: a green square jumps about the screen and the score climbs with every tap.">
+  </picture>
+</div>
+
+<article>
+  <h2 id="write">Write a game</h2>
+  <p>
+    This is <b>Tap Square</b>, the game on the card above, and this is all of it.
+    The comments say what each part does. Take it, change it, and you have a game
+    of your own.
+  </p>
+  <div class="editor">
+    <div class="bar"><b>tapsquare.c</b><button class="copy" type="button" hidden>Copy</button></div>
+    <pre tabindex="0" aria-label="tapsquare.c, the whole game"><code>{{TAP_CODE}}</code></pre>
+  </div>
+  <p>
+    Beside it lies a small text file, <code>game.txt</code>: the game&rsquo;s name and
+    what stands on its tile.
+  </p>
+  <div class="editor">
+    <div class="bar"><b>game.txt</b><button class="copy" type="button" hidden>Copy</button></div>
+    <pre tabindex="0" aria-label="game.txt"><code>{{TAP_LISTING}}</code></pre>
+  </div>
+
+  <h2 id="ai">Or ask an AI to build it</h2>
+  <p>
+    We use AI to build Braino, and we are happy if you do too, as long as your
+    game keeps to the guardrails. They are all in this prompt: safe for young
+    players, nothing asked about them, no internet, and a game that works on
+    every console.
+  </p>
+  <label class="idea" for="idea">Your idea</label>
+  <textarea id="idea" rows="3" placeholder="A penguin crosses the ice. Every right answer to a sum is one step."></textarea>
+  <div class="editor prompt">
+    <div class="bar"><b>The prompt</b><button class="copy" type="button" data-idea="[write your idea here]" hidden>Copy with your idea</button></div>
+    <pre tabindex="0" aria-label="The prompt for your AI"><code>{{AI_PROMPT}}</code></pre>
+  </div>
+  <p>
+    <b>A picture or a GIF in mind?</b> Give it to your AI with the prompt, to take
+    ideas from. A game has room for a few small pictures, not for files: about
+    eight of 32 by 32 dots, so the prompt asks for simple shapes first. Use only
+    what is yours, or what its licence lets you use.
+  </p>
+  <ol class="steps">
+    <li><b>Copy it into your own AI.</b> Any one that writes code. Your idea goes in
+      with it; this page sends it nowhere.</li>
+    <li><b>Save the two files</b> it gives you, the game and its <code>game.txt</code>.</li>
+    <li><b>Compile it and put it on a card</b>, as below. If the compiler complains,
+      give its words back to your AI.</li>
+    <li><b>Play it yourself first.</b> An AI makes mistakes. The console keeps every
+      game shut in, but only you can tell whether it is right for your players.</li>
+  </ol>
+  <p>
+    We are working on a way for you to make a game of your own without any AI
+    subscription, too.
+  </p>
+
+  <h2 id="build">Compile it</h2>
+  <p>
+    Your game has to become one file the console can run, <code>game.wasm</code>.
+    On your computer, make two folders, one inside the other. We call the game
+    <code>mygame</code> here; use your own word, the one that stands after
+    <code>id</code> in <code>game.txt</code>.
+  </p>
+  <div class="editor plain">
+    <div class="bar"><b>On your computer</b></div>
+    <pre tabindex="0" aria-label="The folders on your computer"><code>games/
+    braino.h          <i class="c">from Braino, see below</i>
+    mygame/
+        mygame.c      <i class="c">your game</i>
+        game.txt      <i class="c">its listing</i></code></pre>
+  </div>
+  <ol class="steps">
+    <li><b>Save <a href="{{REPO}}/blob/main/wasm/braino.h">braino.h</a></b> in the outer
+      folder. It names everything a game may ask of the console.</li>
+    <li><b>Install <a href="https://releases.llvm.org/" rel="noopener">clang</a></b>, a free
+      compiler, version 15 or later, with its linker, <code>wasm-ld</code>. On a
+      Mac, the one that comes with Xcode cannot make WASM: install LLVM, with
+      Homebrew for example, and use its clang. On Linux, install clang and lld.</li>
+    <li><b>Open a terminal in the inner folder</b> and paste this, with your
+      game&rsquo;s name at the end. A moment later <code>game.wasm</code> is there.</li>
+  </ol>
+  <div class="editor plain">
+    <div class="bar"><b>Terminal</b><button class="copy" type="button" hidden>Copy</button></div>
+    <pre tabindex="0" aria-label="The command that compiles a game"><code>{{COMPILE}}</code></pre>
+  </div>
+
+  <h2 id="how">Put it on a card</h2>
+  <p>
+    Braino looks in one place: a folder called <code>apps</code>, at the top of the
+    card. Every game has a folder of its own in it.
+  </p>
+  <div class="editor plain">
+    <div class="bar"><b>The microSD card</b></div>
+    <pre tabindex="0" aria-label="How the card has to look"><code>apps/
+    mygame/           <i class="c">the same word as id in game.txt</i>
+        game.txt
+        game.wasm</code></pre>
+  </div>
+  <ol class="steps">
+    <li><b>Take a microSD card</b> formatted FAT32, as most cards of 32&nbsp;GB
+      or less already are. Anything else on it can stay.</li>
+    <li><b>Make the folders</b> <code>apps</code> and, inside it,
+      <code>mygame</code>. The inner one has to be named exactly like the
+      <code>id</code>, or Braino passes the game over.</li>
+    <li><b>Copy the two files</b> into it, <code>game.txt</code> and
+      <code>game.wasm</code>. They keep these names in every game.</li>
+    <li><b>Put the card in the console</b>, and choose the administrator as the
+      player. The game joins the others on the home screen, with a small card on
+      its tile. The console makes a <code>saves</code> folder beside the two files
+      by itself, for the scores.</li>
+    <li><b>Give it to a player.</b> In <b>Profiles &rarr; the player&rsquo;s pencil &rarr; Games</b>,
+      tick it in that player&rsquo;s list.</li>
+  </ol>
+  <p>
+    <b>It does not appear?</b> Open <b>Expansions</b> as the administrator: it lists
+    what the card brought, and says what is wrong with a game it cannot take.
+  </p>
+  <p>
+    To see a finished one, unzip <a {{DOWNLOAD:cardgames-all-zip}}>the card games</a>
+    onto a card: their folders are made already.
+  </p>
+
+  <h2 id="share">Share your game</h2>
+  <p>
+    The Braino community is on Reddit:
+    <a href="https://www.reddit.com/r/vibeesp32/" rel="noopener">r/vibeesp32</a>. We would
+    love to see what you made.
+  </p>
+  <ol class="steps">
+    <li><b>Zip the folder</b> <code>mygame</code> with its two files. That is the whole
+      game. Leave the <code>saves</code> folder out: those are your scores.</li>
+    <li><b>Put the zip where people can download it</b>, with the C file beside it, so
+      that others can read it and learn from it. GitHub is a good place.</li>
+    <li><b>Post it in r/vibeesp32</b>: the link, a picture or a short video, how it is
+      played, and which console you tried it on.</li>
+  </ol>
+  <p>
+    <b>Trying somebody else&rsquo;s game?</b> Play it yourself as the administrator
+    first, then give it to your players. The console keeps every game shut in, but
+    only you can tell whether it is right for them.
+  </p>
+
+  <h2 id="games">On the card today</h2>
+  <ul class="needs">
+{{CARD_GAMES}}
+  </ul>
+
+  <h2 id="wasm">Built on WASM</h2>
+  <p>
+    Every game on a card is a <b>WebAssembly</b> program, WASM for short. It is a
+    small kind of program made to run the same way on very different machines, and
+    web browsers run it too. So one game plays on a board in your hand and on the
+    TV, and it stays inside the space the console gives it.
+  </p>
+
+  <h2 id="consoles">Where the card goes</h2>
+  <p>The same card works in each of these.</p>
+  <ul class="needs">
+{{CARD_CONSOLES}}
+  </ul>
+  <p>These play their built-in games and take no games from a card:
+    {{CARD_NONE}}.</p>
+
+  <h2 id="administrator">The administrator decides</h2>
+  <p>
+    A new game is the administrator&rsquo;s until they give it to somebody. Each
+    player gets their own list, and Guest is never given a game from a card. If
+    the game&rsquo;s file changes, it waits for the administrator again.
+  </p>
+  <div class="shots">
+    <figure>
+      <img src="assets/cards-home.png" width="640" height="480" loading="lazy" alt="The administrator's home screen with Tap Square among the games, a small card in the corner of its tile">
+      <figcaption>On the home screen, marked with a card.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/cards-list.png" width="640" height="480" loading="lazy" alt="Expansions lists Tap Square, with the words Plays here">
+      <figcaption>Expansions lists what the card brought.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/cards-give.png" width="640" height="480" loading="lazy" alt="A player's list in Profiles, with Tap Square ticked">
+      <figcaption>One tick gives it to a player.</figcaption>
+    </figure>
+  </div>
+
+  <h2 id="limits">What a card game can and cannot do</h2>
+  <p>
+    A game from a card runs shut in. It can draw, read the controls, play sounds
+    and keep its scores. This is where it stops.
+  </p>
+  <ul class="needs two">
+    <li><b>Wi-Fi: never</b>A game has no way to use Wi-Fi or reach the internet.
+      On the ESP32 boards and the Attaky deck, Wi-Fi is switched off while the
+      game is open.</li>
+    <li><b>Bluetooth: only to play together</b>With Nearby switched on, a game can
+      invite another Braino console in the room and send its moves, as a few small
+      numbers. No names and no messages. It cannot connect to a phone or anything
+      else. Consoles in range can hear the moves.</li>
+    <li><b>Files: only its own</b>Scores go in the game&rsquo;s own folder on its
+      own card. It cannot open another game&rsquo;s files, or see a
+      player&rsquo;s name or the console&rsquo;s settings.</li>
+    <li><b>Home always works</b>A game draws below the top bar, never over it. One
+      that stops answering is closed after three seconds.</li>
+  </ul>
+  <p><a href="index.html#privacy">Privacy</a> has the rest.</p>
+</article>
+</main>
+
+<footer>
+  <span>Braino! v{{VERSION}} &middot; page generated {{BUILT}}</span>
+  <span>
+    <a href="index.html">Home</a> &middot;
+    <a href="{{REPO}}/issues">Open an issue</a> &middot;
+    <a href="https://github.com/iamankushpandit">iamankushpandit</a> &middot; GPL-3.0-or-later
+  </span>
+</footer>
+<script>
+  /* Copy buttons, shown only where there is something to copy with. */
+  (function () {
+    if (!navigator.clipboard) { return; }
+    Array.prototype.forEach.call(document.querySelectorAll('.copy'), function (b) {
+      var from = b.closest('.editor').querySelector('code');
+      var words = b.textContent;
+      b.hidden = false;
+      b.addEventListener('click', function () {
+        var text = from.textContent.trim() + '\n';
+        var idea = b.dataset.idea ? document.getElementById('idea').value.trim() : '';
+        if (idea) { text = text.replace(b.dataset.idea, function () { return idea; }); }
+        navigator.clipboard.writeText(text).then(function () { b.textContent = 'Copied'; },
+          function () { b.textContent = 'Not copied'; });
+        setTimeout(function () { b.textContent = words; }, 1800);
+      });
+    });
+  })();
+</script>
+</body>
+</html>

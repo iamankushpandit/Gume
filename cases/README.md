@@ -26,6 +26,7 @@ cases/
 | [ESP32-2432S028-inv](ESP32-2432S028-inv/) | — | Same |
 | [ESP32-2432S028Rv3](ESP32-2432S028Rv3/) | — | Same |
 | [E32R32P](E32R32P/) | Front shell with printed fasteners, back plate with an 8 Ω speaker grille | Printed and fitted; print settings not recorded yet |
+| [Raspberry Pi Zero](RaspberryPi-Zero/) | TheGreengo's ventilated case for the Zero 2 W, VICLER's snap-fit case for the Zero W and WH, both on MakerWorld | Not this project's designs, each under its designer's own licence |
 | [E32R40T](E32R40T/) | Front shell, back plate and four printed fasteners on one plate | Printed and fitted; print settings not recorded yet |
 
 ## A case that holds the board another way up

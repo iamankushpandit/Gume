@@ -519,6 +519,14 @@ void setup() {
 
     /* TFT. */
     tft.init();
+    /* The profile's inversion, exactly as Board::begin() applies it. Its
+     * invertColours is a fact relative to the driver TFT_eSPI was built
+     * with, so a probe that skips it disagrees with the app by one whole
+     * inversion on every board that sets it -- issue 269 was a port whose
+     * probe and app each looked right under a different driver. */
+    if (BOARD.panel.invertColours) {
+        tft.invertDisplay(true);
+    }
     tft.setRotation(1);   /* landscape: USB edge at bottom on CYD 2.8" */
     tft.fillScreen(TFT_BLACK);
     tft.setTextColor(TFT_WHITE, TFT_BLACK);

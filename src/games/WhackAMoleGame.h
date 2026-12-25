@@ -11,10 +11,7 @@
 
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& whackAMoleAppMetadata();
+#include "catalog/GameListings.h"
 
 class WhackAMoleGame : public AppGame {
 public:
@@ -31,11 +28,12 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
 
 private:
-    Rect cellRect(uint8_t index) const;
-    int8_t touchedCell(int16_t x, int16_t y) const;
+    Rect cellRect(uint8_t index, int16_t w, int16_t h) const;
+    int8_t touchedCell(int16_t x, int16_t y, int16_t w, int16_t h) const;
     void spawnMole();
     void recordMiss();
     uint8_t level() const;

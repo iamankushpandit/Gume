@@ -1,0 +1,194 @@
+"""Tests for card.py, scaffold.py and the agent's source rules:
+
+    python tools/game_maker/test_card.py
+
+Pure: no compiler is run. The .wasm files read are the examples the
+repository already holds (wasm/duel/duel.wasm and its neighbours), and the
+flags are held to wasm/duel/build.sh, where the firmware states them.
+"""
+
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import agent     # noqa: E402
+import card      # noqa: E402
+import scaffold  # noqa: E402
+
+ROOT = card.ROOT
+SPEC = {"title": "Zz Test Game", "subtitle": "Press the thing.", "blurb": "Press the thing to score.",
+        "idea": "A thing to press.", "needs": ["colour", "nearby"]}
+
+
+def test_flags_are_the_firmwares():
+    text = (ROOT / "wasm" / "duel" / "build.sh").read_text(encoding="utf-8")
+    text = text[text.index('"$CLANG"'):]            # the command, not the comments above it
+    theirs = set(re.findall(r"(?<![\w-])(-(?:Wl,|O|f|nostdlib|-target)[^\s\\]*)", text))
+    assert theirs, "wasm/duel/build.sh: no flags were read"
+    ours = set(card.FLAGS) - set(card.WARNINGS)
+    assert theirs <= ours, "missing from card.FLAGS: %s" % sorted(theirs - ours)
+    assert ours <= theirs, "not in wasm/duel/build.sh: %s" % sorted(ours - theirs)
+
+
+def test_limits_are_read_from_the_firmware():
+    lim = card.limits()
+    assert lim["file_bytes"] == 64 * 1024 and lim["memory_bytes"] == 48 * 1024
+    assert lim["call_ms"] == 3000 and lim["format"] == 1 and lim["api"] >= 1
+    assert lim["id_max"] == 15 and lim["title_max"] == 23 and lim["subtitle_max"] == 39
+    assert len(card.host_calls()) >= 40 and "fill_rect" in card.host_calls()
+
+
+def test_the_examples_are_card_games():
+    seen = 0
+    for wasm in sorted((ROOT / "wasm").glob("*/*.wasm")):
+        info = card.inspect(wasm)
+        assert {"init", "frame"} <= set(info["exports"]) or wasm.stem == "stress", wasm
+        assert all(module == "braino" for module, _name in info["imports"]), wasm
+        assert len(info["sha256"]) == 64
+        seen += 1
+    assert seen >= 1
+
+
+def _leb(n):
+    out = bytearray()
+    while True:
+        byte = n & 0x7F
+        n >>= 7
+        out.append(byte | (0x80 if n else 0))
+        if not n:
+            return bytes(out)
+
+
+def _name(s):
+    return _leb(len(s)) + s.encode()
+
+
+def _section(kind, body):
+    return bytes([kind]) + _leb(len(body)) + body
+
+
+def _module(imports=(), exports=("init", "frame"), pages=1, heap=1200):
+    """A .wasm with the sections card.inspect() reads, and no code."""
+    types = _section(1, _leb(1) + b"\x60\x00\x00")
+    imp = _section(2, _leb(len(imports)) + b"".join(_name(m) + _name(n) + b"\x00\x00"
+                                                    for m, n in imports)) if imports else b""
+    funcs = _section(3, _leb(len(exports)) + b"\x00" * len(exports))
+    mem = _section(5, _leb(1) + b"\x01" + _leb(pages) + _leb(pages))
+    glob = _section(6, _leb(1) + b"\x7f\x00\x41" + _sleb(heap) + b"\x0b")
+    exp = _section(7, _leb(len(exports) + 1) + b"".join(
+        _name(e) + b"\x00" + _leb(len(imports) + i) for i, e in enumerate(exports))
+        + _name("__heap_base") + b"\x03\x00")
+    code = _section(10, _leb(len(exports)) + b"\x02\x00\x0b" * len(exports))
+    return b"\0asm\x01\0\0\0" + types + imp + funcs + mem + glob + exp + code
+
+
+def _sleb(n):
+    out = bytearray()
+    while True:
+        byte = n & 0x7F
+        n >>= 7
+        done = (n == 0 and not byte & 0x40) or (n == -1 and byte & 0x40)
+        out.append(byte | (0 if done else 0x80))
+        if done:
+            return bytes(out)
+
+
+def _inspect(data):
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "g.wasm"
+        path.write_bytes(data)
+        return card.inspect(path)
+
+
+def test_a_good_module_has_no_problems():
+    info = _inspect(_module(imports=[("braino", "fill_rect")]))
+    assert card.problems_in(info) == [], card.problems_in(info)
+    assert info["heap_base"] == 1200 and card.memory_kb(info) == 2
+
+
+def test_what_a_console_would_refuse_is_said():
+    libc = card.problems_in(_inspect(_module(imports=[("env", "memcpy")])))
+    assert libc and "memcpy" in libc[0]
+    no_frame = card.problems_in(_inspect(_module(exports=("init",))))
+    assert any("frame" in p for p in no_frame)
+    big = card.problems_in(_inspect(_module(heap=60000)))
+    assert any("memory" in p.lower() for p in big)
+
+
+def test_listing():
+    spec = scaffold.complete(SPEC)
+    assert spec["id"] == "zztestgame" and spec["needs"] == ["colour"] and spec["better_with"] == ["nearby"]
+    kept = card.listing_text(spec)
+    assert "needs = colour\n" in kept and "better-with = nearby\n" in kept
+    assert "sha256" not in kept and "memory" not in kept
+    on_card = card.listing_text(spec, 2, "ab" * 32)
+    assert on_card.startswith("format = 1\napi = ") and "memory = 2\n" in on_card
+    assert on_card.rstrip().endswith("sha256 = " + "ab" * 32)
+
+
+def test_pack_writes_the_card_folder():
+    spec = scaffold.complete(SPEC)
+    with tempfile.TemporaryDirectory() as d:
+        wasm = Path(d) / "in.wasm"
+        wasm.write_bytes(_module(imports=[("braino", "text")]))
+        dest = card.pack(spec, wasm, base=Path(d) / "sd")
+        assert dest == Path(d) / "sd" / "apps" / "zztestgame"
+        assert sorted(p.name for p in dest.iterdir()) == ["game.txt", "game.wasm", "saves"]
+        assert (dest / "saves").is_dir()
+        assert card.inspect(dest / "game.wasm")["sha256"] in (dest / "game.txt").read_text()
+
+
+def test_validate():
+    assert scaffold.validate(SPEC) == []
+    assert scaffold.validate(dict(SPEC, title="Chess"))                  # a built-in game's id
+    assert scaffold.validate(dict(SPEC, subtitle="No full stop"))
+    assert scaffold.validate(dict(SPEC, needs=["flying"]))
+    assert scaffold.validate(dict(SPEC, title="T" * 30))
+    assert scaffold.validate(dict(SPEC, blurb="a = b"))
+
+
+def test_the_notice_survives_the_model():
+    body = '#include "../braino.h"\nstatic int a;\n'
+    with_it = scaffold.with_notice("wasm/zz/zz.c", body)
+    assert "SPDX-License-Identifier: GPL-3.0-or-later" in with_it
+    assert scaffold.without_notice(with_it) == body
+    assert scaffold.with_notice("wasm/zz/zz.c", with_it) == with_it
+
+
+def test_the_starting_game_obeys_the_source_rules():
+    text = (HERE / "templates" / "game.c.tmpl").read_text(encoding="utf-8")
+    assert agent.source_problems(text) == [], agent.source_problems(text)
+
+
+def test_source_rules():
+    bad = '#include <string.h>\n#include "../braino.h"\nBRAINO_EXPORT("init") void init(void) {}\n'
+    found = agent.source_problems(bad)
+    assert any("string.h" in p for p in found) and any("frame" in p for p in found)
+
+
+def test_parse_source():
+    answer = ('Here it is.\n```c\n// FILE: zz.c\n#include "../braino.h"\n'
+              'BRAINO_EXPORT("init") void init(void) {}\n'
+              'BRAINO_EXPORT("frame") void frame(int32_t now) { (void)now; }\n```\n')
+    got = agent.parse_source(answer)
+    assert got and got.startswith('#include "../braino.h"') and "FILE:" not in got
+    assert agent.parse_source("```c\nint x;\n```") is None
+
+
+def test_the_brief_names_only_real_calls():
+    brief = (HERE / "brief.md").read_text(encoding="utf-8")
+    header = (ROOT / "wasm" / "braino.h").read_text(encoding="utf-8")
+    for call in set(re.findall(r"\bbraino_[a-z_0-9]+", brief)):
+        assert re.search(r"\b%s\b" % call, header), "%s is not in wasm/braino.h" % call
+    for cue in set(re.findall(r"\bBRAINO_[A-Z_]+\b", brief)) - {"BRAINO_EXPORT"}:
+        assert cue in header, "%s is not in wasm/braino.h" % cue
+
+
+if __name__ == "__main__":
+    for name, fn in sorted(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name)

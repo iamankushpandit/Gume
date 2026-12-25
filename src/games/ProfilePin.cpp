@@ -9,6 +9,11 @@
 
 #include "ProfileApp.h"
 #include "hal/Board.h"
+#include "hal/PhoneLink.h"
+#include "ui/Lang.h"
+#include "ui/NoticePlace.h"
+
+using Lang::tr;
 
 /* The admin PIN pad on the Profiles screen: its geometry, its input and its
  * drawing. Split from ProfileApp.cpp, which keeps the picker, the menu, the
@@ -69,7 +74,7 @@ Rect ProfileApp::pinConfirmRect(int16_t screenW, int16_t screenH) const {
 /* Top-left, clear of the pad. Without this a player who taps the admin row is
  * stuck on the PIN screen with no way back to the picker. */
 Rect ProfileApp::pinCancelRect(int16_t, int16_t) const {
-    return Rect{6, 6, 52, 22};
+    return NoticePlace::pinBack();
 }
 
 void ProfileApp::beginPinEntry(uint8_t profile, PinPurpose purpose) {
@@ -142,6 +147,7 @@ void ProfileApp::confirmPin(GameHost& host) {
         return;
     }
     const bool ok = (adminPinAttempt_ == board.adminPin());
+    PhoneLink::pinJudged(ok);   // counted when a phone typed it
     adminPinAttempt_ = 0;
     adminPinDigitCount_ = 0;
 
@@ -157,15 +163,21 @@ void ProfileApp::confirmPin(GameHost& host) {
         return;
     }
     board.beepOk();
-    if (pinPurpose_ == PinPurpose::OpenMenu) {
+    if (pinPurpose_ == PinPurpose::Switch) {
+        edit_.forget();
+        board.setActiveProfile(profileToSwitchTo_);
+        host.goHome();
+        return;
+    }
+    /* A pencil or Add Player: good for the rest of this visit (PickerEdit). */
+    edit_.granted();
+    if (pinPurpose_ == PinPurpose::AddPlayer) {
+        startAddPlayer();
+    } else {
         menuFor_ = profileToSwitchTo_;
         phase_ = Phase::Menu;
         markFullDirty();
-    } else {
-        board.setActiveProfile(profileToSwitchTo_);
-        host.goHome();
     }
-    return;
 }
 
 /* A digit types a digit, Delete and Enter are DEL and OK; anything else on
@@ -215,12 +227,10 @@ void ProfileApp::renderPinPadChrome(GameHost& host) {
     const int16_t W = static_cast<int16_t>(tft.width());
     const int16_t H = static_cast<int16_t>(tft.height());
 
-    Ui::drawButton(tft, pinCancelRect(W, H), "Back", Ui::panel(), Ui::outline(),
-                   Ui::text(), false, 1);
+    Ui::drawButton(tft, pinCancelRect(W, H), tr("Back"), Ui::panel(), Ui::outline(),
+                   Ui::text(), false, Ui::Type::Caption);
 
-    tft.setTextColor(Ui::text(), Ui::bg());
-    tft.setTextDatum(TC_DATUM);
-    tft.drawString("Enter Admin PIN", W / 2, 6, 2);
+    drawTitle(host);
 
     if (keypad_.hidden()) {
         /* The keypad's twelve keys are the keyboard's now. The dots move to
@@ -228,7 +238,7 @@ void ProfileApp::renderPinPadChrome(GameHost& host) {
          * goes under them. */
         Ui::Typing::drawHint(tft, W, static_cast<int16_t>(pinDotY(H) + PIN_DOT_R_BIG + 14));
         Ui::Typing::drawToggle(tft, Ui::Typing::toggleRect(W, H));
-        Ui::Typing::drawAccept(tft, Ui::Typing::acceptRect(W, H), "OK");
+        Ui::Typing::drawAccept(tft, Ui::Typing::acceptRect(W, H), tr("OK"));
         tft.setTextDatum(TL_DATUM);
         return;
     }
@@ -246,16 +256,16 @@ void ProfileApp::renderPinPadChrome(GameHost& host) {
                 digitLabel[0] = static_cast<char>('1' + row * PIN_PAD_COLS + col);
                 label = digitLabel;
             } else if (col == 0) {
-                label = "DEL";
-                fill  = Ui::rgb(150, 60, 60);
+                label = tr("DEL");
+                fill  = Ui::stopFill();
             } else if (col == 1) {
                 label = "0";
             } else {
-                label = "OK";
-                fill  = Ui::rgb(45, 154, 96);
+                label = tr("OK");
+                fill  = Ui::goFill();
             }
 
-            Ui::drawButton(tft, r, label, fill, Ui::outline(), Ui::text(), false, 2);
+            Ui::drawButton(tft, r, label, fill, Ui::outline(), Ui::inkFor(fill), false, Ui::Type::Text);
         }
     }
 

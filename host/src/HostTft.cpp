@@ -21,6 +21,7 @@
 #include "HostLed.h"
 #include "HostPlatform.h"
 #include "HostScreenPower.h"
+#include "ui/Lang.h"
 #include "ui/LauncherLayout.h"
 
 
@@ -264,9 +265,18 @@ void TFT_eSPI::beginShape(uint32_t a, int32_t b, int32_t c, int32_t d, int32_t e
 /* ---- the page keys' target (see pagerTarget() in TFT_eSPI.h) ---------- */
 
 void TFT_eSPI::notePagerLabel(const char* text, int32_t x, int32_t y, int32_t w, int32_t h) {
+    noteFocusLabel(text, x + w / 2, y + h / 2);
     int slot = -1;
-    if (std::strcmp(text, "Prev") == 0) slot = 0;
-    else if (std::strcmp(text, "Next") == 0) slot = 1;
+    /* In whatever language the screens are in: these are the words
+     * Ui::drawPagerButton() is given. */
+    if (std::strcmp(text, Lang::tr("Prev")) == 0) slot = 0;
+    else if (std::strcmp(text, Lang::tr("Next")) == 0) slot = 1;
+    else {
+        /* In English too: the games' own screens are not translated. */
+        for (const char* word : {"Back", "Cancel", "Not now", "No deal"}) {
+            if (std::strcmp(text, word) == 0 || std::strcmp(text, Lang::tr(word)) == 0) slot = 2;
+        }
+    }
     if (slot < 0) return;
     const int32_t cx = x + w / 2;
     const int32_t cy = y + h / 2;
@@ -280,7 +290,7 @@ void TFT_eSPI::notePagerLabel(const char* text, int32_t x, int32_t y, int32_t w,
 }
 
 void TFT_eSPI::forgetMarks() {
-    pager_[0].valid = pager_[1].valid = false;
+    for (PagerMark& m : pager_) m.valid = false;
     scroll_.valid = scroll_.pending = false;
     iconsRot_ = 0xFF;   // re-placed, with every count zeroed, on the next draw
     for (TabMark& t : tabs_) t.valid = false;
@@ -293,6 +303,18 @@ void TFT_eSPI::forgetMarksUnder(int32_t x, int32_t y, int32_t w, int32_t h) {
         x += vpX_;
         y += vpY_;
     }
+    /* Only what the clip let through covers anything, as in the boards'
+     * recorder (Focus::noteFill()). Settings repaints one control by drawing
+     * its whole tab inside a clip round that control; taken whole, those fills
+     * covered every other control, whose outlines the clip then kept out, and
+     * the selector was left with the one control and stood on none. */
+    const int32_t right = std::min(x + w, vpX_ + vpW_);
+    const int32_t bottom = std::min(y + h, vpY_ + vpH_);
+    x = std::max(x, vpX_);
+    y = std::max(y, vpY_);
+    w = right - x;
+    h = bottom - y;
+    if (w <= 0 || h <= 0) return;
     auto under = [&](int32_t px, int32_t py) {
         return px >= x && px < x + w && py >= y && py < y + h;
     };
@@ -392,19 +414,31 @@ void TFT_eSPI::logicalToFrame(int32_t x, int32_t y, int16_t& fx, int16_t& fy) co
 void TFT_eSPI::placeIcons() {
     using Mode = Board::LayoutMode;
     const int16_t w = width();
+    const int16_t h = height();
     const Rect places[ICON_KINDS][ICON_SLOTS] = {
         {LauncherLayout::topBarSettingsRect(w), LauncherLayout::gearRect(Mode::Horizontal, w),
-         LauncherLayout::gearRect(Mode::Vertical, w), Rect{}},
+         LauncherLayout::gearRect(Mode::Vertical, w), Rect{}, Rect{}},
         {LauncherLayout::topBarLockRect(w), LauncherLayout::lockRect(Mode::Horizontal, w),
-         LauncherLayout::lockRect(Mode::Vertical, w), LauncherLayout::pickerLockRect(w)},
+         LauncherLayout::lockRect(Mode::Vertical, w), LauncherLayout::pickerLockRect(w, h),
+         LauncherLayout::setupLockRect(w)},
         {LauncherLayout::topBarSpeakerRect(w), LauncherLayout::speakerRect(Mode::Horizontal, w),
-         LauncherLayout::speakerRect(Mode::Vertical, w), LauncherLayout::pickerSpeakerRect(w)},
+         LauncherLayout::speakerRect(Mode::Vertical, w), LauncherLayout::pickerSpeakerRect(w, h),
+         LauncherLayout::setupSpeakerRect(w)},
         /* Only the top bar: the launcher has no Home, being it. The empty rects
          * count nothing, and iconTrack() passes over them. */
-        {LauncherLayout::topBarHomeRect(), Rect{}, Rect{}, Rect{}},
+        {LauncherLayout::topBarHomeRect(), Rect{}, Rect{}, Rect{}, Rect{}},
         /* Only the launcher: the top bar names no player. */
         {Rect{}, LauncherLayout::profileRect(Mode::Horizontal, w),
-         LauncherLayout::profileRect(Mode::Vertical, w), Rect{}},
+         LauncherLayout::profileRect(Mode::Vertical, w), Rect{}, Rect{}},
+        {LauncherLayout::topBarPhoneRect(w), LauncherLayout::phoneRect(Mode::Horizontal, w),
+         LauncherLayout::phoneRect(Mode::Vertical, w), LauncherLayout::pickerPhoneRect(w, h),
+         LauncherLayout::setupPhoneRect(w)},
+        {LauncherLayout::topBarRotateRect(w), LauncherLayout::rotateRect(Mode::Horizontal, w),
+         LauncherLayout::rotateRect(Mode::Vertical, w), LauncherLayout::pickerRotateRect(w, h),
+         LauncherLayout::setupRotateRect(w)},
+        /* Only the launcher, and only with its letters off (issue 207). */
+        {Rect{}, LauncherLayout::searchRect(Mode::Horizontal, w), LauncherLayout::searchRect(Mode::Vertical, w),
+         Rect{}, Rect{}},
     };
     for (int i = 0; i < ICON_KINDS; ++i) {
         for (int j = 0; j < ICON_SLOTS; ++j) {
@@ -417,10 +451,14 @@ void TFT_eSPI::placeIcons() {
         }
     }
     iconsRot_ = rotation_;
+    iconsGear_ = Ui::settingsShown();
+    iconsLetters_ = LauncherLayout::lettersShown();
 }
 
 void TFT_eSPI::noteIconPrim(Prim prim, int32_t x0, int32_t y0, int32_t x1, int32_t y1) {
-    if (iconsRot_ != rotation_) placeIcons();
+    if (iconsRot_ != rotation_ || iconsGear_ != Ui::settingsShown() || iconsLetters_ != LauncherLayout::lettersShown()) {
+        placeIcons();
+    }
     if (vpDatum_) {
         x0 += vpX_; x1 += vpX_;
         y0 += vpY_; y1 += vpY_;
@@ -429,18 +467,15 @@ void TFT_eSPI::noteIconPrim(Prim prim, int32_t x0, int32_t y0, int32_t x1, int32
     if (y1 < y0) std::swap(y0, y1);
     for (auto& kind : icons_) {
         for (IconTrack& t : kind) {
-            /* A pixel of slack: the gear's teeth reach one past its radius. A
-             * name only has to start inside: portrait draws it 2px in from the
-             * rect it was fitted to, so a long one ends just past it. */
-            const int32_t right = prim == Prim::Text ? x0 : x1;
-            if (x0 >= t.x - 1 && right <= t.x + t.w && y0 >= t.y - 1 && y1 <= t.y + t.h) {
+            /* A pixel of slack: the gear's teeth reach one past its radius. */
+            if (x0 >= t.x - 1 && x1 <= t.x + t.w && y0 >= t.y - 1 && y1 <= t.y + t.h) {
                 uint8_t& n = t.count[static_cast<uint8_t>(prim)];
-                if (prim == Prim::Text) {
+                if (prim == Prim::RoundFill) {
                     const bool first = n == 0;
-                    t.tx0 = first ? x0 : std::min(t.tx0, x0);
-                    t.ty0 = first ? y0 : std::min(t.ty0, y0);
-                    t.tx1 = first ? x1 : std::max(t.tx1, x1);
-                    t.ty1 = first ? y1 : std::max(t.ty1, y1);
+                    t.bx0 = first ? x0 : std::min(t.bx0, x0);
+                    t.by0 = first ? y0 : std::min(t.by0, y0);
+                    t.bx1 = first ? x1 : std::max(t.bx1, x1);
+                    t.by1 = first ? y1 : std::max(t.by1, y1);
                 }
                 if (n < 255) ++n;
             }
@@ -464,16 +499,22 @@ bool TFT_eSPI::iconDrawn(Icon icon, int slot) const {
     if (t.w <= 0 || t.h <= 0) return false;
     auto n = [&](Prim p) { return t.count[static_cast<uint8_t>(p)]; };
     switch (icon) {
-        case Icon::Settings:   // eight teeth of four lines, three hub circles
-            return n(Prim::Line) >= 24 && n(Prim::CircleOutline) >= 2;
-        case Icon::Lock:       // shackle, body, keyhole
-            return n(Prim::RoundOutline) >= 1 && n(Prim::RoundFill) >= 1 && n(Prim::CircleFill) >= 1;
+        case Icon::Settings:   // Ui::drawGearIcon(): four teeth of two triangles, the wheel and its bore
+            return n(Prim::Triangle) >= 8 && n(Prim::CircleFill) >= 2;
+        case Icon::Lock:       // the shackle and its inside, the body, the keyhole
+            return n(Prim::RoundFill) >= 3 && n(Prim::CircleFill) >= 1;
         case Icon::Mute:       // the cone, as two triangles
             return n(Prim::Triangle) >= 2;
         case Icon::Home:       // the roof and the body
             return n(Prim::Triangle) >= 1 && n(Prim::RoundFill) >= 1;
-        case Icon::Profile:    // any text there, beside this layout's launcher gear
-            return n(Prim::Text) >= 1 && iconDrawn(Icon::Settings, slot);
+        case Icon::Profile:    // the button's outline and its fill, beside this layout's launcher padlock
+            return n(Prim::RoundFill) >= 2 && iconDrawn(Icon::Lock, slot);
+        case Icon::Phone:      // the body and its button
+            return n(Prim::RoundFill) >= 1 && n(Prim::CircleFill) >= 1;
+        case Icon::Rotate:     // the ring, as two discs, and its two arrowheads
+            return n(Prim::CircleFill) >= 2 && n(Prim::Triangle) >= 2;
+        case Icon::Search:     // Ui::drawSearchSign(): the magnifier's ring, as two circles
+            return n(Prim::CircleOutline) >= 2;
     }
     return false;
 }
@@ -574,6 +615,13 @@ bool TFT_eSPI::pagerTarget(bool next, int16_t& fx, int16_t& fy) const {
     if (!m.valid) return false;
     fx = m.fx;
     fy = m.fy;
+    return true;
+}
+
+bool TFT_eSPI::backTarget(int16_t& fx, int16_t& fy) const {
+    if (!pager_[2].valid) return false;
+    fx = pager_[2].fx;
+    fy = pager_[2].fy;
     return true;
 }
 

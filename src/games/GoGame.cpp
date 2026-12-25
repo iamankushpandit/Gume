@@ -11,6 +11,10 @@
 
 #include <string.h>
 
+#include "ui/Lang.h"
+
+using Lang::tr;
+
 #include "engine/AppRegistry.h"
 #include "ui/Stops.h"
 
@@ -23,23 +27,6 @@
  * over GoRules (the rules) and GoAi (the computer), which are pure. */
 
 namespace {
-
-constexpr AppScoreInfo GO_SCORE = {
-    "go", "Go", "goWins", "wins", false
-};
-
-constexpr AppMetadata GO_METADATA = {
-    "go",
-    "Go",
-    nullptr,
-    "vs friend, computer or nearby",
-    "Go",
-    "Surround to capture. 9x9, five rule sets.",
-    &GO_SCORE,
-    LauncherIcon::Go,
-    37,
-    true,
-};
 
 /* The computer waits before it plays, so a young player can see whose turn it
  * became; the medium player thinks a few playouts per frame and plays when
@@ -54,10 +41,6 @@ constexpr uint16_t DEAD_PLAYOUTS_SMALL = 40;
 constexpr uint16_t DEAD_PLAYOUTS_BIG = 12;
 
 }   // namespace
-
-const AppMetadata& goAppMetadata() {
-    return GO_METADATA;
-}
 
 const char* GoGame::title() const {
     return goAppMetadata().title;
@@ -90,7 +73,7 @@ void GoGame::newGame(Mode mode, uint8_t n, Go::Rules rules) {
     watch_.reset();
     pausePainted_ = false;
     pauseHold_ = false;
-    setMessage(mode == Mode::Waiting ? "Asking..." : "Tap a point");
+    setMessage(mode == Mode::Waiting ? Lang::key("Asking...") : Lang::key("Tap a point"));
     turnStale_ = capturesStale_ = infoStale_ = buttonsStale_ = resultStale_ = true;
     anyDirty_ = false;
     memset(dirty_, 0, sizeof(dirty_));
@@ -108,18 +91,40 @@ bool GoGame::humanTurn() const {
 
 const char* GoGame::sideName(uint8_t colour) const {
     if (mode_ == Mode::Computer) {
-        return colour == humanColour_ ? "You" : "CPU";
+        return colour == humanColour_ ? Lang::key("You") : Lang::key("CPU");
     }
     if (mode_ == Mode::Remote || mode_ == Mode::Waiting) {
-        if (colour == humanColour_) return "You";
+        if (colour == humanColour_) return Lang::key("You");
         return opponentName_[0] != 0 ? opponentName_ : opponent_;
     }
-    return colour == Go::BLACK ? "Black" : "White";
+    return colour == Go::BLACK ? Lang::key("Black") : Lang::key("White");
 }
 
-void GoGame::setMessage(const char* text) {
-    snprintf(message_, sizeof(message_), "%s", text);
+const char* GoGame::sideLabel(uint8_t colour) const {
+    const char* name = sideName(colour);
+    const bool console = (mode_ == Mode::Remote || mode_ == Mode::Waiting) &&
+                         colour != humanColour_;
+    return console ? name : tr(name);
+}
+
+void GoGame::setMessage(const char* english) {
+    setMessage(english, NO_SIDE, 0);
+}
+
+void GoGame::setMessage(const char* englishFormat, uint8_t side, unsigned n) {
+    messageFmt_ = englishFormat != nullptr ? englishFormat : "";
+    messageSide_ = side;
+    messageNum_ = static_cast<uint16_t>(n);
     infoStale_ = true;
+}
+
+void GoGame::messageText(char* out, size_t size) const {
+    if (messageSide_ == NO_SIDE) {
+        snprintf(out, size, "%s", messageFmt_[0] != 0 ? tr(messageFmt_) : "");
+        return;
+    }
+    snprintf(out, size, tr(messageFmt_), sideLabel(messageSide_),
+             static_cast<unsigned>(messageNum_));
 }
 
 void GoGame::markPoint(uint16_t p) {
@@ -164,17 +169,14 @@ void GoGame::applyMove(AppContext& host, uint16_t p, bool byHuman) {
         (before.captured[Go::BLACK] + before.captured[Go::WHITE]));
     if (p == Go::PASS) {
         host.playSound(Sound::Whoosh);
-        setMessage(state_.passes == 1 ? "Passed. One more ends it" : "Passed");
+        setMessage(state_.passes == 1 ? Lang::key("Passed. One more ends it") : Lang::key("Passed"));
     } else if (taken > 0) {
         host.playSound(Sound::Coin);
-        char line[26];
-        snprintf(line, sizeof(line), "%s took %u", sideName(before.toMove),
-                 static_cast<unsigned>(taken));
-        setMessage(line);
+        setMessage(Lang::key("%s took %u"), before.toMove, taken);
         capturesStale_ = true;
     } else {
         host.playSound(byHuman ? Sound::Tap : Sound::Pop);
-        setMessage(humanTurn() || mode_ == Mode::Local ? "Tap a point" : "");
+        setMessage(humanTurn() || mode_ == Mode::Local ? Lang::key("Tap a point") : "");
     }
     if (mode_ == Mode::Remote && byHuman) {
         sendWord(host, p == Go::PASS ? Go::Net::Kind::Pass : Go::Net::Kind::Play, p);
@@ -196,11 +198,9 @@ void GoGame::applyMove(AppContext& host, uint16_t p, bool byHuman) {
         if (level_ == Go::Level::Medium) {
             Go::beginSearch(search_, state_, rng_.next());
         }
-        setMessage("Thinking...");
+        setMessage(Lang::key("Thinking..."));
     } else if (mode_ == Mode::Remote && !humanTurn()) {
-        char line[26];
-        snprintf(line, sizeof(line), "%.10s thinks", sideName(state_.toMove));
-        setMessage(line);
+        setMessage(Lang::key("%s thinks"), state_.toMove);
     }
     saveGame(host);
     markDirty();
@@ -252,7 +252,7 @@ void GoGame::pressUndo(AppContext& host) {
     haveUndo_ = false;
     ghost_ = Go::NO_POINT;
     host.playSound(Sound::Whoosh);
-    setMessage("Taken back");
+    setMessage(Lang::key("Taken back"));
     turnStale_ = capturesStale_ = buttonsStale_ = true;
     saveGame(host);
     markFullDirty();   // many points may have changed: a capture undone
@@ -291,8 +291,8 @@ void GoGame::pressAction(AppContext& host, uint32_t now) {
         if (agreed_ == agreedBoth()) {
             finishGame(host);
         } else {
-            setMessage(mode_ == Mode::Local ? "Pass to the other player"
-                                            : "Waiting for them to agree");
+            setMessage(mode_ == Mode::Local ? Lang::key("Pass to the other player")
+                                            : Lang::key("Waiting for them to agree"));
             buttonsStale_ = true;
             markDirty();
         }
@@ -383,7 +383,7 @@ void GoGame::enterMarking(AppContext& host) {
      * until then nothing is marked and the person can start. */
     deadPlayoutsLeft_ = mode_ == Mode::Computer ? (big() ? DEAD_PLAYOUTS_BIG : DEAD_PLAYOUTS_SMALL) : 0;
     Go::ownership(state_, dead_, own_);
-    setMessage("Tap groups that cannot live");
+    setMessage(Lang::key("Tap groups that cannot live"));
     host.playSound(Sound::Reveal);
     turnStale_ = capturesStale_ = buttonsStale_ = true;
     saveGame(host);
@@ -397,7 +397,7 @@ void GoGame::resumeFromMarking(AppContext& host) {
     state_.winner = Go::EMPTY;
     deadPlayoutsLeft_ = 0;
     agreed_ = 0;
-    setMessage("Play on");
+    setMessage(Lang::key("Play on"));
     host.playSound(Sound::Select);
     turnStale_ = capturesStale_ = buttonsStale_ = true;
     saveGame(host);
@@ -424,7 +424,7 @@ void GoGame::updateMarking(AppContext& host, const TouchPoint& touch, uint32_t n
                 dead_[i] = (state_.at[i] != Go::EMPTY && alive_[i] * 2 < all) ? 1 : 0;
             }
             Go::ownership(state_, dead_, own_);
-            setMessage("CPU marked. Fix, then Agree");
+            setMessage(Lang::key("CPU marked. Fix, then Agree"));
             markFullDirty();
         }
     }
@@ -470,8 +470,8 @@ void GoGame::finishGame(AppContext& host) {
     deadPlayoutsLeft_ = 0;
     if (mode_ == Mode::Computer) {
         if (state_.winner == humanColour_) {
-            const uint32_t wins = host.getScore(GO_SCORE.bestKey, 0) + 1;
-            host.saveBestScore(GO_SCORE.bestKey, wins, false);
+            const uint32_t wins = host.getScore(goAppMetadata().score->bestKey, 0) + 1;
+            host.saveBestScore(goAppMetadata().score->bestKey, wins, false);
             host.playSound(Sound::Victory);
         } else {
             host.playSound(Sound::GameOver);
@@ -511,14 +511,28 @@ void GoGame::updateStops() {
      * which takes every press while it is up. After Keep waiting the game is
      * still paused but a stone can be played -- it goes on the air for when
      * they are back -- so the board is live again. */
-    bool live = false;
+    bool live = false, waits = false;
     if (mode_ != Mode::Waiting && !(mode_ == Mode::Remote && watch_.cardShown())) {
         live = phase_ == Phase::Marking || (phase_ == Phase::Play && humanTurn());
+        /* The other side's move: stops that take no press (issue 180). */
+        waits = phase_ == Phase::Thinking || (phase_ == Phase::Play && !humanTurn());
     }
-    Ui::setBoardStops(boardRect(), live);
+    Ui::setBoardStops(boardRect(), Ui::boardNow(live, waits));
 }
 
 void GoGame::update(AppContext& host, const TouchPoint& touch) {
+    /* The player pressed this console's invitation on the launcher and said
+     * Join: take it as a press on this lobby's Accept, wherever the game
+     * opened (AppContext::nearbyTakeJoin()). */
+    {
+        NearbySeat join;
+        if (host.nearbyTakeJoin(join)) {
+            acceptInvite(host, join);
+            markFullDirty();
+            return;
+        }
+    }
+    takeCanvas(host.display());
     frame(host, touch);
     /* After the frame's work, not before: on the frame a move is played or
      * arrives, or the card goes up, the stops must already say so. */

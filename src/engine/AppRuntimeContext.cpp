@@ -59,6 +59,47 @@ bool BrainoApp::saveBestScore(const char* key, uint32_t value, bool lowerIsBette
     return improved;
 }
 
+uint8_t BrainoApp::consolePlayerCount() {
+    return board_.playerCount();
+}
+
+uint8_t BrainoApp::consolePlayerActive() {
+    return board_.isGuest() ? 0xFF : board_.activeProfile();
+}
+
+void BrainoApp::consolePlayerName(uint8_t slot, char* out, size_t cap) {
+    if (cap == 0) return;
+    if (slot >= board_.playerCount()) {
+        out[0] = '\0';
+        return;
+    }
+    board_.copyProfileName(slot, out, cap);
+}
+
+bool BrainoApp::consolePlayerScore(uint8_t slot, const char* key, uint32_t& out) {
+    if (slot >= board_.playerCount() || !board_.hasScoreFor(slot, key)) return false;
+    out = board_.scoreFor(slot, key, 0);
+    return true;
+}
+
+/* The one rule for the theme on the panel. A screen is in the active
+ * player's: their own if the administrator gave them one, the console's if
+ * not (Board::activeThemeMode()). The screen that asks who is playing is
+ * nobody's, so it is in the console's, although the last player stays the
+ * active one until somebody is chosen (ProfileApp::theme()).
+ *
+ * Called on every change of screen: from leaveActiveGame(), so a change of
+ * player has the new theme in place before the next screen's first, full,
+ * paint, and from enterApp() and relaunchActiveGame(), before the picker's. */
+bool BrainoApp::applyPlayerLook() {
+    const Ui::Theme want = static_cast<Ui::Theme>(
+        pickerUp() ? games_.profile.theme(board_)
+                   : static_cast<uint8_t>(board_.activeThemeMode()));
+    if (Ui::currentTheme() == want) return false;
+    Ui::setTheme(want);
+    return true;
+}
+
 void BrainoApp::loadBlob(const char* key, void* dst, size_t len) {
     board_.loadBlob(key, dst, len);
 }
@@ -82,7 +123,7 @@ void BrainoApp::playSound(Sound cue) {
 bool BrainoApp::batteryLow() {
     /* isBatteryLow() reads the snapshot the sampling task publishes -- no
      * conversion on this path. A board with no battery sense is never low. */
-    return BOARD.hasBatterySense() && board_.isBatteryLow();
+    return Board::batterySensed() && board_.isBatteryLow();
 }
 
 void BrainoApp::pulseRgb(uint8_t r, uint8_t g, uint8_t b, uint16_t ms) {

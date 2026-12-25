@@ -11,6 +11,10 @@
 #include "ProfileApp.h"
 #include "hal/Board.h"
 #include "ui/Keypad.h"
+#include "ui/Lang.h"
+#include "ui/NoticePlace.h"
+
+using Lang::tr;
 
 /* The keyboard itself lives in ui/Keypad -- grid maths, hit testing and
  * drawing, computed once so they cannot disagree. What stays here is the only
@@ -52,7 +56,7 @@ void ProfileApp::updateRename(GameHost& host, const TouchPoint& touch) {
      * Cancel top = 210.  Overlap = 18px.  For 4px gap: keyboard bottom = 206.
      * yOffset = 206 - 228 = -22. */
     const char ch = Ui::Keypad::hit(touch.x, touch.y, W, H,
-                                    Ui::Keypad::FOOTER_BUTTON);
+                                    Ui::Keypad::FOOTER_BUTTON, keyLower_);
     if (ch == 0) {
         return;
     }
@@ -62,9 +66,19 @@ void ProfileApp::updateRename(GameHost& host, const TouchPoint& touch) {
 /* One key of the name field, from the keypad or a keyboard. */
 void ProfileApp::applyRenameKey(GameHost& host, char ch) {
     Board& board = host.board();
-    if (ch == Ui::Keypad::BACKSPACE) {
+    if (ch == Ui::Keypad::SHIFT) {
+        keyLower_ = !keyLower_;
+    } else if (ch == Ui::Keypad::BACKSPACE) {
         if (draft_.length() > 0) draft_.remove(draft_.length() - 1);
+        if (draft_.length() == 0) keyLower_ = false;   // a new name starts with a capital
     } else if (ch == Ui::Keypad::ACCEPT) {
+        if (!editAllowed(board)) {       // a name is this visit's PIN's to store
+            board.beepError();
+            phase_ = Phase::Pick;
+            draft_ = "";
+            markFullDirty();
+            return;
+        }
         if (editing_ == 0xFF) {
             if (draft_.length() > 0) {
                 board.addPlayer(draft_);
@@ -80,12 +94,14 @@ void ProfileApp::applyRenameKey(GameHost& host, char ch) {
         return;
     } else if (draft_.length() < Board::PROFILE_NAME_MAX) {
         draft_ += ch;
+        /* Like a phone: after a letter, small letters, until Shift. */
+        if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z')) keyLower_ = true;
     }
     markDirty();
 }
 
 /* A keyboard's character, as the keypad key it presses -- so the field
- * takes capitals, digits and spaces from either, and nothing else. */
+ * takes letters, digits and spaces from either, and nothing else. */
 void ProfileApp::typeRenameChar(GameHost& host, char typed) {
     const char ch = Ui::Keypad::fromTyped(typed);
     if (ch != 0) {
@@ -98,30 +114,30 @@ void ProfileApp::renderRename(GameHost& host) {
     const int16_t W = static_cast<int16_t>(tft.width());
     const int16_t H = static_cast<int16_t>(tft.height());
 
-    tft.drawString(editing_ == 0xFF ? "New player" : "Name", W / 2, 8, 2);
+    drawTitle(host);
     const int16_t fieldW = static_cast<int16_t>(min<int16_t>(240, W - 40));
     /* With the keypad off the field takes its space: wider, taller, and in
      * the middle of the panel with the hint under it. */
     const Rect field = keypad_.hidden()
-        ? Ui::Typing::fieldRect(W, H, 28)
-        : Rect{static_cast<int16_t>((W - fieldW) / 2), 28, fieldW, 30};
+        ? Ui::Typing::fieldRect(W, H, NoticePlace::NAME_FIELD_Y)
+        : Rect{static_cast<int16_t>((W - fieldW) / 2), NoticePlace::NAME_FIELD_Y, fieldW, 30};
     tft.fillRoundRect(field.x, field.y, field.w, field.h, 4, Ui::surface());
     tft.drawRoundRect(field.x, field.y, field.w, field.h, 4, Ui::outline());
     tft.setTextColor(Ui::text(), Ui::surface());
     tft.setTextDatum(MC_DATUM);
     tft.drawString(draft_.length() ? draft_.c_str() : "...",
-                   W / 2, static_cast<int16_t>(field.y + field.h / 2), 4);
+                   W / 2, static_cast<int16_t>(field.y + field.h / 2), Ui::Type::Display);
 
     /* Cancel button, centred horizontally at the bottom of the screen. */
-    Ui::drawButton(tft, renameCancelRect(W, H), "Cancel", Ui::panel(), Ui::outline(),
-                   Ui::text(), false, 1);
+    Ui::drawButton(tft, renameCancelRect(W, H), tr("Cancel"), Ui::panel(), Ui::outline(),
+                   Ui::text(), false, Ui::Type::Caption);
 
     if (keypad_.hidden()) {
         Ui::Typing::drawHint(tft, W, static_cast<int16_t>(field.y + field.h + 10));
         Ui::Typing::drawToggle(tft, Ui::Typing::toggleRect(W, H));
-        Ui::Typing::drawAccept(tft, Ui::Typing::acceptRect(W, H), "OK");
+        Ui::Typing::drawAccept(tft, Ui::Typing::acceptRect(W, H), tr("OK"));
     } else {
-        Ui::Keypad::draw(tft, W, H, Ui::Keypad::FOOTER_BUTTON);
+        Ui::Keypad::draw(tft, W, H, Ui::Keypad::FOOTER_BUTTON, keyLower_);
     }
     tft.setTextDatum(TL_DATUM);
 }

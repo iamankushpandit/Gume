@@ -1,5 +1,193 @@
 # Changelog
 
+## 5.16.0 — 2026-12-25
+
+### A new console: Braino on your television
+
+**A Raspberry Pi Zero turns your television into a Braino.** Write a card, put
+it in, plug the Pi into HDMI, and the whole room can play.
+
+- **Your phone is the remote.** Scan the code on the television. There is
+  nothing to install.
+- **A phone is all you need**, from the very first start: with no Wi-Fi set up, the
+  console makes a small network of its own for it.
+- **Eight group games**, made for the television, for up to eight players, each
+  on their own phone: Pin drop, Draw and guess, Bluff quiz, Spelling bee, Number
+  race, Which is more?, Name one and Quiz time.
+- **The television's own remote** works too, where the television passes its
+  keys on, and so do a USB keyboard and a USB gamepad.
+- **For the Zero W and WH** there is a 32-bit card image, **for the Zero 2 W** a
+  64-bit one. [How to start](https://iamankushpandit.github.io/Gume/#start-pi).
+
+### Games from a card, and games of your own
+
+**Braino can play games it was not built with.** Put one on a microSD card, put
+the card in, and the game stands on the home screen among the others. Nothing is
+installed, and when the card comes out the game is gone again.
+
+- **The same game file plays on all of them:** the ESP32 boards with a card slot,
+  the Attaky with its Media I/O module, the RG40XX V and the Raspberry Pi. It is
+  a WebAssembly (WASM) program, the kind web browsers run too.
+- **One to start with:** Tap Square, `braino-<version>-card-games.zip` below.
+  Unzip it at the top of a card.
+- **Build your own.** A game is one small file of C.
+  [The website](https://iamankushpandit.github.io/Gume/cardgames.html) shows the
+  whole of Tap Square with every part explained, how to compile it, how the card
+  has to look, and a prompt to give your own AI. Then share it in
+  [r/vibeesp32](https://www.reddit.com/r/vibeesp32/): whoever has a Braino can
+  play it.
+- **It runs shut in.** A game from a card cannot reach the internet, a player's
+  name, the settings or another game, and one that hangs is closed after three
+  seconds.
+- **The administrator decides** who may play it, in *Profiles*. If the file
+  changes, it waits for the administrator again.
+- Not on the E32R40T or the FNK0104B yet.
+
+### Braino speaks five languages
+
+**English, Spanish, French, Hindi and Russian.** The first thing a new console
+asks is which one. On a console already in use it is in *Settings*.
+
+- **On a television, on the RG40XX V** everything is in your language: the menus,
+  the settings and the games, and the phones in the room follow. What is typed in
+  a few group games stays English, and so do the word games.
+- **On the ESP32 boards and the Attaky** the menus and settings are, and the
+  games stay in English, because there is no room for more.
+- **Is Spanish, French, Hindi or Russian your first language?** Please download
+  Braino, try it, and tell us what sounds wrong: the translations are first
+  drafts. [How to help](https://github.com/iamankushpandit/Gume/blob/main/docs/LANGUAGES.md).
+
+### Thirteen new games: 53 in all
+
+| Game | What you do |
+|---|---|
+| **Pencil Math** | Add, take away, times and divide on paper, step by step |
+| **Circuits** | Build a circuit, then switch it on |
+| **Botany** | Plants: their parts, needs and seeds |
+| **Animals** | Groups, babies, food, homes and life cycles |
+| **Human Body** | Organs, bones, senses and staying well |
+| **Spanish** | First words, both ways round |
+| **Sign ABC** | The American Sign Language hand alphabet |
+| **Crossword** | Read each clue and spell the word |
+| **Word Search** | Find the hidden words: with a list, without one, or two in turns |
+| **Mancala** | Sow seeds round the board and fill your store |
+| **Mosaic** | Pick tiles, fill rows, build a bright wall |
+| **Mirabble** | Build words from letter tiles |
+| **Vepoly** | Buy streets, build houses, collect rent, make deals |
+
+The last four are played against the computer, a friend, or another console in
+the room.
+
+### Find a game fast
+
+- **From A to Z.** The home screen lists the games by name.
+- **Letters down the right side.** Press one, or slide along them, and the page
+  turns to that letter.
+- **Search.** The magnifier above the letters finds a game from the first few you
+  type.
+- **Do you like it plainer?** The administrator can switch the letters and the
+  search off: *Settings → Device → Letters*.
+
+### More for players
+
+- **Choose your profile** has a bubble for each player.
+- **Six dots** in the quizzes show how far the next level is.
+- **Practice** in Math, Counting and Fingers: any level, again and again,
+  charted in Scores. Odd One can be played without a clock.
+- **Elements** draws a line round each family, and every atom with its
+  electrons. **Human Body** draws a real body.
+- **Money** has notes as well as coins, in six currencies.
+- **Twenty-five themes**, one of them, *Colour-safe*, for players who see colour
+  differently. **Seven screen savers**, and a clock on the lock screen.
+- **On a television** letters, clocks and chess pieces are smooth.
+- **Every game** opens with its picture, and has a version of its own. One that a
+  console does not play stays in its place, in grey, and says why, and where it
+  can be played.
+
+### New for the administrator
+
+- **A first-time setup** lets you give each player games by subject, and ends
+  with a tour. On a console already in use, both are in *Settings → Admin*.
+- **Only you can add, edit or remove players now**, with the PIN, which is 0000
+  until you change it. *Set up again* and *Reset device* ask for it too.
+- **A theme and a screen saver for each player**, and small letters in names.
+- **Every console nearby can have a name** you give it, such as "Blue case". It
+  stays on your console and is never sent.
+- **System Info → Traffic** lists everything the console asked the internet
+  in the last 31 days.
+
+### The other consoles
+
+- **Attaky Cyber Deck Plus**, now a full product, installed from the browser or
+  from Attaky's firmware store.
+- **Anbernic RG40XX V on your television? Your phone is the remote now.** With
+  the HDMI cable on top the console is awkward to hold: press the phone sign,
+  scan the code and play from the sofa. It plays games from a card, too.
+- **With a remote or a gamepad**, the ring is already on what you would press
+  next, and stays on the board while the computer plays.
+- **Meta Portal+ and Samsung Galaxy Tab A:** an experiment, with no download.
+
+### Private and safe, still
+
+- **No accounts, no adverts, no tracking.** Nothing about a player leaves the
+  console.
+- **A phone has to type the four digits** the television shows before it can
+  work the console, and the page it opens is served by the console itself, to
+  that room and nobody else.
+- **A console on a television with no Wi-Fi** makes a small network of its own for
+  the phones. It has a new name and password at each start, reaches the console
+  and nothing else, and stops when the console joins your Wi-Fi.
+- **The privacy policy** is written out in full, with every single thing a
+  console ever sends: [read it](https://iamankushpandit.github.io/Gume/privacy.html).
+
+### For makers
+
+- **Write once, play everywhere.** One source makes the image for every console.
+  [How it works](https://iamankushpandit.github.io/Gume/design.html) explains it
+  in eleven drawings: the layers, the memory, games from a card, and where to
+  change what.
+- **Screens and games share their memory now**, which gives about 28 KB back on
+  an ESP32: the room a game from a card runs in.
+- **Tested before it is released.** Every ESP32 and Raspberry Pi image is started
+  in an emulator, and every screen is opened and checked in an emulator and in the
+  PC build, before anything is published. Only a real device can show its screen,
+  touch, sound and radios: tell us how it does on yours.
+- **Builders wanted:** add a game, port a board, port to a platform, design a
+  case. [Come and build](https://iamankushpandit.github.io/Gume/#community).
+
+### Fixed
+
+- A press made while a screen is being drawn is no longer lost.
+- Answers, and About's sentences, are no longer cut short.
+- A notice no longer covers the game, and pressing another console's
+  invitation lets you join.
+- A wrong answer to a bonus question no longer sets a player back.
+- With *Auto time* off, the console asks the internet nothing at all.
+- The daily look for a newer version no longer freezes the screen for minutes.
+- Some 2.8-inch boards pressed a corner by themselves. If yours still does, say
+  so in [issue 262](https://github.com/iamankushpandit/Gume/issues/262).
+- Many small things, such as colours that were hard to read and keys the
+  RG40XX V missed.
+
+### Before you update
+
+- **From the browser**, leave *Erase device* unticked to keep the players,
+  scores and settings. Until now an update there erased them.
+- **By hand**, write all four files for your board; the app alone will not
+  start. The `-merged.bin` erases the players.
+- **On an RG40XX V**, the update beside the card image keeps the players.
+- **The new games show for every player** until you untick them: in *Profiles*,
+  the pencil beside a player, then *Games*.
+- **Settings, Wi-Fi and System Info** are the administrator's alone now.
+  Scores, About, Nearby and Profiles are hidden from players until you tick
+  them in that list.
+- **Some games are dimmed, and cannot be played:** State Flags and State Maps
+  on the ESP32 boards and the Attaky, to make room for games from a card;
+  Trace, Cursive, Maze, Whack and Crossword on the RG40XX V, which has no
+  touchscreen.
+- **A game left in the middle** is now kept only until another game is opened.
+  Long board games are still saved.
+
 ## 5.14.0 — 2026-11-20
 
 **Turning the launcher's page leaves nothing of the page before.** On page

@@ -89,6 +89,11 @@
  * of the two it is drawing through. */
 #define TFT_ESPI_PAINT_CLIP 1
 
+/* And it can be told about a line of text ui/LangFont.h draws from its own
+ * pictures, which never passes through drawString() below: BRAINO_FIT_LOG
+ * (host/src/HostFit.h) has to see every line, not only the plain ones. */
+#define TFT_ESPI_NOTES_TEXT 1
+
 class TFT_eSPI {
 public:
     TFT_eSPI(int16_t w = 240, int16_t h = 320) { (void)w; (void)h; }
@@ -98,6 +103,9 @@ public:
     void setRotation(uint8_t r);
     uint8_t getRotation() const { return rotation_; }
     void invertDisplay(bool invert) { inverted_ = invert; }
+    void noteTextMeasured(const char* text);
+    void noteTextDrawn(const char* text, uint8_t font, int32_t x, int32_t y, int32_t w, int32_t h,
+                       bool onGround);
     void setTextWrap(bool wrapX, bool wrapY = false) { (void)wrapX; (void)wrapY; }
 
     /* Panel commands. Sleep In/Out and Display On/Off are the only ones the
@@ -135,6 +143,10 @@ public:
         textBg_ = bg;
     }
     void setTextSize(uint8_t size) { textSize_ = size < 1 ? 1 : size; }
+    /* Thousandths of the text size: the typeface's letters are drawn at any
+     * size, so a stretched game canvas can grow its text with it
+     * (PanelArt::setTextZoom). */
+    void setTextZoomPermille(uint16_t permille) { zoom_ = permille < 1000 ? 1000 : permille; }
     void setTextFont(uint8_t font) { textFont_ = font; }
     void setTextPadding(uint16_t pad) { (void)pad; }
     int16_t fontHeight(int16_t font) const;
@@ -148,6 +160,7 @@ public:
         return drawString(text.c_str(), x, y, font);
     }
     int16_t drawCentreString(const char* text, int32_t x, int32_t y, uint8_t font);
+    int16_t drawChar(uint16_t code, int32_t x, int32_t y, uint8_t font);
 
     void setViewport(int32_t x, int32_t y, int32_t w, int32_t h, bool vpDatum = true);
     void resetViewport();
@@ -203,6 +216,9 @@ public:
     /* Moves whenever a pixel is written, so the window is shown again only
      * when there is something new to show. */
     uint32_t frameGeneration() const { return frameGen_; }
+    /* How many times the whole screen has been cleared: a screen repainting
+     * whole, which is how a game puts up its next question. */
+    uint32_t screenClears() const { return screenClears_; }
 
     /* Where the screen's "Prev" (next=false) or "Next" button is, in the
      * rotation-1 frame, or false when none is showing. The host's page keys
@@ -211,6 +227,18 @@ public:
      * the screen is cleared, the rotation changes, or something is filled over
      * the label without it being drawn again. */
     bool pagerTarget(bool next, int16_t& fx, int16_t& fy) const;
+    /* The button the page-on key presses on a screen with no pager, where the
+     * screen says it is (Ui::setPageOn()): the first-time setup's Next, which
+     * reads Start on its first page. Not by that word, which another screen
+     * may use for something else. */
+    bool pageOnTarget(int16_t& fx, int16_t& fy) const;
+    /* The middle of the control the screen names as where a person goes next
+     * (Ui::setNextStop()), in frame pixels: where the d-pad's selector is put
+     * as the screen comes up after keys. */
+    bool nextStopTarget(int16_t& fx, int16_t& fy) const;
+    /* The screen's own way back -- the button that says Back, Cancel, Not now
+     * or No deal -- found and forgotten as the pager's are. */
+    bool backTarget(int16_t& fx, int16_t& fy) const;
 
     /* The scrolling list on screen, in the rotation-1 frame -- what the host's
      * cursor needs to scroll it by dragging, as a finger would. Read off
@@ -234,9 +262,13 @@ public:
      * triangles, Home's roof and body) inside the rect LauncherLayout gives
      * it, in the top bar or the launcher header, and forgotten when that rect
      * is painted over whole. Profile is the launcher's player name, which is
-     * plain text rather than a glyph: text starting inside profileRect(),
-     * counted only while the launcher's own gear is drawn beside it. */
-    enum class Icon : uint8_t { Settings, Lock, Mute, Home, Profile };
+     * a button as wide as the name: two round fills, one in the other, inside
+     * the room LauncherLayout::profileRect() gives it, counted only while the
+     * launcher's own padlock is drawn beside it: the gear is there for the
+     * administrator alone, and every player needs to reach the name. Phone is
+     * the phone control, a rounded body with a screen and a button cut out.
+     * Rotate is the rotation lock, a ring of two arrows (Ui::drawRotateIcon). */
+    enum class Icon : uint8_t { Settings, Lock, Mute, Home, Profile, Phone, Rotate, Search };
     bool iconTarget(Icon icon, int16_t& fx, int16_t& fy) const;
 
     /* The tab after the selected one in the screen's tab strip, wrapping to
@@ -257,6 +289,18 @@ public:
     struct FocusBox {
         int16_t x0, y0, x1, y1;   // inclusive
         bool header;              // a header icon rather than part of the screen
+        const char* label;        // the words on it, or the icon's name: for the log
+        /* How it was drawn, for the selector's ring: the outline's corner
+         * radius in logical pixels, and the fill and outline colours. Known
+         * for a fill and an outline; `drawn` false for a tab and a header
+         * icon, whose colours the ring reads off the frame. */
+        int16_t radius = 0;
+        uint16_t fill = 0, outline = 0;
+        bool drawn = false;
+        /* A header control that is a button -- the player's name: its ring
+         * goes round it like a glyph's, with `radius`, and runs beside
+         * `outline`, which is what it has to be told from. */
+        bool edged = false;
     };
     /* The periodic table is 118 squares, and its tabs and header besides. */
     static constexpr int MAX_FOCUS = 160;
@@ -277,7 +321,6 @@ private:
     void circleQuarters(int32_t x0, int32_t y0, int32_t r, uint8_t corners, uint16_t color);
     void fillCircleHalves(int32_t x0, int32_t y0, int32_t r, uint8_t sides, int32_t stretch,
                           uint16_t color);
-    int16_t drawChar(uint16_t code, int32_t x, int32_t y, uint8_t font);
     /* Round and slanted shapes at the real resolution (HostTftShapes.cpp). */
     bool realShapes() const;
     void realCircle(int32_t ax, int32_t ay, int32_t r, bool filled, uint8_t quarters,
@@ -305,7 +348,7 @@ private:
         int32_t lx = 0, ly = 0;
         int16_t fx = 0, fy = 0;
     };
-    PagerMark pager_[2];   // [0] Prev, [1] Next
+    PagerMark pager_[3];   // [0] Prev, [1] Next, [2] the way back
 
     /* The scroll bar, in absolute logical coordinates at `rot`. `pending` is
      * a track filled but not yet outlined; the outline confirms it, and the
@@ -321,21 +364,23 @@ private:
     void noteScrollFill(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r);
     void noteScrollOutline(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r);
 
-    /* The icon trackers: up to four places each icon can be (the top bar, the
-     * launcher header in landscape, and in portrait, and the player picker's
-     * own Lock and Mute), with a count of the primitives seen inside each
+    /* The icon trackers: up to five places each icon can be (the top bar, the
+     * launcher header in landscape, and in portrait, the player picker's
+     * own Lock and Mute, and the first-time setup's), with a count of the primitives seen inside each
      * since it was last painted over. Slots are tried in that order, so a
      * place that only resembles an icon cannot win over the real one. */
-    enum class Prim : uint8_t { Line, CircleOutline, RoundOutline, RoundFill, CircleFill, Triangle, Text };
+    enum class Prim : uint8_t { Line, CircleOutline, RoundOutline, RoundFill, CircleFill, Triangle };
     struct IconTrack {
         int32_t x = 0, y = 0, w = 0, h = 0;
-        uint8_t count[7] = {0};
-        int32_t tx0 = 0, ty0 = 0, tx1 = 0, ty1 = 0;   // the text drawn in it, for Profile
+        uint8_t count[6] = {0};
+        int32_t bx0 = 0, by0 = 0, bx1 = 0, by1 = 0;   // round all its round fills: Profile's button
     };
-    static constexpr int ICON_KINDS = 5;
-    static constexpr int ICON_SLOTS = 4;
+    static constexpr int ICON_KINDS = 8;
+    static constexpr int ICON_SLOTS = 5;
     IconTrack icons_[ICON_KINDS][ICON_SLOTS];
     uint8_t iconsRot_ = 0xFF;
+    bool iconsGear_ = false;   // the gear was shown when they were placed: it moves the others
+    bool iconsLetters_ = true; // so were the launcher's letters: without them the search is one more
     const IconTrack* iconTrack(Icon icon) const;
     bool iconDrawn(Icon icon, int slot) const;
     void placeIcons();
@@ -354,6 +399,7 @@ private:
     TabMark pendingTab_;
     void noteTabFill(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r);
     void noteTabSquare(int32_t x, int32_t y, int32_t w, int32_t h);
+    bool textGround_ = false;   // the next fillRect() is a line's own ground
     void logicalToFrame(int32_t x, int32_t y, int16_t& fx, int16_t& fy) const;
 
     /* Controls, in absolute logical coordinates and in the frame. `focusFill_`
@@ -364,15 +410,20 @@ private:
         bool button = false;
         int32_t x = 0, y = 0, w = 0, h = 0;
         int16_t fx0 = 0, fy0 = 0, fx1 = 0, fy1 = 0;
+        char label[24] = {0};     // the first words drawn inside it
+        int16_t radius = 0;       // the outline's corner radius
+        uint16_t fill = 0, outline = 0;
     };
     struct FocusFill {
         int32_t x = 0, y = 0, w = 0, h = 0;
         bool shadowed = false;
+        uint16_t color = 0;
     };
     FocusMark focus_[MAX_FOCUS];
     FocusFill focusFill_;
-    void noteFocusFill(int32_t x, int32_t y, int32_t w, int32_t h);
-    void noteFocusOutline(int32_t x, int32_t y, int32_t w, int32_t h);
+    void noteFocusFill(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t color);
+    void noteFocusOutline(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r, uint16_t color);
+    void noteFocusLabel(const char* text, int32_t cx, int32_t cy);
     void forgetFocusUnder(int32_t x, int32_t y, int32_t w, int32_t h);
     void forgetFocus();
 
@@ -393,6 +444,7 @@ private:
     void beginShape(uint32_t a, int32_t b, int32_t c, int32_t d, int32_t e, int32_t f = 0,
                     int32_t g = 0);
     uint32_t frameGen_ = 0;
+    uint32_t screenClears_ = 0;
     uint8_t rotation_ = 1;
     bool inverted_ = false;
     bool sleeping_ = false;
@@ -412,5 +464,6 @@ private:
     uint16_t textFg_ = TFT_WHITE;
     uint16_t textBg_ = TFT_WHITE;
     uint8_t textSize_ = 1;
+    uint16_t zoom_ = 1000;
     uint8_t textFont_ = 1;
 };

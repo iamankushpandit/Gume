@@ -1,0 +1,46 @@
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 470" role="img" aria-label="Every way to press something becomes one touch" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Every way to press something becomes one touch</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#cfd3dc"/></marker></defs>
+<rect width="860" height="470" rx="18" fill="#0f1015"/>
+<rect x="32" y="24" width="190" height="76" rx="12" fill="#d8336e"/>
+<text x="127" y="59" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">A finger</text>
+<text x="127" y="79" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">on the glass</text>
+<rect x="32" y="116" width="190" height="76" rx="12" fill="#d8336e"/>
+<text x="127" y="151" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">A d-pad or keys</text>
+<text x="127" y="171" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">handheld, deck</text>
+<rect x="32" y="208" width="190" height="76" rx="12" fill="#d8336e"/>
+<text x="127" y="243" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">A TV remote</text>
+<text x="127" y="263" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">over HDMI</text>
+<rect x="32" y="300" width="190" height="76" rx="12" fill="#d8336e"/>
+<text x="127" y="335" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">A phone</text>
+<text x="127" y="355" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">in the browser</text>
+<rect x="300" y="162" width="220" height="124" rx="12" fill="#3a47d5"/>
+<text x="410" y="202" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">The selector</text>
+<text x="410" y="222" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">watches what is drawn:</text>
+<text x="410" y="241" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">a filled box with an</text>
+<text x="410" y="260" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">outline is a control</text>
+<path d="M226 154 L294 202" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<path d="M226 246 L294 224" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<path d="M226 338 L294 246" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="588" y="170" width="240" height="108" rx="12" fill="#ffd60a"/>
+<text x="708" y="213" font-size="20" fill="#14151a" font-weight="700" text-anchor="middle">One touch</text>
+<text x="708" y="233" font-size="14" fill="#14151a" font-weight="400" text-anchor="middle">x and y on a</text>
+<text x="708" y="252" font-size="14" fill="#14151a" font-weight="400" text-anchor="middle">320x240 canvas</text>
+<path d="M524 224 L582 224" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<path d="M226 56 L640 164" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="588" y="340" width="240" height="76" rx="12" fill="#1f8a4c"/>
+<text x="708" y="375" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">The game</text>
+<text x="708" y="395" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">does not know the difference</text>
+<path d="M708 282 L708 334" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<text x="300" y="446" font-size="17" fill="#ffe98a" font-weight="600" text-anchor="middle">Chess was written for a finger. It plays with a TV remote.</text>
+</svg>

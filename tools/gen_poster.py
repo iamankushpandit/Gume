@@ -23,15 +23,30 @@ shows. Two QR codes: tools/poster-qr-repo.png opens the repository and
 tools/poster-qr-site.png the site. Fonts are
 Carlito and Caladea (SIL OFL), which Windows and LibreOffice ship. Look at the
 preview after regenerating: nothing else will say a line ran off the edge.
+
+The number of games and of themes a poster prints is counted here, and
+written into the PDF's properties as well, where tools/check_docs.py reads
+it back: run this again when either number changes.
 """
 
 import os
+import re
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from app_registry_parser import playable_apps  # noqa: E402
+
 ASSETS = os.path.join(ROOT, "site", "assets")
+# The three consoles, for the picture a shared link shows; and the same three
+# with the television and its Raspberry Pi, which tools/gen_pi_tv.py makes for
+# the site, for the poster. Where each one's middle is, across that picture.
+LINEUP = os.path.join(ROOT, "tools", "poster-devices-lineup3.jpg")
+DEVICES = os.path.join(ASSETS, "devices-lineup5.jpg")
+DEVICES_AT = ((0.1345, "ESP32 boards"), (0.3347, "Attaky Cyber Deck Plus"),
+              (0.5192, "Anbernic RG40XX V"), (0.8155, "Raspberry Pi Zero, on a TV"))
 DPI = 300
 MM = DPI / 25.4
 
@@ -82,6 +97,18 @@ def regular(pt):
 
 def italic(pt):
     return font("Caladea-Italic.ttf", pt)
+
+
+def printed(edition):
+    """The count a poster prints. "49 games" was typed in, and stayed on the
+    wall until there were 53."""
+    if edition == "devices":
+        return "%d games" % len(playable_apps())
+    with open(os.path.join(ROOT, "src", "hal", "Board.h"), encoding="utf-8") as f:
+        themes = re.search(r"enum class ThemeMode[^{]*\{[^}]*\bCount = (\d+)", f.read())
+    if not themes:
+        sys.exit("gen_poster.py: cannot find how many themes ThemeMode has")
+    return "%s themes" % themes.group(1)
 
 
 def px(mm):
@@ -390,7 +417,7 @@ def draw_makers():
         (INDIGO, "PLAY TOGETHER", "Chess, Go, Sea Battle, Backgammon and Ludo across consoles, "
          "over a Bluetooth beacon. No pairing, no phone."),
         ((36, 38, 140), "ESP32 MAKERS", "No OS, no SD card, no cloud: 4 MB of flash doing all "
-         "of it. Nine themes, and a Pong screen saver that lights the case."),
+         "of it. %s, and a Pong screen saver that lights the case." % printed("makers")),
         (AMBER, "3D PRINTING", "The case is in the repository, with room for a 3000 mAh "
          "battery and a speaker. Pink is the house colour."),
         (GREEN, "GAME DEVELOPERS", "The launcher, players, scores and courses already exist: "
@@ -437,31 +464,28 @@ def draw():
     y += size * 25.4 / 72 * 0.9
     d.text(at(M, y), "The console you\u2019re glad they asked for.", font=bold(48), fill=FG)
     y += 22
-    y = paragraph(d, M, y, "40+ games \u2014 handwriting, maths, flags, the periodic table, "
-                  "chess across the room \u2014 with new ones on their way, and most of "
-                  "them grow with each player. "
-                  "On an ESP32 touchscreen board, the Attaky Cyber Deck Plus or the "
-                  "Anbernic RG40XX V.", regular(25), W, MUTED) + 8
+    y = paragraph(d, M, y, "%s \u2014 handwriting, maths, money, flags, the periodic "
+                  "table, chess across the room \u2014 and most of them grow with each "
+                  "player. On an ESP32 touchscreen board, the Attaky Cyber Deck Plus, "
+                  "the Anbernic RG40XX V or a Raspberry Pi Zero on a television."
+                  % printed("devices"), regular(25), W, MUTED) + 5
 
-    # The three devices, with their names under them.
-    # Full bleed, so the picture's own black meets the page edge rather than
-    # sitting in a box a shade darker than the page.
-    # The picture has black above and below the devices; cover crops into it.
-    lh = 128
-    # Fitted whole rather than cropped: its black is the page's black, so the
-    # sides it leaves empty do not show.
+    # The devices, with their names under them: the site's own line-up, right
+    # across the page.
+    lw = TRIM_W - 8
+    # The four devices; the place kept for the next one is the site's.
+    lineup = Image.open(DEVICES).convert("RGB").crop((0, 0, 3800, 1000))
+    lh = lw * lineup.height / lineup.width
     # A pool of near-black behind the devices, soft at its edges, so the
     # background photo does not show through the handheld's translucent body.
-    pool(page, (-BLEED, y - 8, TRIM_W + 2 * BLEED, lh + 26), 0.94, feather=18)
-    picture(page, "devices-lineup3.jpg", (0, y, TRIM_W, lh), fit="contain", lighten=True)
-    shown = lh * 2.4                         # the picture is 2400 x 1000
-    names = ("ESP32 boards", "Attaky Cyber Deck Plus", "Anbernic RG40XX V")
-    for i, n in enumerate(names):
-        # each device's centre across the picture, measured from its pixels
-        cx = (TRIM_W - shown) / 2 + shown * (0.213, 0.53, 0.822)[i]
-        tw = d.textlength(n, font=bold(24)) / MM
-        d.text(at(cx - tw / 2, y + lh + 2), n, font=bold(24), fill=YELLOW)
-    y += lh + 16
+    pool(page, (-BLEED, y - 8, TRIM_W + 2 * BLEED, lh + 30), 0.94, feather=18)
+    # Fitted whole rather than cropped: its black is the page's black, so its
+    # edges do not show.
+    picture(page, lineup, (4, y, lw, lh), fit="contain", lighten=True)
+    for across, n in DEVICES_AT:
+        tw = d.textlength(n, font=bold(21)) / MM
+        d.text(at(4 + lw * across - tw / 2, y + lh + 1), n, font=bold(21), fill=YELLOW)
+    y += lh + 14
 
     # The band.
     d.rectangle([px(SLUG), at(0, y)[1], px(PAGE_W - SLUG), at(0, y + 17)[1]], fill=PINK)
@@ -470,22 +494,41 @@ def draw():
     d.text(at((TRIM_W - tw) / 2, y + 3.6), band, font=italic(28), fill=FG)
     y += 26
 
-    # How each one gets Braino.
+    # How each one gets Braino, and the two Android devices, drawn around
+    # Braino's own screens, under theirs.
     cols = (
         ("ESP32 BOARDS", "2.8, 3.2 or 4 inch. Plug one into a computer and install "
                          "Braino from the site in about a minute, in Chrome or Edge."),
         ("ATTAKY CYBER DECK PLUS", "An ESP32-S3 handheld with a gamepad and a keyboard. "
-                                   "Braino installs from Attaky\u2019s firmware site."),
+                                   "Braino installs from its own site or from "
+                                   "Attaky\u2019s."),
         ("ANBERNIC RG40XX V", "Write the card image to a microSD card, put it in and "
                               "switch on. Braino is the whole handheld."),
+        ("RASPBERRY PI ZERO", "A Zero W or a Zero 2 W, plugged into a television. Write "
+                              "its card and switch on: phones are the remotes, and the "
+                              "buzzers in group games."),
+        ("ANDROID, EXPERIMENTAL", "A Meta Portal+ or a Galaxy Tab A 8.0 that starts "
+                                  "into Braino. Not offered for download yet."),
     )
-    cw = (W - 2 * 8) / 3
+    cw = (W - (len(cols) - 1) * 6) / len(cols)
+    # one heading size for the row: the largest that fits every heading
+    hp = 21
+    while hp > 12 and max(d.textlength(h, font=bold(hp)) for h, _ in cols) > px(cw):
+        hp -= 0.5
     bottom = y
     for i, (h, t) in enumerate(cols):
-        x = M + i * (cw + 8)
-        d.text(at(x, y), h, font=bold(21), fill=YELLOW)
-        bottom = max(bottom, paragraph(d, x, y + 9, t, regular(19), cw, FG))
-    y = bottom + 10
+        x = M + i * (cw + 6)
+        d.text(at(x, y), h, font=bold(hp), fill=YELLOW)
+        end = paragraph(d, x, y + 8, t, regular(17), cw, FG)
+        bottom = max(bottom, end)
+    # x is the last column's, and end the bottom of its text
+    for name, left, wide in (("android-portal.png", 0, 32), ("android-tab-a.png", 38, 30)):
+        im = Image.open(os.path.join(ASSETS, name)).convert("RGBA")
+        im = im.resize((px(wide), round(im.height * px(wide) / im.width)), Image.LANCZOS)
+        foot = end + 3 + 32
+        page.paste(im, (at(x + left, 0)[0], at(0, foot)[1] - im.height), im)
+        bottom = max(bottom, foot)
+    y = bottom + 8
     y = builds(d, y, M, W) + 10
 
     # Four tiles: what a parent or teacher asks first.
@@ -502,8 +545,14 @@ def draw():
     y = tile_grid(d, y, M, W, tiles, 4, 46, head_pt=18, body_pt=16) + 10
 
     end = footer(page, d, y, M, W)
+    # Two of the pictures are made from other people's photographs, under
+    # licences that ask for their names wherever the picture goes (NOTICE.md).
+    d.text(at(M, end + 4), "Raspberry Pi photo: Anil \u00d6ztas, cut out. LG OLED drawn from a "
+           "photo by Dennis S. Hurd, Flickr. Both CC BY 4.0, "
+           "creativecommons.org/licenses/by/4.0", font=regular(10), fill=MUTED)
+    end += 8
 
-    if end > TRIM_H - 12:
+    if end > TRIM_H - 10:
         sys.exit("gen_poster.py: the layout runs to %.0f mm of %d" % (end, TRIM_H))
     crop_marks(d)
     return page
@@ -511,8 +560,10 @@ def draw():
 
 def save(page, stem):
     pdf = os.path.join(ASSETS, "braino-poster-A2-%s.pdf" % stem)
-    page.save(pdf, "PDF", resolution=DPI, quality=90,
-              title="Braino! poster, A2", author="iamankushpandit")
+    # The subject as bytes, so it stands in the file as it reads and
+    # check_docs.py can find it.
+    page.save(pdf, "PDF", resolution=DPI, quality=90, title="Braino! poster, A2",
+              author="iamankushpandit", subject=printed(stem).encode("ascii"))
     trim = page.crop((px(OX), px(OY), px(OX + TRIM_W), px(OY + TRIM_H)))
     w = 1000
     trim.resize((w, round(w * TRIM_H / TRIM_W)), Image.LANCZOS).save(
@@ -544,7 +595,7 @@ def social_preview():
 
     d.text((60, 48), "Level up for real.", font=f("Carlito-Bold.ttf", 92), fill=YELLOW)
     d.text((62, 156), "The console you’re glad they asked for.", font=f("Carlito-Bold.ttf", 40), fill=FG)
-    lineup = Image.open(os.path.join(ASSETS, "devices-lineup3.jpg")).convert("RGB")
+    lineup = Image.open(LINEUP).convert("RGB")
     lw = 1080
     lineup = lineup.resize((lw, round(lineup.height * lw / lineup.width)), Image.LANCZOS)
     x, y = (W_ - lw) // 2, H_ - lineup.height - 18

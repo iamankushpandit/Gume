@@ -10,9 +10,10 @@
 
 """Check the rules that keep one `src/` building for every platform.
 
-Braino! runs on three kinds of platform -- the ESP32 boards, the Attaky Core
-(an experimental ESP32-S3 board with plug-in modules), and Linux (the PC
-build and the RG40XX V image, both from `host/`). They share one `src/`, and
+Braino! is one console on multiple platforms -- the ESP32 boards, the Attaky
+Core (an ESP32-S3 board with plug-in modules, the Cyber Deck Plus), Linux (the
+PC build and the card images of the RG40XX V and the Raspberry Pi Zeros) and
+Android, the last two from `host/`. They share one `src/`, and
 CLAUDE.md states the rules that make that possible. These are the ones a
 machine can check:
 
@@ -22,7 +23,8 @@ machine can check:
   2. Every platform interface has one implementation per platform. Each
      `src/**/<Name>Esp32.cpp` implements the interface declared in
      `<Name>.h` beside it; `host/src/` must implement the same namespace,
-     and `host/CMakeLists.txt` must leave out exactly the ESP32
+     and `host/cmake/BrainoSources.cmake` (the source list every host
+     build shares) must leave out exactly the ESP32
      implementations plus the two parts the host replaces outright (the
      hardware watchdog and the codec/DAC backend). A new interface whose
      ESP32 file the host still compiles fails to link on Linux; one the host
@@ -64,11 +66,19 @@ SDL_INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]SDL')
 
 # --- rule 2 ---------------------------------------------------------------
 
+# Where every host build's firmware source list is filtered: the desktop and
+# the RG40XX V (host/CMakeLists.txt) and the Portal (host/android/) include it.
+HOST_SOURCE_LIST = "host/cmake/BrainoSources.cmake"
+
 # Replaced on the host by a file of its own rather than through an interface
 # with a *Esp32.cpp beside it. Each names the host file that replaces it.
 REPLACED_OUTRIGHT = {
     "src/hal/Watchdog.cpp": "host/src/HostWatchdog.cpp",
     "src/hal/BoardAudioBackend.cpp": "host/src/HostAudio.cpp",
+    # The boards carry the system screens' strings; Linux and Android every
+    # game's as well (tools/gen_lang.py).
+    "src/ui/LangStrings.cpp": "host/src/HostLangStrings.cpp",
+    "src/ui/LangGlyphs.cpp": "host/src/HostLangGlyphs.cpp",
 }
 
 # --- rule 3 ---------------------------------------------------------------
@@ -87,6 +97,18 @@ CAPACITIVE_BOARDS = {ATTAKY_HEADER, "include/boards/fnk0104b.h",
 ATTAKY_SYMBOLS = ("pollControls", "pollTypedChar", "::typedChar(",
                   "selectorFrame", "Focus::", "BoardExpander",
                   "sampleModuleBattery", "Modules::", "i2sUp")
+
+# --- rule 5 ---------------------------------------------------------------
+
+# env:qemu's panel and touch: a folder only that environment names, and the
+# I2C calls only it wraps. A product image built with either would draw into
+# memory that is not there on a board and answer its own touch controller.
+QEMU_ENV = "qemu"
+QEMU_FOLDER = "include/emulator/esp32-qemu"
+QEMU_LINK = re.compile(r"--wrap=")
+# What only that folder defines: the panel model's namespace, the touch's
+# I2C wraps and the flash guard's.
+QEMU_SYMBOLS = ("GumeQemu", "__wrap_i2c", "__wrap_spi_flash")
 
 
 def rel(path):
@@ -135,8 +157,9 @@ def interface_namespace(header):
 
 
 def cmake_exclusions():
-    """The src/ files host/CMakeLists.txt filters out of the firmware."""
-    text = read("host/CMakeLists.txt")
+    """The src/ files the shared host source list filters out of the
+    firmware."""
+    text = read(HOST_SOURCE_LIST)
     excluded = set()
     for block in re.findall(r"list\(FILTER\s+FIRMWARE_SOURCES\s+EXCLUDE\s+REGEX\s+"
                             r"\"([^\"]+)\"", text, re.S):
@@ -186,15 +209,15 @@ def check_platform_interfaces(problems):
                             "exist" % (src, replacement))
     excluded = cmake_exclusions()
     for path in sorted(expected - excluded):
-        problems.append("host/CMakeLists.txt compiles %s, an ESP32-only "
+        problems.append("%s compiles %s, an ESP32-only "
                         "implementation; add it to the FIRMWARE_SOURCES "
-                        "exclusion" % path)
+                        "exclusion" % (HOST_SOURCE_LIST, path))
     for path in sorted(excluded - expected):
-        problems.append("host/CMakeLists.txt leaves %s out of the host build, "
+        problems.append("%s leaves %s out of the host build, "
                         "but it is not an ESP32 implementation of an interface. "
                         "If the host really replaces it, name it in "
                         "REPLACED_OUTRIGHT in this checker with the file that "
-                        "does" % path)
+                        "does" % (HOST_SOURCE_LIST, path))
 
 
 def macro_values(path):
@@ -230,6 +253,43 @@ def check_attaky_macros(problems):
                                              else "off"))
 
 
+def without_comments(body):
+    return "\n".join(line for line in body.splitlines()
+                     if not line.lstrip().startswith(";"))
+
+
+def check_qemu_confined(problems):
+    """Only env:qemu names the emulator's folder or wraps a call; it does
+    both; and nothing under src/ includes from that folder."""
+    import envs  # tools/envs.py: the one reader of platformio.ini's envs
+    ini = envs.read_ini()
+    bodies = dict(envs.sections(ini))
+    if QEMU_ENV not in bodies:
+        problems.append("platformio.ini has no [env:%s]; update QEMU_ENV" % QEMU_ENV)
+        return
+    own = without_comments(bodies[QEMU_ENV])
+    for needed, what in ((QEMU_FOLDER, "the emulator's folder"),
+                         ("--wrap=i2cWriteReadNonStop", "the touch's wrap")):
+        if needed not in own:
+            problems.append("[env:%s] no longer names %s (%s)" % (QEMU_ENV, what, needed))
+    rest = ini
+    match = re.search(r"^\[env:%s\].*?(?=^\[|\Z)" % QEMU_ENV, ini, re.M | re.S)
+    rest = ini[:match.start()] + ini[match.end():]
+    rest = without_comments(rest)
+    if QEMU_FOLDER in rest:
+        problems.append("platformio.ini names %s outside [env:%s]; the QEMU panel "
+                        "and touch are that environment's alone" % (QEMU_FOLDER, QEMU_ENV))
+    if QEMU_LINK.search(rest):
+        problems.append("platformio.ini wraps a call outside [env:%s]; only the "
+                        "emulator's touch does" % QEMU_ENV)
+    for path in sources("src"):
+        for n, line in code_lines(read(rel(path))):
+            if re.match(r'^\s*#\s*include\s*[<"](emulator/esp32-qemu/|tft_setup\.h|'
+                        r'QemuPanel\.h)', line):
+                problems.append("%s:%d includes env:qemu's panel; nothing under src/ "
+                                "knows it exists" % (rel(path), n))
+
+
 def find_nm():
     pkgs = os.path.join(os.path.expanduser("~"), ".platformio", "packages")
     for name in ("xtensa-esp32s3-elf-nm", "xtensa-esp32-elf-nm"):
@@ -249,13 +309,11 @@ def check_elves(problems, build_dir):
     nm = find_nm()
     checked, skipped = [], []
     for env, kind in kinds.items():
-        if kind == "diagnostic":
+        if kind == "diagnostic" and env != QEMU_ENV:
             continue
         elf = os.path.join(build_dir, env, "firmware.elf")
         if not os.path.exists(elf):
             skipped.append(env)
-            continue
-        if "board_attaky_core" in bodies[env]:
             continue
         if nm is None:
             problems.append("no xtensa nm found to read %s" % elf)
@@ -265,14 +323,29 @@ def check_elves(problems, build_dir):
         if out.returncode != 0:
             problems.append("%s: nm failed: %s" % (elf, out.stderr.decode()[:200]))
             continue
-        found = set()
-        for line in out.stdout.decode("utf-8", "replace").splitlines():
-            for sym in ATTAKY_SYMBOLS:
-                if sym in line:
-                    found.add(sym)
-        for sym in sorted(found):
-            problems.append("[env:%s] firmware carries Attaky-only `%s`; it must "
-                            "preprocess out of every other image" % (env, sym))
+        lines = out.stdout.decode("utf-8", "replace").splitlines()
+        qemu = {sym for sym in QEMU_SYMBOLS for line in lines if sym in line}
+        if env == QEMU_ENV:
+            # The other way round: the emulator's own image must carry its
+            # panel and its touch, or the walk would be judging nothing.
+            for sym in QEMU_SYMBOLS:
+                if sym not in qemu:
+                    problems.append("[env:%s] firmware lacks `%s`: the QEMU panel or "
+                                    "touch was not linked" % (env, sym))
+            checked.append(env)
+            continue
+        for sym in sorted(qemu):
+            problems.append("[env:%s] firmware carries QEMU-only `%s`; only env:%s "
+                            "links include/emulator/esp32-qemu" % (env, sym, QEMU_ENV))
+        if "board_attaky_core" not in bodies[env]:
+            found = set()
+            for line in lines:
+                for sym in ATTAKY_SYMBOLS:
+                    if sym in line:
+                        found.add(sym)
+            for sym in sorted(found):
+                problems.append("[env:%s] firmware carries Attaky-only `%s`; it must "
+                                "preprocess out of every other image" % (env, sym))
         checked.append(env)
     return checked, skipped
 
@@ -287,6 +360,7 @@ def main():
     check_no_platform_conditionals(problems)
     check_platform_interfaces(problems)
     check_attaky_macros(problems)
+    check_qemu_confined(problems)
     note = ""
     if args.elf:
         checked, skipped = check_elves(problems, args.elf)

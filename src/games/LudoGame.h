@@ -16,10 +16,7 @@
 #include "games/LudoRules.h"
 #include "games/NearbyWatch.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& ludoAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Ludo for two to four, any mix of players and computers, on one console.
  *
@@ -39,10 +36,11 @@ const AppMetadata& ludoAppMetadata();
  * adjacent corners would put one player's start square six moves behind the
  * other's for the whole game.
  *
- * Fixed 320x240 landscape canvas, no followsLayout. The board is the whole
+ * Both ways up (playsInPortrait()). In landscape the board is the whole
  * height and the panel beside it carries the die, whose turn it is and the
- * seats; the runtime upscales it on a bigger panel. A cell is 13px, which is
- * too small to aim a finger at on a resistive panel -- so a tap picks the
+ * seats; in portrait the board is across the top and the panel under it
+ * (LudoPanel.cpp). The runtime upscales either on a bigger panel. A cell is
+ * 13px, which is too small to aim a finger at on a resistive panel -- so a tap picks the
  * nearest token that can move rather than the one under the finger, and when
  * only one move is possible it plays itself.
  *
@@ -71,6 +69,7 @@ public:
     /* A game on the board comes back as it was left, with no question asked:
      * End game is this screen's own way out of one. In LudoSave.cpp. */
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
 
     enum class SeatKind : uint8_t { Empty = 0, Player = 1, Computer = 2 };
@@ -136,7 +135,9 @@ private:
      * places, but a young player who came first should not have to sit through two
      * computers doing it at a pace chosen for somebody watching to learn. */
     uint32_t pace(uint32_t ms) const;
-    void setMessage(const char* text);
+    /** An English literal, marked Lang::key() where it is written and
+     *  translated only when drawn. */
+    void setMessage(const char* english);
     /* "Waiting for" and the waiting seat's own token, drawn after the words:
      * the colour answers "for whom?" faster than a name would, and at a table
      * the name could be ten characters the panel has no room for. */
@@ -235,7 +236,9 @@ private:
     bool guestWait(AppContext& host, uint32_t now);
     /* The table a guest was waiting at is not there for it any more: back to
      * the lobby, which says why. `sayLeft` when a console may be counting us. */
-    void tableGone(AppContext& host, uint32_t now, bool sayLeft, const char* note);
+    /** `note` is an English literal whose %s, if it has one, is `who`. */
+    void tableGone(AppContext& host, uint32_t now, bool sayLeft, const char* note,
+                   const char* who = nullptr);
     /** A peer that answered our invitation with its presence. */
     bool joined(AppContext& host, const char* id);
     uint8_t joinedCount(AppContext& host);
@@ -287,15 +290,16 @@ private:
     bool remoteSeat(uint8_t seat) const { return net_ && !ownsSeat(seat); }
     /** The console whose word carries `seat`'s turns. */
     const char* ownerId(uint8_t seat) const;
-    /** "You", a console's label or tag, or "CPU". nullptr in a local game. */
+    /** "You", a console's label or tag, or "CPU", as drawn: translated
+     *  unless it is a console's name. nullptr in a local game. */
     const char* seatLabel(uint8_t seat) const;
     void renderTable(AppContext& host);
-    static Rect tableRowRect(uint8_t row);
-    static Rect tableComputersRect();
-    static Rect tableLevelRect();
-    static Rect tableBackRect();
-    static Rect tableStartRect();
-    static Rect nearbyRect();
+    Rect tableRowRect(uint8_t row) const;
+    Rect tableComputersRect() const;
+    Rect tableLevelRect() const;
+    Rect tableBackRect() const;
+    Rect tableStartRect() const;
+    Rect nearbyRect() const;
 
     // ---- geometry and drawing (LudoBoard.cpp; the lobby in LudoPanel.cpp) --
     /* The board is the classic 15x15 cross: four 6x6 yards in the corners,
@@ -305,10 +309,24 @@ private:
      * the panel. */
     static constexpr int16_t GRID = 15;
     static constexpr int16_t CELL = 13;
-    static constexpr int16_t BOARD_X = 6;
-    static constexpr int16_t BOARD_Y = 37;
     static constexpr int16_t BOARD_PX = GRID * CELL;
-    static Rect boardRect() { return Rect{BOARD_X, BOARD_Y, BOARD_PX, BOARD_PX}; }
+    /* Where the board sits: on the left in landscape, as it always has, and
+     * centred across the top of portrait's canvas with the panel under it.
+     * The board itself is the same 195px either way up. */
+    static constexpr int16_t LAND_BOARD_X = 6;
+    static constexpr int16_t LAND_BOARD_Y = 37;
+    static constexpr int16_t PORT_BOARD_X = 22;
+    static constexpr int16_t PORT_BOARD_Y = 32;
+    /* Which way up the canvas is, read off the display at the top of every
+     * entry point -- update(), both renders and repaintUnderRing() -- so a
+     * console pivoted mid-game hit-tests and redraws against the canvas it
+     * has now. Nothing about the game is decided by it. */
+    bool tall_ = false;
+    void takeCanvas(Ui::Renderer& tft) { tall_ = tft.height() > tft.width(); }
+    int16_t boardX() const { return tall_ ? PORT_BOARD_X : LAND_BOARD_X; }
+    int16_t boardY() const { return tall_ ? PORT_BOARD_Y : LAND_BOARD_Y; }
+    Rect boardRect() const { return Rect{boardX(), boardY(), BOARD_PX, BOARD_PX}; }
+    /** The seat's colour in English: draw tr() of it. */
     static const char* seatName(uint8_t seat);
     static uint16_t seatColour(uint8_t seat);
     /** Text drawn on a seat's colour: white, except ink on yellow. */
@@ -323,11 +341,11 @@ private:
     struct Cell { int8_t col; int8_t row; };
     static Cell trackCell(uint8_t abs);
     static Cell homeCell(uint8_t seat, uint8_t step);
-    static Rect cellRect(Cell c);
-    static Rect yardRect(uint8_t seat);
-    static void yardSpot(uint8_t seat, uint8_t token, int16_t& x, int16_t& y);
+    Rect cellRect(Cell c) const;
+    Rect yardRect(uint8_t seat) const;
+    void yardSpot(uint8_t seat, uint8_t token, int16_t& x, int16_t& y) const;
     /** Where a seat's home count sits, inside its triangle in the centre. */
-    static void homeSpot(uint8_t seat, int16_t& x, int16_t& y);
+    void homeSpot(uint8_t seat, int16_t& x, int16_t& y) const;
     /* Every token is somewhere that can be repainted on its own: a grid cell,
      * one of sixteen yard spots, or the centre. Numbering them lets the
      * renderer keep one dirty bit per place and repaint only those. */
@@ -359,11 +377,11 @@ private:
     void drawLevel(Ui::Renderer& tft) const;
     void drawLobbyHint(Ui::Renderer& tft) const;
 
-    static Rect dieRect();
-    static Rect actionRect();
-    static Rect seatChipRect(uint8_t seat);
-    static Rect levelRect(uint8_t level);
-    static Rect startRect();
+    Rect dieRect() const;
+    Rect actionRect() const;
+    Rect seatChipRect(uint8_t seat) const;
+    Rect levelRect(uint8_t level) const;
+    Rect startRect() const;
 
     /** Set the dirty bit for one place. */
     void markPlace(uint8_t place);
@@ -394,7 +412,11 @@ private:
     uint8_t autoToken_ = Ludo::NO_TOKEN;
     /* The face on the die: the roll just made, 0 for a blank die. */
     uint8_t face_ = 0;
-    char message_[20] = {0};
+    /* English, never translated text: a game kept across a change of language
+     * would draw the old language's bytes. With messageWho_ set, message_ is
+     * a format whose %s is that console's own name (never translated). */
+    const char* message_ = "";
+    char messageWho_[12] = {0};
     /* A seat whose token follows the message, or NO_SEAT. See setWaiting(). */
     uint8_t messageSeat_ = Ludo::NO_SEAT;
     uint32_t confirmUntilMs_ = 0;
@@ -405,7 +427,8 @@ private:
     uint32_t cueEndsMs_ = 0;
     /* Said in the lobby after a table ended -- "A4F2 ended the game" -- until
      * the next tap, so a young player whose game vanished is told why. */
-    char lobbyNote_[32] = {0};
+    const char* lobbyNote_ = nullptr;   // English; its %s is lobbyNoteWho_
+    char lobbyNoteWho_[12] = {0};
     bool lastBlink_ = false;
     /* A press to roll that had to be refused because another console had not
      * caught up: "One moment..." is up, and the prompt it replaced comes back
@@ -522,7 +545,8 @@ private:
     bool anyDirty_ = false;
     uint8_t drawnFace_ = 0xFF;
     uint8_t drawnTurn_ = 0xFF;
-    char drawnMessage_[20] = {0};
+    const char* drawnMessage_ = nullptr;   // nullptr matches no message
+    char drawnMessageWho_[12] = {0};
     uint8_t drawnMessageSeat_ = 0xFE;
     uint8_t drawnDotSeat_ = Ludo::NO_SEAT;
     bool drawnDotOn_ = false;

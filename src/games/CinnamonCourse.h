@@ -12,6 +12,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "ui/Lang.h"
+
 /* WHAT CINNAMON SAYS TEACHES, LEVEL BY LEVEL.
  *
  * Four pads light in an order and the player repeats it. The game started
@@ -49,12 +51,12 @@ struct Level {
 };
 
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"Follow", 1, 600, 450, false, false},
-    {"Quicker", 2, 450, 300, false, false},
-    {"New every time", 3, 500, 350, true, false},
-    {"New and quick", 4, 350, 250, true, false},
-    {"Backwards", 2, 600, 450, false, true},
-    {"Backwards, new", 3, 450, 300, true, true},
+    {Lang::key("Follow"), 1, 600, 450, false, false},
+    {Lang::key("Quicker"), 2, 450, 300, false, false},
+    {Lang::key("New every time"), 3, 500, 350, true, false},
+    {Lang::key("New and quick"), 4, 350, 250, true, false},
+    {Lang::key("Backwards"), 2, 600, 450, false, true},
+    {Lang::key("Backwards, new"), 3, 450, 300, true, true},
 };
 
 inline uint8_t clampLevel(uint8_t level) {
@@ -63,10 +65,11 @@ inline uint8_t clampLevel(uint8_t level) {
 inline const Level& levelOf(uint8_t level) { return LEVELS[clampLevel(level) - 1]; }
 inline const char* levelName(uint8_t level) { return levelOf(level).name; }
 
-constexpr uint8_t LEVEL_LINE_MAX = 30;
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+/* The English is under 30 bytes; a translation may take three times that. */
+constexpr uint8_t LEVEL_LINE_MAX = 90;
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 /* The pad the player owes for tap `index` of a sequence `length` long. */
@@ -92,10 +95,13 @@ inline int8_t judgeFailed(uint8_t level, uint8_t length) {
  * as a forwards five, so the backwards levels do not keep it. */
 inline bool keepsBest(uint8_t level) { return !levelOf(level).backwards; }
 
-constexpr uint8_t STATUS_MAX = 32;
-/* "Repeat 3/5", "Repeat backwards 3/5". */
-inline int repeatLine(uint8_t level, uint8_t done, uint8_t length, char* out, size_t len) {
-    return snprintf(out, len, "Repeat%s %u/%u", levelOf(level).backwards ? " backwards" : "",
+/* The English is under 32 bytes; a translation may take three times that. */
+constexpr uint8_t STATUS_MAX = 96;
+/* "Repeat 3/5", "Repeat backwards 3/5": two whole sentences, so that a
+ * translation can put "backwards" where its language does. */
+inline int repeatLine(uint8_t level, uint8_t done, uint8_t length, char* out, size_t len,
+                      Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, levelOf(level).backwards ? tr("Repeat backwards %u/%u") : tr("Repeat %u/%u"),
                     static_cast<unsigned>(done + 1), static_cast<unsigned>(length));
 }
 

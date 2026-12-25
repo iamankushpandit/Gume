@@ -30,19 +30,35 @@ WHAT IS EXEMPT, AND WHY. Three kinds of file, each for a reason rather than
 for convenience:
 
   - LICENSE itself. It is the FSF's text and may not be modified.
-  - Anything with no comment syntax: JSON, and binary assets (PNG, STL).
-    A notice cannot be put in a file with nowhere to put it. The JSON here is
-    configuration examples and one generated baseline, so nothing original is
-    at risk in them.
+  - Anything with no comment syntax: JSON, plain text, and binary assets
+    (PNG, STL). A notice cannot be put in a file with nowhere to put it. The
+    JSON here is configuration examples and one generated baseline, so
+    nothing original is at risk in them. A console's log is kept as it came,
+    and a template's notice would go into whatever is made from it.
   - PlatformIO's stub READMEs in include/, lib/ and test/, which are the
     toolchain's boilerplate rather than this project's writing.
   - Third-party files kept verbatim under their own licence: the ROCKNIX
     patches, device trees, board config and panel data the RG40XX V image is
     built from (host/rg40xxv/rocknix/, see its PROVENANCE.txt). They are not
     this project's, so stamping its notice on them would claim them -- the
-    same reason LICENSE carries none. Likewise the third-party code the
+    same reason LICENSE carries none. Likewise Raspberry Pi's own kernel
+    patch the Zero W image is built with (host/rpizerow/board/patches/):
+    Phil Elwell's, GPL-2.0-or-later as the file it changes, kept as it came
+    with its author, sign-off and commit. Only the folder is passed over,
+    never the .patch kind: a patch of this project's anywhere else is asked
+    for a notice like any other file. Likewise the third-party code the
     Linux build compiles in verbatim (host/third_party/, see its README.md)
-    and the font's own licence text (host/fonts/COPYING).
+    and the font's own licence text (host/fonts/COPYING). Likewise the
+    licence texts of the libraries and the platform the images contain
+    (tools/third_party/licences/, each recorded with its SHA-256 in
+    tools/third_party.py): they are other people's licences, copied byte for
+    byte so that a release can carry them.
+
+A KIND OF FILE NOBODY HAS DECIDED ABOUT IS REFUSED. It used to be passed
+over in silence: two of the five Java files went without a notice, and the
+check could not say so, because nobody had told it about Java. A text file
+whose kind has neither a comment style here nor a reason to be exempt now
+fails until it has one or the other.
 
 WHAT GENERATED FILES DO. A generated source file carries the same header as a
 handwritten one, emitted by its generator, so that regenerating it cannot
@@ -53,7 +69,6 @@ original work in their own right.
 import argparse
 import os
 import re
-import subprocess
 import sys
 import xml.etree.ElementTree as ElementTree
 
@@ -105,16 +120,25 @@ XML = ("     ", "<!--", "-->")
 
 STYLES = {
     ".c": SLASH, ".cpp": SLASH, ".cc": SLASH, ".h": SLASH, ".hpp": SLASH,
+    ".java": SLASH, ".js": SLASH,
     ".py": HASH, ".yml": HASH, ".yaml": HASH, ".sh": HASH,
     ".ini": SEMI,
-    ".html": XML, ".svg": XML,
+    ".html": XML, ".svg": XML, ".xml": XML,
+    # The boards' partition tables.
+    ".csv": HASH,
+    # The site header's shared rules (site/nav.css), inlined by gen_site.py.
+    ".css": ("   ", "/*", "*/"),
     ".cmake": HASH,
     # The RG40XX V image's Buildroot tree: makefiles, genimage, kconfig
     # fragments, U-Boot's extlinux and busybox's acpid tables all take "#".
     ".mk": HASH, ".cfg": HASH, ".fragment": HASH, ".desc": HASH,
     ".conf": HASH, ".map": HASH,
+    # Inno Setup: the game maker's Windows installer.
+    ".iss": SEMI,
     # PowerShell: the RG40XX V's card writer for Windows.
     ".ps1": HASH,
+    # gettext's translations (lang/).
+    ".po": HASH,
 }
 
 # Files whose comment syntax is set by their NAME, not their extension.
@@ -125,7 +149,13 @@ NAMED_STYLES = {
     "CMakeLists.txt": ".cmake",
     "Config.in": ".mk",       # Buildroot's kconfig
     "inittab": ".mk",         # busybox init
+    "config.txt": ".mk",      # the Raspberry Pi's boot settings
     ".gitattributes": ".mk",
+    # A card game's listing (src/wasm/CardGame.h): "#" starts a comment. It
+    # is the one file of a game that a stranger reads, copied onto a card on
+    # its own, so it carries the notice like the source beside it does;
+    # tools/pack_card_games.py keeps it in the copy a release ships.
+    "game.txt": ".mk",
 }
 
 
@@ -164,7 +194,15 @@ EXEMPT_PATHS = {
 }
 
 # No comment syntax exists in these; see the module docstring.
-EXEMPT_EXTS = {".json", ".png", ".stl", ".jpg", ".jpeg", ".gif", ".bin", ".ttf"}
+EXEMPT_EXTS = {".json", ".png", ".stl", ".jpg", ".jpeg", ".gif", ".bin", ".ttf",
+               ".webp", ".mp4", ".pdf", ".wasm", ".txt", ".log", ".tmpl"}
+
+# Files that owe a notice and have none. This list may only get shorter.
+OWED = {
+    # The game maker's, which waits until after 5.16.0.
+    "tools/game_maker/setup-windows.cmd",
+    "tools/game_maker/start-windows.cmd",
+}
 
 
 def prologue_len(lines, ext):
@@ -172,7 +210,7 @@ def prologue_len(lines, ext):
     n = 0
     if lines and lines[0].startswith("#!"):
         n = 1
-    if ext in (".html", ".svg"):
+    if ext in (".html", ".svg", ".xml"):
         # A declaration is not a line. An SVG saved by Inkscape wraps its
         # DOCTYPE across two, so counting lines put the notice INSIDE the
         # DOCTYPE and the file stopped parsing -- which is how
@@ -227,21 +265,22 @@ def markdown_footer():
 
 
 def tracked_files():
-    out = subprocess.run(
-        ["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True
-    ).stdout
-    return [p for p in out.splitlines() if p]
+    # git's list; the folder's only in the game maker's installed copy,
+    # which has no git (tools/repo_files.py).
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import repo_files
+    return repo_files.tracked(ROOT)
 
 
 # Third-party, kept verbatim; see the module docstring.
 THIRD_PARTY_DIRS = tuple(
     "host/rg40xxv/rocknix/" + d + "/" for d in ("linux", "dts", "firmware", "patches", "uboot")
-) + ("host/third_party/stb/",)
+) + ("host/third_party/stb/", "tools/third_party/licences/", "host/rpizerow/board/patches/")
 
 
 def classify(path):
-    """Return 'header', 'markdown' or None (exempt)."""
-    if path in EXEMPT_PATHS or path.startswith(THIRD_PARTY_DIRS):
+    """Return 'header', 'markdown', 'unknown' or None (exempt, or owed)."""
+    if path in EXEMPT_PATHS | OWED or path.startswith(THIRD_PARTY_DIRS):
         return None
     ext = style_ext(path)
     if ext in EXEMPT_EXTS:
@@ -250,7 +289,13 @@ def classify(path):
         return "markdown"
     if ext in STYLES:
         return "header"
-    return None
+    return "unknown"
+
+
+def is_binary(full):
+    """git's own test: a NUL among the first 8,000 bytes."""
+    with open(full, "rb") as handle:
+        return b"\0" in handle.read(8000)
 
 
 def fix_header(text, ext):
@@ -263,8 +308,15 @@ def fix_header(text, ext):
     return "\n".join(head + render(STYLES[ext]) + [""] + rest)
 
 
+# The visible half of the footer, as somebody may have typed or copied it
+# without the SPDX lines this check looks for. Five documents had one and were
+# given the whole footer after it, so each ended with the same sentence twice.
+TYPED_FOOTER = re.compile(r"(?:\n+---)?\n+\*Part of \[%s\][^\n]*\*\s*\Z"
+                          % re.escape(PROJECT))
+
+
 def fix_markdown(text):
-    return text.rstrip("\n") + "\n\n" + MARKDOWN_FOOTER
+    return TYPED_FOOTER.sub("", text.rstrip("\n")) + "\n\n" + MARKDOWN_FOOTER
 
 
 def malformed_svgs(paths):
@@ -298,6 +350,7 @@ def main():
     args = ap.parse_args()
 
     missing = []
+    unknown = []
     fixed = 0
     for rel in tracked_files():
         kind = classify(rel)
@@ -305,6 +358,10 @@ def main():
             continue
         full = os.path.join(ROOT, rel)
         if not os.path.isfile(full):
+            continue
+        if kind == "unknown":
+            if not is_binary(full):
+                unknown.append(rel)
             continue
         with open(full, "r", encoding="utf-8") as handle:
             text = handle.read()
@@ -329,6 +386,18 @@ def main():
                          "an XML comment.\n")
         return 1
 
+    if unknown:
+        sys.stderr.write(
+            "check_licenses: {0} file(s) of a kind this check has not been "
+            "told about:\n\n".format(len(unknown)))
+        for rel in unknown:
+            sys.stderr.write("  {0}\n".format(rel))
+        sys.stderr.write("\nIn tools/check_licenses.py, give the kind its "
+                         "comment style in STYLES and run --fix;\nor, if it "
+                         "can carry no comment, add it to EXEMPT_EXTS and say "
+                         "why.\n")
+        return 1
+
     if args.fix:
         print("check_licenses: added a notice to {0} file(s).".format(fixed))
         return 0
@@ -342,7 +411,8 @@ def main():
         sys.stderr.write("\nRun: python tools/check_licenses.py --fix\n")
         return 1
 
-    print("check_licenses: every eligible file carries a notice.")
+    print("check_licenses: every eligible file carries a notice, but {0} on "
+          "the list of those that owe one.".format(len(OWED)))
     return 0
 
 

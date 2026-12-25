@@ -1,8 +1,8 @@
 # host/third_party/
 
 Other people's code, kept **verbatim** under its own licence, compiled into
-the Linux build only. `tools/check_licenses.py` exempts this directory for
-that reason: stamping Braino's notice on these files would claim them.
+the Linux and Android builds. `tools/check_licenses.py` exempts this directory
+for that reason: stamping Braino's notice on these files would claim them.
 
 | File | Version | Licence |
 |---|---|---|

@@ -42,7 +42,7 @@ struct AppDefinition;
 
 namespace NearbyPlay {
 
-/* How long one notice stays along the bottom before it is removed. Long
+/* How long one notice stays up before it is removed. Long
  * enough to read a short line, short enough that it is gone before it becomes
  * furniture. */
 constexpr uint32_t BANNER_MS = 5000;
@@ -50,8 +50,12 @@ constexpr uint32_t BANNER_MS = 5000;
 /** Queued notifications. Older ones are dropped when a burst overflows. */
 constexpr uint8_t MAX_EVENTS = 6;
 
-/** Longest notification text, sized to the top bar at font 2. */
-constexpr uint8_t BANNER_MAX = 40;
+/** Longest notification text, in bytes: a line of any language and then some.
+ *  What fits the bar is the drawing's to measure. */
+constexpr uint8_t BANNER_MAX = 80;
+/** The length a list of arrivals is kept to, by naming fewer of them: about
+ *  what the top bar holds at font 2. */
+constexpr uint8_t ARRIVALS_MAX = 40;
 
 /* THE FIND ALERT -- how long a lost console makes itself known for, and how
  * often. Long enough to walk through a house and follow the sound; bounded,
@@ -94,6 +98,15 @@ bool active();
  * beacon; a no-op when sharing is off or the app records no score. */
 void setActiveApp(Board& board, const AppDefinition* app);
 
+#if GUME_CARD_GAMES
+/* SPIKE: the game byte an app loaded from the card is known by on the air.
+ * It has no place in the registry, so without this it advertised GAME_NONE
+ * and no invitation could name it (NearbySeat::forThisGame was never true).
+ * 0xC0..0xFE, from the file's name; the registry's indices are far below,
+ * and a console that has no such game shows it as no game it knows. */
+void setSpikeGameIndex(uint8_t index);
+#endif
+
 /* Re-read and re-publish the score for the app that is already open. Call
  * after a record is saved, so a peer sees the new number rather than the one
  * that was current when the screen opened. */
@@ -130,9 +143,9 @@ bool find(Board& board, const char* deviceId);
 bool alertActive();
 uint32_t alertGeneration();
 
-/* Stop an alert, whatever ended it -- a touch, the BOOT key, or its own
- * timeout. The single exit, which is why the mute switch is restored here and
- * nowhere else. */
+/* Stop an alert, whatever ended it -- a touch, the BOOT key, its own timeout
+ * or Nearby going off. The single exit, which is why the mute switch is
+ * restored here and nowhere else. */
 void dismissAlert(Board& board);
 
 /* Once per frame from the runtime. Expires sightings, raises notifications for
@@ -144,6 +157,21 @@ void tick(Board& board);
  * runtime paints this over the header and repaints the header underneath once
  * it goes away, which is what "and then remove them" means here. */
 const char* banner();
+/* When the notice up now is an invitation: the console it came from and the
+ * launcher index of the game it names (BleBeacon::GAME_NONE when the game is
+ * not one this console has). False for every other notice. */
+bool bannerInvitation(char (&deviceId)[5], uint8_t& gameIndex);
+/* When the notice up now announces consoles that came into range (one notice
+ * for every console heard inside NearbyArrivals::GATHER_MS): the first one it
+ * names. False for every other notice. */
+bool bannerArrivals(char (&deviceId)[5]);
+/* A press on that notice opens Nearby on that console: the runtime asks with
+ * requestFocus() before it launches Nearby, and Nearby takes the request once,
+ * in begin(). Local only -- nothing here reaches the radio. */
+void requestFocus(const char* deviceId);
+bool takeFocus(char (&deviceId)[5]);
+/* What this console calls another: the owner's label for it, or its tag. */
+const char* nameOf(Board& board, const char* deviceId);
 
 /* Bumps whenever the banner appears or disappears, so the runtime can tell
  * that the screen underneath needs repainting without diffing strings. */
@@ -154,6 +182,10 @@ uint32_t bannerGeneration();
  * place: a notice that changed its words under the finger would look as
  * though the press had done nothing. */
 void dismissBanner(uint32_t nowMs);
+
+/* Every notice, shown or waiting, gone: the language they were written in is
+ * no longer the one the screens are in. */
+void dropNotices();
 
 /** How many peers are currently in range, strongest signal first. */
 uint8_t peerCount();

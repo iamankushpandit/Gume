@@ -12,6 +12,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "ui/Lang.h"
+
 /* WHAT ODD ONE OUT TEACHES, LEVEL BY LEVEL.
  *
  * Seeing a difference, with no words. The game asked the colour first and
@@ -29,6 +31,14 @@
  * the "ignore the rest" levels can vary the cards among themselves. Exactly
  * one card is alone in some way: every other value on the grid is shared by
  * at least three cards, which the test checks for every round it deals.
+ *
+ * Colour is never the only difference. A card whose odd thing is its colour
+ * is also `marked`: a hole in the middle of its shape, which no other card
+ * has. The game draws the mark only where colour cannot be relied on -- a
+ * panel that gives no colour (PlayAbilities::COLOUR), or the Colour-safe
+ * theme -- so on a colour panel the colour levels still ask the colour, and
+ * on any other the same rounds can still be answered. The test checks every
+ * round it deals with colour left out.
  *
  * Pure C++, no Arduino and no heap: test/host/odd_one_course_test.cpp
  * compiles this file as it is. Randomness comes in as a number. */
@@ -55,14 +65,14 @@ struct Level {
 };
 
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"Colour"},
-    {"Shape"},
-    {"Size"},
-    {"Turned"},
-    {"Any one thing"},
-    {"Close colours"},
-    {"Ignore the rest"},
-    {"Fine differences"},
+    {Lang::key("Colour")},
+    {Lang::key("Shape")},
+    {Lang::key("Size")},
+    {Lang::key("Turned")},
+    {Lang::key("Any one thing")},
+    {Lang::key("Close colours")},
+    {Lang::key("Ignore the rest")},
+    {Lang::key("Fine differences")},
 };
 
 inline uint8_t clampLevel(uint8_t level) {
@@ -70,10 +80,11 @@ inline uint8_t clampLevel(uint8_t level) {
 }
 inline const char* levelName(uint8_t level) { return LEVELS[clampLevel(level) - 1].name; }
 
-constexpr uint8_t LEVEL_LINE_MAX = 26;
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+/* The English is under 26 bytes; a translation may take three times that. */
+constexpr uint8_t LEVEL_LINE_MAX = 78;
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 /* A colour moved towards white or black by `percent`: the close colours.
@@ -101,7 +112,15 @@ struct Card {
     Shape shape = Shape::Circle;
     int8_t size = BASE_SIZE;
     bool upsideDown = false;
+    bool marked = false;   // a hole in the shape: the second difference of a colour round
 };
+
+/* Whether a card is drawn with its hole. Not where a colour round can be
+ * answered by its colour alone: on a screen that shows colour, in any theme
+ * but the one for players who see colour differently. */
+constexpr bool holeDrawn(const Card& card, bool screenShowsColour, bool colourSafeTheme) {
+    return card.marked && (!screenShowsColour || colourSafeTheme);
+}
 
 struct Round {
     uint8_t level = 1;
@@ -214,6 +233,7 @@ inline void deal(uint8_t level, uint32_t rnd, Round& r) {
                 } while (clash);
                 odd.colour = c;
             }
+            odd.marked = true;
             break;
         case Kind::Shape: {
             Shape c;

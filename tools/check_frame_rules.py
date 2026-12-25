@@ -10,28 +10,40 @@
 
 """Check the memory and frame-budget rules that CLAUDE.md states in prose.
 
-Three rules, none of which the compiler can enforce:
+Four rules, none of which the compiler can enforce:
 
-  1. No raw owning allocation -- no `new`, `delete`, `malloc`, `free`. There is
-     not one in this firmware and there must not be; the classic leak is
-     impossible by construction only for as long as that stays true.
+  1. No raw owning allocation -- no `new`, `delete`, `malloc`, `free`, no
+     heap_caps_ allocation, no call into wasm3 that allocates. The screens,
+     the games and everything they call have none and must not gain one; the
+     classic leak is impossible by construction only for as long as that
+     stays true. The card-game runtime (src/wasm) is the one place that
+     allocates, by design and with a comment at each site: its counts are
+     the baseline below, and they may only fall. A placement new counts too,
+     except the one in engine/ScreenArena.h.
   2. No Arduino `String` in anything that runs per frame. Every concatenation
      allocates, and the heap here cannot be compacted, so churn fragments it
      and something fails to allocate hours later.
   3. No `delay()` anywhere a render path can reach. The whole frame budget is
      20ms; battery sensing once slept 10ms per call and a top bar calls two
      battery getters.
+  4. No call that reads the whole firmware image to answer. System Info asked
+     `ESP.getSketchSize()` for the app's size, which hashes all 3.4 MB: 970ms
+     on a board, on every telemetry tick (issue 64), and under the watchdog's
+     stall line, so no log said so. `ESP.getSketchMD5()` reads it all as well,
+     and `ESP.getFreeSketchSpace()` gives the size of a partition for updates
+     over the air, which no image has. hal/SystemFacts.h has the app's size.
+     This one is refused anywhere under src/, and no baseline allows it.
 
     python tools/check_frame_rules.py
     python tools/check_frame_rules.py --update-baseline
 
 A ratchet, not a wall
 ---------------------
-The tree already contains violations -- AboutApp builds its text with
-`String`, CinnamonGame draws `String("Score ") + score_`, ScoresApp's Mine tab
-predates the rule. Failing on all of them would mean the check is disabled on
-day one, and CLAUDE.md separately says not to opportunistically refactor files
-you are not otherwise changing.
+The tree already contains violations -- System Info builds its rows with
+`String`, the Wi-Fi screen joins its lines from one, env:bringup's display
+check in main.cpp waits with `delay()`. Failing on all of them would mean the
+check is disabled on day one, and CLAUDE.md separately says not to
+opportunistically refactor files you are not otherwise changing.
 
 So this records a per-file baseline count and fails only when a count goes
 **up**. Existing debt is visible and frozen; new debt is refused. When you
@@ -47,15 +59,67 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASELINE = os.path.join(ROOT, "tools", "frame_rules_baseline.json")
 
-# Directories whose code runs on the render/update path.
-SCAN_DIRS = [("src", "games"), ("src", "ui"), ("src", "hal"), ("src", "engine")]
+# Everything under src/ is read, at any depth, so a new folder is checked from
+# the commit that adds it. This was a list of folders, and src/wasm -- the
+# card-game runtime, the one place with allocations the baseline allows on
+# purpose (see below) -- was missing from it when it arrived, so the rule's
+# "not one malloc" went unchecked exactly where it stopped being true; then
+# src/hal/modules/ and src/catalog/ were missing in their turn.
+#
+# What is not read: the bench probes. Each is built alone by its own
+# diagnostic environment and has no screen, no loop to hold up and no hours to
+# run, and waiting is most of what one does. A new probe is named here.
+SCAN_ROOT = "src"
+PROBES = {"src/audiodiag.cpp", "src/battery_diag.cpp", "src/diag4.cpp",
+          "src/s3_diag.cpp", "src/wifi_diag.cpp"}
 
+# The heap rule counts C++ and C allocation, the ESP-IDF's heap_caps_ family
+# (heap_caps_malloc was missed by the plain pattern, the word boundary falling
+# inside the name), and wasm3's own entry points that allocate or free: its
+# allocator (m3_Malloc, m3_Free*) and the environment, runtime and module it
+# builds (m3_New*, m3_ParseModule). And what takes heap without saying so:
+# FreeRTOS making a task, lock, queue, timer or event group (the ...Static
+# forms take none and are not counted), strdup, ps_malloc and pvPortMalloc.
+#
+# What src/wasm holds today, each with a comment at the site saying why --
+# this is the ratchet's starting point, frozen in frame_rules_baseline.json:
+#   WasmShelf.cpp      calloc: the shelf of card games, once, kept for life
+#   WasmFilesEsp32.cpp calloc: the card watcher's list, once, kept for life;
+#                      a mutex: the file lock, once, kept for life; a task:
+#                      the card watcher, 6 KB of stack, made each time the
+#                      launcher comes up and deleted once it has gone
+#   WasmStackEsp32.cpp heap_caps_malloc/free: the game's native stack,
+#                      taken when a game opens and given back when it closes
+#   WasmApp.cpp        wasm3: the file, the environment, the runtime and the
+#                      module of the game that is open, freed when it closes
+# The two callocs are static RAM by another name (the link overflows if they
+# are static); the watcher's task is told to Watchdog::heldOutsideScreens();
+# the rest is one game's working memory, made when it opens and all given back
+# when it closes, which leaveActiveGame()'s heap check sees. src/hal's entries
+# are its tasks and the sound's lock, each made once at boot and kept.
 RULES = [
     # (label, compiled pattern)
-    ("heap",   re.compile(r"\b(?:new\s+[A-Za-z_]|delete\s|malloc\s*\(|calloc\s*\(|realloc\s*\(|free\s*\()")),
+    ("heap",   re.compile(r"\b(?:new\s+[A-Za-z_]|new\s*\(|delete\s|malloc\s*\(|calloc\s*\(|realloc\s*\(|free\s*\("
+                          r"|heap_caps_(?:malloc|calloc|realloc|free)\w*\s*\("
+                          r"|m3_(?:Malloc|Realloc|Free\w*|New\w*|ParseModule)\s*\("
+                          r"|x(?:Task|Semaphore|Queue|Timer|EventGroup|StreamBuffer|MessageBuffer)Create"
+                          r"(?!\w*Static)\w*\s*\("
+                          r"|(?:strdup|strndup|ps_malloc|ps_calloc|ps_realloc|pvPortMalloc)\s*\()")),
     ("String", re.compile(r"\bString\b")),
     ("delay",  re.compile(r"(?<![A-Za-z_])delay\s*\(")),
 ]
+
+# Rule 4: these, and the ESP-IDF's call under the first of them.
+WHOLE_IMAGE = re.compile(r"\b(?:getSketchSize|getSketchMD5|getFreeSketchSpace|esp_image_verify)\s*\(")
+
+# The one placement new the firmware has: engine/ScreenArena.h builds the open
+# system screen in a fixed block of static RAM and destroys it when the screen
+# is left. It is not an allocation -- the bytes belong to the arena for the
+# life of the device, so there is no heap and nothing to fragment -- but the
+# rule above catches a placement new everywhere else, so that a second one has
+# to be argued for here rather than slipping in.
+PLACEMENT_NEW = re.compile(r"::new\s*\(\s*static_cast<void\*>")
+PLACEMENT_NEW_ALLOWED = {"src/engine/ScreenArena.h"}
 
 # Lines that are comments or strings-about-strings would otherwise inflate the
 # count and make the ratchet meaningless.
@@ -71,24 +135,47 @@ STRING_LITERAL = re.compile(r'"(?:[^"\\]|\\.)*"')
 
 
 def source_files():
-    for parts in SCAN_DIRS:
-        directory = os.path.join(ROOT, *parts)
-        if not os.path.isdir(directory):
-            continue
-        for name in sorted(os.listdir(directory)):
-            if name.endswith((".cpp", ".h")):
-                yield "/".join(parts) + "/" + name, os.path.join(directory, name)
+    for directory, folders, names in os.walk(os.path.join(ROOT, SCAN_ROOT)):
+        folders.sort()
+        for name in sorted(names):
+            path = os.path.join(directory, name)
+            rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+            if name.endswith((".cpp", ".h")) and rel not in PROBES:
+                yield rel, path
 
 
-def count_violations(path):
+def code_of(line):
+    """A line without its comment and with its string literals emptied."""
+    if COMMENT.match(line):
+        return ""
+    return STRING_LITERAL.sub('""', line).split("//", 1)[0]
+
+
+def whole_image_calls():
+    """[(file, line number, line)] for rule 4, in every folder of src/."""
+    found = []
+    for folder, folders, names in os.walk(os.path.join(ROOT, "src")):
+        folders.sort()
+        for name in sorted(names):
+            if not name.endswith((".cpp", ".h")):
+                continue
+            path = os.path.join(folder, name)
+            with open(path, encoding="utf-8") as handle:
+                found += [(os.path.relpath(path, ROOT).replace(os.sep, "/"), number, line.strip())
+                          for number, line in enumerate(handle, 1)
+                          if WHOLE_IMAGE.search(code_of(line))]
+    return found
+
+
+def count_violations(path, rel=""):
     """Return {rule: count} and a list of (rule, lineno, text) for reporting."""
     counts = {label: 0 for label, _ in RULES}
     hits = []
     with open(path, encoding="utf-8") as handle:
         for lineno, line in enumerate(handle, 1):
-            if COMMENT.match(line):
+            code = code_of(line)
+            if rel in PLACEMENT_NEW_ALLOWED and PLACEMENT_NEW.search(code):
                 continue
-            code = STRING_LITERAL.sub('""', line).split("//", 1)[0]
             for label, pattern in RULES:
                 if pattern.search(code):
                     counts[label] += 1
@@ -100,7 +187,7 @@ def scan():
     result = {}
     detail = {}
     for rel, path in source_files():
-        counts, hits = count_violations(path)
+        counts, hits = count_violations(path, rel)
         total = sum(counts.values())
         if total:
             result[rel] = counts
@@ -151,7 +238,8 @@ def main():
         return 1
     allowed = baseline.get("files", {})
 
-    problems = []
+    problems = ["%s:%d reads the whole firmware image to answer (%s); hal/SystemFacts.h has "
+                "the app's size" % found for found in whole_image_calls()]
     for rel, counts in sorted(current.items()):
         was = allowed.get(rel, {})
         for label, count in sorted(counts.items()):

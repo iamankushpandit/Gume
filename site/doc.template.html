@@ -1,0 +1,95 @@
+<!doctype html>
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{DOC_TITLE}}</title>
+<meta name="description" content="{{DOC_DESCRIPTION}}">
+<meta property="og:title" content="{{DOC_TITLE}}">
+<meta property="og:description" content="{{DOC_DESCRIPTION}}">
+<meta property="og:image" content="https://iamankushpandit.github.io/Gume/assets/social-preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/braino-mark.svg" type="image/svg+xml">
+<style>
+  :root{
+    --ink:#0b0c10; --ink-2:#14161c; --line:rgba(255,255,255,.14);
+    --yellow:#ffd600; --fg:#fff; --muted:rgba(255,255,255,.7);
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --gutter:clamp(16px,5vw,72px);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--fg);font-family:var(--font);font-size:18px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  img{display:block;max-width:100%}
+
+  {{NAV_CSS}}
+
+  /* One column in the middle for words, tables and drawings alike, so that the
+     writing in a drawing and the writing around it are one size. */
+  .doc{max-width:calc(1040px + 2*var(--gutter));margin:0 auto;font-size:20px;padding:6vh var(--gutter) 10vh;overflow-wrap:break-word}
+  .doc h1{font-size:clamp(36px,6vw,72px);font-weight:900;letter-spacing:-.04em;line-height:1;color:var(--yellow);margin:0 0 28px}
+  .doc h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:56px 0 14px}
+  .doc h3{font-size:22px;font-weight:800;line-height:1.25;margin:36px 0 10px}
+  .doc h4{font-size:18px;font-weight:800;margin:28px 0 8px}
+  .doc p,.doc ul,.doc ol,.doc blockquote{margin:0 0 16px}
+  .doc li{margin:4px 0}
+  .doc a{color:var(--yellow)}
+  .doc code{font-family:var(--mono);font-size:.86em;background:rgba(255,255,255,.08);padding:1px 5px;border-radius:5px}
+  .doc pre{background:var(--ink-2);box-shadow:inset 0 0 0 1px var(--line);border-radius:12px;padding:14px 16px;overflow-x:auto}
+  .doc pre code{background:none;padding:0}
+  .doc .art{margin:22px 0;overflow-x:auto}
+  .doc .art img{width:100%;min-width:620px;height:auto}
+  .doc .art figcaption{margin-top:12px;font-size:17px;color:var(--muted)}
+  .doc .art figcaption b{color:var(--fg)}
+  @media (max-width:640px){.doc{font-size:18px}}
+  .doc blockquote{border-left:4px solid var(--yellow);padding:4px 0 4px 16px;color:var(--muted)}
+  .doc hr{border:0;border-top:1px solid var(--line);margin:40px 0}
+  .doc .table{overflow-x:auto;margin:0 0 20px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
+  .doc table{border-collapse:collapse;font-size:15px;line-height:1.45;min-width:100%}
+  .doc th,.doc td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+  .doc th{background:var(--ink-2);font-weight:700}
+  .doc tr:last-child td{border-bottom:0}
+  .doc .source{font-size:15px;color:var(--muted);margin-bottom:32px}
+
+  footer{padding:60px var(--gutter) 80px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;font-size:15px;color:var(--muted)}
+  footer a{color:#fff}
+  @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+{{COUNTER_SCRIPT}}
+</head>
+<body>
+
+{{NAV}}
+
+<main class="doc">
+<p class="source">This page is <a href="{{REPO}}/blob/main/{{DOC_SOURCE}}">{{DOC_SOURCE}}</a> in the repository, published as it is. Its history is the file's history.</p>
+{{DOC_BODY}}
+</main>
+
+<footer>
+  <span>Braino! v{{VERSION}} &middot; page generated {{BUILT}}</span>
+  <span>
+    <a href="index.html">Home</a> &middot;
+    <a href="learning.html">Learning design</a> &middot;
+    <a href="design.html">How it works</a> &middot;
+    <a href="privacy.html">Privacy policy</a> &middot;
+    <a href="{{REPO}}">Source on GitHub</a> &middot;
+    <a href="{{REPO}}/blob/main/CHANGELOG.md">Changelog</a> &middot;
+    <a href="{{REPO}}/issues">Open an issue</a> &middot; GPL-3.0-or-later
+  </span>
+</footer>
+
+</body>
+</html>

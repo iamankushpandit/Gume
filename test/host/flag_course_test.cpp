@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: flags
+
 // Host-side test of src/games/FlagCourse.h against the real country table
 // (src/games/CountryDataTable.cpp, compiled here through the PC build's
 // Arduino shim).
@@ -121,7 +123,6 @@ int main() {
         CHECK(lookalike(LOOKALIKES[i][1], LOOKALIKES[i][0]), "symmetric");
     }
     CHECK(!lookalike("FR", "DE"), "not every pair");
-    CHECK(capitalCounts(9) && !capitalCounts(8), "capital counts on 9");
 
     printf("%d checks, %d failures\n", checks, failures);
     return failures == 0 ? 0 : 1;

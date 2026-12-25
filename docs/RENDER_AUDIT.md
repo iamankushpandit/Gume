@@ -611,9 +611,11 @@ With these two, every drawing path in the firmware is accounted for:
 - the launcher — converted, reference
 - the screen saver and the lock screen — this group, already correct
 - the top bar — `Game::renderChrome()`, done separately
-- the notice — its own strip along the bottom, kept to itself by the
-  renderer's paint clip and given back to the screen on its own
-  (`BrainoApp::settleNotice()`)
+- the notice — in the top bar, or in the place the launcher, Profiles and the
+  first-time setup give it (`Game::noticeRect()`), each repainted alone; a
+  screen with neither, and there is none today, has a strip along the bottom,
+  kept to itself by the renderer's paint clip and given back to the screen on
+  its own (`BrainoApp::settleNotice()`)
 
 
 ---

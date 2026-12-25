@@ -9,6 +9,8 @@
 
 #include "LetterTracer.h"
 #include "LetterTracerLayout.h"
+#include "ui/Lang.h"
+#include "ui/Stops.h"
 
 #include <math.h>
 
@@ -20,6 +22,7 @@
  * rule. */
 
 using namespace LetterTracerLayout;
+using Lang::tr;
 
 /* The numbered arrows, all of them, where planArrows() put them.
  *
@@ -57,10 +60,11 @@ void LetterTracer::drawArrow(Ui::Renderer& tft, const Arrow& a, uint16_t col) {
         const int16_t hx = static_cast<int16_t>(lroundf(a.tipX - ux * ARROW_HEAD));
         const int16_t hy = static_cast<int16_t>(lroundf(a.tipY - uy * ARROW_HEAD));
         /* A two-pixel shaft: a one-pixel line vanishes on a resistive panel
-         * viewed at arm's length, which is how a young player holds it. */
-        tft.drawLine(a.tailX, a.tailY, hx, hy, col);
-        tft.drawLine(a.tailX + 1, a.tailY, hx + 1, hy, col);
-        tft.drawLine(a.tailX, a.tailY + 1, hx, hy + 1, col);
+         * viewed at arm's length, which is how a young player holds it. Wide
+         * rather than three lines, so a stretched canvas draws it solid:
+         * three lines came apart there. Its band is the tail's and the
+         * neck's 2x2 cells, inside arrowBox() at every scale. */
+        tft.drawWideLine(a.tailX, a.tailY, hx, hy, true, col);
         const int16_t lx = static_cast<int16_t>(lroundf(hx - uy * ARROW_HALF));
         const int16_t ly = static_cast<int16_t>(lroundf(hy + ux * ARROW_HALF));
         const int16_t rx = static_cast<int16_t>(lroundf(hx + uy * ARROW_HALF));
@@ -69,7 +73,7 @@ void LetterTracer::drawArrow(Ui::Renderer& tft, const Arrow& a, uint16_t col) {
         if (a.numbered) {
             char num[2] = {static_cast<char>('1' + a.stroke), 0};
             tft.setTextDatum(MC_DATUM);
-            tft.setTextColor(col, Ui::bg());
+            tft.setTextColor(Ui::readOn(col, Ui::bg()), Ui::bg());
             tft.drawString(num, a.labelX, a.labelY, 1);
         }
     }
@@ -175,6 +179,10 @@ void LetterTracer::placeStop(Ui::Renderer& tft, bool force) {
         stopDrawn_ = want;
         stopOnPanel_ = true;
     }
+    /* The d-pad starts on the dot being aimed at, and follows it as it is
+     * traced, not on the first letter tab, which starts the set again from
+     * its first letter and loses the place kept for the player (issue 176). */
+    if (has) Ui::setNextStop(tft, want);
 }
 
 /* "Start here": a ring on the first dot of the stroke being traced.
@@ -191,7 +199,7 @@ void LetterTracer::drawStartRing(Ui::Renderer& tft) {
 
 void LetterTracer::drawModeTabs(Ui::Renderer& tft) {
     const uint16_t activeBg = Ui::warning();
-    const uint16_t activeTxt = Ui::panel();
+    const uint16_t activeTxt = Ui::inkFor(activeBg);
     const uint16_t inactiveBg = Ui::panel();
     const uint16_t inactiveTxt = Ui::text();
 
@@ -204,23 +212,27 @@ void LetterTracer::drawModeTabs(Ui::Renderer& tft) {
         tft.drawString(label, r.x + r.w / 2, r.y + r.h / 2, 1);
     };
 
+    const Layout l = layoutFor(canvasW_, canvasH_);
     for (uint8_t i = 0; i < setCount_; ++i) {
-        tab(setTabRect(i), sets_[i].label, i == setIndex_);
+        /* "Words" is translated; "ABC", "abc" and "123" are what is traced
+         * and have no translation, so tr() gives them back as they are. */
+        tab(setTabRect(l, i, setCount_), tr(sets_[i].label), i == setIndex_);
     }
-    tab(RETRY_BTN, "Again", false);
-    tab(NEXT_BTN, "Next", false);
-    tab(PREV_BTN, "Prev", false);
+    tab(l.retry, tr("Again"), false);
+    tab(l.next, tr("Next"), false);
+    tab(l.prev, tr("Prev"), false);
 }
 
 /* What to write, in ordinary type, above the canvas. */
 void LetterTracer::drawCaption(Ui::Renderer& tft) {
     char buf[2];
-    tft.fillRect(DRAW_X, CAPTION_Y, DRAW_W, CAPTION_H, Ui::bg());
+    const Layout l = layoutFor(canvasW_, canvasH_);
+    tft.fillRect(l.drawX, l.captionY, l.drawW, l.captionH, Ui::bg());
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.drawString(caption(buf, sizeof(buf)),
-                   static_cast<int16_t>(DRAW_X + DRAW_W / 2),
-                   static_cast<int16_t>(CAPTION_Y + CAPTION_H / 2), 2);
+                   static_cast<int16_t>(l.drawX + l.drawW / 2),
+                   static_cast<int16_t>(l.captionY + l.captionH / 2), 2);
 }
 
 /* The finished shape, faintly, under everything else.
@@ -249,9 +261,10 @@ void LetterTracer::drawGhost(Ui::Renderer& tft) {
 }
 
 void LetterTracer::drawTracedSegment(Ui::Renderer& tft, uint8_t from, uint8_t to) {
-    tft.drawLine(pts_[from].x, pts_[from].y, pts_[to].x, pts_[to].y, Ui::success());
-    tft.drawLine(pts_[from].x + 1, pts_[from].y, pts_[to].x + 1, pts_[to].y,
-                 Ui::success());
+    /* Two pixels wide, as one band: on a stretched canvas two lines a pixel
+     * apart came apart with a gap down the middle. Each piece's band ends on
+     * the whole cell of its dot, so it meets the piece before it. */
+    tft.drawWideLine(pts_[from].x, pts_[from].y, pts_[to].x, pts_[to].y, false, Ui::success());
 }
 
 /* Every dot of every stroke. On a full repaint, and when a stroke finishes --
@@ -303,15 +316,16 @@ void LetterTracer::drawProgress(Ui::Renderer& tft) {
     const uint8_t pct = totalPoints > 0
         ? static_cast<uint8_t>((uint32_t)claimedPoints * 100 / totalPoints)
         : 0;
-    const int16_t barW = 120;
-    const int16_t barX = (GAME_CANVAS_WIDTH - barW) / 2;
+    const Layout l = layoutFor(canvasW_, canvasH_);
+    const int16_t barW = l.barW;
+    const int16_t barX = static_cast<int16_t>((canvasW_ - barW) / 2);
 
-    tft.fillRoundRect(barX, BAR_Y, barW, 10, 4, Ui::panel());
-    tft.drawRoundRect(barX, BAR_Y, barW, 10, 4, Ui::outline());
+    tft.fillRoundRect(barX, l.barY, barW, BAR_H, 4, Ui::panel());
+    tft.drawRoundRect(barX, l.barY, barW, BAR_H, 4, Ui::outline());
 
     const int16_t fillW = static_cast<int16_t>((int32_t)barW * pct / 100);
     if (fillW > 0) {
-        tft.fillRoundRect(barX, BAR_Y, fillW, 10, 4, Ui::success());
+        tft.fillRoundRect(barX, l.barY, fillW, BAR_H, 4, Ui::success());
     }
 }
 
@@ -320,12 +334,18 @@ void LetterTracer::drawCompleteStatus(Ui::Renderer& tft) {
      * without stealing room from the letter for the whole game to pay for a
      * message that shows for a moment. Painted only on the repaint completion
      * triggers, and wiped by the next one. */
-    const char* words = note_ != nullptr ? note_ : "Great job";
+    char note[TracingCourse::NOTE_MAX];
+    const char* words = tr("Great job");
+    if (note_ != nullptr) {
+        TracingCourse::note(*note_, note, sizeof(note), Lang::tr);
+        words = note;
+    }
     const int16_t wide = static_cast<int16_t>(tft.textWidth(words, 2) + 16);
-    const int16_t w = wide > 156 ? (wide > DRAW_W ? DRAW_W : wide) : 156;
+    const Layout l = layoutFor(canvasW_, canvasH_);
+    const int16_t w = wide > l.badgeMinW ? (wide > l.drawW ? l.drawW : wide) : l.badgeMinW;
     const int16_t h = 21;
-    const int16_t x = static_cast<int16_t>(DRAW_X + (DRAW_W - w) / 2);
-    const int16_t y = static_cast<int16_t>(DRAW_Y + DRAW_H - h - 2);
+    const int16_t x = static_cast<int16_t>(l.drawX + (l.drawW - w) / 2);
+    const int16_t y = static_cast<int16_t>(l.drawY + l.drawH - h - 2);
     tft.fillRoundRect(x, y, w, h, 6, Ui::success());
     tft.drawRoundRect(x, y, w, h, 6, Ui::outline());
     /* Black is right on a bright green and wrong on Pocket's dark one, so the
@@ -364,13 +384,17 @@ void LetterTracer::drawCompleteStatus(Ui::Renderer& tft) {
 void LetterTracer::render(AppContext& host, const char* title, bool fullRender) {
     Ui::Renderer& tft = host.display();
     if (glyphs_ == nullptr) return;
+    /* Turned since the last frame: the glyph is laid out again, and nothing
+     * on the panel is where it was, so this frame is a whole one. */
+    if (fitCanvas(tft.width(), tft.height())) fullRender = true;
 
     if (fullRender) {
+        const Layout l = layoutFor(canvasW_, canvasH_);
         Ui::clear(tft);
         host.drawTopBar(title);
         drawModeTabs(tft);
         drawCaption(tft);
-        tft.fillRect(DRAW_X, DRAW_Y, DRAW_W, DRAW_H, Ui::bg());
+        tft.fillRect(l.drawX, l.drawY, l.drawW, l.drawH, Ui::bg());
         drawGhost(tft);
         drawAllDots(tft);
         drawArrows(tft);

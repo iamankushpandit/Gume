@@ -16,7 +16,7 @@
  * This is a notice, not an update
  * ------------------------------------------------------------------------
  * Braino does not update itself. There is no OTA path, no downloaded image
- * and no second app partition to put one in -- huge_app.csv has a single
+ * and no second app partition to put one in -- partitions.csv has a single
  * `app0` slot, and on a 4MB board the firmware does not fit twice with room
  * for anything else. What this does is smaller and, on a device handed to
  * young players, better: it reads one small file, compares a version string
@@ -58,6 +58,15 @@
  * trigger an install, because nothing here installs anything. If a future
  * change ever lets the response supply the destination, that reasoning
  * collapses entirely and this file needs a signature scheme instead.
+ *
+ * "A wrong version number" is enforced, not assumed. The value is drawn on the
+ * panel -- in About, and in a notice put in front of whoever is holding the
+ * console -- so a string is taken from the manifest only if it is a release
+ * version, a.b.c in digits (isReleaseVersion() in BoardUpdate.cpp). Without
+ * that check the same response could put any 23 characters there, which is a
+ * sentence or an address rather than a number. The reply is also read into a
+ * fixed buffer under one deadline (Board::readHttpBody()), so what a hostile
+ * answer can cost is bounded as well as what it can say.
  *
  * The transport is HTTPS because GitHub Pages redirects plain HTTP and there
  * is no way to opt out of that; certificate verification is deliberately not

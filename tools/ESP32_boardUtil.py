@@ -417,6 +417,34 @@ def lock_path():
     return os.path.join(common, "gume-board.lock")
 
 
+def upload_command(py, esptool, env, port):
+    """esptool writing all four parts of `env`'s build to `port`, no erase.
+
+    It used to be `pio run -t nobuild -t upload`, which writes the APP ALONE:
+    the bootloader, partition table and boot_app0 are added to an upload by
+    the Arduino framework's build script, and `nobuild` skips the build
+    scripts. That was invisible while the table never changed. When it did
+    (5.16.0, partitions.csv) a bench flash left each board on the old 3 MB
+    table with a 3.2 MB app, and the bootloader refused it in a silent reset
+    loop. These are the four parts the web installer writes, at the offsets
+    pack_release.py derives from the bootloader's own header, so a bench flash
+    is the same update an owner gets. Plain `-t upload` is no substitute: the
+    build stamp relinks on every run, and two boards of one model would race
+    on its build directory."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import pack_release   # noqa: E402 -- only needed when flashing
+    build = os.path.join(ROOT, ".pio", "build", env)
+    chip, offset = pack_release.chip_of(os.path.join(build, "bootloader.bin"))
+    cmd = [py, esptool, "--chip", chip, "--port", port, "--baud", "460800",
+           "--before", "default_reset", "--after", "hard_reset",
+           "write_flash", "-z", "--flash_mode", "keep", "--flash_freq", "keep",
+           "--flash_size", "keep"]
+    for name, at in pack_release.flash_parts(offset):
+        path = pack_release.boot_app0() if name == "boot_app0.bin" else os.path.join(build, name)
+        cmd += [at, path]
+    return cmd
+
+
 def flash_all(py, esptool, results, boards=None):
     """Flash every identified board with its own environment -- in parallel.
 
@@ -441,8 +469,10 @@ def flash_all(py, esptool, results, boards=None):
        which is mostly single-core, so side by side they barely compete. Each
        environment has its own build directory and its own generated stamp
        header, and the object cache is safe to share between processes.
-    2. UPLOAD to every port at once, one process per port, with `-t nobuild`
-       so nothing is rebuilt. Each board is its own USB device on its own
+    2. UPLOAD to every port at once, one process per port: esptool writing
+       all four parts of the build, as the web installer does, so nothing is
+       rebuilt and the partition table goes too (upload_command() says why
+       that is not `pio -t nobuild`). Each board is its own USB device on its own
        port, so this is safe; one board failing does not stop the others.
        Each port is asked again just before its upload and skipped unless it
        gives the device id it gave at the start (reconfirm()): the builds
@@ -536,9 +566,8 @@ def flash_all(py, esptool, results, boards=None):
                 log = open(os.path.join(ROOT, ".pio", "upload-%s.log" % r["port"]),
                            "w", encoding="utf-8", errors="replace")
                 p = subprocess.Popen(
-                    ["pio", "run", "-e", r["env"], "-t", "nobuild", "-t", "upload",
-                     "--upload-port", r["port"]],
-                    cwd=ROOT, shell=True, stdout=log, stderr=subprocess.STDOUT)
+                    upload_command(py, esptool, r["env"], r["port"]),
+                    cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
                 procs.append((r, p, log))
             for r, p, log in procs:
                 rc = p.wait()

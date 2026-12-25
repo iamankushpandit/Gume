@@ -22,7 +22,13 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#if GUME_HOST_TEST_HOOKS
+#include <chrono>
+#include <thread>
+#endif
 
+#include "HostCommands.h"
+#include "HostInput.h"
 #include "HostMain.h"
 #include "HostPlatform.h"
 #include "HostScreenPower.h"
@@ -30,6 +36,15 @@
 
 void setup();
 void loop();
+
+#include "engine/AppRegistry.h"
+#include "engine/AppRuntime.h"
+#if GUME_CARD_GAMES
+#include "wasm/WasmFiles.h"
+#include "wasm/WasmShelf.h"
+#endif
+
+extern BrainoApp app;   // src/main.cpp
 
 namespace {
 
@@ -46,9 +61,46 @@ bool sha256SelfTest() {
     return std::memcmp(out, expected, sizeof(out)) == 0;
 }
 
+/* "@open <id>" (HostCommands.h): open the app as its tile would, between
+ * two of the runtime's frames. openApp() is the launcher's own way in --
+ * splash, then begin() -- so nothing about the game is skipped. A game from
+ * a card is found on the shelf the launcher reads it from. The answer says
+ * what the tile did: "ok", or "dimmed" for a game this console does not
+ * play, which opens the Compatibility screen instead. */
+const AppDefinition* appCalled(const char* id) {
+    for (uint8_t i = 0; i < APP_REGISTRY_COUNT; ++i) {
+        if (std::strcmp(APP_REGISTRY[i].id(), id) == 0) return &APP_REGISTRY[i];
+    }
+#if GUME_CARD_GAMES
+    /* The apps folder is looked at while the launcher is up; a driver may ask
+     * from any screen, so it is looked at now. The runtime says again next
+     * frame whether it is to be watched. */
+    WasmFiles::watch(true);
+    WasmShelf::sync();
+    for (uint8_t i = 0; i < WasmShelf::count(); ++i) {
+        if (std::strcmp(WasmShelf::at(i).id(), id) == 0) return &WasmShelf::at(i);
+    }
+#endif
+    return nullptr;
+}
+
+void openRequested() {
+    char line[96];
+    while (HostCommands::takeBetweenFrames(line, sizeof(line))) {
+        const char* id = line + 5;   // past "open "
+        const AppDefinition* found = appCalled(id);
+        const char* said = "unknown";
+        if (found != nullptr) {
+            said = found->playableHere() ? "ok" : "dimmed";
+            app.openApp(*found);
+        }
+        std::printf("[host] @open %s %s\n", id, said);
+    }
+}
+
 }   // namespace
 
-int main(int argc, char** argv) {
+int hostMain(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IOLBF, 0);
     if (!sha256SelfTest()) {
         std::fprintf(stderr, "[host] SHA-256 self-test failed\n");
@@ -76,18 +128,46 @@ int main(int argc, char** argv) {
 
     HostSplash::runBootPhase();
     setup();
+#if GUME_HOST_TEST_HOOKS
+    /* BRAINO_SLOW_FRAME_MS (a BRAINO_TEST_HOOKS build only): every frame that
+     * much slower, after the host has looked at the keys and before the
+     * firmware reads the touch. */
+    const char* slow = std::getenv("BRAINO_SLOW_FRAME_MS");
+    const long slowMs = slow ? std::strtol(slow, nullptr, 10) : 0;
+    if (slowMs > 0) std::printf("[host] test hook: every frame %ld ms slower\n", slowMs);
+#endif
     while (HostPlatform::service()) {
+        /* One frame of the firmware's: what the host presses for it is held
+         * in frames, so a slow one cannot go past a press (HostFrameTaps.h). */
+        HostInput::frameBegins(millis());
+#if GUME_HOST_TEST_HOOKS
+        if (slowMs > 0) std::this_thread::sleep_for(std::chrono::milliseconds(slowMs));
+#endif
         loop();
+        if (HostCommands::enabled()) openRequested();
     }
     hostExit(0);
 }
+
+/* A NativeActivity has no main(): android_main() calls hostMain() (see
+ * HostMain.h). Everywhere else the program starts here. */
+#if !defined(__ANDROID__)
+int main(int argc, char** argv) { return hostMain(argc, argv); }
+#endif
 
 void hostExit(int code) {
     /* Takes the beacon off the air and joins the HCI reader. A reader still
      * running when statics are destroyed aborts the program. */
     NimBLEDevice::deinit();
+    /* A level stepped by its minus or plus and not stored yet is stored as
+     * it stands: the one setting that waits (Board::settleLevels()). */
+    app.board().settleLevels();
     HostScreenPower::restore();
     HostPlatform::shutdown();
-    std::fflush(stdout);
-    std::exit(code);
+    std::fflush(stdout);   // not every stream: the console thread holds stdin
+    /* Not std::exit(): the firmware's tasks run on threads nobody joins, and
+     * destroying the screens and the board under them aborts the program.
+     * Settings are on the card the moment they change, and a stepped level
+     * was settled above, so nothing is owed. */
+    std::_Exit(code);
 }

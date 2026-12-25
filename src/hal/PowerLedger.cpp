@@ -12,6 +12,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui/Lang.h"
+
 namespace {
 void copyText(char* out, size_t size, const char* text) {
     strncpy(out, text, size - 1);
@@ -48,20 +50,22 @@ PowerLedger::Lamp PowerLedger::lampBand(int16_t percent) {
     return Lamp::Full;
 }
 
-void PowerLedger::label(const State& state, char* out, size_t size) {
+void PowerLedger::label(const State& state, char* out, size_t size, Say say) {
     if (state.other) {
-        copyText(out, size, "Other states");
+        copyText(out, size, say(Lang::key("Other states")));
         return;
     }
-    static constexpr const char* ACTIVITY[] = {"Awake", "Saver", "Lock", "Asleep"};
-    static constexpr const char* LAMP[] = {"", " dim", " mid", " full"};
+    static constexpr const char* ACTIVITY[] = {
+        Lang::key("Awake"), Lang::key("Saver"), Lang::key("Lock"), Lang::key("Asleep")};
+    static constexpr const char* LAMP[] = {"", Lang::key(" dim"), Lang::key(" mid"),
+                                             Lang::key(" full")};
     char radios[6] = {0};
     size_t n = 0;
     if (state.wifi) radios[n++] = 'W';
     if (state.bluetooth) radios[n++] = 'B';
     if (state.light == 1) radios[n++] = 'L';
-    snprintf(out, size, "%s%s%s%s", ACTIVITY[static_cast<uint8_t>(state.activity)],
-             LAMP[static_cast<uint8_t>(state.lamp)], n ? " " : "", radios);
+    snprintf(out, size, "%s%s%s%s", say(ACTIVITY[static_cast<uint8_t>(state.activity)]),
+             say(LAMP[static_cast<uint8_t>(state.lamp)]), n ? " " : "", radios);
 }
 
 void PowerLedger::reset() {

@@ -11,10 +11,7 @@
 
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& slidingPuzzleAppMetadata();
+#include "catalog/GameListings.h"
 
 class SlidingPuzzleGame : public AppGame {
 public:
@@ -26,15 +23,16 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
 
 private:
-    Rect tileRect(uint8_t index) const;
+    Rect tileRect(uint8_t index, int16_t w, int16_t h) const;
     void setupSolved(uint8_t size);
     void shuffle();
     bool solved() const;
     bool adjacentToGap(uint8_t index) const;
     void slide(uint8_t index);
-    int8_t touchedTile(int16_t x, int16_t y) const;
+    int8_t touchedTile(int16_t x, int16_t y, int16_t w, int16_t h) const;
     void loadBest(AppContext& host);
     /* Returns whether this solve beat the stored best, so the caller can
      * tell the player which of the two things happened. */

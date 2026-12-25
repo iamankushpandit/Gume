@@ -42,6 +42,7 @@ class AppInfo:
     metadata_function: str
     source_file: str
     score: ScoreInfo | None
+    version: int = 0    # the game's own version (AppMetadata::version, issue 191)
 
 
 @dataclass(frozen=True)
@@ -54,9 +55,36 @@ class SystemAppInfo:
     follows_layout: bool
 
 
+def without_spike(text: str) -> str:
+    """The source as a product image compiles it: what is under
+    `#if GUME_CARD_GAMES` blanked (its `#else` side kept), lines kept so
+    line numbers still match. That is the catalogue every build has: the
+    two entries a build with games from a card adds (Expansions and the one
+    a card's game is played in) are counted apart, in AppRegistry.h, so the
+    counts the documents state are the ones no build is without."""
+    out = []
+    stack = []   # per open #if: None = not ours, else "skip" / "keep"
+    for line in text.split("\n"):
+        d = line.strip()
+        if d.startswith("#if"):
+            stack.append("skip" if re.match(r"#if\s+GUME_CARD_GAMES\b", d) else None)
+            out.append("" if stack[-1] else line)
+            continue
+        if stack and stack[-1] and d.startswith("#else"):
+            stack[-1] = "keep"
+            out.append("")
+            continue
+        if d.startswith("#endif") and stack:
+            ours = stack.pop()
+            out.append("" if ours else line)
+            continue
+        out.append("" if "skip" in stack else line)
+    return "\n".join(out)
+
+
 def read(*parts: str) -> str:
     with open(os.path.join(ROOT, *parts), encoding="utf-8") as handle:
-        return handle.read()
+        return without_spike(handle.read())
 
 
 def split_fields(text: str) -> list[str]:
@@ -148,8 +176,9 @@ def parse_metadata_file(path: str) -> tuple[dict[str, dict], dict[str, str]]:
     for match in re.finditer(r"constexpr\s+AppMetadata\s+(\w+)\s*=\s*\{(.*?)\};", text, re.S):
         name = match.group(1)
         fields = split_fields(match.group(2))
-        if len(fields) != 10:
-            raise ValueError("%s: AppMetadata %s has %d fields" % (path, name, len(fields)))
+        if len(fields) != 11:
+            raise ValueError("%s: AppMetadata %s has %d fields, not 11: a listing states its "
+                             "version last (issue 191)" % (path, name, len(fields)))
         score = None
         score_ref = fields[6].strip()
         if score_ref != "nullptr":
@@ -168,13 +197,25 @@ def parse_metadata_file(path: str) -> tuple[dict[str, dict], dict[str, str]]:
             "icon": parse_icon(fields[7]),
             "index": parse_int(fields[8]),
             "default_visible": parse_bool(fields[9]),
-            "source_file": path,
+            "version": parse_int(fields[10]),
+            "source_file": game_source(text, match.start(), path),
         }
 
     functions = {}
     for match in re.finditer(r"const\s+AppMetadata&\s+(\w+)\s*\(\)\s*\{\s*return\s+(\w+);\s*\}", text):
         functions[match.group(1)] = match.group(2)
     return metadata_defs, functions
+
+
+def game_source(text: str, at: int, path: str) -> str:
+    """The game a listing belongs to: the catalogue heads each listing with
+    `/* <index>: <GameFile> */`, naming the file under src/games/ that holds
+    the game's code. A listing with no such line fails, because the checks
+    that follow it to the game's class would be checking nothing."""
+    heads = list(re.finditer(r"/\* \d+: (\w+) \*/", text[:at]))
+    if not heads:
+        raise ValueError("%s: a listing has no `/* <index>: <GameFile> */` line above it" % path)
+    return os.path.join("src", "games", heads[-1].group(1) + ".cpp")
 
 
 def playable_apps_in_registry_order() -> list[AppInfo]:
@@ -187,16 +228,22 @@ def playable_apps_in_registry_order() -> list[AppInfo]:
     APP_REGISTRY whose array order disagreed with every metadata index passed
     the catalog check cleanly.
     """
-    game_dir = os.path.join(ROOT, "src", "games")
+    # Every game's listing is in the catalogue (src/catalog/), apart from the
+    # game's code. src/games/ is still read so that a listing put back
+    # beside a game is seen -- and refused below.
     metadata_defs = {}
     function_to_metadata = {}
-    for name in sorted(os.listdir(game_dir)):
-        if not name.endswith(".cpp"):
-            continue
-        path = os.path.join("src", "games", name)
-        defs, funcs = parse_metadata_file(path)
-        metadata_defs.update(defs)
-        function_to_metadata.update(funcs)
+    for sub_dir in ("catalog", "games"):
+        game_dir = os.path.join(ROOT, "src", sub_dir)
+        for name in sorted(os.listdir(game_dir)):
+            if not name.endswith(".cpp"):
+                continue
+            path = os.path.join("src", sub_dir, name)
+            defs, funcs = parse_metadata_file(path)
+            if defs and sub_dir != "catalog":
+                raise ValueError("%s declares a listing; listings live in src/catalog/GameListings.cpp" % path)
+            metadata_defs.update(defs)
+            function_to_metadata.update(funcs)
 
     registry = read("src", "engine", "AppRegistry.cpp")
     legacy = re.search(
@@ -231,6 +278,7 @@ def playable_apps_in_registry_order() -> list[AppInfo]:
                 metadata_function=func,
                 source_file=data["source_file"],
                 score=data["score"],
+                version=data["version"],
             )
         )
     return apps

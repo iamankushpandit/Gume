@@ -12,12 +12,10 @@
 #include "engine/Game.h"
 #include "engine/ContentLoader.h"
 #include "engine/Course.h"
+#include "LevelGoal.h"
 #include "MemoryCourse.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& memoryAppMetadata();
+#include "catalog/GameListings.h"
 
 class MemoryGame : public AppGame {
 public:
@@ -30,13 +28,14 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
 
 private:
     void drawCard(Ui::Renderer& tft, uint8_t index, uint8_t face);
     void newRound(AppContext& host);
-    int8_t cardAt(int16_t x, int16_t y) const;
-    Rect cardRect(uint8_t index) const;
+    int8_t cardAt(int16_t x, int16_t y, int16_t w, int16_t h) const;
+    Rect cardRect(uint8_t index, int16_t w, int16_t h) const;
     bool allMatched() const;
 
     uint8_t total() const { return board_.total(); }
@@ -46,6 +45,7 @@ private:
     MemoryConfig config_;
     bool fromCard_ = false;
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     MemoryCourse::Board board_;
     bool climbed_ = false;

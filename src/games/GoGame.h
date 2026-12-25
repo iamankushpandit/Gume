@@ -13,10 +13,7 @@
 #include "games/GoRules.h"
 #include "games/NearbyWatch.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& goAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Go: passing one console, against the computer, or against another console
  * in the room.
@@ -26,12 +23,15 @@ const AppMetadata& goAppMetadata();
  * choosing a point, the pause while the computer thinks, the marking phase
  * under Territory rules, the score, and the nearby session.
  *
- * Fixed 320x240 landscape canvas, no followsLayout: the board on the left
+ * Both ways up (playsInPortrait()). In landscape the board on the left
  * takes the whole height and a panel beside it carries the turn, the
- * captures, one line of news and the buttons. 9x9 everywhere; 19x19 only on
- * a panel wide enough that a point is something a finger can aim at
- * (BIG_BOARD_AVAILABLE, from the physical width -- a hardware fact, not a
- * layout one).
+ * captures, one line of news and the buttons; in portrait the board is
+ * across the top and the same pieces sit under it (GoLayout.cpp). 9x9
+ * everywhere; 19x19 only on a panel wide enough that a point is something a
+ * finger can aim at (BIG_BOARD_AVAILABLE, from the physical width -- a
+ * hardware fact, not a layout one). Turning the canvas does not change it:
+ * the 19x19 board is the same 192px either way up and the canvas is scaled
+ * by the same factor, so a point is as wide in portrait as in landscape.
  *
  * A STONE IS PLACED IN TWO TAPS. The first puts a ghost on the nearest
  * point and the panel says what it would do; the second, on the same point
@@ -75,6 +75,7 @@ public:
     /* A game on the board comes back as it was left, with no question asked:
      * End game is this screen's own way out of one. In GoSave.cpp. */
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
 
     /** 19x19 is offered only where a point is wide enough to aim at. */
@@ -113,8 +114,18 @@ private:
     /** Is it a person on this console who moves now? */
     bool humanTurn() const;
     void setGhost(uint16_t p);
-    void setMessage(const char* text);
+    /** The info box's words: an English literal, marked Lang::key() where
+     *  it is written, translated only when drawn. With a side, the literal
+     *  is a format whose %s is that side's label and whose %u is `n`. */
+    void setMessage(const char* english);
+    void setMessage(const char* englishFormat, uint8_t side, unsigned n = 0);
+    /** What the info box says now, in the current language. */
+    void messageText(char* out, size_t size) const;
+    /** English for a colour -- "You", "CPU", "Black", "White" -- or the
+     *  other console's own name, which is never translated. */
     const char* sideName(uint8_t colour) const;
+    /** sideName() as drawn: translated, unless it is a console's name. */
+    const char* sideLabel(uint8_t colour) const;
     /** Every point that differs between `before` and state_, marked dirty. */
     void markChanged(const Go::State& before);
     void markPoint(uint16_t p);
@@ -186,7 +197,8 @@ private:
     bool lastWordUp() const;
     /** A nearby game is finished with: forgotten, and the lobby shown. */
     void lobbyAfterNearby(AppContext& host);
-    void leaveRemote(AppContext& host, const char* note);
+    /** `note` is an English format whose %s is `who`, or nullptr. */
+    void leaveRemote(AppContext& host, const char* note, const char* who);
     void endRemoteByUs(AppContext& host);
 
     // ---- save (GoSave.cpp) ----------------------------------------------------
@@ -206,6 +218,14 @@ private:
 
     // ---- geometry and drawing (GoDraw.cpp) ------------------------------------
     bool big() const { return state_.n > 9; }
+    /* Which way up the canvas is, read off the display at the top of every
+     * entry point -- update(), both renders and repaintUnderRing() -- so a
+     * console pivoted mid-game hit-tests and redraws against the canvas it
+     * has now. Nothing about the game is decided by it. */
+    bool tall_ = false;
+    void takeCanvas(Ui::Renderer& tft) { tall_ = tft.height() > tft.width(); }
+    int16_t boardX() const;
+    int16_t boardY() const;
     int16_t step() const;
     int16_t margin() const;
     Rect boardRect() const;
@@ -225,8 +245,8 @@ private:
     Rect passRect() const;
     Rect undoRect() const;
     Rect actionRect() const;
-    static Rect lobbyChipRect(uint8_t index, uint8_t count);
-    static Rect lobbyRowRect(uint8_t row);
+    Rect lobbyChipRect(uint8_t index, uint8_t count) const;
+    Rect lobbyRowRect(uint8_t row) const;
     Rect resultRect() const;
     Rect resultButtonRect(uint8_t index) const;
 
@@ -301,7 +321,13 @@ private:
      * message: two lines of 15 font-1 characters, so the buffer is never the
      * limit. It was 26, which cut the last letter off "Tap groups that cannot
      * live" and "CPU marked. Fix, then Agree". */
-    char message_[31] = {0};
+    /* Kept as English and the pieces that fill it, never as translated text:
+     * a game kept across a change of language would draw the old language's
+     * bytes. messageText() composes it in the language of the moment. */
+    const char* messageFmt_ = "";
+    uint8_t messageSide_ = NO_SIDE;
+    uint16_t messageNum_ = 0;
+    static constexpr uint8_t NO_SIDE = 0xFF;
     uint32_t confirmUntilMs_ = 0;
 
     // ---- a nearby game ------------------------------------------------------------
@@ -337,7 +363,10 @@ private:
     NearbySeat seats_[LOBBY_SEATS] = {};
     uint8_t seatCount_ = 0;
     uint32_t seatsAtMs_ = 0;
-    char lobbyNote_[32] = {0};
+    /* Why a game just vanished: an English literal, nullptr for none, and
+     * the console it names (its own name, never translated). */
+    const char* lobbyNote_ = nullptr;
+    char lobbyNoteWho_[11] = {0};
     NearbyWatch watch_;
     bool pausePainted_ = false;
     uint16_t pauseSecondsDrawn_ = 0;

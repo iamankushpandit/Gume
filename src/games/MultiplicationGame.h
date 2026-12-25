@@ -11,12 +11,10 @@
 
 #include "engine/Course.h"
 #include "engine/Game.h"
+#include "LevelGoal.h"
 #include "MultiplicationCourse.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& multiplicationAppMetadata();
+#include "catalog/GameListings.h"
 
 /* The times tables in the order they are taught, then the missing number,
  * then division as the same facts read backwards. What each level asks, and
@@ -38,14 +36,16 @@ public:
      * back with New game too -- the score and the streak of this visit are.
      * Nothing here runs on the clock, so there is nothing to resume. */
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
 
 private:
-    Rect answerRect(uint8_t index) const;
+    Rect answerRect(uint8_t index, int16_t w, int16_t h) const;
     void newQuestion();
     void drawEquation(Ui::Renderer& tft) const;
     void updateBest(AppContext& host);
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     MultiplicationCourse::Question question_;
     /* Which of the level's items is on screen, for deck_.missed(). */

@@ -313,8 +313,8 @@ inline constexpr BoardProfile BOARD = {
         /* fuelGaugeAddress */ (GUME_HAS_ATTAKY_MODULES ? 0x36 : 0),
     },
 
-    /* 16 MB QuadSPI flash on the N16R8; partitioned huge_app.csv like every
-     * other board, which uses 3 MB of it. */
+    /* 16 MB QuadSPI flash on the N16R8; partitioned partitions.csv like every
+     * other board, which uses 4 MB of it. */
     MemoryProfile{
         /* flashBytes */ 16u * 1024u * 1024u,
     },

@@ -1,5 +1,7 @@
 # Case — ESP32-2432S028R
 
+**Braino does not support this board.** Its outline is kept for whoever ports it.
+
 This board is one of the 2.8-inch family, and they share an outline, so the
 case for it is the one in **[../E32R28T-1/](../E32R28T-1/)** — a complete
 printed shell with a 20 mm speaker grille and four printed clips, no metal

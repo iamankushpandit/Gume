@@ -13,16 +13,30 @@
 #include <esp_sntp.h>
 #include "hal/Board.h"
 #include "hal/Clock.h"
+#include "hal/PhoneLink.h"
 #include "hal/Watchdog.h"
 
 /* The Wi-Fi screen's radio work: scanning, joining a network and rejoining
  * the saved one. Split from WifiApp.cpp, which keeps the phases, the touch
  * handling and the drawing; nothing here draws. */
 
+namespace {
+
+/* How long a join is waited for before the screen says it failed. Where the
+ * radio is just now a network the console made for phones, or is being made
+ * into one -- never on a board -- a join stops that one first, which takes
+ * seconds that are not the join's. */
+constexpr uint32_t CONNECT_LIMIT_MS = 15000;
+constexpr uint32_t OWN_NETWORK_STOPS_MS = 5000;
+
+}   // namespace
+
 void WifiApp::startScan(GameHost& host) {
     if (!host.requireCapability(APP_CAP_NETWORK, "scan wifi")) {
         return;
     }
+    /* A join left under way is given up on: another network is wanted. */
+    if (host.board().joiningWifi()) host.board().leaveWifi();
     /* Two-step: flip to the Scanning phase and let the host render the
      * "Scanning..." screen, then run the actual scan on the NEXT update tick.
      * The scan itself BLOCKS for a few seconds.
@@ -50,8 +64,13 @@ void WifiApp::startScan(GameHost& host) {
  * E32R40T. Joining is done here too, so it is the screen being left, not the
  * scan finishing, that ends the need. A short call with no wait in it. */
 void WifiApp::end(GameHost& host) {
-    (void)host;
     WiFi.setSleep(true);
+    Board& board = host.board();
+    /* Home, in the middle of a join: Board sees it through. */
+    if (phase_ == Phase::Connecting) {
+        board.finishJoin(selectedSsid_.c_str(), password_.c_str(), connectStart_ + connectLimitMs_);
+    }
+    board.holdWifi(false);   // RadioDuty: the scan and join are done
 }
 
 void WifiApp::runScan() {
@@ -152,6 +171,17 @@ void WifiApp::runScan() {
         }
     }
 
+    /* Found once, here, rather than on every repaint of the list. On a board
+     * the station was just restarted and nothing is up; where the operating
+     * system owns the radio it is still on its network, and that row is
+     * marked rather than offered as a join. */
+    connectedNet_ = -1;
+    if (Ui::wifiUp()) {
+        for (int8_t k = 0; k < netCount_; ++k) {
+            if (WiFi.SSID(netIdx_[k]) == WiFi.SSID()) { connectedNet_ = netIdx_[k]; break; }
+        }
+    }
+
     listPage_ = 0;
     phase_ = Phase::List;
     markFullDirty();
@@ -197,11 +227,15 @@ void WifiApp::startConnect(GameHost& host) {
         return;
     }
 
+    selectedSsid_ = ssid;   // whichever of the three it was, for end()
+
     /* Off here too: the join path is the other place a password reaches
-     * esp_wifi, and its own NVS copy is one this firmware cannot clear. See
-     * the note in BoardNetwork.cpp. */
+     * esp_wifi, which would keep a copy of its own. See the note in
+     * BoardNetwork.cpp. */
     WiFi.persistent(false);
     Board::applyWifiHostname();
+    /* Asked before begin(), which is what stops it. */
+    connectLimitMs_ = CONNECT_LIMIT_MS + (PhoneLink::holdsRadio() ? OWN_NETWORK_STOPS_MS : 0);
     WiFi.begin(ssid.c_str(), password_.c_str());
     connectStart_ = millis();
     connectOk_ = false;
@@ -239,8 +273,12 @@ void WifiApp::checkConnect(GameHost& host) {
         return;
     }
     if (st == WL_CONNECT_FAILED || st == WL_NO_SSID_AVAIL ||
-        millis() - connectStart_ > 15000UL) {
+        millis() - connectStart_ > connectLimitMs_) {
         connectOk_ = false;
+        /* Given up on, and not only by this screen: the radio goes on trying,
+         * and a router that answered late would put the console on a network
+         * nobody has saved. */
+        board.leaveWifi();
         /* The attempt failed, so the device is sitting associated with
          * nothing while its saved network is still in NVS untouched. Ask for
          * it back: without this the console stays off the air until it is

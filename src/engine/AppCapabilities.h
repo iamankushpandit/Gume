@@ -20,4 +20,14 @@ enum AppCapability : uint32_t {
     APP_CAP_SCORES          = 1UL << 4,
     APP_CAP_FACTORY_RESET   = 1UL << 5,
     APP_CAP_DIAGNOSTICS     = 1UL << 6,
+    /* Not what the app may do but who may open it: only while the admin
+     * profile is active. A non-admin player does not see the app at all --
+     * no launcher tile, and for Settings no gear -- and launch() refuses it
+     * by every other route. See AppDefinition::availableTo(). */
+    APP_CAP_ADMIN_ONLY      = 1UL << 7,
+    /* Running a game from a card, or putting one on the console, from the
+     * serial console (`wasm <name>`, `wasm-put`): a write to the console's
+     * storage, or a game opened for whoever is playing, so PIN-gated like
+     * any change (AppRuntimeConsole.cpp). */
+    APP_CAP_CARD_GAMES      = 1UL << 8,
 };

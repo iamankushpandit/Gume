@@ -14,10 +14,7 @@
 #include "engine/Game.h"
 #include "games/NearbyWatch.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& chessAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Chess: two players over one console, two consoles over the air, or one
  * player against the device.

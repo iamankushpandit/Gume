@@ -13,11 +13,9 @@
 #include "engine/Game.h"
 #include "ui/Ui.h"
 
+#include "LevelGoal.h"
 #include "PercentCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& percentCircleAppMetadata();
+#include "catalog/GameListings.h"
 
 class PercentCircleGame : public AppGame {
 public:
@@ -31,6 +29,7 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
 
 private:
     void startLevel();
@@ -39,6 +38,7 @@ private:
     void answer(AppContext& host, bool right, int8_t pressed);
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     PercentCourse::Question q_;
     uint16_t item_ = 0;
@@ -51,27 +51,12 @@ private:
     uint8_t currentPercent_ = 0;
     bool roundComplete_ = false;
 
-    Rect optionRect(uint8_t index) const {
-        const int16_t col = index % 2;
-        const int16_t row = index / 2;
-        return Rect{static_cast<int16_t>(164 + col * 76), static_cast<int16_t>(96 + row * 44), 70, 38};
-    }
-
-    Rect minusRect() const {
-        return Rect{164, 152, 34, 34};
-    }
-
-    Rect valueRect() const {
-        return Rect{200, 152, 38, 34};
-    }
-
-    Rect plusRect() const {
-        return Rect{240, 152, 34, 34};
-    }
-
-    Rect okRect() const {
-        return Rect{276, 152, 34, 34};
-    }
+    /* Each asks the layout for the canvas it is given (PercentCircleGame.cpp). */
+    Rect optionRect(uint8_t index, int16_t w, int16_t h) const;
+    Rect minusRect(int16_t w, int16_t h) const;
+    Rect valueRect(int16_t w, int16_t h) const;
+    Rect plusRect(int16_t w, int16_t h) const;
+    Rect okRect(int16_t w, int16_t h) const;
 
     void fillSlice(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, float startAngle, float endAngle, uint16_t color) const;
     void drawCircle(Ui::Renderer& tft, uint8_t percent, bool highlight) const;

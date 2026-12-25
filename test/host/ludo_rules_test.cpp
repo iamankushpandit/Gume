@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: ludo
+
 // Host-side test of the Ludo rules engine, compiled against the real
 // src/games/LudoRules.cpp. LudoRules is pure C++ with no Arduino in it -- that
 // is a rule (see src/games/CLAUDE.md) and this file is what proves it still

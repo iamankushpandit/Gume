@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "Watchdog.h"
+#include "ui/Lang.h"
 
 #include <Preferences.h>
 #include <esp_heap_caps.h>
@@ -15,6 +16,8 @@
 #include <esp_task_wdt.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
+
+#include <atomic>
 
 namespace Watchdog {
 namespace {
@@ -55,6 +58,12 @@ volatile bool armed_ = false;
 volatile bool paused_ = false;
 volatile uint8_t pauseDepth_ = 0;   // pause() nests: DNS inside a probe, etc.
 volatile bool started_ = false;
+/* heldOutsideScreens(): what is held on purpose by something whose life is
+ * not a screen's. Atomic, because the data partition is mounted by whichever
+ * task reads it first. */
+std::atomic<int32_t> heldOutside_{0};
+/* borrowedOutsideScreens(): a look at the card has heap of its own just now. */
+std::atomic<bool> borrowed_{false};
 
 char context_[CONTEXT_MAX] = "boot";
 LastRun lastRun_;
@@ -88,6 +97,35 @@ void updateCrumb() {
     copyContext(rtcCrumb.context, context_);
 }
 
+/* The last unclean run as NVS holds it: a reason of 0 says there is none. */
+void readRecord(LastRun& run, uint32_t& boots) {
+    Preferences prefs;
+    if (!prefs.begin(NVS_NAMESPACE, true)) return;
+    run.resetReason = prefs.getInt("reason", 0);
+    run.valid = run.resetReason != 0;
+    run.unclean = uncleanReset(run.resetReason);
+    if (run.valid) {
+        run.uptimeSeconds = prefs.getUInt("up", 0);
+        run.maxFrameMs = prefs.getUInt("frame", 0);
+        run.minFreeHeap = prefs.getUInt("heap", 0);
+        copyContext(run.context, prefs.getString("ctx", "?").c_str());
+    }
+    boots = prefs.getUInt("boots", 0);
+    prefs.end();
+}
+
+void writeRecord(const LastRun& run, uint32_t boots) {
+    Preferences prefs;
+    if (!prefs.begin(NVS_NAMESPACE, false)) return;
+    prefs.putString("ctx", run.context);
+    prefs.putUInt("up", run.uptimeSeconds);
+    prefs.putUInt("frame", run.maxFrameMs);
+    prefs.putUInt("heap", run.minFreeHeap);
+    prefs.putInt("reason", run.resetReason);
+    prefs.putUInt("boots", boots);
+    prefs.end();
+}
+
 /* Read the previous run out of RTC memory, or -- if this was a cold boot and
  * RTC memory is gone -- out of NVS, where the last unclean run was parked. */
 void recoverLastRun() {
@@ -111,38 +149,17 @@ void recoverLastRun() {
     lastRun_.resetReason = reason;
     lastRun_.unclean = uncleanReset(reason);
 
-    Preferences prefs;
     if (lastRun_.unclean && lastRun_.valid) {
         // Rare by construction, so the flash wear does not matter.
-        if (prefs.begin(NVS_NAMESPACE, false)) {
-            prefs.putString("ctx", lastRun_.context);
-            prefs.putUInt("up", lastRun_.uptimeSeconds);
-            prefs.putUInt("frame", lastRun_.maxFrameMs);
-            prefs.putUInt("heap", lastRun_.minFreeHeap);
-            prefs.putInt("reason", lastRun_.resetReason);
-            prefs.putUInt("boots", rtcCrumb.bootCount);
-            prefs.end();
-        }
+        writeRecord(lastRun_, rtcCrumb.bootCount);
     } else if (!lastRun_.valid) {
         // Cold boot: RTC memory is gone, but NVS may still hold the crash that
         // caused the power cycle in the first place.
-        if (prefs.begin(NVS_NAMESPACE, true)) {
-            const int stored = prefs.getInt("reason", 0);
-            if (stored != 0) {
-                lastRun_.valid = true;
-                lastRun_.unclean = uncleanReset(stored);
-                lastRun_.resetReason = stored;
-                lastRun_.uptimeSeconds = prefs.getUInt("up", 0);
-                lastRun_.maxFrameMs = prefs.getUInt("frame", 0);
-                lastRun_.minFreeHeap = prefs.getUInt("heap", 0);
-                copyContext(lastRun_.context, prefs.getString("ctx", "?").c_str());
-            }
-            const uint32_t boots = prefs.getUInt("boots", 0);
-            prefs.end();
-            if (boots > 0) {
-                rtcCrumb.bootCount = boots + 1;
-            }
-        }
+        LastRun stored;
+        uint32_t boots = 0;
+        readRecord(stored, boots);
+        if (stored.valid) lastRun_ = stored;
+        if (boots > 0) rtcCrumb.bootCount = boots + 1;
     }
 
     /* Persist the boot counter on every boot, not only after a crash.
@@ -152,6 +169,7 @@ void recoverLastRun() {
      * one -- read back whatever the last crash had left and reported the same
      * number forever. The device sat on "boot #4" across many power cycles,
      * which quietly undermines the crash report it appears alongside. */
+    Preferences prefs;
     if (prefs.begin(NVS_NAMESPACE, false)) {
         prefs.putUInt("boots", rtcCrumb.bootCount);
         prefs.end();
@@ -319,6 +337,14 @@ void resume() {
     paused_ = false;
 }
 
+void keepRecordThrough(void (*erase)()) {
+    LastRun record;
+    uint32_t boots = 0;
+    readRecord(record, boots);
+    erase();
+    if (record.valid) writeRecord(record, boots);
+}
+
 uint8_t heapFragmentation() {
     const uint32_t freeHeap = ESP.getFreeHeap();
     if (freeHeap == 0) {
@@ -333,12 +359,29 @@ uint8_t heapFragmentation() {
     return static_cast<uint8_t>(100UL - (largest * 100UL) / freeHeap);
 }
 
+void heldOutsideScreens(int32_t bytes) {
+    heldOutside_.fetch_add(bytes);
+}
+
+void borrowedOutsideScreens(bool on) {
+    borrowed_.store(on);
+}
+
+uint32_t screenHeap() {
+    const int32_t held = heldOutside_.load();
+    return ESP.getFreeHeap() + static_cast<uint32_t>(held > 0 ? held : 0);
+}
+
 void noteScreenLeft(const char* screen, uint32_t heapAtEntry) {
     if (heapAtEntry == 0) {
         return;   // no baseline captured, nothing to compare against
     }
-    const uint32_t now = ESP.getFreeHeap();
-    if (heapAtEntry > now && (heapAtEntry - now) >= SCREEN_LEAK_WARN_BYTES) {
+    /* Both ends of the comparison are screenHeap(): what the card watcher and
+     * the allocations made once for the console's life took meanwhile is not
+     * the screen's. Nothing is said while a look has the card mounted: those
+     * bytes are the look's and are back in a moment. */
+    const uint32_t now = screenHeap();
+    if (!borrowed_.load() && heapAtEntry > now && (heapAtEntry - now) >= SCREEN_LEAK_WARN_BYTES) {
         Serial.printf("[heap] '%s' left %lu bytes short (%lu -> %lu)\n",
                       screen == nullptr ? "?" : screen,
                       static_cast<unsigned long>(heapAtEntry - now),
@@ -349,7 +392,7 @@ void noteScreenLeft(const char* screen, uint32_t heapAtEntry) {
     if (frag >= FRAGMENTATION_WARN_PCT) {
         Serial.printf("[heap] fragmentation %u%% after '%s' (free %lu, largest %lu)\n",
                       frag, screen == nullptr ? "?" : screen,
-                      static_cast<unsigned long>(now),
+                      static_cast<unsigned long>(ESP.getFreeHeap()),
                       static_cast<unsigned long>(ESP.getMaxAllocHeap()));
     }
 }
@@ -377,17 +420,17 @@ const LastRun& lastRun() {
 
 const char* resetReasonText(int reason) {
     switch (reason) {
-        case ESP_RST_POWERON:   return "power on";
-        case ESP_RST_EXT:       return "external reset";
-        case ESP_RST_SW:        return "software restart";
-        case ESP_RST_PANIC:     return "panic / exception";
-        case ESP_RST_INT_WDT:   return "interrupt watchdog";
-        case ESP_RST_TASK_WDT:  return "task watchdog";
-        case ESP_RST_WDT:       return "other watchdog";
-        case ESP_RST_DEEPSLEEP: return "deep sleep wake";
-        case ESP_RST_BROWNOUT:  return "brownout";
+        case ESP_RST_POWERON:   return Lang::key("power on");
+        case ESP_RST_EXT:       return Lang::key("external reset");
+        case ESP_RST_SW:        return Lang::key("software restart");
+        case ESP_RST_PANIC:     return Lang::key("panic / exception");
+        case ESP_RST_INT_WDT:   return Lang::key("interrupt watchdog");
+        case ESP_RST_TASK_WDT:  return Lang::key("task watchdog");
+        case ESP_RST_WDT:       return Lang::key("other watchdog");
+        case ESP_RST_DEEPSLEEP: return Lang::key("deep sleep wake");
+        case ESP_RST_BROWNOUT:  return Lang::key("brownout");
         case ESP_RST_SDIO:      return "sdio";
-        default:                return "unknown";
+        default:                return Lang::key("unknown");
     }
 }
 

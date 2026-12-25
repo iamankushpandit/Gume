@@ -13,6 +13,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui/Lang.h"
+
 /* WHAT CALENDAR TEACHES, LEVEL BY LEVEL.
  *
  * The game asked the day or month after or before a name: twelve questions
@@ -34,7 +36,10 @@
  * first, the name the question started from, one month out on a number.
  *
  * Pure C++, no Arduino and no heap: test/host/calendar_course_test.cpp
- * compiles this file as it is. Randomness comes in as a number. */
+ * compiles this file as it is. Randomness comes in as a number.
+ *
+ * Every word is English here; a function that writes text takes a
+ * `Lang::Words tr` and the game passes Lang::tr, at the moment it draws. */
 namespace CalendarCourse {
 
 constexpr uint8_t DAYS = 0;
@@ -42,10 +47,12 @@ constexpr uint8_t MONTHS = 1;
 constexpr uint8_t TRACKS = 2;
 
 constexpr const char* DAY_NAMES[7] = {
-    "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};
+    Lang::key("Monday"), Lang::key("Tuesday"), Lang::key("Wednesday"), Lang::key("Thursday"),
+    Lang::key("Friday"), Lang::key("Saturday"), Lang::key("Sunday")};
 constexpr const char* MONTH_NAMES[12] = {
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December"};
+    Lang::key("January"), Lang::key("February"), Lang::key("March"), Lang::key("April"),
+    Lang::key("May"), Lang::key("June"), Lang::key("July"), Lang::key("August"),
+    Lang::key("September"), Lang::key("October"), Lang::key("November"), Lang::key("December")};
 /* Days in each month of an ordinary year. */
 constexpr uint8_t MONTH_DAYS[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
@@ -63,17 +70,17 @@ constexpr uint8_t MONTH_LEVELS = 5;
 /* Pools: days 12 + 14 + 28 + 98, months 22 + 24 + 24 + 19 + 240. The test
  * checks each is exactly the number of different questions. */
 constexpr Level LEVELS_DAYS[DAY_LEVELS] = {
-    {"Next day", 12},           // after Monday..Saturday, before Tuesday..Sunday
-    {"Round the week", 14},     // and across the join: after Sunday
-    {"Two or three days", 28},  // 2 days after Friday
-    {"Weeks on", 98},           // 10 days after Wednesday
+    {Lang::key("Next day"), 12},           // after Monday..Saturday, before Tuesday..Sunday
+    {Lang::key("Round the week"), 14},     // and across the join: after Sunday
+    {Lang::key("Two or three days"), 28},  // 2 days after Friday
+    {Lang::key("Weeks on"), 98},           // 10 days after Wednesday
 };
 constexpr Level LEVELS_MONTHS[MONTH_LEVELS] = {
-    {"Next month", 22},
-    {"Round the year", 24},
-    {"Month numbers", 24},      // which month is number 9
-    {"How many days", 19},      // days in April, days in a year
-    {"Months on", 240},         // 5 months after October
+    {Lang::key("Next month"), 22},
+    {Lang::key("Round the year"), 24},
+    {Lang::key("Month numbers"), 24},      // which month is number 9
+    {Lang::key("How many days"), 19},      // days in April, days in a year
+    {Lang::key("Months on"), 240},         // 5 months after October
 };
 
 inline uint8_t levelCount(uint8_t track) { return track == DAYS ? DAY_LEVELS : MONTH_LEVELS; }
@@ -91,23 +98,28 @@ inline const Level& levelOf(uint8_t track, uint8_t level) {
 inline uint16_t poolSize(uint8_t track, uint8_t level) { return levelOf(track, level).pool; }
 inline const char* levelName(uint8_t track, uint8_t level) { return levelOf(track, level).name; }
 
-/* "Level 2: Round the week". */
+/* "Level 2: Round the week": the longest in English. A buffer for a
+ * translation is three times that (TEXT_ROOM): a letter may be two bytes and
+ * a language's words longer. */
+constexpr uint8_t TEXT_ROOM = 3;
 constexpr uint8_t LEVEL_LINE_MAX = 28;
-inline int levelLine(uint8_t track, uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(track, level)),
-                    levelName(track, level));
+inline int levelLine(uint8_t track, uint8_t level, char* out, size_t len,
+                     Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(track, level)),
+                    tr(levelName(track, level)));
 }
 
 /* "How many months have" is the longest prompt and "February, leap year"
- * the longest subject. */
+ * the longest subject, in English; the question holds TEXT_ROOM times that,
+ * for a translation. */
 constexpr uint8_t PROMPT_MAX = 24;
 constexpr uint8_t SUBJECT_MAX = 24;
 
 struct Question {
     uint8_t track = DAYS;
     uint8_t level = 1;
-    char prompt[PROMPT_MAX + 1] = {};
-    char subject[SUBJECT_MAX + 1] = {};
+    char prompt[TEXT_ROOM * PROMPT_MAX + 1] = {};
+    char subject[TEXT_ROOM * SUBJECT_MAX + 1] = {};
     Label label = Label::Day;
     int16_t answer = 0;
     int16_t options[4] = {};
@@ -115,10 +127,10 @@ struct Question {
 };
 
 /* One tile's text. */
-inline int format(Label label, int16_t v, char* out, size_t len) {
+inline int format(Label label, int16_t v, char* out, size_t len, Lang::Words tr = Lang::asIs) {
     switch (label) {
-        case Label::Day: return snprintf(out, len, "%s", DAY_NAMES[((v % 7) + 7) % 7]);
-        case Label::Month: return snprintf(out, len, "%s", MONTH_NAMES[((v % 12) + 12) % 12]);
+        case Label::Day: return snprintf(out, len, "%s", tr(DAY_NAMES[((v % 7) + 7) % 7]));
+        case Label::Month: return snprintf(out, len, "%s", tr(MONTH_NAMES[((v % 12) + 12) % 12]));
         case Label::Number:
         default: return snprintf(out, len, "%d", v);
     }
@@ -157,12 +169,16 @@ struct Options {
     }
 };
 
-/* A count of `n` either way, said for the prompt. */
-inline void stepPrompt(char* out, size_t len, int n, bool after, const char* unit) {
+/* A count of `n` either way, said for the prompt. Each is a whole sentence,
+ * so that a translation can put its words in its own order; `n` is always
+ * two or more in the counted ones. */
+inline void stepPrompt(char* out, size_t len, int n, bool after, bool days, Lang::Words tr) {
     if (n == 1) {
-        snprintf(out, len, "What comes %s:", after ? "AFTER" : "BEFORE");
+        snprintf(out, len, "%s", after ? tr("What comes AFTER:") : tr("What comes BEFORE:"));
+    } else if (days) {
+        snprintf(out, len, after ? tr("%d days AFTER:") : tr("%d days BEFORE:"), n);
     } else {
-        snprintf(out, len, "%d %s %s:", n, unit, after ? "AFTER" : "BEFORE");
+        snprintf(out, len, after ? tr("%d months AFTER:") : tr("%d months BEFORE:"), n);
     }
 }
 
@@ -176,12 +192,12 @@ struct Fact {
     int16_t wrong[3];
 };
 constexpr Fact FACTS[6] = {
-    {"How many days in", "a week", 7, {5, 10, 6}},
-    {"How many months in", "a year", 12, {10, 52, 7}},
-    {"How many days in", "a year", 365, {366, 364, 360}},
-    {"How many days in", "a leap year", 366, {365, 364, 367}},
-    {"How many months have", "31 days", 7, {4, 6, 12}},
-    {"How many months have", "30 days", 4, {7, 5, 1}},
+    {Lang::key("How many days in"), Lang::key("a week"), 7, {5, 10, 6}},
+    {Lang::key("How many months in"), Lang::key("a year"), 12, {10, 52, 7}},
+    {Lang::key("How many days in"), Lang::key("a year"), 365, {366, 364, 360}},
+    {Lang::key("How many days in"), Lang::key("a leap year"), 366, {365, 364, 367}},
+    {Lang::key("How many months have"), Lang::key("31 days"), 7, {4, 6, 12}},
+    {Lang::key("How many months have"), Lang::key("30 days"), 4, {7, 5, 1}},
 };
 
 }   // namespace detail
@@ -189,7 +205,8 @@ constexpr Fact FACTS[6] = {
 /* Question `item` of `level` on `track`, with its options; false for an item
  * outside the pool. The question depends only on the item, the order of the
  * tiles on `rnd`. */
-inline bool make(uint8_t track, uint8_t level, uint16_t item, uint32_t rnd, Question& q) {
+inline bool make(uint8_t track, uint8_t level, uint16_t item, uint32_t rnd, Question& q,
+                 Lang::Words tr = Lang::asIs) {
     track = track == DAYS ? DAYS : MONTHS;
     level = clampLevel(track, level);
     if (item >= poolSize(track, level)) return false;
@@ -205,7 +222,6 @@ inline bool make(uint8_t track, uint8_t level, uint16_t item, uint32_t rnd, Ques
     detail::Options o;
     o.cycle = n;
     q.label = track == DAYS ? Label::Day : Label::Month;
-    const char* unit = track == DAYS ? "days" : "months";
 
     int subject = 0;
     int step = 1;
@@ -260,8 +276,8 @@ inline bool make(uint8_t track, uint8_t level, uint16_t item, uint32_t rnd, Ques
                 if (item < 12) {
                     /* What number is April: 4. One out either way, and
                      * counted from nought. */
-                    snprintf(q.prompt, sizeof(q.prompt), "What number is");
-                    snprintf(q.subject, sizeof(q.subject), "%s", MONTH_NAMES[item]);
+                    snprintf(q.prompt, sizeof(q.prompt), "%s", tr("What number is"));
+                    snprintf(q.subject, sizeof(q.subject), "%s", tr(MONTH_NAMES[item]));
                     q.label = Label::Number;
                     q.answer = static_cast<int16_t>(item + 1);
                     o.cycle = 0;
@@ -273,7 +289,7 @@ inline bool make(uint8_t track, uint8_t level, uint16_t item, uint32_t rnd, Ques
                     more[2] = item - 1;
                 } else {
                     const int m = item - 12;
-                    snprintf(q.prompt, sizeof(q.prompt), "Which month is number");
+                    snprintf(q.prompt, sizeof(q.prompt), "%s", tr("Which month is number"));
                     snprintf(q.subject, sizeof(q.subject), "%d", m + 1);
                     q.answer = static_cast<int16_t>(m);
                     key = m + 1;            // counted from nought
@@ -291,9 +307,9 @@ inline bool make(uint8_t track, uint8_t level, uint16_t item, uint32_t rnd, Ques
                      * the question is which, not which is nearest. */
                     const int m = item < 12 ? item : 1;
                     const bool leap = item == 12;
-                    snprintf(q.prompt, sizeof(q.prompt), "How many days in");
+                    snprintf(q.prompt, sizeof(q.prompt), "%s", tr("How many days in"));
                     snprintf(q.subject, sizeof(q.subject), "%s",
-                             leap ? "February, leap year" : MONTH_NAMES[m]);
+                             leap ? tr("February, leap year") : tr(MONTH_NAMES[m]));
                     q.answer = static_cast<int16_t>(leap ? 29 : MONTH_DAYS[m]);
                     key = q.answer == 31 ? 30 : (q.answer == 30 ? 31 : (leap ? 28 : 29));
                     int k = 0;
@@ -302,8 +318,8 @@ inline bool make(uint8_t track, uint8_t level, uint16_t item, uint32_t rnd, Ques
                     }
                 } else {
                     const detail::Fact& f = detail::FACTS[item - 13];
-                    snprintf(q.prompt, sizeof(q.prompt), "%s", f.prompt);
-                    snprintf(q.subject, sizeof(q.subject), "%s", f.subject);
+                    snprintf(q.prompt, sizeof(q.prompt), "%s", tr(f.prompt));
+                    snprintf(q.subject, sizeof(q.subject), "%s", tr(f.subject));
                     q.answer = f.answer;
                     key = f.wrong[0];
                     more[0] = f.wrong[1];
@@ -322,9 +338,9 @@ inline bool make(uint8_t track, uint8_t level, uint16_t item, uint32_t rnd, Ques
 
     if (counting) {
         const int sign = after ? 1 : -1;
-        detail::stepPrompt(q.prompt, sizeof(q.prompt), step, after, unit);
+        detail::stepPrompt(q.prompt, sizeof(q.prompt), step, after, track == DAYS, tr);
         snprintf(q.subject, sizeof(q.subject), "%s",
-                 track == DAYS ? DAY_NAMES[subject] : MONTH_NAMES[subject]);
+                 tr(track == DAYS ? DAY_NAMES[subject] : MONTH_NAMES[subject]));
         q.answer = static_cast<int16_t>(detail::wrap(subject + sign * step, n));
         if (step == 1) {
             /* Before given for after; the name itself; one too far. */

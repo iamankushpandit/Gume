@@ -12,13 +12,11 @@
 #include "engine/Course.h"
 #include "engine/Game.h"
 #include "engine/RecentQuestions.h"
+#include "LevelGoal.h"
 #include "ui/Ui.h"
 
 #include "FractionsCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& fractionAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Fractions: a course in naming, finding, comparing and working with
  * fractions. The levels and the wrong answers are in FractionsCourse.h;
@@ -33,6 +31,7 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
 
 private:
     using Frac = FractionsCourse::Frac;
@@ -40,9 +39,10 @@ private:
     void startLevel();
     void newRound();
 
-    Rect optionRect(uint8_t index) const;
-    Rect pieOptionRect(uint8_t index) const;
-    Rect compareRect(uint8_t index) const;
+    /* Each asks the layout for the canvas it is given (FractionGame.cpp). */
+    Rect optionRect(uint8_t index, int16_t w, int16_t h) const;
+    Rect pieOptionRect(uint8_t index, int16_t w, int16_t h) const;
+    Rect compareRect(uint8_t index, int16_t w, int16_t h) const;
 
     void drawPie(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, const Frac& fraction, bool selected = false) const;
     void fillSlice(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, float startAngle, float endAngle, uint16_t color) const;
@@ -52,6 +52,7 @@ private:
     void drawWritten(Ui::Renderer& tft) const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     RecentQuestions recent_;
     FractionsCourse::Question q_;

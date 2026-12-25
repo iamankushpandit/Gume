@@ -40,24 +40,7 @@ namespace {
 constexpr uint32_t CPU_THINK_MS = 650;
 constexpr uint32_t CPU_SLICE_US = 4000;
 
-constexpr AppMetadata CHESS_METADATA = {
-    "chess",
-    "Chess",
-    nullptr,
-    "friend or computer",
-    "Chess",
-    "A friend or the computer. Tap to see moves.",
-    nullptr,
-    LauncherIcon::Chess,
-    32,
-    true,
-};
-
 }   // namespace
-
-const AppMetadata& chessAppMetadata() {
-    return CHESS_METADATA;
-}
 
 const char* ChessGame::title() const {
     return chessAppMetadata().screenTitle != nullptr
@@ -137,7 +120,6 @@ void ChessGame::begin(AppContext& host) {
     openSaved(host);
     markFullDirty();
 }
-
 
 /* Leaving the screen does not end a game played across consoles: only End
  * game does. So a nearby game's last move stays on the air while this console
@@ -403,8 +385,18 @@ void ChessGame::refreshStatus() {
     statusStale_ = true;
 }
 
-
 void ChessGame::update(AppContext& host, const TouchPoint& touch) {
+    /* The player pressed this console's invitation on the launcher and said
+     * Join: take it as a press on this lobby's Accept, wherever the game
+     * opened (AppContext::nearbyTakeJoin()). */
+    {
+        NearbySeat join;
+        if (host.nearbyTakeJoin(join)) {
+            acceptInvite(host, join);
+            markFullDirty();
+            return;
+        }
+    }
     step(host, touch);
     /* Said after the frame's work, so it describes the board as it now
      * stands: a move just played has already made it the other side's. The
@@ -413,7 +405,11 @@ void ChessGame::update(AppContext& host, const TouchPoint& touch) {
     if (mode_ == Mode::Lobby) {
         Ui::clearBoardStops();
     } else {
-        Ui::setBoardStops(boardRect(host), boardTakesPress());
+        /* The other side's move keeps the squares stops, taking no press,
+         * so the ring stays where the player left it (issue 180). */
+        const bool waits = mode_ != Mode::Waiting && !gameOver() && !ourTurn() &&
+                           !(mode_ == Mode::Remote && watch_.cardShown());
+        Ui::setBoardStops(boardRect(host), Ui::boardNow(boardTakesPress(), waits));
     }
 }
 

@@ -12,7 +12,7 @@ Complete hardware specification and driver configuration for the E32R28T-1 / ESP
 | Specification | Value |
 |---|---|
 | **MCU** | ESP32-32E (ESP32-WROOM-32E module) |
-| **Flash** | 4 MB (3 MB for app via `huge_app.csv` partition) |
+| **Flash** | 4 MB (3.5 MB for app via `partitions.csv`) |
 | **PSRAM** | None |
 | **RAM** | 520 KB SRAM |
 | **Display** | ILI9341 controller, 240×320 pixels (2.8-inch) |
@@ -341,8 +341,8 @@ Two thresholds, both disabled while charging (plugging in clears warning immedia
 ## 6. Radio: Wi-Fi (lwIP + SNTP)
 
 ### Purpose
-NTP time synchronization, plus one `ip-api.com` lookup to guess the time
-zone on first connect. Nothing else. No telemetry, no data logging.
+NTP time synchronization, plus an `ip-api.com` lookup to guess the time
+zone at each start-up and Sync until a zone is picked. Nothing else. No telemetry, no data logging.
 
 ### State Machine (Non-blocking)
 - **Idle** → (credentials available) → **Connecting**
@@ -366,7 +366,7 @@ constexpr int16_t TZ_UNSET = -32768;  // sentinel
 int16_t tzOffsetMin;  // offset in minutes (e.g., -300 = UTC-5)
 ```
 
-- **Detection:** Public IP lookup on first connect (returns named POSIX zone)
+- **Detection:** Public IP lookup at each start-up until a zone is picked (returns a UTC offset)
 - **Override:** Manual timezone picker in Settings
 - **POSIX zone example:** `CST6CDT,M3.2.0,M11.1.0` (US Central with DST rules)
 
@@ -571,7 +571,7 @@ Before porting to a new board, create a hardware test app that exercises:
 
 ### Watchdog Test
 1. Load firmware
-2. Check serial for boot breadcrumb: `[watchdog] boot...`
+2. Check serial for the boot line: `[wdt] boot #1, reset: ...`
 3. Trigger hang: add `while(1) delay(1000);` in a game, launch it
 4. Wait 12 seconds; verify device reboots
 5. Check serial for crash breadcrumb and last screen name
@@ -601,15 +601,12 @@ When adding support for a new board (e.g., ST7789 variant, 4-inch ST7796), verif
 
 ## 13. Key Dependencies and Libraries
 
-| Library | Version | Purpose | Flash Impact |
-|---|---|---|---|
-| `bodmer/TFT_eSPI` | ^2.5.43 | Display driver (ILI9341, etc.) | ~100 KB |
-| `h2zero/NimBLE-Arduino` | ^1.4.2 | BLE stack (advertiser + scanner) | ~192 KB |
-| `bblanchon/ArduinoJson` | ^7.0.4 | Optional JSON config (SD content) | ~50 KB |
-| `iamankushpandit/map-n-flag` | (git) | Flags and state outlines | ~763 KB (images) |
-| Arduino-ESP32 core | (implicit) | SDK, lwIP, SNTP, eFuse cal | ~1.5 MB |
+The libraries this board's image is built with, what each is for and which
+builds have it are the table under [Build and flash](README.md#build-and-flash)
+in the README; the versions, and what the Arduino core brings with it, are
+under its [Credits and licensing](README.md#credits-and-licensing).
 
-**NimBLE vs Bluedroid:** NimBLE is ~192 KB; Bluedroid is several times that. Flash is the binding constraint on `huge_app.csv` (3 MB partition). Do not switch to Bluedroid.
+**NimBLE vs Bluedroid:** NimBLE is ~192 KB; Bluedroid is several times that. Flash is the binding constraint on the 3.5 MB app partition (`partitions.csv`). Do not switch to Bluedroid.
 
 ---
 
@@ -625,16 +622,16 @@ pio device monitor --baud 115200
 - `[time]` — NTP sync, time zone, clock updates
 - `[touchcal]` — Touch calibration wizard
 - `[battery]` — Battery telemetry (if debug enabled)
-- `[watchdog]` — Stalls, frame times, crash breadcrumb
+- `[wdt]` — Stalls, frame times, crash breadcrumb
 - `[display]` — Sleep/wake counts and timings
 - `[ble]` — Radio init, advertisement data
 
 ### Crash Breadcrumb Format
 ```
-[watchdog] CRASH: screen=Launcher uptime=1234567 ms heap=12345 bytes
+[wdt] previous run: ctx='Launcher' up=1234s worst frame=23ms min heap=12345  <-- CRASHED
 ```
 
-Last three data points survive reboot in RTC memory, printed at next boot.
+Kept in RTC memory across a reboot, and in flash after a crash; printed at the next boot.
 
 ---
 

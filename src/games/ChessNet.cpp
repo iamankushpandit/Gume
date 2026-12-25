@@ -12,6 +12,9 @@
 #include <string.h>
 
 #include "ChessInternal.h"
+#include "ui/Lang.h"
+
+using Lang::tr;
 
 /* Chess on two consoles: the lobby that starts it and the poll that plays it.
  * Everything on the air is the nearby service's two-player turn -- see
@@ -79,29 +82,17 @@ void ChessGame::renderLobby(AppContext& host) {
     /* The two chips. A label above a value, with a small triangle saying a
      * tap cycles it -- the same shape Go uses, so a player who has met one
      * knows what the other does. They qualify the computer row below them. */
-    char label[40];
-    static const char* const SIDES[3] = {"White", "Black", "Random"};
+    /* Three times the English, for a translation. */
+    char label[120];
+    static const char* const SIDES[3] = {Lang::key("White"), Lang::key("Black"),
+                                         Lang::key("Random")};
     const char* const values[2] = {
-        level_ == Ch::Level::Easy ? "Easy" : "Medium",
-        SIDES[static_cast<uint8_t>(sideChoice_)],
+        level_ == Ch::Level::Easy ? tr("Easy") : tr("Medium"),
+        tr(SIDES[static_cast<uint8_t>(sideChoice_)]),
     };
-    static const char* const CHIPS[2] = {"Level", "You play"};
+    static const char* const CHIPS[2] = {Lang::key("Level"), Lang::key("You play")};
     for (uint8_t i = 0; i < 2; ++i) {
-        const Rect r = lobbyChipRect(host, i);
-        tft.fillRoundRect(r.x, r.y, r.w, r.h, 6, Ui::surface());
-        tft.drawRoundRect(r.x, r.y, r.w, r.h, 6, Ui::outline());
-        tft.setTextColor(Ui::muted(), Ui::surface());
-        tft.drawString(CHIPS[i], static_cast<int16_t>(r.x + 7),
-                       static_cast<int16_t>(r.y + 3), 1);
-        tft.setTextColor(Ui::text(), Ui::surface());
-        tft.drawString(values[i], static_cast<int16_t>(r.x + 7),
-                       static_cast<int16_t>(r.y + 12), 2);
-        tft.fillTriangle(static_cast<int16_t>(r.x + r.w - 16),
-                         static_cast<int16_t>(r.y + 11),
-                         static_cast<int16_t>(r.x + r.w - 8),
-                         static_cast<int16_t>(r.y + 11),
-                         static_cast<int16_t>(r.x + r.w - 12),
-                         static_cast<int16_t>(r.y + 17), Ui::muted());
+        Ui::drawChip(tft, lobbyChipRect(host, i), tr(CHIPS[i]), values[i]);
     }
     tft.setTextColor(Ui::text(), Ui::bg());
 
@@ -111,18 +102,18 @@ void ChessGame::renderLobby(AppContext& host) {
      * game is only ever given up with End game. */
     const uint8_t rows = lobbyRowCount(host);
     if (heldMode_ == Mode::Computer) {
-        drawNewsRow(tft, lobbyRowRect(host, 0), "Pass and play");
+        drawNewsRow(tft, lobbyRowRect(host, 0), tr("Pass and play"));
     } else {
         Ui::drawButton(tft, lobbyRowRect(host, 0),
-                       heldMode_ == Mode::Local ? "Continue your game" : "Pass and play",
+                       heldMode_ == Mode::Local ? tr("Continue your game") : tr("Pass and play"),
                        Ui::panel(), Ui::outline(), Ui::text(), false, 2);
     }
     if (rows > 1 && heldMode_ == Mode::Local) {
-        drawNewsRow(tft, lobbyRowRect(host, 1), "Play the computer");
+        drawNewsRow(tft, lobbyRowRect(host, 1), tr("Play the computer"));
     } else if (rows > 1) {
         Ui::drawButton(tft, lobbyRowRect(host, 1),
-                       heldMode_ == Mode::Computer ? "Continue vs computer"
-                                                   : "Play the computer",
+                       heldMode_ == Mode::Computer ? tr("Continue vs computer")
+                                                   : tr("Play the computer"),
                        Ui::panel(), Ui::outline(), Ui::text(), false, 2);
     }
 
@@ -143,19 +134,19 @@ void ChessGame::renderLobby(AppContext& host) {
         const RowKind kind = rowKind(seat);
         switch (kind) {
             case RowKind::Invites:
-                snprintf(label, sizeof(label), "%s invites you", who);
+                snprintf(label, sizeof(label), tr("%s invites you"), who);
                 break;
             case RowKind::Asking:
-                snprintf(label, sizeof(label), "%s is asking %s", who, partner);
+                snprintf(label, sizeof(label), tr("%s is asking %s"), who, partner);
                 break;
             case RowKind::Playing:
-                snprintf(label, sizeof(label), "%s is playing %s", who, partner);
+                snprintf(label, sizeof(label), tr("%s is playing %s"), who, partner);
                 break;
             case RowKind::PlayBusy:
-                snprintf(label, sizeof(label), "Play %s (in a game)", who);
+                snprintf(label, sizeof(label), tr("Play %s (in a game)"), who);
                 break;
             default:
-                snprintf(label, sizeof(label), "Play %s", who);
+                snprintf(label, sizeof(label), tr("Play %s"), who);
                 break;
         }
         const Rect r = lobbyRowRect(host, row);
@@ -176,12 +167,14 @@ void ChessGame::renderLobby(AppContext& host) {
      * on, needs no admin at all. A low battery outranks both: a console that
      * dies mid-game cannot tell anyone, so this is the moment to say it. */
     const bool low = seatCount_ > 0 && host.batteryLow();
-    tft.setTextColor(low ? Ui::warning() : Ui::muted(), Ui::bg());
-    const char* note = low             ? "Battery low: a nearby game may not finish."
-                       : seatCount_ > 0 ? "Moves travel by Bluetooth. Anyone near hears them."
-                                        : "An administrator can switch Beacon and Nearby on.";
-    tft.drawString(note, static_cast<int16_t>(tft.width() / 2),
-                   static_cast<int16_t>(tft.height() - 6), 1);
+    tft.setTextColor(Ui::readOn(low ? Ui::warning() : Ui::muted(), Ui::bg()), Ui::bg());
+    const char* note = low             ? tr("Battery low: a nearby game may not finish.")
+                       : seatCount_ > 0 ? tr("Moves travel by Bluetooth. Anyone near hears them.")
+                                        : tr("An administrator can switch Beacon and Nearby on.");
+    char fit[160];
+    Ui::fitInto(tft, note, fit, sizeof(fit), static_cast<int16_t>(tft.width() - 8), Ui::Type::Caption);
+    tft.drawString(fit, static_cast<int16_t>(tft.width() / 2),
+                   static_cast<int16_t>(tft.height() - 6), Ui::Type::Caption);
     tft.setTextDatum(TL_DATUM);
 }
 

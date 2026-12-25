@@ -11,9 +11,12 @@
 
 #include <TFT_eSPI.h>
 #include "ui/FocusRecorder.h"
+#include "ui/LangFont.h"
+#include "ui/LangText.h"
 #include "ui/PaintClip.h"
 #include "ui/PanelArt.h"
 #include "ui/Renderer.h"
+#include "ui/TypeZoom.h"
 
 namespace Ui {
 
@@ -53,14 +56,30 @@ public:
         tft_.drawRoundRect(x, y, w, h, radius, color);
         Focus::noteOutline(x, y, w, h, radius, color);
     }
+    bool drawCapsulesArt(const float* pieces, uint16_t count, uint16_t colour) override {
+        return PanelArt::drawCapsules(tft_, pieces, count, colour);
+    }
+    int16_t finePixels() override { return PanelArt::finePixels(tft_); }
+    void drawFineRow(int32_t x, int32_t y, uint16_t* colours, uint16_t count) override {
+        if (!PanelArt::drawFineRow(tft_, x, y, colours, count)) Renderer::drawFineRow(x, y, colours, count);
+    }
+    bool drawPictureArt(uint8_t picture, float x, float y, float w, float h, float grow,
+                        uint16_t colour) override {
+        return PanelArt::drawPicture(tft_, picture, x, y, w, h, grow, colour);
+    }
     bool drawArcArt(int16_t cx, int16_t cy, int16_t radius, int16_t fromDeg, int16_t toDeg,
                     uint16_t colour) override {
         return PanelArt::drawArc(tft_, cx, cy, radius, fromDeg, toDeg, colour);
     }
-    bool drawLogoArt(uint8_t which, int16_t x0, int16_t y0, const uint8_t* bits,
+    bool drawLogoArt(uint8_t which, float x0, float y0, float zoom, const uint8_t* bits,
                      int16_t width, int16_t height, int16_t stride,
                      uint16_t colour) override {
-        return PanelArt::drawLogo(tft_, which, x0, y0, bits, width, height, stride, colour);
+        return PanelArt::drawLogo(tft_, which, x0, y0, zoom, bits, width, height, stride, colour);
+    }
+    bool drawLettersArt(const char* utf8, float x, float capTop, float capH, uint16_t colour,
+                        bool asText = false) override {
+        (void)asText;   // the panel draws its text and its shapes at one scale
+        return PanelArt::drawLetters(tft_, utf8, x, capTop, capH, colour);
     }
     void drawFastHLine(int32_t x, int32_t y, int32_t w, uint16_t color) override {
         tft_.drawFastHLine(x, y, w, color);
@@ -90,9 +109,20 @@ public:
         tft_.fillTriangle(x0, y0, x1, y1, x2, y2, color);
     }
 
-    void setTextDatum(uint8_t datum) override { tft_.setTextDatum(datum); }
-    void setTextColor(uint16_t fg) override { tft_.setTextColor(fg); }
+    /* The datum and the colours are kept here too, for text the driver
+     * cannot draw: LangFont needs them and the driver does not give them
+     * back. */
+    void setTextDatum(uint8_t datum) override {
+        datum_ = datum;
+        tft_.setTextDatum(datum);
+    }
+    void setTextColor(uint16_t fg) override {
+        fg_ = bg_ = fg;
+        tft_.setTextColor(fg);
+    }
     void setTextColor(uint16_t fg, uint16_t bg, bool bgFill = false) override {
+        fg_ = fg;
+        bg_ = bg;
         tft_.setTextColor(fg, bg, bgFill);
     }
     /* Remembered rather than pushed straight at the driver, and re-applied
@@ -107,11 +137,18 @@ public:
      * here gives both properties: an explicit size is honoured, and the
      * default is always 1x rather than a leftover. */
     void setTextSize(uint8_t size) override { textSize_ = size < 1 ? 1 : size; }
+    bool zoomsText() override { return PanelArt::zoomsText(); }
+    void setTextZoom(uint16_t permille) override { PanelArt::setTextZoom(tft_, permille); }
+    uint16_t typeZoom(uint8_t role) override { return TypeZoom::onStretch(role); }
     int16_t drawString(const char* text, int32_t x, int32_t y, uint8_t font = 2) override {
+        if (needsLangFont(text)) {
+            return LangFont::draw(tft_, text, x, y, font, textSize_, datum_, fg_, bg_);
+        }
         tft_.setTextSize(textSize_);
         return static_cast<int16_t>(tft_.drawString(text, x, y, font));
     }
     int16_t textWidth(const char* text, uint8_t font = 2) override {
+        if (needsLangFont(text)) return LangFont::width(tft_, text, font, textSize_);
         tft_.setTextSize(textSize_);
         return static_cast<int16_t>(tft_.textWidth(text, font));
     }
@@ -196,6 +233,12 @@ public:
     }
 
 private:
+    /* ASCII goes to the driver exactly as it always did, so no English
+     * screen changes by a pixel. */
+    static bool needsLangFont(const char* text) {
+        return text != nullptr && !LangText::plain(text) && !PanelArt::drawsEveryLetter();
+    }
+
     void applyViewport() {
 #ifdef TFT_ESPI_PAINT_CLIP
         if (ownSet_) {
@@ -221,6 +264,9 @@ private:
 
     TFT_eSPI& tft_;
     uint8_t textSize_ = 1;
+    uint8_t datum_ = TL_DATUM;
+    uint16_t fg_ = TFT_WHITE;
+    uint16_t bg_ = TFT_BLACK;
     bool ownSet_ = false;
     bool ownDatum_ = false;
     bool clipSet_ = false;

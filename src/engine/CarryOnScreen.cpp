@@ -11,6 +11,7 @@
 
 #include "BoardConfig.h"
 #include "engine/AppRegistry.h"
+#include "ui/LangText.h"
 
 namespace {
 /* Laid out against the surface it is given, at the moment it is drawn: for
@@ -58,6 +59,14 @@ static_assert(TOP_BAR_HEIGHT + CANVAS_BELOW / 2 + 8 + BUTTON_H + Ui::BUTTON_SHAD
               "the buttons would leave the canvas");
 }
 
+void CarryOnScreen::ask(const char* headline, const char* sentence, const char* yes,
+                        const char* no) {
+    LangText::copy(headline_, sizeof(headline_), headline);
+    LangText::copy(sentence_, sizeof(sentence_), sentence);
+    LangText::copy(yes_, sizeof(yes_), yes);
+    LangText::copy(no_, sizeof(no_), no);
+}
+
 const char* CarryOnScreen::title() const {
     return app_ != nullptr ? app_->title() : "";
 }
@@ -87,13 +96,15 @@ void CarryOnScreen::renderStatic(GameHost& host) {
     Ui::clear(tft);
     host.drawTopBar(title());
 
-    Ui::drawLabel(tft, l.headline, "Carry on?", Ui::text(), 4, Align::Center);
-    Ui::drawWrappedText(tft, "Your game is where you left it.", l.sentence, Ui::muted(), 2,
-                        Align::Center);
+    /* A smaller headline where the large one would leave the panel: a
+     * translation, or a game's long name. */
+    const uint8_t headlineFont = tft.textWidth(headline_, Ui::Type::Display) <= l.headline.w - 8 ? 4 : 2;
+    Ui::drawLabel(tft, l.headline, headline_, Ui::text(), headlineFont, Align::Center);
+    Ui::drawWrappedText(tft, sentence_, l.sentence, Ui::muted(), Ui::Type::Text, Align::Center);
 
     /* Carry on is the one a player who got here by mistake wants, so it is
      * first, on the left, and the filled one. */
     const uint16_t fill = Ui::accent();
-    Ui::drawButton(tft, l.carryOn, "Carry on", fill, Ui::outline(), Ui::onFill(fill), false, 2);
-    Ui::drawButton(tft, l.newGame, "New game", Ui::panel(), Ui::outline(), Ui::text(), false, 2);
+    Ui::drawButton(tft, l.carryOn, yes_, fill, Ui::outline(), Ui::onFill(fill), false, Ui::Type::Text);
+    Ui::drawButton(tft, l.newGame, no_, Ui::panel(), Ui::outline(), Ui::text(), false, Ui::Type::Text);
 }

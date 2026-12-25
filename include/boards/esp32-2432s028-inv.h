@@ -207,7 +207,7 @@ inline constexpr BoardProfile BOARD = {
         /* fuelGaugeAddress */ 0,
     },
 
-    /* 4 MB part, huge_app.csv: 3 MB for the app. Read back from the chip at
+    /* 4 MB part, partitions.csv: 3.5 MB for the app. Read back from the chip at
      * boot -- see the [boot] mac=... flash= line. */
     MemoryProfile{
         /* flashBytes */ 4u * 1024u * 1024u,

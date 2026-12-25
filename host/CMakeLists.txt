@@ -30,106 +30,17 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-get_filename_component(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
-
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
 pkg_check_modules(CURL REQUIRED IMPORTED_TARGET libcurl)
 find_package(Threads REQUIRED)
 
-include(FetchContent)
-# SOURCE_SUBDIR points at nothing on purpose: these are Arduino libraries,
-# not CMake projects, and only their sources are wanted.
-FetchContent_Declare(tft_espi
-  GIT_REPOSITORY https://github.com/Bodmer/TFT_eSPI.git
-  GIT_TAG V2.5.43
-  GIT_SHALLOW TRUE
-  SOURCE_SUBDIR none)
-FetchContent_Declare(arduinojson
-  GIT_REPOSITORY https://github.com/bblanchon/ArduinoJson.git
-  GIT_TAG v7.4.3
-  GIT_SHALLOW TRUE
-  SOURCE_SUBDIR none)
-FetchContent_Declare(map_n_flag
-  GIT_REPOSITORY https://github.com/iamankushpandit/map-n-flag.git
-  GIT_TAG 3c412cb5cea4dcc5c696abd7a4db78470a97fbd1
-  SOURCE_SUBDIR none)
-FetchContent_MakeAvailable(tft_espi arduinojson map_n_flag)
-
-# The firmware, minus what the host replaces: the hardware
-# watchdog, the codec/DAC backend and each ESP32 implementation of a platform
-# interface -- the power probe, suspend and the panel's size (see
-# host/src/Host*.cpp) -- and every
-# standalone bench probe, which has its own setup() and loop().
-file(GLOB FIRMWARE_SOURCES CONFIGURE_DEPENDS
-  "${REPO_ROOT}/src/engine/*.cpp"
-  "${REPO_ROOT}/src/games/*.cpp"
-  "${REPO_ROOT}/src/ui/*.cpp"
-  "${REPO_ROOT}/src/hal/*.cpp")
-list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX
-  "/src/hal/(Watchdog|BoardAudioBackend|PowerProbeEsp32|SystemSuspendEsp32|PanelSizeEsp32|SleepPowerEsp32)\.cpp$")
-list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX "/src/ui/PanelArtEsp32\\.cpp$")
-list(APPEND FIRMWARE_SOURCES
-  "${REPO_ROOT}/src/main.cpp"
-  "${REPO_ROOT}/src/BuildStamp.cpp")
-
-file(GLOB HOST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
-file(GLOB_RECURSE MAP_N_FLAG_SOURCES CONFIGURE_DEPENDS
-  "${map_n_flag_SOURCE_DIR}/src/*.cpp" "${map_n_flag_SOURCE_DIR}/src/*.c")
-list(FILTER MAP_N_FLAG_SOURCES EXCLUDE REGEX "[Ll]vgl")
-
-set(STAMP_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
-file(MAKE_DIRECTORY "${STAMP_DIR}")
-add_custom_target(build_stamp ALL
-  COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${REPO_ROOT}
-          -DOUTPUT=${STAMP_DIR}/GumeBuildStamp.h
-          -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/BuildStamp.cmake
-  BYPRODUCTS ${STAMP_DIR}/GumeBuildStamp.h
-  COMMENT "Build stamp")
-
-add_custom_command(
-  OUTPUT ${STAMP_DIR}/BrainoMarkSvg.h
-  COMMAND ${CMAKE_COMMAND} -DSVG=${REPO_ROOT}/tools/braino-badge.svg
-          -DOUTPUT=${STAMP_DIR}/BrainoMarkSvg.h
-          -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedMark.cmake
-  DEPENDS ${REPO_ROOT}/tools/braino-badge.svg ${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedMark.cmake
-  COMMENT "Embedding the Braino mark")
-add_custom_target(embed_mark DEPENDS ${STAMP_DIR}/BrainoMarkSvg.h)
-
-# The typeface the host draws text in (host/fonts/README.md), compiled in so
-# no device needs a font directory. Rasterised by host/third_party/stb.
-add_custom_command(
-  OUTPUT ${STAMP_DIR}/BrainoFontTtf.h
-  COMMAND ${CMAKE_COMMAND} -DFONT=${CMAKE_CURRENT_SOURCE_DIR}/fonts/FreeSans-Latin.ttf
-          -DOUTPUT=${STAMP_DIR}/BrainoFontTtf.h
-          -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedFont.cmake
-  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/fonts/FreeSans-Latin.ttf
-          ${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedFont.cmake
-  COMMENT "Embedding the font")
-add_custom_target(embed_font DEPENDS ${STAMP_DIR}/BrainoFontTtf.h)
+# The pinned libraries, the firmware's sources, the generated headers and the
+# include roots -- shared with host/android/ (cmake/BrainoSources.cmake).
+include(cmake/BrainoSources.cmake)
 
 add_executable(braino ${FIRMWARE_SOURCES} ${HOST_SOURCES} ${MAP_N_FLAG_SOURCES})
-add_dependencies(braino build_stamp embed_mark embed_font)
-
-# host/ first, so boards/host.h and the shims win; then the firmware's own
-# include roots, as PlatformIO lays them out.
-target_include_directories(braino PRIVATE
-  "${CMAKE_CURRENT_SOURCE_DIR}"
-  "${CMAKE_CURRENT_SOURCE_DIR}/shim"
-  "${STAMP_DIR}"
-  "${REPO_ROOT}/include"
-  "${REPO_ROOT}/src"
-  "${REPO_ROOT}/src/hal"
-  "${tft_espi_SOURCE_DIR}"
-  "${arduinojson_SOURCE_DIR}/src"
-  "${map_n_flag_SOURCE_DIR}/src")
-
-target_compile_definitions(braino PRIVATE
-  GUME_BOARD_HEADER="boards/host.h"
-  BOARD_NAME="Host-SDL"
-  LOAD_GLCD=1
-  LOAD_FONT2=1
-  LOAD_FONT4=1)
+braino_firmware_target(braino "Host-SDL")
 
 # A handheld reads its battery through Linux's power-supply driver; a desktop
 # build reports none (see boards/host.h). Cross-compiled builds are handhelds.
@@ -161,6 +72,80 @@ endif()
 option(BRAINO_HOST_DRM "Draw to the panel through DRM instead of an SDL window" OFF)
 if(BRAINO_HOST_DRM)
   target_compile_definitions(braino PRIVATE GUME_HOST_DRM=1)
+endif()
+
+# Games from a card: the WebAssembly runtime (wasm3) and src/wasm/, which run
+# the games in $BRAINO_APPS (several folders with ':' between them) or
+# <data dir>/apps (host/src/HostCardFolders.cpp). The card images turn it on
+# (host/buildroot/); a desktop build asks for it. The Android build always
+# has it (host/android/CMakeLists.txt), and a console there takes games only
+# from a removable card. docs/WASM_SPIKE.md; the runtime itself is
+# braino_card_games() in cmake/BrainoSources.cmake.
+option(BRAINO_CARD_GAMES "Run games from a card (wasm3)" OFF)
+# A bench rather than a product (src/wasm/CardBench.h): lists and runs a
+# bare <name>.wasm, takes one over `wasm-put`, keeps a log of each run.
+# Never in an image anybody is given.
+option(BRAINO_CARD_BENCH "Card games as a bench: bare files, wasm-put, the log" OFF)
+if(BRAINO_CARD_GAMES)
+  braino_card_games(braino)
+  if(BRAINO_CARD_BENCH)
+    target_compile_definitions(braino PRIVATE GUME_CARD_BENCH=1)
+  endif()
+endif()
+
+# Hooks for testing the host itself, never in an image anybody is given:
+# BRAINO_SLOW_FRAME_MS=<ms> makes every frame of the firmware's that much
+# slower, between the host's last look at the keys and the firmware's read
+# of the touch -- the worst place, for proving that no press is lost to a
+# slow frame (host/src/HostFrameTaps.h); BRAINO_PHONE_CODE=<four digits>
+# fixes the phones' pairing code, so a script can type it
+# (host/src/HostPhones.cpp); BRAINO_SEED=<n> fixes the random numbers
+# (host/src/HostArduino.cpp), the device id's included; BRAINO_SLOW_CARD_MS=<n>
+# makes a card game's saves slow (host/src/HostWasmFiles.cpp);
+# BRAINO_ANSWER_AS=board|keyless shows About's words for another console
+# (host/src/HostAnswerAs.h); BRAINO_WORDS_LOG=1 logs every text drawn
+# (host/src/HostFit.h); and the switches that drive the program or log
+# what it shows -- BRAINO_HOST_COMMANDS, BRAINO_TAPS, BRAINO_SHOTS,
+# BRAINO_WALK_LOG, BRAINO_FIT_LOG, BRAINO_PHONES, BRAINO_BLE_LOOPBACK,
+# BRAINO_FAKE_SUSPEND (host/src/HostTestEnv.h). Off, those variables
+# are never read, so no environment -- a start script, a kernel command line
+# on a card's boot partition -- can fix the code or the id on a console,
+# or have it write players' names to a log (issues 57 and 69). Every card image is cross-compiled, so a cross-compiled build
+# refuses them; tools/check_privacy.py holds the rest.
+option(BRAINO_TEST_HOOKS "Read the variables a test sets (BRAINO_TAPS, BRAINO_PHONE_CODE, ...)" OFF)
+if(BRAINO_TEST_HOOKS)
+  if(CMAKE_CROSSCOMPILING)
+    message(FATAL_ERROR "BRAINO_TEST_HOOKS is for a PC test build; a cross-compiled build is an image somebody is given")
+  endif()
+  target_compile_definitions(braino PRIVATE GUME_HOST_TEST_HOOKS=1)
+  message(STATUS "Braino: a test build, which reads the variables a test sets -- never an image")
+endif()
+
+# Games whose code this build leaves out: ids with ; or , between them. The
+# games stay listed and say why they cannot be opened (include/GameBuild.h);
+# tools/game_libs.py is the one definition of which files a game is. Empty in
+# every build today.
+set(BRAINO_GAMES_OUT "" CACHE STRING "Game ids whose code to leave out of this build")
+if(BRAINO_GAMES_OUT)
+  string(REPLACE ";" "," BRAINO_GAMES_OUT_IDS "${BRAINO_GAMES_OUT}")
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  execute_process(
+    COMMAND ${Python3_EXECUTABLE} "${REPO_ROOT}/tools/game_libs.py" --out "${BRAINO_GAMES_OUT_IDS}"
+    WORKING_DIRECTORY "${REPO_ROOT}"
+    OUTPUT_VARIABLE BRAINO_GAMES_OUT_FILES
+    RESULT_VARIABLE BRAINO_GAMES_OUT_RESULT
+    OUTPUT_STRIP_TRAILING_WHITESPACE)
+  if(NOT BRAINO_GAMES_OUT_RESULT EQUAL 0)
+    message(FATAL_ERROR "BRAINO_GAMES_OUT names a game tools/game_libs.py does not know: ${BRAINO_GAMES_OUT}")
+  endif()
+  string(REPLACE "\n" ";" BRAINO_GAMES_OUT_FILES "${BRAINO_GAMES_OUT_FILES}")
+  get_target_property(BRAINO_ALL_SOURCES braino SOURCES)
+  foreach(left_out IN LISTS BRAINO_GAMES_OUT_FILES)
+    list(REMOVE_ITEM BRAINO_ALL_SOURCES "${REPO_ROOT}/${left_out}")
+  endforeach()
+  set_target_properties(braino PROPERTIES SOURCES "${BRAINO_ALL_SOURCES}")
+  target_compile_definitions(braino PRIVATE "GUME_GAMES_OUT=\"${BRAINO_GAMES_OUT_IDS}\"")
+  message(STATUS "Braino: without ${BRAINO_GAMES_OUT_IDS}")
 endif()
 
 # The device part of the version (include/FirmwareVersion.h): "host" on a

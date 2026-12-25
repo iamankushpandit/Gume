@@ -17,12 +17,15 @@
 #include "hal/Board.h"
 #include "hal/Clock.h"
 #include "hal/PowerMonitor.h"
+#include "hal/SystemFacts.h"
 #include "hal/Watchdog.h"
+#include "ui/Lang.h"
 
 #include <WiFi.h>
 #include <esp_system.h>
 #include <esp_wifi.h>
 #include <lwip/opt.h>
+#include <string.h>
 #include <time.h>
 
 #if MIB2_STATS
@@ -30,14 +33,21 @@
 #include <tcpip_adapter.h>
 #elif LWIP_STATS && LINK_STATS
 #include <lwip/stats.h>
+
 #endif
 
+using Lang::tr;
+
 namespace {
-constexpr int16_t TAB_STRIP_H = 28;
+constexpr int16_t TAB_STRIP_H = 24;
 
 int16_t tabStripY() {
     return static_cast<int16_t>(TOP_BAR_HEIGHT + 2);
 }
+
+static_assert(SystemFacts::LABEL_MAX <= RowList::LABEL_MAX &&
+              SystemFacts::VALUE_MAX <= RowList::VALUE_MAX,
+              "a platform's row is wider than the list it is shown in");
 
 String formatBytes(uint32_t bytes) {
     if (bytes >= 1024UL * 1024UL) return String(bytes / (1024.0f * 1024.0f), 1) + " MB";
@@ -73,11 +83,13 @@ String uptimeText(uint32_t seconds) {
 }
 
 String syncAgeText(uint32_t msAgo) {
-    return uptimeText(msAgo / 1000UL) + " ago";
+    char text[48];
+    snprintf(text, sizeof(text), tr("%s ago"), uptimeText(msAgo / 1000UL).c_str());
+    return String(text);
 }
 
 String formatTimestamp(time_t epoch) {
-    if (epoch <= 0) return "Never";
+    if (epoch <= 0) return tr("Never");
     struct tm tmv{};
     localtime_r(&epoch, &tmv);
     char buf[24] = {0};
@@ -98,8 +110,30 @@ String wifiPhyText() {
 }
 
 const char* const SystemInfoApp::TAB_LABELS[TAB_COUNT] = {
-    "Board", "Memory", "Network", "BLE", "Batt", "App"
+    Lang::key("Board"), Lang::key("Memory"), Lang::key("Network"), Lang::key("BLE"), Lang::key("Batt"), Lang::key("App"), Lang::key("Traffic")
 };
+/* For a strip too narrow to hold the others whole: portrait, 240px. Seven
+ * labels need about 280px at a board's font 1, and a label TFT_eSPI cuts
+ * loses its end without a mark ("Netw"). These need 238 there. */
+const char* const SystemInfoApp::TAB_SHORT_LABELS[TAB_COUNT] = {
+    Lang::key("Board"), Lang::key("Mem"), Lang::key("Net"), Lang::key("BLE"), Lang::key("Batt"), Lang::key("App"), Lang::key("Traffic")
+};
+
+namespace {
+/* What a label needs at font 1, measured -- the Linux build's font 1 is
+ * wider than a board's, and a width typed in as six pixels a character cut
+ * "Mem" to "Me" there -- plus the ten a tab keeps for its outline and margin
+ * (Ui::drawTab: w - 2, then room = w - 8). */
+int16_t tabNeed(Ui::Renderer& tft, const char* label) {
+    return static_cast<int16_t>(tft.textWidth(tr(label), Ui::Type::Caption) + 10);
+}
+}
+
+const char* const* SystemInfoApp::tabLabels(Ui::Renderer& tft, int16_t screenW) const {
+    int16_t need = 0;
+    for (uint8_t i = 0; i < TAB_COUNT; ++i) need = static_cast<int16_t>(need + tabNeed(tft, TAB_LABELS[i]));
+    return need <= screenW ? TAB_LABELS : TAB_SHORT_LABELS;
+}
 
 const char* SystemInfoApp::title() const {
     return "System Info";
@@ -122,6 +156,7 @@ void SystemInfoApp::begin(GameHost& host) {
     scrollAnchorY_ = 0;
     scrollStartOffset_ = 0;
     bleAdvanced_ = false;
+    trafficPage_ = 0;
     for (uint8_t i = 0; i < TAB_COUNT; ++i) {
         scrollOffset_[i] = 0;
     }
@@ -139,16 +174,32 @@ void SystemInfoApp::end(GameHost& host) {
     scrolling_ = false;
 }
 
-Rect SystemInfoApp::tabRect(uint8_t idx, int16_t screenW, int16_t stripY) const {
-    const int16_t tabW = static_cast<int16_t>(screenW / TAB_COUNT);
-    const int16_t x = static_cast<int16_t>(idx * tabW);
-    const int16_t nextX = (idx + 1 == TAB_COUNT) ? screenW
-        : static_cast<int16_t>((idx + 1) * tabW);
+Rect SystemInfoApp::tabRect(Ui::Renderer& tft, uint8_t idx, int16_t screenW, int16_t stripY) const {
+    /* The strip's width is shared out by what each label needs, so that
+     * every one is drawn whole. Six equal tabs across 320px were 53px each,
+     * which cut "Network" to "Networ" and left "BLE" with room to spare. The
+     * labels are the ones tabLabels() picks for this width. */
+    const char* const* labels = tabLabels(tft, screenW);
+    int16_t sum = 0;
+    int16_t before = 0;
+    for (uint8_t i = 0; i < TAB_COUNT; ++i) {
+        if (i < idx) before = static_cast<int16_t>(before + tabNeed(tft, labels[i]));
+        sum = static_cast<int16_t>(sum + tabNeed(tft, labels[i]));
+    }
+    const int16_t after = static_cast<int16_t>(
+        before + tabNeed(tft, labels[idx < TAB_COUNT ? idx : 0]));
+    const int16_t x = static_cast<int16_t>(static_cast<int32_t>(screenW) * before / sum);
+    const int16_t nextX = (idx + 1 >= TAB_COUNT) ? screenW
+        : static_cast<int16_t>(static_cast<int32_t>(screenW) * after / sum);
     return Rect{x, stripY, static_cast<int16_t>(nextX - x), TAB_STRIP_H};
 }
 
 Rect SystemInfoApp::contentRect(int16_t screenW, int16_t screenH) const {
-    const int16_t top = static_cast<int16_t>(tabStripY() + TAB_STRIP_H);
+    /* One row below the strip's baseline. It began ON that row, and the list
+     * fills its rect when it draws, so the rule under the tabs was painted
+     * out by the first frame of content and the tabs were left standing on
+     * nothing. */
+    const int16_t top = static_cast<int16_t>(tabStripY() + TAB_STRIP_H + 1);
     return Rect{0, top, screenW, static_cast<int16_t>(screenH - top)};
 }
 
@@ -218,7 +269,7 @@ void SystemInfoApp::update(GameHost& host, const TouchPoint& touch) {
 
         const int16_t W = host.display().width();
         for (uint8_t i = 0; i < TAB_COUNT; ++i) {
-            if (tabRect(i, W, tabStripY()).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            if (tabRect(host.display(), i, W, tabStripY()).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
                 if (tab_ != i) {
                     tab_ = i;
                     scrolling_ = false;
@@ -229,9 +280,27 @@ void SystemInfoApp::update(GameHost& host, const TouchPoint& touch) {
             }
         }
 
+        /* The Traffic tab's two chips turn its pages. Asked by id, since
+         * both can be on screen at once. */
+        if (tab_ == TAB_TRAFFIC) {
+            const int8_t id = rows_.actionAt(touch.x, touch.y);
+            if (id == TRAFFIC_OLDER || id == TRAFFIC_NEWER) {
+                if (id == TRAFFIC_OLDER) {
+                    if (trafficPage_ + 1 < trafficPages(host)) ++trafficPage_;
+                } else if (trafficPage_ > 0) {
+                    --trafficPage_;
+                }
+                scrollOffset_[tab_] = 0;
+                rowsStale_ = true;
+                host.board().beepOk();
+                markDirty();
+                return;
+            }
+        }
+
         /* The chip position comes from the previous frame's draw, which is
          * the frame the user was looking at when they touched it. */
-        if (rows_.actionRect().w > 0 &&
+        if (tab_ != TAB_TRAFFIC && rows_.actionRect().w > 0 &&
             rows_.actionRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
             if (tab_ == TAB_BATTERY) {
                 PowerMonitor::reset();
@@ -257,12 +326,18 @@ void SystemInfoApp::update(GameHost& host, const TouchPoint& touch) {
 }
 
 void SystemInfoApp::drawTabStrip(Ui::Renderer& tft, int16_t screenW) {
-    tft.fillRect(0, tabStripY(), screenW, TAB_STRIP_H, Ui::panel());
+    /* The strip stands on the ground, like every other tab strip. It was
+     * filled with the panel colour first, which is the colour of an
+     * unselected tab: they lost their shape against it. The selected tab is
+     * filled with the list's own colour, which is what is under it. */
+    tft.fillRect(0, tabStripY(), screenW, TAB_STRIP_H + 1, Ui::bg());
+    const char* const* labels = tabLabels(tft, screenW);
     for (uint8_t i = 0; i < TAB_COUNT; ++i) {
-        Ui::drawTab(tft, tabRect(i, screenW, tabStripY()), TAB_LABELS[i], i == tab_);
+        Ui::drawTab(tft, tabRect(tft, i, screenW, tabStripY()), tr(labels[i]), i == tab_,
+                    Ui::surface());
     }
     Ui::drawTabBaseline(tft, static_cast<int16_t>(tabStripY() + TAB_STRIP_H),
-                        0, screenW, tabRect(tab_, screenW, tabStripY()));
+                        0, screenW, tabRect(tft, tab_, screenW, tabStripY()));
 }
 
 void SystemInfoApp::buildBoardRows(GameHost& host) {
@@ -271,11 +346,13 @@ void SystemInfoApp::buildBoardRows(GameHost& host) {
     const int8_t pct = board.getBatteryPercent();
 
     rows_.clear();
-    rows_.addSection("Chip");
+    /* What this is and what runs it, in the platform's own words: a chip and
+     * an SDK on a board, a device and its operating system elsewhere. */
+    SystemFacts::Section facts;
+    SystemFacts::device(facts);
+    rows_.addSection(facts.title);
     rows_.addRow("Board", BOARD_NAME);
-    rows_.addRow("Chip", String(ESP.getChipModel()) + " r" + ESP.getChipRevision());
-    rows_.addRow("CPU", String(ESP.getChipCores()) + "x " + ESP.getCpuFreqMHz() + " MHz");
-    rows_.addRow("SDK", ESP.getSdkVersion());
+    addFactRows(facts);
     rows_.addRow("Firmware", FIRMWARE_VERSION);
     /* Which build, not just which release: BRAINO_VERSION is identical
      * across every flash of 5.0.0.
@@ -292,29 +369,29 @@ void SystemInfoApp::buildBoardRows(GameHost& host) {
     rows_.addRow("Branch", BuildStamp::branch());
     rows_.addRow("Commit", BuildStamp::commit());
     rows_.addRow("Built", BuildStamp::builtAt());
-    rows_.addRow("Reset", Watchdog::resetReasonText(static_cast<int>(esp_reset_reason())));
+    rows_.addRow("Reset", tr(Watchdog::resetReasonText(static_cast<int>(esp_reset_reason()))));
     rows_.addRow("Uptime", uptimeText(millis() / 1000UL));
 
     rows_.addSection("Power");
     /* No battery hardware (the dual-USB CYD): say so, rather than a zero
      * volts that reads as a flat pack or a sensor fault. */
-    if (!BOARD.hasBatterySense()) {
-        rows_.addRow("Battery", "None - use USB power");
+    if (!Board::batterySensed()) {
+        rows_.addRow("Battery", tr(SystemFacts::noBatteryText()));
     } else if (BOARD.hasFuelGauge()) {
         /* A gauge reports charge itself, so there is no ADC to show; and one
          * that does not answer is most likely a power module that is not
          * clipped on, not a faulty sensor. */
         if (pct < 0) {
-            rows_.addRow("Battery", "No reading");
-            rows_.addRow("Fuel gauge", "Not answering");
+            rows_.addRow("Battery", tr("No reading"));
+            rows_.addRow("Fuel gauge", tr("Not answering"));
         } else {
             char text[24];
             snprintf(text, sizeof(text), "%.2f V (%d%%)",
                      static_cast<double>(battery.batteryVoltage), static_cast<int>(pct));
             rows_.addRow("Battery", text);
-            rows_.addRow("Charge level", board.isBatteryCritical() ? "Critical - charge now"
-                                        : board.isBatteryLow() ? "Low - charge soon"
-                                        : "OK");
+            rows_.addRow("Charge level", board.isBatteryCritical() ? tr("Critical - charge now")
+                                        : board.isBatteryLow() ? tr("Low - charge soon")
+                                        : tr("OK"));
             rows_.addRow("Fuel gauge", "MAX17048");
         }
     } else {
@@ -322,22 +399,32 @@ void SystemInfoApp::buildBoardRows(GameHost& host) {
          * that the pack is missing: this board cannot tell whether one is fitted
          * (see BoardPower.cpp), so it must not claim to. */
         rows_.addRow("Battery", String(battery.batteryVoltage, 2) + " V" +
-               (pct >= 0 ? " (" + String(pct) + "%)" : " (sensor fault)"));
-        rows_.addRow("Charge level", pct < 0 ? String("Sensor out of range")
-                                    : board.isBatteryCritical() ? String("Critical - charge now")
-                                    : board.isBatteryLow() ? String("Low - charge soon")
-                                    : String("OK"));
-        rows_.addRow("BAT ADC", String(battery.rawAdc) + " raw");
-        rows_.addRow("ADC pin", String(battery.adcVoltage, 2) + " V");
+               (pct >= 0 ? " (" + String(pct) + "%)" : tr(" (sensor fault)")));
+        rows_.addRow("Charge level", pct < 0 ? String(tr("Sensor out of range"))
+                                    : board.isBatteryCritical() ? String(tr("Critical - charge now"))
+                                    : board.isBatteryLow() ? String(tr("Low - charge soon"))
+                                    : String(tr("OK")));
+        /* The raw reading, where there is a pin to read it from. */
+        if (SystemFacts::batteryIsAdc()) {
+            rows_.addRow("BAT ADC", String(battery.rawAdc) + tr(" raw"));
+            rows_.addRow("ADC pin", String(battery.adcVoltage, 2) + " V");
+        }
     }
 
     addModuleRows();
 
-    rows_.addSection("Flash");
-    rows_.addRow("Chip size", formatBytes(ESP.getFlashChipSize()));
-    rows_.addRow("Clock", String(ESP.getFlashChipSpeed() / 1000000UL) + " MHz");
-    rows_.addRow("Sketch", formatBytes(ESP.getSketchSize()));
-    rows_.addRow("Free app", formatBytes(ESP.getFreeSketchSpace()));
+    SystemFacts::Section storage;
+    SystemFacts::storage(storage);
+    if (storage.count > 0) {
+        rows_.addSection(storage.title);
+        addFactRows(storage);
+    }
+}
+
+void SystemInfoApp::addFactRows(const SystemFacts::Section& section) {
+    for (uint8_t i = 0; i < section.count; ++i) {
+        rows_.addRow(section.rows[i].label, section.rows[i].value);
+    }
 }
 
 void SystemInfoApp::buildMemoryRows(GameHost& host) {
@@ -348,12 +435,16 @@ void SystemInfoApp::buildMemoryRows(GameHost& host) {
     const uint32_t heapFree = ESP.getFreeHeap();
     const uint32_t heapUsed = heapTotal > heapFree ? heapTotal - heapFree : 0;
     const uint8_t heapPct = percentOf(heapUsed, heapTotal);
-    const uint32_t psramTotal = ESP.getPsramSize();
-    const uint32_t psramFree = ESP.getFreePsram();
     const uint32_t frameMs = max<uint32_t>(1, stats.lastFrameMs);
     const uint8_t loopPct = percentOf(stats.lastWorkMs, frameMs);
 
     rows_.clear();
+    SystemFacts::Section memory;
+    SystemFacts::memory(memory);
+    /* The heap figures are a board's: a fixed heap that can fragment. Where
+     * the operating system owns memory there is none to report, and the
+     * platform's own rows stand in their place. */
+    if (SystemFacts::heapMeasured()) {
     rows_.addSection("Heap");
     rows_.addRow("Used", formatBytes(heapUsed) + " / " + formatBytes(heapTotal));
     rows_.addMeter(heapPct, heapPct > 80 ? Ui::warning() : Ui::success());
@@ -368,47 +459,49 @@ void SystemInfoApp::buildMemoryRows(GameHost& host) {
     rows_.addRow("Fragmented", fragText,
                  frag >= 60 ? Ui::error() : (frag >= 35 ? Ui::warning() : Ui::success()));
     rows_.addMeter(frag, frag >= 60 ? Ui::error() : (frag >= 35 ? Ui::warning() : Ui::success()));
-    rows_.addRow("PSRAM", psramTotal > 0 ? formatBytes(psramFree) + " free" : "Not present");
+    }
+    if (memory.title[0] != '\0') rows_.addSection(memory.title);
+    addFactRows(memory);
 
-    rows_.addSection("NVS");
+    rows_.addSection(SystemFacts::savedDataTitle());
     if (storage.available) {
         const uint8_t nvsPct = percentOf(storage.usedEntries, storage.totalEntries);
         const uint16_t nvsColor = nvsPct >= Board::STORAGE_CRITICAL_PERCENT
             ? Ui::error()
             : (nvsPct >= Board::STORAGE_WARN_PERCENT ? Ui::warning() : Ui::success());
-        char value[40];
-        snprintf(value, sizeof(value), "%lu / %lu entries",
+        char value[RowList::VALUE_MAX];
+        snprintf(value, sizeof(value), tr("%lu / %lu entries"),
                  static_cast<unsigned long>(storage.usedEntries),
                  static_cast<unsigned long>(storage.totalEntries));
         rows_.addRow("Used", value, nvsColor);
         rows_.addMeter(nvsPct, nvsColor);
-        snprintf(value, sizeof(value), "%lu entries",
+        snprintf(value, sizeof(value), tr("%lu entries"),
                  static_cast<unsigned long>(storage.freeEntries));
         rows_.addRow("Free", value);
         snprintf(value, sizeof(value), "%lu", static_cast<unsigned long>(storage.namespaceCount));
         rows_.addRow("Namespaces", value);
-        snprintf(value, sizeof(value), "%u%% warn, %u%% critical",
+        snprintf(value, sizeof(value), tr("%u%% warn, %u%% critical"),
                  static_cast<unsigned>(Board::STORAGE_WARN_PERCENT),
                  static_cast<unsigned>(Board::STORAGE_CRITICAL_PERCENT));
         rows_.addRow("Quota", value);
     } else {
-        rows_.addRow("Partition", "Stats unavailable", Ui::warning());
+        rows_.addRow("Partition", tr("Stats unavailable"), Ui::warning());
     }
-    char namespaceValue[32];
+    char namespaceValue[RowList::VALUE_MAX];
     if (storage.appNamespaceAvailable) {
-        snprintf(namespaceValue, sizeof(namespaceValue), "%lu data entries",
+        snprintf(namespaceValue, sizeof(namespaceValue), tr("%lu data entries"),
                  static_cast<unsigned long>(storage.appEntries));
     } else {
-        snprintf(namespaceValue, sizeof(namespaceValue), "No namespace");
+        snprintf(namespaceValue, sizeof(namespaceValue), "%s", tr("No namespace"));
     }
-    rows_.addRow("App NVS", namespaceValue);
+    rows_.addRow("App data", namespaceValue);
     if (storage.watchdogNamespaceAvailable) {
-        snprintf(namespaceValue, sizeof(namespaceValue), "%lu data entries",
+        snprintf(namespaceValue, sizeof(namespaceValue), tr("%lu data entries"),
                  static_cast<unsigned long>(storage.watchdogEntries));
     } else {
-        snprintf(namespaceValue, sizeof(namespaceValue), "No namespace");
+        snprintf(namespaceValue, sizeof(namespaceValue), "%s", tr("No namespace"));
     }
-    rows_.addRow("cydwdt", namespaceValue);
+    rows_.addRow("Watchdog", namespaceValue);
 
     rows_.addSection("CPU");
     /* One buffer, reused down the block. These are the rows a reader watches
@@ -439,24 +532,24 @@ void SystemInfoApp::buildNetworkRows(GameHost& host) {
 
     rows_.clear();
     rows_.addSection("Status");
-    rows_.addRow("Wi-Fi", up ? "Connected" : "Disconnected",
+    rows_.addRow("Wi-Fi", up ? tr("Connected") : tr("Disconnected"),
            up ? Ui::success() : Ui::warning());
-    rows_.addRow("Purpose", "NTP + TZ lookup if auto");
+    rows_.addRow("Purpose", tr("NTP + TZ lookup if auto"));
     rows_.addRow("NTP server", board.ntpServer());
     rows_.addRow("Fallbacks", "time.google.com, time.cloudflare.com");
-    rows_.addRow("TZ lookup", board.tzZoneChosen() ? "Disabled (manual zone)" : "ip-api.com");
-    rows_.addRow("Time sync", board.timeSynced() ? "Synced" : "Free-running",
+    rows_.addRow("TZ lookup", board.tzZoneChosen() ? tr("Disabled (manual zone)") : "ip-api.com");
+    rows_.addRow("Time sync", board.timeSynced() ? tr("Synced") : tr("Free-running"),
            board.timeSynced() ? Ui::success() : Ui::warning());
     char syncText[16];
     snprintf(syncText, sizeof(syncText), "%u h", static_cast<unsigned>(board.ntpResyncHours()));
     rows_.addRow("Resync", syncText);
     rows_.addRow("Last sync", formatTimestamp(lastSyncEpoch));
-    rows_.addRow("Since sync", lastSyncMs != 0 ? syncAgeText(millis() - lastSyncMs) : "Never");
+    rows_.addRow("Since sync", lastSyncMs != 0 ? syncAgeText(millis() - lastSyncMs) : tr("Never"));
 
     rows_.addSection("Link");
     rows_.addRow("Hostname", String(WiFi.getHostname() ? WiFi.getHostname() : "-"));
     rows_.addRow("MAC", WiFi.macAddress());
-    rows_.addRow("Saved SSID", board.wifiSsid().length() ? board.wifiSsid() : "None");
+    rows_.addRow("Saved SSID", board.wifiSsid().length() ? board.wifiSsid() : tr("None"));
     if (up) {
         wifi_ap_record_t ap{};
         const bool haveAp = esp_wifi_sta_get_ap_info(&ap) == ESP_OK;
@@ -475,14 +568,16 @@ void SystemInfoApp::buildNetworkRows(GameHost& host) {
     }
 
     rows_.addSection("Traffic");
-    rows_.addRow("RX", trafficAvailable_ ? formatRate(rxRate_, trafficBytes_) : "Counters off");
-    rows_.addRow("TX", trafficAvailable_ ? formatRate(txRate_, trafficBytes_) : "Counters off");
-    rows_.addRow("Counters", trafficAvailable_ ? (trafficBytes_ ? "lwIP bytes" : "lwIP packets")
-                                         : "lwIP stats disabled");
+    rows_.addRow("RX", trafficAvailable_ ? formatRate(rxRate_, trafficBytes_) : tr("Counters off"));
+    rows_.addRow("TX", trafficAvailable_ ? formatRate(txRate_, trafficBytes_) : tr("Counters off"));
+    char counters[32];
+    snprintf(counters, sizeof(counters), "%s %s", tr(SystemFacts::trafficSource()),
+             !trafficAvailable_ ? tr("stats disabled") : trafficBytes_ ? tr("bytes") : tr("packets"));
+    rows_.addRow("Counters", counters);
 
     rows_.addSection("Recent calls");
     if (board.networkActivityCount() == 0) {
-        rows_.addRow("Log", "No calls recorded yet");
+        rows_.addRow("Log", tr("No calls recorded yet"));
     } else {
         for (uint8_t i = 0; i < board.networkActivityCount() && i < 8; ++i) {
             const Board::NetworkActivity item = board.networkActivity(i);
@@ -512,13 +607,13 @@ void SystemInfoApp::buildBleRows(GameHost& host) {
 
     rows_.addSection("Beacon");
     if (onAir) {
-        rows_.addRow("Status", "Advertising", Ui::success());
-        rows_.addRow("Mode", BleBeacon::modeText());
+        rows_.addRow("Status", tr("Advertising"), Ui::success());
+        rows_.addRow("Mode", tr(BleBeacon::modeText()));
     } else {
-        rows_.addRow("BLE Beacon", board.bleBeaconEnabled() ? "On (radio down)" : "Off",
+        rows_.addRow("BLE Beacon", board.bleBeaconEnabled() ? tr("On (radio down)") : tr("Off"),
                board.bleBeaconEnabled() ? Ui::warning() : Ui::muted());
-        rows_.addRow("Broadcasting", "Nothing", Ui::success());
-        rows_.addRow("Turn on in", "Settings > Beacon", Ui::muted());
+        rows_.addRow("Broadcasting", tr("Nothing"), Ui::success());
+        rows_.addRow("Turn on in", tr("Settings > Beacon"), Ui::muted());
     }
 
     /* Section title doubles as the configured/broadcast label, so no row below
@@ -529,7 +624,7 @@ void SystemInfoApp::buildBleRows(GameHost& host) {
     rows_.addRow("Device ID", src.deviceId);
 
     rows_.addSection(onAir ? "Mfr Data" : "Mfr (cfg)");
-    rows_.addRow("Company", "0x" + String(src.companyId, HEX) + " unassigned");
+    rows_.addRow("Company", "0x" + String(src.companyId, HEX) + tr(" unassigned"));
     rows_.addRow("Family", String(src.familyId) + " (" + BleBeacon::FAMILY_TAG + ")");
     rows_.addRow("Version", String(BleBeacon::PAYLOAD_VERSION));
     rows_.addRow("Device ID", src.deviceId);
@@ -537,13 +632,13 @@ void SystemInfoApp::buildBleRows(GameHost& host) {
      * from the same struct as everything else, and they are absent from the
      * list when they are absent from the air -- which is the only way the row
      * and the radio cannot disagree. */
-    rows_.addRow("Nearby play", src.sharesActivity ? "Sharing" : "Not sharing",
+    rows_.addRow("Nearby play", src.sharesActivity ? tr("Sharing") : tr("Not sharing"),
                  src.sharesActivity ? Ui::warning() : Ui::success());
     if (src.sharesActivity) {
         const char* openTitle = src.gameIndex < playableAppCount()
             ? playableAppAt(src.gameIndex).title() : nullptr;
         rows_.addRow("Game index", openTitle != nullptr
-                         ? (String(src.gameIndex) + " " + openTitle)
+                         ? (String(src.gameIndex) + " " + tr(openTitle))
                          : String(src.gameIndex));
         rows_.addRow("Best score", String(src.bestScore));
     }
@@ -564,21 +659,21 @@ void SystemInfoApp::buildBleRows(GameHost& host) {
      * claim, because a privacy row that has drifted is worse than none. */
     rows_.addSection("Privacy");
     const uint16_t safe = Ui::success();
-    rows_.addRow("Player info", "Not Broadcast", safe);
-    rows_.addRow("Player name", "Not Broadcast", safe);
-    rows_.addRow("Profile name", "Not Broadcast", safe);
-    rows_.addRow("Location", "Not Broadcast", safe);
-    rows_.addRow("Wi-Fi password", "Not Broadcast", safe);
-    rows_.addRow("Wi-Fi SSID", "Not Broadcast", safe);
-    rows_.addRow("IP address", "Not Broadcast", safe);
-    rows_.addRow("Game progress", "Not Broadcast", safe);
-    rows_.addRow("Open game", src.sharesActivity ? "Broadcast" : "Not Broadcast",
+    rows_.addRow("Player info", tr("Not Broadcast"), safe);
+    rows_.addRow("Player name", tr("Not Broadcast"), safe);
+    rows_.addRow("Profile name", tr("Not Broadcast"), safe);
+    rows_.addRow("Location", tr("Not Broadcast"), safe);
+    rows_.addRow("Wi-Fi password", tr("Not Broadcast"), safe);
+    rows_.addRow("Wi-Fi SSID", tr("Not Broadcast"), safe);
+    rows_.addRow("IP address", tr("Not Broadcast"), safe);
+    rows_.addRow("Game progress", tr("Not Broadcast"), safe);
+    rows_.addRow("Open game", src.sharesActivity ? tr("Broadcast") : tr("Not Broadcast"),
                  src.sharesActivity ? Ui::warning() : safe);
-    rows_.addRow("Best score", src.sharesActivity ? "Broadcast" : "Not Broadcast",
+    rows_.addRow("Best score", src.sharesActivity ? tr("Broadcast") : tr("Not Broadcast"),
                  src.sharesActivity ? Ui::warning() : safe);
-    rows_.addRow("Usage history", "Not Broadcast", safe);
+    rows_.addRow("Usage history", tr("Not Broadcast"), safe);
 
-    rows_.addAction(bleAdvanced_ ? "Hide advanced" : "Show advanced");
+    rows_.addAction(bleAdvanced_ ? tr("Hide advanced") : tr("Show advanced"));
 
     if (!bleAdvanced_) {
         return;
@@ -587,13 +682,15 @@ void SystemInfoApp::buildBleRows(GameHost& host) {
     rows_.addSection("Advanced");
     rows_.addRow("Interval", String(src.advIntervalMs) + " ms");
     rows_.addRow("TX power", src.txPowerConfigured ? (String(src.txPowerDbm) + " dBm")
-                                             : String("Controller default"));
-    rows_.addRow("Adv type", src.connectable ? "Connectable undirected"
-                                       : "Non-connectable");
+                                             : String(tr("Controller default")));
+    rows_.addRow("Adv type", src.connectable ? tr("Connectable undirected")
+                                       : tr("Non-connectable"));
     const String addr = BleBeacon::address();
-    rows_.addRow("BLE address", addr.length() ? addr : "Stack down");
-    rows_.addRow("Payload", String(src.payloadLen) + " of " +
-                      String(BleBeacon::PAYLOAD_MAX) + " bytes");
+    rows_.addRow("BLE address", addr.length() ? addr : tr("Stack down"));
+    char payload[RowList::VALUE_MAX];
+    snprintf(payload, sizeof(payload), tr("%u of %u bytes"), static_cast<unsigned>(src.payloadLen),
+             static_cast<unsigned>(BleBeacon::PAYLOAD_MAX));
+    rows_.addRow("Payload", payload);
 
     /* The full AD-structure dump, chunked so each line fits the value column
      * rather than being truncated to an ellipsis. Byte offsets are labelled so
@@ -612,31 +709,34 @@ void SystemInfoApp::buildAppStateRows(GameHost& host) {
 
     rows_.clear();
     rows_.addSection("Device");
-    rows_.addRow("Theme", board.themeMode() == Board::ThemeMode::Light ? "Light" : "Dark");
-    rows_.addRow("Layout", Ui::orientationName(board.layoutMode() == Board::LayoutMode::Vertical,
-                                               board.screenFlipped()));
+    /* The theme on screen, by the name Settings gives it. System Info is the
+     * administrator's alone, and the administrator has no look of their own,
+     * so this is always the console's theme. */
+    rows_.addRow("Theme", tr(Ui::themeName(Ui::currentTheme())));
+    rows_.addRow("Layout", tr(Ui::orientationName(board.layoutMode() == Board::LayoutMode::Vertical,
+                                                  board.screenFlipped())));
     char deviceText[16];
     snprintf(deviceText, sizeof(deviceText), "%u%%", static_cast<unsigned>(board.brightness()));
     rows_.addRow("Brightness", deviceText);
     snprintf(deviceText, sizeof(deviceText), "%u s", static_cast<unsigned>(board.screenSaverSeconds()));
     rows_.addRow("Saver", deviceText);
-    rows_.addRow("Profile", board.isGuest() ? "Guest" : board.profileName(board.activeProfile()));
-    rows_.addRow("Touch cal", board.hasTouchCalibration() ? "Calibrated" : "Uncalibrated");
-    rows_.addRow("SD card", board.sdReady() ? "Ready" : "Not found");
-    rows_.addRow("Wi-Fi creds", board.hasWifiCredentials() ? "Stored" : "Not set");
-    rows_.addRow("NTP enabled", board.ntpEnabled() ? "Yes" : "No");
+    rows_.addRow("Profile", board.shownProfileName(board.activeProfile()));
+    rows_.addRow("Touch cal", board.hasTouchCalibration() ? tr("Calibrated") : tr("Uncalibrated"));
+    rows_.addRow("SD card", board.sdReady() ? tr("Ready") : tr("Not found"));
+    rows_.addRow("Wi-Fi creds", board.hasWifiCredentials() ? tr("Stored") : tr("Not set"));
+    rows_.addRow("NTP enabled", board.ntpEnabled() ? tr("Yes") : tr("No"));
 
     const Board::DisplaySleepTelemetry sleep = board.displaySleepTelemetry();
     rows_.addSection("Display sleep");
-    rows_.addRow("Panel", board.displayAsleep() ? "Asleep" : "Awake",
+    rows_.addRow("Panel", board.displayAsleep() ? tr("Asleep") : tr("Awake"),
                  board.displayAsleep() ? Ui::warning() : Ui::success());
     char value[24];
     snprintf(value, sizeof(value), "%lu", static_cast<unsigned long>(sleep.sleepCount));
     rows_.addRow("Sleeps", value);
     snprintf(value, sizeof(value), "%lu", static_cast<unsigned long>(sleep.wakeCount));
     rows_.addRow("Wakes", value);
-    rows_.addRow("Last sleep", sleep.lastSleepMs ? uptimeText(sleep.lastSleepMs / 1000UL) : "Never");
-    rows_.addRow("Last wake", sleep.lastWakeMs ? uptimeText(sleep.lastWakeMs / 1000UL) : "Never");
+    rows_.addRow("Last sleep", sleep.lastSleepMs ? uptimeText(sleep.lastSleepMs / 1000UL) : tr("Never"));
+    rows_.addRow("Last wake", sleep.lastWakeMs ? uptimeText(sleep.lastWakeMs / 1000UL) : tr("Never"));
     rows_.addRow("Last slept", sleep.lastSleepDurationMs
                  ? uptimeText(sleep.lastSleepDurationMs / 1000UL) : "-");
     if (sleep.lastWakeDelayMs) {
@@ -647,23 +747,27 @@ void SystemInfoApp::buildAppStateRows(GameHost& host) {
     }
 
     rows_.addSection("Watchdog");
-    rows_.addRow("State", stats.armed ? "Armed" : "Not armed");
+    rows_.addRow("State", stats.armed ? tr("Armed") : tr("Not armed"));
     char stallText[16];
     snprintf(stallText, sizeof(stallText), "%lu", static_cast<unsigned long>(stats.stalls));
     rows_.addRow("Stalls", stallText);
     rows_.addRow("Uptime", uptimeText(stats.uptimeSeconds));
 
     rows_.addSection("Claims");
-    rows_.addRow("Internet use", board.tzZoneChosen() ? "NTP only" : "NTP + ip-api.com");
-    rows_.addRow("BLE beacon", BleBeacon::active() ? "Advertising -- see BLE tab"
-                                             : "Off; nothing broadcast");
-    rows_.addRow("Nearby play", NearbyPlay::active()
-                     ? (String(NearbyPlay::peerCount()) + " nearby")
-                     : String(NearbyPlay::enabled() ? "On, radio starting" : "Off"));
-    rows_.addRow("Temp", "Not shown; ESP32 reading not trusted");
+    rows_.addRow("Internet use", board.tzZoneChosen() ? tr("NTP only") : "NTP + ip-api.com");
+    rows_.addRow("BLE beacon", BleBeacon::active() ? tr("Advertising -- see BLE tab")
+                                             : tr("Off; nothing broadcast"));
+    char heard[40];
+    snprintf(heard, sizeof(heard), tr("%u nearby"), static_cast<unsigned>(NearbyPlay::peerCount()));
+    rows_.addRow("Nearby play", NearbyPlay::active()         ? heard
+                                : !NearbyPlay::enabled()     ? tr("Off")
+                                : BleBeacon::unavailable()   ? tr("On, Bluetooth unavailable")
+                                                             : tr("On, radio starting"));
+    rows_.addRow("Temp", tr("Not shown; ESP32 reading not trusted"));
 }
 
 void SystemInfoApp::rebuildRows(GameHost& host) {
+    rows_.setValueColumn(0);   // the Traffic tab moves it; every other tab is default
     switch (tab_) {
         case 0: buildBoardRows(host); break;
         case 1: buildMemoryRows(host); break;
@@ -671,6 +775,7 @@ void SystemInfoApp::rebuildRows(GameHost& host) {
         case 3: buildBleRows(host); break;
         case TAB_BATTERY: buildPowerRows(host); break;
         case 5: buildAppStateRows(host); break;
+        case TAB_TRAFFIC: buildTrafficRows(host); break;
     }
     rowsStale_ = false;
 }
@@ -685,7 +790,7 @@ void SystemInfoApp::drawContent(GameHost& host) {
      * this on every frame of a scroll drag meant a few hundred transient
      * allocations a second churning through a heap that cannot be compacted.
      * Scrolling changes only the offset, and the offset is a draw argument. */
-    if (rowsStale_) {
+    if (rowsStale_ || rows_.otherLanguage()) {
         rebuildRows(host);
     }
     rows_.clampScroll(scrollOffset_[tab_], cr.h);

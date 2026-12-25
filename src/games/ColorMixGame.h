@@ -11,13 +11,11 @@
 
 #include "engine/Course.h"
 #include "engine/Game.h"
+#include "LevelGoal.h"
 #include "ui/Ui.h"
 
 #include "ColorMixCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& colorMixAppMetadata();
+#include "catalog/GameListings.h"
 
 /* A course in mixing colours: what each level asks, and the wrong buttons,
  * are in ColorMixCourse.h; this is the screen. */
@@ -32,15 +30,17 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
 
 private:
-    Rect answerRect(uint8_t index) const;
+    Rect answerRect(uint8_t index, int16_t w, int16_t h) const;
     void startLevel();
     void newQuestion();
-    int8_t touchedAnswer(int16_t x, int16_t y) const;
+    int8_t touchedAnswer(int16_t x, int16_t y, int16_t w, int16_t h) const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     ColorMixCourse::Question q_;
     uint16_t item_ = 0;

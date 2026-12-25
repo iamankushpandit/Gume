@@ -30,6 +30,16 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Read-only, stated rather than inherited. Nothing here writes to the
+# repository: the token is used to list a pull request's files and to read
+# the About box and the releases (tools/check_about.py). Without this block a
+# run takes the repository's default, which on a push to main or dev may be a
+# write token -- handed to every step, the toolchain and library installs
+# included. Caches and artifacts do not go through this token.
+permissions:
+  contents: read
+  pull-requests: read
+
 # A new push to a pull request makes the run for the old one worthless, so it
 # is cancelled. Pushes to main and dev are not: each is a commit that reached
 # a protected branch and gets its own result.
@@ -37,7 +47,7 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || format('{0}-{1}', github.ref, github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Four jobs, because the builds are independent and a runner is not:
+# Eleven jobs, because the builds are independent and a runner is not:
 #
 #   plan    every repository check, then decides which environments to build
 #           and installs their toolchains once, into one shared cache.
@@ -47,7 +57,34 @@ concurrency:
 #   host    the firmware built for a PC (host/), and every test in test/host/
 #           (tools/run_host_tests.py). The card image itself is
 #           card-image.yml: it takes an hour, and is not a check on every
-#           change.
+#           change. The Raspberry Pi images are pi-image.yml, which builds
+#           and boots both in QEMU on a pull request that reaches them.
+#   walk    the PC build with the sanitizers, every screen walked with a
+#           remote's keys (walk.yml).
+#   walk-cards  the same walk of the PC build with card games on, as every
+#           Linux card image is built, with a card game in its apps folder
+#           for the administrator to open (walk.yml, card-games: true).
+#   esp32-qemu  every image the builds just packed, started in Espressif's
+#           QEMU until its bootloader has verified the app and the app has
+#           started; and env:qemu, booted until Braino answers its serial
+#           console, then every game's tile and every system app opened on
+#           QEMU's panel and photographed (esp32-qemu.yml,
+#           tools/esp32_qemu.py). The real panel's SPI timing, resistive
+#           touch, sound, the radios, the SD card and the battery are not
+#           tested: QEMU has none of them.
+#   android Android compiled for both processors, nothing kept (android.yml).
+#   cardgames  every game under wasm/ compiled from its source, and the
+#           ones a release ships packed for a card (card-games.yml).
+#   gamemaker  the game maker's two installers, built, installed, started
+#           and uninstalled: Windows on a Windows runner, FydeOS in Debian
+#           containers (game-maker-installer.yml), when the change reaches
+#           them, whether or not a release publishes the game maker.
+#   card-update  the Raspberry Pi card update run on made-up cards, on a
+#           Windows runner (card-update.yml, tools/pi_update_test.py).
+#           walk.yml, esp32-qemu.yml, android.yml, card-games.yml,
+#           game-maker-installer.yml and card-update.yml are called by
+#           release.yml too, so a pull request and a release run the same
+#           check.
 #   verify  the required status check. It waits for the builds and fails if
 #           any failed -- see the note on it below.
 jobs:
@@ -56,6 +93,8 @@ jobs:
     outputs:
       envs: ${{ steps.scope.outputs.envs }}
       host: ${{ steps.scope.outputs.host }}
+      qemu: ${{ steps.scope.outputs.qemu }}
+      gamemaker: ${{ steps.scope.outputs.gamemaker }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,9 +111,14 @@ jobs:
       #         `app` for any firmware source, one board for that board's
       #         header, every board for platformio.ini or the board contract,
       #         a probe when its own source moves, and [] for a change that
-      #         reaches no board (documentation, tools, host/, test/).
+      #         reaches no board (documentation, host/, test/, a tool no
+      #         board job runs).
       #   host  whether the PC build of host/ is reached. The host TESTS run
       #         regardless; see the host job.
+      #
+      # A change to what a job below runs -- a script its steps name, what
+      # that uses, the workflow it is in -- reaches that job as well, and
+      # tools/check_ci_inputs.py fails when envs.py's lists miss one.
       #
       # A push to main or dev builds every product and experimental board and
       # the PC build whatever the diff said (--with-product): those are the
@@ -124,6 +168,14 @@ jobs:
           echo "PC build reached: $HOST"
           echo "envs=$ENVS" >> "$GITHUB_OUTPUT"
           echo "host=$HOST" >> "$GITHUB_OUTPUT"
+          MAKER="$(python tools/envs.py --for-changes $WITH_PRODUCT --reaches-game-maker < "$RUNNER_TEMP/changed.txt")"
+          echo "Game maker installer reached: $MAKER"
+          echo "gamemaker=$MAKER" >> "$GITHUB_OUTPUT"
+          # The images esp32-qemu starts: the product and experimental
+          # environments among those built, which are the ones `build` packs.
+          QEMU="$(printf '%s' "$ENVS" | python -c 'import json, sys; print(json.dumps([t for t in json.load(sys.stdin) if t["kind"] in ("product", "experimental")]))')"
+          echo "Images to start in QEMU: $QEMU"
+          echo "qemu=$QEMU" >> "$GITHUB_OUTPUT"
           echo "args=$(python tools/envs.py --for-changes $WITH_PRODUCT --pio-args < "$RUNNER_TEMP/changed.txt")" >> "$GITHUB_OUTPUT"
 
       # The toolchains, ONCE. This job installs every package the chosen
@@ -163,12 +215,20 @@ jobs:
 
       # Pillow for gen_board_docs.py --check, which opens any board photo in
       # docs/boards/img/ to refuse one still carrying EXIF (a GPS position, a
-      # phone serial, a name). Seconds to install; not gated on firmware
-      # changes, because a photo arrives in a docs-only pull request.
+      # phone serial, a name), and for check_screen_art.py, which writes and
+      # reads a picture. Seconds to install; not gated on firmware changes,
+      # because a photo arrives in a docs-only pull request.
       - name: Install Pillow
         run: pip install pillow
 
       - name: Run repository checks
+        # check_about.py compares the live About box (description, website,
+        # topics) with .github/about.json, and needs a token to read it. A
+        # difference fails only on a push to main; on a pull request, a push
+        # to dev or a manual run it is a ::notice:: with the fixing command,
+        # because the live box is changed by hand when the change is released.
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           python tools/check_docs.py
           python tools/check_boards.py
@@ -224,19 +284,38 @@ jobs:
         if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
         run: python tools/check_docs.py --released
 
+      # main takes pull requests from dev, from a release/<version> branch cut
+      # from dev, or from a hotfix/<topic> branch the maintainer agreed to --
+      # CONTRIBUTING.md has said so for a long time and nothing enforced it.
+      # After 5.14.0 two pull requests went into main straight from feature
+      # branches (docs/site-every-device, docs/readme-every-device): branches,
+      # reviewed and green, but past dev, which is where every change is meant
+      # to wait. A rule that only a reader enforces is a rule an agent in a
+      # hurry breaks; this makes the branch name the declaration.
+      - name: main takes pull requests from dev, release/* or hotfix/* only
+        if: github.base_ref == 'main'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          case "$HEAD_REF" in
+            dev|release/*|hotfix/*) echo "main <- $HEAD_REF: allowed" ;;
+            *) echo "::error::main takes pull requests from dev, release/<version> or hotfix/<topic> only, not '$HEAD_REF'. Open this against dev."; exit 1 ;;
+          esac
+
       # Site generation is cheap -- seconds, pure standard library, no
       # PlatformIO -- and it MUST run on every pull request. Do not put this
       # step behind `steps.scope.outputs.envs` or any other firmware-source
       # gate.
       #
       # The reasoning is the whole point of the step. The firmware gate above
-      # deliberately skips changes under site/, docs/, tools/ and .github/,
-      # and to Markdown -- and those are exactly the changes most likely to
-      # break the installer: a renamed template placeholder, a new still that
-      # nothing references, a board section gen_site.py cannot label, a
-      # VARIANTS entry pointing at an environment no workflow builds. Gate
-      # this on firmware source and the only run that would have caught any of
-      # them is the one that never happens.
+      # deliberately skips changes under site/ and docs/, to Markdown and to
+      # the tools no build runs, gen_site.py among them -- and those are
+      # exactly the changes most likely to break the installer: a renamed
+      # template placeholder, a new still that nothing references, a board
+      # section gen_site.py cannot label, a VARIANTS entry pointing at an
+      # environment no workflow builds. Gate this on firmware source and the
+      # only run that would have caught any of them is the one that never
+      # happens.
       #
       # gen_site.py is a headline path: it writes the landing page and the
       # esp-web-tools manifests behind the flash button. When it fails, it
@@ -339,6 +418,13 @@ jobs:
       - name: Check the image carries no other platform's code
         run: python tools/check_platforms.py --elf .pio/build
 
+      # The platform brings other people's libraries already compiled, which
+      # no file in the repository names. The linker's map of the image just
+      # built does, so this fails on one that is not credited, with its
+      # licence text kept, in tools/third_party.py.
+      - name: Check everything in the image is credited
+        run: python tools/check_credits.py --map .pio/build
+
       # SCons stamps every cache entry it reads with the time it read it
       # (os.utime in CacheDir.CacheRetrieveFunc) and writes new ones with the
       # time they were compiled, and this job starts from an empty .pio/build,
@@ -376,11 +462,17 @@ jobs:
       # run is the only way it reaches a tester.
       - name: Pack ${{ matrix.target.name }} for testers
         if: matrix.target.kind == 'product' || matrix.target.kind == 'experimental'
+        # The branch name reaches the script through the environment, never
+        # as part of its text. On a pull request it is whatever the author
+        # called their branch, and `$(...)` or a quote written into `run:`
+        # is run by the shell rather than printed.
+        env:
+          BUILT_FROM: ${{ github.head_ref || github.ref_name }}
         run: >-
           python tools/pack_release.py
           --only ${{ matrix.target.env }}
           --out dist
-          --built "CI build of ${{ github.head_ref || github.ref_name }}
+          --built "CI build of $BUILT_FROM
           (commit $(git rev-parse --short=7 HEAD)), not a release"
 
       - name: Attach ${{ matrix.target.name }} to the run
@@ -446,6 +538,14 @@ jobs:
           cmake -S host -B build/host -DCMAKE_BUILD_TYPE=Release
           cmake --build build/host -j "$(nproc)"
 
+      # The same build as an image's, so none of the variables a test sets --
+      # two of them log what is on the screen, names and all -- may do
+      # anything here (issue 69). walk.yml runs it on a test build, where
+      # every one must.
+      - name: A console ignores the variables a test sets
+        if: needs.plan.outputs.host == 'true'
+        run: python3 tools/test_switches_test.py build/host/braino --expect ignored
+
       # Every test/host/*_test.cpp, each built with the g++ line its own
       # header gives a reader -- there is no list of tests here or in the
       # script, so a new test is run from the commit that adds it, and one
@@ -460,6 +560,76 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 tools/run_host_tests.py
 
+  # The PC build walked with a remote's keys, with the sanitizers on
+  # (walk.yml says what it checks), when the diff reaches the PC build:
+  # beside `host` rather than in it, because it is the longest thing here.
+  # release.yml calls the same workflow on the tag before it publishes
+  # anything.
+  walk:
+    needs: plan
+    if: needs.plan.outputs.host == 'true'
+    uses: ./.github/workflows/walk.yml
+
+  # The same walk with card games compiled in, which every Linux card image
+  # ships and the plain walk never builds. Its own job, beside `walk`, so the
+  # two run at once.
+  walk-cards:
+    needs: plan
+    if: needs.plan.outputs.host == 'true'
+    uses: ./.github/workflows/walk.yml
+    with:
+      card-games: true
+
+  # Every ESP32 image `build` just packed, started in Espressif's QEMU until
+  # its bootloader has found and verified the app and the app has started,
+  # and env:qemu booted until Braino answers on its serial console
+  # (esp32-qemu.yml), then walked: every game's tile and every system app
+  # opened on QEMU's panel. release.yml calls the same workflow on the tag's
+  # images. QEMU has no model of the real panel, resistive touch, sound, the
+  # radios, the SD card or the battery, so none of those is tested.
+  esp32-qemu:
+    needs: [plan, build]
+    if: needs.plan.outputs.qemu != '[]' && needs.plan.outputs.qemu != ''
+    uses: ./.github/workflows/esp32-qemu.yml
+    with:
+      envs: ${{ needs.plan.outputs.qemu }}
+
+  # Android compiled for both processors and nothing kept (android.yml, the
+  # owner's decision of 2026-12-21: in CI, never in a release). release.yml
+  # calls the same workflow on the tag.
+  android:
+    needs: plan
+    if: needs.plan.outputs.host == 'true'
+    uses: ./.github/workflows/android.yml
+
+  # The card games, built from source and packed (card-games.yml), on every
+  # pull request: a minute's work, and the one thing that notices a change
+  # to wasm/braino.h breaking a game. release.yml calls the same workflow and
+  # publishes the zip it makes.
+  cardgames:
+    needs: plan
+    uses: ./.github/workflows/card-games.yml
+
+  # The game maker's two installers, built, installed, started and
+  # uninstalled -- for Windows on a Windows runner, for FydeOS and ChromeOS
+  # in Debian 12 and 13 containers (game-maker-installer.yml) -- when the
+  # change reaches them (`tools/envs.py --reaches-game-maker`) and on every
+  # push to main or dev, always both: only a release can hold them back.
+  # release.yml calls the same workflow, and attaches the installers it makes
+  # while tools/release_ready.py's PUBLISH_GAME_MAKER is True.
+  gamemaker:
+    needs: plan
+    if: needs.plan.outputs.gamemaker == 'true'
+    uses: ./.github/workflows/game-maker-installer.yml
+
+  # The script that updates a Raspberry Pi card and keeps its players, run
+  # for real on made-up card images (card-update.yml), on every pull request:
+  # it builds nothing, and a mistake in that script erases players.
+  # release.yml calls the same workflow on the tag.
+  card-update:
+    needs: plan
+    uses: ./.github/workflows/card-update.yml
+
   # `verify` is the required status check in the "Protect main" and "Protect
   # dev" rulesets, so it must report on EVERY pull request, including
   # documentation-only ones -- a required check that does not run is not
@@ -471,7 +641,7 @@ jobs:
   # check: their names carry the environment, so the set of names changes
   # with the diff, and a ruleset can only wait for names it knows.
   verify:
-    needs: [plan, build, host]
+    needs: [plan, build, esp32-qemu, host, walk, walk-cards, android, cardgames, gamemaker, card-update]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -479,12 +649,22 @@ jobs:
         run: |
           echo "plan:  ${{ needs.plan.result }}"
           echo "build: ${{ needs.build.result }}"
+          echo "esp32-qemu: ${{ needs.esp32-qemu.result }}"
           echo "host:  ${{ needs.host.result }}"
+          echo "walk:  ${{ needs.walk.result }}"
+          echo "walk-cards: ${{ needs.walk-cards.result }}"
+          echo "android: ${{ needs.android.result }}"
+          echo "cardgames: ${{ needs.cardgames.result }}"
+          echo "gamemaker: ${{ needs.gamemaker.result }}"
+          echo "card-update: ${{ needs.card-update.result }}"
           # plan must succeed. build may be skipped (nothing needed
-          # building); host runs on every pull request, and is skipped only
-          # if plan failed. Neither may fail or be cancelled.
+          # building), and esp32-qemu with it; host runs on every pull request, and is skipped only
+          # if plan failed; walk and walk-cards are skipped when the diff
+          # does not reach the PC build, and so is android. cardgames and
+          # card-update run on every pull request. gamemaker is skipped when the change does
+          # not reach the game maker. None may fail or be cancelled.
           [ "${{ needs.plan.result }}" = "success" ] || exit 1
-          for result in "${{ needs.build.result }}" "${{ needs.host.result }}"; do
+          for result in "${{ needs.build.result }}" "${{ needs.esp32-qemu.result }}" "${{ needs.host.result }}" "${{ needs.walk.result }}" "${{ needs.walk-cards.result }}" "${{ needs.android.result }}" "${{ needs.cardgames.result }}" "${{ needs.gamemaker.result }}" "${{ needs.card-update.result }}"; do
             case "$result" in
               success|skipped) ;;
               *) exit 1 ;;

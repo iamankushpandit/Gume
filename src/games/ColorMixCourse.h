@@ -13,6 +13,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui/Lang.h"
+
 /* WHAT COLOR MIX TEACHES, LEVEL BY LEVEL.
  *
  * The game had six questions and no levels. Its wrong buttons were drawn
@@ -49,6 +51,9 @@ enum Colour : uint8_t {
 };
 
 struct Swatch {
+    /* English. The game asks for it as a colour (ColorMixGame.cpp,
+     * colourName()), because "orange", "peach" and "navy" are other words
+     * too, and a translation has to know which one it is. */
     const char* name;
     uint16_t fill;
     /* Swatches near enough to be mistaken for each other share a group, and
@@ -133,12 +138,12 @@ struct Level {
 
 /* Pools: 6 + 10 + 16 + 12 + 6 + 12 = 62. */
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"First mixes", 0, 6, 0},
-    {"Lighter and darker", 6, 10, 0},
-    {"What was added?", 0, 16, 1},
-    {"In-between colours", 16, 6, 2},
-    {"Opposites make brown", 22, 3, 3},  // 3: backwards, either colour hidden
-    {"Mixing light", 25, 6, 2},
+    {Lang::key("First mixes"), 0, 6, 0},
+    {Lang::key("Lighter and darker"), 6, 10, 0},
+    {Lang::key("What was added?"), 0, 16, 1},
+    {Lang::key("In-between colours"), 16, 6, 2},
+    {Lang::key("Opposites make brown"), 22, 3, 3},  // 3: backwards, either colour hidden
+    {Lang::key("Mixing light"), 25, 6, 2},
 };
 
 inline uint8_t clampLevel(uint8_t level) {
@@ -152,11 +157,12 @@ inline uint16_t poolSize(uint8_t level) {
 
 inline const char* levelName(uint8_t level) { return LEVELS[clampLevel(level) - 1].name; }
 
-/* "Level 5: Opposites make brown". */
-constexpr uint8_t LEVEL_LINE_MAX = 30;
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+/* "Level 5: Opposites make brown". The English is under 30 bytes; a
+ * translation may take three times that. */
+constexpr uint8_t LEVEL_LINE_MAX = 90;
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 struct Question {
@@ -170,9 +176,9 @@ struct Question {
     uint8_t options[4] = {};
     uint8_t correct = 0;
 
-    const char* prompt() const {
-        if (light) return backwards ? "Mixing light: what was added?" : "Mixing light: what do you get?";
-        return backwards ? "What was added?" : "What do you get?";
+    const char* prompt(Lang::Words tr = Lang::asIs) const {
+        if (light) return backwards ? tr("Mixing light: what was added?") : tr("Mixing light: what do you get?");
+        return backwards ? tr("What was added?") : tr("What do you get?");
     }
 };
 

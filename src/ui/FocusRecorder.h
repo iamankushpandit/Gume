@@ -40,7 +40,8 @@ namespace Focus {
 
 /* A control the selector can stop at, with what it takes to draw the ring on
  * it and take it off again. The ring is drawn INSIDE the control -- its
- * outline recoloured, and a second line two pixels in -- because inside is
+ * outline and the row inside it recoloured, and a keyline of the second tone
+ * two pixels in -- because inside is
  * the only place whose colours are known exactly: the outline's and the
  * fill's, recorded as it was drawn. Outside are shadows and neighbours, and
  * this panel cannot be read back. */
@@ -48,18 +49,24 @@ namespace Focus {
  * known colours back over exactly the pixels it used -- never by asking a
  * screen to repaint, which on a header is a visible refresh. */
 enum class Ring : uint8_t {
-    Inside,   // a control: its outline, and a line two pixels in
+    Inside,   // a control: its outline and the row in, and a keyline inside
     TabBar,   // a tab: a bar across the inside of its foot
-    Around,   // a header glyph that fills its rect: two lines just outside
+    Around,   // a header glyph that fills its rect, or the player's name: two lines just outside
     Inset,    // a header rect with room round its glyph (Home): two lines in
-    Under,    // the player's name: a bar on the rect's last two rows
 };
 
 struct Target {
     Rect box;               // what the selector moves between and presses
     int16_t radius = 0;     // the outline's corner radius
     uint16_t outline = 0;   // its colour, restored when the ring leaves
-    uint16_t fill = 0;      // the colour two pixels in
+    uint16_t fill = 0;      // the colour one and two pixels in
+    /* A header control's glyph colour, or the outline of the player's name:
+     * the ring goes round it, so it must not come out the same colour
+     * (RingColour.h). */
+    uint16_t ink = 0;
+    /* Ui::drawButton()'s bevel is on the row one pixel in, which the ring
+     * covers: put back with the bevel's two lines, not the plain fill. */
+    bool bevel = false;
     bool header = false;    // a header control (Home, padlock, speaker, gear)
     bool tab = false;
     Ring ring = Ring::Inside;

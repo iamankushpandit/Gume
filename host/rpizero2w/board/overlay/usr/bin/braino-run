@@ -1,0 +1,67 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+
+# Runs Braino once; init starts this again whenever it ends, so to the player
+# Braino is the whole device. As host/rg40xxv's, with no gamepad mapping of
+# the board's own: a gamepad plugged in is one SDL already knows.
+
+# Braino takes no BRAINO_ variable from outside, only the ones set below.
+# The kernel gives init every word of its command line it does not know as
+# an environment variable, and init passes them on to this script, so a
+# BRAINO_ word added to the command line on the card's FAT boot partition,
+# which any computer can write, would otherwise reach the program (issue 57).
+# The program itself reads its test variables only in a PC test build.
+set -f
+for name in $(env | cut -d= -f1); do
+    case $name in BRAINO_*) unset "$name" ;; esac
+done
+set +f
+DATA=/data/braino
+mkdir -p "$DATA"
+export BRAINO_DATA_DIR="$DATA"
+# Games from outside, one folder a game, as on every console
+# (docs/WASM_SPIKE.md): apps/ at the top of each FAT32 or exFAT card in a
+# USB reader or stick that S03cards mounted at start-up -- the card a board
+# takes in its slot -- then apps/ at the top of the data partition, which
+# only a Linux computer can write. Cards come first, as the RG40XX V's
+# second slot does, so a game brought on a card is played with the card's
+# own data. A game two of them hold is the first one's, and a game keeps
+# its saves in the folder it was played from. Each line of the list ends in
+# a colon, so with no card this is /data/apps alone.
+export BRAINO_APPS="$(cat /run/braino-cards 2>/dev/null)/data/apps"
+export BRAINO_FULLSCREEN=1
+export HOME=/data
+export SDL_AUDIODRIVER=alsa
+if [ ! -e /run/braino-started ]; then
+    : >/run/braino-started
+    export BRAINO_BOOT_SPLASH=1
+else
+    LAST=$(cat /run/braino-last 2>/dev/null || echo 0)
+    NOW=$(cut -d. -f1 /proc/uptime)
+    [ $((NOW - LAST)) -lt 10 ] && sleep 5
+fi
+cut -d. -f1 /proc/uptime >/run/braino-last
+[ -f "$DATA/braino.log" ] && mv -f "$DATA/braino.log" "$DATA/braino.prev.log"
+# The boot check in QEMU (tools/pi_qemu_smoke.sh, before every release and
+# on pull requests) starts the kernel with braino.selftest=1. QEMU has no
+# display the kernel can drive, so Braino draws into memory
+# (BRAINO_DISPLAY=none, host/src/HostDrm.h), and what it prints goes to the
+# serial console as well as to its log, so the check can type `identify`
+# there and read Braino's answer. cmdline.txt never says it, so a card in a
+# Pi never takes this path.
+case " $(cat /proc/cmdline 2>/dev/null) " in
+*" braino.selftest=1 "*)
+    export BRAINO_DISPLAY=none
+    echo "braino: starting Braino (self-test: no display, its output on this console)" >/dev/console
+    /usr/bin/braino 2>&1 | tee "$DATA/braino.log" >/dev/console
+    exit 0
+    ;;
+esac
+echo "braino: starting Braino" >/dev/console
+exec /usr/bin/braino >"$DATA/braino.log" 2>&1

@@ -11,7 +11,12 @@
 
 #include "engine/ConsoleText.h"
 #include "engine/NearbyPlay.h"
+#include "engine/Savers.h"
+#include "hal/DevicePose.h"
+#include "hal/ScreenPin.h"
+#include "hal/ScreenTurns.h"
 #include "hal/SystemSuspend.h"
+#include "ui/Lang.h"
 
 using namespace ConsoleText;
 
@@ -24,8 +29,8 @@ using namespace ConsoleText;
  * Board call that screen makes. A key the glass cannot reach does not belong
  * here either.
  *
- * Deliberately not settable: the update check (not declinable, by the privacy
- * statement), the NTP server (it is where a request goes), and anything
+ * Deliberately not settable: the update check (it has no switch of its own; it
+ * stops with the time), the NTP server (it is where a request goes), and anything
  * about the admin. Add a row only for something the owner can already change
  * on the device, and state its choices the way that screen does.
  *
@@ -62,6 +67,17 @@ void listThemes(Print& out) {
     }
 }
 
+void listLanguages(Print& out) {
+    bool first = true;
+    for (uint8_t i = 0; i < Lang::COUNT; ++i) {
+        const Lang::Id id = static_cast<Lang::Id>(i);
+        if (!Lang::available(id)) continue;
+        if (!first) out.print('|');
+        first = false;
+        out.print(Lang::englishName(id));
+    }
+}
+
 void listZones(Print& out) {
     for (uint8_t i = 0; i < Board::tzZoneCount(); ++i) {
         if (i) out.print('|');
@@ -91,11 +107,28 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
                  const Ui::Theme t = static_cast<Ui::Theme>(i);
                  if (strcasecmp(v, Ui::themeName(t)) == 0) {
                      a.board_.setThemeMode(static_cast<Board::ThemeMode>(i));
-                     Ui::setTheme(t);
+                     a.applyPlayerLook();   // a player with their own keeps it
                      return nullptr;
                  }
              }
              return "range unknown theme";
+         }},
+        /* The English name, like every other reply: "Spanish", never a name in
+         * its own letters, which a terminal may not draw. */
+        {"language", nullptr, listLanguages,
+         [](BrainoApp&, char* o, size_t n) {
+             snprintf(o, n, "%s", Lang::englishName(Lang::current()));
+         },
+         [](BrainoApp& a, const char* v) -> const char* {
+             for (uint8_t i = 0; i < Lang::COUNT; ++i) {
+                 const Lang::Id id = static_cast<Lang::Id>(i);
+                 if (Lang::available(id) && strcasecmp(v, Lang::englishName(id)) == 0) {
+                     a.board_.setLanguage(i);
+                     Lang::setCurrent(id);
+                     return nullptr;
+                 }
+             }
+             return "range unknown language";
          }},
         {"brightness", "25-100", nullptr,
          [](BrainoApp& a, char* o, size_t n) { snprintf(o, n, "%u", (unsigned)a.board_.brightness()); },
@@ -115,6 +148,11 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
              if (strcasecmp(v, "horizontal") == 0) m = Board::LayoutMode::Horizontal;
              else if (strcasecmp(v, "vertical") == 0) m = Board::LayoutMode::Vertical;
              else return "range layout is horizontal|vertical";
+             /* As Settings, which offers no such control under a television. */
+             if (!ScreenTurns::possible()) return "refused this screen cannot turn";
+             /* As Settings does: a position chosen is Auto turned off, or the
+              * pose would go on deciding and the choice would do nothing. */
+             if (DevicePose::available()) a.board_.setAutoRotate(false);
              a.board_.setLayoutMode(m);
              // What launch() does: the screen that is up takes the new rotation.
              a.applyOrientation();
@@ -130,8 +168,26 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
          [](BrainoApp& a, const char* v) -> const char* {
              bool on = false;
              if (!parseOnOff(v, on)) return "range flip is on|off";
+             if (!ScreenTurns::possible()) return "refused this screen cannot turn";
+             if (DevicePose::available()) a.board_.setAutoRotate(false);
              a.board_.setScreenFlipped(on);
              a.applyOrientation();
+             return nullptr;
+         }},
+        /* Settings' Auto, and the header's rotation lock, which is the same
+         * setting: off is locked. Off keeps the screen the way the device is
+         * held now (Board::setAutoRotate()). Only where a sensor can turn the
+         * screen; elsewhere it reads off and refuses, like deep_sleep. */
+        {"auto_rotate", "on|off", nullptr,
+         [](BrainoApp& a, char* o, size_t n) {
+             onOff(o, n, DevicePose::available() && a.board_.autoRotate());
+         },
+         [](BrainoApp& a, const char* v) -> const char* {
+             bool on = false;
+             if (!parseOnOff(v, on)) return "range auto_rotate is on|off";
+             if (!DevicePose::available()) return "refused this device has no motion sensor";
+             a.board_.setAutoRotate(on);
+             a.requestChromeRender();
              return nullptr;
          }},
         {"sound", "on|off", nullptr,
@@ -182,12 +238,52 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
              }
              return "range idle is saver-then-sleep|sleep|saver";
          }},
+        /* Which saver: the same choices, in the same order, as Settings'
+         * button (engine/Savers.h). `saver` is how long until it starts. */
+        {"saver_style", "pong-clock|pong|flip|analog|digital|bounce|stars", nullptr,
+         [](BrainoApp& a, char* o, size_t n) {
+             snprintf(o, n, "%s", Savers::key(Savers::fromStored(a.board_.saverStyle())));
+         },
+         [](BrainoApp& a, const char* v) -> const char* {
+             for (uint8_t i = 0; i < static_cast<uint8_t>(Savers::Style::Count); ++i) {
+                 if (strcasecmp(v, Savers::key(static_cast<Savers::Style>(i))) == 0) {
+                     a.board_.setSaverStyle(i);
+                     return nullptr;
+                 }
+             }
+             return "range saver_style is pong-clock|pong|flip|analog|digital|bounce|stars";
+         }},
         {"wakelock", "on|off", nullptr,
          [](BrainoApp& a, char* o, size_t n) { onOff(o, n, a.board_.wakeLockEnabled()); },
          [](BrainoApp& a, const char* v) -> const char* {
              bool on = false;
              if (!parseOnOff(v, on)) return "range wakelock is on|off";
              a.board_.setWakeLockEnabled(on);
+             return nullptr;
+         }},
+        /* Keeping the tablet on Braino (hal/ScreenPin.h), as the Admin tab
+         * offers it: where the platform cannot pin it is refused, like
+         * deep_sleep; as the device owner it is refused too, because the
+         * owner is always kept and only Settings, behind the PIN, gives the
+         * tablet back. Reads "owner" there, else on, off or unasked. */
+        {"kiosk", "on|off", nullptr,
+         [](BrainoApp& a, char* o, size_t n) {
+             if (ScreenPin::available() && ScreenPin::owned()) {
+                 snprintf(o, n, "owner");
+                 return;
+             }
+             const ScreenPin::Choice c = a.board_.screenPinChoice();
+             snprintf(o, n, "%s", c == ScreenPin::Choice::Yes  ? "on"
+                                  : c == ScreenPin::Choice::No ? "off"
+                                                               : "unasked");
+         },
+         [](BrainoApp& a, const char* v) -> const char* {
+             bool on = false;
+             if (!parseOnOff(v, on)) return "range kiosk is on|off";
+             if (!ScreenPin::available()) return "refused this device cannot be kept on Braino";
+             if (ScreenPin::owned()) return "refused braino is the device owner; give it back in Settings";
+             a.board_.setScreenPinChoice(on ? ScreenPin::Choice::Yes : ScreenPin::Choice::No);
+             ScreenPin::pin(on);
              return nullptr;
          }},
         /* The Settings row it mirrors is drawn only where
@@ -209,6 +305,15 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
              bool on = false;
              if (!parseOnOff(v, on)) return "range find_alert is on|off";
              a.board_.setFindAlertEnabled(on);
+             return nullptr;
+         }},
+        /* The launcher's A to Z letters, as Settings' Letters button. */
+        {"letters", "on|off", nullptr,
+         [](BrainoApp& a, char* o, size_t n) { onOff(o, n, a.board_.lettersShown()); },
+         [](BrainoApp& a, const char* v) -> const char* {
+             bool on = false;
+             if (!parseOnOff(v, on)) return "range letters is on|off";
+             a.board_.setLettersShown(on);
              return nullptr;
          }},
         {"light", "on|off", nullptr,
@@ -268,6 +373,25 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
                  }
              }
              return "range unknown zone -- get timezone lists them";
+         }},
+        /* The first-time setup. `done` puts it away, so a bench can be set up
+         * from here instead of on the glass: the runtime closes it on its
+         * next frame (settleSetup()). `again` has the next start run it. */
+        {"setup", "done|again", nullptr,
+         [](BrainoApp& a, char* o, size_t n) {
+             const uint8_t stage = a.board_.setupStage();
+             if (stage == SetupFlow::STAGE_DONE || stage == SetupFlow::STAGE_OFFER) {
+                 snprintf(o, n, "done");
+             } else {
+                 snprintf(o, n, "step-%u", (unsigned)stage);
+             }
+         },
+         [](BrainoApp& a, const char* v) -> const char* {
+             const bool done = strcasecmp(v, "done") == 0;
+             if (!done && strcasecmp(v, "again") != 0) return "range setup is done|again";
+             a.board_.setSetupStage(done ? SetupFlow::STAGE_DONE
+                                         : static_cast<uint8_t>(SetupFlow::ORDER[0]));
+             return nullptr;
          }},
     };
     count = sizeof(TABLE) / sizeof(TABLE[0]);

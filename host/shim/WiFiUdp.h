@@ -28,6 +28,11 @@ public:
     int parsePacket();
     int read(uint8_t* out, size_t len);
     int read(char* out, size_t len) { return read(reinterpret_cast<uint8_t*>(out), len); }
+    /* Who sent the datagram parsePacket() last took, and a way to drop it
+     * unread: the firmware takes a time only from the server it asked. */
+    IPAddress remoteIP() const { return IPAddress::fromRaw(remoteIp_); }
+    uint16_t remotePort() const { return remotePort_; }
+    void flush() { rxLen_ = 0; rxAt_ = 0; }
 
 private:
     int fd_ = -1;
@@ -38,4 +43,6 @@ private:
     uint8_t rx_[512] = {0};
     size_t rxLen_ = 0;
     size_t rxAt_ = 0;
+    uint32_t remoteIp_ = 0;   // network byte order
+    uint16_t remotePort_ = 0;
 };

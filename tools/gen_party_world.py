@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+"""The world map party mode's pin drop is played on.
+
+Writes host/src/PartyWorldMap.cpp: every country's outline, simplified, and
+the point its name is printed at, from Natural Earth's 1:110m countries
+(public domain; packaged for Debian and Ubuntu, under CC0, as
+r-cran-rnaturalearthdata). Nothing is fetched from the network: the data is
+read out of that package with Rscript.
+
+    sudo apt-get install r-cran-rnaturalearthdata
+    python3 tools/gen_party_world.py
+
+The map is equirectangular -- longitude across, latitude up -- so a tap on a
+phone and a point on the television are the same two numbers, and the pin
+drop's distances are worked out on the sphere from them
+(host/src/PartyRules.h). Points are stored in tenths of a degree.
+"""
+
+import os
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+from check_licenses import header_for  # noqa: E402
+
+OUT = os.path.join(ROOT, "host", "src", "PartyWorldMap.cpp")
+TOLERANCE = 0.25        # degrees: a simplified outline stays this close
+SMALLEST = 0.6          # degrees across: anything smaller is dropped
+
+EXPORT = r"""
+e <- new.env()
+data("countries110", package = "rnaturalearthdata", envir = e)
+df <- unclass(e$countries110)
+out <- file(commandArgs(TRUE)[1], "w")
+for (i in seq_along(df$geometry)) {
+  iso <- df$iso_a2_eh[i]
+  geom <- df$geometry[[i]]
+  polys <- if (inherits(geom, "MULTIPOLYGON")) unclass(geom) else list(unclass(geom))
+  writeLines(sprintf("C\t%s\t%s\t%.3f\t%.3f\t%d\t%s", iso, df$name[i], df$label_x[i],
+                     df$label_y[i], df$labelrank[i], df$continent[i]), out)
+  for (p in polys) {
+    ring <- p[[1]]
+    writeLines(paste(sprintf("%.3f,%.3f", ring[, 1], ring[, 2]), collapse = " "), out)
+  }
+}
+close(out)
+"""
+
+
+def simplify(points, eps):
+    """Douglas-Peucker, iteratively, keeping both ends."""
+    if len(points) < 3:
+        return points
+    keep = [False] * len(points)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(points) - 1)]
+    while stack:
+        a, b = stack.pop()
+        ax, ay = points[a]
+        bx, by = points[b]
+        dx, dy = bx - ax, by - ay
+        length = (dx * dx + dy * dy) ** 0.5
+        far, at = -1.0, -1
+        for i in range(a + 1, b):
+            px, py = points[i]
+            if length == 0:
+                d = ((px - ax) ** 2 + (py - ay) ** 2) ** 0.5
+            else:
+                d = abs(dy * px - dx * py + bx * ay - by * ax) / length
+            if d > far:
+                far, at = d, i
+        if far > eps:
+            keep[at] = True
+            stack.append((a, at))
+            stack.append((at, b))
+    return [p for p, k in zip(points, keep) if k]
+
+
+def read_export(path):
+    countries = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.rstrip("\n")
+            if line.startswith("C\t"):
+                _, iso, name, lx, ly, rank, continent = line.split("\t")
+                countries.append({"iso": iso, "name": name, "label": (float(lx), float(ly)),
+                                  "rank": int(rank), "continent": continent, "rings": []})
+            elif line:
+                ring = [tuple(map(float, p.split(","))) for p in line.split(" ")]
+                countries[-1]["rings"].append(ring)
+    return countries
+
+
+def c_string(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def main():
+    with tempfile.TemporaryDirectory() as tmp:
+        script = os.path.join(tmp, "export.R")
+        data = os.path.join(tmp, "countries.txt")
+        with open(script, "w", encoding="utf-8") as f:
+            f.write(EXPORT)
+        subprocess.run(["Rscript", script, data], check=True)
+        countries = read_export(data)
+
+    points, rings = [], []
+    for ci, c in enumerate(countries):
+        for ring in c["rings"]:
+            xs = [p[0] for p in ring]
+            ys = [p[1] for p in ring]
+            if max(max(xs) - min(xs), max(ys) - min(ys)) < SMALLEST:
+                continue
+            simple = simplify(ring, TOLERANCE)
+            if simple[0] == simple[-1]:
+                simple = simple[:-1]
+            if len(simple) < 3:
+                continue
+            rings.append((len(points), len(simple), ci))
+            points.extend((round(x * 10), round(y * 10)) for x, y in simple)
+
+    out = [header_for(".cpp")]
+    out.append("// Generated by tools/gen_party_world.py from Natural Earth's 1:110m")
+    out.append("// countries (public domain, naturalearthdata.com). Do not edit.")
+    out.append("")
+    out.append('#include "PartyWorldMap.h"')
+    out.append("")
+    out.append("namespace PartyWorld {")
+    out.append("")
+    out.append("const Country COUNTRIES[] = {")
+    for c in countries:
+        lx, ly = c["label"]
+        out.append("    {%s, %s, %d, %d, %d, %s}," % (
+            c_string(c["iso"]), c_string(c["name"]), round(lx * 10), round(ly * 10), c["rank"],
+            c_string(c["continent"])))
+    out.append("};")
+    out.append("const int COUNTRY_COUNT = %d;" % len(countries))
+    out.append("")
+    out.append("const Point POINTS[] = {")
+    for i in range(0, len(points), 8):
+        out.append("    " + " ".join("{%d, %d}," % p for p in points[i:i + 8]))
+    out.append("};")
+    out.append("")
+    out.append("const Ring RINGS[] = {")
+    for i in range(0, len(rings), 6):
+        out.append("    " + " ".join("{%d, %d, %d}," % r for r in rings[i:i + 6]))
+    out.append("};")
+    out.append("const int RING_COUNT = %d;" % len(rings))
+    out.append("")
+    out.append("}   // namespace PartyWorld")
+    out.append("")
+    with open(OUT, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(out))
+    print("%s: %d countries, %d outlines, %d points" % (os.path.relpath(OUT, ROOT), len(countries),
+                                                        len(rings), len(points)))
+
+
+if __name__ == "__main__":
+    main()

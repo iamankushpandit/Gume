@@ -26,7 +26,14 @@ It produces, per environment:
     braino-<version>-<board>-<env>-boot_app0.bin
     braino-<version>-<board>-<env>-merged.bin       all four, written at 0x0
 
-plus SHA256SUMS.txt, FLASHING.txt and NOTES.md.
+plus SHA256SUMS.txt, FLASHING.txt, NOTES.md and THIRD-PARTY-LICENSES.txt --
+every library the images compile in, the Arduino core and ESP-IDF under
+them, and what those bring, with their licence texts in full as each project
+ships them, from the copies kept in tools/third_party/licences/
+(tools/third_party.py). The
+images are other people's work as
+well as this project's, and MIT, BSD and Apache-2.0 each ask that a copy of
+the binary carry the notice.
 
 ## Two things are derived rather than restated, and both have bitten already
 
@@ -55,9 +62,9 @@ Verified byte-identical to the explicit flags on this board.
 
 ## Release notes come out of CHANGELOG.md
 
-The section for the version being released is lifted verbatim. Hand-written
-release notes are a second changelog that agrees with the first only on the day
-it is written.
+The section for the version being released is lifted word for word, with its
+wrapped lines joined. Hand-written release notes are a second changelog that
+agrees with the first only on the day it is written.
 """
 
 import argparse
@@ -71,6 +78,7 @@ import textwrap
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import envs as env_kinds       # noqa: E402  (path set immediately above)
+import third_party             # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -283,8 +291,48 @@ def merge(env_dir, parts, out_path, chip, bootloader_offset):
             % (env_dir, result.stdout.decode("utf-8", "replace")))
 
 
+# The most a version's CHANGELOG section may hold, in characters: about eight
+# minutes' reading. Somebody deciding whether to update reads a page, and
+# GitHub takes 125,000 characters at most, which `publish` would learn only
+# after the cards were out. 5.16's section had grown to 171,000 before it was
+# rewritten; check_docs.py refuses a longer one than this on every pull
+# request. It was 6000 until 5.16, where a new console, games from a card, five
+# languages and thirteen games had to share a page, and the search and the
+# languages ended as half a line each that nobody found. What is big gets a
+# heading of its own; what is small is left out. Shorten the section before
+# raising it.
+NOTES_LIMIT = 12000
+
+# A line that starts something of its own rather than carrying on the last:
+# a heading, a list item, a table row, a quotation.
+OWN_LINE = re.compile(r"\s*(?:#{1,6}\s|[-*+]\s|\d+[.)]\s|\||>)")
+
+
+def unwrapped(text):
+    """The same words, with each paragraph and each list item on one line.
+
+    CHANGELOG.md is wrapped to be read in an editor, and GitHub shows every
+    line end in a release's text as a line break: 5.14.0's notes went out
+    broken in the middle of their sentences. Code between fences is left as
+    it is."""
+    lines, fenced, carries_on = [], False, False
+    for line in text.split("\n"):
+        fence = line.lstrip().startswith("```")
+        if fence or fenced or not line.strip():
+            lines.append(line)
+            fenced = fenced != fence
+            carries_on = False
+        elif carries_on and not OWN_LINE.match(line):
+            lines[-1] = "%s %s" % (lines[-1].rstrip(), line.strip())
+        else:
+            lines.append(line)
+            carries_on = not line.lstrip().startswith(("#", "|"))
+    return "\n".join(lines)
+
+
 def changelog_section(version):
-    """The CHANGELOG entry for this version, verbatim, without its heading."""
+    """The CHANGELOG entry for this version, word for word, without its
+    heading and with its wrapped lines joined."""
     changelog = read("CHANGELOG.md")
     match = re.search(
         r"^##\s+%s\b[^\n]*\n(.*?)(?=^##\s|\Z)" % re.escape(version),
@@ -292,7 +340,7 @@ def changelog_section(version):
     if not match:
         die("CHANGELOG.md has no '## %s' section -- release notes are lifted "
             "from it rather than written twice" % version)
-    return match.group(1).strip()
+    return unwrapped(match.group(1).strip())
 
 
 def sha256(path):
@@ -493,6 +541,14 @@ def pack(version, out_dir, built, strict, only=None):
     with open(os.path.join(out_dir, "NOTES.md"), "w",
               encoding="utf-8", newline="\n") as handle:
         handle.write(changelog_section(version) + "\n")
+
+    # Refuses a library tools/third_party.py does not list, one with no
+    # licence file, and anything the linker put in an image that is on no
+    # list, so an image cannot go out with terms it does not carry.
+    with open(os.path.join(out_dir, "THIRD-PARTY-LICENSES.txt"), "w",
+              encoding="utf-8", newline="\n") as handle:
+        handle.write(third_party.notices(
+            version, [env for env, _, _ in entries]) + "\n")
 
     return entries, binaries
 

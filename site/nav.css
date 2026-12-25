@@ -1,0 +1,90 @@
+/*
+   SPDX-License-Identifier: GPL-3.0-or-later
+   SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+   Part of Braino! -- https://github.com/iamankushpandit/Gume
+   Free software under GPL-3.0-or-later. Reusing any part of this file, in
+   any work, must keep this notice, credit iamankushpandit as the
+   author, and stay under the same licence with corresponding source
+   offered. See LICENSE and NOTICE.md.
+*/
+
+/* The site header, shared by every page: tools/gen_site.py puts this file
+   where a template says {{NAV_CSS}}, and refuses a template that styles
+   .nav itself. Seven copies of these rules once had three breakpoints
+   between them, and at 1024px the nine links pushed Star on GitHub past
+   the edge of the page.
+
+   Three layouts, and none of them can push anything off the page:
+
+   - Wide: the mark, the links and Star in one row. The mark and Star never
+     shrink, and the links wrap in the middle rather than run under either.
+     Eleven links need about 1675px for one row, hence 1700; without the game
+     maker's, held back from the release, there are ten and they need 1540.
+   - Between: the mark and Star share the first row, and the links get a row
+     of their own, centred, wrapping onto a second line on a tablet.
+   - Phone: the same, but the links are one row that scrolls sideways, so the
+     header stays short and every link is still one swipe away. It starts at
+     the page's own link, the end of the one before it in view, so a reader
+     sees where they are; a browser that does not know scroll-initial-target
+     starts at Home. Never give that rule to Home's tabs: the row would slide
+     from under the finger that pressed one, so their script moves it, and
+     only for a link that is not in view. 375px is the width that matters, and
+     every number in the 640px block is spent on it.
+
+   The line height is set here, not inherited, because the pages' bodies
+   differ (1.5 and 1.6) and the header was a few pixels taller on half of
+   them.
+
+   No length here is fixed in px wider than a phone: check_docs.py and
+   gen_site.py hold that. */
+.nav{position:sticky;top:0;z-index:20;line-height:1.5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px var(--gutter);background:rgba(11,12,16,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+/* The brain only, not the full badge: the name is set in type beside it, so
+   braino-badge.svg would say "Braino!" twice. braino-mark.svg is the same
+   artwork with the viewBox cropped above the word. */
+.nav .mark{flex:none;display:inline-flex;align-items:center;gap:11px;font-weight:900;font-size:38px;letter-spacing:-.03em;color:var(--yellow);text-decoration:none}
+.nav .mark img{height:46px;width:auto;display:block}
+.nav ul{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-width:0;list-style:none;margin:0;padding:0}
+.nav li a{display:inline-block;padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
+.nav li a:hover,.nav li a:focus-visible{background:rgba(255,255,255,.1)}
+.nav li a[aria-current="page"],.nav li a[aria-selected="true"]{background:rgba(255,255,255,.14);color:#fff}
+.nav a.star{flex:none;display:inline-block;padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;white-space:nowrap;background:var(--yellow);color:var(--ink)}
+@media (max-width:1700px){
+  .nav{flex-wrap:wrap;row-gap:10px}
+  .nav ul{order:3;flex:1 0 100%}
+}
+@media (max-width:760px){
+  .nav{row-gap:8px}
+  .nav ul{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scroll-padding-inline:52px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .nav ul::-webkit-scrollbar{display:none}
+  .nav li a[aria-current="page"]{scroll-initial-target:nearest}
+}
+@media (max-width:640px){
+  .nav{padding:12px clamp(14px,4vw,20px);gap:10px}
+  .nav .mark{font-size:26px;gap:7px}
+  .nav .mark img{height:34px}
+  .nav ul{gap:4px}
+  .nav li a,.nav a.star{padding:7px 11px;font-size:13px}
+}
+@media (max-width:360px){.nav .mark{font-size:22px}.nav .mark img{height:29px}}
+
+/* Room for the header above whatever a link on the page goes to. The header
+   stays at the top of the window, so a heading scrolled to the very top is
+   behind it. Here once, a few pixels over each height the header has: each
+   page had numbers of its own, written when the header was one row, and the
+   headings they were for were hidden under two and three. Where the links
+   take another line depends on the reader's fonts, so the first two widths
+   are past the ones DejaVu Sans, the widest, needs: too much room is only a
+   little air. gen_site.py refuses a template that leaves room of its own. */
+html{scroll-padding-top:108px}
+@media (max-width:1760px){html{scroll-padding-top:158px}}
+@media (max-width:1360px){html{scroll-padding-top:202px}}
+@media (max-width:760px){html{scroll-padding-top:154px}}
+@media (max-width:640px){html{scroll-padding-top:122px}}
+
+/* A word too long for its line breaks rather than widen the page: the
+   Install tab slid sideways on a small phone whose fixed-width letters are
+   wider than Windows', under the name of one file. The other half of it is
+   the pages': a one-column grid is minmax(0,1fr), because a bare 1fr grows
+   to the longest word in it. gen_site.py refuses a template with one. */
+body{overflow-wrap:break-word}

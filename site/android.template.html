@@ -1,0 +1,232 @@
+<!doctype html>
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Braino! on Android</title>
+<meta name="description" content="How Braino came to an old Meta Portal+ and a Samsung Galaxy Tab A 8.0, and what works there now.">
+<meta property="og:title" content="Braino! on Android">
+<meta property="og:description" content="A Meta Portal+ and a Galaxy Tab A 8.0 that start into Braino and nothing else.">
+<meta property="og:image" content="https://iamankushpandit.github.io/Gume/assets/social-preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/braino-mark.svg" type="image/svg+xml">
+<style>
+  :root{
+    --ink:#0b0c10; --ink-2:#14161c; --line:rgba(255,255,255,.14);
+    --yellow:#ffd600; --fg:#fff; --muted:rgba(255,255,255,.66);
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --gutter:clamp(20px,5vw,72px);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--fg);font-family:var(--font);font-size:18px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  img{display:block;max-width:100%}
+  h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+
+  {{NAV_CSS}}
+
+  .hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:var(--gutter);align-items:end;padding:8vh var(--gutter) 4vh;max-width:1280px}
+  .hero h1{font-size:clamp(42px,6.4vw,104px);font-weight:900;letter-spacing:-.05em;line-height:.95;color:var(--yellow)}
+  .hero p{margin-top:24px;font-size:clamp(18px,1.6vw,22px);color:var(--muted);max-width:640px}
+  .hero p b{color:var(--fg)}
+  .hero .meta{margin-top:18px;font-size:15px;color:var(--muted)}
+  .hero .pair{display:flex;align-items:flex-end;justify-content:center;gap:4%}
+  .hero .pair img:first-child{width:56%}
+  .hero .pair img:last-child{width:40%}
+  @media (max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.hero .pair{order:-1;max-width:460px;margin:0 auto}}
+
+  article{padding:2vh var(--gutter) 10vh}
+  article > :is(p,ul,ol){max-width:860px}
+  article h2{margin:64px 0 14px;font-size:clamp(28px,3.2vw,42px);letter-spacing:-.03em}
+  article h2 .n{color:var(--yellow);margin-right:10px}
+  article h3{margin:34px 0 10px;font-size:22px}
+  article p{margin:12px 0}
+  article ul,article ol{padding-left:22px}
+  article li{margin:6px 0}
+  article code{font-family:var(--mono);font-size:.88em;background:rgba(255,255,255,.08);padding:1px 6px;border-radius:6px}
+  pre{margin:14px 0;overflow:auto;background:#000;border-radius:14px;padding:16px 18px;box-shadow:inset 0 0 0 1px var(--line)}
+  pre code{background:none;padding:0;font-size:14px;line-height:1.55;color:#e6e6e6;white-space:pre}
+  .note{margin:18px 0;padding:14px 18px;border-radius:14px;background:var(--ink-2);box-shadow:inset 0 0 0 1.5px var(--line);font-size:16px}
+  .note b{color:var(--yellow)}
+  .toc{margin:18px 0 0;padding:16px 20px;border-radius:14px;background:var(--ink-2);box-shadow:inset 0 0 0 1.5px var(--line);font-size:16px}
+  .toc a{color:var(--fg)}
+  .device{margin:64px 0 0;padding-top:28px;border-top:1px solid var(--line)}
+  figure.turn{margin:22px 0 8px;padding:18px;border-radius:18px;background:#14161c;box-shadow:inset 0 0 0 1.5px var(--line)}
+  figure.turn img{margin:0 auto;max-width:760px;width:100%}
+  figure.turn figcaption{margin-top:10px;font-size:15px;color:var(--muted);text-align:center}
+  .device .kicker{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--yellow)}
+
+  .gallery{padding:2vh var(--gutter) 4vh;max-width:1400px}
+  .gallery h2{font-size:clamp(28px,3.2vw,42px);letter-spacing:-.03em}
+  .gallery > p{color:var(--muted);max-width:760px;margin:12px 0 18px}
+  .gallery h3{margin:34px 0 14px;font-size:22px}
+  .demo{margin:0 0 8px}
+  .demo video{display:block;width:100%;max-width:1200px;height:auto;aspect-ratio:3/2;border-radius:18px;background:#14161c}
+
+  footer{padding:60px var(--gutter) 80px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;font-size:15px;color:var(--muted)}
+  footer a{color:#fff}
+  @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+{{COUNTER_SCRIPT}}
+</head>
+<body>
+
+{{NAV}}
+
+<main>
+<header class="hero">
+  <div>
+    <h1>An old tablet, a new console.</h1>
+    <p>
+      Braino now runs on a Meta Portal+ and a Samsung Galaxy Tab A 8.0 as
+      <b>the whole device</b>: it is what they start into, Home leads back to
+      it, and the device's own apps are out of the way.
+    </p>
+    <p class="meta">Experimental &middot; not offered for download yet &middot; Braino v{{VERSION}}</p>
+  </div>
+  <div class="pair">
+    <img src="assets/android-portal.png" alt="A Meta Portal+ with Braino's home screen">
+    <img src="assets/android-tab-a.png" alt="A Galaxy Tab A 8.0 with Braino's home screen">
+  </div>
+</header>
+
+<article>
+  <h2>Where it started</h2>
+  <p>
+    Braino began on a 2.8-inch ESP32 board with a touch screen:
+    learning games in 4 MB of flash, no accounts, nothing collected. Then came bigger
+    boards, the Attaky Cyber Deck Plus with its keyboard and gamepad, and the
+    Anbernic RG40XX V, where Braino is the whole handheld from the moment it
+    switches on. Every one of them runs the same firmware, built from one
+    source tree.
+  </p>
+
+  <h2>Why Android</h2>
+  <p>
+    Plenty of houses have a screen in a drawer that nobody uses any more: a
+    video-calling Portal whose service went away, a tablet too slow for
+    today's apps. Each has a good touch screen, a speaker, Wi-Fi and
+    Bluetooth, which is everything Braino needs.
+  </p>
+  <p>
+    The Portal+ only boots software Meta has signed, so it cannot be given a
+    new operating system the way the RG40XX V was. Braino goes on as an app
+    instead, and becomes the device's home screen, so the player still sees a
+    Braino and not an app on somebody else's home screen. The same firmware
+    that runs on a board is compiled unchanged into it; only the parts that
+    talk to the hardware are Android's.
+  </p>
+
+  <h2>How it came along</h2>
+  <ul>
+    <li><b>One app for both.</b> The same file runs on the Portal+ (64-bit,
+      Android 9) and the 2015 Tab A (32-bit, Android 7.1). Whether there is a
+      battery, which way up the screen is and how big it is are all found at
+      start-up.</li>
+    <li><b>Nearby play.</b> Bluetooth goes through Android's own API, and the
+      Portal's, which does not declare Bluetooth LE at all, is reached
+      directly. The Portal+, the Tab A and the ESP32 boards all see each other
+      in Nearby and play each other.</li>
+    <li><b>Turning the screen.</b> The Portal's stand pivots and it has an
+      accelerometer, so Braino turns with it: the home screen and the system
+      screens stand up in portrait, and games stay landscape.</li>
+    <li><b>Sleep is real sleep.</b> When Braino goes to sleep, Android switches
+      the screen off; a tap, the power key or Home wakes it to the
+      hold-to-unlock screen.</li>
+    <li><b>Home is Home.</b> The device's Home key and Back go to Braino's home
+      screen, as the BOOT key does on a board.</li>
+    <li><b>The brightness slider is the screen's brightness</b>, and the Tab A
+      shows its battery in the top bar.</li>
+    <li><b>A big screen gets a big launcher.</b> The home screen's tiles, pictures
+      and titles grow with the Portal's 15.6 inches, and every game is drawn at
+      the screen's own resolution.</li>
+  </ul>
+
+  <section class="device" id="devices">
+    <span class="kicker">Android 9 and 7.1 &middot; experimental</span>
+    <h2>The Meta Portal+ and the Galaxy Tab A</h2>
+    <figure class="turn">
+      <img src="assets/android-rotate.gif" alt="A Meta Portal+ on its stand and a Galaxy Tab A are both turned from landscape to portrait, and Braino's home screen stands up on each" loading="lazy">
+      <figcaption>Turn either one and Braino turns with it: the home screen and the system screens stand up in portrait, and games stay landscape.</figcaption>
+    </figure>
+    <p id="portal">
+      <b>The Meta Portal+</b>, first generation: a 15.6-inch 1920&times;1080
+      screen on a speaker base that pivots. Every game, Nearby play, Wi-Fi, the
+      clock, sleep and waking with a tap all work. Not yet: the update check,
+      which needs HTTPS, and the start-up logo, which stays Meta's.
+    </p>
+    <p id="tab-a">
+      <b>The Galaxy Tab A 8.0</b> (SM-T350, 2015): an 8-inch 1024&times;768
+      tablet with a battery. Every game, held either way up, the battery
+      badge, Nearby play, and sleep with waking from the power or Home key all
+      work. Not yet: the update check.
+    </p>
+  </section>
+</article>
+
+<section class="gallery" id="gallery" aria-labelledby="h-gallery">
+  <h2 id="h-gallery">Watch it on both.</h2>
+  <p>
+    Nearly two minutes on each: the home screen with every game, ten of them being
+    played, the lock screen, the screen saver, and the turn to portrait. The
+    screens are Braino's own, drawn at each device's size; a circle marks
+    each tap.
+  </p>
+  <h3>Meta Portal+</h3>
+  <figure class="demo">
+    <video src="assets/android-demo-portal.mp4" poster="assets/android-demo-portal.jpg" controls muted loop playsinline preload="metadata" width="1440" height="960" aria-label="Braino on a Meta Portal+: the home screen, Math, Fingers, Flags, Time, Color Mix, Money, Coin Flip, Piano, Elements and Chess being played, the lock screen, the screen saver and the turn to portrait"></video>
+  </figure>
+  <h3>Galaxy Tab A</h3>
+  <figure class="demo">
+    <video src="assets/android-demo-taba.mp4" poster="assets/android-demo-taba.jpg" controls muted loop playsinline preload="metadata" width="1440" height="960" aria-label="Braino on a Galaxy Tab A: the home screen, Math, Fingers, Flags, Time, Color Mix, Money, Coin Flip, Piano, Elements and Chess being played, the lock screen, the screen saver and the turn to portrait"></video>
+  </figure>
+  <script>
+    // Each plays while it is on screen and stops when it is not.
+    (function () {
+      if (!("IntersectionObserver" in window)) return;
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (e.isIntersecting) { var p = e.target.play(); if (p) p.catch(function () {}); }
+          else e.target.pause();
+        });
+      }, {threshold: 0.25});
+      document.querySelectorAll(".demo video").forEach(function (v) { io.observe(v); });
+    })();
+  </script>
+</section>
+
+<article>
+  <h2>What it sends</h2>
+  <p>
+    The same as a board, from the same code: the time, a guess at the time
+    zone at each start until a zone is picked, and the daily check for a newer Braino, which on Android does
+    not work yet. Bluetooth is off until it is switched on in Settings.
+    Players and scores stay in Braino's own storage on the device. The whole
+    list is on the <a href="privacy.html">Privacy</a> page.{{COUNTER_PRIVACY}}
+  </p>
+</article>
+</main>
+
+<footer>
+  <span>Braino! v{{VERSION}} &middot; page generated {{BUILT}}</span>
+  <span>
+    <a href="index.html">Home</a> &middot;
+    <a href="experimental.html">Experimental</a> &middot;
+    <a href="{{REPO}}/issues">Open an issue</a> &middot;
+    <a href="https://github.com/iamankushpandit">iamankushpandit</a> &middot; GPL-3.0-or-later
+  </span>
+</footer>
+</body>
+</html>

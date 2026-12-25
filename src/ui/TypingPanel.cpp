@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "TypingPanel.h"
+#include "ui/Lang.h"
 
 /* The pieces of a text field's screen with the keypad off. See TypingPanel.h.
  * Compiles to nothing on a board without GUME_HAS_KEYBOARD. */
@@ -53,7 +54,7 @@ void drawToggle(Renderer& tft, const Rect& r) {
      * other control, then the glyph inside: a rounded body, two rows of keys
      * and a space bar. 24x12, centred, clear of the selector's ring two
      * pixels in. */
-    Ui::drawButton(tft, r, "", Ui::panel(), Ui::outline(), Ui::text(), false, 1);
+    Ui::drawButton(tft, r, "", Ui::panel(), Ui::outline(), Ui::text(), false, Ui::Type::Caption);
     const uint16_t ink = Ui::text();
     const int16_t gw = 24;
     const int16_t gh = 12;
@@ -70,13 +71,13 @@ void drawToggle(Renderer& tft, const Rect& r) {
 }
 
 void drawAccept(Renderer& tft, const Rect& r, const char* label) {
-    Ui::drawButton(tft, r, label, Ui::rgb(45, 154, 96), Ui::outline(), Ui::text(), false, 2);
+    Ui::drawButton(tft, r, label, Ui::goFill(), Ui::outline(), Ui::inkFor(Ui::goFill()), false, Ui::Type::Text);
 }
 
 void drawHint(Renderer& tft, int16_t screenW, int16_t y) {
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TC_DATUM);
-    tft.drawString("Type on the keyboard", static_cast<int16_t>(screenW / 2), y, 2);
+    tft.drawString(Lang::tr("Type on the keyboard"), static_cast<int16_t>(screenW / 2), y, Ui::Type::Text);
     tft.setTextDatum(TL_DATUM);
 }
 

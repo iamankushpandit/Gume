@@ -16,7 +16,7 @@ in its own `.cpp`, including launcher order, icon and default visibility.
 
 It is still possible to drift: a merge can duplicate an index, leave registry
 order mismatched with metadata order, point the wrong icon at a game, expose a
-playable game to the privileged host API, register a system app without its
+playable game to the privileged host API, give two tiles one icon, register a system app without its
 capabilities, or leave `PLAYABLE_APP_COUNT` out of sync with the actual
 registry entries. This check keeps that from shipping silently.
 
@@ -56,6 +56,12 @@ EXCEPTIONS = {
 }
 
 
+# What a splash can carry on the 320px game canvas less 8px a side: font 2
+# is at most ~10px a character, font 1 6px.
+SPLASH_TITLE_MAX = 30
+SPLASH_SUBTITLE_MAX = 50
+
+
 def read(*parts):
     with open(os.path.join(ROOT, *parts), encoding="utf-8") as handle:
         return handle.read()
@@ -80,6 +86,27 @@ def course_key(game_id):
         h ^= byte
         h = (h * 16777619) & 0xFFFFFFFF
     return (((h >> 16) ^ (h & 0xFFFF)) & 0x3FFF) or 1
+
+
+# The entry a card's game is played in: neverATile() in AppRegistry.cpp keeps
+# it off the launcher in every build, so its icon is never beside another.
+NEVER_A_TILE = ("wasm",)
+
+
+def system_icons(registry):
+    """(id, icon) of every system app, the two that only a build with games
+    from a card has included: system_apps() leaves those out, and it was one
+    of them, Expansions, that shipped with System Info's icon."""
+    table = registry.split("const AppDefinition APP_REGISTRY", 1)[1]
+    return re.findall(r'systemApp\(\s*"(\w+)"[^;]*?LauncherIcon::(\w+)', table)
+
+
+def shared_icons(tiles):
+    """The icons more than one of these (id, icon) pairs has."""
+    by_icon = {}
+    for app_id, icon in tiles:
+        by_icon.setdefault(icon, []).append(app_id)
+    return {icon: ids for icon, ids in by_icon.items() if len(ids) > 1}
 
 
 def check(problems):
@@ -157,6 +184,23 @@ def check(problems):
                 "if that pairing is intended, add it to EXCEPTIONS in "
                 "tools/check_catalog.py; otherwise the metadata has drifted and "
                 "this tile launches the wrong game" % (i, app.id, app.icon))
+        # 3b. Every game opens on a splash made of its metadata alone
+        # (src/engine/SplashScreen.h): its icon, its title at font 4 (font 2
+        # when that is too wide) and its subtitle at font 2 (font 1). One
+        # missing, or too long for the 304px the canvas leaves, is a splash
+        # with a hole in it or a line cut short.
+        if not app.icon:
+            problems.append("index %d: app '%s' has no launcher icon for its splash" % (i, app.id))
+        if not app.title or len(app.title) > SPLASH_TITLE_MAX:
+            problems.append(
+                "index %d: app '%s' title %r must be 1..%d characters to fit its splash"
+                % (i, app.id, app.title, SPLASH_TITLE_MAX))
+        if not app.subtitle or len(app.subtitle) > SPLASH_SUBTITLE_MAX \
+                or not app.subtitle.endswith("."):
+            problems.append(
+                "index %d: app '%s' subtitle %r must be a sentence ending in a full "
+                "stop, 1..%d characters, to fit its splash"
+                % (i, app.id, app.subtitle, SPLASH_SUBTITLE_MAX))
         if not app.default_visible:
             problems.append(
                 "index %d: app '%s' is hidden by default; make that an explicit "
@@ -204,6 +248,101 @@ def check(problems):
         if "APP_CAP_" not in app.capabilities or app.capabilities == "APP_CAP_NONE":
             problems.append(
                 "system app '%s' has no explicit capability declaration" % app.id)
+
+    # 7b. No two tiles have one icon: a player finds a tile by its shape. (A
+    # game from a card is not in the registry. It has the Dice icon and the
+    # card mark in the tile's corner, and is not judged here.)
+    icons = system_icons(registry)
+    entries = len(re.findall(r'\bsystemApp\(\s*"', registry))
+    if len(icons) != entries or not {app.id for app in systems} <= {i for i, _ in icons}:
+        problems.append("AppRegistry.cpp: read %d of %d system apps' icons" % (len(icons), entries))
+    for app_id in NEVER_A_TILE:
+        if 'strcmp(app.systemId, "%s") == 0) return true;' % app_id not in registry:
+            problems.append(
+                "'%s' is left out of the icon check as never a tile, and neverATile() "
+                "in AppRegistry.cpp no longer says so" % app_id)
+    tiles = [(app.id, app.icon) for app in apps] + [t for t in icons if t[0] not in NEVER_A_TILE]
+    for icon, ids in sorted(shared_icons(tiles).items()):
+        problems.append(
+            "%s share LauncherIcon::%s: two tiles that look the same. Draw one of "
+            "them an icon of its own in src/ui/LauncherIcons.cpp."
+            % (" and ".join("'%s'" % i for i in ids), icon))
+
+    # 8. Every game has one subject, or the first-time setup's sets of games
+    # leave it out of the one it belongs in (GameSubjects::of() files a game
+    # it does not know under Puzzles, so nothing is ever unreachable).
+    filed = re.findall(r'\{"([a-z0-9]+)", Subject::\w+\}',
+                       read("src", "engine", "GameSubjects.cpp"))
+    for game_id in sorted(set(filed)):
+        if filed.count(game_id) > 1:
+            problems.append("GameSubjects.cpp: '%s' has more than one subject" % game_id)
+        if game_id not in known:
+            problems.append("GameSubjects.cpp: '%s' is not a playable game" % game_id)
+    for app in apps:
+        if app.id not in filed:
+            problems.append("GameSubjects.cpp: '%s' has no subject" % app.id)
+
+    # 9. What a game needs (GameNeeds.cpp) names a real game, once. A typo
+    # there leaves the real game in on a console that cannot play it well.
+    needs = re.findall(r'\{"([a-z0-9]+)", (?:0|PlayAbilities::)',
+                       read("src", "engine", "GameNeeds.cpp"))
+    for game_id in sorted(set(needs)):
+        if needs.count(game_id) > 1:
+            problems.append("GameNeeds.cpp: '%s' is listed more than once" % game_id)
+        if game_id not in known:
+            problems.append("GameNeeds.cpp: '%s' is not a playable game" % game_id)
+
+    # 10. Every game states its own version, and docs/GAME-VERSIONS.md says
+    # what each one changed (issue 191).
+    check_versions(apps, problems)
+
+
+VERSIONS_DOC = ("docs", "GAME-VERSIONS.md")
+# | <id> | <game> | <version> | <release> | <what changed> |
+VERSION_ROW = re.compile(r"^\|\s*`?([a-z0-9]+)`?\s*\|[^|]*\|\s*(\d+)\s*\|[^|]*\|\s*([^|]*?)\s*\|\s*$")
+
+
+def check_versions(apps, problems):
+    """A game's version is a whole number from 1 in its listing, and the
+    table in docs/GAME-VERSIONS.md has one row for each of its versions, 1 up
+    to that number, saying what changed -- and none for a game that is not
+    in the catalogue or a version it has not reached. The listing is what
+    the opening card and About show; the table is the only place the
+    reasons are written, so the two cannot be allowed to drift."""
+    for app in apps:
+        if not 1 <= app.version <= 255:
+            problems.append("%s: version %d -- a game's version is a whole number from 1 to 255"
+                            % (app.id, app.version))
+    path = os.path.join(ROOT, *VERSIONS_DOC)
+    if not os.path.exists(path):
+        problems.append("%s is missing: it says what each game's version changed"
+                        % "/".join(VERSIONS_DOC))
+        return
+    rows = {}
+    with open(path, encoding="utf-8") as fh:
+        for n, line in enumerate(fh, 1):
+            m = VERSION_ROW.match(line.rstrip("\n"))
+            if not m:
+                continue
+            game_id, version, words = m.group(1), int(m.group(2)), m.group(3)
+            if not words:
+                problems.append("%s:%d: %s version %d says nothing about what changed"
+                                % ("/".join(VERSIONS_DOC), n, game_id, version))
+            if version in rows.setdefault(game_id, []):
+                problems.append("%s:%d: %s version %d is in the table twice"
+                                % ("/".join(VERSIONS_DOC), n, game_id, version))
+            rows[game_id].append(version)
+    known = {app.id: app.version for app in apps}
+    for game_id in sorted(rows):
+        if game_id not in known:
+            problems.append("%s: '%s' is not a playable game" % ("/".join(VERSIONS_DOC), game_id))
+    for game_id, version in sorted(known.items()):
+        have = sorted(rows.get(game_id, []))
+        if have != list(range(1, version + 1)):
+            problems.append("%s: %s is version %d in its listing, and the table has %s for it "
+                            "(one row for each version from 1)"
+                            % ("/".join(VERSIONS_DOC), game_id, version,
+                               ", ".join(map(str, have)) or "no row"))
 
 
 def main():

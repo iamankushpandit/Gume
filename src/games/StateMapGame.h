@@ -11,13 +11,11 @@
 
 #include "engine/Game.h"
 #include "engine/Course.h"
+#include "LevelGoal.h"
 #include "StateImageCourse.h"
 #include "ui/Ui.h"
 #include "StateData.h"
-
-struct AppMetadata;
-
-const AppMetadata& stateMapAppMetadata();
+#include "catalog/GameListings.h"
 
 /*
  * Guess the US state from its outline.
@@ -40,6 +38,7 @@ public:
         return (current_ != nullptr && rounds_ > 0) ? Keep::Ask : Keep::No;
     }
     void resume(AppContext& host, uint32_t awayMs) override;
+    bool playsInPortrait() const override { return true; }
 
 private:
     enum class Phase : uint8_t {
@@ -51,9 +50,10 @@ private:
 
     static constexpr uint8_t OPTION_COUNT = 4;
 
-    Rect answerRect(uint8_t i) const;
-    Rect tierRect() const;
-    Rect imageRect() const;
+    /* Geometry of the canvas it is given: landscape or portrait. */
+    Rect answerRect(uint8_t i, int16_t w, int16_t h) const;
+    Rect tierRect(int16_t w) const;
+    Rect imageRect(int16_t w, int16_t h) const;
 
     void startLevel();
     bool canOffer(const StateFact* cand) const;
@@ -63,6 +63,7 @@ private:
     bool climb(AppContext& host, bool right);
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     uint8_t pool_[64] = {};        // STATE_FACTS rows of the level
     uint8_t poolSize_ = 0;

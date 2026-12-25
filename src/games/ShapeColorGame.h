@@ -13,11 +13,9 @@
 #include "engine/Game.h"
 #include "ui/Ui.h"
 
+#include "LevelGoal.h"
 #include "ShapesCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& shapeColorAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Shapes: a course in what a shape is. Each round is four shapes on the left
  * and four targets on the right, and the level decides what a target is --
@@ -34,13 +32,14 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
 
     using Shape = ShapesCourse::Shape;
 
 private:
-    Rect choiceRect(uint8_t index) const;
-    Rect targetRect(uint8_t index) const;
-    Rect statsRect() const;
+    Rect choiceRect(uint8_t index, int16_t w, int16_t h) const;
+    Rect targetRect(uint8_t index, int16_t w, int16_t h) const;
+    Rect statsRect(int16_t w, int16_t h) const;
     void newRound();
     bool allMatched() const;
     /* The round is done: tell the ladder how it went. */
@@ -48,6 +47,8 @@ private:
     /** 0 normal, 1 selected, 2 matched -- what a left-hand row is showing. */
     uint8_t choiceState(uint8_t index) const;
     void drawChoice(Ui::Renderer& tft, uint8_t index);
+    void drawChoiceTile(Ui::Renderer& tft, const Rect& r, uint8_t index, uint16_t fill,
+                        const char* name, bool tight, bool unnamed);
     void drawTarget(Ui::Renderer& tft, uint8_t index);
     void drawStats(Ui::Renderer& tft);
     void drawWin(Ui::Renderer& tft);
@@ -55,6 +56,7 @@ private:
                    uint16_t color, bool filled, uint8_t turns = 0) const;
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     Course::QuestionDeck deck_;
     ShapesCourse::Round round_;
     bool matched_[4] = {};

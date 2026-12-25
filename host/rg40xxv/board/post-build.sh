@@ -60,8 +60,11 @@ for dts in "$EXT"/rocknix/dts/*.dts; do
 done
 
 # No logging daemons, no network services: the overlay's scripts are the
-# system, with S40network bringing up only the loopback interface.
-for s in S01syslogd S01seedrng S02klogd S02sysctl S10mdev S11modules S15watchdog S41ifplugd S50crond S50telnet S90httpd; do
+# system, with S40network bringing up only the loopback interface. dnsmasq
+# and hostapd are installed for the console's own network for phones, which
+# Braino starts and stops itself; neither runs at boot.
+for s in S01syslogd S01seedrng S02klogd S02sysctl S10mdev S11modules S15watchdog S41ifplugd S50crond S50telnet \
+         S80dnsmasq S90httpd; do
     rm -f "$TARGET/etc/init.d/$s"
 done
 
@@ -86,3 +89,11 @@ if grep -q '^[[:space:]]*network=' "$TARGET/etc/wpa_supplicant.conf"; then
     echo "braino: /etc/wpa_supplicant.conf names a network; the overlay's must not" >&2
     exit 1
 fi
+# The second card slot (braino-slots) reads FAT32 and exFAT cards, and the
+# image has no modules for them: both must be built into the kernel.
+for opt in CONFIG_VFAT_FS CONFIG_EXFAT_FS; do
+    if ! grep -q "^$opt=y" "$KCONFIG"; then
+        echo "braino: the kernel lacks $opt=y, so the second card slot could not read a card" >&2
+        exit 1
+    fi
+done

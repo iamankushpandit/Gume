@@ -1,0 +1,326 @@
+# Both boards, as the test script saw them: 8 KB native stack on the E32R40T, two whole games
+# The duel app (wasm/duel/duel.wasm, 5,417 bytes) played between an E32R40T
+# (COM8: Wi-Fi connected, beacon and Nearby on) and an E32R28T-1 (COM11:
+# beacon and Nearby on, no Wi-Fi saved), each with the app in its own flash.
+# Device ids are redacted. Lines are as the board printed them.
+
+R28 ok v="1" device="R28T-xxxxxxxx" board="E32R28T-1" version="5.16.0-SNAPSHOT+e32r28t1" build="feat/wasm-runtime-spike @ 9f4f9ac" built="Dec 19 2026 09:23" chip="ESP32-D0WD-V3" panel="ILI9341_2" up="13"
+R28 unlock -> ok unlocked="120"
+R28 set setup done -> ok setup="done"
+R28 set beacon on -> ok beacon="on"
+R28 set nearby on -> ok nearby="on"
+R28 set idle saver -> ok idle="saver"
+R28 set saver 300 -> ok saver="300"
+R28 lock -> ok locked="1"
+R28 get beacon -> ok key="beacon" value="on" values="on|off"
+R28 get nearby -> ok key="nearby" value="on" values="on|off (needs the beacon)"
+R28 sending duel.wasm
+  ok app="duel" bytes="5417"
+R40 ok v="1" device="R40T-xxxxxxxx" board="E32R40T" version="5.16.0-SNAPSHOT+e32r40t" build="feat/wasm-runtime-spike @ 9f4f9ac" built="Dec 19 2026 09:24" chip="ESP32-D0WD-V3" panel="ST7796" up="115"
+R40 unlock -> ok unlocked="120"
+R40 set setup done -> ok setup="done"
+R40 set beacon on -> ok beacon="on"
+R40 set nearby on -> ok nearby="on"
+R40 set idle saver -> ok idle="saver"
+R40 set saver 300 -> ok saver="300"
+R40 lock -> ok locked="1"
+R40 get beacon -> ok key="beacon" value="on" values="on|off"
+R40 get nearby -> ok key="nearby" value="on" values="on|off (needs the beacon)"
+R40 sending duel.wasm
+  ok app="stress" bytes="3724"
+settling 20 s for the beacons to hear each other
+R40 [wdt] up=153s frames=5239 worst=252ms heap=45616 min=8324 ctx='Profiles'
+R40 [heap] 'Profiles' left 3804 bytes short (49420 -> 45616)
+R40 [wasm] ---- duel.wasm, runtime wasm3 0.5.0, area 480x290
+R40 [wasm] heap before load: free=45568 min=6752 largest=36852 stack_left=4628
+R28 [wdt] up=120s frames=1789 worst=1393ms heap=97880 min=70400 ctx='Profiles'
+R28 [wdt] up=150s frames=3289 worst=1393ms heap=97880 min=70400 ctx='Profiles'
+R40 [wasm] wifi: station stopped for the app, heap 45616 -> 49368
+R40 [wasm] native stack: 8192 B of the heap
+R40 [wdt] LOW HEAP 13680 bytes (min 8324, largest block 2804) in 'Wasm'
+R40 [wasm] SD cs=5: no card in 8 ms, type=0 size=0MB
+R40 [wasm] read from flash:/apps
+R40 [wasm] heap after runtime: free=33388 largest=23540 code_pages=0
+R40 [wasm] heap after parse: free=26900 largest=19444 code_pages=0
+R40 [wasm] linear memory 2048 B (app's __heap_base 1600, cap 49152)
+R40 [wasm] heap after load: free=23784 largest=16372 code_pages=0
+R40 [wasm] heap after compile: free=10924 largest=4596 code_pages=12
+R40 [wasm] heap after freeing the file: free=16360 largest=5364 code_pages=12
+R40 [wasm] app: duel ready
+R40 [wasm] load: file=5417 B read=58.6ms runtime=0.4ms parse=3.9ms load=0.6ms link=2.0ms compile=8.4ms init=8.5ms total=82.4ms
+R40 [wasm] memory: linear=2048 B (cap 49152, app uses 1600 to __heap_base) wasm_stack=1024 B runtime_heap=24800 B largest_block 29684 -> 5364
+R40 [wasm] heap after load: free=16096 min=6752 largest=5364 stack_left=4628
+R28 [wasm] SD cs=5: no card in 665 ms, type=0 size=0MB
+R28 [heap] 'Profiles' left 2080 bytes short (99960 -> 97880)
+R28 [wasm] ---- duel.wasm, runtime wasm3 0.5.0, area 320x210
+R28 [wasm] heap before load: free=97880 min=70136 largest=90100 stack_left=5208
+R28 [wasm] wifi: no station to stop
+R28 [wasm] native stack: 10240 B of the heap
+R40 ok running="duel"
+R28 [wasm] SD cs=5: no card in 669 ms, type=0 size=0MB
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] SD cs=5: no card in 665 ms, type=0 size=0MB
+R28 [wasm] read from flash:/apps
+R28 [wasm] heap after runtime: free=79868 largest=69620 code_pages=0
+R28 [wasm] heap after parse: free=73416 largest=65524 code_pages=0
+R28 [wasm] linear memory 2048 B (app's __heap_base 1600, cap 49152)
+R28 [wasm] heap after load: free=70300 largest=63476 code_pages=0
+R28 [wasm] heap after compile: free=57448 largest=51188 code_pages=12
+R28 [wasm] heap after freeing the file: free=62884 largest=51188 code_pages=12
+R28 [wasm] app: duel ready
+R28 [wasm] load: file=5417 B read=1378.6ms runtime=0.4ms parse=4.0ms load=0.6ms link=2.0ms compile=8.2ms init=11.6ms total=1405.3ms
+R28 [wasm] memory: linear=2048 B (cap 49152, app uses 1600 to __heap_base) wasm_stack=1024 B runtime_heap=24740 B largest_block 77812 -> 51188
+R28 [wasm] heap after load: free=62620 min=54572 largest=51188 stack_left=5208
+R40 [wasm] app: took 3, left 16
+R28 ok running="duel"
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: they took 3, left 16
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: took 1, left 15
+R40 [wasm] app: they took 1, left 15
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wasm] app: took 2, left 13
+R28 [wasm] app: they took 2, left 13
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: took 2, left 11
+R40 [wasm] app: they took 2, left 11
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wasm] app: took 2, left 9
+R28 [wasm] app: they took 2, left 9
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wdt] up=180s frames=4651 worst=1393ms heap=62620 min=62620 ctx='Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: took 2, left 7
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wasm] app: they took 2, left 7
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wasm] app: took 1, left 6
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: they took 1, left 6
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: took 3, left 3
+R40 [wasm] app: they took 3, left 3
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: they took 2, left 1
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wasm] app: took 2, left 1
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: lost: took the last stone
+R40 [wasm] app: won: they took the last stone
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wasm] app: invited xxxx session 41
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: accepted xxxx session 41, they start
+R40 [wasm] app: they answered
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: they took 2, left 19
+R40 [wasm] app: took 2, left 19
+R28 [wdt] up=210s frames=6089 worst=1393ms heap=62476 min=62476 ctx='Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: took 1, left 18
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wasm] app: they took 1, left 18
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wasm] app: took 2, left 16
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: they took 2, left 16
+R40 [wdt] LOW HEAP 16096 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: took 3, left 13
+R40 [wasm] app: they took 3, left 13
+R40 [wdt] LOW HEAP 15952 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 15952 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wasm] app: took 3, left 10
+R28 [wasm] app: they took 3, left 10
+R40 [wdt] LOW HEAP 15952 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: took 3, left 7
+R40 [wdt] LOW HEAP 15952 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wasm] app: they took 3, left 7
+R40 [wdt] LOW HEAP 15952 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 15952 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wasm] app: took 1, left 6
+R40 [wdt] LOW HEAP 15952 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 15952 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 15952 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: they took 1, left 6
+R40 [wdt] LOW HEAP 15952 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: took 1, left 5
+R40 [wdt] LOW HEAP 15952 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wasm] app: they took 1, left 5
+R40 [wdt] LOW HEAP 15952 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: they took 3, left 2
+R40 [wasm] app: took 3, left 2
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: took 1, left 1
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wasm] app: they took 1, left 1
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wasm] app: lost: took the last stone
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wasm] app: won: they took the last stone
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wdt] up=240s frames=7549 worst=1393ms heap=62620 min=62476 ctx='Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wdt] up=270s frames=8977 worst=1393ms heap=62620 min=62476 ctx='Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16100 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16132 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16132 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16132 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16132 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16132 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16132 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'Wasm'
+R28 [wdt] up=300s frames=10407 worst=1393ms heap=62620 min=62476 ctx='Wasm'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'Wasm'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R28 [wdt] up=330s frames=11717 worst=1393ms heap=62620 min=62476 ctx='ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R28 [wdt] up=360s frames=13019 worst=1393ms heap=62620 min=62476 ctx='ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R40 [wdt] LOW HEAP 16136 bytes (min 8324, largest block 5364) in 'ScreenSaver'
+R28 kept log lines: 37
+R40 kept log lines: 38

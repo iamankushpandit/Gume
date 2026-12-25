@@ -10,26 +10,16 @@
 #include "BackgammonGame.h"
 #include "engine/AppRegistry.h"
 #include "engine/Entropy.h"
+#include "ui/Lang.h"
 #include "ui/Stops.h"
+
+using Lang::tr;
 
 /* Turn flow, input and the computer's pacing. Drawing is in BackgammonDraw,
  * the nearby session in BackgammonNet, saving in BackgammonSave; the rules
  * and the computer's choice of moves in BackgammonRules / BackgammonAi. */
 
 namespace {
-
-constexpr AppMetadata BACKGAMMON_METADATA = {
-    "backgammon",
-    "Backgammon",
-    nullptr,
-    "vs friend or computer",
-    "Backgammon",
-    "Race your 15 checkers home and off.",
-    nullptr,
-    LauncherIcon::Backgammon,
-    36,
-    true,
-};
 
 /* The computer waits before it plays, then shows its checkers moving one at
  * a time, so a young player can follow what it did rather than find the board
@@ -41,10 +31,6 @@ constexpr uint32_t NOTICE_MS = 1400;
 
 }   // namespace
 
-const AppMetadata& backgammonAppMetadata() {
-    return BACKGAMMON_METADATA;
-}
-
 const char* BackgammonGame::title() const {
     return backgammonAppMetadata().title;
 }
@@ -55,6 +41,7 @@ void BackgammonGame::begin(AppContext& host) {
     /* The nearby game this console is in, else the player's own, else the
      * lobby: BackgammonSave.cpp. */
     openGame(host);
+    if (messageIn_ != Lang::current()) setPhaseMessage();
     lobbyStale_ = true;
     panelStale_ = true;
     markFullDirty();
@@ -92,6 +79,7 @@ void BackgammonGame::end(AppContext& host) {
 
 void BackgammonGame::setMessage(const char* text) {
     snprintf(message_, sizeof(message_), "%s", text);
+    messageIn_ = Lang::current();
     panelStale_ = true;
 }
 
@@ -119,23 +107,37 @@ bool BackgammonGame::undelivered() const {
 
 void BackgammonGame::setPhaseMessage() {
     switch (phase_) {
-        case Phase::Opening: setMessage("Tap Roll to start"); break;
-        case Phase::Roll: setMessage("Tap Roll"); break;
+        case Phase::Opening: setMessage(Lang::key("Tap Roll to start")); break;
+        case Phase::Roll: setMessage(Lang::key("Tap Roll")); break;
         case Phase::Moving:
-            setMessage(selected_ != Bg::NO_POINT ? "Pick a point" : "Pick a checker");
+            setMessage(selected_ != Bg::NO_POINT ? Lang::key("Pick a point")
+                                                 : Lang::key("Pick a checker"));
             break;
         case Phase::DoneReady:
-            setMessage(legalCount_ == 0 && turnCount_ == 0 ? "No moves: Done" : "Tap Done");
+            setMessage(legalCount_ == 0 && turnCount_ == 0 ? Lang::key("No moves: Done")
+                                                           : Lang::key("Tap Done"));
             break;
-        case Phase::Computer: setMessage("Thinking..."); break;
+        case Phase::Computer: setMessage(Lang::key("Thinking...")); break;
         case Phase::Remote:
-            setMessage(legalCount_ == 0 ? "They can't move" : "Their turn");
+            setMessage(legalCount_ == 0 ? Lang::key("They can't move") : Lang::key("Their turn"));
             break;
         case Phase::Over: {
-            static const char* const HOW[4] = {"", "wins", "wins a gammon", "wins a backgammon"};
-            char line[24];
-            snprintf(line, sizeof(line), "%s %s", sideName(winner_),
-                     HOW[static_cast<uint8_t>(result_)]);
+            /* Whole sentences, one per kind of win, and the person holding
+             * the console said as "You": a verb agrees with its subject. */
+            static const char* const HOW[4] = {"", Lang::key("%s wins"), Lang::key("%s wins a gammon"),
+                                               Lang::key("%s wins a backgammon")};
+            static const char* const YOU[4] = {"", Lang::key("You win"), Lang::key("You win a gammon"),
+                                               Lang::key("You win a backgammon")};
+            const uint8_t how = static_cast<uint8_t>(result_);
+            const bool you = mode_ != Mode::Local && winner_ == (mode_ == Mode::Computer || ourWhite_
+                                                                     ? Bg::WHITE
+                                                                     : Bg::BLACK);
+            char line[96];
+            if (you) {
+                snprintf(line, sizeof(line), "%s", tr(YOU[how]));
+            } else {
+                snprintf(line, sizeof(line), tr(HOW[how]), sideName(winner_));
+            }
             setMessage(line);
             break;
         }
@@ -144,13 +146,13 @@ void BackgammonGame::setPhaseMessage() {
 
 const char* BackgammonGame::sideName(uint8_t side) const {
     if (mode_ == Mode::Computer) {
-        return side == Bg::WHITE ? "You" : "CPU";
+        return side == Bg::WHITE ? tr("You") : tr("CPU");
     }
     if (mode_ == Mode::Remote || mode_ == Mode::Waiting) {
-        if (side == (ourWhite_ ? Bg::WHITE : Bg::BLACK)) return "You";
+        if (side == (ourWhite_ ? Bg::WHITE : Bg::BLACK)) return tr("You");
         return opponentName_[0] != 0 ? opponentName_ : opponent_;
     }
-    return side == Bg::WHITE ? "White" : "Black";
+    return side == Bg::WHITE ? tr("White") : tr("Black");
 }
 
 void BackgammonGame::newGame(Mode mode) {
@@ -176,7 +178,7 @@ void BackgammonGame::newGame(Mode mode) {
     toMove_ = Bg::WHITE;
     phase_ = Phase::Opening;
     confirmUntilMs_ = 0;
-    setMessage("Tap Roll to start");
+    setMessage(Lang::key("Tap Roll to start"));
     markFullDirty();
 }
 
@@ -194,17 +196,17 @@ void BackgammonGame::doOpening(AppContext& host) {
     host.playSound(Sound::Select);
     if (humanTurn()) {
         phase_ = Phase::Moving;
-        char line[24];
-        snprintf(line, sizeof(line), "%s first", sideName(first));
+        char line[96];
+        snprintf(line, sizeof(line), tr("%s first"), sideName(first));
         setMessage(line);
     } else if (mode_ == Mode::Computer) {
         phase_ = Phase::Computer;
         planned_ = false;
         timerMs_ = millis() + CPU_THINK_MS;
-        setMessage("CPU first");
+        setMessage(Lang::key("CPU first"));
     } else {
         phase_ = Phase::Remote;
-        setMessage("They go first");
+        setMessage(Lang::key("They go first"));
     }
     panelStale_ = true;
     markDirty();
@@ -222,7 +224,7 @@ void BackgammonGame::startTurn(AppContext& host, uint8_t side) {
     panelStale_ = true;
     if (humanTurn()) {
         phase_ = Phase::Roll;
-        setMessage("Tap Roll");
+        setMessage(Lang::key("Tap Roll"));
     } else {
         /* The dice are a function of the seed, so the computer's -- and the
          * other console's -- are known the moment the turn begins. Showing
@@ -233,10 +235,10 @@ void BackgammonGame::startTurn(AppContext& host, uint8_t side) {
         timerMs_ = millis() + (legalCount_ == 0 ? NOTICE_MS : CPU_THINK_MS);
         if (mode_ == Mode::Computer) {
             phase_ = Phase::Computer;
-            setMessage(legalCount_ == 0 ? "CPU: no moves" : "Thinking...");
+            setMessage(legalCount_ == 0 ? Lang::key("CPU: no moves") : Lang::key("Thinking..."));
         } else {
             phase_ = Phase::Remote;
-            setMessage(legalCount_ == 0 ? "They can't move" : "Their turn");
+            setMessage(legalCount_ == 0 ? Lang::key("They can't move") : Lang::key("Their turn"));
         }
     }
     markDirty();
@@ -250,10 +252,10 @@ void BackgammonGame::doRoll(AppContext& host) {
     refreshLegal();
     if (legalCount_ == 0) {
         phase_ = Phase::DoneReady;
-        setMessage("No moves: Done");
+        setMessage(Lang::key("No moves: Done"));
     } else {
         phase_ = Phase::Moving;
-        setMessage("Pick a checker");
+        setMessage(Lang::key("Pick a checker"));
     }
     markDirty();
     saveGame(host);
@@ -309,10 +311,10 @@ void BackgammonGame::playMove(AppContext& host, const Bg::Move& m, bool byHuman)
     if (byHuman) {
         if (legalCount_ == 0) {
             phase_ = Phase::DoneReady;
-            setMessage("Tap Done");
+            setMessage(Lang::key("Tap Done"));
         } else {
             phase_ = Phase::Moving;
-            setMessage("Pick a checker");
+            setMessage(Lang::key("Pick a checker"));
         }
     }
     markDirty();
@@ -349,7 +351,7 @@ void BackgammonGame::pressUndo(AppContext& host) {
     markPlace(Bg::OFF);
     refreshLegal();
     phase_ = Phase::Moving;
-    setMessage("Pick a checker");
+    setMessage(Lang::key("Pick a checker"));
     host.playSound(Sound::Tap);
     markDirty();
     saveGame(host);
@@ -432,7 +434,7 @@ void BackgammonGame::tapBoard(AppContext& host, int16_t x, int16_t y) {
     for (uint8_t i = 0; i < legalCount_; ++i) {
         if (legal_[i].from == place) {
             select(place);
-            setMessage("Pick a point");
+            setMessage(Lang::key("Pick a point"));
             host.playSound(Sound::Tap);
             return;
         }
@@ -531,6 +533,20 @@ void BackgammonGame::updateBoard(AppContext& host, const TouchPoint& touch, uint
 }
 
 void BackgammonGame::update(AppContext& host, const TouchPoint& touch) {
+    /* The player pressed this console's invitation on the launcher and said
+     * Join: take it as a press on this lobby's Accept, wherever the game
+     * opened (AppContext::nearbyTakeJoin()). */
+    {
+        NearbySeat join;
+        if (host.nearbyTakeJoin(join)) {
+            host.nearbyStop();
+            host.playSound(Sound::Select);
+            startRemote(host, join, join.session, join.weMoveFirst, false);
+            markFullDirty();
+            return;
+        }
+    }
+    takeCanvas(host.display());
     if (mode_ == Mode::Lobby) {
         Ui::clearBoardStops();
         updateLobby(host, touch);
@@ -543,6 +559,11 @@ void BackgammonGame::update(AppContext& host, const TouchPoint& touch) {
     if (mode_ == Mode::Lobby) {
         Ui::clearBoardStops();
     } else {
-        Ui::setBoardStops(stopsRect(), boardLive());
+        /* The other side's turn keeps the points stops, taking no press
+         * (issue 180); our own Roll and Opening do not, for the ring to
+         * find Roll. */
+        const bool waits = (phase_ == Phase::Computer || phase_ == Phase::Remote) &&
+                           mode_ != Mode::Waiting && !watch_.cardShown();
+        Ui::setBoardStops(stopsRect(), Ui::boardNow(boardLive(), waits));
     }
 }

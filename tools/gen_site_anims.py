@@ -293,7 +293,7 @@ def scene_wifi(c, t):
 
     dests = (
         (52, "Clock server", "the time", "time?", "12:41"),
-        (176, "ip-api.com", "once: time zone", "zone?", "UTC-5"),
+        (176, "ip-api.com", "at start: time zone", "zone?", "UTC-5"),
         (300, "Update list", "daily, no device id", "newer?", "5.14"),
     )
     start = (170, 104)
@@ -991,6 +991,166 @@ def scene_handheld_boot(c, t):
         check(c, (446, 214), 16, fade(SOFT_GREEN, nk), 4)
         c.text((464, 214), "no menu", 19, fade(SOFT_GREEN, nk), True, anchor="lm")
 
+def pi_board(c, center, w=150, h=70, turned=False):
+    """A Raspberry Pi Zero, flat and seen from the top, with everything where
+    the board has it: the two rows of pin holes along one long edge, a
+    mounting hole in each corner, the card slot at the left end, the
+    processor, and on the other long edge the mini HDMI socket at the left
+    and the two USB sockets at the right (the right-hand one is the power's),
+    with the camera socket at the right end. `turned` draws it with the
+    sockets' edge up, for a board sitting under what it is plugged into. An
+    outline in the page's palette, like the other devices here. Returns where
+    a cable meets the HDMI socket and the power socket."""
+    x, y = center
+    x0, x1 = x - w / 2, x + w / 2
+    u = w / 150.0
+    s = -1 if turned else 1
+
+    def Y(dy):
+        return y + s * dy
+
+    def box(xa, dya, xb, dyb, r, fill, outline=None, width=2):
+        ya, yb = sorted((Y(dya), Y(dyb)))
+        c.rrect((xa, ya, xb, yb), r, fill, outline, width)
+
+    edge = over(INK, GREEN, .45)
+    metal = over(INK, SILVER, .4)
+    box(x0, -h / 2, x1, h / 2, 8 * u, GREEN, edge)
+    for cx in (x0 + 8 * u, x1 - 8 * u):
+        for dy in (-h / 2 + 8 * u, h / 2 - 8 * u):
+            c.circle((cx, Y(dy)), 4.6 * u, YELLOW)
+            c.circle((cx, Y(dy)), 2.2 * u, BG)
+    for row in range(2):
+        for i in range(16):
+            c.circle((x0 + 21 * u + i * (w - 42 * u) / 15, Y(-h / 2 + (6 + row * 7) * u)),
+                     1.7 * u, YELLOW)
+    box(x0 + 4 * u, -13 * u, x0 + 30 * u, 10 * u, 2, SILVER, metal)
+    box(x - 26 * u, -9 * u, x + 2 * u, 17 * u, 2, INK)
+    box(x1 - 13 * u, -16 * u, x1 - 3 * u, 16 * u, 2, INK)
+    hdmi_x, usb_x, power_x = x0 + 34 * u, x + 22 * u, x + 48 * u
+    box(hdmi_x - 12 * u, h / 2 - 12 * u, hdmi_x + 12 * u, h / 2 + 3 * u, 2, SILVER, metal)
+    for sx in (usb_x, power_x):
+        box(sx - 8 * u, h / 2 - 9 * u, sx + 8 * u, h / 2 + 3 * u, 2, SILVER, metal)
+    return (hdmi_x, Y(h / 2 + 3 * u)), (power_x, Y(h / 2 + 3 * u))
+
+
+def tv(c, center, w=240, h=150, screen=None, k=1.0):
+    """A television on its stand, the screen dark, saying a word, or showing
+    the launcher's tiles."""
+    x, y = center
+    x0, y0, x1, y1 = x - w / 2, y - h / 2, x + w / 2, y + h / 2
+    c.rrect((x0, y0, x1, y1), 8, PANEL, LINE, 2)
+    sb = (x0 + 8, y0 + 8, x1 - 8, y1 - 8)
+    c.rrect(sb, 4, INK)
+    c.rrect((x - 5, y1, x + 5, y1 + 12), 2, LINE)
+    c.rrect((x - 44, y1 + 12, x + 44, y1 + 18), 3, LINE)
+    if screen == "tiles":
+        screen_tiles(c, (sb[0] + 10, sb[1] + 8, sb[2] - 10, sb[3] - 8), k)
+    elif screen:
+        c.text(((sb[0] + sb[2]) / 2, (sb[1] + sb[3]) / 2), screen, 30,
+               fade(YELLOW, k, INK), True)
+
+
+def phone(c, center, w=62, h=112, k=1.0):
+    """A phone held upright, showing the remote: a ring of arrows and a row of
+    buttons under it."""
+    x, y = center
+    x0, y0, x1, y1 = x - w / 2, y - h / 2, x + w / 2, y + h / 2
+    c.rrect((x0, y0, x1, y1), 10, fade(PANEL, k), fade(LINE, k), 2)
+    c.rrect((x0 + 5, y0 + 8, x1 - 5, y1 - 8), 5, fade(INK, k))
+    c.circle((x, y - 12), 19, None, fade(TEAL, k), 3)
+    c.circle((x, y - 12), 7, fade(YELLOW, k))
+    for i, col in enumerate((INDIGO, PINK, GREEN)):
+        c.circle((x - 16 + i * 16, y + 30), 5, fade(col, k))
+
+
+def scene_pi_get(c, t):
+    pk = phase(t, .2, .6)
+    if pk > 0:
+        pi_board(c, (124, lerp(120, 150, pk)))
+        c.text((124, 226), "Raspberry Pi", 21, fade(FG, pk), True)
+        c.text((124, 254), "Zero W or Zero 2 W", 19, fade(MUTED, pk))
+    c.text((228, 150), "+", 34, fade(MUTED, phase(t, 1.0, .4)), True)
+    sk = phase(t, 1.4, .6)
+    if sk > 0:
+        sdcard(c, (300, lerp(110, 150, sk)), w=62, h=82)
+        c.text((300, 226), "a microSD card", 21, fade(FG, sk), True)
+        c.text((300, 254), "1 GB or more", 19, fade(MUTED, sk))
+    c.text((384, 150), "+", 34, fade(MUTED, phase(t, 2.2, .4)), True)
+    tk = phase(t, 2.6, .6)
+    if tk > 0:
+        tv(c, (510, lerp(110, 142, tk)), w=180, h=112)
+        c.text((510, 226), "a TV with HDMI", 21, fade(FG, tk), True)
+        c.text((510, 254), "and its cable", 19, fade(MUTED, tk))
+    wk = phase(t, 3.4, .5)
+    if wk > 0:
+        c.text((320, 298), "power: a USB cable, the TV's own socket will do",
+               20, fade(FG, wk))
+    nk = phase(t, 4.2, .5)
+    if nk > 0:
+        check(c, (224, 334), 18, fade(SOFT_GREEN, nk), 4)
+        c.text((242, 334), "nothing to solder", 20, fade(SOFT_GREEN, nk), True,
+               anchor="lm")
+
+
+def scene_pi_write(c, t):
+    laptop(c, (180, 136))
+    c.text((180, 98), "braino-rpizerow.img", 17, YELLOW, True, mono=True)
+    c.text((180, 124), "or rpizero2w", 17, MUTED)
+    prog = clamp((t - 1.0) / 3.0)
+    c.rrect((110, 146, 250, 160), 7, PANEL)
+    if prog > 0:
+        c.rrect((110, 146, 110 + 140 * prog, 160), 7, YELLOW)
+    c.line([(316, 150), (408, 150)], MUTED, 4)
+    for i in range(3):
+        if 0 < prog < 1:
+            pos = (t * .9 + i / 3) % 1
+            c.circle(lerp_pt((326, 150), (398, 150), pos), 6, YELLOW)
+    c.rrect((416, 104, 520, 196), 12, PANEL, LINE, 2)
+    sdcard(c, (468, 150), w=50, h=66, label="Braino" if prog >= 1 else None)
+    c.text((468, 226), "the card", 20, MUTED)
+    dk = phase(t, 4.1, .4)
+    if dk > 0:
+        check(c, (130, 226), 18, fade(SOFT_GREEN, dk), 4)
+        c.text((150, 226), "written", 21, fade(SOFT_GREEN, dk), True, anchor="lm")
+    wk = phase(t, 4.8, .5)
+    if wk > 0:
+        c.text((320, 312), "pick the image for your board", 20, fade(YELLOW, wk), True)
+
+
+def scene_pi_boot(c, t):
+    boot = phase(t, 1.6, .4)
+    if boot <= 0:
+        screen = None
+    elif t < 2.6:
+        screen = "Braino!"
+    else:
+        screen = "tiles"
+    tv(c, (250, 132), w=300, h=188, screen=screen,
+       k=phase(t, 1.6, .3) if t < 2.6 else phase(t, 2.6, .3))
+    # The Pi under the TV, its sockets' edge towards it, on its two cables:
+    # the picture from the HDMI socket, the power into the right-hand one.
+    hdmi, power = pi_board(c, (250, 296), w=130, h=52, turned=True)
+    c.line([(hdmi[0], 226), hdmi], MUTED, 3)
+    c.line([(power[0], 226), power], YELLOW, 3)
+    ck = phase(t, .3, .5)
+    c.text((hdmi[0] - 10, 246), "HDMI", 19, fade(MUTED, ck), True, anchor="rm")
+    c.text((power[0] + 10, 246), "USB power", 19, fade(YELLOW, ck), True, anchor="lm")
+    pk = phase(t, 3.4, .5)
+    if pk > 0:
+        phone(c, (520, 150), k=pk)
+        for i in range(3):
+            pos = (t * .8 + i / 3) % 1
+            c.circle(lerp_pt((482, 150), (410, 140), pos), 4, fade(YELLOW, pk))
+        c.text((520, 232), "a phone is", 20, fade(FG, pk), True)
+        c.text((520, 258), "the remote", 20, fade(FG, pk), True)
+    nk = phase(t, 4.4, .5)
+    if nk > 0:
+        check(c, (446, 312), 16, fade(SOFT_GREEN, nk), 4)
+        c.text((464, 312), "no app to install", 19, fade(SOFT_GREEN, nk), True,
+               anchor="lm")
+
+
 def attaky_deck(c, center, s=1.0, screen=None, k=1.0):
     """The Attaky Cyber Deck Plus: a screen over a gamepad over a keyboard, in
     Attaky's yellow. s scales it; at 1 it is 144 by 250."""
@@ -1084,6 +1244,9 @@ SCENES = (
     ("start-handheld-write", 6.4, scene_handheld_write),
     ("start-handheld-boot", 5.2, scene_handheld_boot),
     ("start-attaky-plug", 5.0, scene_attaky_plug),
+    ("start-pi-get", 5.6, scene_pi_get),
+    ("start-pi-write", 6.4, scene_pi_write),
+    ("start-pi-boot", 6.0, scene_pi_boot),
 )
 
 

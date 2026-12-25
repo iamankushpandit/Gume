@@ -16,6 +16,7 @@
  * slice -- because those numbers are as true here as anywhere. */
 
 #include "hal/Watchdog.h"
+#include "ui/Lang.h"
 
 #include <cstring>
 
@@ -68,7 +69,15 @@ void resume() {
     lastFeedMs = millis();   // a paused stretch is not a slow frame
 }
 
+void keepRecordThrough(void (*erase)()) { erase(); }   // no crash record here
+
 void noteScreenLeft(const char*, uint32_t) {}
+
+void heldOutsideScreens(int32_t) {}
+
+void borrowedOutsideScreens(bool) {}
+
+uint32_t screenHeap() { return ESP.getFreeHeap(); }
 
 uint8_t heapFragmentation() { return 0; }
 
@@ -76,7 +85,7 @@ Stats stats() { return stats_; }
 
 const LastRun& lastRun() { return lastRun_; }
 
-const char* resetReasonText(int) { return "Host start"; }
+const char* resetReasonText(int) { return Lang::key("Host start"); }
 
 void printReport() {
     Serial.printf("[wdt] host build: frames=%lu worst=%lums work=%lums\n",

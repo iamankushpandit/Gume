@@ -13,6 +13,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ui/Lang.h"
+
 /* WHAT FLAGS TEACHES, LEVEL BY LEVEL.
  *
  * The game had three tiers -- the thirty most familiar countries, then sixty,
@@ -22,8 +24,10 @@
  * This course takes the famous flags, then the well known, then one
  * continent at a time, with every wrong answer from the same continent, so a
  * flag is told from its neighbours rather than from a flag on the other side
- * of the world; then the whole world; then the whole world with the capital
- * counting as much as the flag.
+ * of the world; then the whole world; then the whole world with every wrong
+ * answer from the flag's own continent. On every level the flag alone moves
+ * the ladder; a right flag earns a bonus question on its capital, which only
+ * ever adds.
  *
  * Flags that cannot be told apart at 80x60 -- Indonesia and Monaco, Chad and
  * Romania -- are never offered against each other.
@@ -47,9 +51,9 @@ struct Level {
 };
 
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {"Famous flags"}, {"Well-known flags"}, {"Europe"},
-    {"The Americas"}, {"Asia"},             {"Oceania"},
-    {"Africa"},       {"The whole world"},  {"World and capitals"},
+    {Lang::key("Famous flags")}, {Lang::key("Well-known flags")}, {Lang::key("Europe")},
+    {Lang::key("The Americas")}, {Lang::key("Asia")},             {Lang::key("Oceania")},
+    {Lang::key("Africa")},       {Lang::key("The whole world")},  {Lang::key("World and capitals")},
 };
 
 inline uint8_t clampLevel(uint8_t level) {
@@ -57,10 +61,11 @@ inline uint8_t clampLevel(uint8_t level) {
 }
 inline const char* levelName(uint8_t level) { return LEVELS[clampLevel(level) - 1].name; }
 
-constexpr uint8_t LEVEL_LINE_MAX = 30;
-inline int levelLine(uint8_t level, char* out, size_t len) {
-    return snprintf(out, len, "Level %u: %s", static_cast<unsigned>(clampLevel(level)),
-                    levelName(level));
+/* The English is under 30 bytes; a translation may take three times that. */
+constexpr uint8_t LEVEL_LINE_MAX = 90;
+inline int levelLine(uint8_t level, char* out, size_t len, Lang::Words tr = Lang::asIs) {
+    return snprintf(out, len, tr("Level %u: %s"), static_cast<unsigned>(clampLevel(level)),
+                    tr(levelName(level)));
 }
 
 inline bool american(uint8_t continent) {
@@ -94,10 +99,6 @@ inline bool offers(uint8_t level, uint8_t answerContinent, uint8_t tier, uint8_t
         default: return asks(level, tier, continent);
     }
 }
-
-/* On level 9 the capital is what moves the ladder (after a right flag); on
- * every other level the flag does and the capital is a bonus. */
-inline bool capitalCounts(uint8_t level) { return clampLevel(level) == LEVEL_COUNT; }
 
 /* Flags that are the same picture at the size this screen draws them. */
 constexpr const char* LOOKALIKES[][2] = {

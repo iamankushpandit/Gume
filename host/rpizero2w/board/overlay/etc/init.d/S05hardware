@@ -1,0 +1,117 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+
+# Brings up what the kernel does not finish by itself: the drivers that are
+# modules, the clock (this board has no battery-backed one), HDMI sound and
+# the television's remote over HDMI-CEC. Then writes down what this board's
+# kernel calls everything, on the card only, for whoever debugs it.
+
+# The television's remote over HDMI-CEC: make this a playback device named
+# Braino! (the name the television shows for this input), so the television
+# sends it the remote's keys, which the kernel turns into an input device
+# Braino reads (host/src/HostEvdevKeys.cpp). The CEC adapter exists only once
+# the display driver has bound, which on 2026-12-16 was ten seconds into the
+# boot; this used to give up after five, and the remote went dead. A
+# television with CEC switched off, or none at all, just ignores this.
+cec_setup() {
+    n=0
+    while [ ! -e /dev/cec0 ] && [ $n -lt 60 ]; do sleep 1; n=$((n + 1)); done
+    [ -e /dev/cec0 ] && command -v cec-ctl >/dev/null || return 0
+    cec-ctl -d /dev/cec0 --playback --osd-name 'Braino!' >/dev/null 2>&1
+    # A television sends its remote's keys to the active source, so turn it
+    # on to this input and say this is the source. The physical address
+    # comes from the television once the link is up; without one (no TV, or
+    # one with CEC off) there is nothing to announce, and the phone remote
+    # is the way in.
+    pa=
+    n=0
+    while [ $n -lt 15 ]; do
+        pa=$(cec-ctl -d /dev/cec0 2>/dev/null | sed -n 's/.*Physical Address *: *\([0-9a-f.]*\).*/\1/p' | head -n 1)
+        [ -n "$pa" ] && [ "$pa" != "f.f.f.f" ] && break
+        sleep 1; n=$((n + 1))
+    done
+    if [ -n "$pa" ] && [ "$pa" != "f.f.f.f" ]; then
+        cec-ctl -d /dev/cec0 --to 0 --image-view-on >/dev/null 2>&1
+        cec-ctl -d /dev/cec0 --active-source phys-addr="$pa" >/dev/null 2>&1
+    fi
+}
+
+settle_and_report() {
+    cec_setup
+    # What this board's kernel calls everything. Kept on the card only;
+    # anything shaped like a hardware address is blanked on the way in.
+    scrub() { sed -E 's/([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}/xx:xx:xx:xx:xx:xx/g'; }
+    {
+        echo "== uname"; uname -a
+        echo "== model"; tr '\0' '\n' </proc/device-tree/compatible
+        echo "== drm"; for c in /sys/class/drm/card*-*; do echo "$c: $(cat "$c/status" 2>/dev/null) $(tr '\n' ' ' <"$c/modes" 2>/dev/null)"; done
+        echo "== net"; ls /sys/class/net; echo "== bluetooth"; ls /sys/class/bluetooth 2>/dev/null
+        echo "== ipv6"; [ -e /proc/net/if_inet6 ] && echo "ON: this kernel has IPv6" || echo "off: not in this kernel"
+        echo "== wifi modes"; iw list 2>/dev/null | sed -n '/Supported interface modes/,/Band/p'
+        echo "== brcmfmac"; for f in roamoff feature_disable; do echo "$f=$(cat /sys/module/brcmfmac/parameters/$f 2>/dev/null)"; done
+        echo "== cec"; ls /dev/cec* 2>/dev/null; cec-ctl -d /dev/cec0 2>/dev/null | grep -E "Physical Address|Logical Address|OSD Name|Capabilities"
+        echo "== input"; cat /proc/bus/input/devices
+        echo "== sound"; cat /proc/asound/cards
+        echo "== memory"; head -3 /proc/meminfo
+        echo "== modules"; lsmod
+    } 2>&1 | scrub >/data/braino/hardware.txt
+    dmesg 2>&1 | scrub >/data/braino/dmesg.txt
+}
+
+case "$1" in
+start)
+    # HDMI sound's codec first. The display driver makes the codec's device
+    # while it starts and then waits for a driver to take it, so until this
+    # module is in there is no picture at all: a card whose config.txt left
+    # HDMI sound on showed nothing on the television (2026-12-16). Loaded
+    # before the pass below, the display comes up on its first try rather
+    # than seconds later. If it cannot be loaded the serial line says so
+    # (tools/pi_qemu_smoke.sh fails on it).
+    modprobe -q snd_soc_hdmi_codec 2>/dev/null ||
+        echo "braino: no HDMI sound codec, so no picture" >/dev/console
+    # Wi-Fi with the handshake done by wpa_supplicant, not the chip. The
+    # CYW43430's firmware offers to do WPA's handshake itself and to roam on
+    # its own, and with the owner's Google router (2026-12-16) the
+    # join stopped at "associated" for ten seconds and started over, every
+    # time, on either band. These are the options commonly given for that on
+    # Raspberry Pi boards: no firmware roaming, and no firmware supplicant or SAE
+    # (0x82000). Loaded here, before the pass below loads it bare.
+    modprobe -q brcmfmac roamoff=1 feature_disable=0x82000 2>/dev/null
+    # Load a module for every device that names one: the display driver
+    # (vc4), Wi-Fi (brcmfmac), Bluetooth on its UART (hci_uart), HDMI sound.
+    find /sys/devices -name modalias -print0 2>/dev/null | xargs -0 cat 2>/dev/null |
+        sort -u | xargs -n 1 modprobe -q 2>/dev/null
+    # No clock that keeps time while the power is off: start from the last
+    # time this board knew, so the clock never runs backwards across a
+    # restart. Braino sets the real time over NTP as soon as it has joined
+    # the owner's Wi-Fi, at every start (src/hal/RadioDuty.h).
+    if [ -f /data/braino/clock ]; then
+        saved=$(cat /data/braino/clock 2>/dev/null)
+        now=$(date +%s)
+        [ -n "$saved" ] && [ "$saved" -gt "$now" ] 2>/dev/null && date -s "@$saved" >/dev/null 2>&1
+    fi
+    # Let the processor's clock follow the load rather than sit at its top.
+    for g in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor; do
+        grep -qw schedutil "${g%/*}/scaling_available_governors" 2>/dev/null && echo schedutil >"$g"
+    done
+    # Bluetooth: Braino opens the radio once, when it starts; wait for it.
+    for i in 1 2 3; do [ -e /sys/class/bluetooth/hci0 ] && break; sleep 1; done
+    # The television's remote, then what this board's kernel calls
+    # everything, once the display driver has finished: off the boot path,
+    # because that can take seconds and Braino starts meanwhile.
+    ( settle_and_report ) </dev/null >/dev/null 2>&1 &
+    # One line on the serial port, never the screen: how a cable, or the
+    # QEMU smoke test in CI (tools/pi_qemu_smoke.sh), sees the system came up.
+    echo "braino: system up on $(tr '\0' ' ' </proc/device-tree/compatible 2>/dev/null)" >/dev/console
+    ;;
+stop)
+    date +%s >/data/braino/clock 2>/dev/null
+    ;;
+esac
+exit 0

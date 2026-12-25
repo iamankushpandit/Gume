@@ -14,11 +14,9 @@
 #include "engine/RecentQuestions.h"
 #include "ui/Ui.h"
 
+#include "LevelGoal.h"
 #include "RomanCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& romanAppMetadata();
+#include "catalog/GameListings.h"
 
 /* Roman numerals, both ways round, with the key on the screen.
  *
@@ -44,14 +42,16 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
 
 private:
     static constexpr uint8_t TEXT_MAX = 24;
 
-    Rect answerRect(uint8_t index) const;
-    Rect keyRect() const;
-    Rect questionRect() const;
-    Rect noteRect() const;
+    /* Each asks the layout for the canvas it is given (RomanGame.cpp). */
+    Rect answerRect(uint8_t index, int16_t w, int16_t h) const;
+    Rect keyRect(int16_t w, int16_t h) const;
+    Rect questionRect(int16_t w, int16_t h) const;
+    Rect noteRect(int16_t w, int16_t h) const;
 
     /* The level of the question on screen: the ladder may have moved on the
      * answer still showing. */
@@ -63,6 +63,7 @@ private:
     void drawNote(Ui::Renderer& tft);
 
     Course::Ladder ladder_;
+    LevelGoal goal_;                // the dots beside the level
     /* Levels 1-3 are numbered and dealt whole; 4-8 draw, and no question
      * comes back within ten. */
     Course::QuestionDeck deck_;

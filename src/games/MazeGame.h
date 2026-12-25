@@ -11,10 +11,7 @@
 
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& mazeAppMetadata();
+#include "catalog/GameListings.h"
 
 class MazeGame : public AppGame {
 public:
@@ -30,13 +27,14 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
 
 private:
     void chooseMaze();
     void reset();
     bool canMoveTo(int8_t col, int8_t row) const;
     void tryMove(AppContext& host, int8_t targetCol, int8_t targetRow);
-    bool touchToCell(int16_t x, int16_t y, int8_t& col, int8_t& row) const;
+    bool touchToCell(int16_t x, int16_t y, int16_t w, int16_t h, int8_t& col, int8_t& row) const;
     bool findCell(char target, int8_t& col, int8_t& row) const;
     bool isActiveMazeSolvable() const;
     void loadBestForLevel(AppContext& host);

@@ -11,10 +11,7 @@
 
 #include "engine/Game.h"
 #include "ui/Ui.h"
-
-struct AppMetadata;
-
-const AppMetadata& microkuAppMetadata();
+#include "catalog/GameListings.h"
 
 class MicrokuGame : public AppGame {
 public:
@@ -27,13 +24,14 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
 
 private:
     void loadStage(uint8_t stageIndex);
-    Rect cellRect(uint8_t row, uint8_t col) const;
-    Rect numberRect(uint8_t value) const;
-    int8_t touchedCell(int16_t x, int16_t y) const;
-    int8_t touchedNumber(int16_t x, int16_t y) const;
+    Rect cellRect(uint8_t row, uint8_t col, int16_t w, int16_t h) const;
+    Rect numberRect(uint8_t value, int16_t w, int16_t h) const;
+    int8_t touchedCell(int16_t x, int16_t y, int16_t w, int16_t h) const;
+    int8_t touchedNumber(int16_t x, int16_t y, int16_t w, int16_t h) const;
     bool complete() const;
     void advanceAfterSolve(AppContext& host);
 
@@ -47,7 +45,9 @@ private:
     int8_t selected_ = -1;
     uint16_t solvedThisRun_ = 0;
     uint8_t bestSize_ = 0;
-    String message_;
+    /* English, translated as it is drawn; the puzzle's own line is a format
+     * taking the size twice. */
+    const char* message_ = "";
     uint32_t messageUntil_ = 0;
     bool solved_ = false;
 };

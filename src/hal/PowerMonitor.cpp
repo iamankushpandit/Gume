@@ -10,6 +10,7 @@
 #include "PowerMonitor.h"
 
 #include "Board.h"
+#include "PowerLogLine.h"
 #include "Watchdog.h"
 
 namespace PowerMonitor {
@@ -30,7 +31,7 @@ PowerLedger ledger_;
  * lets a platform with an empty probe still get a percentage-per-hour analysis. */
 void fillFromFirmware(PowerReading& r) {
     if (r.percent < 0) r.percent = board_->getBatteryPercent();
-    if (r.cellMillivolts == PowerReading::UNKNOWN && BOARD.hasBatterySense()) {
+    if (r.cellMillivolts == PowerReading::UNKNOWN && Board::batterySensed()) {
         r.cellMillivolts = static_cast<int32_t>(board_->getBatteryVoltage() * 1000.0f);
     }
     if (r.cpuPercent < 0) {
@@ -51,19 +52,13 @@ PowerLedger::State stateFrom(const Activity& a, const PowerReading& r) {
     return s;
 }
 
+/* One write, so the console's reply on the loop cannot land inside it
+ * (PowerLogLine.h). Static: only this task writes it. */
 void logLine(const Report& rep) {
+    static char line[PowerLogLine::CAP];
     char label[PowerLedger::LABEL_SIZE];
     PowerLedger::label(rep.state, label, sizeof(label));
-    Serial.printf("[power] t=%lu pct=%d mv=%ld ma=%ld charger=%d cpu=%d mhz=%ld state=\"%s\"",
-                  static_cast<unsigned long>(millis() / 1000), rep.now.percent,
-                  static_cast<long>(rep.now.cellMillivolts == PowerReading::UNKNOWN ? -1 : rep.now.cellMillivolts),
-                  static_cast<long>(rep.now.milliamps == PowerReading::UNKNOWN ? -1 : rep.now.milliamps),
-                  rep.now.onCharger, rep.now.cpuPercent,
-                  static_cast<long>(rep.now.cpuMhz == PowerReading::UNKNOWN ? -1 : rep.now.cpuMhz), label);
-    for (uint8_t i = 0; i < rep.now.detailCount; ++i) {
-        Serial.printf(" %s=\"%s\"", rep.now.details[i].label, rep.now.details[i].value);
-    }
-    Serial.println();
+    PowerLogLine::write(Serial, line, sizeof(line), millis() / 1000, rep.now, label);
 }
 
 void logTable(const PowerLedger& ledger) {

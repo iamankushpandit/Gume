@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: shapecolor
+
 // Host-side test of src/games/ShapesCourse.h: the levels of Shapes and the
 // rounds each one deals. The header is pure C++, and this file is what proves
 // it, since it will not compile otherwise.

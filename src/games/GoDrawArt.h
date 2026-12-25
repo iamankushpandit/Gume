@@ -62,11 +62,69 @@ static_assert(BACTION_Y + BACTION_H + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_HEIGHT
               "End's shadow falls off the canvas on 19x19");
 
 /* The lobby. */
-inline constexpr int16_t CHIP_Y = 36, CHIP_H = 26;
+/* A chip is Ui::CHIP_H tall: the least that holds its label and its value
+ * clear of its own outline (Ui::drawChip). It was 26, and the value's cell
+ * ran out of the bottom of the box. Two rows up from where it was, so the
+ * rows below keep their place. */
+inline constexpr int16_t CHIP_Y = 34, CHIP_H = Ui::CHIP_H;
 inline constexpr int16_t ROW_Y = 70, ROW_H = 31, ROW_PITCH = 36;
 
 /* The result card, over the board. */
 inline constexpr Rect RESULT_RECT{30, 46, 260, 176};
+
+// ---- portrait: the same pieces on the turned canvas, the board on top ------
+//
+// 9x9 takes a step a pixel smaller than landscape's, which is what leaves
+// 87px under the board for the panel: the turn and the captures side by
+// side, the info box across the width, and Pass, Undo and End in one row.
+// 19x19 keeps its step -- it is already the smallest a finger can aim at --
+// and puts the magnifier on the left under the board, with the turn, Place,
+// Pass and Undo, and End stacked beside it.
+inline constexpr int16_t P_W = GAME_CANVAS_HEIGHT, P_H = GAME_CANVAS_WIDTH;
+inline constexpr int16_t P_STEP_SMALL = 22;
+inline constexpr int16_t P_BOX_SMALL = 8 * P_STEP_SMALL + 2 * MARGIN_SMALL;
+inline constexpr int16_t P_BY_SMALL = 33, P_BY_BIG = 32;
+inline constexpr int16_t P_BX_SMALL = (P_W - P_BOX_SMALL) / 2;
+inline constexpr int16_t P_BX_BIG = (P_W - BOX_BIG) / 2;
+inline constexpr int16_t P_X = 8, P_PANEL_W = P_W - 2 * P_X;
+/* 9x9 */
+inline constexpr int16_t P_ROW1_Y = P_BY_SMALL + P_BOX_SMALL + 4, P_ROW1_H = 22;
+inline constexpr int16_t P_HALF_W = (P_PANEL_W - 8) / 2;
+inline constexpr int16_t P_INFO_Y = P_ROW1_Y + P_ROW1_H + 3;
+inline constexpr int16_t P_BUTTON_Y = P_INFO_Y + INFO_H + 3, P_BUTTON_H = 24;
+inline constexpr int16_t P_PASS_W = 64, P_GAP = 4;
+inline constexpr int16_t P_END_W = P_PANEL_W - 2 * P_PASS_W - 2 * P_GAP;
+static_assert(TOP_BAR_HEIGHT < P_BY_SMALL && TOP_BAR_HEIGHT < P_BY_BIG,
+              "portrait's board runs into the top bar");
+static_assert(P_BUTTON_Y + P_BUTTON_H + Ui::BUTTON_SHADOW_DY <= P_H,
+              "portrait's 9x9 buttons fall off the canvas");
+static_assert(P_HALF_W >= 100, "portrait's turn box is narrower than landscape's text needs");
+static_assert(P_END_W - 12 >= 64, "End's row is too narrow for 'New game' at font 2");
+/* 19x19 */
+inline constexpr int16_t P_BIG_Y = P_BY_BIG + BOX_BIG + 4;
+inline constexpr int16_t P_COL_X = P_X + MAG_H + 6, P_COL_W = P_X + P_PANEL_W - P_COL_X;
+inline constexpr int16_t P_BTURN_Y = P_BIG_Y, P_PLACE_Y = P_BIG_Y + BTURN_H + 3;
+inline constexpr int16_t P_BPASS_Y = P_PLACE_Y + PLACE_H + 3;
+inline constexpr int16_t P_BACTION_Y = P_BPASS_Y + BPASS_H + 3, P_BACTION_H = 20;
+static_assert(P_BIG_Y + MAG_H <= P_H, "portrait's magnifier falls off the canvas");
+static_assert(P_BACTION_Y + P_BACTION_H + Ui::BUTTON_SHADOW_DY <= P_H,
+              "portrait's 19x19 End falls off the canvas");
+static_assert(P_COL_W >= GAME_CANVAS_WIDTH - (BX + BOX_BIG + PANEL_GAP) - 4,
+              "portrait's 19x19 column is narrower than landscape's panel");
+/* The lobby: taller rows, the same order. */
+inline constexpr int16_t P_ROW_H = 36, P_ROW_PITCH = 42;
+/* Where 19x19 is offered the Board chip takes a second row of chips. */
+inline constexpr int16_t P_CHIP_GAP = 4;
+inline constexpr int16_t P_ROW_Y_BIG = CHIP_Y + 2 * CHIP_H + P_CHIP_GAP + 8, P_ROW_PITCH_BIG = 40;
+/* Two rows for playing here and three consoles, above the note's two lines. */
+static_assert(ROW_Y + 4 * P_ROW_PITCH + P_ROW_H + Ui::BUTTON_SHADOW_DY <= P_H - 4 - 2 * 11 &&
+                  P_ROW_Y_BIG + 4 * P_ROW_PITCH_BIG + P_ROW_H + Ui::BUTTON_SHADOW_DY <= P_H - 4 - 11,
+              "portrait's lobby rows run into its note");
+/* The result card: over the board, as wide as the canvas allows. */
+inline constexpr Rect P_RESULT_RECT{10, 46, P_W - 20, 176};
+static_assert(P_RESULT_RECT.y + P_RESULT_RECT.h + Ui::BUTTON_SHADOW_DY <= P_H &&
+                  P_RESULT_RECT.x + P_RESULT_RECT.w + 2 <= P_W,
+              "portrait's result card leaves the canvas");
 
 // ---- colours: board art, fixed in every theme like Chess's squares ----------
 inline uint16_t wood()      { return Ui::rgb(196, 152, 88); }

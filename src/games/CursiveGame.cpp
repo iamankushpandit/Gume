@@ -19,22 +19,6 @@ namespace {
  * practising -- which is the whole of what this game is for. There is no win
  * condition to score against and inventing one would turn handwriting practice
  * into a test. */
-constexpr AppScoreInfo CURSIVE_SCORE = {
-    "cursive", "Cursive", "curTrace", "traced", false
-};
-
-constexpr AppMetadata CURSIVE_METADATA = {
-    "cursive",
-    "Cursive",
-    nullptr,
-    "joined-up letters",
-    "Cursive",
-    "Trace joined-up letters and words.",
-    &CURSIVE_SCORE,
-    LauncherIcon::Cursive,
-    34,
-    true,
-};
 
 /* Two alphabets and words, no digits: there is no such thing as a cursive 7.
  * The fourth tab slot, which Trace uses, is simply left empty -- LetterTracer
@@ -66,15 +50,11 @@ constexpr AppMetadata CURSIVE_METADATA = {
 constexpr LetterTracer::Set CURSIVE_SETS[] = {
     {"ABC", 0, 26, 0, nullptr, false, false, LetterTracer::NO_ALPHABET, 1},
     {"abc", 26, 26, 0, nullptr, false, false, LetterTracer::NO_ALPHABET, 1},
-    {"Words", CURSIVE_WORD_FIRST, CURSIVE_WORD_COUNT, 14, CURSIVE_WORDS, true, false,
+    {Lang::key("Words"), CURSIVE_WORD_FIRST, CURSIVE_WORD_COUNT, 14, CURSIVE_WORDS, true, false,
      LetterTracer::NO_ALPHABET, 1},
 };
 
 }   // namespace
-
-const AppMetadata& cursiveAppMetadata() {
-    return CURSIVE_METADATA;
-}
 
 const char* CursiveGame::title() const {
     return cursiveAppMetadata().screenTitle != nullptr
@@ -96,17 +76,17 @@ void CursiveGame::begin(AppContext& host) {
     course_.start(TracingCourse::CURSIVE_STAGES, TracingCourse::CURSIVE_STAGE_COUNT,
                   host.courseLevel());
     const uint8_t set = course_.current().set;
-    tracer_.begin(set == TracingCourse::ANY_SET ? 0 : set);
+    tracer_.begin(host.display().width(), host.display().height(),
+                  set == TracingCourse::ANY_SET ? 0 : set);
     tracer_.setAids(course_.current().aids);
-    practised_ = host.getScore(CURSIVE_SCORE.bestKey);
+    practised_ = host.getScore(cursiveAppMetadata().score->bestKey);
     markFullDirty();
 }
 
 void CursiveGame::countFinished(AppContext& host) {
     if (!course_.finished(tracer_.setIndex())) return;
     host.setCourseLevel(course_.stage());
-    TracingCourse::note(course_.current(), note_, sizeof(note_));
-    tracer_.setNote(note_);
+    tracer_.setNote(&course_.current());
     tracer_.setAids(course_.current().aids);
     host.pulseRgb(0, 255, 40, 450);
     host.playSound(Sound::LevelUp);
@@ -135,9 +115,9 @@ void CursiveGame::update(AppContext& host, const TouchPoint& touch) {
      * and for this game the best and the total are the same number. */
     if (tracer_.takeCompleted()) {
         ++practised_;
-        host.setScore(CURSIVE_SCORE.bestKey, practised_);
-        host.saveBestScore(CURSIVE_SCORE.bestKey, practised_,
-                           CURSIVE_SCORE.lowerIsBetter);
+        host.setScore(cursiveAppMetadata().score->bestKey, practised_);
+        host.saveBestScore(cursiveAppMetadata().score->bestKey, practised_,
+                           cursiveAppMetadata().score->lowerIsBetter);
         countFinished(host);
     }
 

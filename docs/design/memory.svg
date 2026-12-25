@@ -1,0 +1,55 @@
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" role="img" aria-label="Two arenas: one block of memory for all screens, one for all games" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>Two arenas: one block of memory for all screens, one for all games</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#cfd3dc"/></marker></defs>
+<rect width="860" height="400" rx="18" fill="#0f1015"/>
+<text x="230" y="36" font-size="19" fill="#fff" font-weight="700" text-anchor="middle">The simple way: memory for each</text>
+<text x="645" y="36" font-size="19" fill="#fff" font-weight="700" text-anchor="middle">Braino's way: two shared places</text>
+<rect x="40" y="60" width="58" height="34" rx="6" fill="#d8336e"/>
+<rect x="104" y="60" width="58" height="34" rx="6" fill="#3a47d5"/>
+<rect x="168" y="60" width="58" height="34" rx="6" fill="#0e8c86"/>
+<rect x="232" y="60" width="58" height="34" rx="6" fill="#c2560c"/>
+<rect x="296" y="60" width="58" height="34" rx="6" fill="#d8336e"/>
+<rect x="360" y="60" width="58" height="34" rx="6" fill="#3a47d5"/>
+<rect x="40" y="102" width="58" height="34" rx="6" fill="#0e8c86"/>
+<rect x="104" y="102" width="58" height="34" rx="6" fill="#c2560c"/>
+<rect x="168" y="102" width="58" height="34" rx="6" fill="#d8336e"/>
+<rect x="232" y="102" width="58" height="34" rx="6" fill="#3a47d5"/>
+<rect x="296" y="102" width="58" height="34" rx="6" fill="#0e8c86"/>
+<rect x="360" y="102" width="58" height="34" rx="6" fill="#c2560c"/>
+<rect x="40" y="144" width="58" height="34" rx="6" fill="#d8336e"/>
+<rect x="104" y="144" width="58" height="34" rx="6" fill="#3a47d5"/>
+<rect x="168" y="144" width="58" height="34" rx="6" fill="#0e8c86"/>
+<rect x="232" y="144" width="58" height="34" rx="6" fill="#c2560c"/>
+<rect x="296" y="144" width="58" height="34" rx="6" fill="#d8336e"/>
+<rect x="360" y="144" width="58" height="34" rx="6" fill="#3a47d5"/>
+<rect x="40" y="186" width="58" height="34" rx="6" fill="#0e8c86"/>
+<rect x="104" y="186" width="58" height="34" rx="6" fill="#c2560c"/>
+<rect x="168" y="186" width="58" height="34" rx="6" fill="#d8336e"/>
+<rect x="232" y="186" width="58" height="34" rx="6" fill="#3a47d5"/>
+<rect x="296" y="186" width="58" height="34" rx="6" fill="#0e8c86"/>
+<rect x="360" y="186" width="58" height="34" rx="6" fill="#c2560c"/>
+<text x="230" y="252" font-size="15" fill="#cfd3dc" font-weight="400" text-anchor="middle">24 of about 60 drawn here: all of them</text>
+<text x="230" y="272" font-size="15" fill="#cfd3dc" font-weight="400" text-anchor="middle">hold memory, even the ones that are closed</text>
+<rect x="480" y="60" width="330" height="74" rx="12" fill="#3a47d5"/>
+<text x="645" y="94" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Arena for system screens</text>
+<text x="645" y="114" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">Settings, or Scores, or About</text>
+<rect x="480" y="154" width="330" height="74" rx="12" fill="#d8336e"/>
+<text x="645" y="188" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Arena for games</text>
+<text x="645" y="208" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">the one open, or left last</text>
+<text x="645" y="252" font-size="15" fill="#cfd3dc" font-weight="400" text-anchor="middle">each as big as its largest member;</text>
+<text x="645" y="272" font-size="15" fill="#cfd3dc" font-weight="400" text-anchor="middle">opening one builds it in the same place</text>
+<path d="M436 144 L470 144" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="200" y="306" width="460" height="62" rx="12" fill="#ffd60a"/>
+<text x="430" y="335.5" font-size="20" fill="#14151a" font-weight="700" text-anchor="middle">Saves about 28 KB</text>
+<text x="430" y="355.5" font-size="14" fill="#14151a" font-weight="400" text-anchor="middle">which is what a game from a card runs in</text>
+</svg>

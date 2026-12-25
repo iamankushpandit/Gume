@@ -14,10 +14,8 @@
 #include "ui/Ui.h"
 
 #include "CalendarCourse.h"
-
-struct AppMetadata;
-
-const AppMetadata& sequenceAppMetadata();
+#include "catalog/GameListings.h"
+#include "LevelGoal.h"
 
 /* Calendar: a course in the week and the year. Each of the two buttons is a
  * track with its own level; what each level asks, and the wrong tiles, are
@@ -33,20 +31,25 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     Keep keepsGame() const override;
+    bool playsInPortrait() const override { return true; }
     void resume(AppContext& host, uint32_t awayMs) override;
 
 private:
-    Rect modeBtn(uint8_t m) const;
-    Rect answerTile(uint8_t i) const;
+    Rect modeBtn(uint8_t m, int16_t w, int16_t h) const;
+    Rect answerTile(uint8_t i, int16_t w, int16_t h) const;
     void startTrack(uint8_t track);
     void newQuestion();
 
     /* Days is track 0 and Months track 1, as AppContext stores them. */
     uint8_t track_ = CalendarCourse::DAYS;
     Course::Ladder ladders_[CalendarCourse::TRACKS];
+    LevelGoal goal_;                // how far the next level is, under the box
     Course::QuestionDeck deck_;
     CalendarCourse::Question q_;
     uint16_t item_ = 0;
+    /* The question's own random number, so that its words can be made again
+     * as they are drawn, in the language that is current: q_ keeps English. */
+    uint32_t rnd_ = 0;
     bool    announce_  = false;
     bool    banner_    = false;
     int8_t  selected_  = -1;

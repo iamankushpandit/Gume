@@ -1,0 +1,48 @@
+# ok v="1" device="R40T-xxxxxxxx" board="E32R40T" version="5.16.0-SNAPSHOT+e32r40t" build="feat/wasm-runtime-spike @ 96eb9aa" built="Dec 17 2026 15:52" chip="ESP32-D0WD-V3" panel="ST7796" up="289"
+# 2026-12-17 16:01
+
+## live serial
+[wdt] up=305s frames=14580 worst=319ms heap=45872 min=7028 ctx='ScreenSaver'
+[wdt] LOW HEAP 18388 bytes (min 7028, largest block 11764) in 'ScreenSaver'
+[wasm] ---- duel.wasm from SD:/apps, runtime wasm3 0.5.0, area 480x290
+[wasm] heap before load: free=45872 min=6352 largest=38900 stack_left=4940
+[wasm] native stack: 6144 B of the heap
+[wasm] SD cs=5: no card in 8 ms, type=0 size=0MB
+[wasm] heap after runtime: free=30768 largest=23540 code_pages=0
+[wasm] heap after parse: free=26312 largest=19444 code_pages=0
+[wasm] linear memory 2048 B (app's __heap_base 1600, cap 49152)
+[wasm] heap after load: free=23196 largest=16372 code_pages=0
+[wasm] heap after compile: free=7964 largest=1652 code_pages=15
+[wasm] app: duel ready
+[wasm] load: file=6602 B read=135.0ms runtime=0.4ms parse=3.7ms load=0.6ms link=2.0ms compile=9.7ms init=2.2ms total=153.7ms
+[wasm] memory: linear=2048 B (cap 49152, app uses 1600 to __heap_base) wasm_stack=1024 B runtime_heap=31748 B largest_block 32756 -> 1396
+[wasm] heap after load: free=7700 min=6352 largest=1396 stack_left=4796
+[wdt] boot #110, reset: panic / exception
+[wdt] previous run: ctx='Wasm' up=334s worst frame=319ms min heap=7028  <-- CRASHED
+[wdt] armed: loop task, 12s timeout
+[wdt] up=30s frames=1361 worst=27ms heap=48088 min=48088 ctx='Profiles'
+[wasm] SD cs=5: mounted in 61 ms, type=3 size=59024MB
+
+## duel.log as the board kept it
+  334629 ---- duel.wasm from SD:/apps, runtime wasm3 0.5.0, area 480x290
+  334640 heap before load: free=45872 min=6352 largest=38900 stack_left=4940
+  334640 native stack: 6144 B of the heap
+  334777 heap after runtime: free=30768 largest=23540 code_pages=0
+  334781 heap after parse: free=26312 largest=19444 code_pages=0
+  334792 linear memory 2048 B (app's __heap_base 1600, cap 49152)
+  334792 heap after load: free=23196 largest=16372 code_pages=0
+  334804 heap after compile: free=7964 largest=1652 code_pages=15
+  334806 app: duel ready
+  334818 load: file=6602 B read=135.0ms runtime=0.4ms parse=3.7ms load=0.6ms link=2.0ms compile=9.7ms init=2.2ms total=153.7ms
+  334829 memory: linear=2048 B (cap 49152, app uses 1600 to __heap_base) wasm_stack=1024 B runtime_heap=31748 B largest_block 32756 -> 1396
+  334839 heap after load: free=7700 min=6352 largest=1396 stack_left=4796
+
+## raw serial: the same command again (`wasm duel 6`), the panic it ended in
+[wasm] heap after compile: free=8028 largest=1716 code_pages=15
+[wasm] app: duel ready
+[wasm] load: file=6602 B read=143.9ms runtime=0.4ms parse=3.7ms load=0.6ms link=2.0ms compile=9.7ms init=2.2ms total=162.5ms
+[wasm] heap after load: free=7764 min=7616 largest=1460 stack_left=5116
+Guru Meditation Error: Core  1 panic'ed (Unhandled debug exception).
+Debug exception reason: Stack canary watchpoint triggered (wasm)
+Backtrace: 0x402696fa:0x3fff6620 0x40269769:0x3fff6650 0x40268955:0x3fff6680 0x400d7349:0x3fff66b0 0x400d7285:0x3fff66e0 0x40269769:0x3fff6710 0x40268955:0x3fff6740 0x400d7349:0x3fff6770 0x400d7285:0x...
+Rebooting...

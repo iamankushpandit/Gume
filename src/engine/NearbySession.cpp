@@ -136,6 +136,7 @@ void fillSeat(Board& board, const Known& k, NearbySeat& out) {
     /* Asking somebody else to play the app open here. */
     out.asking = k.inviting && !forUs && k.lastGame == activeGameIndex_ &&
                  activeGameIndex_ != BleBeacon::GAME_NONE;
+    out.sameApp = k.lastGame == activeGameIndex_ && activeGameIndex_ != BleBeacon::GAME_NONE;
 
     /* In a game: a move heard from it lately that is not an ending. "Lately"
      * rather than "on the last advertisement", because a poke takes the

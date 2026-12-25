@@ -11,6 +11,10 @@
 
 #include <string.h>
 
+#include "ui/Lang.h"
+
+using Lang::tr;
+
 /* Sea Battle geometry and drawing, against the fixed 320x240 canvas. */
 
 namespace {
@@ -33,78 +37,175 @@ uint16_t missColour() { return Ui::rgb(150, 168, 190); }
 uint16_t hitColour() { return Ui::rgb(214, 66, 54); }
 uint16_t shipColour() { return Ui::rgb(120, 128, 140); }
 
+constexpr uint8_t GRID = SeaBattleGame::GRID;
+
+/* Two layouts, one per canvas (Game::playsInPortrait()). Every rect is
+ * derived from the board so the panel cannot overlap it.
+ *
+ * Landscape is the one this screen always had, number for number: the sea
+ * takes the height and a column beside it holds your own sea, the status, the
+ * tally and the buttons, top to bottom. Ready sits above Shuffle while
+ * placing, and the tally (never drawn while placing) is where it goes.
+ *
+ * Portrait stacks the two: the sea across the top, a cell wider than in
+ * landscape, and under it a strip with your own sea on the left and the
+ * status, the tally and a row of buttons on the right. That row is Ready and
+ * Shuffle side by side while placing, and End game or New game across the
+ * whole of it otherwise -- `actionPlacing` is the half Shuffle takes. */
+struct Layout {
+    Rect board;           // the sea being fired on
+    Rect mini;            // our own sea, small
+    Rect status, tally;
+    Rect action;          // Cancel, End game, New game
+    Rect actionPlacing;   // Shuffle, while Ready is up beside or above it
+    Rect ready;
+};
+
+constexpr int16_t P_MARGIN = 16;   // portrait's side margins, sea and strip alike
+constexpr int16_t P_GAP = 4;       // between the sea and the strip under it
+constexpr int16_t P_MINI_CELL = 7;
+constexpr int16_t P_COLUMN_GAP = 10;
+constexpr int16_t P_BUTTON_H = 28;
+constexpr int16_t P_BUTTON_GAP = 6;
+
+/* `statusH` is STATUS_H unless the language's lines are taller (issue 175,
+ * see statusHeight()): then the status is as tall as its two lines, and our
+ * own small sea gives up the rows so that Ready stays where it is. The sea
+ * being fired on does not move. */
+constexpr Layout landscapeLayout(int16_t w, int16_t h, int16_t statusH = STATUS_H) {
+    const int16_t top = TOP_BAR_H + MARGIN;
+    const int16_t side = static_cast<int16_t>(((h - top - MARGIN) / GRID) * GRID);
+    const Rect board{MARGIN, top, side, side};
+    const int16_t px = static_cast<int16_t>(board.x + board.w + GAP);
+    const Rect panel{px, board.y, static_cast<int16_t>(w - px - MARGIN), board.h};
+    const Rect action{panel.x, static_cast<int16_t>(panel.y + panel.h - ACTION_H), panel.w, ACTION_H};
+    const Rect ready{action.x, static_cast<int16_t>(action.y - ACTION_H - GAP), action.w, ACTION_H};
+    /* Square and centred: a grid that is not square reads as a different
+     * game rather than as the same one seen from further away. As wide as
+     * the panel, and no taller than leaves the status above Ready. */
+    const int16_t wide = static_cast<int16_t>(panel.w / GRID);
+    const int16_t room = static_cast<int16_t>((ready.y - statusH - GAP - 2 - (panel.y + LABEL_H)) / GRID);
+    const int16_t s = static_cast<int16_t>((wide < room ? wide : room) * GRID);
+    const Rect mini{static_cast<int16_t>(panel.x + (panel.w - s) / 2),
+                    static_cast<int16_t>(panel.y + LABEL_H), s, s};
+    const Rect status{panel.x, static_cast<int16_t>(mini.y + mini.h + GAP + 2), panel.w, statusH};
+    const Rect tally{status.x, static_cast<int16_t>(status.y + status.h), status.w, TALLY_H};
+    return Layout{board, mini, status, tally, action, action, ready};
+}
+
+constexpr Layout portraitLayout(int16_t w, int16_t h) {
+    const int16_t side = static_cast<int16_t>(((w - 2 * P_MARGIN) / GRID) * GRID);
+    const Rect board{static_cast<int16_t>((w - side) / 2), static_cast<int16_t>(TOP_BAR_H + 4),
+                     side, side};
+    const int16_t stripY = static_cast<int16_t>(board.y + board.h + P_GAP);
+    const int16_t ms = static_cast<int16_t>(P_MINI_CELL * GRID);
+    const Rect mini{board.x, static_cast<int16_t>(stripY + LABEL_H), ms, ms};
+    const int16_t cx = static_cast<int16_t>(mini.x + mini.w + P_COLUMN_GAP);
+    const int16_t cw = static_cast<int16_t>(board.x + board.w - cx);
+    const Rect status{cx, stripY, cw, STATUS_H};
+    const Rect tally{cx, static_cast<int16_t>(status.y + status.h), cw, TALLY_H};
+    const int16_t by = static_cast<int16_t>(mini.y + mini.h - P_BUTTON_H);
+    const int16_t half = static_cast<int16_t>((cw - P_BUTTON_GAP) / 2);
+    const Rect action{cx, by, cw, P_BUTTON_H};
+    const Rect ready{cx, by, half, P_BUTTON_H};
+    const Rect actionPlacing{static_cast<int16_t>(cx + cw - half), by, half, P_BUTTON_H};
+    (void)h;
+    return Layout{board, mini, status, tally, action, actionPlacing, ready};
+}
+
+constexpr Layout layoutFor(int16_t w, int16_t h, int16_t statusH = STATUS_H) {
+    return h > w ? portraitLayout(w, h) : landscapeLayout(w, h, statusH);
+}
+
+/* The status is a Text line and a Caption line under it. Their letters
+ * fit 24 rows when the language's have nothing above or below them; when
+ * they do (Hindi, issue 175), the second line was drawn 14 rows under the
+ * first, over its lower marks, and both need their own room. Lying down the
+ * status then takes the rows it needs (landscapeLayout()); held upright the
+ * tally and the buttons are right under it, so the box keeps its height. */
+bool tallLines() {
+    return Lang::above(Ui::Type::Text) + Lang::below(Ui::Type::Text) +
+           Lang::above(Ui::Type::Caption) + Lang::below(Ui::Type::Caption) > 0;
+}
+int16_t statusPitch() {
+    return static_cast<int16_t>(16 + Lang::below(Ui::Type::Text) + Lang::above(Ui::Type::Caption));
+}
+int16_t statusHeight(int16_t w, int16_t h) {
+    if (h > w || !tallLines()) return STATUS_H;
+    const int16_t lines = static_cast<int16_t>(Lang::above(Ui::Type::Text) + statusPitch() + 8 +
+                                               Lang::below(Ui::Type::Caption));
+    return lines > STATUS_H ? lines : STATUS_H;
+}
+Layout liveLayout(int16_t w, int16_t h) { return layoutFor(w, h, statusHeight(w, h)); }
+
+constexpr bool inside(const Rect& r, int16_t w, int16_t h) {
+    return r.x >= 0 && r.y >= TOP_BAR_H && r.x + r.w <= w &&
+           r.y + r.h + Ui::BUTTON_SHADOW_DY <= h;
+}
+constexpr bool apart(const Rect& a, const Rect& b) {
+    return a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+}
+
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+static_assert(LAND.board.w == 200 && LAND.board.x == 3 && LAND.board.y == 33 &&
+                  LAND.mini.x == 209 && LAND.mini.w == 104 && LAND.status.y == 153 &&
+                  LAND.action.y == 207 && LAND.ready.y == 178,
+              "landscape moved: it is the layout this screen always had");
+static_assert(inside(LAND.board, GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT) &&
+                  inside(LAND.action, GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT) &&
+                  inside(PORT.board, GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH) &&
+                  inside(PORT.mini, GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH) &&
+                  inside(PORT.action, GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH),
+              "a piece of the sea or a button would leave the canvas");
+static_assert(apart(PORT.board, PORT.mini) && apart(PORT.board, PORT.status) &&
+                  apart(PORT.mini, PORT.status) && apart(PORT.tally, PORT.action) &&
+                  apart(PORT.ready, PORT.actionPlacing) && PORT.mini.y - LABEL_H >= PORT.board.y + PORT.board.h,
+              "portrait's strip would overlap the sea, or its pieces each other");
+static_assert(apart(LAND.board, LAND.mini) && apart(LAND.mini, LAND.status) &&
+                  apart(LAND.ready, LAND.action),
+              "landscape's column would overlap the sea, or its pieces each other");
+/* The status line's longest words ("Asking" and a ten-letter name, at font
+ * 2) were held to landscape's 111px column; portrait's is wider still. */
+static_assert(PORT.status.w >= LAND.status.w, "portrait's status line is narrower than landscape's");
+static_assert(PORT.board.w / GRID >= LAND.board.w / GRID, "portrait's cells are smaller than landscape's");
+static_assert(PORT.ready.w >= 60, "Ready and Shuffle would not fit side by side");
+
 }   // namespace
 
 // --------------------------------------------------------------- layout
-//
-// Every rect below is derived from the board so the panel cannot overlap it.
-// The canvas is a fixed 320x240 in landscape -- see the class comment for why
-// this game does not follow the owner's orientation.
 
-Rect SeaBattleGame::boardRect() {
-    const int16_t top = TOP_BAR_H + MARGIN;
-    int16_t side = static_cast<int16_t>(GAME_CANVAS_HEIGHT - top - MARGIN);
-    side = static_cast<int16_t>((side / GRID) * GRID);
-    return Rect{MARGIN, top, side, side};
-}
+Rect SeaBattleGame::boardRect(int16_t w, int16_t h) { return liveLayout(w, h).board; }
 
-Rect SeaBattleGame::cellRect(uint8_t cell) {
-    const Rect b = boardRect();
+Rect SeaBattleGame::cellRect(uint8_t cell, int16_t w, int16_t h) {
+    const Rect b = boardRect(w, h);
     const int16_t s = static_cast<int16_t>(b.w / GRID);
     return Rect{static_cast<int16_t>(b.x + colOf(cell) * s),
                 static_cast<int16_t>(b.y + rowOf(cell) * s), s, s};
 }
 
-Rect SeaBattleGame::panelRect() {
-    const Rect b = boardRect();
-    const int16_t x = static_cast<int16_t>(b.x + b.w + GAP);
-    return Rect{x, b.y, static_cast<int16_t>(GAME_CANVAS_WIDTH - x - MARGIN), b.h};
-}
+Rect SeaBattleGame::miniRect(int16_t w, int16_t h) { return liveLayout(w, h).mini; }
 
-/* Our own sea, small, in the column beside the board. Square and centred: a
- * grid that is not square reads as a different game rather than as the same
- * one seen from further away. */
-Rect SeaBattleGame::miniRect() {
-    const Rect p = panelRect();
-    int16_t s = p.w;
-    s = static_cast<int16_t>((s / GRID) * GRID);
-    return Rect{static_cast<int16_t>(p.x + (p.w - s) / 2),
-                static_cast<int16_t>(p.y + LABEL_H), s, s};
-}
-
-Rect SeaBattleGame::miniCellRect(uint8_t cell) {
-    const Rect m = miniRect();
+Rect SeaBattleGame::miniCellRect(uint8_t cell, int16_t w, int16_t h) {
+    const Rect m = miniRect(w, h);
     const int16_t s = static_cast<int16_t>(m.w / GRID);
     return Rect{static_cast<int16_t>(m.x + colOf(cell) * s),
                 static_cast<int16_t>(m.y + rowOf(cell) * s), s, s};
 }
 
-Rect SeaBattleGame::statusRect() {
-    const Rect p = panelRect();
-    const Rect m = miniRect();
-    return Rect{p.x, static_cast<int16_t>(m.y + m.h + GAP + 2), p.w, STATUS_H};
+Rect SeaBattleGame::statusRect(int16_t w, int16_t h) { return liveLayout(w, h).status; }
+
+Rect SeaBattleGame::tallyRect(int16_t w, int16_t h) { return liveLayout(w, h).tally; }
+
+Rect SeaBattleGame::actionRect(int16_t w, int16_t h) const {
+    const Layout l = liveLayout(w, h);
+    return readyShown() ? l.actionPlacing : l.action;
 }
 
-Rect SeaBattleGame::tallyRect() {
-    const Rect s = statusRect();
-    return Rect{s.x, static_cast<int16_t>(s.y + s.h), s.w, TALLY_H};
-}
+Rect SeaBattleGame::readyRect(int16_t w, int16_t h) { return liveLayout(w, h).ready; }
 
-Rect SeaBattleGame::actionRect() {
-    const Rect p = panelRect();
-    return Rect{p.x, static_cast<int16_t>(p.y + p.h - ACTION_H), p.w, ACTION_H};
-}
-
-/* Ready sits above Shuffle while placing, and nothing is drawn there at any
- * other time -- so the two never need to share a row and neither has to shrink
- * to make room for a button that is usually absent. */
-Rect SeaBattleGame::readyRect() {
-    const Rect a = actionRect();
-    return Rect{a.x, static_cast<int16_t>(a.y - ACTION_H - GAP), a.w, ACTION_H};
-}
-
-uint8_t SeaBattleGame::cellAt(int16_t x, int16_t y) {
-    const Rect b = boardRect();
+uint8_t SeaBattleGame::cellAt(int16_t x, int16_t y, int16_t w, int16_t h) {
+    const Rect b = boardRect(w, h);
     if (!b.contains(x, y, 0)) return NO_CELL;
     const int16_t s = static_cast<int16_t>(b.w / GRID);
     const int16_t col = static_cast<int16_t>((x - b.x) / s);
@@ -116,11 +217,13 @@ uint8_t SeaBattleGame::cellAt(int16_t x, int16_t y) {
 
 // -------------------------------------------------------------- the lobby
 
-Rect SeaBattleGame::lobbyRowRect(uint8_t row) const {
+/* Five rows across the canvas. Portrait has the height to give each a
+ * finger's more room; landscape keeps the rows it always had. */
+Rect SeaBattleGame::lobbyRowRect(uint8_t row, int16_t w, int16_t h) const {
     const int16_t top = TOP_BAR_H + 8;
-    const int16_t h = 30;
-    return Rect{10, static_cast<int16_t>(top + row * (h + 6)),
-                static_cast<int16_t>(GAME_CANVAS_WIDTH - 20), h};
+    const int16_t rowH = h > w ? 36 : 30;
+    const int16_t step = static_cast<int16_t>(rowH + (h > w ? 8 : 6));
+    return Rect{10, static_cast<int16_t>(top + row * step), static_cast<int16_t>(w - 20), rowH};
 }
 
 // ---------------------------------------------------------------- render
@@ -133,7 +236,7 @@ Rect SeaBattleGame::lobbyRowRect(uint8_t row) const {
  * would look like a game that is no fun. */
 void SeaBattleGame::drawCell(AppContext& host, uint8_t cell) const {
     Ui::Renderer& tft = host.display();
-    const Rect r = cellRect(cell);
+    const Rect r = cellRect(cell, tft.width(), tft.height());
     const Side& us = side_[viewer()];
 
     if (phase_ == Phase::Placing) {
@@ -167,7 +270,7 @@ void SeaBattleGame::drawCell(AppContext& host, uint8_t cell) const {
 void SeaBattleGame::drawBoard(AppContext& host) const {
     Ui::Renderer& tft = host.display();
     for (uint8_t c = 0; c < CELLS; ++c) drawCell(host, c);
-    const Rect b = boardRect();
+    const Rect b = boardRect(tft.width(), tft.height());
     tft.drawRect(b.x, b.y, b.w, b.h, Ui::outline());
 }
 
@@ -177,15 +280,16 @@ void SeaBattleGame::drawBoard(AppContext& host) const {
  * nobody switches to. */
 void SeaBattleGame::drawMini(AppContext& host) const {
     Ui::Renderer& tft = host.display();
-    const Rect m = miniRect();
+    const int16_t w = tft.width(), h = tft.height();
+    const Rect m = miniRect(w, h);
     const Side& us = side_[viewer()];
 
     tft.setTextDatum(TL_DATUM);
     tft.setTextColor(Ui::muted(), Ui::bg());
-    tft.drawString("Your sea", m.x, static_cast<int16_t>(m.y - LABEL_H), 1);
+    tft.drawString(tr("Your sea"), m.x, static_cast<int16_t>(m.y - LABEL_H), Ui::Type::Caption);
 
     for (uint8_t c = 0; c < CELLS; ++c) {
-        const Rect r = miniCellRect(c);
+        const Rect r = miniCellRect(c, w, h);
         const bool ship = us.shipAt[c] != NO_SHIP;
         uint16_t fill = seaColour();
         if (ship && us.incoming[c]) {
@@ -202,54 +306,54 @@ void SeaBattleGame::drawMini(AppContext& host) const {
 
 void SeaBattleGame::drawStatus(AppContext& host) const {
     Ui::Renderer& tft = host.display();
-    const Rect r = statusRect();
+    const Rect r = statusRect(tft.width(), tft.height());
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
 
-    char top[24];
-    char bot[24];
+    char top[96];
+    char bot[96];
     top[0] = 0;
     bot[0] = 0;
     uint16_t colour = Ui::text();
 
     if (mode_ == Mode::Waiting) {
-        snprintf(top, sizeof(top), "Asking %s", opponentLabel());
-        snprintf(bot, sizeof(bot), "waiting...");
+        snprintf(top, sizeof(top), tr("Asking %s"), opponentLabel());
+        snprintf(bot, sizeof(bot), "%s", tr("waiting..."));
         colour = Ui::muted();
     } else if (mode_ == Mode::Remote && watch_.paused() && !gameOver()) {
         /* Still here after Keep waiting has taken the card away. */
         snprintf(top, sizeof(top), "%s", opponentLabel());
         /* Away is heard but saying nothing in this game: quiet would be the
          * wrong word for a console that is plainly still there. */
-        snprintf(bot, sizeof(bot),
-                 watch_.state() == NearbyWatch::State::Gone   ? "out of range"
-                 : watch_.state() == NearbyWatch::State::Away ? "not in this game"
-                                                              : "gone quiet");
+        snprintf(bot, sizeof(bot), "%s",
+                 watch_.state() == NearbyWatch::State::Gone   ? tr("out of range")
+                 : watch_.state() == NearbyWatch::State::Away ? tr("not in this game")
+                                                              : tr("gone quiet"));
         colour = Ui::warning();
     } else if (won_) {
-        snprintf(top, sizeof(top), "You win!");
-        snprintf(bot, sizeof(bot), "fleet sunk");
+        snprintf(top, sizeof(top), "%s", tr("You win!"));
+        snprintf(bot, sizeof(bot), "%s", tr("fleet sunk"));
         colour = Ui::success();
     } else if (lost_) {
-        snprintf(top, sizeof(top), "Fleet lost");
-        snprintf(bot, sizeof(bot), "%s wins", opponentLabel());
+        snprintf(top, sizeof(top), "%s", tr("Fleet lost"));
+        snprintf(bot, sizeof(bot), tr("%s wins"), opponentLabel());
         colour = Ui::warning();
     } else if (ended_) {
-        snprintf(top, sizeof(top), "Game ended");
-        snprintf(bot, sizeof(bot),
+        snprintf(top, sizeof(top), "%s", tr("Game ended"));
+        snprintf(bot, sizeof(bot), "%s",
                  mode_ == Mode::Remote
-                     ? (endedByUs_ ? "you stopped it" : "they stopped it")
-                     : "no winner");
+                     ? (endedByUs_ ? tr("you stopped it") : tr("they stopped it"))
+                     : tr("no winner"));
         colour = Ui::muted();
     } else if (phase_ == Phase::Placing) {
-        snprintf(top, sizeof(top), "Your fleet");
-        snprintf(bot, sizeof(bot), "shuffle or ready");
+        snprintf(top, sizeof(top), "%s", tr("Your fleet"));
+        snprintf(bot, sizeof(bot), "%s", tr("shuffle or ready"));
     } else if (mode_ == Mode::Remote && pendingCell_ != NO_CELL) {
-        snprintf(top, sizeof(top), "Fired");
-        snprintf(bot, sizeof(bot), "waiting...");
+        snprintf(top, sizeof(top), "%s", tr("Fired"));
+        snprintf(bot, sizeof(bot), "%s", tr("waiting..."));
         colour = Ui::muted();
     } else if (mode_ == Mode::Remote && !ourTurn()) {
         snprintf(top, sizeof(top), "%s", opponentLabel());
-        snprintf(bot, sizeof(bot), "is aiming");
+        snprintf(bot, sizeof(bot), "%s", tr("is aiming"));
         colour = Ui::muted();
     } else {
         /* What just happened beats whose turn it is: a young player who has just
@@ -257,18 +361,18 @@ void SeaBattleGame::drawStatus(AppContext& host) const {
          * board being tappable. */
         switch (lastShot_) {
             case Shot::Sunk:
-                snprintf(top, sizeof(top), "Sunk!");
-                snprintf(bot, sizeof(bot), "fire again");
+                snprintf(top, sizeof(top), "%s", tr("Sunk!"));
+                snprintf(bot, sizeof(bot), "%s", tr("fire again"));
                 colour = Ui::success();
                 break;
             case Shot::Hit:
-                snprintf(top, sizeof(top), "Hit!");
-                snprintf(bot, sizeof(bot), "fire again");
+                snprintf(top, sizeof(top), "%s", tr("Hit!"));
+                snprintf(bot, sizeof(bot), "%s", tr("fire again"));
                 colour = Ui::success();
                 break;
             case Shot::Miss:
-                snprintf(top, sizeof(top), "Miss");
-                snprintf(bot, sizeof(bot), "fire again");
+                snprintf(top, sizeof(top), "%s", tr("Miss"));
+                snprintf(bot, sizeof(bot), "%s", tr("fire again"));
                 break;
             default:
                 /* One branch, one call. It used to pick the format string with
@@ -279,31 +383,39 @@ void SeaBattleGame::drawStatus(AppContext& host) const {
                  * because the answer was thrown away. `-Wformat=` had been
                  * saying so on every board. */
                 if (mode_ == Mode::Remote) {
-                    snprintf(top, sizeof(top), "Your shot");
+                    snprintf(top, sizeof(top), "%s", tr("Your shot"));
                 } else {
-                    snprintf(top, sizeof(top), "Player %u",
+                    snprintf(top, sizeof(top), tr("Player %u"),
                              static_cast<unsigned>(turnPlayer_ + 1));
                 }
-                snprintf(bot, sizeof(bot), "tap the sea");
+                snprintf(bot, sizeof(bot), "%s", tr("tap the sea"));
                 break;
         }
     }
 
+    /* Cut to the column, which a translation may be longer than. */
+    char fit[96];
     tft.setTextDatum(TL_DATUM);
-    tft.setTextColor(colour, Ui::bg());
-    tft.drawString(top, r.x, r.y, 2);
+    tft.setTextColor(Ui::readOn(colour, Ui::bg()), Ui::bg());
+    Ui::fitInto(tft, top, fit, sizeof(fit), r.w, Ui::Type::Text);
+    /* Where the box is as tall as its lines, each line has its own room
+     * above and below, inside the box that is filled; otherwise as it was. */
+    const bool own = r.h > STATUS_H;
+    const int16_t y = static_cast<int16_t>(r.y + (own ? Lang::above(Ui::Type::Text) : 0));
+    tft.drawString(fit, r.x, y, Ui::Type::Text);
     tft.setTextColor(Ui::muted(), Ui::bg());
-    tft.drawString(bot, r.x, static_cast<int16_t>(r.y + 14), 1);
+    Ui::fitInto(tft, bot, fit, sizeof(fit), r.w, Ui::Type::Caption);
+    tft.drawString(fit, r.x, static_cast<int16_t>(y + (own ? statusPitch() : 14)), Ui::Type::Caption);
 }
 
 void SeaBattleGame::drawTally(AppContext& host) const {
     Ui::Renderer& tft = host.display();
-    const Rect r = tallyRect();
+    const Rect r = tallyRect(tft.width(), tft.height());
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
     if (phase_ == Phase::Placing) return;
 
-    char line[24];
-    snprintf(line, sizeof(line), "Hits %u/%u  lost %u",
+    char line[72];
+    snprintf(line, sizeof(line), tr("Hits %u/%u  lost %u"),
              static_cast<unsigned>(side_[viewer()].hitsScored),
              static_cast<unsigned>(FLEET_CELLS),
              static_cast<unsigned>(side_[viewer()].hitsTaken));
@@ -314,40 +426,52 @@ void SeaBattleGame::drawTally(AppContext& host) const {
 
 void SeaBattleGame::drawButtons(AppContext& host) const {
     Ui::Renderer& tft = host.display();
+    const int16_t w = tft.width(), h = tft.height();
     if (mode_ == Mode::Waiting) {
         /* No Ready and no Shuffle until they answer: there is no game yet,
          * and a button drawn is a button a finger or the d-pad lands on. */
-        Ui::drawButton(tft, actionRect(), "Cancel", Ui::panel(), Ui::outline(),
-                       Ui::text(), false, 2);
+        Ui::drawButton(tft, actionRect(w, h), tr("Cancel"), Ui::panel(), Ui::outline(),
+                       Ui::text(), false, Ui::Type::Text);
         return;
     }
     if (phase_ == Phase::Placing) {
-        Ui::drawButton(tft, readyRect(), "Ready", Ui::success(), Ui::outline(),
-                       Ui::bg(), false, 2);
-        Ui::drawButton(tft, actionRect(), "Shuffle", Ui::panel(), Ui::outline(),
-                       Ui::text(), false, 2);
+        Ui::drawButton(tft, readyRect(w, h), tr("Ready"), Ui::success(), Ui::outline(),
+                       Ui::inkFor(Ui::success()), false, Ui::Type::Text);
+        Ui::drawButton(tft, actionRect(w, h), tr("Shuffle"), Ui::panel(), Ui::outline(),
+                       Ui::text(), false, Ui::Type::Text);
         return;
     }
     const bool over = gameOver();
     const bool confirming = !over && confirmUntilMs_ != 0;
-    Ui::drawButton(tft, actionRect(),
-                   over ? "New game" : (confirming ? "Sure?" : "End game"),
+    Ui::drawButton(tft, actionRect(w, h),
+                   over ? tr("New game") : (confirming ? tr("Sure?") : tr("End game")),
                    confirming ? Ui::warning() : Ui::panel(), Ui::outline(),
-                   confirming ? Ui::bg() : Ui::text(), false, 2);
+                   confirming ? Ui::inkFor(Ui::warning()) : Ui::text(), false, 2);
 }
 
 /* A fill and an outline of one rectangle in the background's own colour,
  * under the words, so nothing changes on the panel: it gives the d-pad's
  * selector something on the curtain to stop on besides Home, and A on it is
  * the tap the curtain is waiting for. */
-constexpr Rect READY_RECT{GAME_CANVAS_WIDTH / 2 - 80, 168, 160, 24};
+/* The curtain's three lines sit a little above the middle of the canvas:
+ * landscape's are where they always were (108, 140, 168), and portrait's are
+ * the same three a little further down its taller canvas. */
+static int16_t curtainY(Ui::Renderer& tft) {
+    return static_cast<int16_t>(tft.height() > tft.width() ? 140 : 108);
+}
+
+static Rect readyLineRect(Ui::Renderer& tft) {
+    return Rect{static_cast<int16_t>(tft.width() / 2 - 80),
+                static_cast<int16_t>(curtainY(tft) + 60), 160, 24};
+}
 
 static void drawReadyLine(Ui::Renderer& tft) {
-    tft.fillRect(READY_RECT.x, READY_RECT.y, READY_RECT.w, READY_RECT.h, Ui::bg());
-    tft.drawRect(READY_RECT.x, READY_RECT.y, READY_RECT.w, READY_RECT.h, Ui::bg());
+    const Rect r = readyLineRect(tft);
+    tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
+    tft.drawRect(r.x, r.y, r.w, r.h, Ui::bg());
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(Ui::muted(), Ui::bg());
-    tft.drawString("Tap when ready", GAME_CANVAS_WIDTH / 2, READY_RECT.y + READY_RECT.h / 2, 2);
+    tft.drawString(tr("Tap when ready"), tft.width() / 2, r.y + r.h / 2, Ui::Type::Text);
 }
 
 /* The curtain. Nothing of either sea on it, which is the entire point: this
@@ -358,21 +482,22 @@ void SeaBattleGame::renderPass(AppContext& host) const {
     Ui::clear(tft);
     host.drawTopBar(title());
 
-    char line[32];
-    snprintf(line, sizeof(line), "Pass to Player %u",
+    char line[96];
+    snprintf(line, sizeof(line), tr("Pass to Player %u"),
              static_cast<unsigned>(turnPlayer_ + 1));
 
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(Ui::text(), Ui::bg());
-    tft.drawString(line, GAME_CANVAS_WIDTH / 2, 108, 4);
+    const int16_t cy = curtainY(tft);
+    tft.drawString(line, static_cast<int16_t>(tft.width() / 2), cy, 4);
 
-    const char* sub = !placed_[turnPlayer_] ? "then place your fleet"
-                      : lastShot_ == Shot::Sunk ? "a ship went down!"
-                      : lastShot_ == Shot::Hit  ? "that was a hit"
-                      : lastShot_ == Shot::Miss ? "that was a miss"
-                                                : "then take your shot";
+    const char* sub = !placed_[turnPlayer_] ? tr("then place your fleet")
+                      : lastShot_ == Shot::Sunk ? tr("a ship went down!")
+                      : lastShot_ == Shot::Hit  ? tr("that was a hit")
+                      : lastShot_ == Shot::Miss ? tr("that was a miss")
+                                                : tr("then take your shot");
     tft.setTextColor(Ui::muted(), Ui::bg());
-    tft.drawString(sub, GAME_CANVAS_WIDTH / 2, 140, 2);
+    tft.drawString(sub, static_cast<int16_t>(tft.width() / 2), static_cast<int16_t>(cy + 32), 2);
     drawReadyLine(tft);
     tft.setTextDatum(TL_DATUM);
 }
@@ -430,7 +555,8 @@ void SeaBattleGame::renderDynamic(AppContext& host) {
 #if GUME_HAS_NAV_KEYS
 /* The ring's inner line crosses the words on the curtain. */
 bool SeaBattleGame::repaintUnderRing(AppContext& host, const Rect& box) {
-    if (phase_ != Phase::Passing || box.x != READY_RECT.x || box.y != READY_RECT.y) return false;
+    const Rect ready = readyLineRect(host.display());
+    if (phase_ != Phase::Passing || box.x != ready.x || box.y != ready.y) return false;
     drawReadyLine(host.display());
     host.display().setTextDatum(TL_DATUM);
     return true;

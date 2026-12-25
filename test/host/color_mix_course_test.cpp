@@ -7,6 +7,8 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
+// Covers: colormix
+
 // Host-side test of src/games/ColorMixCourse.h: the levels of Color Mix and
 // the questions each one asks. The header is pure C++, and this file is what
 // proves it, since it will not compile otherwise.

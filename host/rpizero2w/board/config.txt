@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+# The Raspberry Pi firmware's settings for Braino on a Zero 2 W. Read by the
+# GPU's boot firmware before Linux starts.
+
+# 64-bit, the kernel Buildroot built, the standard firmware.
+arm_64bit=1
+kernel=Image
+start_file=start.elf
+fixup_file=fixup.dat
+
+# No analogue sound on this board: sound goes out over HDMI. Above the
+# dtoverlay line on purpose: a dtparam after one is the overlay's, and
+# vc4-kms-v3d has an "audio" of its own, which is the HDMI sound.
+dtparam=audio=off
+# The green light beats while Linux runs (see disable_splash below).
+dtparam=act_led_trigger=heartbeat
+
+# The kernel's own display driver (vc4, KMS) owns HDMI, and Braino draws
+# through it (host/src/HostDrm.cpp). cma-64: two 1080p frame buffers are
+# 16 MB of contiguous memory; the rest of 512 MB stays the system's.
+dtoverlay=vc4-kms-v3d,cma-64
+max_framebuffers=1
+# The GPU keeps little: video decode is not used. 64 is what the Zero W
+# image has booted with.
+gpu_mem=64
+
+# A television shows the whole frame. Braino keeps its own margins; a set
+# that still crops the edges has an overscan or "just scan" setting.
+disable_overscan=1
+# Until this image has booted on a board, it shows how far it got: the
+# firmware's rainbow square means HDMI and the firmware work, and the green
+# light beating like a heart (act_led_trigger, above) means Linux is running.
+# Once it has, these two go back to disable_splash=1 and no trigger, as on
+# the Zero W.
+disable_splash=0
+boot_delay=0
+
+# Bluetooth keeps the board's full UART; the serial console is the mini
+# UART on GPIO 14 and 15, for whoever is debugging with a cable. The screen
+# never shows boot messages (cmdline.txt).
+enable_uart=1
