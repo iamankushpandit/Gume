@@ -495,6 +495,26 @@ class Start(Walk):
         self.expect(seen[1][0] != seen[0][0], True, "the selector seen on the dimmed tile")
         self.expect(seen[2][0] == seen[0][0], True, "the dimmed tile as it was, once the selector has left it")
 
+    def remote_unlocks(self):
+        """A television's remote with one key, OK, and short presses only, as
+        many televisions pass them on: out of sleep and off the lock screen."""
+        self.home()
+        self.at("the lock screen, by a television's remote")
+        if not self.choose("lock", header=True) or not self.wait_screen("Asleep"):
+            self.fail(f"the padlock does not put it to sleep (on {self.s['screen']!r})")
+            return
+        self.c.press("ok")
+        if not self.wait_screen("Locked"):
+            self.fail(f"OK does not wake it to the lock screen (on {self.s['screen']!r})")
+            return
+        for presses in range(1, 4):
+            self.c.press("ok")
+            if self.wait(lambda: self.s["screen"] not in ("Locked", "Asleep"), 1.0):
+                break
+        if self.s["screen"] in ("Locked", "Asleep") or presses > 1:
+            self.fail(f"{presses} short presses of OK on the lock screen lead to {self.s['screen']!r}, not one to the launcher")
+        self.admin = False
+
     def given(self):
         """The card's games given in the setup are on that player's launcher."""
         self.be("Ann")
@@ -665,6 +685,7 @@ def main() -> int:
                 walk.screens()
                 if profile == PI:
                     walk.dimmed()
+                    walk.remote_unlocks()
                 if cards and name != "no profile":
                     walk.given()
                 if name == "no profile":

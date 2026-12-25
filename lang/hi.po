@@ -1085,6 +1085,11 @@ msgstr "बटन दबाकर रखो"
 msgid "Hold to unlock"
 msgstr "दबाकर रखो"
 
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Press OK to unlock"
+msgstr "OK दबाओ"
+
 #: src/engine/AppRuntimeNotify.cpp
 #, fuzzy
 msgid "%s available - ask admin to update"

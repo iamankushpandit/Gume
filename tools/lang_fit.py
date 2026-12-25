@@ -236,7 +236,7 @@ named("touch calibration", 2, 312, "Tap and hold the top-left target",
       "Tap and hold the right target", "Tap and hold the bottom target")
 named("a Carry on? button", 1, 124, "Carry on", "New game", "Join", "Not now")
 named("the Carry on? screen", 2, 300, "Carry on?")
-named("the lock screen's button", 2, 190, "Hold to unlock")
+named("the lock screen's button", 2, 190, "Hold to unlock", "Press OK to unlock")
 # The first-time setup's first page and its last, where Next reads Start or
 # Finish and has Skip's empty place to grow over (SetupFooter.h's grown()). The
 # four buttons under every other step are in STRIPS.

@@ -1085,6 +1085,11 @@ msgstr "Mantén pulsado el botón"
 msgid "Hold to unlock"
 msgstr "Mantén pulsado"
 
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Press OK to unlock"
+msgstr "Pulsa OK"
+
 #: src/engine/AppRuntimeNotify.cpp
 #, fuzzy
 msgid "%s available - ask admin to update"

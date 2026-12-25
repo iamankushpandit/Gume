@@ -1085,6 +1085,11 @@ msgstr "Appuie longtemps sur le bouton"
 msgid "Hold to unlock"
 msgstr "Appuie longtemps"
 
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Press OK to unlock"
+msgstr "Appuie sur OK"
+
 #: src/engine/AppRuntimeNotify.cpp
 #, fuzzy
 msgid "%s available - ask admin to update"

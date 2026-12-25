@@ -1085,6 +1085,11 @@ msgstr "Нажми кнопку и держи"
 msgid "Hold to unlock"
 msgstr "Нажми и держи"
 
+#: src/engine/AppRuntimeLock.cpp
+#, fuzzy
+msgid "Press OK to unlock"
+msgstr "Нажми OK"
+
 #: src/engine/AppRuntimeNotify.cpp
 #, fuzzy
 msgid "%s available - ask admin to update"

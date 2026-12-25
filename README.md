@@ -1818,6 +1818,10 @@ tolerant of the way a resistive panel drops contact mid-press: gaps of up to
 150 ms do not restart the hold. If nobody unlocks within 12 seconds the device
 goes back to sleep on its own.
 
+On a television -- the Raspberry Pi -- **one press of OK** unlocks it. Many
+televisions pass on a key of their remote as one short press, however long it
+is held, and a console under a television is in no bag.
+
 Turn it off in **Settings → Power → Hold to unlock** if you would rather any
 touch went straight through. It is on by default, and like every device
 setting it is global and admin-writable only.

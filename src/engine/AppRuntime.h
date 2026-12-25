@@ -218,6 +218,11 @@ public:
     /* Long enough that a press through a bag cannot complete it, short enough
      * that a young player holding a button does not give up. */
     static constexpr uint32_t LOCK_HOLD_MS = 900;
+    /* None on a television: many pass on their remote's OK as one short press
+     * however long it is held, so nobody with only that remote could get out
+     * of the lock screen. And a console under a television is in no bag. The
+     * press that woke it still does not count (enterLock()). */
+    static uint32_t lockHoldMs();
     /* Resistive contact drops out mid-hold. Forgive gaps up to this long. */
     static constexpr uint32_t LOCK_CONTACT_GRACE_MS = 150;
     /* How soon a contact that dropped out is still the same finger, after a
