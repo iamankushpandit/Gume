@@ -1,6 +1,6 @@
 # Changelog
 
-## 5.16.0-SNAPSHOT — Unreleased
+## 5.16.0 — 2026-12-25
 
 ### A new console: Braino on your television
 

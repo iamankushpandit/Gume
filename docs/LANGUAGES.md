@@ -177,7 +177,7 @@ replaced). So a game on a board calls `Lang::tr()` like any screen and gets
 its English back, unless the same English is also a system screen's string
 ("Back", "Level %u"), which is translated there too.
 
-The boards' app partition is 3,584 KB and about 200 KB of it is free. Making
+The boards' app partition is 3,584 KB and about 99 KB of it is free. Making
 the games translatable cost the boards about 19 KB of it even though they
 draw the games in English: every `tr()` call and the larger buffers are there
 on every platform. The games'
