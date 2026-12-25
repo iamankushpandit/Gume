@@ -1298,17 +1298,6 @@ diskutil eject /dev/diskN</code></pre></details>
       }
       return null;
     }
-    /* A phone's links are one row that scrolls: the open tab's is brought into
-     * it, with the end of the one before it (52px, as in nav.css). One already
-     * in view stays where it is, or the row would slide from under the finger
-     * that pressed it. */
-    function keepInRow(tab) {
-      var row = list.getBoundingClientRect();
-      var at = tab.getBoundingClientRect();
-      if (at.left < row.left || at.right > row.right) {
-        list.scrollLeft += at.left - row.left - 52;
-      }
-    }
     /* Each tab is counted as a page of its own when it opens: to the visit
      * counter they are otherwise all the home page. Home is that page, and the
      * counter's own script counts it. That script loads late, so the first tab
@@ -1334,7 +1323,6 @@ diskutil eject /dev/diskN</code></pre></details>
         p.hidden = !on;
         var tab = tabFor(p);
         if (tab) { tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1; }
-        if (tab && on) { keepInRow(tab); }
       });
       /* The chapter colours belong to Home; every other tab starts on ink. */
       if (panel.id !== 'panel-home') {
@@ -1385,11 +1373,15 @@ diskutil eject /dev/diskN</code></pre></details>
   /* Everything below is presentation. It must never be the thing that decides
    * which firmware is flashed -- that is the block above, and it runs first so
    * a failure here cannot leave the installer unwired. */
-  /* The jump badges stick right under the header, however tall it is here. */
+  /* The jump badges stick right under the header, however tall it is here,
+   * and at the top of the window on a phone, where the header scrolls away. */
   (function () {
     var nav = document.querySelector('.nav');
     if (!nav) { return; }
-    function set() { document.documentElement.style.setProperty('--nav-h', nav.offsetHeight + 'px'); }
+    function set() {
+      var stays = getComputedStyle(nav).position === 'sticky';
+      document.documentElement.style.setProperty('--nav-h', (stays ? nav.offsetHeight : 0) + 'px');
+    }
     set();
     addEventListener('resize', set);
   })();
