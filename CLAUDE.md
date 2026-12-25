@@ -76,6 +76,16 @@ Linux Pillows compress the same pixels to different bytes. All of that is in
 `tools/screen_art.py`, apart from the drawing, so that `check_screen_art.py`
 can try it where the generator cannot run.
 
+## Every diagram has a figure number
+
+**Every diagram has a figure number and says what it shows.** In a document it
+is an SVG in `docs/design/` on a line of its own, and the line under it reads
+`*Figure 3. What the picture shows.*`: numbered from 1 in each document, then a
+sentence or two that a reader who has not read the text around it understands.
+A picture that compares two things names both; never only "before" and "now".
+Drawing it is `tools/gen_design_art.py`'s, and `tools/doc_pages.py`, which
+`check_docs.py` runs, refuses a diagram without its line or out of order.
+
 ## Every file says who wrote it, and under what licence
 
 The repository has been GPL-3.0-or-later since it was published, and LICENSE,
@@ -3008,6 +3018,11 @@ tools/                    gen_screens.py + header_signs.txt (the header's
 site/                     index.template.html — the GitHub Pages landing page;
                           assets/ — its photos, hero video and poster PDF,
                           the only part of the page not derived from firmware
+                          colours.js — the page's colour follows the reader,
+                          on every page but Home, whose chapters name their
+                          own; gen_site.py puts it at the end of each,
+                          with depth.js — shapes at three distances behind
+                          the page
                           nav.css — the header every page shares; each
                           template says {{NAV_CSS}} and none styles .nav
                           itself, and says {{NAV}} for the links, which

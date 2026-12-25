@@ -434,7 +434,8 @@ HERO_STILLS = (
 # validate_site_screens() holds the template and this list to each other: a
 # figure naming a still that is not copied is a broken image on the page.
 # tv/ and phone/ are the PC build's pictures (tools/gen_tv_screens.py).
-CHAPTER_STILLS = ("tv/race", "phone/race")
+CHAPTER_STILLS = ("phone/games", "tv/bluff", "tv/draw", "tv/games", "tv/more",
+                  "tv/names", "tv/pin-drop", "tv/quiz", "tv/race", "tv/spell")
 
 # The Games tab shows every playable game with one still and what it builds.
 # A catalog id names its still in docs/screens/ except for these; check_docs.py
@@ -1103,7 +1104,7 @@ NAV_LINKS = (
     ("Get started", "index.html", "start", "start"),
     ("Install", "index.html", "flash", "install"),
     ("Games", "index.html", "games", "games"),
-    ("Games on a card", "cardgames.html", None, None),
+    ("Build your own games", "cardgames.html", None, None),
     ("Game maker", "gamemaker.html", None, None),
     ("Privacy", "privacy.html", None, None),
     ("Learning design", "learning.html", None, None),
@@ -1186,8 +1187,8 @@ def counter_privacy_intro():
     """The Privacy intro's sentence about the website's own counter."""
     if not goatcounter_code():
         return ""
-    return (" This website, not the console, counts visits and download "
-            "clicks with GoatCounter: no cookies, and nothing about who you "
+    return (" This website, not the console, counts visits to its pages and "
+            "tabs, and download clicks, with GoatCounter: no cookies, and nothing about who you "
             "are.")
 
 
@@ -1197,8 +1198,8 @@ def counter_page_requests():
         return ("Those two are the only requests this page makes on load "
                 "&mdash; no analytics, no ad trackers, no cookies, no fonts "
                 "from anybody else.")
-    return ("Besides those two, GoatCounter counts visits and clicks on the "
-            "download and install links, with nothing personal &mdash; no ad "
+    return ("Besides those two, GoatCounter counts visits, which tab is opened "
+            "and clicks on the download and install links, with nothing personal &mdash; no ad "
             "trackers, no cookies, no fonts from anybody else.")
 
 
@@ -1271,6 +1272,9 @@ def download_links(repo, release):
         "card-rg40xxv-release": ("%s/releases/tag/%s" % (repo, card), card),
         "card-rpi-release": ("%s/releases/tag/%s" % (repo, pi), pi),
         "cardgames-all-zip": (asset(tag, "braino-%s-card-games.zip" % release), tag),
+        # Attaky's own firmware site, which installs Braino on the deck.
+        "firmware-attaky-fwstore": (
+            "https://fwstore.attaky.com/en/normol_index/firmware_details/75", None),
         "poster-devices-pdf": ("assets/braino-poster-A2-devices.pdf", None),
         "poster-makers-pdf": ("assets/braino-poster-A2-makers.pdf", None),
     }
@@ -2073,6 +2077,11 @@ def build(out, repo=REPO_URL, pictures=True):
             ("{{REPO}}", repo),
         ):
             page = page.replace(key, value)
+        # The colours that follow the reader and the depth behind them, on
+        # every page alike.
+        head, end = page.rsplit("</body>", 1)
+        page = "%s<script>\n%s\n%s</script>\n</body>%s" % (
+            head, read("site", "colours.js"), read("site", "depth.js"), end)
         # Any two braces, not only {{A_NAME}}: a {{DOWNLOAD:<key>}} on a page
         # whose links nobody filled in was not seen here, and would have been
         # published as a link with no address.
@@ -2198,8 +2207,7 @@ def build(out, repo=REPO_URL, pictures=True):
             ("{{CARD_GAMES}}", site_card_games.render_games(repo)),
             ("{{CARD_CONSOLES}}", site_card_games.render_takes(supported)),
             ("{{CARD_NONE}}", site_card_games.render_none(supported)),
-            ("{{CARD_EXAMPLE}}", site_card_games.render_example()),
-        )
+        ) + site_card_games.render_example()
     except site_card_games.CardGamesError as error:
         die(str(error))
 

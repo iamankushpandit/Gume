@@ -1188,11 +1188,39 @@ def forgotten(binary: str, tmp: Path) -> list[str]:
     def says(words: str, limit: float) -> bool:
         return walk.wait(lambda: words in console.words, limit)
 
+    def found() -> int:
+        return sum("[hotspot] none needed" in line for line in list(console.lines))
+
+    def card_away(before: int) -> bool:
+        """The console has said where phones find it on the network it joined
+        (`before`: how often it had said so), and the card it then puts up by
+        itself has gone again, to a phone's use of the console.
+
+        The network phones use is looked at every three seconds, so the card
+        comes up some time after the network is joined and saved, over
+        whatever is up by then, and a paired phone's next word puts it away.
+        Gone on from at once, the walk met it by chance: on the launcher there
+        was no gear, only the card's two buttons, or the selector started
+        again under an arrow. It may have come and gone already, under the
+        release of the press that joined; then nothing is waited for long."""
+        if not wt.until(lambda: found() > before, 30):
+            walk.fail("the console never said where phones find it on the network it joined")
+            return False
+        walk.wait(lambda: console.state["stage"] == 1, 3)
+        console.remote.sync()
+        if not walk.wait(lambda: console.state["stage"] == 0, 5):
+            walk.fail("a phone's use of the console left the card up")
+            return False
+        return True
+
     try:
         walk.be("Admin", admin=True)
         walk.at("Forget")
+        told = found()
         if not (in_settings(walk, "Network") and walk.choose("Network") and join_attic(walk) and on_it()):
             walk.fail("the network was not joined and saved, so this proves nothing")
+            return walk.failures
+        if not card_away(told):
             return walk.failures
         if not (in_settings(walk, "Network") and walk.choose("Network")):
             return walk.failures

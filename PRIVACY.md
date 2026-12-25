@@ -1,6 +1,6 @@
 # Braino privacy policy
 
-**Last updated: 23 December 2026.**
+**Last updated: 25 December 2026.**
 
 Braino is open-source firmware for handheld learning consoles. This policy
 covers the Braino firmware on every device it runs on, and this project's
@@ -260,8 +260,8 @@ which receives each visitor's IP address and browser details as any web host
 does; see GitHub's privacy statement. The *Install* button's code is
 loaded from the `unpkg.com` content network, at one fixed version. YouTube
 videos load from `youtube-nocookie.com` only when a visitor clicks one. The
-site counts visits, and clicks on its download and install links, with
-GoatCounter, whose script loads from `gc.zgo.at` and reports to
+site counts visits, which of its pages and tabs are opened, and clicks on its
+download and install links, with GoatCounter, whose script loads from `gc.zgo.at` and reports to
 `goatcounter.com`: no cookies, and nothing about who a visitor is. That
 counter is on the website only; no Braino device contains it. There are no
 cookies, no ad trackers and no third-party fonts.

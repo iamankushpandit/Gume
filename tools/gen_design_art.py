@@ -227,18 +227,18 @@ def card():
 
 def memory():
     a = Art(400, "Two arenas: one block of memory for all screens, one for all games")
-    a.text(230, 40, "Before", 19, "#fff", 700)
-    a.text(640, 40, "Now", 19, "#fff", 700)
+    a.text(230, 36, "The simple way: memory for each", 19, "#fff", 700)
+    a.text(645, 36, "Braino's way: two shared places", 19, "#fff", 700)
     for i in range(24):
         a.parts.append('<rect x="%g" y="%g" width="58" height="34" rx="6" fill="%s"/>' % (40 + 64 * (i % 6), 60 + 42 * (i // 6), (PINK, BLUE, TEAL, ORANGE)[i % 4]))
-    a.text(230, 252, "every screen and game", 15, "#cfd3dc")
-    a.text(230, 272, "in memory all the time", 15, "#cfd3dc")
+    a.text(230, 252, "24 of about 60 drawn here: all of them", 15, "#cfd3dc")
+    a.text(230, 272, "hold memory, even the ones that are closed", 15, "#cfd3dc")
     a.box(480, 60, 330, 74, "Arena for system screens", ("Settings, or Scores, or About",), BLUE)
     a.box(480, 154, 330, 74, "Arena for games", ("the one open, or left last",), PINK)
     a.text(645, 252, "each as big as its largest member;", 15, "#cfd3dc")
     a.text(645, 272, "opening one builds it in the same place", 15, "#cfd3dc")
     a.arrow(436, 144, 470, 144)
-    a.box(200, 306, 460, 62, "about 28 KB free again", ("which is what a game from a card runs in",), YELLOW, "#14151a", 20)
+    a.box(200, 306, 460, 62, "Saves about 28 KB", ("which is what a game from a card runs in",), YELLOW, "#14151a", 20)
     a.save("memory")
 
 

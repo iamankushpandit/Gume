@@ -147,6 +147,7 @@ def _cells(line):
 def render(markdown, source, repo):
     """Markdown -> (title, html). Raises DocError listing every problem."""
     problems = []
+    figures = 0
     markdown = re.sub(r"<!--.*?-->", "", markdown, flags=re.S)
     lines = markdown.split("\n")
     out = []
@@ -259,9 +260,20 @@ def render(markdown, source, repo):
             flush()
             if not os.path.isfile(os.path.join(ROOT, os.path.dirname(source), m.group(2))):
                 problems.append("%s: no picture %s" % (source, m.group(2)))
-            out.append('<figure class="art"><img src="%s" alt="%s" width="860" loading="lazy"></figure>'
-                       % (m.group(2), _escape(m.group(1))))
-            i += 1
+            # Every diagram has a number and says what it shows, on the line
+            # under it: "*Figure 3. What it shows.*"
+            figures += 1
+            under = lines[i + 1].strip() if i + 1 < len(lines) else ""
+            caption = re.match(r"^\*Figure (\d+)\. (.+)\*$", under)
+            if not caption or int(caption.group(1)) != figures:
+                problems.append("%s: under %s there must stand '*Figure %d. What it shows.*'"
+                                % (source, m.group(2), figures))
+                i += 1
+                continue
+            out.append('<figure class="art"><img src="%s" alt="%s" width="860" loading="lazy">'
+                       '<figcaption><b>Figure %d.</b> %s</figcaption></figure>'
+                       % (m.group(2), _escape(m.group(1)), figures, _escape(caption.group(2))))
+            i += 2
             continue
         if stripped.startswith("<"):
             problems.append("%s: raw HTML is not rendered: %s" % (source, stripped[:60]))

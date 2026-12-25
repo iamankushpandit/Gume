@@ -95,6 +95,14 @@ commit as the change they describe. Run every `tools/check_*.py` before you
 commit; "Which rules a machine checks" in `CLAUDE.md` says what each covers
 and which rules only review can catch.
 
+**Every diagram has a figure number and says what it shows.** ("Every diagram has a figure number") In a document it
+is an SVG in `docs/design/` on a line of its own, and the line under it reads
+`*Figure 3. What the picture shows.*`: numbered from 1 in each document, then a
+sentence or two that a reader who has not read the text around it understands.
+A picture that compares two things names both; never only "before" and "now".
+Drawing it is `tools/gen_design_art.py`'s, and `tools/doc_pages.py`, which
+`check_docs.py` runs, refuses a diagram without its line or out of order.
+
 **Every file says who wrote it, and under what licence.** Run
 `python tools/check_licenses.py --fix` on a new file; never hand-type a notice.
 The holder is `iamankushpandit` and nothing else.

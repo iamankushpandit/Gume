@@ -13,7 +13,7 @@
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
 <p align="center">
-  <img src="site/assets/lineup.jpg" width="100%" alt="Six Braino consoles in printed cases of different colours and sizes, running Elements, Chess, Cursive, the home screen, Ludo and Sea Battle">
+  <img src="site/assets/devices-lineup5.jpg" width="100%" alt="Braino's four platforms, each on the home screen: an ESP32 board in a pink case, the Attaky Cyber Deck Plus, the Anbernic RG40XX V, and a television with a Raspberry Pi Zero; beside them a dashed outline: more to come">
 </p>
 <p align="center">
   <img src="site/assets/in-hand-flags.jpg" width="360" alt="A Braino console in a pink printed case on a table, showing the home screen">
@@ -74,7 +74,7 @@ learning games and nothing else. One console, on multiple platforms:
 | **ESP32 touchscreen boards** | The Cheap Yellow Display family and its relatives, 2.8 to 4 inch, resistive or capacitive touch | [Install from the browser](https://iamankushpandit.github.io/Gume/), no toolchain. See [Which board do you have?](#which-board-do-you-have) |
 | **Attaky Cyber Deck Plus** | Attaky's handheld deck on the ESP32-S3 Attaky Core, with a keyboard and a gamepad | [Attaky's firmware store](https://fwstore.attaky.com/en/), or the [browser installer](https://iamankushpandit.github.io/Gume/) from 5.16.0. See [the Attaky Core](docs/boards/Attaky-Core.md) |
 | **Anbernic RG40XX V** | A handheld games console; Braino replaces its whole system | A card image that boots straight into Braino, from [the releases page](https://github.com/iamankushpandit/Gume/releases). See [the RG40XX V card](host/rg40xxv/README.md) |
-| **Raspberry Pi Zero** | A Zero W, Zero WH or Zero 2 W on a television, with phones in the room as remotes and as buzzers in group games; Braino is the whole card | A card image per board, from [the releases page](https://github.com/iamankushpandit/Gume/releases), and an update that keeps the players. Set up with a TV remote over HDMI-CEC, a USB keyboard, a USB gamepad or a phone (the phone not yet tried on a board). There is a 32-bit image for the Zero W and WH and a 64-bit one for the Zero 2 W. See [A Raspberry Pi Zero, on a television](#a-raspberry-pi-zero-on-a-television) |
+| **Raspberry Pi Zero** | A Zero W, Zero WH or Zero 2 W on a television, with phones in the room as remotes and as buzzers in group games; Braino is the whole card | A card image per board, from [the releases page](https://github.com/iamankushpandit/Gume/releases), and an update that keeps the players. Set up with a TV remote over HDMI-CEC, a USB keyboard, a USB gamepad or a phone. There is a 32-bit image for the Zero W and WH and a 64-bit one for the Zero 2 W. See [A Raspberry Pi Zero, on a television](#a-raspberry-pi-zero-on-a-television) |
 
 Braino also runs on two Android devices, the Meta Portal+ and the Samsung
 Galaxy Tab A, as an
@@ -476,7 +476,7 @@ microSD card of 1 GB or more, a television with HDMI and a power supply,
   and is the buzzer in group games, and a remote as well once the four digits
   beside that code are typed into it. With no Wi-Fi network saved, the
   console makes one of its own and the code joins the phone to it, so a phone
-  can set the console up too (not yet tried on a board). The code is on the
+  can set the console up too. The code is on the
   television from the start, until a phone has used it or something else is
   pressed, and the console stays awake for it for up to half an hour. Then
   it goes to sleep like any console nobody is using: with only a phone to

@@ -18,7 +18,7 @@ mini-HDMI cable or adapter), a 5 V supply into the port marked PWR, and
 
 | To | Any one of |
 |---|---|
-| Set it up -- the first-time setup, and joining Wi-Fi | The television's remote, if the television passes its keys on over HDMI-CEC; a USB keyboard; a USB gamepad; a phone, on the network the console makes when it has none (not yet tried on a board) |
+| Set it up -- the first-time setup, and joining Wi-Fi | The television's remote, if the television passes its keys on over HDMI-CEC; a USB keyboard; a USB gamepad; a phone, on the network the console makes when it has none |
 | Play | Any of those, with the phone on the same network as the console |
 
 A keyboard or gamepad goes in the port marked USB, not PWR, through a
@@ -167,9 +167,8 @@ new password. A network lost while the console is on -- a router switched
 off -- is missed within ten seconds or so, and the same 90 seconds follow.
 Whichever way the network changed, the card comes up with the new code if a
 phone was on the page, or if nothing plugged into the Pi has been pressed
-since it started. Not yet tried on a board: that brcmfmac's access point
-starts, and that wpa_supplicant comes back after it, are for the next card
-on a Pi.
+since it started. The maintainer has started a Pi with a phone
+alone this way (December 2026).
 
 ## Group games: phones as buzzers
 
