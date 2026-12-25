@@ -9,12 +9,14 @@ fit. The rules a change has to keep are in [CLAUDE.md](../CLAUDE.md).
 ## The whole system
 
 ![The layers: games, AppContext, engine, interfaces, platforms](design/layers.svg)
+*Figure 1. The layers. A game sees only AppContext; each layer below knows only the one beneath it, and only the last row differs from device to device.*
 
 Write a game once and it runs on everything, because a game never touches a
 device. It draws on a 320x240 canvas and is told where it was pressed. All the
 rest is somebody else's job.
 
 ![One source, three tool chains, five kinds of image](design/write-once.svg)
+*Figure 2. One source goes through three tool chains and comes out as an image for every device. A new game is in all of them at once.*
 
 Three ideas hold it together:
 
@@ -34,6 +36,7 @@ When devices differ, the engine asks a question and each platform has one file
 with its answer. A new kind of device is a new set of answers.
 
 ![Six questions the engine asks, and the answers of ESP32, Linux and Android](design/interfaces.svg)
+*Figure 3. Six of the questions the engine asks, and what each platform answers. A new kind of device is a new column.*
 
 ## One loop, twenty milliseconds
 
@@ -69,6 +72,7 @@ outline at the screen's own resolution: the logo, the chess pieces, the clock,
 the body and its organs. The game is the same line of code.
 
 ![One picture drawn from a small mask on a board and from its outline on Linux](design/pictures.svg)
+*Figure 4. The same picture on two kinds of device: a small mask streamed from flash on a board, and the original outline filled at full resolution where there is room.*
 
 ### Every press is one touch
 
@@ -78,6 +82,7 @@ is a control. The selector moves between those boxes, and pressing one is an
 ordinary touch in its middle.
 
 ![Finger, d-pad, TV remote and phone all become one touch](design/one-press.svg)
+*Figure 5. A finger, a d-pad, a TV remote and a phone all reach a game as one touch, so no game knows which it was.*
 
 ## Memory
 
@@ -94,6 +99,7 @@ never be put together again. So the screens and games allocate nothing:
   does not give back what it took is named in the log.
 
 ![Every screen in memory before, and two arenas now](design/memory.svg)
+*Figure 6. Left, the simple way, which Braino used to do: every screen and game has memory of its own, used or not. Right, how Braino does it: two shared places, and only what is open is in them.*
 
 A game that was left stays in its arena until another one is opened. That is
 why coming back to it can ask *Carry on?*
@@ -122,6 +128,7 @@ why coming back to it can ask *Carry on?*
 ### Sound without sound files
 
 ![A cue, its script, the synthesiser, the loudspeaker](design/sound.svg)
+*Figure 7. A sound on its way out. A cue names a short script, and the samples are worked out while they play, so there is no sound file to store.*
 
 ## Games from a card
 
@@ -140,12 +147,14 @@ saves. The console runs it in [wasm3](https://github.com/wasm3/wasm3):
 - **Nothing of it stays behind** when the card is taken out.
 
 ![From the card to the screen: look, read, check, show, run, end](design/card-game.svg)
+*Figure 8. A game from a card, from the first look to the last: checked before its tile appears, shut in while it runs, and gone when the card is taken out.*
 
 The same compiled game runs on every console that takes cards.
 
 ## The devices of a room, together
 
 ![Consoles over Bluetooth, phones over Wi-Fi, one card for all](design/together.svg)
+*Figure 9. The devices of one room. Consoles play each other over Bluetooth, phones join a television over Wi-Fi, and one card fits every console that takes cards.*
 
 ## Two consoles, no connection
 
@@ -186,6 +195,7 @@ its own requests that its owner can read. The details, with file and line, are
 in [DATA-FLOWS.md](DATA-FLOWS.md).
 
 ![What stays on the console, and the four things that leave it](design/privacy.svg)
+*Figure 10. What stays on the console, and the only four things that ever leave it.*
 
 ## Levels that follow the player
 
@@ -196,6 +206,7 @@ from a shuffled deck: each once before any returns, and a missed one again
 after three others. The reasons are in [the learning design](RESEARCH.md).
 
 ![A meter from minus six to plus six moves the level](design/level.svg)
+*Figure 11. How a level moves. A right answer is one step to the right, a wrong one two to the left; either end changes the level.*
 
 ## One source, five kinds of image
 

@@ -291,13 +291,17 @@ def merge(env_dir, parts, out_path, chip, bootloader_offset):
             % (env_dir, result.stdout.decode("utf-8", "replace")))
 
 
-# The most a version's CHANGELOG section may hold, in characters: about four
+# The most a version's CHANGELOG section may hold, in characters: about eight
 # minutes' reading. Somebody deciding whether to update reads a page, and
 # GitHub takes 125,000 characters at most, which `publish` would learn only
 # after the cards were out. 5.16's section had grown to 171,000 before it was
 # rewritten; check_docs.py refuses a longer one than this on every pull
-# request. Shorten the section before raising it.
-NOTES_LIMIT = 6000
+# request. It was 6000 until 5.16, where a new console, games from a card, five
+# languages and thirteen games had to share a page, and the search and the
+# languages ended as half a line each that nobody found. What is big gets a
+# heading of its own; what is small is left out. Shorten the section before
+# raising it.
+NOTES_LIMIT = 12000
 
 # A line that starts something of its own rather than carrying on the last:
 # a heading, a list item, a table row, a quotation.

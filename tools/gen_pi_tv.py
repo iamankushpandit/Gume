@@ -57,6 +57,7 @@ phone's.
 from __future__ import annotations
 
 import argparse
+import math
 import importlib.util
 import sys
 import tempfile
@@ -286,9 +287,40 @@ def scene(size, tv_width: int, tv_top: int, pi_scale: float, Image, ImageDraw, I
     return out
 
 
+def to_come(size, Image, ImageDraw, ImageFont):
+    """The place kept beside the four: a dashed outline and a plus, for the
+    devices Braino does not run on yet. It names none, because none is
+    promised."""
+    ss = 3
+    w, h = size
+    im = Image.new("RGB", (w * ss, h * ss), BLACK)
+    d = ImageDraw.Draw(im)
+    x0, y0, x1, y1, r = 70, 220, w - 90, 780, 60
+    ink, wide, dash, gap = (150, 156, 172), 7, 34, 24
+    # Round the outline once, a step at a time, and draw it in dashes.
+    path = []
+    for (cx, cy, a0) in ((x1 - r, y0 + r, -90), (x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180)):
+        path += [(cx + r * math.cos(math.radians(a0 + t)), cy + r * math.sin(math.radians(a0 + t))) for t in range(0, 91, 3)]
+    path.append(path[0])
+    fine = []
+    for (ax, ay), (bx, by) in zip(path, path[1:]):
+        n = max(1, int(math.hypot(bx - ax, by - ay)))
+        fine += [(ax + (bx - ax) * i / n, ay + (by - ay) * i / n) for i in range(n)]
+    whole = len(fine) / max(1, round(len(fine) / (dash + gap)))
+    for i, (x, y) in enumerate(fine):
+        if i % whole < dash:
+            d.ellipse([(x - wide / 2) * ss, (y - wide / 2) * ss, (x + wide / 2) * ss, (y + wide / 2) * ss], fill=ink)
+    cx, cy = (x0 + x1) / 2, 440
+    for box in ((cx - 62, cy - 8, cx + 62, cy + 8), (cx - 8, cy - 62, cx + 8, cy + 62)):
+        d.rounded_rectangle([v * ss for v in box], 8 * ss, fill=(255, 214, 10))
+    font = ImageFont.truetype("segoeuib.ttf", 58 * ss)
+    d.text((cx * ss, 610 * ss), "More to come", font=font, fill=(236, 238, 243), anchor="mm")
+    return im.resize(size, Image.LANCZOS)
+
+
 def cmd_compose(args) -> int:
     try:
-        from PIL import Image, ImageChops, ImageDraw, ImageFilter
+        from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
     except ImportError:
         print("needs Pillow: pip install pillow", file=sys.stderr)
         return 1
@@ -299,9 +331,11 @@ def cmd_compose(args) -> int:
 
     three = Image.open(LINEUP3).convert("RGB")
     panel = scene(PANEL_SIZE, PANEL_TV, 40, 0.8, Image, ImageDraw, ImageChops, ImageFilter)
-    lineup = Image.new("RGB", (three.width + panel.width, max(three.height, panel.height)), BLACK)
+    coming = to_come((680, max(three.height, panel.height)), Image, ImageDraw, ImageFont)
+    lineup = Image.new("RGB", (three.width + panel.width + coming.width, coming.height), BLACK)
     lineup.paste(three, (0, 0))
     lineup.paste(panel, (three.width, 0))
+    lineup.paste(coming, (three.width + panel.width, 0))
     lineup.save(LINEUP5, **JPEG)
     print("wrote", LINEUP5.relative_to(ROOT), lineup.size)
     print("look at it, at a desktop's width and a phone's")

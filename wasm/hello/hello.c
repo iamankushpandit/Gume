@@ -8,9 +8,9 @@
 // offered. See LICENSE and NOTICE.md.
 
 /* A game from a card, as short as one gets: a square that changes colour
- * each time it is pressed. The website's page about card games shows this
- * file, from the #include down. It has no game.txt, so CI compiles it and no
- * release ships it; wasm/tapsquare/ is a whole game. */
+ * each time it is pressed. It has no game.txt, so CI compiles it and no
+ * release ships it. wasm/tapsquare/ is a whole game, and the one the website
+ * explains part by part. */
 
 #include "../braino.h"
 

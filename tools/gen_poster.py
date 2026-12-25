@@ -473,7 +473,8 @@ def draw():
     # The devices, with their names under them: the site's own line-up, right
     # across the page.
     lw = TRIM_W - 8
-    lineup = Image.open(DEVICES).convert("RGB")
+    # The four devices; the place kept for the next one is the site's.
+    lineup = Image.open(DEVICES).convert("RGB").crop((0, 0, 3800, 1000))
     lh = lw * lineup.height / lineup.width
     # A pool of near-black behind the devices, soft at its edges, so the
     # background photo does not show through the handheld's translucent body.
