@@ -171,6 +171,11 @@
   @keyframes caret{50%{opacity:0}}
   .langs{margin:16px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
   .langs li{padding:5px 14px;border-radius:999px;background:rgba(255,255,255,.16);font-size:17px;font-weight:700;line-height:1.5}
+  .tongues{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin-top:36px}
+  .tongues > div{padding:24px;border-radius:22px;background:rgba(11,12,16,.42);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16)}
+  .tongues h3{font-size:22px;font-weight:900;letter-spacing:-.02em;color:var(--yellow)}
+  .tongues p{margin-top:10px;font-size:17px}
+  .tongues a{color:var(--yellow)}
   @media (prefers-reduced-motion:reduce){.chapter h2 .hello{display:none}.chapter h2 .hello-all{display:block;font-size:.5em;line-height:1.4}.hello-all span{display:inline-block;margin-right:.45em}}
   @media (max-width:860px){.chapter{grid-template-columns:minmax(0,1fr);min-height:0;padding:14vh var(--gutter)}.chapter.flip figure{order:0}.chapter figure{aspect-ratio:16/10}.chapter figure.tall{width:min(100%,70vw)}}
 
@@ -435,7 +440,7 @@
 <section class="chapter alone" data-bg="#8a2f6b" id="languages">
   <div>
     <h2><span class="sr">Hello. Braino speaks five languages.</span><span class="hello" aria-hidden="true"><span id="hello-word" lang="en">Hello!...</span><span class="caret"></span></span><span class="hello-all" aria-hidden="true"><span lang="en">Hello!</span> <span lang="es">¡Hola!</span> <span lang="fr">Bonjour&#8239;!</span> <span lang="hi">नमस्ते!</span> <span lang="ru">Привет!</span></span></h2>
-    <p class="body">Braino is international now. It speaks five languages:</p>
+    <p class="body">Braino is international now. It speaks five languages, and the first thing a new console asks is which one is yours.</p>
     <ul class="langs">
       <li lang="en">English</li>
       <li lang="es">Español</li>
@@ -443,7 +448,12 @@
       <li lang="hi">हिन्दी</li>
       <li lang="ru">Русский</li>
     </ul>
-    <p class="body">Try it in a language you know, and <a href="{{REPO}}/issues/new" rel="noopener" style="color:inherit">tell us what you think</a>.</p>
+    <div class="tongues">
+      <div><h3>What changes</h3><p>On a television and on the RG40XX V, everything: the menus, the settings, the games, and the phones in the room with them. Only games about English words keep theirs. On the small boards and the Attaky, the menus, the settings and the names of the games; the games themselves stay in English there, for want of space.</p></div>
+      <div><h3>How it works</h3><p>All five are on the console, so changing needs no internet: the administrator picks another in <b>Settings &rarr; Device</b>, and the screen is redrawn in it. The small boards had no letters for Hindi and Russian, so we drew them in, dot by dot.</p></div>
+      <div><h3>How we did it</h3><p>Every sentence stands in one open list for each language. A program then measures them against the screens they are for, so that words are not cut off in any language.</p></div>
+      <div><h3>Is one of them yours?</h3><p>The translations are first drafts. Try Braino in a language you know, and <a href="{{REPO}}/blob/main/docs/LANGUAGES.md" rel="noopener">tell us what sounds wrong</a>. One sentence is a real help.</p></div>
+    </div>
   </div>
 </section>
 
@@ -673,7 +683,7 @@
     its remotes.
   </p>
   <ol class="how">
-    <li><picture class="anim"><source srcset="assets/start-pi-get.png" media="(prefers-reduced-motion: reduce)"><img src="assets/start-pi-get.gif" width="640" height="360" loading="lazy" alt="A Raspberry Pi Zero, a microSD card of 1 GB or more, and a television with an HDMI input and its cable. Power is a USB cable, and the television's own socket will do."></picture><b>Get the Pi, a card and a cable.</b>A Raspberry Pi Zero W, Zero WH or Zero 2 W, a microSD card of 1&nbsp;GB or more, a mini-HDMI cable for the television, and a micro-USB cable for power. The television&rsquo;s own USB socket can power the Pi, or use a phone charger. For the first start, have one of these to hand: the television&rsquo;s remote, if the television passes its keys on over HDMI-CEC; a USB keyboard; or a USB gamepad, with a micro-USB OTG adapter for the socket marked USB. A phone can do it too, but that has not been tried on a Pi yet.</li>
+    <li><picture class="anim"><source srcset="assets/start-pi-get.png" media="(prefers-reduced-motion: reduce)"><img src="assets/start-pi-get.gif" width="640" height="360" loading="lazy" alt="A Raspberry Pi Zero, a microSD card of 1 GB or more, and a television with an HDMI input and its cable. Power is a USB cable, and the television's own socket will do."></picture><b>Get the Pi, a card and a cable.</b>A Raspberry Pi Zero W, Zero WH or Zero 2 W, a microSD card of 1&nbsp;GB or more, a mini-HDMI cable for the television, and a micro-USB cable for power. The television&rsquo;s own USB socket can power the Pi, or use a phone charger. For the first start, have one of these to hand: the television&rsquo;s remote, if the television passes its keys on over HDMI-CEC; a USB keyboard; or a USB gamepad, with a micro-USB OTG adapter for the socket marked USB. Or just your phone.</li>
     <li><picture class="anim"><source srcset="assets/start-pi-write.png" media="(prefers-reduced-motion: reduce)"><img src="assets/start-pi-write.gif" width="640" height="360" loading="lazy" alt="The card image for the board is written from a computer to the microSD card."></picture><b>Write the card.</b>Download the card image for your board from the <a href="#flash-pi">Install</a> tab and write it to the card. Writing replaces everything on the card. A card that already has Braino takes the update instead, and keeps its players.</li>
     <li><picture class="anim"><source srcset="assets/start-pi-boot.png" media="(prefers-reduced-motion: reduce)"><img src="assets/start-pi-boot.gif" width="640" height="360" loading="lazy" alt="The television shows Braino, the Raspberry Pi under it on two cables, HDMI and USB power, and a phone beside it is the remote."></picture><b>Plug it in.</b>HDMI to the television, USB for power, and the television shows Braino. Go through the first-time setup with the remote, the keyboard or the gamepad. A phone is a remote too, once it has scanned the code on the television and typed the four digits beside it.</li>
   </ol>
@@ -701,7 +711,7 @@
     <details><summary>Which Raspberry Pi?</summary><p>Both a 32-bit and a 64-bit version are available: the Zero W and Zero WH take the 32-bit image, the Zero 2 W the 64-bit one. The Install tab has both.</p></details>
     <details><summary>Is it Raspberry Pi OS with Braino on top?</summary><p>No. The card holds Braino and the Linux under it, and nothing else: no desktop, no browser and no login.</p></details>
     <details><summary>Does the phone need an app or an account?</summary><p>No. It opens a page the console serves to the room itself. Nothing about the phone is kept, and the page asks nothing of the internet.</p></details>
-    <details><summary>Does it work with no Wi-Fi?</summary><p>Yes. With no network to join, the console makes one of its own for the phones: scan the code on the television and the phone is on it. It reaches the console and nothing else. That has not been tried on a Pi yet, so keep a gamepad, a keyboard or the television&rsquo;s remote to hand.</p></details>
+    <details><summary>Does it work with no Wi-Fi?</summary><p>Yes. With no network to join, the console makes one of its own for the phones: scan the code on the television and the phone is on it. It reaches the console and nothing else. So a phone alone is enough, from the very first start.</p></details>
   </div>
 
 </section>
@@ -825,7 +835,7 @@ unzip -o braino-rg40xxv-update.zip -d /path/to/BRAINO</code></pre></details>
     <li><b>Plug it into the television.</b>Card in, HDMI in, power on. Then the television&rsquo;s remote, a phone, a keyboard or a gamepad takes over.</li>
   </ol>
   <div class="faq">
-    <details><summary>What do I press with, the first time?</summary><p>The Pi has no buttons, so have one of these to hand: the television&rsquo;s remote, if the television passes its keys on over HDMI-CEC (not every one does); a USB keyboard; or a USB gamepad. A keyboard or gamepad goes in the socket marked USB, not PWR, through a micro-USB OTG adapter.</p><p>A phone is a remote too, once it has scanned the code on the television and typed the four digits beside it. With no Wi-Fi saved, the console makes a network of its own for phones, so a phone can do the first start as well; that has not been tried on a Pi yet. Bluetooth gamepads are not supported yet.</p></details>
+    <details><summary>What do I press with, the first time?</summary><p>The Pi has no buttons, so have one of these to hand: the television&rsquo;s remote, if the television passes its keys on over HDMI-CEC (not every one does); a USB keyboard; or a USB gamepad. A keyboard or gamepad goes in the socket marked USB, not PWR, through a micro-USB OTG adapter.</p><p>A phone is a remote too, once it has scanned the code on the television and typed the four digits beside it. With no Wi-Fi saved, the console makes a network of its own for phones, so a phone alone does the first start as well. Bluetooth gamepads are not supported yet.</p></details>
     <details><summary>Write the card on Linux, from a terminal</summary><p>Find the card with <code>lsblk</code> and put it in place of <code>sdX</code>. For a Zero 2 W, write <code>rpizero2w</code> for <code>rpizerow</code>:</p><pre class="cmd"><code>curl -LO {{REPO}}/releases/download/{{PI_CARD_TAG}}/braino-rpizerow.img.gz
 gunzip -c braino-rpizerow.img.gz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress</code></pre></details>
     <details><summary>Already have Braino on the card? Update it on Windows and keep the players</summary><p>Players, scores, levels, settings and the Wi-Fi network stay. Put the card in a reader, open PowerShell as administrator (right-click Start, then <i>Terminal (Admin)</i>) and paste this. For a Zero 2 W, write <code>rpizero2w</code> for <code>rpizerow</code>. It downloads what it needs and lists your Braino cards:</p><pre class="cmd"><code>cd "$env:USERPROFILE\Downloads"

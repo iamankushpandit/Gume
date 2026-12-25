@@ -9,9 +9,8 @@ it in, plug the Pi into HDMI, and the whole room can play.
 
 - **Your phone is the remote.** Scan the code on the television. There is
   nothing to install.
-- **For the very first start** have the television's remote, a USB keyboard or a
-  USB gamepad to hand, the last two with a micro-USB OTG adapter. Starting with a
-  phone alone has not been tried on a Pi yet.
+- **A phone is all you need**, from the very first start: with no Wi-Fi set up, the
+  console makes a small network of its own for it.
 - **Eight group games**, made for the television, for up to eight players, each
   on their own phone: Pin drop, Draw and guess, Bluff quiz, Spelling bee, Number
   race, Which is more?, Name one and Quiz time.
