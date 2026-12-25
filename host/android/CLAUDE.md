@@ -653,8 +653,13 @@ read theirs from `ScreenPin::words()`, answered here from
 Linux and Android tables only; a board answers "" and carries none of their
 bytes, as `HostLevelNotes.h` keeps the brightness sentence off them.
 
-No permission is added. Not yet tried on either tablet: nothing here has
-been pinned, reset or made a device owner, and the resource step in
+**Not on Android 7 to 8 while Braino is the home app** (`startIfWanted()`):
+System UI's pinning question looks the app up among the recent ones, where a
+home app never is, and crashed on the Galaxy Tab A (7.1.1). Home leads to
+Braino there anyway; the device owner is locked without that question.
+
+No permission is added. Pinning was tried once, on the Tab A, with that
+crash; nothing here has been reset or made a device owner, and the resource step in
 `build.ps1` has not been run.
 
 ## Data

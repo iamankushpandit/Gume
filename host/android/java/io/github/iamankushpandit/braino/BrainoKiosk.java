@@ -122,6 +122,13 @@ public final class BrainoKiosk {
         wanted = false;
         if (pinned(a)) return;
         if (owned(a)) keepAsOwner(a);
+        /* Android 7's own question looks the app up among the recent ones,
+         * where the home app never is, and System UI crashes on it (seen on a
+         * Galaxy Tab A, 7.1.1). Home leads to Braino there anyway. */
+        else if (Build.VERSION.SDK_INT < 28 && isHome(a)) {
+            Log.i(TAG, "[kiosk] android: not pinned, Braino is the home app and this Android cannot pin that");
+            return;
+        }
         try {
             a.startLockTask();
             Log.i(TAG, owned(a) ? "[kiosk] android: locked to Braino (device owner)"
