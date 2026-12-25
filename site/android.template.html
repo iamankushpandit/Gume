@@ -45,7 +45,7 @@
   .hero .pair{display:flex;align-items:flex-end;justify-content:center;gap:4%}
   .hero .pair img:first-child{width:56%}
   .hero .pair img:last-child{width:40%}
-  @media (max-width:860px){.hero{grid-template-columns:1fr}.hero .pair{order:-1;max-width:460px;margin:0 auto}}
+  @media (max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.hero .pair{order:-1;max-width:460px;margin:0 auto}}
 
   article{max-width:820px;padding:2vh var(--gutter) 10vh}
   article h2{margin:64px 0 14px;font-size:clamp(28px,3.2vw,42px);letter-spacing:-.03em}
@@ -148,9 +148,9 @@
       screen, as the BOOT key does on a board.</li>
     <li><b>The brightness slider is the screen's brightness</b>, and the Tab A
       shows its battery in the top bar.</li>
-    <li><b>A big screen gets a big launcher.</b> The Portal's 15.6 inches show
-      the three-by-three home screen; every game is drawn at the screen's own
-      resolution.</li>
+    <li><b>A big screen gets a big launcher.</b> The home screen's tiles, pictures
+      and titles grow with the Portal's 15.6 inches, and every game is drawn at
+      the screen's own resolution.</li>
   </ul>
 
   <section class="device" id="devices">
@@ -178,7 +178,7 @@
 <section class="gallery" id="gallery" aria-labelledby="h-gallery">
   <h2 id="h-gallery">Watch it on both.</h2>
   <p>
-    Two minutes on each: the home screen with every game, ten of them being
+    Nearly two minutes on each: the home screen with every game, ten of them being
     played, the lock screen, the screen saver, and the turn to portrait. The
     screens are Braino's own, drawn at each device's size; a circle marks
     each tap.

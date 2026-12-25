@@ -1,0 +1,229 @@
+<!doctype html>
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Games from a card - Braino!</title>
+<meta name="description" content="Put in a card, get a new game. How games on a microSD card work on a Braino console, which consoles take one, and how to write your own.">
+<meta property="og:title" content="Put in a card. Get a new game.">
+<meta property="og:description" content="A microSD card, a new game, nothing to install.">
+<meta property="og:image" content="https://iamankushpandit.github.io/Gume/assets/social-preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/braino-mark.svg" type="image/svg+xml">
+<style>
+  :root{
+    --ink:#0b0c10; --ink-2:#14161c; --line:rgba(255,255,255,.14);
+    --yellow:#ffd600; --fg:#fff; --muted:rgba(255,255,255,.66);
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --gutter:clamp(20px,5vw,72px);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:var(--fg);font-family:var(--font);font-size:18px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  img{display:block;max-width:100%;height:auto}
+  h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+
+  {{NAV_CSS}}
+
+  .hero{padding:8vh var(--gutter) 3vh;max-width:1100px}
+  .hero h1{font-size:clamp(42px,6.4vw,96px);font-weight:900;letter-spacing:-.05em;line-height:.95;color:var(--yellow)}
+  .hero p{margin-top:24px;font-size:clamp(18px,1.6vw,22px);color:var(--muted);max-width:760px}
+  .hero p b{color:var(--fg)}
+  .get{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+  .get a{display:inline-block;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700;font-size:16px}
+  .get a.main{background:var(--yellow);color:var(--ink)}
+  .get a.alt{box-shadow:inset 0 0 0 1.5px var(--line)}
+
+  .show{margin:4vh 0 0;padding:0 var(--gutter)}
+  .show img{width:100%;max-width:1100px;border-radius:18px;box-shadow:0 0 0 1px var(--line),0 30px 70px rgba(0,0,0,.45)}
+
+  article{max-width:900px;padding:2vh var(--gutter) 10vh}
+  article h2{margin:72px 0 14px;font-size:clamp(28px,3.2vw,42px);letter-spacing:-.03em}
+  article h3{margin:34px 0 10px;font-size:22px}
+  article p{margin:12px 0}
+  article ul,article ol{padding-left:24px}
+  article li{margin:8px 0}
+  article code{font-family:var(--mono);font-size:.86em;background:rgba(255,255,255,.08);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+  pre{margin:14px 0;overflow:auto;background:#000;border-radius:14px;padding:16px 18px;box-shadow:inset 0 0 0 1px var(--line)}
+  pre code{background:none;padding:0;font-size:14px;line-height:1.55;color:#e6e6e6;white-space:pre}
+  .note{margin:18px 0;padding:14px 18px;border-radius:14px;background:var(--ink-2);box-shadow:inset 0 0 0 1.5px var(--line);font-size:16px}
+  .note b{color:var(--yellow)}
+  .needs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:18px 0;padding:0;list-style:none}
+  .needs li{margin:0;padding:12px 14px;border-radius:14px;background:var(--ink-2);box-shadow:inset 0 0 0 1.5px var(--line);font-size:16px}
+  .needs.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+  .needs li{color:var(--muted)}
+  .needs li a{color:var(--fg)}
+  .needs li b{display:block;color:var(--yellow);font-size:18px;line-height:1.25;margin-bottom:4px}
+  figure{margin:20px 0 8px}
+  figure img{border-radius:12px;box-shadow:0 0 0 1px var(--line)}
+  figure a{display:block}
+  figcaption{margin-top:10px;font-size:15px;color:var(--muted)}
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px;margin:26px 0}
+  .shots figure{margin:0}
+  ol.steps{counter-reset:s;list-style:none;padding-left:0}
+  ol.steps > li{counter-increment:s;position:relative;padding-left:46px;margin:26px 0}
+  ol.steps > li::before{content:counter(s);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--yellow);color:var(--ink);font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center}
+
+  footer{padding:60px var(--gutter) 80px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;font-size:15px;color:var(--muted)}
+  footer a{color:#fff}
+  @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+{{COUNTER_SCRIPT}}
+</head>
+<body>
+
+{{NAV}}
+
+<main>
+<header class="hero">
+  <h1>Put in a card.<br>Get a new game.</h1>
+  <p>
+    A new game arrives on a microSD card. Slide it in and the game is on the
+    administrator&rsquo;s home screen, ready to play or to give to a player. <b>There is nothing to install.</b>
+    Take the card out and the game goes with it, scores and all.
+  </p>
+  <div class="get">
+    <a class="main" {{DOWNLOAD:cardgames-all-zip}}>Download the card games</a>
+    <a class="alt" href="#write">Write your own</a>
+  </div>
+</header>
+
+<div class="show">
+  <picture>
+    <source srcset="assets/cards-play.png" media="(prefers-reduced-motion: reduce)">
+    <img src="assets/cards-play.gif" width="960" height="540" alt="A card slides into a console. The home screen reads it, a tile called Tap Square appears among the games, and a tap opens it: a green square jumps about the screen and the score climbs with every tap.">
+  </picture>
+</div>
+
+<article>
+  <h2 id="how">Four steps</h2>
+  <ol class="steps">
+    <li><b>Take a microSD card.</b> Formatted FAT32, as most cards of 32&nbsp;GB
+      or less already are.</li>
+    <li><b>Unzip <a {{DOWNLOAD:cardgames-all-zip}}>the card games</a> onto it.</b>
+      The <code>apps</code> folder goes at the top of the card. Anything else on
+      the card can stay.</li>
+    <li><b>Put the card in the console</b>, and choose the administrator as the
+      player. The new game joins the others on the home screen, with a small
+      card on its tile.</li>
+    <li><b>Give it to a player.</b> In <b>Profiles &rarr; the player&rsquo;s pencil &rarr; Games</b>,
+      tick it in that player&rsquo;s list.</li>
+  </ol>
+
+  <h2 id="games">On the card today</h2>
+  <ul class="needs">
+{{CARD_GAMES}}
+  </ul>
+
+  <h2 id="wasm">Built on WASM</h2>
+  <p>
+    Every game on a card is a <b>WebAssembly</b> program, WASM for short. It is a
+    small kind of program made to run the same way on very different machines, and
+    web browsers run it too. So one game plays on a board in your hand and on the
+    TV, and it stays inside the space the console gives it.
+  </p>
+
+  <h2 id="consoles">Where the card goes</h2>
+  <p>The same card works in each of these.</p>
+  <ul class="needs">
+{{CARD_CONSOLES}}
+  </ul>
+  <p>These play their built-in games and take no games from a card:
+    {{CARD_NONE}}.</p>
+
+  <h2 id="administrator">The administrator decides</h2>
+  <p>
+    A new game is the administrator&rsquo;s until they give it to somebody. Each
+    player gets their own list, and Guest is never given a game from a card. If
+    the game&rsquo;s file changes, it waits for the administrator again.
+  </p>
+  <div class="shots">
+    <figure>
+      <img src="assets/cards-home.png" width="640" height="480" loading="lazy" alt="The administrator's home screen with Tap Square among the games, a small card in the corner of its tile">
+      <figcaption>On the home screen, marked with a card.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/cards-list.png" width="640" height="480" loading="lazy" alt="Expansions lists Tap Square, with the words Plays here">
+      <figcaption>Expansions lists what the card brought.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/cards-give.png" width="640" height="480" loading="lazy" alt="A player's list in Profiles, with Tap Square ticked">
+      <figcaption>One tick gives it to a player.</figcaption>
+    </figure>
+  </div>
+
+  <h2 id="limits">What a card game can and cannot do</h2>
+  <p>
+    A game from a card runs shut in. It can draw, read the controls, play sounds
+    and keep its scores. This is where it stops.
+  </p>
+  <ul class="needs two">
+    <li><b>Wi-Fi: never</b>A game has no way to use Wi-Fi or reach the internet.
+      On the ESP32 boards and the Attaky deck, Wi-Fi is switched off while the
+      game is open.</li>
+    <li><b>Bluetooth: only to play together</b>With Nearby switched on, a game can
+      invite another Braino console in the room and send its moves, as a few small
+      numbers. No names and no messages. It cannot connect to a phone or anything
+      else. Consoles in range can hear the moves.</li>
+    <li><b>Files: only its own</b>Scores go in the game&rsquo;s own folder on its
+      own card. It cannot open another game&rsquo;s files, or see a
+      player&rsquo;s name or the console&rsquo;s settings.</li>
+    <li><b>Home always works</b>A game draws below the top bar, never over it. One
+      that stops answering is closed after three seconds.</li>
+  </ul>
+  <p><a href="index.html#privacy">Privacy</a> has the rest.</p>
+
+  <h2 id="no-code">Don&rsquo;t write code?</h2>
+  <p>
+    We are working on a way for you to make a game of your own, too.
+  </p>
+
+  <h2 id="write">Write one</h2>
+  <p>
+    For people who do: a card game is one small C file, compiled to WASM. The console calls
+    <code>init</code> once and <code>frame</code> every frame. Here is a whole
+    one: a square that changes colour when it is pressed.
+  </p>
+  <pre tabindex="0" aria-label="hello.c"><code>{{CARD_EXAMPLE}}</code></pre>
+  <p>
+    A game may draw shapes, text and pictures, read touch, play the
+    console&rsquo;s sounds, light its case light, keep a best score and a little
+    data, and take turns with another console. <b>The same compiled file runs on
+    every console that takes a card</b>; ask for the size of the screen and draw
+    to fit it.
+  </p>
+  <ul>
+    <li><a href="{{REPO}}/tree/main/wasm/hello">This example</a>, with the
+      script that compiles it.</li>
+    <li><a href="{{REPO}}/blob/main/wasm/braino.h">braino.h</a>: every call a
+      game can make.</li>
+    <li><a href="{{REPO}}/tree/main/wasm">The wasm folder</a>: a finished game,
+      and small programs that try one thing each.</li>
+    <li><a href="{{REPO}}/blob/main/README.md#games-from-a-card">Games from a
+      card</a> in the README: the folder, the listing and the limits.</li>
+  </ul>
+</article>
+</main>
+
+<footer>
+  <span>Braino! v{{VERSION}} &middot; page generated {{BUILT}}</span>
+  <span>
+    <a href="index.html">Home</a> &middot;
+    <a href="{{REPO}}/issues">Open an issue</a> &middot;
+    <a href="https://github.com/iamankushpandit">iamankushpandit</a> &middot; GPL-3.0-or-later
+  </span>
+</footer>
+</body>
+</html>

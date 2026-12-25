@@ -133,6 +133,7 @@ rule; the last group is the part only reading catches.
 | Rule | Checked by |
 |---|---|
 | Version, game count (README, CONTRIBUTING and every rulebook), system-app count, source listing, build figures, About derives its facts, screenshots, the site, an experimental build's age (warn at 25 days, fail at 30), the badges, which games each console plays (the README's table, and no "every game on every device"), LANGUAGES.md's string counts and free flash, the number of group games wherever prose counts them, no claim that the product images lack games from a card, the number of themes wherever a document counts them, the README's list of how many levels each course has, and the platform table's `custom_env_kind` for each board | `check_docs.py` |
+| This version's CHANGELOG section, which is the text of its release, is no longer than `NOTES_LIMIT` in `tools/pack_release.py`, and its wrapped lines are joined rightly | `check_docs.py` |
 | Players are players, young players or the administrator: no word for an age group in a rulebook, the README, `docs/`, the site templates or any string under `src/` | `check_docs.py` |
 | `AGENTS.md` links every rulebook in the tree | `check_docs.py` |
 | The site header is styled once, in `site/nav.css`; no template styles `.nav`; nothing in it is fixed wider than 320px; the mark and Star cannot shrink; its links are written once, in `gen_site.NAV_LINKS`, and no template types its own; every page carries the visit counter in its head | `check_docs.py` (and `gen_site.py`) |
@@ -2852,6 +2853,8 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           and the phones' page, taken from the PC build
                           into docs/screens/tv/ and phone/ -- look at every
                           one after retaking),
+                          gen_design_art.py (the diagrams of docs/DESIGN.md,
+                          docs/design/*.svg),
                           gen_logo_mask.py (the product mark, from
                           tools/braino-badge.svg -- writes a preview that MUST
                           be looked at),
@@ -3011,7 +3014,7 @@ site/                     index.template.html — the GitHub Pages landing page;
                           gen_site.py writes from NAV_LINKS (gen_site.py
                           and check_docs.py refuse a page that does not)
                           doc.template.html — the shell for privacy.html and
-                          learning.html, which tools/doc_pages.py renders
+                          learning.html and design.html, which tools/doc_pages.py renders
                           from PRIVACY.md and docs/RESEARCH.md, so the policy
                           and the research basis are written once
                           featured.template.html + featured.json + featured/ — the
@@ -3222,8 +3225,12 @@ Before tagging, on `main`:
    between releases by design and the first mistaken tag would otherwise
    publish a "release" the firmware itself calls unreleased.
 2. `CHANGELOG.md` has a `## <version>` section with that day's date. The
-   release notes are lifted from it verbatim -- notes written by hand are a
-   second changelog that agrees with the first only on the day it is written.
+   release notes are lifted from it word for word, with its wrapped lines
+   joined, because GitHub shows every line end as a line break -- notes
+   written by hand are a second changelog that agrees with the first only on
+   the day it is written. `check_docs.py` refuses a section longer than
+   `NOTES_LIMIT` in `tools/pack_release.py`: 5.16's had grown to 171,000
+   characters, which nobody would have read and GitHub would have refused.
 3. The build figures in `README.md` and `CLAUDE.md` are from a build of the
    branch being released. **`tools/build_stamp.py` compiles the branch name
    into the image**, so a figure measured on a feature branch is a few bytes

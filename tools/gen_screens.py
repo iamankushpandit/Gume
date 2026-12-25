@@ -1649,50 +1649,72 @@ def flags_capital(answered=False, goal=4):
 # two screens that used it are gone rather than rendering blank.
 
 
-def states(goal=4):
+# At level 1 all three ask about the nine famous states (StateData.cpp's tier 1)
+# and offer nothing else, so every wrong answer below is one of the nine: the
+# capital of another state, never another town in Texas.
+
+
+def states(answered=True, goal=4):
+    """US States on its side, StatesGame.cpp's layoutFor(): the state large on
+    y 72, the question on y 112, and what was right in the question's place
+    once it is answered."""
     im, d = blank(); topbar(d, "US States")
-    d.text((8, 32), "3/6", font=F2, fill=TEXT)
+    d.text((8, 32), "3/6" if answered else "2/5", font=F2, fill=TEXT)
     button(d, (132, 31, 56, 16), "Level 1", f=F1)
     level_dots(d, 193, 39, goal)
     g = goal_words(goal, 1)
-    d.text((W / 2 - d.textlength(g, font=F2) / 2, 121), g, font=F2, fill=MUTED)
-    q = "What is the capital of Texas?"
-    d.text((W / 2 - d.textlength(q, font=F2) / 2, 96), q, font=F2, fill=TEXT)
-    for i, lab in enumerate(["Austin", "Houston", "Dallas", "El Paso"]):
+    d.text((W / 2 - d.textlength(g, font=F2) / 2, 127), g, font=F2, fill=MUTED)
+    d.text((W / 2, 72), "Texas", font=F4, fill=read_on((90, 170, 255), BG), anchor="mm")
+    q = "Yes! Austin" if answered else "What is its capital?"
+    d.text((W / 2 - d.textlength(q, font=F2) / 2, 105), q, font=F2,
+           fill=read_on(SUCCESS, BG) if answered else TEXT)
+    for i, lab in enumerate(["Austin", "Sacramento", "Boston", "Honolulu"]):
         button(d, (6 + (i % 2) * 158, 150 + (i // 2) * 40, 150, 36), lab,
                SUCCESS if i == 0 else PANEL, ink_for(SUCCESS) if i == 0 else TEXT)
     return im
 
 
-def stateflags(goal=3):
-    im, d = blank(); topbar(d, "State Flags")
-    d.text((8, 32), "2/6", font=F2, fill=TEXT)
+def _state_header(d, title, score, capitals, goal, dots_y, words_x):
+    """State Flags' and State Maps' counters: states named out of states asked,
+    the level and how far the next one is, and in gold how many capitals were
+    right as well."""
+    topbar(d, title)
+    d.text((8, 32), score, font=F2, fill=TEXT)
+    d.text((W - 8 - d.textlength(capitals, font=F2), 32), capitals, font=F2, fill=GOLD)
     button(d, (132, 31, 56, 16), "Level 1", f=F1)
-    level_dots(d, 193, 39, goal)
-    goal_column(d, 247, 56, W - 4 - 247, goal, 1)
+    level_dots(d, 193, dots_y, goal)
+    goal_column(d, words_x, 56, W - 4 - words_x, goal, 1)
+
+
+def _which_state(d, answers):
+    """The question and the four answers under a picture, on its side: the same
+    layoutFor() numbers in StateFlagGame.cpp and StateMapGame.cpp, and Flags'."""
+    q = "Which state?"
+    d.text((W / 2 - d.textlength(q, font=F2) / 2, 169), q, font=F2, fill=TEXT)
+    for i, lab in enumerate(answers):
+        button(d, (6 + (i % 2) * 158, 186 + (i // 2) * 27, 150, 25), lab,
+               SUCCESS if i == 0 else PANEL, ink_for(SUCCESS) if i == 0 else TEXT)
+
+
+def stateflags(score="2/6", goal=3):
+    im, d = blank(); _state_header(d, "State Flags", score, "+1", goal, 39, 247)
     d.rectangle([78, 46, 241, 169], fill=WHITE, outline=OUTLINE)
     f = art("mnf_state_flag_ca")
     if f:
         f2 = f.resize((f.width * 2, f.height * 2), Image.NEAREST)
         im.paste(f2, (80 + (160 - f2.width) // 2, 48 + (120 - f2.height) // 2), f2)
-    for i, lab in enumerate(["California", "Nevada", "Oregon", "Arizona"]):
-        button(d, (6 + (i % 2) * 158, 150 + (i // 2) * 40, 150, 36), lab,
-               SUCCESS if i == 0 else PANEL, ink_for(SUCCESS) if i == 0 else TEXT)
+    _which_state(d, ["California", "Texas", "Alaska", "New York"])
     return im
 
 
-def statemaps(goal=4):
-    im, d = blank(); topbar(d, "State Maps")
-    d.text((8, 32), "4/6", font=F2, fill=TEXT)
-    button(d, (132, 31, 56, 16), "Level 1", f=F1)
-    level_dots(d, 193, 36, goal)
-    goal_column(d, 215, 56, W - 4 - 215, goal, 1)
-    d.rectangle([110, 42, 209, 141], fill=WHITE, outline=OUTLINE)
-    m = tinted("mnf_state_map_fl", INK)
+def statemaps(score="4/6", goal=4):
+    """The outline is painted in one blue on the theme's own ground, inside a
+    frame: StateMapGame::render()."""
+    im, d = blank(); _state_header(d, "State Maps", score, "+2", goal, 36, 215)
+    d.rectangle([110, 42, 209, 141], fill=BG, outline=OUTLINE)
+    m = tinted("mnf_state_map_fl", (36, 132, 204))
     if m: im.paste(m, (112 + (96 - m.width) // 2, 44 + (96 - m.height) // 2), m)
-    for i, lab in enumerate(["Florida", "Georgia", "Alabama", "Louisiana"]):
-        button(d, (6 + (i % 2) * 158, 150 + (i // 2) * 40, 150, 36), lab,
-               SUCCESS if i == 0 else PANEL, ink_for(SUCCESS) if i == 0 else TEXT)
+    _which_state(d, ["Florida", "Washington", "Hawaii", "Illinois"])
     return im
 
 
@@ -2271,6 +2293,24 @@ def _iring(d, cx, cy, r, c):
         d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=c)
 
 
+ICON_STAR = ((0, -100), (22, -31), (95, -31), (36, 12), (59, 81),
+             (0, 38), (-59, 81), (-36, 12), (-95, -31), (-22, -31))
+
+
+def _istar(d, cx, cy, r, c):
+    """fillStar(): STAR_XY scaled, truncating as the C++ does."""
+    d.polygon([(cx + int(x * r / 100), cy + int(y * r / 100)) for x, y in ICON_STAR], fill=c)
+
+
+def _idie(d, x, y, size, face, body):
+    """dieFace(): a die on the usual 3x3 grid, bit 8 = top-left."""
+    _irr(d, x, y, size, size, ICON_RADIUS, body)
+    step = size // 4
+    for cell in range(9):
+        if face & (1 << (8 - cell)):
+            _idisc(d, x + step + (cell % 3) * step, y + step + (cell // 3) * step, 2, ICON_INK)
+
+
 def launcher_icon(d, icon, cx, cy, fill):
     """Draw one launcher icon centred on (cx, cy), as the device draws it."""
     if icon == "Memory":
@@ -2461,6 +2501,43 @@ def launcher_icon(d, icon, cx, cy, fill):
         for a, b in (((-8, -2), (-5, -9)), ((-5, -9), (-1, 5)), ((-1, 5), (3, -2))):
             _idiag(d, cx + a[0], cy + a[1], cx + b[0], cy + b[1], ICON_CORAL)
         _ih(d, cx + 3, cy - 2, 11, ICON_CORAL)
+    elif icon == "Space":
+        _idisc(d, cx, cy, 12, ICON_SNOW)
+        ct, st = math.cos(math.radians(-20)), math.sin(math.radians(-20))
+        band = []
+        for i in range(25):
+            ex, ey = math.cos(i * math.pi / 12) * 18, math.sin(i * math.pi / 12) * 6
+            band.append((int(cx + ex * ct - ey * st), int(cy + ex * st + ey * ct)))
+        for k in (0, 1):
+            d.line([(x, y + k) for x, y in band], fill=ICON_STEEL)
+        _istar(d, cx - 13, cy - 13, 4, ICON_AMBER)
+    elif icon == "Spanish":
+        # A speech bubble holding an n with its tilde.
+        _irr(d, cx - 17, cy - 16, 34, 26, ICON_RADIUS + 2, ICON_SNOW)
+        d.polygon([(cx - 10, cy + 8), (cx - 1, cy + 8), (cx - 13, cy + 17)], fill=ICON_SNOW)
+        d.text((cx, cy + 1), "n", font=F4, fill=ICON_INK, anchor="mm")
+        for k in (0, 1):
+            d.line([(cx - 7, cy - 7 + k), (cx - 4, cy - 11 + k), (cx + 3, cy - 7 + k),
+                    (cx + 6, cy - 11 + k)], fill=ICON_AMBER)
+    elif icon == "StateFlag":
+        _iv(d, cx - 15, cy - 16, 33, ICON_STEEL)
+        d.rectangle([cx - 13, cy - 15, cx + 13, cy + 3], fill=ICON_SKY)
+        _istar(d, cx - 5, cy - 9, 6, ICON_SNOW)
+        _istar(d, cx + 7, cy - 2, 5, ICON_SNOW)
+    elif icon == "StateMap":
+        for tri in (((-17, -12), (6, -15), (2, 2)), ((-17, -12), (2, 2), (-10, 11)),
+                    ((2, 2), (17, -5), (8, 16)), ((-10, 11), (2, 2), (8, 16))):
+            d.polygon([(cx + x, cy + y) for x, y in tri], fill=ICON_SNOW)
+    elif icon == "Time":
+        _idisc(d, cx, cy, 17, ICON_SNOW)
+        for dx, dy in ((0, -13), (13, 0), (0, 13), (-13, 0)):
+            _idisc(d, cx + dx, cy + dy, 2, ICON_INK)
+        _iv(d, cx, cy - 10, 11, ICON_INK)
+        _idiag(d, cx, cy, cx + 8, cy + 5, ICON_CORAL)
+        _idisc(d, cx, cy, 2, ICON_INK)
+    elif icon == "Dice":
+        _idie(d, cx - 2, cy - 17, 19, 0b100000001, ICON_STEEL)
+        _idie(d, cx - 17, cy - 3, 21, 0b101010101, ICON_SNOW)
     elif icon == "Nearby":
         for x in (cx - 17, cx + 8):
             d.rounded_rectangle([x, cy - 8, x + 9, cy + 8], 2, outline=WHITE)
@@ -3503,7 +3580,8 @@ def profiles_look_console():
     return profiles_look(False)
 
 
-def profiles_games():
+def profiles_games(rows=(("Slide", 1), ("Odd One", 1), ("Shape Arith", 1),
+                         ("Fingers", 0), ("Calendar", 1)), where="4/5"):
     """Per-player game visibility: Profiles -> Edit -> Games.
 
     This lived in a Settings tab once and the mock-up went on depicting that
@@ -3518,15 +3596,14 @@ def profiles_games():
     hint = "Tap to show or hide from launcher"
     d.text((W / 2 - d.textlength(hint, font=F1) / 2, 30), hint, font=F1, fill=MUTED)
 
-    for i, (lab, on) in enumerate([("Slide", 1), ("Odd One", 1), ("Shape Arith", 1),
-                                   ("Fingers", 0), ("Calendar", 1)]):
+    for i, (lab, on) in enumerate(rows):
         y = 62 + i * 29
         d.rounded_rectangle([8, y, 311, y + 26], 4, fill=SURFACE, outline=OUTLINE)
         d.rounded_rectangle([12, y + 6, 27, y + 21], 3, fill=SUCCESS if on else PANEL, outline=OUTLINE)
         if on: d.text((17, y + 9), "v", font=F1, fill=(0, 0, 0))
         d.text((36, y + 7), lab, font=F2, fill=TEXT)
     button(d, (8, 210, 92, 25), "Prev"); button(d, (212, 210, 92, 25), "Next")
-    d.text((W / 2 - 10, 215), "4/5", font=F2, fill=TEXT)
+    d.text((W / 2 - 10, 215), where, font=F2, fill=TEXT)
     return im
 
 
@@ -4320,14 +4397,15 @@ def game_splash(app=None, progress=0.4):
     d.rounded_rectangle([bx, y, bx + max(6, int(bw * progress)) - 1, y + 5], 3, fill=ACCENT)
     y += 6 + gap
     # drawHintRow(): the game's own version, a dot, then the hint, centred
-    # as one row (issue 191).
+    # as one row (issue 191); the hint alone for a card game that says none.
     hint, said = "Tap to start", "Version %d" % app.version
-    vw, hw = int(d.textlength(said, font=F1)), int(d.textlength(hint, font=F1))
-    x0 = int(cx - (vw + 12 + hw) // 2)
-    d.text((x0, y), said, font=F1, fill=MUTED)
-    dot_x, dot_y = x0 + vw + 6, y + 8 // 2 - 1
-    d.ellipse([dot_x - 1, dot_y - 1, dot_x + 1, dot_y + 1], fill=MUTED)
-    d.text((x0 + vw + 12, y), hint, font=F1, fill=MUTED)
+    vw, hw = int(d.textlength(said, font=F1)) + 12 if app.version else 0, int(d.textlength(hint, font=F1))
+    x0 = int(cx - (vw + hw) // 2)
+    if app.version:
+        d.text((x0, y), said, font=F1, fill=MUTED)
+        dot_x, dot_y = x0 + vw - 6, y + 8 // 2 - 1
+        d.ellipse([dot_x - 1, dot_y - 1, dot_x + 1, dot_y + 1], fill=MUTED)
+    d.text((x0 + vw, y), hint, font=F1, fill=MUTED)
     y += 8 + gap
     # drawFooter(): the small wordmark, a drawn five-row TM level with its
     # top, a drawn copyright sign and the holder, as one centred muted row.
@@ -7158,7 +7236,7 @@ def percent_make():
     return im
 
 
-def grewords(answered=True, progress="132 / 250"):
+def grewords(answered=True, progress="142 / 250"):
     """GRE Words, Quiz tab: the word, four glosses, one right."""
     im, d = blank(); topbar(d, "GRE Words")
     for i, (lab, x) in enumerate([("Study", 0), ("Quiz", 160)]):
@@ -7213,13 +7291,34 @@ def grewords_study():
     return im
 
 
-def scores_tab_row_note(d, text, w, try_large=True):
+# Scores, on its side and upright: ScoresApp.cpp and ScoresLayout.h, where
+# everything comes off the panel's own width. The rows are games that keep a
+# score, in the order the screen lists them, with the names and units their
+# listings give (AppScoreInfo in GameListings.cpp).
+
+SCORES_TABS = ("Mine", "Device", "Practice")
+
+
+def scores_tabs(d, active_index):
+    """ScoresApp::tabRect(): each tab as wide as its label and 16px, 6px
+    between them, the rule under them at 52. Gives back where they end."""
+    rects, x = [], 8
+    for lab in SCORES_TABS:
+        rects.append((x, 34, round(d.textlength(lab, font=F2)) + 16, 18))
+        x += rects[-1][2] + 6
+    for i, lab in enumerate(SCORES_TABS):
+        ui_tab(d, rects[i], lab, i == active_index)
+    end = rects[-1][0] + rects[-1][2]
+    ui_tab_baseline(d, 52, 8, end, rects[active_index])
+    return end
+
+
+def scores_tab_row_note(d, text, tabs_end, w, try_large=True):
     """ScoresApp::drawTabRowNote: right-aligned on the tab row, in the room
-    from the Device tab's right edge + 8 to w - 8, at font 2 if it fits, else
-    font 1, else not at all. The name used to be at y = 60 and the headings
-    at y = 64, inside row 0, which covered them on the panel."""
-    x0 = 80 + 80 + 8
-    room = w - 8 - x0
+    from 8px past the last tab to w - 8, at font 2 if it fits, else font 1,
+    else not at all. The name used to be at y = 60 and the headings at
+    y = 64, inside row 0, which covered them on the panel."""
+    room = w - 8 - (tabs_end + 8)
     for f, ok in ((F2, try_large), (F1, True)):
         if ok and d.textlength(text, font=f) <= room:
             d.text((w - 8 - d.textlength(text, font=f), 34 + 9 - (7 if f is F2 else 5)),
@@ -7227,94 +7326,70 @@ def scores_tab_row_note(d, text, w, try_large=True):
             return
 
 
+def scores_rows(d, rows, w=W, h=H):
+    """ScoresApp::rowRect() and ScoresLayout::columns(): five rows between the
+    tabs and the buttons, never closer than 30px, and the numbers off the
+    row's own right edge. The second goes where a row cannot hold two beside a
+    name, as on a panel 240px wide. A row is the name, the best, what stands
+    second and its ink; "lower is better" goes in the gap where it is so."""
+    pitch = max(30, ((h - 32) - 56 - 4) // 5)
+    row_w = w - 16
+    second_right = 8 + row_w - 6
+    show_second = row_w - 68 * 2 - 14 >= 96
+    first_right = second_right - 68 if show_second else second_right
+    for i, (name, best, second, ink, lower) in enumerate(rows):
+        y = 56 + i * pitch
+        mid = y + (pitch - 2) // 2
+        d.rounded_rectangle([8, y, 8 + row_w - 1, y + pitch - 3], 4, fill=SURFACE, outline=OUTLINE)
+        name = fitted_text(d, name, first_right - 68 - 16 - 6, F2)
+        d.text((16, mid - 6), name, font=F2, fill=TEXT)
+        best_x = first_right - d.textlength(best, font=F2)
+        d.text((best_x, mid - 6), best, font=F2, fill=read_on(SUCCESS, SURFACE))
+        if show_second:
+            d.text((second_right - d.textlength(second, font=F2), mid - 6), second, font=F2, fill=ink)
+        for note in ("lower is better", "lower wins") if lower else ():
+            note_w = d.textlength(note, font=F1)
+            if note_w <= best_x - 6 - (16 + d.textlength(name, font=F2) + 6):
+                d.text((best_x - 6 - note_w, mid - 5), note, font=F1, fill=MUTED)
+                break
+
+
+def scores_buttons(d, w=W, h=H):
+    """ScoresApp::prevRect(), switchRect() and nextRect() on the first page of
+    several, so Prev is greyed (Ui::drawPagerButton)."""
+    side, middle, y = round(w * 0.275), round(w * 0.35), h - 32
+    button(d, (8, y, side, 26), "Prev", SURFACE, MUTED)
+    button(d, ((w - middle) // 2, y, middle, 26), fitted_text(d, "Profiles", middle - 12, F2),
+           ACCENT, on_fill(ACCENT))
+    button(d, (w - 8 - side, y, side, 26), "Next")
+
+
 def scores_mine():
-    """Scores tab: this player's best and worst per game."""
+    """Scores, Mine: this player's best and worst in each game, and the
+    player's name at the end of the tab row."""
     im, d = blank(); topbar(d, "Scores")
-    # Tab strip at y=32-50
-    for i, (lab, x) in enumerate([("Mine", 8), ("Device", 80)]):
-        active = (i == 0)
-        top = 34 if active else 38
-        h = 18 if active else 14
-        fill = SURFACE if active else PANEL
-        d.rounded_rectangle([x, top, x + 64, top + h], 4, fill=fill, outline=OUTLINE)
-        if active:
-            d.line([(x + 6, top + 1), (x + 58, top + 1)], fill=shade(fill, 150))
-        d.text((x + 32 - d.textlength(lab, font=F2) / 2, top + h / 2 - 6), lab,
-               font=F2, fill=TEXT if active else MUTED)
-    d.line([(8, 52), (312, 52)], fill=OUTLINE)
-
-    # The player's name on the tab row; no column headings.
-    scores_tab_row_note(d, "Ava", W)
-
-    # Sample score rows
-    rows = [
-        ("Multiply", "250pts", "240pts"),
-        ("Math", "120pts", "80pts"),
-        ("Memory", "35s", "45s"),
-        ("Maze", "9lvl", "7lvl"),
-        ("Slide", "18moves", "25moves"),
-    ]
-    for i, (name, best, worst) in enumerate(rows):
-        y = 56 + i * 30   # ScoresApp::rowRect: SCORES_ROWS_TOP + row * pitch
-        d.rounded_rectangle([8, y, 312, y + 28], 4, fill=SURFACE, outline=OUTLINE)
-        d.text((16, y + 14 - 6), name, font=F2, fill=TEXT)
-        # ScoresApp::scoreColumns at 320px: right edges 238 and 306.
-        d.text((238 - d.textlength(best, font=F2), y + 14 - 6), best, font=F2, fill=SUCCESS)
-        d.text((306 - d.textlength(worst, font=F2), y + 14 - 6), worst, font=F2, fill=MUTED)
-        if i == 2:  # Memory: lower is better. ScoresApp puts the note right-
-            # aligned in the gap between the name and the best value.
-            gap_right = 238 - d.textlength(best, font=F2) - 6
-            gap_left = 16 + d.textlength(name, font=F2) + 6
-            for note in ("lower is better", "lower wins"):
-                if d.textlength(note, font=F1) <= gap_right - gap_left:
-                    d.text((gap_right - d.textlength(note, font=F1), y + 14 - 5),
-                           note, font=F1, fill=MUTED)
-                    break
-
-    # Pager buttons
-    button(d, (8, 208, 88, 26), "Prev")
-    button(d, (104, 208, 112, 26), "Profiles", ACCENT, on_fill(ACCENT), F2)
-    button(d, (224, 208, 88, 26), "Next")
+    scores_tab_row_note(d, "Ava", scores_tabs(d, 0), W)
+    scores_rows(d, [("Memory", "14moves", "22moves", MUTED, True),
+                    ("Math", "120pts", "80pts", MUTED, False),
+                    ("Multiply", "250pts", "240pts", MUTED, False),
+                    ("Maze", "9lvl", "7lvl", MUTED, False),
+                    ("Space", "26pts", "11pts", MUTED, False)])
+    scores_buttons(d)
     return im
 
 
 def scores_device():
-    """Scores tab: device-wide best and holder per game."""
+    """Scores, Device: the best on this console in each game and who holds it,
+    in the warning colour where it is the player looking, here Priya."""
     im, d = blank(); topbar(d, "Scores")
-    # Tab strip at y=32-50
-    for i, (lab, x) in enumerate([("Mine", 8), ("Device", 80)]):
-        active = (i == 1)
-        top = 34 if active else 38
-        h = 18 if active else 14
-        fill = SURFACE if active else PANEL
-        d.rounded_rectangle([x, top, x + 80, top + h], 4, fill=fill, outline=OUTLINE)
-        if active:
-            d.line([(x + 6, top + 1), (x + 74, top + 1)], fill=shade(fill, 150))
-        d.text((x + 40 - d.textlength(lab, font=F2) / 2, top + h / 2 - 6), lab,
-               font=F2, fill=TEXT if active else MUTED)
-    d.line([(8, 52), (312, 52)], fill=OUTLINE)
-
-    # Sample device best rows
-    rows = [
-        ("Multiply", "250pts", "Priya"),    # Priya is current player (warning colour)
-        ("Math", "150pts", "Kai"),
-        ("Memory", "30s", "Liam"),
-        ("Maze", "12lvl", "Ava"),
-        ("Slide", "10moves", "Priya"),
-    ]
-    for i, (name, best, holder) in enumerate(rows):
-        y = 56 + i * 30   # ScoresApp::rowRect: SCORES_ROWS_TOP + row * pitch
-        d.rounded_rectangle([8, y, 312, y + 28], 4, fill=SURFACE, outline=OUTLINE)
-        d.text((16, y + 14 - 6), name, font=F2, fill=TEXT)
-        # ScoresApp::scoreColumns at 320px: right edges 238 and 306.
-        d.text((238 - d.textlength(best, font=F2), y + 14 - 6), best, font=F2, fill=SUCCESS)
-        holder_color = WARN if holder == "Priya" else MUTED
-        d.text((306 - d.textlength(holder, font=F2), y + 14 - 6), holder, font=F2, fill=holder_color)
-
-    # Pager buttons
-    button(d, (8, 208, 88, 26), "Prev")
-    button(d, (104, 208, 112, 26), "Profiles", ACCENT, on_fill(ACCENT), F2)
-    button(d, (224, 208, 88, 26), "Next")
+    scores_tabs(d, 1)
+    mine = read_on(WARN, SURFACE)
+    scores_rows(d, [("Memory", "12moves", "Liam", MUTED, False),
+                    ("Math", "150pts", "Kai", MUTED, False),
+                    ("Multiply", "250pts", "Priya", mine, False),
+                    ("Maze", "12lvl", "Ava", MUTED, False),
+                    ("Space", "31pts", "Priya", mine, False)])
+    scores_buttons(d)
     return im
 
 
@@ -7874,7 +7949,7 @@ DIE_PIPS = {
 }
 
 
-def dice(faces=(5, 2, 6)):
+def dice(faces=(5, 3, 6)):
     im, d = blank(); topbar(d, "Dice")
     d.text((W / 2 - d.textlength("How many dice?", font=F1) / 2, 34),
            "How many dice?", font=F1, fill=MUTED)
@@ -8665,54 +8740,20 @@ def settings_tall():
 
 
 def scores_tall():
-    """Scores (Mine tab) in portrait -- ScoresApp::rowRect's own arithmetic:
-    rows fill from 56 to screenH - 32, pitch floored at 30, width screenW - 16.
-
-    The value columns come off the row's own right edge (ScoresApp::
-    scoreColumns), and the second one is dropped when the row cannot hold two
-    numbers beside a game name -- which is the case at 240px, so this shows one
-    column of bests and no worsts. They were a hard-coded x = 244 and x = 306
-    until the commit that added this image, both off the edge of a 240px panel,
-    which left every score cut in half or missing entirely."""
+    """Scores, Mine, upright on a 2.8-inch board. The second column is
+    dropped: a row 224px wide has no room for two numbers beside a name, so
+    this shows the bests and no worsts. Both columns were at a typed-in x
+    until the commit that added this image, off the edge of a 240px panel,
+    which left every score cut in half or missing."""
     im, d = blank_tall()
     topbar(d, "Scores", w=PW)
-    for lab, r, active in (("Mine", (8, 34, 64, 18), True),
-                           ("Device", (80, 34, 80, 18), False)):
-        d.rounded_rectangle([r[0], r[1], r[0] + r[2], r[1] + r[3]], 4,
-                            fill=SURFACE if active else PANEL, outline=OUTLINE)
-        d.text((r[0] + r[2] / 2 - d.textlength(lab, font=F2) / 2, r[1] + 3), lab,
-               font=F2, fill=TEXT if active else MUTED)
-    d.line([(8, 52), (160, 52)], fill=OUTLINE)
-    scores_tab_row_note(d, "Ava", PW)
-
-    pitch = max(30, ((PH - 32) - 56 - 4) // 5)
-    rows = [("Memory Match", "18 moves"), ("Math", "24 pts"), ("Multiplication", "31 pts"),
-            ("Whack A Mole", "27 pts"), ("Microku", "1:42")]
-    # ScoresApp::scoreColumns, restated: columns come off the row's own right
-    # edge, and the second is dropped when the row cannot hold two numbers and
-    # a name. At 240px it is dropped, so "worst" is not drawn at all here.
-    row_w = PW - 16
-    second_right = 8 + row_w - 6
-    show_second = (row_w - 68 * 2 - 14) >= 96
-    first_right = second_right - 68 if show_second else second_right
-    label_max = first_right - 68 - 16 - 6
-    for i, (name, value) in enumerate(rows):
-        y = 56 + i * pitch
-        h = pitch - 2
-        d.rounded_rectangle([8, y, PW - 9, y + h], 4, fill=SURFACE, outline=OUTLINE)
-        label = name
-        while label and d.textlength(label, font=F2) > label_max:
-            label = label[:-1]
-        if label != name and len(label) > 1:
-            label = label[:-1] + "."
-        d.text((16, y + h / 2 - 7), label, font=F2, fill=TEXT)
-        d.text((first_right - d.textlength(value, font=F2), y + h / 2 - 7), value,
-               font=F2, fill=SUCCESS)
-    footer_y = PH - 32
-    button(d, (8, footer_y, int(PW * 0.275), 26), "Prev")
-    sw = int(PW * 0.35)
-    button(d, ((PW - sw) // 2, footer_y, sw, 26), "Switch", ACCENT, on_fill(ACCENT))
-    button(d, (PW - 8 - int(PW * 0.275), footer_y, int(PW * 0.275), 26), "Next")
+    scores_tab_row_note(d, "Ava", scores_tabs(d, 0), PW)
+    scores_rows(d, [("Memory", "18moves", "", MUTED, True),
+                    ("Math", "24pts", "", MUTED, False),
+                    ("Multiply", "31pts", "", MUTED, False),
+                    ("Whack", "27pts", "", MUTED, False),
+                    ("Maze", "9lvl", "", MUTED, False)], PW, PH)
+    scores_buttons(d, PW, PH)
     return im
 
 

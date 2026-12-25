@@ -150,6 +150,32 @@ int main() {
     }
     CHECK(afterWake(w, moving, 9000) == 0);
 
+    /* A ball on black, drawn every frame and rubbed out with a black box of
+     * its own size: the box covers no whole cell, so every cell the ball has
+     * been in is still waited for, and the game is started again. This is how
+     * it is, not a wish: such a game must export redraw() (wasm/braino.h). */
+    auto ball = [&](int i) {
+        if (i > 0) w.blacked((i - 1) % 300, 100, 10, 10);
+        w.drew(i % 300, 100, 10, 10);
+    };
+    w.begin(W, H);
+    for (int i = 0; i < 300; ++i) {
+        ball(i);
+        w.frameDone(20 * i);
+    }
+    CHECK(afterWake(w, ball, 9000) == 1);
+    /* The same ball with the whole area blacked every frame is left alone. */
+    auto cleared = [&](int i) {
+        w.blacked(0, 0, W, H);
+        w.drew(i % 300, 100, 10, 10);
+    };
+    w.begin(W, H);
+    for (int i = 0; i < 300; ++i) {
+        cleared(i);
+        w.frameDone(20 * i);
+    }
+    CHECK(afterWake(w, cleared, 9000) == 0);
+
     /* Blacked once whole, then only words, all of them every frame. */
     w.begin(W, H);
     w.blacked(0, 0, W, H);

@@ -57,13 +57,13 @@ Step-by-step commands for Windows, Linux and macOS, ready to paste: {site}""",
         "anchor": "#flash-pi",
         "body": """**Already have Braino on the card? Use the update, not the image.** Writing the image replaces everything on the card, the players, their scores and levels, the settings and the Wi-Fi network included. The update replaces only the card's boot and system partitions and keeps all of that.
 
-A new card needs a microSD card of 1 GB or more. The Pi has no buttons: to set it up it needs the television's remote, if the television passes its keys on over HDMI-CEC, or a USB keyboard or gamepad through a micro-USB OTG adapter in the port marked USB. Once it has joined Wi-Fi, a phone on the same network is a remote too.
+A new card needs a microSD card of 1 GB or more. The Pi has no buttons, so have one of these to hand for the first start: the television's remote, if the television passes its keys on over HDMI-CEC, or a USB keyboard or gamepad through a micro-USB OTG adapter in the port marked USB. A phone is a remote too, once it has scanned the code on the television and typed the four digits beside it. With no Wi-Fi saved, the console makes a network of its own for phones, so a phone can do the first start as well; that has not been tried on a board yet.
 
 - `braino-rpizerow-update.zip`, `braino-rpizero2w-update.zip`: the update for each board, for a card that already has Braino.
 - `braino-rpizerow-update.sha256`, `braino-rpizero2w-update.sha256`: the checksum of each update. Keep it beside the update: `update-card.ps1` does not write an update without it.
 - `update-card.ps1`: puts the update on the card from Windows, from PowerShell opened as administrator. It refuses a card that is not a Braino Pi card or is the other board's. On Linux, write the zip's `boot.vfat` and `rootfs.ext4` to the card's first and second partitions.
-- `braino-rpizerow.img.gz`: the card image for the Raspberry Pi Zero W and Zero WH, for a new card.
-- `braino-rpizero2w.img.gz`: the card image for the Raspberry Pi Zero 2 W, for a new card. This image has been started in an emulator and not yet on a board.
+- `braino-rpizerow.img.gz`: the 32-bit card image for the Raspberry Pi Zero W and Zero WH, for a new card.
+- `braino-rpizero2w.img.gz`: the 64-bit card image for the Raspberry Pi Zero 2 W, for a new card.
 - `braino-rpizerow.sha256`, `braino-rpizero2w.sha256`: the checksums of each image.
 - `braino-rpizerow-sources.tar.gz`, `braino-rpizero2w-sources.tar.gz`: the corresponding source of everything on each card, and the licences.
 

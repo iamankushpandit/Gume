@@ -147,8 +147,9 @@ ISTE Standards for Students (<https://iste.org/standards/iste-standards-for-stud
 **Covered by this branch:**
 
 - [x] A clear written privacy policy: [PRIVACY.md](../PRIVACY.md), also at
-  `privacy.html` on the site. It states each of the six Pass practices
-  explicitly.
+  `privacy.html` on the site. It says that nothing is collected,
+  that there is no tracking and no advertising, and lists the four things that
+  leave the console. It does not yet name each of the six Pass practices.
 
 **Still missing:**
 

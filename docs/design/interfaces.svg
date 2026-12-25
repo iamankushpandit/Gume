@@ -1,0 +1,72 @@
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 538" role="img" aria-label="The same question, answered once per platform" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>The same question, answered once per platform</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#cfd3dc"/></marker></defs>
+<rect width="860" height="538" rx="18" fill="#0f1015"/>
+<rect x="32" y="28" width="222" height="46" rx="12" fill="#ffd60a"/>
+<text x="143" y="58" font-size="18" fill="#14151a" font-weight="700" text-anchor="middle">The engine asks</text>
+<rect x="266" y="28" width="188" height="46" rx="12" fill="#1f8a4c"/>
+<text x="360" y="58" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">ESP32</text>
+<rect x="466" y="28" width="172" height="46" rx="12" fill="#1f8a4c"/>
+<text x="552" y="58" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">Linux</text>
+<rect x="650" y="28" width="178" height="46" rx="12" fill="#1f8a4c"/>
+<text x="739" y="58" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">Android</text>
+<rect x="32" y="92" width="222" height="50" rx="10" fill="#2a2413"/>
+<text x="143" y="123" font-size="15" fill="#ffe98a" font-weight="600" text-anchor="middle">How big is the screen?</text>
+<rect x="266" y="92" width="188" height="50" rx="10" fill="#1d2a24"/>
+<text x="360" y="123" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">the board's own</text>
+<rect x="466" y="92" width="172" height="50" rx="10" fill="#1d2a24"/>
+<text x="552" y="123" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">the television says</text>
+<rect x="650" y="92" width="178" height="50" rx="10" fill="#1d2a24"/>
+<text x="739" y="123" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">the tablet says</text>
+<rect x="32" y="154" width="222" height="50" rx="10" fill="#2a2413"/>
+<text x="143" y="185" font-size="15" fill="#ffe98a" font-weight="600" text-anchor="middle">Who draws the logo?</text>
+<rect x="266" y="154" width="188" height="50" rx="10" fill="#1d2a24"/>
+<text x="360" y="185" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">a small picture</text>
+<rect x="466" y="154" width="172" height="50" rx="10" fill="#1d2a24"/>
+<text x="552" y="185" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">sharp, from its outline</text>
+<rect x="650" y="154" width="178" height="50" rx="10" fill="#1d2a24"/>
+<text x="739" y="185" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">sharp, from its outline</text>
+<rect x="32" y="216" width="222" height="50" rx="10" fill="#2a2413"/>
+<text x="143" y="247" font-size="15" fill="#ffe98a" font-weight="600" text-anchor="middle">Which keys are there?</text>
+<rect x="266" y="216" width="188" height="50" rx="10" fill="#1d2a24"/>
+<text x="360" y="247" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">touch, or the deck's keys</text>
+<rect x="466" y="216" width="172" height="50" rx="10" fill="#1d2a24"/>
+<text x="552" y="247" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">d-pad, remote, phone</text>
+<rect x="650" y="216" width="178" height="50" rx="10" fill="#1d2a24"/>
+<text x="739" y="247" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">touch, or a phone</text>
+<rect x="32" y="278" width="222" height="50" rx="10" fill="#2a2413"/>
+<text x="143" y="309" font-size="15" fill="#ffe98a" font-weight="600" text-anchor="middle">May a phone join?</text>
+<rect x="266" y="278" width="188" height="50" rx="10" fill="#1d2a24"/>
+<text x="360" y="309" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">no</text>
+<rect x="466" y="278" width="172" height="50" rx="10" fill="#1d2a24"/>
+<text x="552" y="309" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">yes</text>
+<rect x="650" y="278" width="178" height="50" rx="10" fill="#1d2a24"/>
+<text x="739" y="309" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">yes</text>
+<rect x="32" y="340" width="222" height="50" rx="10" fill="#2a2413"/>
+<text x="143" y="371" font-size="15" fill="#ffe98a" font-weight="600" text-anchor="middle">Can it switch off fully?</text>
+<rect x="266" y="340" width="188" height="50" rx="10" fill="#1d2a24"/>
+<text x="360" y="371" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">no</text>
+<rect x="466" y="340" width="172" height="50" rx="10" fill="#1d2a24"/>
+<text x="552" y="371" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">the handheld can</text>
+<rect x="650" y="340" width="178" height="50" rx="10" fill="#1d2a24"/>
+<text x="739" y="371" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">no</text>
+<rect x="32" y="402" width="222" height="50" rx="10" fill="#2a2413"/>
+<text x="143" y="433" font-size="15" fill="#ffe98a" font-weight="600" text-anchor="middle">Where are the settings?</text>
+<rect x="266" y="402" width="188" height="50" rx="10" fill="#1d2a24"/>
+<text x="360" y="433" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">in flash</text>
+<rect x="466" y="402" width="172" height="50" rx="10" fill="#1d2a24"/>
+<text x="552" y="433" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">on the card</text>
+<rect x="650" y="402" width="178" height="50" rx="10" fill="#1d2a24"/>
+<text x="739" y="433" font-size="15" fill="#fff" font-weight="400" text-anchor="middle">in the app's folder</text>
+<text x="430" y="498" font-size="17" fill="#ffe98a" font-weight="600" text-anchor="middle">A game never asks. It draws, and it is told where it was pressed.</text>
+</svg>

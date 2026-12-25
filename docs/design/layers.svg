@@ -1,0 +1,79 @@
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 700" role="img" aria-label="The layers of Braino, from the games down to the devices" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>The layers of Braino, from the games down to the devices</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#cfd3dc"/></marker></defs>
+<rect width="860" height="700" rx="18" fill="#0f1015"/>
+<rect x="16" y="16" width="828" height="122" rx="16" fill="#191b22"/>
+<text x="32" y="40" font-size="14" fill="#aab0bd" font-weight="600" text-anchor="start">What a player sees</text>
+<rect x="32" y="50" width="257.333" height="74" rx="12" fill="#d8336e"/>
+<text x="160.667" y="84" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">53 games</text>
+<text x="160.667" y="104" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">write once, run anywhere</text>
+<rect x="301.333" y="50" width="257.333" height="74" rx="12" fill="#d8336e"/>
+<text x="430" y="84" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">System screens</text>
+<text x="430" y="104" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">settings, profiles, scores</text>
+<rect x="570.667" y="50" width="257.333" height="74" rx="12" fill="#d8336e"/>
+<text x="699.333" y="84" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Games from a card</text>
+<text x="699.333" y="104" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">WebAssembly, sandboxed</text>
+<path d="M430 140 L430 162" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="32" y="166" width="796" height="52" rx="12" fill="#ffd60a"/>
+<text x="430" y="199.5" font-size="19" fill="#14151a" font-weight="700" text-anchor="middle">AppContext: the only door a game has</text>
+<path d="M430 220 L430 242" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="16" y="246" width="828" height="122" rx="16" fill="#191b22"/>
+<text x="32" y="270" font-size="14" fill="#aab0bd" font-weight="600" text-anchor="start">The engine, the same on every device</text>
+<rect x="32" y="280" width="190" height="74" rx="12" fill="#3a47d5"/>
+<text x="127" y="314" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Runtime</text>
+<text x="127" y="334" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">one loop, 20 ms</text>
+<rect x="234" y="280" width="190" height="74" rx="12" fill="#3a47d5"/>
+<text x="329" y="314" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Courses</text>
+<text x="329" y="334" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">levels that follow you</text>
+<rect x="436" y="280" width="190" height="74" rx="12" fill="#3a47d5"/>
+<text x="531" y="314" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Drawing</text>
+<text x="531" y="334" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">320x240, scaled</text>
+<rect x="638" y="280" width="190" height="74" rx="12" fill="#3a47d5"/>
+<text x="733" y="314" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Nearby</text>
+<text x="733" y="334" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">two consoles, one game</text>
+<path d="M430 370 L430 392" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="16" y="396" width="828" height="104" rx="16" fill="#191b22"/>
+<text x="32" y="420" font-size="14" fill="#aab0bd" font-weight="600" text-anchor="start">Interfaces: questions with one answer per platform</text>
+<rect x="32" y="430" width="106.857" height="56" rx="12" fill="#0e8c86"/>
+<text x="85.4286" y="464.5" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Screen</text>
+<rect x="146.857" y="430" width="106.857" height="56" rx="12" fill="#0e8c86"/>
+<text x="200.286" y="464.5" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Input</text>
+<rect x="261.714" y="430" width="106.857" height="56" rx="12" fill="#0e8c86"/>
+<text x="315.143" y="464.5" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Sound</text>
+<rect x="376.571" y="430" width="106.857" height="56" rx="12" fill="#0e8c86"/>
+<text x="430" y="464.5" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Power</text>
+<rect x="491.429" y="430" width="106.857" height="56" rx="12" fill="#0e8c86"/>
+<text x="544.857" y="464.5" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Storage</text>
+<rect x="606.286" y="430" width="106.857" height="56" rx="12" fill="#0e8c86"/>
+<text x="659.714" y="464.5" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Radio</text>
+<rect x="721.143" y="430" width="106.857" height="56" rx="12" fill="#0e8c86"/>
+<text x="774.571" y="464.5" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Art</text>
+<path d="M430 502 L430 524" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="16" y="528" width="828" height="156" rx="16" fill="#191b22"/>
+<text x="32" y="552" font-size="14" fill="#aab0bd" font-weight="600" text-anchor="start">The answers, and the devices they run on</text>
+<rect x="32" y="562" width="257.333" height="108" rx="12" fill="#1f8a4c"/>
+<text x="160.667" y="594" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">ESP32</text>
+<text x="160.667" y="614" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">Arduino, FreeRTOS</text>
+<text x="160.667" y="633" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">touchscreen boards</text>
+<text x="160.667" y="652" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">the Attaky deck</text>
+<rect x="301.333" y="562" width="257.333" height="108" rx="12" fill="#1f8a4c"/>
+<text x="430" y="594" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Linux</text>
+<text x="430" y="614" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">SDL2, Buildroot</text>
+<text x="430" y="633" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">Raspberry Pi on a TV</text>
+<text x="430" y="652" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">Anbernic RG40XX V</text>
+<rect x="570.667" y="562" width="257.333" height="108" rx="12" fill="#1f8a4c"/>
+<text x="699.333" y="594" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">Android</text>
+<text x="699.333" y="614" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">NDK, experimental</text>
+<text x="699.333" y="633" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">tablets</text>
+<text x="699.333" y="652" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">Meta Portal+</text>
+</svg>

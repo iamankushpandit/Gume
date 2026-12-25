@@ -49,6 +49,8 @@ import re
 import sys
 from pathlib import Path
 
+import doc_pages
+
 # Define the repository root
 REPO_ROOT = Path(__file__).parent.parent
 
@@ -262,7 +264,8 @@ def check_file(filepath: Path) -> list:
 # Public-facing documents whose privacy wording is audited below. These are
 # what a reader outside the project actually sees: the repository front page,
 # the installer landing page, the contributor rules, the security policy and
-# the About app on the device itself.
+# the About app on the device itself. public_docs() adds the site's other
+# pages, found rather than listed.
 PUBLIC_DOCS = (
     "README.md",
     "site/index.template.html",
@@ -272,7 +275,7 @@ PUBLIC_DOCS = (
     "src/games/AboutApp.cpp",
 )
 
-# Absolute claims of network silence. Each is contradicted by the three
+# Absolute claims of network silence. Each is contradicted by the four
 # documented outbound flows, so none may appear in a public document.
 #
 # The patterns are deliberately narrow. "nothing about your device is sent
@@ -294,6 +297,15 @@ BANNED_CLAIMS = (
      'the absolute "no network traffic" claim'),
 )
 
+# Tried on every run: a sentence, and whether it is refused.
+_CLAIM_SAMPLES = (
+    ("Braino collects nothing and sends nothing.", True),
+    ("By design, Braino collects nothing and\n  sends nothing.", True),
+    ("No data ever\nleaves the device.", True),
+    ("Braino collects nothing about its players.", False),
+    ("Nothing about your device is sent\nanywhere.", False),
+)
+
 # The replacement claim has to keep its teeth. A document that deleted the false
 # sentence and put nothing in its place would pass the rule above while being
 # less useful than what it replaced -- so the two headline documents must still
@@ -311,26 +323,46 @@ REQUIRED_CLAIMS = {
 }
 
 
+def public_docs() -> tuple:
+    """PUBLIC_DOCS and every other page of the site: its templates, and the
+    documents tools/doc_pages.py publishes as pages."""
+    pages = ["site/" + p.name
+             for p in sorted((REPO_ROOT / "site").glob("*.template.html"))]
+    pages += [source.replace(os.sep, "/") for _, source, _, _ in doc_pages.PAGES]
+    return PUBLIC_DOCS + tuple(p for p in pages if p not in PUBLIC_DOCS)
+
+
+def _banned_claims(content: str) -> list:
+    """(line number, description) of every banned claim, wherever its line
+    is wrapped."""
+    return sorted((content.count("\n", 0, m.start()) + 1, description)
+                  for pattern, description in BANNED_CLAIMS
+                  for m in re.finditer(pattern.replace(" ", r"\s+"), content))
+
+
 def check_public_privacy_claims() -> list:
     """No public document may claim absolute network silence."""
     issues = []
 
-    for rel in PUBLIC_DOCS:
+    for sample, refused in _CLAIM_SAMPLES:
+        if bool(_banned_claims(sample)) != refused:
+            issues.append("tools/check_privacy.py: BANNED_CLAIMS %s %r"
+                          % ("lets through" if refused else "refuses", sample))
+
+    for rel in public_docs():
         path = REPO_ROOT / rel
         if not path.exists():
             issues.append("%s: listed in PUBLIC_DOCS but missing" % rel)
             continue
         content = path.read_text(encoding="utf-8", errors="ignore")
 
-        for line_num, line in enumerate(content.splitlines(), 1):
-            for pattern, description in BANNED_CLAIMS:
-                if re.search(pattern, line):
-                    issues.append(
-                        "%s: Line %d: %s -- the device makes three documented "
-                        "outbound exchanges (NTP, the ip-api.com time-zone "
-                        "lookup, the opt-in BLE beacon). Say what is not "
-                        "collected, and name the exchanges that do happen."
-                        % (rel, line_num, description))
+        for line_num, description in _banned_claims(content):
+            issues.append(
+                "%s: Line %d: %s -- the device makes four documented "
+                "outbound exchanges (NTP, the ip-api.com time-zone "
+                "lookup, the opt-in BLE beacon, the daily update check). "
+                "Say what is not collected, and name the exchanges that do "
+                "happen." % (rel, line_num, description))
 
         for pattern, description in REQUIRED_CLAIMS.get(rel, ()):
             if not re.search(pattern, content):

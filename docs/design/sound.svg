@@ -1,0 +1,35 @@
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 250" role="img" aria-label="A sound is worked out while it plays" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>A sound is worked out while it plays</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#cfd3dc"/></marker></defs>
+<rect width="860" height="250" rx="18" fill="#0f1015"/>
+<rect x="32" y="40" width="184" height="96" rx="12" fill="#ffd60a"/>
+<text x="124" y="85" font-size="17" fill="#14151a" font-weight="700" text-anchor="middle">A cue</text>
+<text x="124" y="105" font-size="14" fill="#14151a" font-weight="400" text-anchor="middle">"Coin"</text>
+<path d="M218 88 L232 88" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="236" y="40" width="184" height="96" rx="12" fill="#3a47d5"/>
+<text x="328" y="75.5" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">A short script</text>
+<text x="328" y="95.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">note, slide, noise,</text>
+<text x="328" y="114.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">voice-like tones</text>
+<path d="M422 88 L436 88" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="440" y="40" width="184" height="96" rx="12" fill="#3a47d5"/>
+<text x="532" y="75.5" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">The synthesiser</text>
+<text x="532" y="95.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">one sample after</text>
+<text x="532" y="114.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">another, on a task</text>
+<path d="M626 88 L640 88" stroke="#cfd3dc" stroke-width="2.5" fill="none" marker-end="url(#a)"/>
+<rect x="644" y="40" width="184" height="96" rx="12" fill="#1f8a4c"/>
+<text x="736" y="75.5" font-size="17" fill="#fff" font-weight="700" text-anchor="middle">The loudspeaker</text>
+<text x="736" y="95.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">codec, DAC or the</text>
+<text x="736" y="114.5" font-size="14" fill="#fff" font-weight="400" text-anchor="middle">PC's sound</text>
+<text x="430" y="184" font-size="16" fill="#ffe98a" font-weight="600" text-anchor="middle">No sound file anywhere: one second of recorded sound would be 32 KB,</text>
+<text x="430" y="208" font-size="16" fill="#ffe98a" font-weight="600" text-anchor="middle">and the whole vocabulary is smaller than that.</text>
+</svg>

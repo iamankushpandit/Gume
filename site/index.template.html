@@ -83,7 +83,7 @@
   .facade.live:hover .watch,.facade.live:focus-visible .watch{background:#fff}
   @media (prefers-reduced-motion:reduce){.facade.live video{display:none}.facade.live{background:#000 url(assets/launch-loop-poster.jpg) center/cover}}
   .hero-video p{margin-top:14px;font-size:15px;color:var(--muted)}
-  @media (max-width:860px){.hero{grid-template-columns:1fr;padding-top:4vh}.hero-video{margin-top:24px}}
+  @media (max-width:860px){.hero{grid-template-columns:minmax(0,1fr);padding-top:4vh}.hero-video{margin-top:24px}}
 
   /* the product lineup: every size, every colour, a real screen on each */
   .lineup{padding:0 var(--gutter) 6vh;text-align:center}
@@ -107,6 +107,7 @@
   .devices{padding:4vh var(--gutter) 12vh}
   .devices h2{font-size:clamp(40px,6vw,92px);font-weight:900;letter-spacing:-.045em;line-height:.92}
   .devices .intro{margin-top:18px;max-width:40rem;font-size:19px;color:var(--muted)}
+  .devices .device-grid + .intro{margin-top:30px}
   .device-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:36px}
   .device{display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:var(--ink-2);box-shadow:inset 0 0 0 1.5px var(--line);text-decoration:none;color:var(--fg)}
   .device:hover{background:#1b1e26}
@@ -123,7 +124,7 @@
   .videos.launch h2{font-size:clamp(36px,4.2vw,72px)}
   .launch .launch-text p{margin-top:18px;max-width:26rem;font-size:18px;color:var(--muted)}
   .launch .solo{margin-top:0;width:100%}
-  @media (max-width:860px){.videos.launch{grid-template-columns:1fr}.launch .solo{margin-top:20px}}
+  @media (max-width:860px){.videos.launch{grid-template-columns:minmax(0,1fr)}.launch .solo{margin-top:20px}}
   /* Get started: one block per kind of device */
   .start .devnav{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
   .start .devnav a{padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:700;font-size:16px;color:var(--fg);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}
@@ -151,10 +152,30 @@
   .chapter.flip figure{order:-1}
   .chapter figure.screen{background:#0b0f15}
   .chapter figure.screen img{object-fit:contain;transform:none}
+  .chapter figure.wide{aspect-ratio:16/9;background:#14161c}
+  .chapter figure picture{display:contents}
+  /* The greeting is typed again and again, so its line is as tall as the
+     tallest of the five (Hindi's) and never wraps: nothing around it moves. */
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .chapter.alone{grid-template-columns:minmax(0,1fr);min-height:76vh}
+  .chapter.alone .body{max-width:none}
+  .chapter h2 .hello,.chapter h2 .hello-all{letter-spacing:-.02em}
+  .chapter h2 .hello{display:block;font-size:min(1em,13vw);height:1.4em;line-height:1.4;white-space:nowrap}
+  .chapter h2 .hello-all{display:none}
+  .hello .caret{display:none;width:.06em;height:.8em;margin-left:.06em;vertical-align:-.08em;background:currentColor}
+  .hello.on .caret{display:inline-block}
+  .hello.rest .caret{animation:caret 1s steps(1) infinite}
+  @keyframes caret{50%{opacity:0}}
+  .langs{margin:16px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+  .langs li{padding:5px 14px;border-radius:999px;background:rgba(255,255,255,.16);font-size:17px;font-weight:700;line-height:1.5}
+  @media (prefers-reduced-motion:reduce){.chapter h2 .hello{display:none}.chapter h2 .hello-all{display:block;font-size:.5em;line-height:1.4}.hello-all span{display:inline-block;margin-right:.45em}}
+  /* Its own ground, as the footer has: dark words must not wait for the script
+     that colours the page, nor the footer's pale ones be left on amber. */
+  .chapter.amber{background:var(--amber)}
   .chapter.amber,.chapter.amber .muted{color:var(--ink)}
   .chapter.amber .list li{border-top-color:rgba(0,0,0,.18)}
   .chapter.amber .muted{color:rgba(0,0,0,.6)}
-  @media (max-width:860px){.chapter{grid-template-columns:1fr;min-height:0;padding:14vh var(--gutter)}.chapter.flip figure{order:0}.chapter figure{aspect-ratio:16/10}.chapter figure.tall{width:min(100%,70vw)}}
+  @media (max-width:860px){.chapter{grid-template-columns:minmax(0,1fr);min-height:0;padding:14vh var(--gutter)}.chapter.flip figure{order:0}.chapter figure{aspect-ratio:16/10}.chapter figure.tall{width:min(100%,70vw)}}
 
   /* flasher */
   .flash{background:var(--paper);color:var(--ink);padding:14vh var(--gutter)}
@@ -182,14 +203,17 @@
   .boards li{padding:16px 18px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.08)}
   .boards b{display:block;font-size:24px;letter-spacing:-.03em}
   .boards span{display:block;font-size:15px;color:rgba(0,0,0,.62);margin-top:2px}
-  @media (max-width:860px){.flash .grid{grid-template-columns:1fr}}
+  @media (max-width:860px){.flash .grid{grid-template-columns:minmax(0,1fr)}}
 
   /* games: an index of names, then one card per game */
   .games{padding:14vh var(--gutter)}
   .games h2{font-size:clamp(44px,7vw,112px);font-weight:900;letter-spacing:-.045em;line-height:.92}
   .games .intro{margin-top:22px;max-width:38rem;font-size:20px;color:var(--muted)}
   .games .intro a{color:var(--yellow)}
-  .games .where{margin-top:28px;max-width:46rem;font-size:18px;color:var(--muted);scroll-margin-top:96px}
+  .quiet{padding:6vh var(--gutter) 16vh}
+  .quiet p{max-width:34rem;font-size:15px;color:var(--muted)}
+  .quiet a{color:inherit}
+  .games .where{margin-top:28px;max-width:46rem;font-size:18px;color:var(--muted)}
   .games .where h3{font-size:24px;font-weight:900;letter-spacing:-.02em;color:var(--fg)}
   .games .where p{margin-top:10px}
   .games .where ul{margin:10px 0 0 1.2em;list-style:disc}
@@ -202,17 +226,19 @@
   .game-group{margin-top:64px;font-size:clamp(28px,3.4vw,44px);font-weight:900;letter-spacing:-.035em;line-height:1.05}
   .game-grid{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
   .game{display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:var(--ink-2);
-        box-shadow:inset 0 0 0 1px var(--line);scroll-margin-top:160px}
+        box-shadow:inset 0 0 0 1px var(--line)}
   .game img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:#0b0f15;image-rendering:pixelated}
   .game picture,.wall-still picture{display:block}
   .game .text{padding:16px 18px 20px}
   .game h4{margin:0;font-size:24px;font-weight:800;letter-spacing:-.03em}
+  .game h4 small{margin-left:8px;font-size:14px;font-weight:600;letter-spacing:0;color:var(--muted);white-space:nowrap}
   .game .blurb{margin-top:2px;font-size:15px;color:var(--muted)}
+  .game .more{margin-top:12px;font-size:16px;line-height:1.5}
   .game .builds{margin-top:12px;font-size:16px;line-height:1.5}
   .game .builds span{display:block;margin-bottom:2px;font-size:12px;font-weight:700;letter-spacing:.08em;
                      text-transform:uppercase;color:var(--yellow)}
   .game code{font-size:.92em;background:rgba(255,255,255,.08);border-radius:4px;padding:0 4px}
-  @media (max-width:420px){.game-grid{grid-template-columns:1fr}}
+  @media (max-width:420px){.game-grid{grid-template-columns:minmax(0,1fr)}}
 
   /* videos */
   .videos{padding:14vh var(--gutter);background:var(--ink-2)}
@@ -228,7 +254,7 @@
   .facade iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
   .videos h3{margin-top:16px;font-size:26px;font-weight:800;letter-spacing:-.03em}
   .videos p{margin-top:8px;color:var(--muted);max-width:30rem}
-  @media (max-width:860px){.videos .row{grid-template-columns:1fr}}
+  @media (max-width:860px){.videos .row{grid-template-columns:minmax(0,1fr)}}
 
   /* poster, first run, privacy, builders */
   .posters{padding:14vh var(--gutter)}
@@ -243,11 +269,11 @@
   .poster img{border-radius:14px;box-shadow:0 30px 60px rgba(0,0,0,.5)}
   .poster h2{font-size:clamp(40px,5.5vw,84px);font-weight:900;letter-spacing:-.045em;line-height:.92}
   .poster p{margin-top:22px;max-width:32rem;font-size:20px;color:var(--muted)}
-  @media (max-width:860px){.poster{grid-template-columns:1fr}.poster img{max-width:360px}}
+  @media (max-width:860px){.poster{grid-template-columns:minmax(0,1fr)}.poster img{max-width:360px}}
 
-  .firstrun{padding:0 var(--gutter) 14vh}
+  .firstrun{padding:14vh var(--gutter)}
   .firstrun h2{font-size:clamp(36px,4.5vw,64px);font-weight:900;letter-spacing:-.04em}
-  .firstrun ol{margin:34px 0 0;padding:0;list-style:none;counter-reset:f;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+  .firstrun ol{margin:34px 0 0;padding:0;list-style:none;counter-reset:f;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
   .firstrun li{padding:22px;border-radius:18px;background:var(--ink-2);font-size:17px;color:var(--muted)}
   .firstrun li::before{counter-increment:f;content:counter(f);display:block;font-size:30px;font-weight:900;color:var(--yellow);letter-spacing:-.04em;line-height:1;margin-bottom:10px}
   .firstrun b{color:var(--fg)}
@@ -264,7 +290,7 @@
   .asks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:40px}
   .asks a{display:block;padding:26px;border-radius:22px;text-decoration:none;min-height:220px}
   .asks a:focus-visible{outline:3px solid #fff;outline-offset:3px}
-  .asks b{display:block;font-size:30px;font-weight:900;letter-spacing:-.03em;line-height:1}
+  .asks a>b{display:block;font-size:30px;font-weight:900;letter-spacing:-.03em;line-height:1}
   .asks p{margin-top:12px;font-size:17px;opacity:.9}
   .asks .g{background:var(--green)}
   .asks .p{background:var(--purple)}
@@ -273,7 +299,7 @@
   .ai{margin-top:14vh;display:grid;grid-template-columns:1fr 1fr;gap:var(--gutter);align-items:start}
   .ai h2{font-size:clamp(36px,4.5vw,64px)}
   .ai p{font-size:20px;color:var(--muted);max-width:32rem}
-  @media (max-width:860px){.ai{grid-template-columns:1fr}}
+  @media (max-width:860px){.ai{grid-template-columns:minmax(0,1fr)}}
 
   .contact{padding:0 var(--gutter) 14vh}
   .contact h2{font-size:clamp(40px,5.5vw,84px);font-weight:900;letter-spacing:-.045em;line-height:.92}
@@ -299,13 +325,12 @@
   .featured .clip time{margin-top:auto;padding-top:8px;font-size:14px;color:var(--muted)}
   .featured .cta{margin-top:34px}
 
-  footer{padding:60px var(--gutter) 80px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;font-size:15px;color:var(--muted)}
+  footer{background:var(--ink);padding:60px var(--gutter) 80px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;font-size:15px;color:var(--muted)}
   footer a{color:#fff}
 
   @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}body{transition:none}.chapter figure img{transform:none}}
 
   /* get started -- the path for someone who has never heard of a CYD */
-  section[id]{scroll-margin-top:96px}
   .start{padding:10vh var(--gutter)}
   .start h2{font-size:clamp(40px,6vw,92px);font-weight:900;letter-spacing:-.045em;line-height:.92}
   .start .lede2{margin-top:24px;max-width:46rem;font-size:clamp(18px,1.6vw,22px);color:var(--muted)}
@@ -330,7 +355,7 @@
   .pickcard .kit{margin:8px 0 0;padding:0;list-style:none}
   .pickcard .kit li{padding:8px 0;border-top:1px solid var(--line);font-size:15px;color:var(--muted)}
   .pickcard .kit b{color:var(--fg);margin-right:6px}
-  @media (max-width:640px){.pickcard{grid-template-columns:1fr;gap:10px}}
+  @media (max-width:640px){.pickcard{grid-template-columns:minmax(0,1fr);gap:10px}}
   .table-wrap{margin-top:20px;overflow-x:auto;border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--line)}
   .compare{width:100%;border-collapse:collapse;font-size:15px;min-width:820px}
   .compare th,.compare td{padding:14px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
@@ -344,7 +369,7 @@
   .extras h4{font-size:18px;font-weight:800}
   .shots{margin-top:20px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:14px;align-items:center}
   .shots img{display:block;width:100%;height:auto;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
-  @media (max-width:640px){.shots{grid-template-columns:1fr}.shots img.ph{width:62%;justify-self:center}}
+  @media (max-width:640px){.shots{grid-template-columns:minmax(0,1fr)}.shots img.ph{width:62%;justify-self:center}}
   .extras p{margin-top:8px;font-size:15px;color:var(--muted)}
   .start .anim img{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;border:1px solid var(--line);margin-bottom:16px}
   .faq{margin-top:18px;max-width:54rem}
@@ -399,6 +424,21 @@
   </div>
 </header>
 
+<section class="chapter alone" data-bg="#8a2f6b" id="languages">
+  <div>
+    <h2><span class="sr">Hello. Braino speaks five languages.</span><span class="hello" aria-hidden="true"><span id="hello-word" lang="en">Hello!...</span><span class="caret"></span></span><span class="hello-all" aria-hidden="true"><span lang="en">Hello!</span> <span lang="es">¡Hola!</span> <span lang="fr">Bonjour&#8239;!</span> <span lang="hi">नमस्ते!</span> <span lang="ru">Привет!</span></span></h2>
+    <p class="body">Braino is international now. It speaks five languages:</p>
+    <ul class="langs">
+      <li lang="en">English</li>
+      <li lang="es">Español</li>
+      <li lang="fr">Français</li>
+      <li lang="hi">हिन्दी</li>
+      <li lang="ru">Русский</li>
+    </ul>
+    <p class="body">Try it in a language you know, and <a href="{{REPO}}/issues/new" rel="noopener" style="color:inherit">tell us what you think</a>.</p>
+  </div>
+</section>
+
 <section class="devices" id="devices" aria-labelledby="h-devices">
   <h2 id="h-devices">Pick your device.</h2>
   <p class="intro">The same players, the same rules and one version number on every one. A few games are not played on every device: <a href="#not-played">the Games tab</a> says which.</p>
@@ -424,6 +464,7 @@
       <span>Braino on the television, with phones as remotes and as buzzers in group games. Write a card, plug the Pi into HDMI, switch it on.</span>
     </a>
   </div>
+  <p class="intro">Braino runs on a Meta Portal+ and a Galaxy Tab A as well, as an experiment and not yet for download: <a href="android.html">Braino on Android</a>.</p>
 </section>
 
 
@@ -434,6 +475,7 @@
     <ul class="list">
       <li>{{PLAYED_RG40XXV}} of the {{GAME_COUNT}} games, and every control, by the buttons: the d-pad moves, A presses, B goes home.</li>
       <li>Drawn at the screen&rsquo;s own 640&times;480, with smooth text.</li>
+      <li><b>On your television, your phone is the remote.</b> With the HDMI cable on top the console is awkward to hold: press the phone sign, scan the code and play from the sofa.</li>
       <li>A television over HDMI, and the whole room plays: everyone joins the group games from their own phone, up to eight at once.</li>
       <li>A headphone jack, for a quiet house.</li>
     </ul>
@@ -518,8 +560,8 @@
 <section class="chapter" data-bg="#0e7c7b">
   <div>
     <h2>An administrator<br>curates the games.</h2>
-    <p class="body">Up to five player profiles plus a Guest that saves nothing. The administrator chooses which games each player sees, so one console can be a different console for every player. Settings, Wi-Fi and the system information are for the administrator alone, behind a PIN: a player sees only their games.</p>
-    <p class="body">A console with a card slot also plays games somebody else made, from a microSD card. Put the card in and they appear, with no restart; a Raspberry Pi takes the card in a USB card reader and reads it as it starts. The administrator sees them first and decides who else may play, and Expansions lists what the card brought.</p>
+    <p class="body">Up to five player profiles plus a Guest that saves nothing. The administrator chooses which games each player sees, so one console can be a different console for every player. Settings, Wi-Fi and the system information are for the administrator alone, behind a PIN: a player sees only their games. Only the administrator adds, renames or changes a player, and Braino asks for the PIN first. Resetting the console asks for it too.</p>
+    <p class="body">Most consoles also play games somebody else made, from a microSD card. Put the card in and they appear, with no restart; a Raspberry Pi takes the card in a USB card reader and reads it as it starts. The administrator sees them first and decides who else may play, and Expansions lists what the card brought.</p>
     <p class="body muted">No accounts. No feed. Nothing to scroll.</p>
   </div>
   <figure class="tall"><img src="assets/six-tiles.jpg" alt="Six Braino consoles showing six colour themes" loading="lazy"></figure>
@@ -535,14 +577,13 @@
   <figure class="tall"><img src="assets/chess-two.jpg" alt="Two Braino consoles playing chess against each other" loading="lazy"></figure>
 </section>
 
-<section class="chapter" data-bg="#1d6fa3">
+<section class="chapter flip" data-bg="#1c6b45">
   <div>
-    <h2>Five languages.<br>One search.</h2>
-    <p class="body">Every screen reads in English, <span lang="es">Español</span>, <span lang="fr">Français</span>, <span lang="hi">हिन्दी</span> or <span lang="ru">Русский</span>. The first start asks which, and Settings changes it. On the handheld and the Pi the games are in that language too; on the ESP32 boards and the deck they are in English.</p>
-    <p class="body">The launcher lists the games A to Z, with a rail of letters down its side. The magnifier above the letters is a search: type a few letters and open the game from what it finds.</p>
-    <p class="body muted">A game a device does not play keeps its tile, dimmed. Pressing it says why.</p>
+    <h2>Put in a card.<br>Get a new game.</h2>
+    <p class="body">Slide in a microSD card and its game is on the administrator&rsquo;s home screen, ready to play or to give to a player. Take the card out and the game goes with it, scores and all.</p>
+    <div class="cta"><a class="btn btn-ghost" href="cardgames.html">Games from a card</a></div>
   </div>
-  <figure class="screen"><img src="screens/search.png" alt="Braino's search: CH typed in the field, Chess and Word Search found under it, a keypad below" loading="lazy"></figure>
+  <figure class="screen wide"><picture><source srcset="assets/cards-play.png" media="(prefers-reduced-motion: reduce)"><img src="assets/cards-play.gif" alt="A card slides into a console, a tile called Tap Square appears on the home screen, and a tap opens the game" loading="lazy"></picture></figure>
 </section>
 
 <section class="featured" id="featured" aria-labelledby="h-featured">
@@ -622,7 +663,7 @@
     <details><summary>Can I install it from a phone or a tablet?</summary><p>No. Installing uses Web Serial, which only desktop Chrome, Edge and Opera offer. After that the console needs no computer at all.</p></details>
     <details><summary>What does &ldquo;flash&rdquo; mean?</summary><p>It is the maker word for installing software onto a board like this one, and the Install tab does it for you. Installing an update later keeps the players, scores and touch calibration already on the console, unless you choose to erase it.</p></details>
     <details><summary>Do I need a 3D printer?</summary><p>No. Braino runs on the bare board exactly as it arrives; the case is optional.</p></details>
-    <details><summary>Does a board play every game?</summary><p>{{PLAYED_ESP32}} of the {{GAME_COUNT}}. {{LEFT_OUT_ESP32}} are left out of the boards&rsquo; image, because their flags and outlines would not fit beside everything else: their tiles are dimmed, and the other devices play them. See <a href="#not-played">where a game is not played</a>.</p></details>
+    <details><summary>Does a board play every game?</summary><p>{{PLAYED_ESP32}} of the {{GAME_COUNT}}. {{LEFT_OUT_ESP32}} are left out of the boards&rsquo; image, because their flags and outlines would not fit beside everything else: their tiles are dimmed, and {{ELSEWHERE_ESP32}} play them. See <a href="#not-played">where a game is not played</a>.</p></details>
     <details><summary>Is it open source?</summary><p>Yes, under GPL-3.0: read it, change it, build your own from it. There is no account to make.</p></details>
     <details><summary>Something went wrong.</summary><p>Ask on <a href="https://www.reddit.com/r/vibeesp32/">r/vibeesp32</a>, in <a href="{{REPO}}/discussions">Discussions</a> or <a href="{{REPO}}/issues">open an issue</a>, and say which board you have and what the screen shows.</p></details>
   </div>
@@ -664,7 +705,7 @@
   <ol class="how">
     <li><picture class="anim"><source srcset="assets/start-handheld-get.png" media="(prefers-reduced-motion: reduce)"><img src="assets/start-handheld-get.gif" width="640" height="360" loading="lazy" alt="An Anbernic RG40XX V and a microSD card of 1 GB or more, from any seller."></picture><b>Get the handheld and a card.</b>The Anbernic RG40XX V, and a microSD card of 1&nbsp;GB or more.</li>
     <li><picture class="anim"><source srcset="assets/start-handheld-write.png" media="(prefers-reduced-motion: reduce)"><img src="assets/start-handheld-write.gif" width="640" height="360" loading="lazy" alt="The 17 MB card image is written from a computer to the microSD card; writing replaces everything on the card."></picture><b>Write the card.</b>Download the card image from the <a href="#flash-handheld">Install</a> tab (17&nbsp;MB) and write it to the card. Writing replaces everything on that card.</li>
-    <li><picture class="anim"><source srcset="assets/start-handheld-boot.png" media="(prefers-reduced-motion: reduce)"><img src="assets/start-handheld-boot.gif" width="640" height="360" loading="lazy" alt="The card goes into the handheld; the screen stays dark, then shows Braino and nothing else."></picture><b>Put it in and switch on.</b>The first picture is Braino. Pick a player, or Guest, and play.</li>
+    <li><picture class="anim"><source srcset="assets/start-handheld-boot.png" media="(prefers-reduced-motion: reduce)"><img src="assets/start-handheld-boot.gif" width="640" height="360" loading="lazy" alt="The card goes into the handheld; the screen stays dark, then shows Braino and nothing else."></picture><b>Put it in and switch on.</b>The first picture is Braino. Go through the first-time setup with the d-pad and A, then pick a player, or Guest, and play.</li>
   </ol>
 
   <h3 class="sub">The buttons</h3>
@@ -685,18 +726,18 @@
   <p class="lede2">
     A Raspberry Pi Zero W, Zero WH or Zero 2 W, plugged into a television.
     Braino goes on the Pi&rsquo;s microSD card and is the whole system: the
-    television shows Braino from power-on, and once it is on Wi-Fi, phones
-    in the room are its remotes.
+    television shows Braino from power-on, and the phones in the room are
+    its remotes.
   </p>
   <ol class="how">
-    <li><picture class="anim"><source srcset="assets/start-pi-get.png" media="(prefers-reduced-motion: reduce)"><img src="assets/start-pi-get.gif" width="640" height="360" loading="lazy" alt="A Raspberry Pi Zero, a microSD card of 1 GB or more, and a television with an HDMI input and its cable. Power is a USB cable, and the television's own socket will do."></picture><b>Get the Pi, a card and a cable.</b>A Raspberry Pi Zero W, Zero WH or Zero 2 W, a microSD card of 1&nbsp;GB or more, a mini-HDMI cable for the television, and a micro-USB cable for power. The television&rsquo;s own USB socket can power the Pi, or use a phone charger. To set it up you need one of: the television&rsquo;s remote, if the television passes its keys on over HDMI-CEC; a USB keyboard; or a USB gamepad, with a micro-USB OTG adapter for the socket marked USB.</li>
+    <li><picture class="anim"><source srcset="assets/start-pi-get.png" media="(prefers-reduced-motion: reduce)"><img src="assets/start-pi-get.gif" width="640" height="360" loading="lazy" alt="A Raspberry Pi Zero, a microSD card of 1 GB or more, and a television with an HDMI input and its cable. Power is a USB cable, and the television's own socket will do."></picture><b>Get the Pi, a card and a cable.</b>A Raspberry Pi Zero W, Zero WH or Zero 2 W, a microSD card of 1&nbsp;GB or more, a mini-HDMI cable for the television, and a micro-USB cable for power. The television&rsquo;s own USB socket can power the Pi, or use a phone charger. For the first start, have one of these to hand: the television&rsquo;s remote, if the television passes its keys on over HDMI-CEC; a USB keyboard; or a USB gamepad, with a micro-USB OTG adapter for the socket marked USB. A phone can do it too, but that has not been tried on a Pi yet.</li>
     <li><picture class="anim"><source srcset="assets/start-pi-write.png" media="(prefers-reduced-motion: reduce)"><img src="assets/start-pi-write.gif" width="640" height="360" loading="lazy" alt="The card image for the board is written from a computer to the microSD card."></picture><b>Write the card.</b>Download the card image for your board from the <a href="#flash-pi">Install</a> tab and write it to the card. Writing replaces everything on the card. A card that already has Braino takes the update instead, and keeps its players.</li>
-    <li><picture class="anim"><source srcset="assets/start-pi-boot.png" media="(prefers-reduced-motion: reduce)"><img src="assets/start-pi-boot.gif" width="640" height="360" loading="lazy" alt="The television shows Braino, the Raspberry Pi under it on two cables, HDMI and USB power, and a phone beside it is the remote."></picture><b>Plug it in.</b>HDMI to the television, USB for power, and the television shows Braino. Go through the first-time setup and join your Wi-Fi with the remote, the keyboard or the gamepad; then a phone on that network is a remote too.</li>
+    <li><picture class="anim"><source srcset="assets/start-pi-boot.png" media="(prefers-reduced-motion: reduce)"><img src="assets/start-pi-boot.gif" width="640" height="360" loading="lazy" alt="The television shows Braino, the Raspberry Pi under it on two cables, HDMI and USB power, and a phone beside it is the remote."></picture><b>Plug it in.</b>HDMI to the television, USB for power, and the television shows Braino. Go through the first-time setup with the remote, the keyboard or the gamepad. A phone is a remote too, once it has scanned the code on the television and typed the four digits beside it.</li>
   </ol>
 
   <h3 class="sub">The controls</h3>
   <div class="extras">
-    <div><h4>A phone</h4><p>Nothing to install. Scan the code on the television and the phone opens Braino&rsquo;s page: arrows, OK, Back and Home, a keyboard when a screen asks for typing, and a touch pad for the games that are drawn.</p></div>
+    <div><h4>A phone</h4><p>Nothing to install. Scan the code on the television and the phone opens Braino&rsquo;s page. Type the four digits the television shows, and the phone is a remote: arrows, OK, Back and Home, a keyboard when a screen asks for typing, and a touch pad for the games that are drawn. With no Wi-Fi set up, the console makes a network of its own, and the code joins the phone to it.</p></div>
     <div><h4>A gamepad or a keyboard</h4><p>Plugged into the Pi&rsquo;s socket marked USB, through a micro-USB OTG adapter; Bluetooth gamepads are not supported yet. The d-pad or the arrows move a selector from control to control, and A or Enter presses what it is on. {{DIMMED_PI}} are not played on the Pi, with a phone or without: their tiles are dimmed, and pressing one says why.</p></div>
     <div><h4>The television&rsquo;s own remote</h4><p>Where the television passes its remote&rsquo;s keys along HDMI, its arrows and OK work Braino too.</p></div>
   </div>
@@ -705,7 +746,7 @@
   <div class="extras">
     <div><h4>Phones as buzzers</h4><p>Every phone that joins with a name gets the four answers of a quiz on its own screen. The television keeps the score and shows who answered first.</p></div>
     <div><h4>Games for the whole room</h4><p>Games made for the television, with every player on a phone, start from the same page.</p></div>
-    <div><h4>Up to eight players</h4><p>All on the Wi-Fi network the console is on. The page is served by the console to that network and nowhere else.</p></div>
+    <div><h4>Up to eight players</h4><p>All on the same network as the console: your Wi-Fi, or the console&rsquo;s own when it has none. The page is served by the console to that network and nowhere else.</p></div>
   </div>
   <figure class="shots">
     <img src="screens/tv/race.png" width="1280" height="720" loading="lazy" alt="Number race on the television: a sum, the answers with who chose each, and who was fastest">
@@ -714,10 +755,10 @@
 
   <h3 class="sub">Questions about the Pi</h3>
   <div class="faq">
-    <details><summary>Which Raspberry Pi?</summary><p>The Zero W and Zero WH take one image and the Zero 2 W another; the Install tab has both. The Zero W&rsquo;s image has run on a board. The Zero 2 W&rsquo;s has been started in an emulator and not yet on a board.</p></details>
+    <details><summary>Which Raspberry Pi?</summary><p>Both a 32-bit and a 64-bit version are available: the Zero W and Zero WH take the 32-bit image, the Zero 2 W the 64-bit one. The Install tab has both.</p></details>
     <details><summary>Is it Raspberry Pi OS with Braino on top?</summary><p>No. The card holds Braino and the Linux under it, and nothing else: no desktop, no browser and no login.</p></details>
-    <details><summary>Does the phone need an app or an account?</summary><p>No. It opens a page the console serves on your own Wi-Fi network. Nothing about the phone is kept, and the page asks nothing of the internet.</p></details>
-    <details><summary>Does it work with no Wi-Fi?</summary><p>Yes, with a gamepad, a keyboard or the television&rsquo;s remote. Phones need the console to be on a network they can join.</p></details>
+    <details><summary>Does the phone need an app or an account?</summary><p>No. It opens a page the console serves to the room itself. Nothing about the phone is kept, and the page asks nothing of the internet.</p></details>
+    <details><summary>Does it work with no Wi-Fi?</summary><p>Yes. With no network to join, the console makes one of its own for the phones: scan the code on the television and the phone is on it. It reaches the console and nothing else. That has not been tried on a Pi yet, so keep a gamepad, a keyboard or the television&rsquo;s remote to hand.</p></details>
   </div>
 
 </section>
@@ -726,7 +767,7 @@
 <div class="tabpanel" id="panel-install" aria-labelledby="tab-install">
 <section class="flash" id="flash">
   <h2>Install it.</h2>
-  <p class="lead">A board installs from this page, the Attaky deck from this page or Attaky&rsquo;s firmware site, and the RG40XX V and the Raspberry Pi get a card. <a href="#flash-attaky">The Attaky deck</a> &middot; <a href="#flash-handheld">The RG40XX V</a> &middot; <a href="#flash-pi">The Raspberry Pi</a> &middot; <a href="#flash-cardgames">A game on a card</a> &middot; <a href="gamemaker.html">The game maker, on Windows</a></p>
+  <p class="lead">A board installs from this page, the Attaky deck from this page or Attaky&rsquo;s firmware site, and the RG40XX V and the Raspberry Pi get a card. <a href="#flash-attaky">The Attaky deck</a> &middot; <a href="#flash-handheld">The RG40XX V</a> &middot; <a href="#flash-pi">The Raspberry Pi</a> &middot; <a href="#flash-cardgames">A game on a card</a><!--MAKER--> &middot; <a href="gamemaker.html">The game maker, on Windows</a><!--/MAKER--></p>
   <h3 class="first">A board, from your browser.</h3>
   <div class="grid">
     <div>
@@ -775,7 +816,7 @@
 
       <div class="install">
         <esp-web-install-button id="installer">
-          <button slot="activate" type="button" id="install-activate" data-goatcounter-click="install-firmware">Install Braino! on this board</button>
+          <button slot="activate" type="button" id="install-activate" data-goatcounter-click="install-firmware-unset">Install Braino! on this board</button>
           <span slot="unsupported">This browser cannot reach a USB port. Open the page in desktop Chrome, Edge or Opera, or use the terminal route below.</span>
           <span slot="not-allowed">Web Serial needs HTTPS. Open the page at iamankushpandit.github.io/Gume.</span>
         </esp-web-install-button>
@@ -833,7 +874,7 @@ diskutil eject /dev/diskN</code></pre>
 
   <div class="method" id="flash-pi">
     <h3>The Raspberry Pi Zero, on a card.</h3>
-    <p><b>What it needs.</b> The Pi has no buttons. To set it up and join Wi-Fi you need one of: the television&rsquo;s remote, if the television passes its keys on over HDMI-CEC (not every one does); a USB keyboard; or a USB gamepad. A keyboard or gamepad goes in the socket marked USB, not PWR, through a micro-USB OTG adapter. Once the Pi is on Wi-Fi, a phone on the same network is a remote too, with nothing to install. Bluetooth gamepads are not supported yet.</p>
+    <p><b>What it needs.</b> The Pi has no buttons. For the first start, have one of these to hand: the television&rsquo;s remote, if the television passes its keys on over HDMI-CEC (not every one does); a USB keyboard; or a USB gamepad. A keyboard or gamepad goes in the socket marked USB, not PWR, through a micro-USB OTG adapter. A phone is a remote too, with nothing to install, once it has scanned the code on the television and typed the four digits beside it. With no Wi-Fi saved, the console makes a network of its own for phones, so a phone can do the first start as well; that has not been tried on a Pi yet. Bluetooth gamepads are not supported yet.</p>
     <p><b>Already have Braino on the card?</b> Update it instead of writing it again, and the players, their scores and levels, the settings and the Wi-Fi network stay: the update replaces only the card&rsquo;s boot and system partitions. Pick the update for your board: <a {{DOWNLOAD:card-rpizerow-update}}>Zero W and Zero WH</a> or <a {{DOWNLOAD:card-rpizero2w-update}}>Zero 2 W</a>, each with its <code>.sha256</code> beside it. On Windows, put the card in a reader, open PowerShell as administrator (right-click Start, then <i>Terminal (Admin)</i>), and paste this, with <code>rpizerow</code> replaced by <code>rpizero2w</code> for a Zero 2 W. It downloads the update, its checksum and the script into your Downloads folder and lists the Braino cards it finds:</p>
     <pre class="cmd"><code>cd "$env:USERPROFILE\Downloads"
 Invoke-WebRequest {{REPO}}/releases/download/{{PI_CARD_TAG}}/braino-rpizerow-update.zip -OutFile braino-rpizerow-update.zip
@@ -842,14 +883,14 @@ Invoke-WebRequest {{REPO}}/releases/download/{{PI_CARD_TAG}}/update-card.ps1 -Ou
 powershell -ExecutionPolicy Bypass -File update-card.ps1</code></pre>
     <p>Then update the card, with <code>2</code> replaced by the <code>-Disk</code> number it listed. It checks the update, refuses a card that is not a Braino Pi card or is the other board&rsquo;s, asks you to type the number again, and says when to eject the card:</p>
     <pre class="cmd"><code>powershell -ExecutionPolicy Bypass -File update-card.ps1 -Update braino-rpizerow-update.zip -Disk 2</code></pre>
-    <p>On Linux, find the card with <code>lsblk -o NAME,LABEL,SIZE</code>: its partitions are <code>BRAINO</code>, <code>BRAINOSYS</code> and <code>BRAINODATA</code>. With <code>sdX</code> replaced by it, this writes the first two and leaves <code>BRAINODATA</code> alone:</p>
+    <p>On Linux, find the card with <code>lsblk -o NAME,LABEL,SIZE</code>: its partitions are <code>BRAINO</code>, <code>BRAINOSYS</code> and <code>BRAINODATA</code>. With <code>sdX</code> replaced by it, this writes the first two and leaves <code>BRAINODATA</code> alone. If the card is called <code>mmcblk0</code>, write <code>mmcblk0p1</code> for <code>sdX1</code> and <code>mmcblk0p2</code> for <code>sdX2</code>:</p>
     <pre class="cmd"><code>curl -LO {{REPO}}/releases/download/{{PI_CARD_TAG}}/braino-rpizerow-update.zip
 curl -LO {{REPO}}/releases/download/{{PI_CARD_TAG}}/braino-rpizerow-update.sha256
 sha256sum -c braino-rpizerow-update.sha256
 unzip -o braino-rpizerow-update.zip boot.vfat rootfs.ext4
 sudo umount /dev/sdX1 /dev/sdX2
-sudo dd if=rootfs.ext4 of=/dev/sdX2 bs=4M conv=fsync
-sudo dd if=boot.vfat of=/dev/sdX1 bs=4M conv=fsync</code></pre>
+sudo dd if=rootfs.ext4 of=/dev/sdX2 bs=4M conv=fsync,nocreat
+sudo dd if=boot.vfat of=/dev/sdX1 bs=4M conv=fsync,nocreat</code></pre>
     <p>On macOS, with <code>N</code> the card&rsquo;s number in <code>diskutil list</code>:</p>
     <pre class="cmd"><code>curl -LO {{REPO}}/releases/download/{{PI_CARD_TAG}}/braino-rpizerow-update.zip
 curl -LO {{REPO}}/releases/download/{{PI_CARD_TAG}}/braino-rpizerow-update.sha256
@@ -860,7 +901,7 @@ sudo dd if=rootfs.ext4 of=/dev/rdiskNs2 bs=4m
 sudo dd if=boot.vfat of=/dev/rdiskNs1 bs=4m
 diskutil eject /dev/diskN</code></pre>
     <p><b>The card.</b> For a new card: any microSD card of 1&nbsp;GB or more, in a card reader on a computer. Writing the image replaces everything that was on the card, players included.</p>
-    <p><b>The download.</b> Braino {{VERSION}} for the Raspberry Pi is on GitHub, with nothing to sign in to. Pick the image for your board: <a {{DOWNLOAD:card-rpizerow-img}}>Zero W and Zero WH</a> (<a {{DOWNLOAD:card-rpizerow-sha256}}>checksum</a>), or <a {{DOWNLOAD:card-rpizero2w-img}}>Zero 2 W</a> (<a {{DOWNLOAD:card-rpizero2w-sha256}}>checksum</a>). The corresponding source of each is on <a {{DOWNLOAD:card-rpi-release}}>the same release</a>.</p>
+    <p><b>The download.</b> Braino {{VERSION}} for the Raspberry Pi is on GitHub, with nothing to sign in to. Both a 32-bit and a 64-bit version are available; pick the one for your board: <a {{DOWNLOAD:card-rpizerow-img}}>Zero W and Zero WH, 32-bit</a> (<a {{DOWNLOAD:card-rpizerow-sha256}}>checksum</a>), or <a {{DOWNLOAD:card-rpizero2w-img}}>Zero 2 W, 64-bit</a> (<a {{DOWNLOAD:card-rpizero2w-sha256}}>checksum</a>). The corresponding source of each is on <a {{DOWNLOAD:card-rpi-release}}>the same release</a>.</p>
     <p><b>Windows and macOS.</b> Write the downloaded <code>.img.gz</code> with <a href="https://www.raspberrypi.com/software/" rel="noopener">Raspberry Pi Imager</a>: choose <i>Use custom</i> for the operating system, pick the file, pick the card, and decline its offer to apply settings.</p>
     <p><b>Linux.</b> Find the card with <code>lsblk</code>, then, with <code>sdX</code> replaced by it (and <code>rpizerow</code> by <code>rpizero2w</code> for a Zero 2 W):</p>
     <pre class="cmd"><code>curl -LO {{REPO}}/releases/download/{{PI_CARD_TAG}}/braino-rpizerow.img.gz
@@ -873,27 +914,31 @@ gunzip -c braino-rpizerow.img.gz | sudo dd of=/dev/sdX bs=4M conv=fsync status=p
     <p>Braino can also play games from a card, with nothing to flash. <a {{DOWNLOAD:cardgames-all-zip}}>The card games</a> for Braino {{VERSION}} are one small zip: Tap Square, built from <a href="{{REPO}}/tree/main/wasm/tapsquare">its source</a> for this release. Its <code>game.txt</code> names the SHA-256 of its <code>game.wasm</code>, and the console checks it before the game runs.</p>
     <ol>
       <li><b>The card.</b> A microSD card formatted FAT32, in a card reader on a computer. Most cards of 32&nbsp;GB or less come that way.</li>
-      <li><b>Unzip it at the top of the card</b>, so the card holds <code>apps/tapsquare/game.txt</code> and <code>apps/tapsquare/game.wasm</code>. Anything else on the card is left alone.</li>
-      <li><b>Put the card in the console.</b> A board: its microSD slot, and the game is on the administrator&rsquo;s home screen within ten seconds. The RG40XX V: its second slot. A Raspberry Pi Zero: a USB card reader or stick in its USB port, plugged in before it is switched on. An Android tablet: its own microSD slot.</li>
-      <li><b>Give it to a player.</b> Nobody but the administrator sees a card&rsquo;s game until the administrator ticks it in that player&rsquo;s games list, in <b>Profiles &rarr; Edit &rarr; Games</b>. Guest is never given one.</li>
+      <li><b>Unzip it at the top of the card</b>, so the card holds an <code>apps/tapsquare</code> folder with <code>game.txt</code> and <code>game.wasm</code> in it. Anything else on the card is left alone.</li>
+      <li><b>Put the card in the console.</b> A board: its own microSD slot. {{CARD_BOARDS_UNREAD}} The Attaky deck: the slot of its Media I/O module. The RG40XX V: its second slot. A Raspberry Pi Zero: a USB card reader or stick in its USB port, plugged in before it is switched on. An Android tablet: its own microSD slot.</li>
+      <li><b>Choose the administrator as the player.</b> The game joins the others on the home screen within ten seconds, with a small card on its tile.</li>
+      <li><b>Give it to a player.</b> Nobody but the administrator sees a card&rsquo;s game until the administrator ticks it in that player&rsquo;s games list, in <b>Profiles &rarr; the player&rsquo;s pencil &rarr; Games</b>. Guest is never given one.</li>
     </ol>
-    <p>The game keeps its scores in its own folder on the card, for each console and each player on it: on another console it starts afresh, and the scores are there again when the card comes back. <a href="{{REPO}}/blob/main/README.md#games-from-a-card">Games from a card</a>, and the <a href="gamemaker.html">game maker</a> to make your own.</p>
+    <p>The game keeps its scores in its own folder on the card, for each console and each player on it: on another console it starts afresh, and the scores are there again when the card comes back. An Android tablet keeps them in Braino&rsquo;s own folder on the card, which goes when Braino is uninstalled. <a href="cardgames.html">Games from a card</a> says how it all works<!--MAKER-->, and the <a href="gamemaker.html">game maker</a> makes one of your own<!--/MAKER-->.</p>
   </div>
 
+  <!--MAKER-->
   <div class="method" id="get-gamemaker">
     <h3>The game maker, on Windows.</h3>
     <p>The game maker makes a game from a card with a free coding model that runs on your own computer. On Windows 10 or 11 it installs from one small file, and downloads about 5.5 GB the first time it starts. <a href="gamemaker.html">Its own page</a> says what it is and is not, how to install it, with the warning Windows shows and the two clicks past it, and how to use it.</p>
   </div>
 
+  <!--/MAKER-->
 </section>
 
 <section class="firstrun">
   <h2>First run.</h2>
   <ol>
-    <li>The device boots into <b>Profiles</b>. Pick a player, or Guest &mdash; Guest deliberately saves nothing.</li>
-    <li>On a board with resistive touch, calibrate once: <b>Settings &rarr; Calibrate</b>, then tap the three targets. The handheld needs nothing.</li>
-    <li>Wi-Fi is optional: it sets the clock and checks once a day for a newer version. <b>Settings &rarr; Network</b>.</li>
-    <li>Pare the launcher down to what one player needs, in <b>Profiles &rarr; Edit &rarr; Games</b>.</li>
+    <li>A board with a resistive screen first shows <b>three targets</b>, one after another. Tap and hold each, and touches land where they should. The other devices go straight on.</li>
+    <li>The <b>first-time setup</b> asks one question a screen: the language, the administrator&rsquo;s name and PIN, Wi-Fi, sound, the players, and which games each one may open. Choose a PIN of your own; every other question can be skipped.</li>
+    <li>It ends at <b>Choose your profile</b>. Pick a player, or Guest &mdash; Guest deliberately saves nothing.</li>
+    <li>The administrator can change any of it later, in <b>Settings</b> and, for each player, with the pencil beside their name in <b>Profiles</b>, once the PIN is typed. Brightness and volume have a minus and a plus to press. Wi-Fi is optional: it sets the clock and checks once a day for a newer version.</li>
+    <li>On the <b>home screen</b>, the signs at the top show the time, the battery and Wi-Fi, and three of them are to press: the padlock, the speaker and, for the administrator, the gear. The player&rsquo;s name is a button too, and changes who is playing. The games stand A to Z: a letter at the side turns to its page, and the magnifier above the letters finds a game from a few letters.</li>
   </ol>
 </section>
 
@@ -905,7 +950,8 @@ gunzip -c braino-rpizerow.img.gz | sudo dd of=/dev/sdX bs=4M conv=fsync status=p
   <p class="intro">
     Every one of them, each with a screen and what it builds, and new ones are on their way. Most
     are courses that keep a level for each player, and any one can be hidden
-    per player.
+    per player. Every game has a version number of its own, here and on the
+    card it opens with, and it goes up when there is something new to play.
   </p>
 {{NOT_PLAYED}}
   <nav class="wall" aria-label="Jump to a game">
@@ -951,9 +997,9 @@ gunzip -c braino-rpizerow.img.gz | sudo dd of=/dev/sdX bs=4M conv=fsync status=p
   <p class="intro">Two posters, for two different walls. Both are A2 and print-ready, with bleed and crop marks.</p>
   <div class="poster-grid">
     <div class="poster-card">
-      <a {{DOWNLOAD:poster-devices-pdf}}><img src="assets/poster-preview-devices.jpg" alt="The Braino! poster: Level up for real, with an ESP32 board, the Attaky Cyber Deck Plus and the Anbernic RG40XX V" loading="lazy"></a>
+      <a {{DOWNLOAD:poster-devices-pdf}}><img src="assets/poster-preview-devices.jpg" alt="The Braino! poster: Level up for real, with an ESP32 board, the Attaky Cyber Deck Plus, the Anbernic RG40XX V and a Raspberry Pi Zero on a television" loading="lazy"></a>
       <h3>For a classroom or a hallway</h3>
-      <p>&ldquo;Level up for real.&rdquo; What Braino is and the three kinds of device it runs on, for parents, teachers and players. Its QR codes open this page and the repository.</p>
+      <p>&ldquo;Level up for real.&rdquo; What Braino is and the devices it runs on, for parents, teachers and players. Its QR codes open this page and the repository.</p>
       <a class="btn btn-solid" {{DOWNLOAD:poster-devices-pdf}} download>Download (PDF)</a>
     </div>
     <div class="poster-card">
@@ -963,6 +1009,17 @@ gunzip -c braino-rpizerow.img.gz | sudo dd of=/dev/sdX bs=4M conv=fsync status=p
       <a class="btn btn-solid" {{DOWNLOAD:poster-makers-pdf}} download>Download (PDF)</a>
     </div>
   </div>
+</section>
+
+<section class="quiet" aria-label="About the small boards">
+  <p>
+    We took two games out of the small boards, because they needed a lot of space.
+    That space made the console stronger: it has room for five languages, so that
+    more parts of the world can use it, and most of the
+    small boards can play <a href="cardgames.html">games from an SD card</a>. One day you will make your
+    own games too, and share them with the community. We are working on that. The
+    larger consoles still have both of the two.
+  </p>
 </section>
 
 </div>
@@ -986,8 +1043,8 @@ gunzip -c braino-rpizerow.img.gz | sudo dd of=/dev/sdX bs=4M conv=fsync status=p
     <div><picture class="anim"><source srcset="assets/privacy-names.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-names.gif" width="640" height="360" loading="lazy" alt="A label such as B7C1 = Blue case is saved on this console only; the beacon never reads it, so what goes on air is identical before and after."></picture><h3>Local names for peers</h3><p>Stay on the console that stored them. The administrator can label a tag they recognise so a poke says who rather than what; the beacon never reads that label, so what goes on air is identical whether every peer is named or none is.</p></div>
     <div><picture class="anim"><source srcset="assets/privacy-scores.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-scores.gif" width="640" height="360" loading="lazy" alt="Players' scores are saved in the console's own flash, with no connection to any account or cloud."></picture><h3>Scores and profiles</h3><p>Live on the console &mdash; in a board's own flash, or on the handheld's card &mdash; and never leave it. There is no account to make, nothing to sign in to, and no way for anybody here to see how a player plays.</p></div>
     <div><picture class="anim"><source srcset="assets/privacy-page.png" media="(prefers-reduced-motion: reduce)"><img src="assets/privacy-page.gif" width="640" height="360" loading="lazy" alt="The page loads from GitHub Pages and the installer from unpkg; it talks to your board over Web Serial inside your browser, with no ad trackers, cookies or web fonts."></picture><h3>This page</h3><p>Talks to your board over Web Serial, inside your browser; nothing about your device is sent anywhere. The firmware comes from GitHub Pages, and the Install button's code (esp-web-tools) from the unpkg CDN. {{PAGE_REQUESTS}}</p></div>
-    <div><h3>The handheld</h3><p>The card holds Braino and the Linux under it and nothing else: no shell, no login, no service listening, and no IPv6. The network is joined only when Braino starts Wi-Fi, and the only requests that leave are Braino&rsquo;s own four. The Wi-Fi password and the administrator PIN are sealed on the card with a key the card does not hold, so a laptop that reads the card cannot read them.</p></div>
-    <div><h3>Games from a card</h3><p>A game from a microSD card is a program somebody else wrote, so the console runs it shut in. It can draw, read the controls, play sounds and keep its scores in its own folder on its own card, under a number and never a player&rsquo;s name. It cannot reach the internet, another game&rsquo;s files or the console&rsquo;s settings. With Nearby on, a game for two consoles sends its moves on the same beacon as the built-in games.</p></div>
+    <div><h3>The handheld</h3><p>The card holds Braino and the Linux under it and nothing else: no shell, no login and no IPv6. Nothing listens on the network except the page for phones, and that only once the phone button is pressed. With no Wi-Fi to join, the console makes a network of its own for the phones, and it reaches nothing but the console. The only requests that leave are Braino&rsquo;s own four. The Wi-Fi password and the administrator PIN are sealed on the card with a key the card does not hold, so a laptop that reads the card cannot read them.</p></div>
+    <div><h3>Games from a card</h3><p>A game from a microSD card is a program somebody else wrote, so the console runs it shut in. It can draw, read the controls, play sounds and keep its scores in its own folder on its own card, or on an Android tablet in Braino&rsquo;s folder there, under a number and never a player&rsquo;s name. It cannot reach the internet, another game&rsquo;s files or the console&rsquo;s settings. With Nearby on, a game for two consoles sends its moves on the same beacon as the built-in games.</p></div>
     <div><h3>Group games</h3><p>On a console with an HDMI socket, phones in the room can be remotes and buzzers. They open a page the console serves itself; group games add no request to the four above: a name given to join one is kept in memory only and gone about a minute after its phone leaves, and nothing leaves the room. It listens only once somebody presses the phone button, except on a television with no other controls, where a phone is the remote. Not on the boards.</p></div>
   </div>
 </section>
@@ -1000,8 +1057,8 @@ gunzip -c braino-rpizerow.img.gz | sudo dd of=/dev/sdX bs=4M conv=fsync status=p
   <div class="asks">
     <a class="g" href="{{REPO}}/blob/main/CONTRIBUTING.md"><b>Add a game.</b><p>The launcher, profiles, scoring, mastery tracking and spaced repetition already exist. You write the activity; Braino does the rest. Not sure yet? <b>Open a discussion</b> and think it through in the open.</p></a>
     <a class="p" href="{{REPO}}/blob/main/docs/PORTING.md"><b>Port a device.</b><p>A new board is one header under include/boards and one section in platformio.ini; nothing under src names a GPIO. A new Linux handheld is a few lines in host/consoles naming its buttons. Braino only goes where it can be the whole device.</p></a>
-    <a class="m" href="{{REPO}}/blob/main/tools/game_maker/README.md"><b>Make a card game.</b><p>The game maker runs a free coding model on your own computer, on Windows, macOS or Ubuntu. Say what your game needs and describe it: it writes the game, checks it and packs the folder for a microSD card. Nothing to flash.</p></a>
-    <a class="a" href="{{REPO}}/tree/main/cases"><b>Design a case.</b><p>The 3.2-inch and 4-inch boards would love a good enclosure, in speaker and no-speaker variants. Print notes and fastener sizes are as valuable as the mesh.</p></a>
+    <a class="m" href="cardgames.html#write"><b>Make a card game.</b><p>A game from a card is one small C file, and the same compiled game runs on every console that takes a card. There is a whole one to start from. Nothing to flash.<!--MAKER--> Or describe it to the <b>game maker</b>, which writes it with a free coding model on your own computer.<!--/MAKER--></p></a>
+    <a class="a" href="{{REPO}}/tree/main/cases"><b>Design a case.</b><p>The 2.8, 3.2 and 4-inch boards have one. Variants are welcome, with a speaker or without, and so are cases for other boards. Print notes and fastener sizes are as valuable as the mesh.</p></a>
   </div>
   <div class="ai">
     <h2>Built with AI.<br>On purpose.</h2>
@@ -1022,7 +1079,7 @@ gunzip -c braino-rpizerow.img.gz | sudo dd of=/dev/sdX bs=4M conv=fsync status=p
       <span>A bug, a board that will not flash, a game idea, a correction to these pages.</span>
     </a>
     <a href="https://github.com/iamankushpandit">
-      <b>github.com/iamankushpandit</b>
+      <b>github.com/<wbr>iamankushpandit</b>
       <span>The author, and everything else published alongside Braino.</span>
     </a>
     <a href="{{REPO}}/discussions">
@@ -1048,6 +1105,7 @@ gunzip -c braino-rpizerow.img.gz | sudo dd of=/dev/sdX bs=4M conv=fsync status=p
   <span>
     <a href="{{REPO}}">Source on GitHub</a> &middot;
     <a href="learning.html">Learning design</a> &middot;
+    <a href="design.html">How it works</a> &middot;
     <a href="privacy.html">Privacy policy</a> &middot;
     <a href="{{REPO}}/blob/main/CHANGELOG.md">Changelog</a> &middot;
     <a href="{{REPO}}/issues">Open an issue</a> &middot;
@@ -1251,6 +1309,7 @@ gunzip -c braino-rpizerow.img.gz | sudo dd of=/dev/sdX bs=4M conv=fsync status=p
     var tabs = Array.prototype.slice.call(list.querySelectorAll('a'));
     var base = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
     var video = document.getElementById('short');
+    var shown = null;
     list.setAttribute('role', 'tablist');
     tabs.forEach(function (a) {
       a.setAttribute('role', 'tab');
@@ -1264,12 +1323,24 @@ gunzip -c braino-rpizerow.img.gz | sudo dd of=/dev/sdX bs=4M conv=fsync status=p
       }
       return null;
     }
+    /* A phone's links are one row that scrolls: the open tab's is brought into
+     * it, with the end of the one before it (52px, as in nav.css). One already
+     * in view stays where it is, or the row would slide from under the finger
+     * that pressed it. */
+    function keepInRow(tab) {
+      var row = list.getBoundingClientRect();
+      var at = tab.getBoundingClientRect();
+      if (at.left < row.left || at.right > row.right) {
+        list.scrollLeft += at.left - row.left - 52;
+      }
+    }
     function show(panel, target) {
       panels.forEach(function (p) {
         var on = p === panel;
         p.hidden = !on;
         var tab = tabFor(p);
         if (tab) { tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1; }
+        if (tab && on) { keepInRow(tab); }
       });
       /* The chapter colours belong to Home; every other tab starts on ink. */
       if (panel.id !== 'panel-home') {
@@ -1279,10 +1350,15 @@ gunzip -c braino-rpizerow.img.gz | sudo dd of=/dev/sdX bs=4M conv=fsync status=p
         var played = video.play();
         if (played && played.catch) { played.catch(function () {}); }
       }
+      /* Another tab opens where it should at once, as a page does; only a move
+       * within one glides. Gliding there began at the wrong end: the browser
+       * keeps the footer where it was, under a tab of another height. */
+      var how = panel === shown ? 'auto' : 'instant';
+      shown = panel;
       if (target && target !== panel && target !== panel.firstElementChild) {
-        target.scrollIntoView();
+        target.scrollIntoView({ behavior: how });
       } else {
-        scrollTo(0, 0);
+        scrollTo({ top: 0, behavior: how });
       }
     }
     function route() {
@@ -1318,26 +1394,68 @@ gunzip -c braino-rpizerow.img.gz | sudo dd of=/dev/sdX bs=4M conv=fsync status=p
     if (!('IntersectionObserver' in window)) { return; }
 
     /* The chapter colour follows the reader: one orchestrated effect, and the
-     * only thing on this page that moves without being asked to. */
+     * only thing on this page that moves without being asked to. The chapter
+     * across the middle of the window sets it, and the top of the page sets it
+     * back: a share of either in view is more than a phone held sideways can
+     * show. */
     var base = getComputedStyle(document.documentElement)
                  .getPropertyValue('--ink').trim();
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
-        if (e.isIntersecting) { document.body.style.backgroundColor = e.target.dataset.bg; }
+        if (e.isIntersecting) { document.body.style.backgroundColor = e.target.dataset.bg || base; }
       });
-    }, { threshold: 0.55 });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-bg]'),
+    }, { rootMargin: '-50% 0px' });
+    Array.prototype.forEach.call(document.querySelectorAll('#top, [data-bg]'),
       function (c) { io.observe(c); });
 
-    var resetIO = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) { document.body.style.backgroundColor = base; }
-      });
-    }, { threshold: 0.3 });
-    ['#top', '#flash', '#games'].forEach(function (s) {
-      var el = document.querySelector(s);
-      if (el) { resetIO.observe(el); }
-    });
+    /* The greeting: typed a letter at a time, held, taken back, then the next.
+     * Each word is written out in the letters a reader sees, so Hindi never
+     * shows half a letter. It rests off screen, while paused and for a reader
+     * who asks for less motion. */
+    (function () {
+      var words = [
+        ['en', ['H', 'e', 'l', 'l', 'o', '!']],
+        ['es', ['¡', 'H', 'o', 'l', 'a', '!']],
+        ['fr', ['B', 'o', 'n', 'j', 'o', 'u', 'r', '\u202f!']],
+        ['hi', ['न', 'म', 'स्ते', '!']],
+        ['ru', ['П', 'р', 'и', 'в', 'е', 'т', '!']]
+      ].map(function (w) { return [w[0], w[1].concat('.', '.', '.')]; });
+      var word = document.getElementById('hello-word');
+      if (!word) { return; }
+      var line = word.parentElement;
+      var less = matchMedia('(prefers-reduced-motion: reduce)');
+      var at = 0, shown = words[0][1].length, back = false;
+      var seen = false, timer = 0;
+      function running() { return seen && !less.matches; }
+      function step() {
+        timer = 0;
+        if (!running()) { return; }
+        var letters = words[at][1], wait;
+        if (!back && shown === letters.length) { back = true; }
+        if (back) {
+          shown -= 1;
+          wait = 70;
+          if (shown === 0) { back = false; at = (at + 1) % words.length; wait = 400; }
+        } else {
+          shown += 1;
+          wait = shown === letters.length ? 2000 : 140;
+        }
+        word.lang = words[at][0];
+        word.textContent = words[at][1].slice(0, shown).join('');
+        line.classList.toggle('rest', wait >= 400);
+        timer = setTimeout(step, wait);
+      }
+      function settle() {
+        line.classList.add('on');
+        if (running() && !timer) { timer = setTimeout(step, 1000); }
+        if (!running() && timer) { clearTimeout(timer); timer = 0; }
+      }
+      if (less.addEventListener) { less.addEventListener('change', settle); }
+      new IntersectionObserver(function (entries) {
+        seen = entries[entries.length - 1].isIntersecting;
+        settle();
+      }).observe(line);
+    }());
 
     /* Gentle parallax on the chapter photos, driven by scroll only. */
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {

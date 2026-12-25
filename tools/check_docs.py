@@ -31,13 +31,17 @@ import io
 import os
 import re
 import sys
+import tempfile
 from unittest import mock
 
+import card_notes
 import elf_size
 import envs as envs_tool
 import doc_pages
 import game_libs
+import pack_release
 import gen_site
+import release_ready
 from app_registry_parser import playable_apps
 
 # The app partition as the documents write it ("3,670,016"), from
@@ -164,6 +168,68 @@ def check_version(problems):
         fail(problems, "CHANGELOG.md has no '## %s' section" % version)
 
 
+def check_release_notes(problems):
+    """The section a release's text is lifted from is short enough to read.
+
+    `pack_release.changelog_section()` hands GitHub the section of the version
+    in AppVersion.h word for word, so its length is checked here, on every
+    pull request and by a release's `checks` job, before anything is built.
+    """
+    version = find_version()
+    if version is None or not re.search(r"^## %s\b" % re.escape(version),
+                                        read("CHANGELOG.md"), re.M):
+        return      # check_version() says so
+    size = len(pack_release.changelog_section(version))
+    if size > pack_release.NOTES_LIMIT:
+        fail(problems, "CHANGELOG.md: the %s section is %d characters, and it is "
+                       "the text of the release: at most %d (NOTES_LIMIT in "
+                       "tools/pack_release.py). One plain line for each thing a "
+                       "player or an owner will notice; how and why go in the "
+                       "commit message" % (version, size, pack_release.NOTES_LIMIT))
+
+
+def check_release_notes_rules(problems):
+    """The length and the joining of lines, each tried on a made-up section.
+
+    The tree's own section is short and simple, so a limit that no longer
+    refused, or a list run together into one paragraph, would first be seen on
+    a release's page.
+    """
+    version = find_version() or "0.0.1"
+    limit = pack_release.NOTES_LIMIT
+
+    def section(body):
+        made_up = "# Changelog\n\n## %s\n\n%s\n\n## 0.0.0\n\nOlder.\n" % (version, body)
+        return mock.patch.object(pack_release, "read", lambda *_: made_up)
+
+    for size, wanted in ((limit, False), (limit + 1, True)):
+        found = []
+        with section("x" * size):
+            check_release_notes(found)
+        if bool(found) != wanted:
+            fail(problems, "tools/check_docs.py %s a CHANGELOG section of %d "
+                           "characters, where the limit is %d"
+                           % ("refuses" if found else "accepts", size, limit))
+
+    # Each kind of line that must stay its own follows another with no blank
+    # line between them, because that is where one could be swallowed.
+    wrapped = ("### Fixed\n\n- One thing that\n  goes on, and\n  on.\n"
+               "- Another -- with\n  *words* in it.\n  - Inside it, wrapped\n    too.\n\n"
+               "A paragraph\nof two lines.\n### A heading\nand what is\nunder it:\n"
+               "1. a step\n   in two lines\n2. a second\n> said by\n> somebody\n"
+               "| a | b |\n|---|---|\n| 1 | 2 |\nand after it.\n```\nas it\nis\n```\nThe end.")
+    joined = ("### Fixed\n\n- One thing that goes on, and on.\n"
+              "- Another -- with *words* in it.\n  - Inside it, wrapped too.\n\n"
+              "A paragraph of two lines.\n### A heading\nand what is under it:\n"
+              "1. a step in two lines\n2. a second\n> said by\n> somebody\n"
+              "| a | b |\n|---|---|\n| 1 | 2 |\nand after it.\n```\nas it\nis\n```\nThe end.")
+    with section(wrapped):
+        got = pack_release.changelog_section(version)
+    if got != joined:
+        fail(problems, "tools/pack_release.py joins the lines of a CHANGELOG "
+                       "section wrongly: %r, and should give %r" % (got, joined))
+
+
 def check_game_count(problems):
     """The headline game count is the fact that has gone stale most often."""
     count = str(len(playable_apps()))
@@ -248,9 +314,11 @@ def check_rulebook_counts(problems):
 
 
 # How the project speaks about the people holding the console: players, young
-# players, the administrator. Never children, kids or adults -- the console
-# does not know anybody's age and its documents do not guess.
-PLAYER_WORDS = re.compile(r"(?<![-\w])(child|children|childs|kids?|adults?)\b", re.I)
+# players, the administrator. Never children, kids or adults, nor older or
+# younger players -- the console does not know anybody's age and its documents
+# do not guess.
+PLAYER_WORDS = re.compile(r"(?<![-\w])(child|children|childs|kids?|adults?|"
+                          r"(?:older|younger)\s+players?)\b", re.I)
 # Places those words mean something else, each with its reason.
 PLAYER_WORDS_ALLOWED = (
     # The NVS key for the number of players. It is persisted on every device,
@@ -262,10 +330,15 @@ PLAYER_WORDS_ALLOWED = (
 CODE_STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
 
 
+def site_templates():
+    """Every page's template, the game maker's while it is held back too."""
+    return ["site/%s.template.html" % name for name in gen_site.NAV_TEMPLATES]
+
+
 def check_player_wording(problems):
     """No "child", "kids" or "adult" where a reader will see it.
 
-    Checked: every rulebook, the README, docs/*.md, the site template and
+    Checked: every rulebook, the README, docs/*.md, the site's templates and
     every string literal under src/ (the words on the screen). Not checked:
     CHANGELOG.md, which records the change away from those words, quoted
     coverage in site/featured.json, and identifiers in code.
@@ -273,8 +346,7 @@ def check_player_wording(problems):
     docs = list(rulebooks()) + ["README.md"]
     docs += sorted("docs/" + n for n in os.listdir(os.path.join(ROOT, "docs"))
                    if n.endswith(".md"))
-    docs += ["PRIVACY.md", "site/index.template.html",
-             "site/featured.template.html", "site/doc.template.html"]
+    docs += ["PRIVACY.md"] + site_templates()
     for path in sorted(set(docs)):
         if not os.path.exists(os.path.join(ROOT, *path.split("/"))):
             continue
@@ -496,13 +568,9 @@ EVERYWHERE_CLAIMS = (
     r"in the two tracing games the selector",
     r"every(?:\s|<br>)+game(?:\s|<br>)+(?:runs|plays|works)(?:\s|<br>)+on(?:\s|<br>)+every\b",
 )
-EVERYWHERE_FILES = (
-    ("README.md",), ("site", "index.template.html"), ("site", "android.template.html"),
-    ("site", "experimental.template.html"), ("site", "gamemaker.template.html"),
-    ("host", "rpizero2w", "README.md"),
-    ("host", "rpizerow", "README.md"), ("host", "rg40xxv", "README.md"),
-    (".github", "ISSUE_TEMPLATE", "game_or_feature.yml"),
-)
+EVERYWHERE_FILES = ("README.md", *site_templates(), "host/rpizero2w/README.md",
+                    "host/rpizerow/README.md", "host/rg40xxv/README.md",
+                    ".github/ISSUE_TEMPLATE/game_or_feature.yml")
 
 
 # How a build file may leave games out of an image, and what console_games.py
@@ -548,17 +616,14 @@ def check_where_games_play(problems):
     are refused wherever a reader would meet them."""
     import console_games
 
-    for parts in EVERYWHERE_FILES:
-        path = os.path.join(ROOT, *parts)
-        if not os.path.exists(path):
-            continue
-        text = read(*parts)
+    for path in EVERYWHERE_FILES:
+        text = read(*path.split("/"))
         for pattern in EVERYWHERE_CLAIMS:
             for match in re.finditer(pattern, text, re.I):
                 line = text.count("\n", 0, match.start()) + 1
                 fail(problems, "%s:%d says '%s', and not every console plays every game "
                                "(python tools/console_games.py says which)"
-                     % ("/".join(parts), line, " ".join(match.group(0).split())))
+                     % (path, line, " ".join(match.group(0).split())))
 
     kinds = console_games.kinds()
     # Each console as the README's table names it, and what the code says it
@@ -598,6 +663,16 @@ def check_where_games_play(problems):
                                title, console_games.spoken(sorted(stated.get(title, ()))) or
                                "no console", console_games.spoken(
                                    sorted(expected.get(title, ()))) or "no console"))
+
+    # A game's row is the text of its card on the site, which names the
+    # Attaky deck apart from the ESP32 boards. So a row that says who leaves
+    # the game out names them all.
+    for k in kinds:
+        for title in k["left_out"]:
+            row = re.search(r"^\| \*\*%s\*\* \|.*$" % re.escape(title), readme, re.M)
+            if row and k["name"] not in row.group(0):
+                fail(problems, "README.md: the row of %s, which is its card on the site, "
+                               "does not say that it is left out of %s" % (title, k["name"]))
 
 
 def check_screens(problems):
@@ -673,31 +748,22 @@ def check_site(problems):
     -- which happens in CI, on main, after the push. Every documented local
     check passed and Pages failed twice anyway. So the still contract is
     enforced here too, by calling gen_site's own validator rather than
-    reimplementing it, so the two cannot drift apart.
+    reimplementing it, so the two cannot drift apart. Last, the whole site is
+    built, by the generator's own build(): see check_site_builds().
     """
+    already = len(problems)
     template = read("site", "index.template.html")
-    featured_template = read("site", "featured.template.html")
-    experimental_template = read("site", "experimental.template.html")
-    android_template = read("site", "android.template.html")
-    maker_template = read("site", "gamemaker.template.html")
-    doc_template = read("site", "doc.template.html")
     generator = read("tools", "gen_site.py")
 
-    # Six templates share one generator. A placeholder the generator fills
+    # Every template shares one generator. A placeholder the generator fills
     # has to appear in at least one of them, or it is a value computed for
     # nobody; one that appears in a template without being filled is caught
     # at generation time, so this is the other half.
-    templates = (template, featured_template, experimental_template,
-                 android_template, maker_template, doc_template)
+    templates = [read(*path.split("/")) for path in site_templates()]
     for placeholder in sorted(set(re.findall(r'\("(\{\{[A-Z_]+\}\})"', generator))):
         if not any(placeholder in text for text in templates):
-            fail(problems, "gen_site.py substitutes %s but none of site/"
-                           "index.template.html, site/featured.template.html, "
-                           "site/experimental.template.html, "
-                           "site/android.template.html, "
-                           "site/gamemaker.template.html and "
-                           "site/doc.template.html contains it"
-                           % placeholder)
+            fail(problems, "gen_site.py substitutes %s but no template in site/ "
+                           "contains it" % placeholder)
 
     if re.search(r"\d+\.\d+\.\d+", template):
         fail(problems, "site/index.template.html hardcodes a version number -- "
@@ -734,9 +800,114 @@ def check_site(problems):
     check_site_licences(problems)
     check_site_screens(problems)
     check_site_counts(problems)
+    check_posters(problems)
     check_featured(problems)
     check_doc_pages(problems)
     check_nav_css(problems)
+    if len(problems) == already:    # or it would say the same things again
+        check_site_builds(problems)
+
+
+SITE_LINK_RE = re.compile(r"https://iamankushpandit\.github\.io/Gume/([\w-]+\.html)?(?:#([\w-]+))?")
+
+
+# A link out of the site, its address's host and its words.
+SHOP_LINK_RE = re.compile(r'<a [^>]*href="https://([^/"]+)[^"]*"[^>]*>([^<]*)</a>')
+
+
+def check_site_builds(problems):
+    """The site as the Pages workflow builds it, without the pictures, twice:
+    with the game maker held back and with it published, whichever
+    PUBLISH_GAME_MAKER in tools/release_ready.py says now.
+
+    gen_site.build() refuses a link to a page or a place that is not on the
+    site, a placeholder nobody filled, a download with no count name, and a
+    word about the game maker on a site that has no page for it. The site
+    offered that tool's installers for a release that would not carry them,
+    and every one of those links would have been a 404: the switch was in the
+    release and not here. The way it is not published today is built as well,
+    so that turning the switch brings back pages that still work.
+
+    Then the links that come to the site from outside it: the documents', the
+    card releases' notes and the release's own text. What release.yml says of
+    the game maker it says only when the switch is on (check_release_gate.py),
+    so its links are held to the site with the game maker on it.
+    """
+    now = release_ready.PUBLISH_GAME_MAKER
+    built = {}
+    try:
+        for on in (False, True):
+            release_ready.PUBLISH_GAME_MAKER = on
+            said = io.StringIO()
+            try:
+                with tempfile.TemporaryDirectory() as out, \
+                        contextlib.redirect_stdout(io.StringIO()), \
+                        contextlib.redirect_stderr(said):
+                    built[on] = gen_site.build(out, pictures=False)
+            except SystemExit:
+                fail(problems, "the site with the game maker %s cannot be built: %s"
+                     % ("published" if on else "held back",
+                        said.getvalue().strip().replace("gen_site.py: ", "", 1)
+                        or "gen_site.py stopped without saying why"))
+    finally:
+        release_ready.PUBLISH_GAME_MAKER = now
+    if len(built) != 2:
+        return
+    for page, html in sorted(built[now].items()):
+        for host, words in SHOP_LINK_RE.findall(html):
+            if words in gen_site.SHOPS.values() and gen_site.SHOPS.get(host) != words:
+                fail(problems, "%s: a link says %s and goes to %s; gen_site.shop_link() "
+                               "names the shop from the address" % (page, words, host))
+    said = [(path, read(*path.split("/")), built[now])
+            for path in prose_documents() + ["tools/game_maker/README.md"]]
+    said += [("tools/card_notes.py, the %s card's notes," % card,
+              card_notes.notes(card, "card-%s-test" % card, "0000000")[1], built[now])
+             for card in card_notes.CARDS]
+    said += [("release.yml", read(".github", "workflows", "release.yml"), built[True])]
+    for where, text, pages in said:
+        for match in SITE_LINK_RE.finditer(text):
+            page, place = match.group(1) or "index.html", match.group(2)
+            if page not in pages:
+                fail(problems, "%s links to %s, which is not on the site" % (where, match.group(0)))
+            elif place and 'id="%s"' % place not in pages[page]:
+                fail(problems, "%s links to %s, and nothing on that page has that id"
+                     % (where, match.group(0)))
+
+
+# CSS that styles the site header and CSS that leaves it alone, for
+# gen_site.header_selectors(). It saw none of the first six until 5.16: it
+# looked for ".nav" only after a space, a comma or a brace that closes.
+STYLES_HEADER = (
+    "@media (max-width:900px){.nav{flex-wrap:nowrap}}",
+    "@media (max-width:900px){.nav ul{overflow-x:auto}}",
+    "nav.nav{top:0}", "body>.nav{top:0}", "nav ul{margin:0}", "nav a.star{color:red}",
+    ".nav{top:0}", ".hero,.nav a{top:0}", ".hero{top:0}.nav{top:0}", "nav{top:0}",
+)
+# CSS that leaves room for the header above a link's target, which is
+# site/nav.css's to do, and CSS that does not: gen_site.header_room().
+LEAVES_ROOM = (
+    "section[id]{scroll-margin-top:96px}", "html{scroll-padding-top:90px}",
+    "@media (max-width:640px){.group{scroll-margin-top : 120px}}", "h2{scroll-margin:9px}",
+)
+LEAVES_NO_ROOM = (
+    "html{scroll-behavior:smooth}", "/* scroll-margin-top:96px was here */h2{top:0}",
+)
+# One-column grids gen_site.growing_grids() must see, and ones it must leave
+# alone: a file's name in one pushed the Install tab wider than a phone.
+GROWS = (
+    ".grid{display:grid;grid-template-columns:1fr}", ".row{grid-template-columns: 1fr ;gap:2px}",
+    "@media (max-width:860px){.hero{grid-template-columns:1fr;padding:4vh}}",
+)
+GROWS_NOT = (
+    ".grid{grid-template-columns:minmax(0,1fr)}", ".chapter{grid-template-columns:1fr 1fr}",
+    ".steps li{grid-template-columns:44px 1fr}", "/* grid-template-columns:1fr; grew */h2{top:0}",
+    ".cards{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}",
+)
+LEAVES_HEADER = (
+    "nav.wall{display:grid}", "nav.wall a:hover{color:red}", ".games nav.wall{gap:4px}",
+    ".start .devnav a{color:red}", ".navy{color:blue}", ".nav-note{color:blue}", "#nav{top:0}",
+    "/* the .nav{ is site/nav.css's */.hero{top:0}", "@media (max-width:900px){.hero{top:0}}",
+)
 
 
 def check_nav_css(problems):
@@ -744,7 +915,7 @@ def check_nav_css(problems):
 
     The header's rules were copied into seven templates, the copies ended up
     with three different breakpoints, and at 1024px the nine links pushed
-    Star on GitHub 98px past the edge of the page on index, privacy, learning
+    Star on GitHub past the edge of the page on index, privacy, learning
     and featured. gen_site.validate_nav_css() is the authority: one copy, no
     template styling .nav itself, nothing fixed wider than a phone, and the
     mark and Star kept from shrinking while the links may wrap. Its links
@@ -755,6 +926,30 @@ def check_nav_css(problems):
     the visit counter in its head. What neither can see is the layout itself;
     that takes a browser, at every width.
     """
+    for style in STYLES_HEADER:
+        if not gen_site.header_selectors(style):
+            fail(problems, "gen_site.header_selectors() does not see that %s styles the "
+                           "site header" % style)
+    for style in LEAVES_HEADER:
+        if gen_site.header_selectors(style):
+            fail(problems, "gen_site.header_selectors() takes %s for a rule about the "
+                           "site header" % style)
+    for style in LEAVES_ROOM:
+        if not gen_site.header_room(style):
+            fail(problems, "gen_site.header_room() does not see the room %s leaves for "
+                           "the header" % style)
+    for style in LEAVES_NO_ROOM:
+        if gen_site.header_room(style):
+            fail(problems, "gen_site.header_room() takes %s for room left for the "
+                           "header" % style)
+    for style in GROWS:
+        if not gen_site.growing_grids(style):
+            fail(problems, "gen_site.growing_grids() does not see that %s grows to its "
+                           "longest word" % style)
+    for style in GROWS_NOT:
+        if gen_site.growing_grids(style):
+            fail(problems, "gen_site.growing_grids() refuses %s, which a long word "
+                           "cannot widen past the window" % style)
     captured = io.StringIO()
     try:
         with contextlib.redirect_stderr(captured):
@@ -967,6 +1162,26 @@ def check_site_screens(problems):
                  " -- fix tools/gen_site.py, or the Pages build fails on main")
 
 
+# Links gen_site.uncounted_links() must refuse, and ones it must let by. It let
+# a name with no target through, and never read the name the page's script
+# gives the Install button, which is the one every install is counted under.
+MISCOUNTED = (
+    '<a href="x/braino.zip">', '<a href="x/braino.zip" data-goatcounter-click="download-card">',
+    '<a href="x/braino.zip" data-goatcounter-click="install-card-rg40xxv">',
+    '<a href="x/braino.zip" data-goatcounter-click="download-cards-rg40xxv">',
+    '<a download href="x/braino">',
+    '<button slot="activate" data-goatcounter-click="install-firmware">',
+    "b.setAttribute('data-goatcounter-click', 'install-boards-' + board);",
+    "b.setAttribute('data-goatcounter-click', board);",
+)
+COUNTED = (
+    '<a href="privacy.html">', '<button type="button">',
+    '<a href="x/braino.zip" data-goatcounter-click="download-card-rg40xxv-update">',
+    '<button slot="activate" data-goatcounter-click="install-firmware-unset">',
+    "b.setAttribute('data-goatcounter-click', 'install-firmware-' + board + '-' + env);",
+)
+
+
 def check_site_counts(problems):
     """Every download and install link must say what a click on it counts as.
 
@@ -979,6 +1194,12 @@ def check_site_counts(problems):
     templates, an Experimental card and the pages made from documents, so it
     fails here rather than in the Pages build on main.
     """
+    for link in MISCOUNTED:
+        if not gen_site.uncounted_links(link):
+            fail(problems, "gen_site.uncounted_links() lets %s by" % link)
+    for link in COUNTED:
+        if gen_site.uncounted_links(link):
+            fail(problems, "gen_site.uncounted_links() refuses %s" % link)
     captured = io.StringIO()
     try:
         with contextlib.redirect_stderr(captured):
@@ -992,6 +1213,26 @@ def check_site_counts(problems):
             else:
                 line += " -- name it through gen_site.download_links() or count_click()"
             fail(problems, line)
+
+
+def check_posters(problems):
+    """The number a poster prints must be the number there is.
+
+    A poster is a picture, drawn by hand with tools/gen_poster.py, and one
+    said "49 games" on a page that counted 53. The generator counts them
+    itself and writes what it printed into the PDF's Subject, which this
+    reads back.
+    """
+    for edition, real in (("devices", "%d games" % len(playable_apps())),
+                          ("makers", "%s themes" % theme_count())):
+        name = "site/assets/braino-poster-A2-%s.pdf" % edition
+        with open(os.path.join(ROOT, *name.split("/")), "rb") as f:
+            subject = re.search(rb"/Subject \(([^)]*)\)", f.read())
+        printed = subject.group(1).decode("ascii", "replace") if subject else "no count"
+        if printed != real:
+            fail(problems, "%s prints %s, and there are %s -- run python "
+                           "tools/gen_poster.py and look at both previews"
+                 % (name, printed, real))
 
 
 def check_featured(problems):
@@ -1170,6 +1411,13 @@ def prose_documents():
                     found.append(os.path.relpath(os.path.join(dirpath, name), ROOT))
     found += ["site/index.template.html"]
     return sorted({path.replace("\\", "/") for path in found})
+
+
+def theme_count():
+    """How many themes there are: Board's ThemeMode is the count."""
+    modes = re.search(r"enum class ThemeMode[^{]*\{[^}]*\bCount = (\d+)",
+                      read("src", "hal", "Board.h"))
+    return int(modes.group(1)) if modes else None
 
 
 # Sentences about the themes there once were, not the ones there are.
@@ -1383,22 +1631,21 @@ def check_counted_claims(problems):
                     fail(problems, "%s says %s group games; HostParty.cpp lists %d"
                          % (rel, match.group(1), group_games))
 
-    # Themes: Board's ThemeMode is the count. Every number standing directly
-    # before the word is held to it, so a part of them is "three of the
-    # themes" and what was true once is in THEMES_ONCE.
-    modes = re.search(r"enum class ThemeMode[^{]*\{[^}]*\bCount = (\d+)",
-                      read("src", "hal", "Board.h"))
-    if not modes:
+    # Themes. Every number standing directly before the word is held to the
+    # count, so a part of them is "three of the themes" and what was true
+    # once is in THEMES_ONCE.
+    themes = theme_count()
+    if not themes:
         fail(problems, "src/hal/Board.h: cannot find how many themes ThemeMode has")
-    for rel in prose_documents() if modes else ():
+    for rel in prose_documents() if themes else ():
         text = read(*rel.split("/"))
         for once in THEMES_ONCE:
             text = text.replace(once, "")
         for match in re.finditer(r"([\w-]+)[*_]*\s+(?:themes|palettes)\b", text, re.I):
             count = number_said(match.group(1))
-            if count is not None and count != int(modes.group(1)):
-                fail(problems, "%s says %s themes; ThemeMode in src/hal/Board.h has %s"
-                     % (rel, match.group(1), modes.group(1)))
+            if count is not None and count != themes:
+                fail(problems, "%s says %s themes; ThemeMode in src/hal/Board.h has %d"
+                     % (rel, match.group(1), themes))
 
     # Games from a card are in every ESP32 product image while the product
     # environments compose [card_games].
@@ -1525,6 +1772,8 @@ def main():
     problems = []
     check_version(problems)
     check_one_version(problems)
+    check_release_notes(problems)
+    check_release_notes_rules(problems)
     check_game_count(problems)
     check_rulebook_counts(problems)
     check_player_wording(problems)

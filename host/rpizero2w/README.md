@@ -5,10 +5,10 @@ is Braino and nothing else. Plug the board into a television's HDMI input,
 plug in a gamepad or a keyboard, power it, and the television shows Braino:
 no desktop, no login, no menu behind it.
 
-**Not yet booted on a board.** The image builds, and CI boots it in QEMU as
-far as starting Braino. Everything QEMU cannot show is in the
-[first-boot checklist](#first-boot-on-the-board) below, to be worked through
-the day a board is here.
+This is the 64-bit image; the Zero W's and WH's is 32-bit
+([rpizerow](../rpizerow/README.md)). CI boots it in QEMU as far as starting
+Braino. What only a board shows is in the
+[first-boot checklist](#first-boot-on-the-board) below.
 
 ## What it needs
 
@@ -18,17 +18,17 @@ mini-HDMI cable or adapter), a 5 V supply into the port marked PWR, and
 
 | To | Any one of |
 |---|---|
-| Set it up -- the first-time setup, and joining Wi-Fi | The television's remote, if the television passes its keys on over HDMI-CEC; a USB keyboard; a USB gamepad |
-| Play | Any of those, or a phone on the same Wi-Fi network as the console |
+| Set it up -- the first-time setup, and joining Wi-Fi | The television's remote, if the television passes its keys on over HDMI-CEC; a USB keyboard; a USB gamepad; a phone, on the network the console makes when it has none (not yet tried on a board) |
+| Play | Any of those, with the phone on the same network as the console |
 
 A keyboard or gamepad goes in the port marked USB, not PWR, through a
 micro-USB OTG adapter; a hub takes both, and a game card's reader beside
 them. Not every television passes its remote's keys on, and there is no
 knowing until it is tried, so keep a keyboard or gamepad to hand for the
-first start. A phone cannot be the first controller: it opens the page at
-the address in the code on the television, and there is no address until
-the console has joined a network. Bluetooth gamepads are not supported yet
-([Controls](#controls)).
+first start. A phone needs no Wi-Fi to be there first: with none saved the
+console makes [a network of its own](#the-network-off-except-when-there-is-a-reason),
+and the code on the television joins the phone to it. Bluetooth gamepads are
+not supported yet ([Controls](#controls)).
 
 It is a [Buildroot](https://buildroot.org) external tree, beside the
 RG40XX V's (`host/rg40xxv/`), and the two run **the same Braino program**.
@@ -101,17 +101,19 @@ build checks that today (`BRAINO_PANEL=3840x2160`).
   key events: arrows, OK, Back. Not every television passes them on.
 - **A phone.** Nothing to install. Each time it starts, and whenever the
   phone button in the top bar (beside the speaker) is pressed, the television
-  shows a QR code. The one at start stays until a phone has used it or
-  something else is pressed, and keeps the console awake for up to half an
-  hour. Then the console goes to sleep like any console nobody is using: with
-  only a phone to press with, turn it off and on to see the code again. One
-  asked for is up for twenty seconds, longer while its buttons are being
-  used. A phone on the same Wi-Fi network as the console opens Braino's page
-  with it: a remote (arrows, OK, Back, Home, next tab, pages) and the buzzer
-  for group games. The address is spelled out under the code. With no Wi-Fi
-  set up the console makes a network of its own for phones (below), and the
-  code joins the phone to it. This is the way in when the television does not
-  pass its remote's keys on.
+  shows a QR code, with the address spelled out under it and four digits. The
+  one at start stays until a phone has used it or something else is pressed,
+  and keeps the console awake for up to half an hour. Then the console goes
+  to sleep like any console nobody is using: with only a phone to press with,
+  turn it off and on to see the code again. One asked for is up for twenty
+  seconds, longer while its buttons are being used. A
+  phone on the same network as the console opens Braino's page with the code
+  and is the buzzer for group games. It is a remote as well (arrows, OK, Back,
+  Home, next tab, pages) once the four digits have been typed into it. With no
+  Wi-Fi set up the console makes a network of its own for phones
+  ([below](#the-network-off-except-when-there-is-a-reason)), and the code joins
+  the phone to it. This is the way in when the television does not pass its
+  remote's keys on.
 - **Bluetooth gamepads are not supported yet.** The radio's Bluetooth is
   Braino's own beacon on a raw HCI socket; pairing a pad needs a Bluetooth
   host stack beside it, which is a decision still to make.
@@ -217,10 +219,13 @@ does:
   each, and the first right answer scores most.
 
 **What this is, for privacy.** A web page served on the local network only,
-by Braino, to phones on the network the console has joined: names typed on
-a phone stay in RAM while the group plays and are never stored or sent
-anywhere. It adds nothing to the four outbound flows: it answers requests from the
-room and makes none, on the network the console is on or on its own.
+by Braino, to phones on the network the console is on or on its own. The name
+a phone joins a group with stays in RAM and is gone about a minute after the
+phone leaves; what a phone that typed the four digits writes into one of the
+console's own screens, a player's name or the Wi-Fi password, is kept as if it
+had been typed there. None of it is sent anywhere. It adds nothing to the four
+outbound flows: it answers requests from the room and makes none
+([PRIVACY.md](../../PRIVACY.md)).
 
 ## Games from a card
 
@@ -341,14 +346,16 @@ the same release:
   every refusal above. It never uses a disk, so what needs a card in a
   reader is tried by hand.
 - On Linux, with `sdX` the card (`lsblk -o NAME,LABEL,SIZE` shows its three
-  partitions as `BRAINO`, `BRAINOSYS` and `BRAINODATA`):
+  partitions as `BRAINO`, `BRAINOSYS` and `BRAINODATA`). A card called
+  `mmcblk0` has `mmcblk0p1` and `mmcblk0p2` for `sdX1` and `sdX2`; `nocreat`
+  makes a wrong name fail rather than write a file called that:
 
   ```sh
   sha256sum -c braino-rpizero2w-update.sha256
   unzip braino-rpizero2w-update.zip boot.vfat rootfs.ext4
   sudo umount /dev/sdX1 /dev/sdX2
-  sudo dd if=rootfs.ext4 of=/dev/sdX2 bs=4M conv=fsync
-  sudo dd if=boot.vfat of=/dev/sdX1 bs=4M conv=fsync
+  sudo dd if=rootfs.ext4 of=/dev/sdX2 bs=4M conv=fsync,nocreat
+  sudo dd if=boot.vfat of=/dev/sdX1 bs=4M conv=fsync,nocreat
   ```
 
 The update replaces everything on `BRAINO`, so a `config.txt` changed by
@@ -363,7 +370,7 @@ made-up image with a marker file in its data partition.
 
 ## First boot on the board
 
-Everything below is untested until a board is here. Each line says what to
+What to look at on a board. Each line says what to
 look for and where. Most answers are in `/data/braino/` on the card's third
 partition, readable from any Linux machine: `braino.log` (Braino),
 `hardware.txt` (what the kernel found, MACs scrubbed) and `dmesg.txt`. A

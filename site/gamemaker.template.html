@@ -50,7 +50,7 @@
   .toc a{color:var(--fg)}
 
   article{max-width:900px;padding:2vh var(--gutter) 10vh}
-  article h2{margin:72px 0 14px;font-size:clamp(28px,3.2vw,42px);letter-spacing:-.03em;scroll-margin-top:110px}
+  article h2{margin:72px 0 14px;font-size:clamp(28px,3.2vw,42px);letter-spacing:-.03em}
   article h3{margin:34px 0 10px;font-size:22px}
   article p{margin:12px 0}
   article ul,article ol{padding-left:24px}
@@ -69,7 +69,7 @@
   figcaption{margin-top:10px;font-size:15px;color:var(--muted)}
   .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   .pair img{image-rendering:pixelated}
-  @media (max-width:640px){.pair{grid-template-columns:1fr}}
+  @media (max-width:640px){.pair{grid-template-columns:minmax(0,1fr)}}
   ol.steps{counter-reset:s;list-style:none;padding-left:0}
   ol.steps > li{counter-increment:s;position:relative;padding-left:46px;margin:26px 0}
   ol.steps > li::before{content:counter(s);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--yellow);color:var(--ink);font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center}
