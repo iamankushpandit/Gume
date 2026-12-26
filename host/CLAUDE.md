@@ -2114,7 +2114,10 @@ the image's first two partitions per board (`tools/pack_pi_update.py`), and
 pinned -- `BRAINO` 64 MB at 4 MB, `BRAINOSYS` 320 MB -- by
 `tools/check_release_gate.py`; moving either strands every card written
 before. `tools/pi_update_test.py` runs the script on made-up card images,
-and a new check in it gets a case there. And since the Pi has no buttons, it is set up with a TV remote over
+and a new check in it gets a case there. How a card is chosen -- the list,
+its numbers, the questions -- is one part, the same word for word in this
+script and in `rg40xxv/update-card.ps1`, and that test compares the two:
+change both. And since the Pi has no buttons, it is set up with a TV remote over
 HDMI-CEC, a USB keyboard or a USB gamepad; a phone is a remote once the
 console is on a network or has made one of its own. CI builds it (`pi-image.yml`) and boots it in QEMU's `raspi3b`
 until Braino answers (`tools/pi_qemu_smoke.sh`, below). Its `README.md` has the
