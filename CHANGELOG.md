@@ -126,6 +126,10 @@ the room.
 - **With a remote or a gamepad**, the ring is already on what you would press
   next, and stays on the board while the computer plays.
 - **Meta Portal+ and Samsung Galaxy Tab A:** an experiment, with no download.
+- **Updating a card is easier** (added on 26 December, with nothing changed on
+  the consoles). On Windows the updater for the Raspberry Pi and the Anbernic
+  shows the cards in your PC with a number beside yours, fetches the right
+  update and asks before it writes.
 
 ### Private and safe, still
 
