@@ -321,14 +321,19 @@ the same release:
   which says which board, which version, and where each partition starts,
   how long it is and its SHA-256. CI takes them out of the image that
   answered in QEMU (`tools/pack_pi_update.py`).
-- `update-card.ps1` writes it from Windows, from PowerShell opened as
-  administrator, because the system partition is ext4 and Windows cannot
-  write it as files:
+- `update-card.ps1` writes it from Windows. It asks Windows for
+  administrator rights itself, because the system partition is ext4 and
+  Windows cannot write it as files:
 
   ```powershell
-  powershell -ExecutionPolicy Bypass -File update-card.ps1     # lists the Braino Pi cards
-  powershell -ExecutionPolicy Bypass -File update-card.ps1 -Update braino-rpizero2w-update.zip -Disk 2
+  powershell -ExecutionPolicy Bypass -File update-card.ps1
   ```
+
+  It shows every card and USB disk in the PC, with a number beside each
+  Braino Pi card and the reason beside the others; the PC's own disks are
+  never listed. Type the number, and it downloads that board's newest update
+  if it is not beside the script, says what it will do and asks for a yes.
+  `-Update <zip>` and `-Disk <number>` say which update and which card.
 
   Before writing anything it checks the zip against its `.sha256` and each
   part against its list, and refuses a card that does not have three
@@ -342,8 +347,8 @@ the same release:
 
   `tools/pi_update_test.py` runs the script on made-up card images, on
   Windows, for every pull request and release: an update for each board and
-  every refusal above. It never uses a disk, so what needs a card in a
-  reader is tried by hand.
+  every refusal above, and the list with the answers typed for it. It never
+  uses a disk, so what needs a card in a reader is tried by hand.
 - On Linux, with `sdX` the card (`lsblk -o NAME,LABEL,SIZE` shows its three
   partitions as `BRAINO`, `BRAINOSYS` and `BRAINODATA`). A card called
   `mmcblk0` has `mmcblk0p1` and `mmcblk0p2` for `sdX1` and `sdX2`; `nocreat`

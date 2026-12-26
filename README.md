@@ -491,7 +491,8 @@ instead, from the same release: `braino-rpizerow-update.zip` or
 partition and its system partition, byte for byte, and replaces only those;
 the third partition, `BRAINODATA`, where everything the players have is
 kept, is not written. On Windows, `update-card.ps1` from the same release
-does it, from PowerShell opened as administrator. It checks the update
+does it: it shows the cards in the PC with a number beside yours, downloads
+the update for that board and asks before it writes. It checks the update
 against its checksum, refuses a card that is not a Braino Pi card or is the
 other board's, and reads `BRAINODATA` before and after to show it did not
 change. On Linux and macOS the two parts are written to the card's first and
