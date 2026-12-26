@@ -211,6 +211,11 @@ the page is not supported.
    the real panel's SPI timing, resistive touch, sound, the radios, the SD
    card or the battery, so a change to any of those is still checked on a
    board.
+6. **Clean up once it is merged.** When your work is on GitHub, remove your
+   worktree and its build output in the same session (`git worktree remove`,
+   never `--force`). Never delete what exists nowhere else, nor videos, their
+   frames or renders; the steps are in `CLAUDE.md`, "Clean up once it is
+   merged".
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

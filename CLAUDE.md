@@ -1144,6 +1144,33 @@ Keep branches short-lived and rebase onto `dev` often -- Keep branches short-liv
 
 **Branching moves the risk rather than removing it.** More parallel branches means more merges, and the failure below is a merge-time failure — so it gets *more* important, not less.
 
+### Clean up once it is merged
+
+**A piece of work is finished when its pull request is merged and its worktree
+is gone.** Whoever made a worktree removes it, in the same session, as soon as
+its work is on GitHub. Left alone they were 204 on 26 December 2026, and the
+disk had 3 GB free.
+
+```bash
+git status --porcelain                 # in the worktree: nothing listed
+git branch -r --contains HEAD          # its commit is on GitHub. A squash merge
+                                       # does not carry it: look for its own pushed
+                                       # branch, or the merged pull request's head
+git worktree remove <path>             # from the main checkout, never --force
+```
+
+- **Never delete what exists nowhere else**: a changed or untracked file, a
+  commit on no remote, a stash. Name it to the maintainer and leave it. If
+  `git worktree remove` refuses, that is the answer, not an obstacle.
+- **Never delete videos, their frames or their renders**, drafts, photos,
+  device backups or `tools/board_registry.json`, wherever they lie. They are
+  not build output, however large.
+- Remove your own only. Another agent's worktree, or one whose pull request is
+  open or waits on a tester, stays.
+- Build output (`.pio/build`, a CMake folder) of a worktree that has to stay
+  can go at any time: it is made again. Not while something is building.
+- The branch stays unless the maintainer asks: it costs nothing.
+
 ### The one that bites silently
 
 `APP_REGISTRY[]` (`src/engine/AppRegistry.cpp`) is the launcher spine. Each playable game's listing (`AppMetadata`, in `src/catalog/GameListings.cpp`) carries its launcher index, icon and default visibility, while the registry binds that listing to a concrete `GameInstances` member. A bad merge can still duplicate or skip an index inside those listings, and the result still compiles; the symptom is a tile launching the wrong game or appearing in the wrong place.
