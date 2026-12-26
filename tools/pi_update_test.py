@@ -24,13 +24,18 @@ from them with the real tools/pack_pi_update.py, and runs the script on them:
     words, exit code 1, and not one byte of the card changed;
   - a card that does not hold what was written, and a players' partition that
     changed meanwhile: the script must say so. A copy of the script with one
-    line added spoils the byte, between its writing and its reading back.
+    line added spoils the byte, between its writing and its reading back;
+  - the list of cards, in this updater and in the RG40XX V's
+    (host/rg40xxv/update-card.ps1), with the answers typed for it: only the
+    right cards have a number, the card chosen is the one written, and a
+    wrong number, "no" or nobody there writes nothing.
 
-IT NEVER TOUCHES A REAL DISK. Every run is given -CardImage and a regular
-file in a folder this test made, never -Disk; without -Disk the script has no
-disk to open. So the parts that need a card in a reader are not tested here:
-finding cards, the administrator check, typing the disk number again, and
-locking the card's drive letter.
+IT NEVER TOUCHES A REAL DISK. Every run is given a file or a folder this test
+made: as -CardImage, or in the list of made-up drives -PretendDrives names,
+which the script shows in place of the real ones. So the parts that need a
+card in a reader are not tested here: asking Windows what is plugged in,
+administrator rights, downloading the update, and locking the card's drive
+letter.
 
 card-update.yml runs this on Windows for every pull request and every
 release, and nothing is published unless it passes
@@ -42,8 +47,10 @@ once, and words after the options run only the cases with them in the name.
 
 import argparse
 import hashlib
+import json
 import os
 import random
+import shutil
 import struct
 import subprocess
 import sys
@@ -54,6 +61,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(ROOT, "host", "rpizero2w", "update-card.ps1")
+HANDHELD = os.path.join(ROOT, "host", "rg40xxv", "update-card.ps1")
 PACKER = os.path.join(ROOT, "tools", "pack_pi_update.py")
 MIB = 1 << 20
 KERNEL = {"rpizero2w": b"IMAGE      ", "rpizerow": b"ZIMAGE     "}
@@ -141,6 +149,32 @@ def card(board="rpizero2w", tag="old", types=(0x0C, 0x83, 0x83), boot_at=BOOT_AT
     image[system_at:system_at + system] = ext4(system, system_label, tag + "system")
     image[data_at:data_at + data] = ext4(data, data_label, tag + "data")
     return image
+
+
+# What tells a card apart on the drive Windows shows of it.
+PI_FILE = {"rpizero2w": "bcm2710-rpi-zero-2-w.dtb", "rpizerow": "bcm2708-rpi-zero-w.dtb"}
+HANDHELD_FILES = ("Image", "sun50i-h700-anbernic-rg40xx-v.dtb",
+                  "sun50i-h700-anbernic-rg40xx-v-v2-panel.dtb", "extlinux/extlinux.conf")
+
+
+def folder_files(root):
+    found = {}
+    for folder, _, names in os.walk(root):
+        for name in names:
+            path = os.path.join(folder, name)
+            with open(path, "rb") as handle:
+                found[os.path.relpath(path, root).replace(os.sep, "/")] = handle.read()
+    return found
+
+
+def shared_part(script):
+    """The part of an updater that is the same in both."""
+    with open(script, encoding="utf-8") as handle:
+        text = handle.read()
+    start, end = "# ---- Choosing the card.", "# ---- End of the part that is the same in both."
+    if text.count(start) != 1 or text.count(end) != 1:
+        return None
+    return text[text.index(start):text.index(end)]
 
 
 def sha(data):
@@ -264,6 +298,84 @@ class Test:
             after = handle.read()
         os.remove(path)
         return done.returncode, done.stdout.decode("utf-8", "replace"), after
+
+    def pretend(self, script, updates, drives, answers, *options):
+        """Runs an updater with a list of made-up drives and the answers
+        typed for it: (exit code, what it printed). The updates lie beside
+        the script, as they do once it has downloaded them."""
+        folder = self.new_folder()
+        script = shutil.copy(script, folder)
+        for update in updates:
+            shutil.copy(update, folder)
+            shutil.copy(update[:-4] + ".sha256", folder)
+        for drive in drives:
+            for path in drive["Roots"] + [drive.get("Image", self.folder + os.sep)]:
+                if not os.path.realpath(path).startswith(self.folder):
+                    sys.exit("pi_update_test: %s is not something this test made" % path)
+        listed = os.path.join(folder, "drives.json")
+        with open(listed, "w", encoding="ascii") as handle:
+            json.dump(drives, handle)
+        env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
+        done = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script,
+             "-PretendDrives", listed] + list(options),
+            input="".join(a + "\n" for a in answers).encode(), stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, env=env, timeout=300)
+        return done.returncode, done.stdout.decode("utf-8", "replace")
+
+    def drive(self, name, files, image=None, size=32 * 10 ** 9):
+        """A made-up drive: a folder with the files that tell what it is, and
+        for a Raspberry Pi card the card image that is written."""
+        root = self.new_folder()
+        for path, content in files.items():
+            path = os.path.join(root, *path.split("/"))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as handle:
+                handle.write(content)
+        made = {"Disk": 99, "Name": name, "Size": size, "Roots": [root]}
+        if image is not None:
+            made["Image"] = os.path.join(self.new_folder(), "card.img")
+            with open(made["Image"], "wb") as handle:
+                handle.write(image)
+        return made
+
+    def chooses(self, name, *args):
+        self.start(self.chosen, name, *args)
+
+    def chosen(self, updates, cards, answers, code, words, others=()):
+        """`cards` is [(board, image, what it must hold afterwards)]."""
+        drives = list(others)
+        for board, image, _ in cards:
+            drives.append(self.drive("Reader", {PI_FILE[board]: b"x"}, image))
+        got, printed = self.pretend(self.script, updates, drives, answers)
+        wrong = [] if got == code else ["exit code %d, expected %d" % (got, code)]
+        for (board, _, after), made in zip(cards, drives[len(others):]):
+            with open(made["Image"], "rb") as handle:
+                if handle.read() != after:
+                    wrong.append("the %s card is not what it should be" % board)
+        flat = "".join(printed.split())
+        wrong += ['it did not say "%s"' % w for w in words if "".join(w.split()) not in flat]
+        return wrong, printed
+
+    def handheld(self, name, *args):
+        self.start(self.handheld_chosen, name, *args)
+
+    def handheld_chosen(self, update, drives, answers, code, words, updated):
+        """The RG40XX V's updater. `updated` is the place in `drives` of the
+        card that must hold the update, or None."""
+        before = [folder_files(d["Roots"][0]) for d in drives]
+        got, printed = self.pretend(HANDHELD, [update], drives, answers)
+        wrong = [] if got == code else ["exit code %d, expected %d" % (got, code)]
+        for i, d in enumerate(drives):
+            expected = dict(before[i])
+            if i == updated:
+                with zipfile.ZipFile(update) as archive:
+                    expected.update((n, archive.read(n)) for n in archive.namelist())
+            if folder_files(d["Roots"][0]) != expected:
+                wrong.append("drive %d is not what it should be" % (i + 1))
+        flat = "".join(printed.split())
+        wrong += ['it did not say "%s"' % w for w in words if "".join(w.split()) not in flat]
+        return wrong, printed
 
     def judge(self, name, wrong, printed):
         lines = ["%s  %s" % ("FAIL" if wrong else "ok  ", name)]
@@ -425,6 +537,78 @@ def cases(t):
     t.refuses("a third partition that is not ext4", update, raw, "and '(not ext4)'")
 
 
+def lists(t):
+    """Choosing the card, in both updaters."""
+    old, new = card(), card(tag="new")
+    old32, new32 = card("rpizerow", fat32=True), card("rpizerow", "new", fat32=True)
+    both = [t.packed(new, "rpizero2w"), t.packed(new32, "rpizerow")]
+    end = BOOT_AT + BOOT + SYSTEM
+
+    def with_players(image, release):
+        return bytes(image[:BOOT_AT]) + bytes(release[BOOT_AT:end]) + bytes(image[end:])
+    handheld = t.drive("Handheld card", {f: b"old " + f.encode() for f in HANDHELD_FILES})
+    stick = t.drive("Photos", {"holiday.jpg": b"a picture"}, size=64 * 10 ** 9)
+    others = (handheld, stick)
+    zero2 = ("rpizero2w", old, with_players(old, new))
+    zero = ("rpizerow", old32, with_players(old32, new32))
+
+    def same(one):
+        return (one[0], one[1], bytes(one[1]))
+    every = ["Handheld card", "Braino, Anbernic RG40XX V: it has an updater of its own", "Photos",
+             "not a Braino card"]
+    t.chooses("the list: one card, chosen and updated", both, [zero2], ["1", "y"], 0,
+              every + ["1", "Braino, Raspberry Pi Zero 2 W", "Put Braino", "unchanged", "Done:"], others)
+    t.chooses("the list: the second of two cards, with its own board's update", both,
+              [same(zero2), zero], ["2", "Y"], 0, ["Braino, Raspberry Pi Zero W / WH", "Done:"], others)
+    t.chooses("the list: wrong answers, then the right one", both, [zero2],
+              ["", "0", "2", "one", " 1 ", "yes"], 0,
+              ["There is no card with the number '2'.", "There is no card with the number 'one'."], others)
+    t.chooses("the list: no at the end", both, [same(zero2)], ["1", "n"], 1, ["Nothing written."])
+    t.chooses("the list: Enter at the end is not yes", both, [same(zero2)], ["1", ""], 1, ["Nothing written."])
+    t.chooses("the list: Q", both, [same(zero2)], ["q"], 1, ["Nothing written."])
+    t.chooses("the list: nobody there", both, [same(zero2)], [], 1, ["Nothing written."])
+    t.chooses("the list: nobody there for the last question", both, [same(zero2)], ["1"], 1, ["Nothing written."])
+    t.chooses("the list: no Braino Pi card in the PC", both, [], ["", "q"], 1,
+              every + ["None of them is a card this updater can update.", "Nothing written."], others)
+    t.chooses("the list: nothing plugged in", both, [], ["q"], 1, ["None.", "Nothing written."])
+    # It looks like the board's on the drive, and is not a card laid out so.
+    t.chooses("the list: a card that only looks right", both,
+              [("rpizero2w", blank_table(old), bytes(blank_table(old)))], ["1", "y"], 1,
+              ["it has no partition table"])
+
+    update = os.path.join(t.new_folder(), "braino-rg40xxv-update.zip")
+    with zipfile.ZipFile(update, "w") as archive:
+        for f in HANDHELD_FILES:
+            archive.writestr(f, b"new " + f.encode())
+    with open(update, "rb") as handle:
+        t.checksum(update, sha(handle.read()))
+
+    def drives():
+        files = {f: b"old " + f.encode() for f in HANDHELD_FILES}
+        return [t.drive("Pi card", {PI_FILE["rpizerow"]: b"x"}),
+                t.drive("First", dict(files, **{"mine.txt": b"kept"})), t.drive("Second", files)]
+    t.handheld("RG40XX V: the second of two cards", update, drives(), ["2", "y"], 0,
+               ["Braino, Raspberry Pi Zero W / WH: it has an updater of its own",
+                "Braino, Anbernic RG40XX V", "Done."], 2)
+    t.handheld("RG40XX V: a file of the owner's stays", update, drives(), ["1", "y"], 0, ["Done."], 1)
+    t.handheld("RG40XX V: no at the end", update, drives(), ["1", "n"], 1, ["Nothing written."], None)
+    t.handheld("RG40XX V: nobody there", update, drives(), [], 1, ["Nothing written."], None)
+    spoiled = os.path.join(t.new_folder(), os.path.basename(update))
+    shutil.copy(update, spoiled)
+    t.checksum(spoiled, sha(b"another"))
+    t.handheld("RG40XX V: a wrong checksum", spoiled, drives(), ["1", "y"], 1,
+               ["does not match its .sha256 file"], None)
+    t.start(lambda: ([] if shared_part(t.script) and shared_part(t.script) == shared_part(HANDHELD)
+                     else ["the part that chooses the card is not the same in both updaters"], ""),
+            "both updaters choose the card with the same words")
+
+
+def blank_table(image):
+    image = bytearray(image)
+    image[510:512] = b"\0\0"
+    return image
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--script", default=SCRIPT, help="the update-card.ps1 to test")
@@ -436,6 +620,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="braino-pi-update-") as folder:
         t = Test(folder, os.path.abspath(args.script), args.jobs, " ".join(args.only))
         cases(t)
+        lists(t)
         t.finish()
     if not t.ran:
         sys.exit("pi_update_test: no case has '%s' in its name" % t.only)

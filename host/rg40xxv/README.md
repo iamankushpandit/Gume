@@ -318,13 +318,15 @@ published beside the image, holds exactly the files on the `BRAINO` partition
 `BRAINODATA` alone.
 
 **Windows.** `update-card.ps1`, beside this file, needs no administrator:
-Windows mounts `BRAINO` as an ordinary drive. It finds the card by its label
-and its files, refuses a zip holding anything but those four files, writes
+Windows mounts `BRAINO` as an ordinary drive. It shows every card and USB
+disk in the PC with a number beside each Braino card for this console, asks
+which one, downloads the newest update if it is not beside the script, and
+asks for a yes. It knows a card by its files, refuses a zip holding anything but those four files, writes
 each beside the old one and renames it over, so a card pulled half-way still
 has a whole kernel, and flushes the drive. Eject the card afterwards.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File update-card.ps1 -Update braino-rg40xxv-update.zip
+powershell -ExecutionPolicy Bypass -File update-card.ps1
 ```
 
 **Linux and macOS.** Unzip it over the mounted `BRAINO` drive and eject:
