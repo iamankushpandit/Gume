@@ -420,6 +420,8 @@ wrong underneath. Named here so this page lists every one.
   none on.
 - `phone_mark_test.cpp`: the wordmark on the phones' page is the badge cut to
   its letters.
+- `party_map_svg_test.cpp`: the world map the phones tap in Pin drop is a whole
+  picture a browser draws.
 - `pin_labels_test.cpp`: Pin drop's names and distances on the television
   never overlap, however close the pins land.
 - `tv_mode_test.cpp`: the RG40XX V's television mode.
