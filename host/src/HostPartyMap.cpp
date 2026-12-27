@@ -10,9 +10,10 @@
 /* The pin drop: the television names a place, everybody taps where they
  * think it is on the world map on their phone, and the closest pins win.
  * The map is the console's own (PartyWorldMap.h, also served to the phones
- * as /map.svg by HostPartyMapSvg()), so the game needs no internet. */
+ * as /map.svg by PartyMapSvg.h), so the game needs no internet. */
 #include "HostPartyGame.h"
 #include "PartyContent.h"
+#include "PartyMapSvg.h"
 #include "PartyRules.h"
 #include "PartyWorldMap.h"
 #include "PinLabels.h"
@@ -26,31 +27,10 @@
 
 namespace HostParty {
 
-/* The map's frame, shared with the phone's: equirectangular, and Antarctica
- * left off, which no question asks about and which would take a third of
- * the height. */
-constexpr float LAT_TOP = 84.f, LAT_BOTTOM = -58.f;
+using PartyMap::LAT_BOTTOM;
+using PartyMap::LAT_TOP;
 
-std::string mapSvg() {
-    std::string s;
-    char buf[64];
-    std::snprintf(buf, sizeof buf, "<svg xmlns='http://www.w3.org/2000/svg' viewBox='-180 %d 360 %d'>",
-                  static_cast<int>(-LAT_TOP), static_cast<int>(LAT_TOP - LAT_BOTTOM));
-    s = buf;
-    s += "<rect x='-180' y='-90' width='360' height='180' fill='#173a5e'/><path fill='#4e8a4a' stroke='#2f5c2e' "
-         "stroke-width='0.25' d='";
-    for (int r = 0; r < PartyWorld::RING_COUNT; ++r) {
-        const PartyWorld::Ring& ring = PartyWorld::RINGS[r];
-        if (std::string(PartyWorld::COUNTRIES[ring.country].iso) == "AQ") continue;
-        for (int k = 0; k < ring.count; ++k) {
-            const PartyWorld::Point& p = PartyWorld::POINTS[ring.start + k];
-            std::snprintf(buf, sizeof buf, "%c%.1f %.1f", k ? 'L' : 'M', p.lon / 10.0, -p.lat / 10.0);
-            s += buf;
-        }
-        s += "Z";
-    }
-    return s + "'/></svg>";
-}
+std::string mapSvg() { return PartyMap::svg(); }
 
 namespace {
 

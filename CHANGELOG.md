@@ -8,6 +8,8 @@ In development on `dev`. Nothing here has shipped; the version carries the
 
 - **On a phone the website shows its whole menu.** The links wrap onto as many
   lines as they need instead of standing in one row that had to be swiped.
+- **Pin drop shows its map on the phones again.** The map was sent damaged, so a
+  player's phone had nothing to tap while the television's map looked right.
 
 ## 5.16.0 — 2026-12-25
 
