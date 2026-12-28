@@ -9,7 +9,7 @@
 
 /* Draw and guess: one phone is the drawing pad, the television shows the
  * picture as it is drawn, and everybody else types guesses on their phones.
- * Each player draws once; the sooner a right guess, the more it scores, and
+ * The players draw in turn until the game is ended; the sooner a right guess, the more it scores, and
  * the one drawing scores for every player who got it. */
 #include "HostPartyGame.h"
 #include "PartyContent.h"
@@ -45,14 +45,14 @@ public:
     int minPlayers() const override { return 2; }
     const char* howTo() const override {
         return Lang::key("One player draws a secret word on their phone. Everyone else types guesses. Guess "
-                         "sooner, score more. Everybody draws once.");
+                         "sooner, score more. Then the next player draws.");
     }
     /* The secret word is typed on a phone and checked against an English
      * list, so it stays English; everything around it is translated. */
     bool englishWords() const override { return true; }
 
     void start(Ctx& ctx) override {
-        std::fill(drew_, drew_ + PartyRules::MAX, false);
+        drawer_ = -1;
         used_.clear();
         phase_ = Phase::Done;
         nextTurn(ctx);
@@ -241,21 +241,20 @@ private:
     }
 
     void nextTurn(Ctx& ctx) {
-        drawer_ = -1;
-        for (int s = 0; s < PartyRules::MAX; ++s) {
-            if (ctx.connected(s) && !drew_[s]) {
-                drawer_ = s;
-                break;
-            }
-        }
-        if (drawer_ < 0) {
+        /* Round and round the seats until the player who leads ends the game:
+         * with two players it used to be over after two drawings. */
+        drawer_ = PartyRules::nextTurn(drawer_, [&](int s) { return ctx.connected(s); });
+        if (drawer_ < 0) {   // nobody is left
             phase_ = Phase::Done;
             ctx.changed();
             return;
         }
-        drew_[drawer_] = true;
-        for (int tries = 0; tries < 50; ++tries) {
-            word_ = PartyContent::DRAW_WORDS[ctx.rng() % static_cast<unsigned>(PartyContent::DRAW_WORD_COUNT)];
+        /* No word twice until every word has been drawn: from a chance place in
+         * the list, the first that has not been used. */
+        if (static_cast<int>(used_.size()) >= PartyContent::DRAW_WORD_COUNT) used_.clear();
+        const int from = static_cast<int>(ctx.rng() % static_cast<unsigned>(PartyContent::DRAW_WORD_COUNT));
+        for (int i = 0; i < PartyContent::DRAW_WORD_COUNT; ++i) {
+            word_ = PartyContent::DRAW_WORDS[(from + i) % PartyContent::DRAW_WORD_COUNT];
             if (std::find(used_.begin(), used_.end(), word_) == used_.end()) break;
         }
         used_.push_back(word_);
@@ -272,7 +271,6 @@ private:
     int drawer_ = -1;
     const char* word_ = "";
     std::vector<const char*> used_;
-    bool drew_[PartyRules::MAX] = {};
     int got_[PartyRules::MAX] = {};
     int rightGuesses_ = 0;
     uint32_t until_ = 0;

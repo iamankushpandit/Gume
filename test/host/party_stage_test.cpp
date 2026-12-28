@@ -321,6 +321,45 @@ static void answers() {
     }
 }
 
+/* Draw and guess with two players: they draw in turn, each as often as the
+ * other, no word twice while there are others, until it is ended. */
+static void twoDraw() {
+    static Party::Room pair;
+    int seat = -1;
+    pair.join(0, 201u, "Ana", now, seat);
+    pair.join(0, 202u, "Bo", now, seat);
+    HostParty::attach(&pair, nullptr);
+    HostParty::close();
+    HostParty::message(0, "pick draw", now);
+    HostParty::message(0, "start", now);
+    std::vector<std::string> words;
+    int drew[2] = {};
+    for (int turn = 0; turn < PartyContent::DRAW_WORD_COUNT; ++turn) {
+        const int d = turn % 2;
+        const std::string told = HostParty::phoneJson(d);
+        CHECK(field(told, "mode") == "play" && field(told, "phase") == "draw");
+        CHECK(field(HostParty::phoneJson(1 - d), "phase") == "guess");
+        const std::string word = field(told, "word");
+        for (const std::string& w : words) CHECK(w != word);
+        words.push_back(word);
+        ++drew[d];
+        if (turn < 4) {   // by the clock: the drawing, then the word shown
+            for (int s = 0; s < 76 + 7 && field(HostParty::phoneJson(1 - d), "phase") != "draw"; ++s) HostParty::tick(now += 1000);
+        } else {
+            HostParty::message(0, "next", now);
+            HostParty::message(0, "next", now);
+        }
+    }
+    CHECK(drew[0] - drew[1] <= 1 && drew[0] >= 3);
+    CHECK(field(HostParty::phoneJson(0), "phase") == "draw" || field(HostParty::phoneJson(1), "phase") == "draw");
+    HostParty::message(1, "end", now);   // not the one who leads
+    CHECK(field(HostParty::phoneJson(0), "mode") == "play");
+    HostParty::message(0, "end", now);
+    CHECK(field(HostParty::phoneJson(0), "mode") != "play");
+    HostParty::close();
+    HostParty::attach(&room, nullptr);
+}
+
 /* What each game asks a phone first, on one seed. */
 static std::string questions() {
     std::string all;
@@ -385,6 +424,7 @@ int main(int argc, char** argv) {
     instructions();
     lineGaps();
     answers();
+    twoDraw();
     seeded(argv[0]);
     std::printf("party_stage_test: %d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
