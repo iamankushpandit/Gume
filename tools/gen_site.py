@@ -1227,14 +1227,19 @@ def counter_page_requests():
 #   file     what the link fetches: img, sha256, update, writecard, release,
 #            zip, pdf, exe, sh, or a firmware part's file name.
 #
-# The version is the event's title (data-goatcounter-title), never part of
-# its name, so a link keeps one count across releases and an older release
-# installed from the picker is the same event with an older title.
+# The version follows the name after an `@`: install-firmware-e32r28t1-app@5.16.0.
+# It used to be the event's title alone, so that a link kept one count across
+# releases, but GoatCounter keeps the first title it sees for a name: every
+# install after 5.16.0 still read 5.14.0 (issue 341). Each release is now a
+# row of its own, an older release installed from the picker is told apart,
+# and one board's count over all releases is the sum of its rows. The title
+# still carries the version, for whoever reads a single row.
 #
 # validate_counted_links() refuses a page with a download or install link
 # that carries no such name, and check_docs.py runs it over the templates.
 COUNT_CHANNELS = ("firmware", "card", "cardgames", "experimental", "poster", "gamemaker")
 COUNT_NAME = re.compile(r"(install|download)-(%s)(-[a-z0-9][a-z0-9_.]*)+"
+                        r"(@[0-9][0-9A-Za-z.+-]*)?"
                         % "|".join(COUNT_CHANNELS))
 
 # The Raspberry Pi boards with an image of their own, and what each image is
@@ -1242,15 +1247,21 @@ COUNT_NAME = re.compile(r"(install|download)-(%s)(-[a-z0-9][a-z0-9_.]*)+"
 PI_BOARDS = (("rpizerow", "armhf"), ("rpizero2w", "arm64"))
 
 
-def count_click(name, title=None):
+def count_click(name, version=None):
     """The attributes that make GoatCounter count a click on a link or a
-    button as the event `name`. Inert while no counter is set."""
-    if not COUNT_NAME.fullmatch(name):
+    button as the event `name`, with `@<version>` after it when the link
+    belongs to a release. Inert while no counter is set."""
+    if "@" in name or not COUNT_NAME.fullmatch(name):
         die("%r is not a count name: <install|download>-<channel>-<target>"
-            "[-<file>], channel one of %s" % (name, ", ".join(COUNT_CHANNELS)))
+            "[-<file>], channel one of %s; the version is passed on its own"
+            % (name, ", ".join(COUNT_CHANNELS)))
+    if version:
+        name += "@" + version
+        if not COUNT_NAME.fullmatch(name):
+            die("%r is not a version a count name can carry" % version)
     attrs = ' data-goatcounter-click="%s"' % escape(name)
-    if title:
-        attrs += ' data-goatcounter-title="%s"' % escape(title)
+    if version:
+        attrs += ' data-goatcounter-title="%s"' % escape(version)
     return attrs
 
 
@@ -1258,8 +1269,9 @@ def download_links(repo, release):
     """Every download link the pages' own text carries, by the key a
     template names it with: `<a {{DOWNLOAD:card-rg40xxv-img}}>`. The key is
     the event name without its `download-`, so the name, the address and the
-    title are written once, here, and a template says only where the link
-    goes in a sentence. Each value is (href, title)."""
+    version are written once, here, and a template says only where the link
+    goes in a sentence. Each value is (href, version), the version None for
+    a link that belongs to no release."""
     card, pi, tag = card_tag(release), pi_card_tag(release), "v" + release
 
     def asset(release_tag, name):
@@ -1291,7 +1303,10 @@ def download_links(repo, release):
         links["card-%s-img" % board] = (asset(pi, "braino-%s.img.gz" % board), pi)
         links["card-%s-sha256" % board] = (asset(pi, "braino-%s.sha256" % board), pi)
         links["card-%s-update" % board] = (asset(pi, "braino-%s-update.zip" % board), pi)
-    return links
+    # Every release-bound link is counted under the release's own version,
+    # whichever tag its file sits under: the card tags are that version too.
+    return {key: (href, release if tag_of else None)
+            for key, (href, tag_of) in links.items()}
 
 
 DOWNLOAD_PLACEHOLDER = re.compile(r"\{\{DOWNLOAD:([a-z0-9_.-]+)\}\}")
@@ -1304,8 +1319,8 @@ def expand_downloads(page, links):
         if key not in links:
             die("a template asks for download link %r, which download_links() "
                 "does not define" % key)
-        href, title = links[key]
-        return 'href="%s"%s' % (escape(href), count_click("download-" + key, title))
+        href, version = links[key]
+        return 'href="%s"%s' % (escape(href), count_click("download-" + key, version))
     page = DOWNLOAD_PLACEHOLDER.sub(fill, page)
     if "{{DOWNLOAD" in page:
         die("a {{DOWNLOAD:...}} placeholder is malformed: the key is lower-case "

@@ -1173,11 +1173,14 @@ MISCOUNTED = (
     '<button slot="activate" data-goatcounter-click="install-firmware">',
     "b.setAttribute('data-goatcounter-click', 'install-boards-' + board);",
     "b.setAttribute('data-goatcounter-click', board);",
+    '<a href="x/braino.zip" data-goatcounter-click="download-card-rg40xxv-update@">',
+    '<a href="x/braino.zip" data-goatcounter-click="download-card-rg40xxv@v5.16.0">',
 )
 COUNTED = (
     '<a href="privacy.html">', '<button type="button">',
     '<a href="x/braino.zip" data-goatcounter-click="download-card-rg40xxv-update">',
     '<button slot="activate" data-goatcounter-click="install-firmware-unset">',
+    '<a href="x/braino.zip" data-goatcounter-click="download-card-rpizero2w-img@5.16.0">',
     "b.setAttribute('data-goatcounter-click', 'install-firmware-' + board + '-' + env);",
 )
 
