@@ -12,16 +12,16 @@
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
+[![The Braino film: different devices, same console](https://img.youtube.com/vi/wSSd0LfBNXs/maxresdefault.jpg)](https://www.youtube.com/watch?v=wSSd0LfBNXs)
+
+**Set it up:** [on a Raspberry Pi Zero](https://www.youtube.com/watch?v=TH2CZlMC_JU) (a minute and a half) and [on the Anbernic RG40XX V](https://www.youtube.com/watch?v=1CQ-U838KlI) (one minute).
+
 <p align="center">
   <img src="site/assets/devices-lineup5.jpg" width="100%" alt="Braino's four platforms, each on the home screen: an ESP32 board in a pink case, the Attaky Cyber Deck Plus, the Anbernic RG40XX V, and a television with a Raspberry Pi Zero; beside them a dashed outline: more to come">
 </p>
 <p align="center">
   <img src="site/assets/in-hand-flags.jpg" width="360" alt="A Braino console in a pink printed case on a table, showing the home screen">
 </p>
-
-[![The Braino film: different devices, same console](https://img.youtube.com/vi/wSSd0LfBNXs/maxresdefault.jpg)](https://www.youtube.com/watch?v=wSSd0LfBNXs)
-
-**Set it up:** [on a Raspberry Pi Zero](https://www.youtube.com/watch?v=TH2CZlMC_JU) (a minute and a half) and [on the Anbernic RG40XX V](https://www.youtube.com/watch?v=1CQ-U838KlI) (one minute).
 
 **See it running.**
 
