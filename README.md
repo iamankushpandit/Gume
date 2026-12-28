@@ -19,7 +19,9 @@
   <img src="site/assets/in-hand-flags.jpg" width="360" alt="A Braino console in a pink printed case on a table, showing the home screen">
 </p>
 
-[![The Braino launch video](https://img.youtube.com/vi/Iru9kjyrbL8/maxresdefault.jpg)](https://www.youtube.com/watch?v=Iru9kjyrbL8)
+[![The Braino film: different devices, same console](https://img.youtube.com/vi/wSSd0LfBNXs/maxresdefault.jpg)](https://www.youtube.com/watch?v=wSSd0LfBNXs)
+
+**Set it up:** [on a Raspberry Pi Zero](https://www.youtube.com/watch?v=TH2CZlMC_JU) (a minute and a half) and [on the Anbernic RG40XX V](https://www.youtube.com/watch?v=1CQ-U838KlI) (one minute).
 
 **See it running.**
 
@@ -1006,8 +1008,8 @@ same job but not shipped.
      administrator's launcher within ten seconds, at the home screen, while
      the administrator is the one playing: for anybody else a new game is
      not read until the administrator plays again.
-   - **The Anbernic RG40XX V:** the second slot. The first holds Braino
-     itself.
+   - **The Anbernic RG40XX V:** the second slot, on the right, marked
+     TF2/EXT. The first, on the left, holds Braino itself.
    - **A Raspberry Pi Zero:** its one slot holds Braino, so the card goes in
      a USB card reader, plugged into the port marked USB (not PWR) through
      an OTG adapter; a USB hub takes the reader and a gamepad together. A
