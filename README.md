@@ -492,12 +492,16 @@ instead, from the same release: `braino-rpizerow-update.zip` or
 `braino-rpizero2w-update.zip`, with its `.sha256`. It holds the card's boot
 partition and its system partition, byte for byte, and replaces only those;
 the third partition, `BRAINODATA`, where everything the players have is
-kept, is not written. On Windows, `update-card.ps1` from the same release
-does it: it shows the cards in the PC with a number beside yours, downloads
-the update for that board and asks before it writes. It checks the update
-against its checksum, refuses a card that is not a Braino Pi card or is the
-other board's, and reads `BRAINODATA` before and after to show it did not
-change. On Linux and macOS the two parts are written to the card's first and
+kept, is not written. On Windows, download `Update-Braino-Card.cmd` from the
+same release and double-click it: it asks for administrator rights, shows the
+cards in the PC with a number beside yours, downloads the update for that
+board and asks before it writes. The PC's own disks are never listed. It
+checks the update against its checksum, refuses a card that is not a Braino Pi
+card or is the other board's, and reads `BRAINODATA` before and after to show
+it did not change. The same file updates an RG40XX V's card. If Windows blocks
+it, press *More info*, then *Run anyway*; or right-click the file, choose
+*Properties*, tick *Unblock* and press OK. On Linux and macOS the two parts
+are written to the card's first and
 second partitions with `dd`. Changes made by hand to `config.txt` on the
 boot partition are replaced too.
 
@@ -2854,14 +2858,15 @@ request that changes only documents builds no board.
   stopped from its launcher entries, and uninstalled twice -- keeping the
   model and the games, then deleting them -- until the home folder is as it
   was.
-- **The Raspberry Pi card update, run on made-up cards.** On a Windows
-  runner, `tools/pi_update_test.py` makes small card images with a players'
-  partition on them and updates them with the script a release ships. The
+- **The card updater, run on made-up cards.** On a Windows runner,
+  `tools/pi_update_test.py` makes small card images with a players'
+  partition on them and updates them with the file a release ships, started
+  as a double-click starts it. The
   players' partition must be the same byte for byte afterwards, and an
   update with a wrong checksum, the other board's update, a card that is not
-  Braino's and a card laid out another way must each be refused with nothing
-  written. It uses no real card, so finding one in a reader and locking it
-  are tried by hand.
+  Braino's, a card laid out another way and a disk of the computer's own must
+  each be refused with nothing written. It uses no real card, so finding one
+  in a reader, locking it and Windows' own questions are tried by hand.
 - **One required check, `verify`,** judges all of it, so a documentation-only
   change and a change to every board wait on the same name.
 

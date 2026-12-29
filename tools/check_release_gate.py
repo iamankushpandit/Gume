@@ -75,7 +75,7 @@ It reads the YAML as text (the checks run without PyYAML) and checks:
       commit, with nothing letting that step fail quietly;
     - pi-image.yml packs each board's update after that boot, and the card
       artifact and release.yml's publish carry and check it; the card layout
-      the update depends on is pinned, and update-card.ps1 still refuses to
+      the update depends on is pinned, and the updater still refuses to
       write the data partition.
   card-update.yml / tools/pi_update_test.py
     - callable, on Windows, checking out the ref it is given and running the
@@ -529,7 +529,7 @@ def check_pi(problems):
                         "under braino.selftest=1, which the QEMU boot needs")
 
 # Where a Raspberry Pi card's partitions are. The update that keeps the
-# players (tools/pack_pi_update.py, host/rpizero2w/update-card.ps1) writes a
+# players (tools/pack_pi_update.py, host/card-update/Update-Braino-Card.cmd) writes a
 # release's boot and system partitions over a card's, and refuses a card whose
 # partitions start or end anywhere else -- so moving one strands every card
 # already written on the image, whose players can then be kept only by hand.
@@ -552,7 +552,7 @@ def check_pi_update(problems):
                         "it must be taken from the image that answered")
     for needle in ("braino-${{ matrix.board }}-update.zip",
                    "braino-${{ matrix.board }}-update.sha256",
-                   "update-card.ps1"):
+                   "Update-Braino-Card.cmd"):
         if needle not in text.split("Upload the card image", 1)[-1]:
             problems.append("pi-image.yml: the card artifact does not carry %s"
                             % needle)
@@ -577,20 +577,27 @@ def check_pi_update(problems):
                             "way; if this is meant, say so in the release notes "
                             "and change PI_ROOTFS_SIZE here"
                             % (board, PI_ROOTFS_SIZE))
-    script = read("host", "rpizero2w", "update-card.ps1")
+    # One updater for every card, and it goes out on both releases.
+    for flow in ("pi-image.yml", "card-image.yml"):
+        if "host/card-update/Update-Braino-Card.cmd" not in strip_comments(read(".github", "workflows", flow)):
+            problems.append("%s: does not take host/card-update/Update-Braino-Card.cmd "
+                            "into the card's release" % flow)
+    script = read("host", "card-update", "Update-Braino-Card.cmd")
     for needle, why in (("Refusing: $($p.Name) would reach BRAINODATA.",
                          "refuse a write that reaches the data partition"),
                         ("BRAINODATA changed while", "read the data partition before and after"),
-                        ("Get-FileHash", "check the update's SHA-256")):
+                        ("Get-FileHash", "check the update's SHA-256"),
+                        ("if ($d.Own -or $d.Size -le 0) { continue }",
+                         "leave the computer's own disks out of the list")):
         if needle not in script:
-            problems.append("host/rpizero2w/update-card.ps1 does not %s" % why)
+            problems.append("host/card-update/Update-Braino-Card.cmd does not %s" % why)
 
     # Those three are words in a file. What shows that the script works is the
     # test that runs it.
     flow = strip_comments(read(".github", "workflows", "card-update.yml"))
     for needle, why in (("workflow_call", "be callable (workflow_call)"),
                         ("ref: ${{ inputs.ref }}", "check out the ref it is called with"),
-                        ("runs-on: windows-", "run on Windows, where update-card.ps1 runs")):
+                        ("runs-on: windows-", "run on Windows, where the updater runs")):
         if needle not in flow:
             problems.append("card-update.yml: does not %s" % why)
     if not re.search(r"^\s+run: python tools/pi_update_test\.py$", flow, re.M):
@@ -603,9 +610,10 @@ def check_pi_update(problems):
         problems.append("pi-image.yml: publish does not need card-update.yml, so a test "
                         "build could carry an update script nobody ran")
     test = read("tools", "pi_update_test.py")
-    if '"-CardImage", path' not in test or '"-Disk"' in test:
-        problems.append("tools/pi_update_test.py must give update-card.ps1 a card "
-                        "image (-CardImage) and never a disk (-Disk)")
+    if ('if options[0] not in ("-CardImage", "-PretendDrives"):' not in test
+            or len(re.findall(r"cmd\.exe", test)) != 1):
+        problems.append("tools/pi_update_test.py must start the updater in one place, which "
+                        "refuses a run without a made-up card (-CardImage or -PretendDrives)")
 
 
 def check_esp32_qemu(problems):

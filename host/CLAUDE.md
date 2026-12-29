@@ -2109,15 +2109,19 @@ Braino on whatever television its mini-HDMI is plugged into: the Raspberry Pi
 firmware and 6.12 kernel, a read-only system, players' data on a third
 partition. **An update keeps that third partition**: each release carries
 the image's first two partitions per board (`tools/pack_pi_update.py`), and
-`rpizero2w/update-card.ps1`, for both boards, writes them and never
+`card-update/Update-Braino-Card.cmd`, for both boards, writes them and never
 `BRAINODATA`. It refuses a card laid out differently, so the layout is
 pinned -- `BRAINO` 64 MB at 4 MB, `BRAINOSYS` 320 MB -- by
 `tools/check_release_gate.py`; moving either strands every card written
-before. `tools/pi_update_test.py` runs the script on made-up card images,
-and a new check in it gets a case there. How a card is chosen -- the list,
-its numbers, the questions -- is one part, the same word for word in this
-script and in `rg40xxv/update-card.ps1`, and that test compares the two:
-change both. And since the Pi has no buttons, it is set up with a TV remote over
+before. **That one file updates the RG40XX V's card too, and people
+double-click it**: it is a batch file whose few lines at the top start
+PowerShell on the rest of itself, plain text to the end, and `.gitattributes`
+keeps its Windows line endings, without which cmd loses its place. It asks
+for administrator rights by starting itself again. **It never lists or takes
+a disk of the computer's own** (`Get-Plugged`), and every window it opens
+stays until it is read. `tools/pi_update_test.py` starts it as a double-click
+does, on made-up cards and made-up disks, never on a real one, and a new
+check in it gets a case there. And since the Pi has no buttons, it is set up with a TV remote over
 HDMI-CEC, a USB keyboard or a USB gamepad; a phone is a remote once the
 console is on a network or has made one of its own. CI builds it (`pi-image.yml`) and boots it in QEMU's `raspi3b`
 until Braino answers (`tools/pi_qemu_smoke.sh`, below). Its `README.md` has the

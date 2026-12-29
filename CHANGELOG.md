@@ -13,6 +13,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The website's visit counter says which version was installed.** Every
   install click after 5.16.0 was still counted as 5.14.0, because the counter
   keeps the first label it sees; the version is now part of each click's name.
+- **Updating a card on Windows is a double-click.** One file,
+  `Update-Braino-Card.cmd`, updates a Raspberry Pi's card or an RG40XX V's and
+  keeps the players: it asks for administrator rights, shows the cards with
+  their numbers, and stays open until you have read the result.
 
 ## 5.16.0 — 2026-12-25
 

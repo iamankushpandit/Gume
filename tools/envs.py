@@ -138,7 +138,7 @@ NOT_FIRMWARE = re.compile(r"^(docs/|cases/|site/|tools/|host/|test/|\.github/|LI
 # Not the card image's Buildroot tree, not the muOS packer, not Markdown.
 HOST_BUILD = ("src/", "include/", "lib/", "host/", "tools/braino-badge.svg",
               "tools/wasm3_patch.py", "platformio.ini")
-NOT_HOST_BUILD = ("host/rg40xxv/", "host/muos/")
+NOT_HOST_BUILD = ("host/rg40xxv/", "host/muos/", "host/card-update/")
 # What the walks (walk.yml) run with besides the PC build itself: the two
 # that walk, the three that turn About's pages, try what a phone may do and
 # set every variable a test sets, the workflow that runs them, and the card

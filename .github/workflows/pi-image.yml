@@ -17,7 +17,7 @@ name: Pi image
 # write to a card. An image that does not answer is not uploaded. Beside
 # each image it packs the update for a card that already has Braino
 # (tools/pack_pi_update.py): the image's boot and system partitions, which
-# host/rpizero2w/update-card.ps1 writes over the same two and never the
+# host/card-update/Update-Braino-Card.cmd writes over the same two and never the
 # third, BRAINODATA, where the players are.
 #
 # Its own workflow, beside card-image.yml, for the same reason: a full build
@@ -225,14 +225,14 @@ jobs:
       # update is a card that already has Braino: the image's first two
       # partitions, taken out of the image that was just booted, byte for
       # byte, so the players, scores and settings on BRAINODATA stay.
-      # update-card.ps1 writes it from Windows and serves both boards.
+      # Update-Braino-Card.cmd writes it from Windows and serves both boards.
       - name: Pack the update that keeps the players
         run: |
           set -euo pipefail
           I="$HOME/braino-${{ matrix.board }}/out/images"
           python3 tools/pack_pi_update.py "$I" ${{ matrix.board }}
           (cd "$I" && sha256sum -c braino-${{ matrix.board }}-update.sha256)
-          cp host/rpizero2w/update-card.ps1 "$I/"
+          cp host/card-update/Update-Braino-Card.cmd "$I/"
 
       # The corresponding source, as card-image.yml collects it: every
       # package's source and licence, and Buildroot itself. The Wi-Fi
@@ -258,7 +258,7 @@ jobs:
             ~/braino-${{ matrix.board }}/out/images/braino-${{ matrix.board }}.sha256
             ~/braino-${{ matrix.board }}/out/images/braino-${{ matrix.board }}-update.zip
             ~/braino-${{ matrix.board }}/out/images/braino-${{ matrix.board }}-update.sha256
-            ~/braino-${{ matrix.board }}/out/images/update-card.ps1
+            ~/braino-${{ matrix.board }}/out/images/Update-Braino-Card.cmd
           retention-days: 30
 
       - name: Upload the source bundle
@@ -272,7 +272,7 @@ jobs:
   # published as a pre-release. A versioned card is release.yml's to publish,
   # in the run that has built and booted every image, so this refuses one.
   #
-  # It carries update-card.ps1 to people with players on their cards, so that
+  # It carries Update-Braino-Card.cmd to people with players on their cards, so that
   # script is run on made-up cards first, as it is before a release. Only for
   # such a tag: ci.yml and release.yml run the same workflow themselves.
   card-update:

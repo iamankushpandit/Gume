@@ -28,7 +28,7 @@ words, and the count below is the count of the rows.
 | esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py` |
 | android | `android.yml` | the Android build, compiled for both processors |
 | cardgames | `card-games.yml` | the card games built from source and packed |
-| card-update | `card-update.yml` | `pi_update_test.py`: the Raspberry Pi card update run on made-up card images, on Windows |
+| card-update | `card-update.yml` | `pi_update_test.py`: the card updater, started as a double-click starts it, run on made-up card images, on Windows |
 | pi-image | `pi-image.yml` | both Raspberry Pi card images, each booted in QEMU by `pi_qemu_smoke.sh` |
 | card-image | `card-image.yml` | the RG40XX V card image |
 | pages | `pages.yml` | the website, generated from the firmware |
@@ -259,7 +259,7 @@ tested under "Games from a card".
 | 152 | What a game stored is on the card when the card is pulled, or a Pi is unplugged, a moment later | README | By hand: beat a best, pull the RG40XX V's second card or the Pi's power at once, and read the card in another console. `card_writes_test.cpp` holds the order of the writes | RG40XX V, Pi | — | hand |
 | 153 | A Raspberry Pi reads a FAT32 or exFAT card in a USB reader, or a stick, as it starts | README, site | By hand: start a Pi with the card in a reader, and with a stick. QEMU's Pi has no USB storage in `pi_qemu_smoke.sh` | Pi | — | hand |
 | 154 | On an ESP32 board Wi-Fi is off while a game from a card is open, and on again once it closes, whatever covered the game meanwhile | README, About | `wifi_rest_test.cpp`: every order of screen saver, sleep and a game that failed, up to six | source | host | test |
-| 155 | A Raspberry Pi card update leaves the players' partition as it was, byte for byte, and refuses a wrong checksum, the other board's update, a card that is not Braino's and a card laid out another way, writing nothing; the card written is the one chosen from the list by its number, only a Braino card for that updater has a number, and nothing is written without a yes | README | `pi_update_test.py` (made-up card images; not a card in a reader) | Pi | card-update | test |
+| 155 | The card updater people double-click in Windows leaves a Raspberry Pi card's players' partition as it was, byte for byte, and refuses a wrong checksum, the other board's update, a card that is not Braino's and a card laid out another way, writing nothing; the card written is the one chosen from the list by its number, only a Braino card has a number, and nothing is written without a yes; the PC's own disks are never listed and are refused when named, and without administrator rights no Raspberry Pi card is written | README | `pi_update_test.py` (made-up card images; not a card in a reader) | Pi | card-update | test |
 
 ## Finishing a release
 
