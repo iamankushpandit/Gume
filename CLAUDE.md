@@ -994,8 +994,8 @@ need it:
   .pio/build/qemu_cards` can send games that go too deep to the ESP32's own
   code. The PC build cannot show that: there wasm3's calls are jumps.
 - `pio run -e qemu` -- the whole console for Espressif's QEMU, not for a
-  board: the 2.8-inch board's firmware with no battery sense, no SD slot
-  and no speaker, and its touch declared capacitive so the calibration
+  board: the 2.8-inch board's firmware with no battery sense, no SD slot,
+  no speaker and no BOOT key, and its touch declared capacitive so the calibration
   wizard is not waited on (`include/emulator/esp32-qemu.h`, a board-style
   profile over `e32r28t1.h`; it reports `+qemu`). Three pieces in
   `include/emulator/esp32-qemu/`, a library only this environment names,
