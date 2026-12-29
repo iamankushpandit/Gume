@@ -344,6 +344,10 @@
   .start ol.how{counter-reset:s;list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
   .start ol.how li{counter-increment:s;padding:24px;border-radius:22px;background:var(--ink-2);box-shadow:inset 0 0 0 1.5px var(--line);font-size:16px;color:var(--muted)}
   .start ol.how li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--yellow);color:var(--ink);font-weight:900;font-size:20px;margin-bottom:14px}
+  .start .howvid{margin-top:32px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:28px;align-items:center;max-width:980px}
+  .start .howvid h4{margin:0;font-size:26px;font-weight:800;letter-spacing:-.03em}
+  .start .howvid p{margin-top:8px;font-size:17px;color:var(--muted);max-width:30rem}
+  @media (max-width:760px){.start .howvid{grid-template-columns:minmax(0,1fr);gap:16px}}
   .start ol.how b{display:block;font-size:20px;margin-bottom:8px;color:var(--fg)}
   .start h3.sub{margin-top:64px;font-size:clamp(26px,3vw,40px);font-weight:900;letter-spacing:-.03em}
   .disclose{margin-top:18px;padding:16px 20px;border-radius:16px;box-shadow:inset 0 0 0 1.5px var(--yellow);font-size:16px}
@@ -424,7 +428,7 @@
     </div>
   </div>
   <div class="hero-video">
-    <button class="facade live" type="button" data-yt="Iru9kjyrbL8" aria-label="Watch the full launch video, with sound">
+    <button class="facade live" type="button" data-yt="wSSd0LfBNXs" aria-label="Watch the full film, with sound">
       <video id="short" src="assets/launch-loop.mp4" autoplay muted loop playsinline poster="assets/launch-loop-poster.jpg" aria-hidden="true"></video>
       <span class="watch" title="Sound on: the full video"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0b0c10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#0b0c10"/><path d="M17 9l5 6M22 9l-5 6"/></svg></span>
     </button>
@@ -802,11 +806,18 @@
   </ol>
 
   <h3 class="dev" id="flash-handheld">Anbernic RG40XX V.</h3>
+  <div class="howvid">
+    <button class="facade" type="button" data-yt="1CQ-U838KlI" aria-label="Play the Anbernic RG40XX V set-up video">
+      <img src="assets/setup-rg40xxv-poster.jpg" alt="" loading="lazy">
+      <span class="play"><span><svg width="34" height="34" viewBox="0 0 24 24" fill="#0b0c10"><path d="M8 5v14l11-7z"/></svg></span></span>
+    </button>
+    <div><h4>Watch it done.</h4><p>One minute: the card in the reader, the commands, the card in the handheld, and playing. Then how to update a card and keep the players.</p></div>
+  </div>
   <ol class="how">
     <li><b>Get a card ready.</b>A microSD card of 1&nbsp;GB or more, in a card reader. Writing replaces everything on it, so use a card of its own.</li>
     <li><b>Download Braino.</b>One file, 17&nbsp;MB, nothing to sign in to. <span class="go"><a class="btn btn-solid" {{DOWNLOAD:card-rg40xxv-img}}>The card image</a></span></li>
     <li><b>Write the card.</b>The commands for Windows, Linux and macOS are right below: copy, paste, done.</li>
-    <li><b>Put it in, switch on.</b>The first picture is Braino. The handheld&rsquo;s own card stays as it was.</li>
+    <li><b>Put it in, switch on.</b>The slot on the left, marked TF1/INT. The first picture is Braino. The handheld&rsquo;s own card stays as it was.</li>
   </ol>
   <div class="faq">
     <details><summary>Write the card on Windows</summary><p>Use our small script, not an ordinary image writer: with some card readers Windows writes over the start of the card, and it then does not start. Open PowerShell as administrator (right-click Start, then <i>Terminal (Admin)</i>) and paste this. It downloads what it needs and lists your cards:</p><pre class="cmd"><code>cd "$env:USERPROFILE\Downloads"
@@ -827,6 +838,13 @@ unzip -o braino-rg40xxv-update.zip -d /path/to/BRAINO</code></pre></details>
   </div>
 
   <h3 class="dev" id="flash-pi">Raspberry Pi Zero.</h3>
+  <div class="howvid">
+    <button class="facade" type="button" data-yt="TH2CZlMC_JU" aria-label="Play the Raspberry Pi Zero set-up video">
+      <img src="assets/setup-pi-poster.jpg" alt="" loading="lazy">
+      <span class="play"><span><svg width="34" height="34" viewBox="0 0 24 24" fill="#0b0c10"><path d="M8 5v14l11-7z"/></svg></span></span>
+    </button>
+    <div><h4>Watch it done.</h4><p>A minute and a half: the card, a printed case, HDMI and power, and a phone as the remote. Then how to update a card and keep the players.</p></div>
+  </div>
   <ol class="how">
     <li><b>Get a card ready.</b>A microSD card of 1&nbsp;GB or more, in a card reader. Writing replaces everything on it.</li>
     <li><b>Download the one for your board.</b><span class="go"><a class="btn btn-solid" {{DOWNLOAD:card-rpizerow-img}}>Zero W and WH, 32-bit</a> <a class="btn btn-solid" {{DOWNLOAD:card-rpizero2w-img}}>Zero 2 W, 64-bit</a></span></li>
@@ -867,7 +885,7 @@ diskutil eject /dev/diskN</code></pre></details>
     <li><b>Give it to a player.</b>The administrator ticks it in <b class="in">Profiles</b>, under the player&rsquo;s pencil, in <b class="in">Games</b>. Guest is never given one.</li>
   </ol>
   <div class="faq">
-    <details><summary>Which slot does the card go in?</summary><p>A board: its own microSD slot. {{CARD_BOARDS_UNREAD}} The Attaky deck: the slot of its Media I/O module. The RG40XX V: its second slot. A Raspberry Pi Zero: a USB card reader or stick in its USB port, plugged in before it is switched on.</p></details>
+    <details><summary>Which slot does the card go in?</summary><p>A board: its own microSD slot. {{CARD_BOARDS_UNREAD}} The Attaky deck: the slot of its Media I/O module. The RG40XX V: its second slot, on the right, marked TF2/EXT. A Raspberry Pi Zero: a USB card reader or stick in its USB port, plugged in before it is switched on.</p></details>
     <details><summary>Where are its scores kept?</summary><p>In its own folder on the card, for each console and each player: on another console it starts afresh, and the scores are there again when the card comes back.</p></details>
     <details><summary>Is it safe?</summary><p>The game&rsquo;s <code>game.txt</code> names the SHA-256 of its program, and the console checks it before the game runs. Tap Square is built from <a href="{{REPO}}/tree/main/wasm/tapsquare">its source</a> for this release. <a href="cardgames.html">Build your own games</a> says how it all works<!--MAKER-->, and the <a href="gamemaker.html">game maker</a> makes one of your own<!--/MAKER-->.</p></details>
   </div>
@@ -1209,14 +1227,15 @@ diskutil eject /dev/diskN</code></pre></details>
 
     installer.setAttribute('manifest', chosen.manifest);
     /* What GoatCounter counts a click as, when the site has a counter: which
-     * board and firmware, with the version as the event's title. */
+     * board, firmware and version (see count_click() in gen_site.py). */
     activate.setAttribute('data-goatcounter-click',
-                          'install-firmware-' + build.board + '-' + build.env);
+                          'install-firmware-' + build.board + '-' + build.env
+                          + '@' + chosen.version);
     activate.setAttribute('data-goatcounter-title', chosen.version);
     links.innerHTML = 'Files for this build: ' + build.parts.map(function (part) {
       return '<a href="' + dir + '/' + part + '" download'
         + ' data-count="download-firmware-' + build.board + '-'
-        + build.env + '-' + part + '"'
+        + build.env + '-' + part + '@' + chosen.version + '"'
         + ' data-count-title="' + chosen.version + '">' + part + '</a>';
     }).join(' &middot; ');
 

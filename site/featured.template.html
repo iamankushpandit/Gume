@@ -47,6 +47,10 @@
   .card{display:flex;flex-direction:column;border-radius:22px;background:var(--ink-2);box-shadow:inset 0 0 0 1.5px var(--line);overflow:hidden}
   .card .shot{display:block;position:relative;aspect-ratio:16/11;overflow:hidden;background:#000}
   .card .shot img{width:100%;height:100%;object-fit:cover;object-position:top}
+  .card .shot.film{aspect-ratio:16/9}
+  .card .shot.film img{object-position:center}
+  .own{margin:16px 0 28px;max-width:44rem;font-size:18px;color:var(--muted)}
+  .own a{color:var(--fg)}
   .card .shot:focus-visible{outline:3px solid var(--yellow);outline-offset:-3px}
   .card .body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:8px;flex:1}
   .card .outlet{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--yellow)}
@@ -81,6 +85,28 @@
 <section class="group" id="coverage" aria-label="Coverage">
   <div class="cards">
 {{FEATURED_CARDS}}
+  </div>
+</section>
+<section class="group" id="our-videos" aria-labelledby="h-our-videos">
+  <h2 id="h-our-videos">Our own videos.</h2>
+  <p class="own">Made by this project, so not coverage. The newest film is on <a href="index.html">the home page</a>, and the set-up videos are on <a href="index.html#flash">the Install page</a>. The earlier ones stay here.</p>
+  <div class="cards">
+    <article class="card">
+      <a class="shot film" href="https://www.youtube.com/watch?v=ZFBQypXl2Uc" rel="noopener" aria-label="What 5.16 brought, on YouTube"><img src="assets/film-516-poster.jpg" alt="" loading="lazy"></a>
+      <div class="body"><span class="outlet">Our own video</span><h3><a href="https://www.youtube.com/watch?v=ZFBQypXl2Uc" rel="noopener">What 5.16 brought</a></h3><p class="by">One minute: a television, group games on phones, games from a card, five languages.</p></div>
+    </article>
+    <article class="card">
+      <a class="shot film" href="https://www.youtube.com/watch?v=Iru9kjyrbL8" rel="noopener" aria-label="Different devices, same console, on YouTube"><img src="assets/film-launch-poster.jpg" alt="" loading="lazy"></a>
+      <div class="body"><span class="outlet">Our own video</span><h3><a href="https://www.youtube.com/watch?v=Iru9kjyrbL8" rel="noopener">Different devices, same console</a></h3><p class="by">Two minutes: the first film, with an ESP32 board, the Attaky deck and the Anbernic side by side.</p></div>
+    </article>
+    <article class="card">
+      <a class="shot film" href="https://www.youtube.com/watch?v=bESbkhq6tcc" rel="noopener" aria-label="The six-minute walkthrough, on YouTube"><img src="assets/walkthrough-poster.jpg" alt="" loading="lazy"></a>
+      <div class="body"><span class="outlet">Our own video</span><h3><a href="https://www.youtube.com/watch?v=bESbkhq6tcc" rel="noopener">The six-minute walkthrough</a></h3><p class="by">A board from installing to chess across the room, and what the case looks like inside.</p></div>
+    </article>
+    <article class="card">
+      <a class="shot film" href="https://www.youtube.com/shorts/uudDh8QGjKI" rel="noopener" aria-label="One minute on a board, on YouTube"><img src="assets/hero-dark.jpg" alt="" loading="lazy"></a>
+      <div class="body"><span class="outlet">Our own video</span><h3><a href="https://www.youtube.com/shorts/uudDh8QGjKI" rel="noopener">One minute on a board</a></h3><p class="by">Nothing but Braino on an ESP32 soldered to the back of a screen.</p></div>
+    </article>
   </div>
 </section>
 </main>
