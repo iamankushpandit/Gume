@@ -49,6 +49,10 @@ kinds, by the first of its board's rules that matches it:
                directory), post-image.sh, the boot menu and the card layout.
   not-built    Not part of the image at all.
 
+Braino's own Config.in is `os` although the rest of its package is not: it
+says which libraries Braino needs, and a base has only the ones it was built
+with.
+
 post-build.sh is deliberately `os`: it DELETES from the target (firmware
 blobs, init scripts), and a base's target/ has already lost whatever it
 deleted, so a post-build.sh that stopped deleting something would build a
@@ -98,6 +102,7 @@ BASE_EPOCH = 2
 RULES = (
     ("README.md", NOT_BUILT),
     ("write-card.ps1", NOT_BUILT),
+    ("../buildroot/package/braino/Config.in", OS),
     ("../buildroot/package/braino/*", EVERY_BUILD),
     ("board/overlay/*", OVERLAY),
     ("board/post-image.sh", EVERY_BUILD),
@@ -110,7 +115,7 @@ RULES = (
 # images/ on every build.
 PI_RULES = (
     ("README.md", NOT_BUILT),
-    ("update-card.ps1", NOT_BUILT),
+    ("../buildroot/package/braino/Config.in", OS),
     ("../buildroot/package/braino/*", EVERY_BUILD),
     ("board/overlay/*", OVERLAY),
     ("board/post-image.sh", EVERY_BUILD),
@@ -119,9 +124,9 @@ PI_RULES = (
     ("board/genimage.cfg", EVERY_BUILD),
     ("*", OS),
 )
-# The Zero W's tree has no overlay and no updater: it uses the Zero 2 W's.
+# The Zero W's tree has no overlay: it uses the Zero 2 W's.
 PI_W_RULES = tuple(("../rpizero2w/" + pattern if kind == OVERLAY else pattern, kind)
-                   for pattern, kind in PI_RULES if pattern != "update-card.ps1")
+                   for pattern, kind in PI_RULES)
 
 # {board: (its rules, what it is built from beside its own tree)}, the paths
 # relative to host/<board>/ like everything here. Braino's own Buildroot
