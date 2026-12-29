@@ -18,6 +18,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The website's visit counter says which version was installed.** Every
   install click after 5.16.0 was still counted as 5.14.0, because the counter
   keeps the first label it sees; the version is now part of each click's name.
+- **The 4-inch E32R40T and the Freenove FNK0104B take games from a card.**
+  Both have a microSD slot that Braino did not read. Expansions, the card in
+  the header and the tour's page about card games are there on them now.
 - **A release now ends with a look at the live website**, which asks whether
   every install button and download is there and is the new version.
 - **Release notes keep their pictures.** They are written in this file with the
