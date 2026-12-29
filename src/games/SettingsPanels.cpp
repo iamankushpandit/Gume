@@ -134,8 +134,9 @@ Rect SettingsApp::resetRect()   const { return gridWide(3); }
  * consoles that are here, and the sentences under them. */
 Rect SettingsApp::bleRect()       const { return gridCell(0, 0); }
 Rect SettingsApp::nearbyRect()    const { return gridCell(0, 1); }
-Rect SettingsApp::findAlertRect() const { return gridCell(1, 0); }
-Rect SettingsApp::whoIsHereRect() const { return gridCell(1, 1); }
+Rect SettingsApp::newsRect()      const { return gridWide(1); }
+Rect SettingsApp::findAlertRect() const { return gridCell(2, 0); }
+Rect SettingsApp::whoIsHereRect() const { return gridCell(2, 1); }
 Rect SettingsApp::nearbyNotesRect() const {
     const Rect above = whoIsHereRect();
     const int16_t y = static_cast<int16_t>(above.y + above.h + 8);
@@ -400,6 +401,12 @@ void SettingsApp::renderNearbyTab(GameHost& host) {
     snprintf(label, sizeof(label), tr("Nearby play: %s"),
              beaconOn && NearbyPlay::enabled() ? tr("On") : tr("Off"));
     Ui::drawButton(tft, nearbyRect(), label, fill, Ui::outline(), riding, false, Ui::Type::Text);
+
+    /* What the others play and score, told or not. Who is nearby, invitations,
+     * pokes and finds are told whatever it says. */
+    snprintf(label, sizeof(label), tr("Who is playing what: %s"),
+             beaconOn && board.nearbyNewsShown() ? tr("On") : tr("Off"));
+    Ui::drawButton(tft, newsRect(), label, fill, Ui::outline(), riding, false, Ui::Type::Text);
 
     /* Whether a find from another console rings this one. Live while the
      * sound is muted, deliberately: that is exactly the state in which it

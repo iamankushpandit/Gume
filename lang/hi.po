@@ -1355,6 +1355,21 @@ msgstr "%u कंसोल पास में हैं"
 msgid "%s beat your %s: %lu"
 msgstr "%s तुमसे आगे, %s: %lu"
 
+#: src/engine/NearbyPlay.cpp src/games/BackgammonDraw.cpp src/games/ChessNet.cpp src/games/GoLobby.cpp src/games/LudoLobby.cpp src/games/MancalaDraw.cpp src/games/MicroPolyDraw.cpp src/games/MirabbleDraw.cpp src/games/MosaicScreens.cpp src/games/SeaBattleNet.cpp
+#, fuzzy
+msgid "%s is playing %s"
+msgstr "%s खेल रहा है: %s"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s and %s are in new games"
+msgstr "%s और %s नए खेल में हैं"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s and %u more are in new games"
+msgstr "%s और %u और नए खेल में हैं"
+
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s wants to play %s"
@@ -1374,11 +1389,6 @@ msgstr "%s तुम्हें ढूँढ रहा है"
 #, fuzzy
 msgid "%s poked you!"
 msgstr "%s ने तुम्हें हाय कहा!"
-
-#: src/engine/NearbyPlay.cpp src/games/BackgammonDraw.cpp src/games/ChessNet.cpp src/games/GoLobby.cpp src/games/LudoLobby.cpp src/games/MancalaDraw.cpp src/games/MicroPolyDraw.cpp src/games/MirabbleDraw.cpp src/games/MosaicScreens.cpp src/games/SeaBattleNet.cpp
-#, fuzzy
-msgid "%s is playing %s"
-msgstr "%s खेल रहा है: %s"
 
 #: src/engine/Savers.cpp
 #, fuzzy
@@ -2250,6 +2260,16 @@ msgstr "पास में चालू: खेल और सबसे अच�
 #, fuzzy
 msgid "Nearby off: no game, no score."
 msgstr "पास में बंद: न खेल, न स्कोर।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "What others play: told every 15 minutes at most."
+msgstr "दूसरे क्या खेलते हैं: ज़्यादा से ज़्यादा हर 15 मिनट में बताया जाता है।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "What others play and score is not told here."
+msgstr "दूसरे क्या खेलते हैं और उनके अंक यहाँ नहीं बताए जाते।"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -32016,6 +32036,11 @@ msgstr "बीकन: %s"
 #, fuzzy
 msgid "Nearby play: %s"
 msgstr "पास का खेल: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Who is playing what: %s"
+msgstr "कौन क्या खेल रहा है: %s"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy

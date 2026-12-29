@@ -137,6 +137,7 @@ private:
      * another console, so it is here rather than with the volume. */
     Rect bleRect() const;
     Rect nearbyRect() const;
+    Rect newsRect() const;          // Who is playing what
     Rect findAlertRect() const;
     Rect whoIsHereRect() const;     // opens Nearby
     Rect nearbyNotesRect() const;   // what the beacon does, and this console's tag

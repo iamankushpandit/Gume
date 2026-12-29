@@ -96,6 +96,11 @@ In development on `dev`. Nothing here has shipped; the version carries the
   of who is here, what the beacon does in two lines, and the four characters
   this console goes by. The Device page has fewer buttons for it, and Reset
   device has a row of its own.
+- **Other consoles no longer interrupt a game.** Who is nearby is said once as
+  the console starts, and again only for a console that has been away an hour.
+  What others play and score comes in one message at most every fifteen minutes,
+  and **Who is playing what** in Settings switches that off. Invitations, pokes
+  and finds are told at once, as before.
 
 ## 5.16.0 — 2026-12-25
 

@@ -342,6 +342,15 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
              NearbyPlay::setEnabled(a.board_, on);
              return nullptr;
          }},
+        /* Settings' Who is playing what: the news of other consoles' games. */
+        {"nearby_news", "on|off", nullptr,
+         [](BrainoApp& a, char* o, size_t n) { onOff(o, n, a.board_.nearbyNewsShown()); },
+         [](BrainoApp& a, const char* v) -> const char* {
+             bool on = false;
+             if (!parseOnOff(v, on)) return "range nearby_news is on|off";
+             a.board_.setNearbyNewsShown(on);
+             return nullptr;
+         }},
         {"ntp", "on|off", nullptr,
          [](BrainoApp& a, char* o, size_t n) { onOff(o, n, a.board_.ntpEnabled()); },
          [](BrainoApp& a, const char* v) -> const char* {
