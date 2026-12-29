@@ -3101,7 +3101,7 @@ def settings_device(position="Landscape"):
     button(d, (112, 92, 96, 30), "< English >")
     button(d, (216, 92, 96, 30), "Light: On")
     button(d, (8, 126, 96, 30), "Sync: 6h")
-    button(d, (112, 126, 200, 30), "Letters: On")
+    button(d, (112, 126, 200, 30), "Letter search: On")
     button(d, (8, 160, 304, 30), "Reset device", shade(ERROR, 70), on_fill(shade(ERROR, 70)))
     d.text((8, 194), "Brightness", font=F1, fill=MUTED)
     d.text((312 - d.textlength("80%", font=F1), 194), "80%", font=F1, fill=MUTED)

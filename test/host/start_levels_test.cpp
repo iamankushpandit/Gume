@@ -61,6 +61,12 @@ void consolesInUse() {
     check(!newConsole(SetupFlow::STAGE_OFFER, 1), "one waiting to offer the tour is in use");
     check(!newConsole(SetupFlow::STAGE_DONE, 3), "one that has been set up is in use");
     check(!newConsole(static_cast<uint8_t>(SetupFlow::Step::Sound), 1), "one half way through its setup is in use");
+
+    using StartLevels::lettersStartOff;
+    check(lettersStartOff(true, false, true), "a new console with a keyboard starts with its letter search off");
+    check(!lettersStartOff(true, false, false), "a new console with none starts with it on");
+    check(!lettersStartOff(true, true, true), "a choice made is kept");
+    check(!lettersStartOff(false, false, true), "a console in use that is updated keeps what it had");
 }
 
 /* Every ceiling a board states (include/boards/, host/boards/host.h), and the
