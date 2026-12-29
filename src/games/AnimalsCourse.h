@@ -71,7 +71,7 @@ struct Level {
     const char* name;
 };
 
-constexpr Level LEVELS[LEVEL_COUNT] = {
+inline constexpr Level LEVELS[LEVEL_COUNT] = {
     {Lang::key("Animal groups")},       {Lang::key("Babies and parents")},   {Lang::key("Body parts")},
     {Lang::key("What makes a group")},  {Lang::key("Moving and breathing")}, {Lang::key("What animals eat")},
     {Lang::key("Senses")},              {Lang::key("Homes and habitats")},   {Lang::key("Fitting in")},
@@ -108,7 +108,7 @@ struct Row {
     const char* fact;
 };
 
-constexpr Row ROWS[] = {
+inline constexpr Row ROWS[] = {
     // ---- 1. Animal groups (and one question per animal in GROUP_ANIMALS) ----
     {1, Lang::key("Which of these is a mammal?"), {Lang::key("Whale"), Lang::key("Shark"), Lang::key("Salmon"), Lang::key("Octopus")},
      Lang::key("A whale breathes air and feeds its baby milk, so it is a mammal, not a fish.")},

@@ -57,7 +57,6 @@ private:
     /* The hands' geometry is the canvas's: see layoutFor() in the .cpp. */
     Rect answerRect(uint8_t i, int16_t w, int16_t h) const;
     Rect doneRect(int16_t w, int16_t h) const;
-    bool isUp(uint8_t idx) const { return ((raised_ >> idx) & 1U) != 0; }
     void drawHand(Ui::Renderer& tft, uint8_t hand) const;
     void drawPrompt(Ui::Renderer& tft) const;
     void drawHint(Ui::Renderer& tft) const;

@@ -52,10 +52,12 @@ struct AppDefinition {
     const char* systemId;
     const char* systemTitle;
     const char* systemSubtitle;
-    bool alwaysVisible;
-    bool followsLayout;
+    /* Four bytes for the four of them: the table is built as the console
+     * starts, so every byte of a row is static RAM, once an entry. */
+    bool alwaysVisible : 1;
+    bool followsLayout : 1;
     LauncherIcon systemIcon;
-    uint32_t capabilities;
+    uint16_t capabilities;      // AppCapability's bits
     Game& (*instance)(GameInstances&);
 
     const char* id() const;
@@ -106,7 +108,7 @@ struct AppDefinition {
     Game& game(GameInstances& games) const;
 };
 
-constexpr uint8_t PLAYABLE_APP_COUNT = 53;
+constexpr uint8_t PLAYABLE_APP_COUNT = 54;
 /* Where games from a card run (GUME_CARD_GAMES: every ESP32 board and the
  * Linux card images, and the Android build), two more: Expansions, which
  * lists what the card brought, and the entry with no tile that a card's game

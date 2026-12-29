@@ -46,7 +46,7 @@ struct Piece {
     const char* symbol;
 };
 
-constexpr Piece PIECES[13] = {
+inline constexpr Piece PIECES[13] = {
     {1000, "M"}, {900, "CM"}, {500, "D"}, {400, "CD"}, {100, "C"}, {90, "XC"}, {50, "L"},
     {40, "XL"},  {10, "X"},   {9, "IX"},  {5, "V"},    {4, "IV"},  {1, "I"},
 };
@@ -110,7 +110,7 @@ struct Level {
     uint16_t hi;
 };
 
-constexpr Level LEVELS[LEVEL_COUNT] = {
+inline constexpr Level LEVELS[LEVEL_COUNT] = {
     /* The names in words are translated where they are drawn; a name that
      * is a numeral is the numeral in every language. */
     {Lang::key("I, V and X"), 1, 10},

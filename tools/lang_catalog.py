@@ -35,6 +35,7 @@ import os
 import re
 
 import app_registry_parser as registry
+import envs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANG_DIR = os.path.join(ROOT, "lang")
@@ -190,11 +191,38 @@ GAME_FILE = re.compile(r"^src/games/(?!(About|Nearby|Profile|Scores|Settings|Sys
                        r"|^host/src/(HostParty|HostGroupGames|Party|HostPhones|HostStage|HostLevelNotes|HostKioskWords|HostSoundSetWords)")
 
 
+# What a file outside the games draws for one game alone: with the game out of
+# the boards' images, so are its words.
+FOR_ONE_GAME = {"src/engine/QuizProviders.cpp": "mixbag"}
+
+
 def device_keys(keys):
-    """The part of wanted() the boards carry: not only games draw it."""
-    metadata = {("", text) for text, _ in metadata_strings()}
+    """The part of wanted() the boards carry: not only games draw it.
+
+    A game no ESP32 image carries the code of ([esp32_games_out] in
+    platformio.ini) is still a tile there, so its title and subtitle stay; its
+    blurb and its score are About's and Scores', which do not list it."""
+    out = envs.games_out_everywhere(envs.read_ini())
+    metadata = set()
+    for app in registry.playable_apps():
+        texts = [app.title, app.screen_title, app.subtitle, app.label]
+        if app.id not in out:
+            texts.append(app.blurb)
+            if app.score:
+                texts += [app.score.label, app.score.unit]
+        metadata |= {("", text) for text in texts}
+    for app in registry.system_apps():
+        metadata |= {("", app.title), ("", app.subtitle)}
+    listed = {}
+    for text, where in metadata_strings():
+        listed.setdefault(("", text), set()).add(where)
+
+    def games_alone(key, files):
+        return all(GAME_FILE.match(f) or FOR_ONE_GAME.get(f) in out
+                   or f in listed.get(key, ()) for f in files)
+
     return {key: files for key, files in keys.items()
-            if key in metadata or not all(GAME_FILE.match(f) for f in files)}
+            if key in metadata or not games_alone(key, files)}
 
 
 # ---- placeholders --------------------------------------------------------

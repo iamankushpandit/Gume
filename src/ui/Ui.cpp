@@ -1412,13 +1412,17 @@ void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t 
     }
 
     tft.drawRoundRect(r.x, r.y + yOffset, r.w, r.h, COLOR_RADIUS, outline);
+    drawButtonLabel(tft, Rect{r.x, static_cast<int16_t>(r.y + yOffset), r.w, r.h}, label.c_str(), fill, text, font);
+}
+
+void drawButtonLabel(Ui::Renderer& tft, const Rect& r, const char* label, uint16_t fill, uint16_t text, uint8_t font) {
     tft.setTextDatum(MC_DATUM);
 
     /* The font asked for is the largest the label may take; ButtonText says
      * the size and the lines that hold it whole, in every language (issue
      * 194). A screen never measures a label for a button itself. */
     char shown[96];
-    LangText::copy(shown, sizeof(shown), label.c_str());
+    LangText::copy(shown, sizeof(shown), label);
     auto width = [&tft](const char* s, size_t n, uint8_t f) -> int16_t {
         char part[96];
         const size_t len = n < sizeof(part) - 1 ? n : sizeof(part) - 1;
@@ -1428,9 +1432,9 @@ void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t 
     };
     const ButtonText::Fit fit = ButtonText::choose(shown, r.w, r.h, font, width, Lang::lineHeight);
     const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
-    const int16_t cy = static_cast<int16_t>(r.y + yOffset + r.h / 2);
+    const int16_t cy = static_cast<int16_t>(r.y + r.h / 2);
     if (fit.lines == 2) {
-        const int16_t step = ButtonText::lineStep(fit.font, Lang::lineHeight);
+        const int16_t step = ButtonText::lineStep(fit.font, fit.plain ? ButtonText::cellOnly : Lang::lineHeight);
         char first[96];
         memcpy(first, shown, fit.firstEnd);
         first[fit.firstEnd] = '\0';
@@ -1440,7 +1444,7 @@ void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t 
         tft.drawString(second, cx, static_cast<int16_t>(cy + step - step / 2), fit.font);
     } else {
         if (!fit.whole) {
-            fitInto(tft, label.c_str(), shown, sizeof(shown),
+            fitInto(tft, label, shown, sizeof(shown),
                     static_cast<int16_t>(r.w - ButtonText::INSET), fit.font);
         }
         inkOn(tft, shown, text, fill);
@@ -1504,77 +1508,8 @@ int16_t drawWrappedText(Ui::Renderer& tft, const String& text, const Rect& r, ui
     return y;
 }
 
-/* See the header for why this exists beside drawWrappedText: it allocates
- * nothing, and it reports how many lines the text really needed. Greedy
- * word wrapping, measured against the live font rather than a character
- * count -- the panel's width is pixels and a proportional font makes
- * "Willow" and "IIIIII" different widths. */
-uint8_t wrapLines(Ui::Renderer& tft, const char* text, int16_t maxW, uint8_t font,
-                  char (*lines)[WRAP_LINE_MAX], uint8_t maxLines) {
-    if (text == nullptr) {
-        return 0;
-    }
-    char line[WRAP_LINE_MAX];
-    char candidate[WRAP_LINE_MAX];
-    line[0] = '\0';
-    size_t lineLen = 0;
-    uint8_t needed = 0;
-
-    /* Commit whatever is in `line`. Lines past `maxLines` are counted and not
-     * written, which is the whole of how the caller learns it did not fit. */
-    auto commit = [&]() {
-        if (lineLen == 0) return;
-        if (needed < maxLines) {
-            memcpy(lines[needed], line, lineLen + 1);
-        }
-        ++needed;
-        line[0] = '\0';
-        lineLen = 0;
-    };
-
-    const char* p = text;
-    while (*p != '\0') {
-        while (*p == ' ' || *p == '\n' || *p == '\t') {
-            ++p;
-        }
-        if (*p == '\0') break;
-        const char* word = p;
-        while (*p != '\0' && *p != ' ' && *p != '\n' && *p != '\t') {
-            ++p;
-        }
-        size_t wordLen = static_cast<size_t>(p - word);
-        if (wordLen > WRAP_LINE_MAX - 1) {
-            // cannot fit any line; keep the buffer safe
-            wordLen = LangText::safeLength(word, WRAP_LINE_MAX - 1);
-        }
-
-        const size_t joined = lineLen + (lineLen > 0 ? 1 : 0) + wordLen;
-        bool fits = joined < WRAP_LINE_MAX;
-        if (fits) {
-            memcpy(candidate, line, lineLen);
-            size_t at = lineLen;
-            if (lineLen > 0) candidate[at++] = ' ';
-            memcpy(candidate + at, word, wordLen);
-            candidate[at + wordLen] = '\0';
-            /* The first word on a line goes on it whatever it measures --
-             * there is no narrower place to put it. */
-            fits = lineLen == 0 || tft.textWidth(candidate, font) <= maxW;
-        }
-        if (fits) {
-            memcpy(line, candidate, joined + 1);
-            lineLen = joined;
-        } else {
-            commit();
-            memcpy(line, word, wordLen);
-            line[wordLen] = '\0';
-            lineLen = wordLen;
-        }
-    }
-    commit();
-    return needed;
-}
-
 namespace {
+
 /* drawLines() and countLines() are one loop, so the count is always the
  * lines that would be drawn. */
 uint8_t eachLine(Ui::Renderer& tft, const char* text, int16_t x, int16_t y, int16_t maxW,

@@ -81,7 +81,7 @@ struct Level {
     const char* name;
 };
 
-constexpr Level LEVELS[LEVEL_COUNT] = {
+inline constexpr Level LEVELS[LEVEL_COUNT] = {
     {Lang::key("Parts of a plant")},    {Lang::key("What each part does")}, {Lang::key("What plants need")},  {Lang::key("Seeds and growing")},
     {Lang::key("Water's journey")},     {Lang::key("Making food")},         {Lang::key("Using food")},        {Lang::key("Flowers and pollen")},
     {Lang::key("Fruits and seeds")},    {Lang::key("Life cycles")},         {Lang::key("Plant groups")},      {Lang::key("Plants and habitats")},
@@ -111,7 +111,7 @@ struct Row {
     const char* why;
 };
 
-constexpr Row ROWS[] = {
+inline constexpr Row ROWS[] = {
     // ---- 1. Parts of a plant: the names ----
     {1, Lang::key("Which part holds a plant in the soil?"), {Lang::key("The roots"), Lang::key("The leaves"), Lang::key("The petals"), Lang::key("The flower")},
      Lang::key("Roots grip the soil, so wind and rain cannot pull the plant away.")},

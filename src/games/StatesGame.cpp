@@ -9,6 +9,7 @@
 
 #include "StatesGame.h"
 #include "engine/AppRegistry.h"
+#include "games/StatesQuiz.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
 
@@ -89,18 +90,6 @@ void StatesGame::startLevel() {
     deck_.reset(SC::poolSize(ladder_.level(), states_));
 }
 
-bool StatesGame::canOffer(const StateFact* cand, bool close) const {
-    if (cand == nullptr || cand == current_) return false;
-    if (!SC::offers(ladder_.level(), cand->tier)) return false;
-    const char* mine = SC::label(mode_, current_->name, current_->capital, current_->code);
-    if (strcmp(SC::label(mode_, cand->name, cand->capital, cand->code), mine) == 0) return false;
-    if (close && cand->code[0] != current_->code[0]) return false;
-    for (uint8_t j = 0; j < OPTION_COUNT; ++j) {
-        if (options_[j] == cand) return false;
-    }
-    return true;
-}
-
 void StatesGame::newQuestion() {
     const uint8_t level = ladder_.level();
     if (states_ == 0) { current_ = nullptr; return; }
@@ -110,28 +99,7 @@ void StatesGame::newQuestion() {
     mode_ = SC::dirAt(level, static_cast<uint8_t>(item_ % dirs));
 
     correctBtn_ = static_cast<uint8_t>(random(OPTION_COUNT));
-    for (uint8_t i = 0; i < OPTION_COUNT; ++i) options_[i] = current_;
-    for (uint8_t i = 0; i < OPTION_COUNT; ++i) {
-        if (i == correctBtn_) continue;
-        /* Close wrong answers first where the level asks for them -- the
-         * eight M states for MA -- then anything the level offers. */
-        for (uint8_t pass = SC::prefersClose(level) ? 0 : 1; pass < 2 && options_[i] == current_; ++pass) {
-            for (uint8_t attempt = 0; attempt < 40; ++attempt) {
-                const StateFact* cand = &STATE_FACTS[random(STATE_COUNT)];
-                if (!canOffer(cand, pass == 0)) continue;
-                options_[i] = cand;
-                break;
-            }
-        }
-        /* Every question has three: test/host/states_course_test.cpp. */
-        if (options_[i] == current_) {
-            for (uint8_t k = 0; k < STATE_COUNT; ++k) {
-                if (!canOffer(&STATE_FACTS[k], false)) continue;
-                options_[i] = &STATE_FACTS[k];
-                break;
-            }
-        }
-    }
+    StatesQuiz::choose(level, mode_, current_, correctBtn_, options_, [](uint8_t n) { return random(n); });
 
     selected_ = -1;
     phase_ = Phase::Asking;

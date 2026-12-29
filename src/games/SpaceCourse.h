@@ -43,7 +43,7 @@ struct Level {
     const char* name;
 };
 
-constexpr Level LEVELS[LEVEL_COUNT] = {
+inline constexpr Level LEVELS[LEVEL_COUNT] = {
     {Lang::key("Sun, Earth and Moon")}, {Lang::key("The eight planets")}, {Lang::key("Rocky worlds, giants")},
     {Lang::key("Moons, small worlds")}, {Lang::key("The air above us")},  {Lang::key("Days, years, seasons")},
     {Lang::key("Exploring space")},     {Lang::key("Stars and beyond")},
@@ -72,7 +72,7 @@ struct Row {
     const char* fact;
 };
 
-constexpr Row ROWS[] = {
+inline constexpr Row ROWS[] = {
     // ---- 1. Sun, Earth and Moon ----
     {1, Lang::key("Which planet do we live on?"), {Lang::key("Earth"), Lang::key("Mars"), Lang::key("Venus"), Lang::key("Jupiter")},
      Lang::key("Earth is the only world we know of with liquid water on its surface.")},

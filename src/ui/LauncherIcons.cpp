@@ -716,6 +716,24 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             tft.fillCircle(cx - 6, cy + 9, 6, snow());
             tft.fillCircle(cx + 6, cy + 9, 6, snow());
             break;
+        case LauncherIcon::MixBag:
+            /* An open bag with a different shape coming out of each part of
+             * its mouth, and a question on its front. Rule 5: no other icon
+             * is a sack. The shapes and the bag's mouth stay inside
+             * ICON_HALF. */
+            tft.fillTriangle(cx - 11, cy - 2, cx + 11, cy - 2, cx - 16, cy + 12, snow());
+            tft.fillTriangle(cx + 11, cy - 2, cx - 16, cy + 12, cx + 16, cy + 12, snow());
+            tft.fillRoundRect(cx - 16, cy + 4, 33, 14, 6, snow());
+            tft.fillRoundRect(cx - 12, cy - 4, 25, 5, 2, steel());
+            tft.fillCircle(cx - 9, cy - 12, 5, coral());
+            tft.fillRoundRect(cx - 1, cy - 18, 9, 11, 2, amber());
+            tft.fillTriangle(cx + 9, cy - 7, cx + 17, cy - 7, cx + 13, cy - 15, sky());
+            {
+                static constexpr int8_t MARK[][2] = {{-5, 6}, {-4, 5}, {-3, 4}, {-2, 4}, {-1, 4}, {0, 4}, {1, 4}, {2, 5},
+                                                     {3, 6}, {3, 7}, {2, 8}, {1, 9}, {0, 10}, {0, 11}, {0, 14}};
+                for (const auto& m : MARK) tft.fillRect(cx + m[0], cy + m[1], 2, 2, ink());
+            }
+            break;
         case LauncherIcon::Profiles:
             tft.fillCircle(cx - 7, cy - 6, 6, snow());
             tft.fillCircle(cx - 7, cy + 8, 10, snow());

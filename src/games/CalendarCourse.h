@@ -46,10 +46,10 @@ constexpr uint8_t DAYS = 0;
 constexpr uint8_t MONTHS = 1;
 constexpr uint8_t TRACKS = 2;
 
-constexpr const char* DAY_NAMES[7] = {
+inline constexpr const char* DAY_NAMES[7] = {
     Lang::key("Monday"), Lang::key("Tuesday"), Lang::key("Wednesday"), Lang::key("Thursday"),
     Lang::key("Friday"), Lang::key("Saturday"), Lang::key("Sunday")};
-constexpr const char* MONTH_NAMES[12] = {
+inline constexpr const char* MONTH_NAMES[12] = {
     Lang::key("January"), Lang::key("February"), Lang::key("March"), Lang::key("April"),
     Lang::key("May"), Lang::key("June"), Lang::key("July"), Lang::key("August"),
     Lang::key("September"), Lang::key("October"), Lang::key("November"), Lang::key("December")};
