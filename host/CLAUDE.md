@@ -1668,7 +1668,8 @@ in `SetupFlow.h`: a new step goes in one of them or the walk fails), and Next
 cannot be pressed on Wi-Fi with no network, nor on the naming with no console
 named (`SETUP_WAITS`). A second `braino` runs beside it for that, on a 320x240
 panel held upright. Its own setup's four buttons are each pressed just inside
-their edges, a dimmed Next too, and it is left by Leave setup. Then the first
+their edges, a dimmed Next too, and it is left by Leave setup. Both ways of
+playing Mix Bag are then played on it to their end. Then the first
 one's setup hears it, over a `BRAINO_BLE_LOOPBACK` folder of the run's own,
 names it on Nearby's screen and comes back with Home. Set up again
 is walked too, and gives a player *Scores and other apps*, which must bring

@@ -10,6 +10,7 @@
 #include "StateFlagGame.h"
 #include "map_n_flag.h"
 #include "engine/AppRegistry.h"
+#include "games/StateImageQuiz.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
 
@@ -98,41 +99,10 @@ void StateFlagGame::startLevel() {
     deck_.reset(poolSize_);
 }
 
-bool StateFlagGame::canOffer(const StateFact* cand) const {
-    if (cand == nullptr || cand == current_) return false;
-    if (!SIC::offers(ladder_.level(), cand->tier)) return false;
-    if (false) return false;
-    // Capitals must be distinct too, since the bonus round reuses these.
-    if (strcmp(cand->capital, current_->capital) == 0) return false;
-    for (uint8_t j = 0; j < OPTION_COUNT; ++j) {
-        if (options_[j] == cand) return false;
-    }
-    return true;
-}
-
 void StateFlagGame::makeOptions() {
     correctBtn_ = static_cast<uint8_t>(random(OPTION_COUNT));
-    for (uint8_t i = 0; i < OPTION_COUNT; ++i) options_[i] = current_;
-    for (uint8_t i = 0; i < OPTION_COUNT; ++i) {
-        if (i == correctBtn_) continue;
-        for (uint8_t attempt = 0; attempt < 60; ++attempt) {
-            const StateFact* cand = &STATE_FACTS[random(STATE_COUNT)];
-            if (!canOffer(cand)) continue;
-            options_[i] = cand;
-            break;
-        }
-        /* Every question of every level has three to find:
-         * test/host/state_image_course_test.cpp. */
-        if (options_[i] == current_) {
-            const uint8_t start = static_cast<uint8_t>(random(STATE_COUNT));
-            for (uint8_t k = 0; k < STATE_COUNT; ++k) {
-                const StateFact* cand = &STATE_FACTS[(start + k) % STATE_COUNT];
-                if (!canOffer(cand)) continue;
-                options_[i] = cand;
-                break;
-            }
-        }
-    }
+    StateImageQuiz::choose(ladder_.level(), false, current_, correctBtn_, options_,
+                           [](uint8_t n) { return random(n); });
 }
 
 /* A plain shuffle. State Flags used to force the capital off the button

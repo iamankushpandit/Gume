@@ -108,3 +108,18 @@ bool BrainoApp::practiceLogOf(const char* gameId, uint8_t levelCount, Practice::
     }
     return true;
 }
+
+uint8_t BrainoApp::practiceDays(uint8_t level, uint16_t keys[Practice::DAYS],
+                                Practice::Summary sums[Practice::DAYS]) {
+    if (!practiceOn_ || level > practiceLog_.levels) return 0;
+    if (level == 0) return Practice::overall(practiceLog_, keys, sums);
+    const Practice::LevelLog& days = practiceLog_.level[level - 1];
+    for (uint8_t i = 0; i < days.count; ++i) {
+        const Practice::Day& d = Practice::at(days, i);
+        keys[i] = d.key;
+        sums[i].right = d.right;
+        sums[i].tried = d.tried;
+        sums[i].tenths = d.tenths;
+    }
+    return days.count;
+}

@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "ObjectAddGame.h"
+#include "ShapeArithQuiz.h"
 #include <esp_system.h>   // esp_random(), for the deck and the options
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
@@ -15,9 +16,9 @@
 using Lang::tr;
 
 namespace {
-constexpr uint16_t COL_FIRST   = 0x24BD; // blue
-constexpr uint16_t COL_SECOND  = 0x37F0; // green
-constexpr uint16_t COL_REMOVED = 0xF9EA; // red/orange for subtraction
+using ShapeArithQuiz::COL_FIRST;
+using ShapeArithQuiz::COL_REMOVED;
+using ShapeArithQuiz::COL_SECOND;
 constexpr uint16_t OBJ_BTN     = 0x24BD;
 constexpr uint16_t OBJ_CORRECT = 0x37F0;
 constexpr uint16_t OBJ_WRONG   = 0xF9EA;
@@ -192,22 +193,7 @@ void ObjectAddGame::drawShape(Ui::Renderer& tft, const Rect& panel, uint8_t coun
                               uint16_t color, bool filled) const {
     int16_t cx, cy, r;
     cell(layoutFor(tft.width(), tft.height()), panel, count, idx, cx, cy, r);
-    switch (shape_ % 4) {
-        case 0:
-            if (filled) tft.fillCircle(cx, cy, r, color);
-            tft.drawCircle(cx, cy, r, filled ? TFT_DARKGREY : color);
-            break;
-        case 1:
-            if (filled) tft.fillRoundRect(cx - r, cy - r, 2 * r, 2 * r, 3, color);
-            tft.drawRoundRect(cx - r, cy - r, 2 * r, 2 * r, 3, filled ? TFT_DARKGREY : color);
-            break;
-        case 2:
-            Ui::drawTriangleShape(tft, cx, cy, r + 1, color, filled);
-            break;
-        default:
-            Ui::drawStarShape(tft, cx, cy, r, color, filled);
-            break;
-    }
+    ShapeArithQuiz::drawShape(tft, shape_, cx, cy, r, color, filled);
 }
 
 void ObjectAddGame::eraseShape(Ui::Renderer& tft, const Rect& panel, uint8_t count,

@@ -39,6 +39,8 @@ machine can check:
 
      Environments not built are skipped and named, so a run with no builds
      still checks rules 1-3.
+  5. (--elf) An image that leaves Mix Bag out carries no quiz's provider
+     (src/engine/QuizProviders.cpp): only Mix Bag asks for one.
 
     python tools/check_platforms.py
 """
@@ -290,6 +292,10 @@ def check_qemu_confined(problems):
                                 "knows it exists" % (rel(path), n))
 
 
+# What only Mix Bag's questions bring (src/engine/QuizProviders.cpp).
+PROVIDER_SYMBOLS = ("Quiz::of(", "MathQuiz::make(", "FlagQuiz::make(", "MixBagGame::update(")
+
+
 def find_nm():
     pkgs = os.path.join(os.path.expanduser("~"), ".platformio", "packages")
     for name in ("xtensa-esp32s3-elf-nm", "xtensa-esp32-elf-nm"):
@@ -299,6 +305,17 @@ def find_nm():
         for path in glob.glob(os.path.join(pkgs, "toolchain-xtensa-*", "bin", name + "*")):
             return path
     return None
+
+
+def check_unasked_quizzes(problems, env, lines, left_out):
+    """An image without Mix Bag links no quiz's provider: nothing else asks
+    for one, and together they are about 15 KB of a board's flash."""
+    if "mixbag" not in left_out:
+        return
+    for sym in PROVIDER_SYMBOLS:
+        if any(sym in line for line in lines):
+            problems.append("[env:%s] leaves Mix Bag out and still carries `%s`: a quiz's "
+                            "questions for a game that is not there" % (env, sym))
 
 
 def check_elves(problems, build_dir):
@@ -324,6 +341,7 @@ def check_elves(problems, build_dir):
             problems.append("%s: nm failed: %s" % (elf, out.stderr.decode()[:200]))
             continue
         lines = out.stdout.decode("utf-8", "replace").splitlines()
+        check_unasked_quizzes(problems, env, lines, envs.games_out(env, ini))
         qemu = {sym for sym in QEMU_SYMBOLS for line in lines if sym in line}
         if env == QEMU_ENV:
             # The other way round: the emulator's own image must carry its

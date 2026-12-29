@@ -225,7 +225,7 @@ msgstr "Las tablas."
 msgid "Times tables, then division."
 msgstr "Las tablas y luego dividir."
 
-#: src/games/TimeGame.cpp src/games/SpaceCourse.h host/src/PartyQuizzes.cpp
+#: src/games/TimeGame.cpp src/engine/QuizProviders.cpp src/games/SpaceCourse.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Time"
 msgstr "La hora"
@@ -310,7 +310,7 @@ msgstr "Figuras por silueta, lados, nombre y giro."
 msgid "taps"
 msgstr "toques"
 
-#: src/games/FractionGame.cpp src/games/SortCourse.h host/src/PartyQuizzes.cpp
+#: src/games/FractionGame.cpp src/engine/QuizProviders.cpp src/games/SortCourse.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Fractions"
 msgstr "Fracciones"
@@ -415,7 +415,7 @@ msgstr "Busca el distinto."
 msgid "Timed runs, or Practice with no clock."
 msgstr "Contrarreloj, o práctica sin reloj."
 
-#: src/games/OddOneOutGame.cpp
+#: src/games/OddOneOutGame.cpp src/games/MixBagGame.cpp
 #, fuzzy
 msgid "right"
 msgstr "aciertos"
@@ -940,6 +940,21 @@ msgstr "Cómo viven."
 msgid "Groups, babies, food, homes and life cycles."
 msgstr "Grupos, crías, comida, casas y ciclos de vida."
 
+#: src/games/MixBagGame.cpp
+#, fuzzy
+msgid "Mix Bag"
+msgstr "Popurrí"
+
+#: src/games/MixBagGame.cpp
+#, fuzzy
+msgid "Every quiz, mixed."
+msgstr "Todo mezclado."
+
+#: src/games/MixBagGame.cpp
+#, fuzzy
+msgid "Questions from every quiz, mixed together."
+msgstr "Preguntas de todos los juegos, mezcladas."
+
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Scores"
@@ -1290,12 +1305,12 @@ msgstr "¿Lo tiene la consola?"
 msgid "You can play it on:"
 msgstr "Puedes jugar en:"
 
-#: src/engine/GameSubjects.cpp src/games/ElementsCourse.h src/games/TracingCourse.h
+#: src/engine/GameSubjects.cpp src/engine/QuizProviders.cpp src/games/ElementsCourse.h src/games/TracingCourse.h
 #, fuzzy
 msgid "Numbers"
 msgstr "Números"
 
-#: src/engine/GameSubjects.cpp src/games/CursiveGame.cpp src/games/TraceGame.cpp src/games/TracingCourse.h
+#: src/engine/GameSubjects.cpp src/engine/QuizProviders.cpp src/games/CursiveGame.cpp src/games/TraceGame.cpp src/games/TracingCourse.h
 #, fuzzy
 msgid "Words"
 msgstr "Palabras"
@@ -1449,6 +1464,26 @@ msgstr "Cuarto"
 #, fuzzy
 msgid "School"
 msgstr "Escuela"
+
+#: src/engine/QuizProviders.cpp
+#, fuzzy
+msgid "Places"
+msgstr "Lugares"
+
+#: src/engine/QuizProviders.cpp
+#, fuzzy
+msgid "Living things"
+msgstr "Seres vivos"
+
+#: src/engine/QuizProviders.cpp
+#, fuzzy
+msgid "Science"
+msgstr "Ciencia"
+
+#: src/engine/QuizProviders.cpp
+#, fuzzy
+msgid "every subject together"
+msgstr "todos los temas juntos"
 
 #: src/engine/Savers.cpp
 #, fuzzy
@@ -1771,7 +1806,7 @@ msgstr "Todos"
 msgid "Scores and other apps"
 msgstr "Puntos y otras apps"
 
-#: src/engine/SetupPlayers.cpp src/games/WordSearchNoList.cpp
+#: src/engine/SetupPlayers.cpp src/games/MixBagResult.cpp src/games/WordSearchNoList.cpp
 #, fuzzy
 msgid "%u of %u"
 msgstr "%u de %u"
@@ -9211,17 +9246,17 @@ msgstr "¿Qué tipo de animal es %s?"
 msgid "What is a baby %s called?"
 msgstr "¿Cómo se llama una cría de %s?"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MultiplicationCourse.h src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MultiplicationCourse.h src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
 #, fuzzy
 msgid "Tap the answer"
 msgstr "Toca la respuesta"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
 #, fuzzy
 msgid "Level %u"
 msgstr "Nivel %u"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/MixBagDraw.cpp src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
 #, fuzzy
 msgid "Correct %u"
 msgstr "Aciertos %u"
@@ -9231,7 +9266,7 @@ msgstr "Aciertos %u"
 msgid "Streak %u"
 msgstr "Racha %u"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CinnamonGame.cpp src/games/FractionGame.cpp src/games/HumanBodyGame.cpp src/games/MemoryGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/SlidingPuzzleGame.cpp src/games/SortGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CinnamonGame.cpp src/games/FractionGame.cpp src/games/HumanBodyGame.cpp src/games/MemoryGame.cpp src/games/MixBagResult.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/SlidingPuzzleGame.cpp src/games/SortGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp
 #, fuzzy
 msgid "Best %u"
 msgstr "Récord %u"
@@ -19018,186 +19053,12 @@ msgstr "Mezclar luz: ¿qué sale?"
 msgid "What do you get?"
 msgstr "¿Qué sale?"
 
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "red"
-msgstr "rojo"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "blue"
-msgstr "azul"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "yellow"
-msgstr "amarillo"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "white"
-msgstr "blanco"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "black"
-msgstr "negro"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "purple"
-msgstr "morado"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "green"
-msgstr "verde"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "orange"
-msgstr "naranja"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "pink"
-msgstr "rosa"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "light blue"
-msgstr "azul claro"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "gray"
-msgstr "gris"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "brown"
-msgstr "marrón"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "light green"
-msgstr "verde claro"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "lilac"
-msgstr "lila"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "peach"
-msgstr "melocotón"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "cream"
-msgstr "crema"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "tan"
-msgstr "marrón claro"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "maroon"
-msgstr "granate"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "navy"
-msgstr "azul marino"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "dark green"
-msgstr "verde oscuro"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "olive"
-msgstr "verde oliva"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "red-orange"
-msgstr "rojo anaranjado"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "yellow-orange"
-msgstr "amarillo anaranjado"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "yellow-green"
-msgstr "verde amarillento"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "blue-green"
-msgstr "verde azulado"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "blue-purple"
-msgstr "azul violeta"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "red-purple"
-msgstr "rojo violeta"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "cyan"
-msgstr "cian"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "magenta"
-msgstr "magenta"
-
-#: src/games/ColorMixGame.cpp src/games/NumberLineGame.cpp src/games/PercentCircleGame.cpp
+#: src/games/ColorMixGame.cpp src/games/MixBagDraw.cpp src/games/NumberLineGame.cpp src/games/PercentCircleGame.cpp
 #, fuzzy
 msgid "Correct!"
 msgstr "¡Correcto!"
 
-#: src/games/ColorMixGame.cpp host/src/HostPartyDraw.cpp
+#: src/games/ColorMixGame.cpp src/games/MixBagDraw.cpp host/src/HostPartyDraw.cpp
 #, fuzzy
 msgid "It was %s"
 msgstr "Era %s"
@@ -19206,6 +19067,180 @@ msgstr "Era %s"
 #, fuzzy
 msgid "It makes %s"
 msgstr "Sale %s"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "red"
+msgstr "rojo"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "blue"
+msgstr "azul"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "yellow"
+msgstr "amarillo"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "white"
+msgstr "blanco"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "black"
+msgstr "negro"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "purple"
+msgstr "morado"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "green"
+msgstr "verde"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "orange"
+msgstr "naranja"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "pink"
+msgstr "rosa"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "light blue"
+msgstr "azul claro"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "gray"
+msgstr "gris"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "brown"
+msgstr "marrón"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "light green"
+msgstr "verde claro"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "lilac"
+msgstr "lila"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "peach"
+msgstr "melocotón"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "cream"
+msgstr "crema"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "tan"
+msgstr "marrón claro"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "maroon"
+msgstr "granate"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "navy"
+msgstr "azul marino"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "dark green"
+msgstr "verde oscuro"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "olive"
+msgstr "verde oliva"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "red-orange"
+msgstr "rojo anaranjado"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "yellow-orange"
+msgstr "amarillo anaranjado"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "yellow-green"
+msgstr "verde amarillento"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "blue-green"
+msgstr "verde azulado"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "blue-purple"
+msgstr "azul violeta"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "red-purple"
+msgstr "rojo violeta"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "cyan"
+msgstr "cian"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "magenta"
+msgstr "magenta"
 
 #: src/games/CountingCourse.h
 #, fuzzy
@@ -21257,7 +21292,7 @@ msgstr "Puzle grande"
 msgid "Erase"
 msgstr "Borrar"
 
-#: src/games/CrosswordDraw.cpp src/games/LevelGoal.cpp src/games/WordSearchDraw.cpp
+#: src/games/CrosswordDraw.cpp src/games/LevelGoal.cpp src/games/MixBagDraw.cpp src/games/WordSearchDraw.cpp
 #, fuzzy
 msgid "Level up!"
 msgstr "¡Subes de nivel!"
@@ -22894,18 +22929,6 @@ msgstr "%u elementos"
 
 #: src/games/FingerCountGame.cpp
 #, fuzzy
-msgctxt "a hand"
-msgid "Left"
-msgstr "Izquierda"
-
-#: src/games/FingerCountGame.cpp
-#, fuzzy
-msgctxt "a hand"
-msgid "Right"
-msgstr "Derecha"
-
-#: src/games/FingerCountGame.cpp
-#, fuzzy
 msgid "Show me 1 finger"
 msgstr "Enséñame 1 dedo"
 
@@ -22914,12 +22937,12 @@ msgstr "Enséñame 1 dedo"
 msgid "Show me %u fingers"
 msgstr "Enséñame %u dedos"
 
-#: src/games/FingerCountGame.cpp
+#: src/games/FingerCountGame.cpp src/games/FingersQuiz.h
 #, fuzzy
 msgid "How many are down?"
 msgstr "¿Cuántos están doblados?"
 
-#: src/games/FingerCountGame.cpp src/games/ObjectAddGame.cpp
+#: src/games/FingerCountGame.cpp src/games/FingersQuiz.h src/games/ObjectAddGame.cpp src/games/ShapeArithQuiz.h
 #, fuzzy
 msgid "How many in all?"
 msgstr "¿Cuántos hay en total?"
@@ -22929,7 +22952,7 @@ msgstr "¿Cuántos hay en total?"
 msgid "Make it %u"
 msgstr "Haz que sean %u"
 
-#: src/games/FingerCountGame.cpp
+#: src/games/FingerCountGame.cpp src/games/FingersQuiz.h
 #, fuzzy
 msgid "How many fingers?"
 msgstr "¿Cuántos dedos?"
@@ -23014,6 +23037,18 @@ msgstr "Las dos manos"
 msgid "Change it"
 msgstr "Cámbialo"
 
+#: src/games/FingersQuiz.cpp
+#, fuzzy
+msgctxt "a hand"
+msgid "Left"
+msgstr "Izquierda"
+
+#: src/games/FingersQuiz.cpp
+#, fuzzy
+msgctxt "a hand"
+msgid "Right"
+msgstr "Derecha"
+
 #: src/games/FlagCourse.h
 #, fuzzy
 msgid "Famous flags"
@@ -23073,6 +23108,11 @@ msgstr "¡Extra! ¿Capital de %s?"
 #, fuzzy
 msgid "Which country?"
 msgstr "¿Qué país es?"
+
+#: src/games/FlagQuiz.h host/src/PartyQuizMaps.cpp
+#, fuzzy
+msgid "Which country's flag is this?"
+msgstr "¿De qué país es esta bandera?"
 
 #: src/games/FractionGame.cpp src/games/MoneyDraw.cpp
 #, fuzzy
@@ -23191,7 +23231,7 @@ msgstr "Elige la tarta igual"
 msgid "Which fraction is bigger?"
 msgstr "¿Qué fracción es mayor?"
 
-#: src/games/FractionsCourse.h host/src/PartyQuizzes.cpp
+#: src/games/FractionsCourse.h src/games/MathQuiz.h src/games/PercentQuiz.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Work it out"
 msgstr "Calcúlalo"
@@ -23251,7 +23291,7 @@ msgstr "Total"
 msgid "Lobby"
 msgstr "Sala"
 
-#: src/games/GoDraw.cpp src/games/MosaicScreens.cpp src/games/OddOneOutModes.cpp src/games/WordSearchTwoDraw.cpp host/src/HostParty.cpp
+#: src/games/GoDraw.cpp src/games/MixBagResult.cpp src/games/MosaicScreens.cpp src/games/OddOneOutModes.cpp src/games/WordSearchTwoDraw.cpp host/src/HostParty.cpp
 #, fuzzy
 msgid "Play again"
 msgstr "Otra vez"
@@ -23525,6 +23565,21 @@ msgstr "No"
 #, fuzzy
 msgid "Study"
 msgstr "Estudiar"
+
+#: src/games/GreWordsQuiz.h host/src/PartyQuizzes.cpp
+#, fuzzy
+msgid "What does this word mean?"
+msgstr "¿Qué significa esta palabra?"
+
+#: src/games/GreWordsQuiz.h host/src/PartyQuizzes.cpp
+#, fuzzy
+msgid "Which word means: %s?"
+msgstr "¿Qué palabra significa: %s?"
+
+#: src/games/GreWordsQuiz.h host/src/PartyQuizzes.cpp
+#, fuzzy
+msgid "Fill the gap: %s"
+msgstr "Completa el hueco: %s"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -26476,7 +26531,7 @@ msgstr "Cada lado de tu cerebro se ocupa del lado contrario de tu cuerpo."
 msgid "What helps you remember what you learn?"
 msgstr "¿Qué te ayuda a recordar lo que aprendes?"
 
-#: src/games/HumanBodyCourse.h src/games/OddOneOutGame.cpp src/games/OddOneOutModes.cpp src/games/PracticeFront.cpp src/games/ScoresApp.cpp src/games/SignDraw.cpp
+#: src/games/HumanBodyCourse.h src/games/MixBagDraw.cpp src/games/OddOneOutGame.cpp src/games/OddOneOutModes.cpp src/games/PracticeFront.cpp src/games/ScoresApp.cpp src/games/SignDraw.cpp
 #, fuzzy
 msgid "Practice"
 msgstr "Práctica"
@@ -26966,7 +27021,7 @@ msgstr "Tu cuerpo es más de la mitad agua, así que bebe cuando tengas sed."
 msgid "How long should you brush your teeth?"
 msgstr "¿Cuánto tiempo debes cepillarte los dientes?"
 
-#: src/games/HumanBodyCourse.h
+#: src/games/HumanBodyCourse.h src/games/MixBagDraw.cpp
 #, fuzzy
 msgid "Two minutes"
 msgstr "Dos minutos"
@@ -29766,6 +29821,91 @@ msgstr "Quedan pocas en la bolsa"
 msgid "Play it anyway?"
 msgstr "¿Jugarla igual?"
 
+#: src/games/MixBagDraw.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "How do you want to play?"
+msgstr "¿Cómo quieres jugar?"
+
+#: src/games/MixBagDraw.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "No clock"
+msgstr "Sin reloj"
+
+#: src/games/MixBagDraw.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "Timed"
+msgstr "Con tiempo"
+
+#: src/games/MixBagDraw.cpp
+#, fuzzy
+msgid "Five wrong answers end the game"
+msgstr "Con cinco fallos se acaba la partida"
+
+#: src/games/MixBagDraw.cpp
+#, fuzzy
+msgid "There are no quizzes here to ask from."
+msgstr "Aquí no hay juegos de preguntas."
+
+#: src/games/MixBagDraw.cpp src/games/MixBagResult.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "Home"
+msgstr "Inicio"
+
+#: src/games/MixBagResult.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "%u right"
+msgstr "%u aciertos"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "Time is up"
+msgstr "Se acabó el tiempo"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "Five wrong answers"
+msgstr "Cinco fallos"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "New best!"
+msgstr "¡Nuevo récord!"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "not asked"
+msgstr "sin preguntas"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "Over time"
+msgstr "Por días"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "All subjects"
+msgstr "Todos los temas"
+
+#: src/games/MixBagResult.cpp src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Not practised yet"
+msgstr "Aún sin practicar"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "%u%% right, %u questions"
+msgstr "%u%% bien, %u preguntas"
+
+#: src/games/MixBagResult.cpp src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Guests' practice is not kept"
+msgstr "La práctica de Invitado no se guarda"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "Results"
+msgstr "Resultado"
+
 #: src/games/MoneyCourse.h
 #, fuzzy
 msgid "US Dollar"
@@ -30681,17 +30821,17 @@ msgstr "¡Mira cómo salta la rana a la derecha!"
 msgid "Watch the frog hop left!"
 msgstr "¡Mira cómo salta la rana a la izquierda!"
 
-#: src/games/NumberLineGame.cpp
+#: src/games/NumberLineGame.cpp src/games/NumberLineQuiz.h
 #, fuzzy
 msgid "Where did the frog land?"
 msgstr "¿Dónde cayó la rana?"
 
-#: src/games/NumberLineGame.cpp
+#: src/games/NumberLineGame.cpp src/games/NumberLineQuiz.h
 #, fuzzy
 msgid "How many hops to the ring?"
 msgstr "¿Cuántos saltos hasta el aro?"
 
-#: src/games/NumberLineGame.cpp
+#: src/games/NumberLineGame.cpp src/games/NumberLineQuiz.h
 #, fuzzy
 msgid "Which ten is it nearest?"
 msgstr "¿A qué decena está más cerca?"
@@ -30701,7 +30841,7 @@ msgstr "¿A qué decena está más cerca?"
 msgid "Hop to 10 first, then the rest"
 msgstr "Salta primero al 10 y luego el resto"
 
-#: src/games/NumberLineGame.cpp
+#: src/games/NumberLineGame.cpp src/games/NumberLineQuiz.h
 #, fuzzy
 msgid "Where will the frog land?"
 msgstr "¿Dónde caerá la rana?"
@@ -30817,12 +30957,12 @@ msgstr "Nivel %u  %u/%u"
 msgid "Green is the answer - tap for next"
 msgstr "La verde es la respuesta - toca para seguir"
 
-#: src/games/ObjectAddGame.cpp
+#: src/games/ObjectAddGame.cpp src/games/ShapeArithQuiz.h
 #, fuzzy
 msgid "How many are left?"
 msgstr "¿Cuántos quedan?"
 
-#: src/games/ObjectAddGame.cpp
+#: src/games/ObjectAddGame.cpp src/games/ShapeArithQuiz.h
 #, fuzzy
 msgid "How many more make %u?"
 msgstr "¿Cuántos más hacen %u?"
@@ -30954,11 +31094,6 @@ msgstr "Quedaste en el puesto %u de %u"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy
-msgid "Timed"
-msgstr "Con tiempo"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
 msgid "Race the clock"
 msgstr "Contra el reloj"
 
@@ -30969,18 +31104,8 @@ msgstr "Bate tu mejor tiempo"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy
-msgid "No clock"
-msgstr "Sin reloj"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
 msgid "Next when ready"
 msgstr "Sig. cuando quieras"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
-msgid "How do you want to play?"
-msgstr "¿Cómo quieres jugar?"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy
@@ -31024,18 +31149,8 @@ msgstr "Se acabó"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy
-msgid "%u right"
-msgstr "%u aciertos"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
 msgid "%lu us"
 msgstr "%lu us"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
-msgid "Home"
-msgstr "Inicio"
 
 #: src/games/OddOneTimes.h
 #, fuzzy
@@ -31567,6 +31682,11 @@ msgstr "Suma el %u%% a %u"
 msgid "Take %u%% off %u"
 msgstr "Quita el %u%% a %u"
 
+#: src/games/PercentQuiz.h host/src/PartyQuizzes.cpp
+#, fuzzy
+msgid "What percent is shaded?"
+msgstr "¿Qué porcentaje está sombreado?"
+
 #: src/games/PianoGame.cpp
 #, fuzzy
 msgid "Tap the keys"
@@ -31732,12 +31852,12 @@ msgstr "El mayor primero; nunca cuatro signos iguales seguidos."
 msgid "I before V, X; X before L, C; C before D, M."
 msgstr "I antes de V, X; X antes de L, C; C antes de D, M."
 
-#: src/games/RomanGame.cpp host/src/PartyQuizzes.cpp
+#: src/games/RomanGame.cpp src/games/RomanQuiz.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "What number is this?"
 msgstr "¿Qué número es este?"
 
-#: src/games/RomanGame.cpp host/src/PartyQuizzes.cpp
+#: src/games/RomanGame.cpp src/games/RomanQuiz.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Write this in Roman numerals"
 msgstr "Escribe esto en números romanos"
@@ -31789,11 +31909,6 @@ msgstr "%u.%u s"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
-msgid "Guests' practice is not kept"
-msgstr "La práctica de Invitado no se guarda"
-
-#: src/games/ScoresPractice.cpp
-#, fuzzy
 msgid "Switch to a player to keep it"
 msgstr "Cambia a un jugador para guardarla"
 
@@ -31821,11 +31936,6 @@ msgstr "todos los niveles juntos"
 #, fuzzy
 msgid "bars: % right  dots: time each"
 msgstr "barras: % bien  puntos: tiempo"
-
-#: src/games/ScoresPractice.cpp
-#, fuzzy
-msgid "Not practised yet"
-msgstr "Aún sin practicar"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
@@ -35469,6 +35579,16 @@ msgstr "Los cincuenta"
 msgid "Fifty and capitals"
 msgstr "Cincuenta y capitales"
 
+#: src/games/StateImageQuiz.h host/src/PartyQuizMaps.cpp
+#, fuzzy
+msgid "Which state is this?"
+msgstr "¿Qué estado es este?"
+
+#: src/games/StateImageQuiz.h host/src/PartyQuizMaps.cpp
+#, fuzzy
+msgid "Which state's flag is this?"
+msgstr "¿De qué estado es esta bandera?"
+
 #: src/games/StatesCourse.h
 #, fuzzy
 msgid "Nine capitals"
@@ -37720,7 +37840,7 @@ msgstr "Otro juego"
 msgid "Waiting for players to join"
 msgstr "Esperando a que se unan jugadores"
 
-#: host/src/HostParty.cpp
+#: host/src/HostParty.cpp host/src/HostPartyDraw.cpp
 #, fuzzy
 msgid "Waiting for 1 more player"
 msgstr "Esperando a 1 jugador más"
@@ -39065,42 +39185,7 @@ msgstr "Un país que empiece por %s"
 msgid "A job beginning with %s"
 msgstr "Un trabajo que empiece por %s"
 
-#: host/src/PartyQuizMaps.cpp
-#, fuzzy
-msgid "Which country's flag is this?"
-msgstr "¿De qué país es esta bandera?"
-
-#: host/src/PartyQuizMaps.cpp
-#, fuzzy
-msgid "Which state is this?"
-msgstr "¿Qué estado es este?"
-
-#: host/src/PartyQuizMaps.cpp
-#, fuzzy
-msgid "Which state's flag is this?"
-msgstr "¿De qué estado es esta bandera?"
-
-#: host/src/PartyQuizzes.cpp
-#, fuzzy
-msgid "What does this word mean?"
-msgstr "¿Qué significa esta palabra?"
-
-#: host/src/PartyQuizzes.cpp
-#, fuzzy
-msgid "Which word means: %s?"
-msgstr "¿Qué palabra significa: %s?"
-
-#: host/src/PartyQuizzes.cpp
-#, fuzzy
-msgid "Fill the gap: %s"
-msgstr "Completa el hueco: %s"
-
 #: host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "%s  or  %s"
 msgstr "%s  o  %s"
-
-#: host/src/PartyQuizzes.cpp
-#, fuzzy
-msgid "What percent is shaded?"
-msgstr "¿Qué porcentaje está sombreado?"

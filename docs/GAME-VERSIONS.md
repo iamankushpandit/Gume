@@ -50,6 +50,7 @@ and the listings disagree. A game from a card may state its version in its
 | `memory` | Memory | 1 | | The game as it first came. |
 | `microku` | Microku | 1 | | The game as it first came. |
 | `mirabble` | Mirabble | 1 | | The game as it first came. |
+| `mixbag` | Mix Bag | 1 | | The game as it first came. |
 | `money` | Money | 1 | | The game as it first came. |
 | `mosaic` | Mosaic | 1 | | The game as it first came. |
 | `multiply` | Multiply | 1 | | The game as it first came. |

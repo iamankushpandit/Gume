@@ -162,6 +162,7 @@ public:
     void goHome() override;
     void relaunchActiveGame() override;
     uint8_t courseLevel(uint8_t track = 0) override;
+    bool quizAt(uint8_t index, Quiz::Source& out) override;
     void setCourseLevel(uint8_t level, uint8_t track = 0) override;
     uint8_t consolePlayerCount() override;
     uint8_t consolePlayerActive() override;
@@ -172,6 +173,8 @@ public:
     void practiceAnswer(uint8_t level, bool right, uint32_t ms) override;
     void practiceEnd() override;
     Practice::Summary practiceSummary(uint8_t level) override;
+    uint8_t practiceDays(uint8_t level, uint16_t keys[Practice::DAYS],
+                         Practice::Summary sums[Practice::DAYS]) override;
     bool practiceLogOf(const char* gameId, uint8_t levelCount, Practice::Log& out) override;
 
     /* Two-player games on nearby consoles. Thin: every one of these forwards
@@ -338,7 +341,7 @@ private:
      * past COURSE_TRACKS or when every entry is taken, and then the level is
      * not held anywhere. */
     static uint16_t courseKey(const char* id, uint8_t track);
-    uint8_t courseLevelOf(const char* id, uint8_t track);
+    uint8_t courseLevelOf(const char* id, uint8_t track) override;
     bool storeCourseLevel(const char* id, uint8_t track, uint8_t level);
     static constexpr uint8_t COURSE_SLOTS = 80;
     static constexpr uint8_t COURSE_ENTRY = 3;      // key low, key high, level

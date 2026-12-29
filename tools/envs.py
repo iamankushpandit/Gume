@@ -264,6 +264,33 @@ def published(env, ini=None):
     return classify(ini).get(env) == PRODUCT
 
 
+def games_out(env, ini):
+    """The game ids an environment's image leaves out: its `custom_games_out`,
+    through the section it refers to (`${esp32_games_out.custom_games_out}`)
+    or the environment it extends."""
+    def value(name):
+        body = re.search(r"^\[%s\](.*?)(?=^\[|\Z)" % re.escape(name), ini, re.M | re.S)
+        if not body:
+            return ""
+        line = re.search(r"^custom_games_out[ \t]*=[ \t]*(.*)$", body.group(1), re.M)
+        if line:
+            return line.group(1).strip()
+        above = re.search(r"^extends[ \t]*=[ \t]*(\S+)$", body.group(1), re.M)
+        return value(above.group(1)) if above else ""
+
+    raw = value("env:" + env)
+    ref = re.fullmatch(r"\$\{(\w+)\.custom_games_out\}", raw)
+    if ref:
+        raw = value(ref.group(1))
+    return tuple(i for i in re.split(r"[,\s]+", raw) if i)
+
+
+def games_out_everywhere(ini):
+    """The game ids every product image leaves out: the ones no board has."""
+    sets = [set(games_out(env, ini)) for env in of_kind(PRODUCT, ini)]
+    return set.intersection(*sets) if sets else set()
+
+
 def of_kind(kind, ini=None):
     kinds = classify(ini)
     return [env for env, value in kinds.items() if value == kind]

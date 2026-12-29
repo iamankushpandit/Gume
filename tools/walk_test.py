@@ -2269,6 +2269,108 @@ def word_search_by_touch(walk: "Walk"):
     word_search(walk, "touch")
 
 
+# ------------------------------------------------------------------- Mix Bag
+def mixbag_ended(walk: "Walk") -> bool:
+    """The chart: three buttons, Home last, where a question has four. The
+    other two are two lines each on a narrow console, and named by one."""
+    body = [b["n"] for b in walk.boxes if not b["h"]]
+    return len(body) == 3 and body[-1] == "Home"
+
+
+def mixbag_play(walk: "Walk", press, what: str):
+    """One game to its end, always the first answer: the answers are shuffled,
+    so five are wrong long before the presses run out."""
+    ended = lambda: mixbag_ended(walk)
+    for _ in range(160):
+        if ended():
+            break
+        body = [b for b in walk.boxes if not b["h"]]
+        if not body:
+            walk.fail(f"{what}: nothing to press (has {walk.names()})")
+            return False
+        press(body[0]["b"])
+        if walk.s["screen"] != "Mix Bag":
+            walk.fail(f"{what}: it left for {walk.s['screen']!r}")
+            return False
+    if not walk.wait(ended, 5.0):
+        walk.fail(f"{what}: 160 presses did not end it (has {walk.names()})")
+        return False
+    walk.check(f"Mix Bag, {what}, the chart")
+    return True
+
+
+@plays("mixbag", "keys")
+@part(covers="game:mixbag", needs="keys controls")
+def mixbag_by_keys(walk: "Walk"):
+    """Practice to its fifth wrong answer, then the last thirty days and back."""
+    if not mixbag_play(walk, walk.choose, "Practice by keys"):
+        return
+    if walk.choose("Over time"):
+        walk.check("Mix Bag, over time")
+        for arrow in (">", "<"):
+            walk.choose(arrow)
+        walk.choose("Results")
+    if "Over time" not in walk.names(False):
+        walk.fail(f"Results does not lead back to the chart (has {walk.names()})")
+
+
+@plays("mixbag", "touch")
+@part(covers="game:mixbag", needs="touch controls")
+def mixbag_by_touch(walk: "Walk"):
+    """From the chart Home, in again by the tile, and Timed to its end."""
+    across, down = walk.c.size
+
+    def tap(box):
+        x0, y0, x1, y1 = box
+        walk.c.touch((x0 + x1) / 2 / across, (y0 + y1) / 2 / down)
+
+    home = walk.find("Home")
+    if home < 0:
+        walk.fail(f"no Home under the chart (has {walk.names()})")
+        return
+    tap(walk.boxes[home]["b"])
+    if not walk.wait_screen("Launcher"):
+        return
+    tile = next((b["b"] for b in walk.boxes if b["n"].startswith("Mix Bag")), None)
+    if tile is None:
+        walk.fail("its tile is not on the page Home came back to")
+        return
+    tap(tile)
+    if not walk.wait_screen("Mix Bag"):
+        return
+    # The splash, then the two modes: the second is Timed.
+    if not walk.wait(lambda: sum(not b["h"] for b in walk.boxes) == 2):
+        walk.fail(f"it does not open on the two modes (has {walk.names()})")
+        return
+    tap([b for b in walk.boxes if not b["h"]][1]["b"])
+    mixbag_play(walk, tap, "Timed by touch")
+
+
+@part(covers="game:mixbag selector", needs="keys controls")
+def mixbag_upright(walk: "Walk"):
+    """Both modes chosen with the arrows and OK on the small console held
+    upright, where a mode is larger than a quarter of the panel: drawn as a
+    card there, the selector passed over it and nothing could be pressed."""
+    walk.at("Mix Bag, held upright")
+    if walk.s["screen"] != "Profiles":
+        walk.fail(f"the setup before it did not end at the players (on {walk.s['screen']!r})")
+        return
+    walk.home()
+    for i, mode in enumerate(("Practice", "Timed")):
+        tile = next((box for _, tiles in walk.pages() for name, box in tiles if name.startswith("Mix Bag")), None)
+        if tile is None:
+            walk.fail("its tile is on no page of the launcher")
+            return
+        if not walk.choose(tile) or not walk.wait_screen("Mix Bag"):
+            return
+        # The splash first, which has nothing to choose.
+        if not walk.wait(lambda: sum(not b["h"] for b in walk.boxes) == 2):
+            walk.fail(f"the selector cannot reach the two modes (has {walk.names()})")
+        elif walk.choose([b for b in walk.boxes if not b["h"]][i]["b"]):
+            mixbag_play(walk, walk.choose, f"{mode} held upright")
+        walk.home()
+
+
 def stop(console: "Driver", walk: "Walk") -> list[str]:
     """End the program, and fail the walk unless it ended cleanly."""
     wrong, tail = console.stop()
@@ -3349,6 +3451,7 @@ def main() -> int:
             # First and by itself, so that neither console is left alone long
             # enough to go idle while the other one is walked.
             do(walk.setup_upright)
+            do(mixbag_upright, walk)
             console = Console(args.binary, data, args.panel, args.port, args.pose, args.program_log, extra)
             walk.c, walk.other = console, other
             do(walk.setup)

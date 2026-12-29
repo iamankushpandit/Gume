@@ -60,6 +60,7 @@ constexpr Entry ENTRIES[] = {
     {"colormix", Subject::World},
     {"piano", Subject::World},
 
+    {"mixbag", Subject::Puzzles},
     {"memory", Subject::Puzzles},
     {"cinnamon", Subject::Puzzles},
     {"oddone", Subject::Puzzles},

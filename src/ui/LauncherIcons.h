@@ -66,6 +66,7 @@ enum class LauncherIcon : uint8_t {
     Botany,
     HumanBody,
     Animals,
+    MixBag,
     Profiles,
     Scores,
     Settings,

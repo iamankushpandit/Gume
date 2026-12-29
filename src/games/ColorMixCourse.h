@@ -63,7 +63,7 @@ struct Swatch {
 
 /* The swatch values are a first choice made on a computer screen; they want
  * a look on each panel before they are final. */
-constexpr Swatch SWATCHES[COLOUR_COUNT] = {
+inline constexpr Swatch SWATCHES[COLOUR_COUNT] = {
     {"red", rgb565(225, 30, 30), 0},
     {"blue", rgb565(30, 80, 230), 0},
     {"yellow", rgb565(250, 220, 30), 0},
@@ -137,7 +137,7 @@ struct Level {
 };
 
 /* Pools: 6 + 10 + 16 + 12 + 6 + 12 = 62. */
-constexpr Level LEVELS[LEVEL_COUNT] = {
+inline constexpr Level LEVELS[LEVEL_COUNT] = {
     {Lang::key("First mixes"), 0, 6, 0},
     {Lang::key("Lighter and darker"), 6, 10, 0},
     {Lang::key("What was added?"), 0, 16, 1},

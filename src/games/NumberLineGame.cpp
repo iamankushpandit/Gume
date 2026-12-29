@@ -9,6 +9,7 @@
 
 #include "NumberLineGame.h"
 #include "engine/AppRegistry.h"
+#include "games/NumberLineQuiz.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
@@ -23,8 +24,6 @@ namespace {
 namespace NLC = NumberLineCourse;
 
 uint16_t blueFill() { return Ui::rgb(36, 132, 204); }
-uint16_t frogFill() { return Ui::rgb(80, 230, 80); }
-uint16_t hopColour() { return Ui::rgb(255, 200, 0); }
 constexpr uint16_t YELLOW = 0xFEC0;
 
 /* The screen, top to bottom. Each part is cleared only inside its own strip,
@@ -49,11 +48,7 @@ constexpr int16_t NOTE_H = 18;
  * wide buttons. Every draw and hit test asks layoutFor() with the canvas it
  * has now, so a device pivoted mid-hop redraws the same hops the other way
  * up. */
-struct Layout {
-    int16_t lineY;                  // the line itself
-    int16_t lineX0, lineSpan;       // where lo and hi sit
-    int16_t arcH;                   // how high a hop rises
-    int16_t frogR, frogDy;          // the frog, and how far above the line
+struct Layout : NumberLineQuiz::Sizes {
     int16_t buttonX, buttonY, buttonW, buttonH, colStep, rowStep;
     uint8_t perRow;
     int16_t buttonClearH;           // the rows cleared while the frog shows first
@@ -67,11 +62,11 @@ struct Layout {
 
 constexpr Layout layoutFor(int16_t w, int16_t h) {
     return h > w
-        ? Layout{170, 16, static_cast<int16_t>(w - 32), 26, 11, 17,
+        ? Layout{{170, 16, static_cast<int16_t>(w - 32), 26, 11, 17},
                  12, 212, static_cast<int16_t>((w - 36) / 2), 44,
                  static_cast<int16_t>((w - 36) / 2 + 12), 52, 2,
                  52 + 44 + Ui::BUTTON_SHADOW_DY}
-        : Layout{162, 22, 276, 20, 9, 14,
+        : Layout{{162, 22, 276, 20, 9, 14},
                  14, 194, 64, 38, 74, 0, 4,
                  38};
 }
@@ -100,32 +95,10 @@ constexpr uint32_t RIGHT_HOLD_MS = 1300;
 constexpr uint32_t WRONG_HOLD_MS = 2400;
 }
 
-namespace {
-int16_t numToX(const Layout& l, const NLC::Question& q, int16_t n) {
-    const int16_t span = static_cast<int16_t>(q.hi - q.lo);
-    return static_cast<int16_t>(l.lineX0 + (static_cast<int32_t>(n - q.lo) * l.lineSpan) / span);
-}
-}   // namespace
-
 Rect NumberLineGame::answerRect(uint8_t i, int16_t w, int16_t h) const {
     const Layout l = layoutFor(w, h);
     return Rect{static_cast<int16_t>(l.buttonX + (i % l.perRow) * l.colStep),
                 static_cast<int16_t>(l.buttonY + (i / l.perRow) * l.rowStep), l.buttonW, l.buttonH};
-}
-
-int16_t NumberLineGame::positionAfter(uint8_t step) const {
-    if (q_.viaTen) {
-        if (step == 0) return q_.start;
-        if (step == 1) return 10;
-        return q_.landing();
-    }
-    const int16_t d = static_cast<int16_t>(q_.hop * step);
-    return static_cast<int16_t>(q_.add ? q_.start + d : q_.start - d);
-}
-
-uint8_t NumberLineGame::animSteps() const {
-    if (q_.ask == NLC::Ask::Nearest) return 0;
-    return q_.viaTen ? 2 : q_.hops;
 }
 
 void NumberLineGame::startLevel() {
@@ -183,7 +156,7 @@ void NumberLineGame::resume(AppContext&, uint32_t awayMs) {
 
 void NumberLineGame::startHops(uint32_t now) {
     animStep_ = 0;
-    if (animSteps() == 0) {
+    if (NumberLineQuiz::arcs(q_) == 0) {
         phase_ = Phase::Feedback;
         feedbackUntil_ = now + (lastCorrect_ ? RIGHT_HOLD_MS : WRONG_HOLD_MS);
         return;
@@ -195,7 +168,7 @@ void NumberLineGame::startHops(uint32_t now) {
 void NumberLineGame::update(AppContext& host, const TouchPoint& touch) {
     const uint32_t now = millis();
     if ((phase_ == Phase::Watch || phase_ == Phase::Show) && now >= nextAt_) {
-        if (animStep_ < animSteps()) {
+        if (animStep_ < NumberLineQuiz::arcs(q_)) {
             ++animStep_;
             nextAt_ = now + HOP_MS;
         } else if (phase_ == Phase::Watch) {
@@ -271,58 +244,8 @@ void NumberLineGame::renderStatic(AppContext& host) {
 void NumberLineGame::drawLine(Ui::Renderer& tft) const {
     const int16_t w = tft.width();
     const Layout l = layoutFor(w, tft.height());
-    const int16_t LINE_Y = l.lineY;
     tft.fillRect(0, l.lineTop(), w, l.lineH(), Ui::bg());
-
-    for (uint8_t step = 0; step < animStep_; ++step) {
-        Ui::drawHopArc(tft, numToX(l, q_, positionAfter(step)),
-                       numToX(l, q_, positionAfter(step + 1)), LINE_Y, l.arcH, hopColour());
-    }
-
-    const int16_t right = static_cast<int16_t>(l.lineX0 + l.lineSpan + 4);
-    tft.drawLine(static_cast<int16_t>(l.lineX0 - 4), LINE_Y, right, LINE_Y, Ui::text());
-    tft.drawLine(static_cast<int16_t>(right - 2), static_cast<int16_t>(LINE_Y - 5), right, LINE_Y,
-                 Ui::text());
-    tft.drawLine(static_cast<int16_t>(right - 2), static_cast<int16_t>(LINE_Y + 5), right, LINE_Y,
-                 Ui::text());
-    tft.setTextDatum(TC_DATUM);
-    tft.setTextColor(Ui::text(), Ui::bg());
-    uint8_t index = 0;
-    for (int16_t v = q_.lo; v <= q_.hi; v = static_cast<int16_t>(v + q_.tick), ++index) {
-        const int16_t tx = numToX(l, q_, v);
-        const bool labelled = index % q_.labelEvery == 0;
-        tft.drawLine(tx, static_cast<int16_t>(LINE_Y - (labelled ? 6 : 4)), tx,
-                     static_cast<int16_t>(LINE_Y + (labelled ? 6 : 4)), Ui::text());
-        if (labelled) {
-            char label[6];
-            snprintf(label, sizeof(label), "%d", v);
-            tft.drawString(label, tx, static_cast<int16_t>(LINE_Y + 9), 1);
-        }
-    }
-
-    /* How many hops: the mark to hop to is ringed. Nearest ten, once
-     * answered: the ten it is nearest is ringed. */
-    if (q_.ask == NLC::Ask::Hops) {
-        const int16_t rx = numToX(l, q_, q_.landing());
-        tft.drawCircle(rx, LINE_Y, 6, YELLOW);
-        tft.drawCircle(rx, LINE_Y, 7, YELLOW);
-    } else if (q_.ask == NLC::Ask::Nearest && phase_ == Phase::Feedback) {
-        const int16_t rx = numToX(l, q_, q_.answer);
-        tft.drawCircle(rx, LINE_Y, 6, Ui::success());
-        tft.drawCircle(rx, LINE_Y, 7, Ui::success());
-    }
-
-    const int16_t at = positionAfter(animStep_);
-    const int16_t dx = numToX(l, q_, at);
-    const int16_t fy = static_cast<int16_t>(LINE_Y - l.frogDy);
-    tft.fillCircle(dx, fy, l.frogR, frogFill());
-    tft.drawCircle(dx, fy, l.frogR, Ui::text());
-    tft.setTextColor(TFT_BLACK, frogFill());
-    tft.setTextDatum(MC_DATUM);
-    char label[6];
-    snprintf(label, sizeof(label), "%d", at);
-    tft.drawString(label, dx, fy, 1);
-    tft.setTextDatum(TL_DATUM);
+    NumberLineQuiz::drawLine(tft, l, q_, animStep_, phase_ == Phase::Feedback, Ui::bg());
 }
 
 void NumberLineGame::renderDynamic(AppContext& host) {

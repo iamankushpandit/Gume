@@ -56,7 +56,7 @@ struct Level {
 
 /* Pools: 12 + 24 + 48 + 72 + 60 + drawn + 144 + 144 + drawn + 132. The test
  * checks each one is exactly the number of different questions. */
-constexpr Level LEVELS[LEVEL_COUNT] = {
+inline constexpr Level LEVELS[LEVEL_COUNT] = {
     {Lang::key("O'clock"), 12},                // minute hand on 12
     {Lang::key("Half past"), 24},              // :00 and :30
     {Lang::key("Quarter past and to"), 48},    // :00 :15 :30 :45

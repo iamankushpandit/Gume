@@ -45,7 +45,6 @@ private:
     Rect compareRect(uint8_t index, int16_t w, int16_t h) const;
 
     void drawPie(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, const Frac& fraction, bool selected = false) const;
-    void fillSlice(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, float startAngle, float endAngle, uint16_t color) const;
     void drawTextOptions(Ui::Renderer& tft) const;
     void drawPieOptions(Ui::Renderer& tft) const;
     void drawCompare(Ui::Renderer& tft) const;

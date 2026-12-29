@@ -99,6 +99,8 @@ struct NearbyTurn {
     bool ended = false;
 };
 
+namespace Quiz { struct Source; }
+
 class AppContext {
 public:
     virtual ~AppContext() = default;
@@ -144,6 +146,13 @@ public:
      * changes. For Guest nothing is stored, as with everything of Guest's,
      * and the level lasts until another player takes the console. */
     virtual uint8_t courseLevel(uint8_t track = 0) = 0;
+    /* The same for any game by its id: Mix Bag asks each quiz's question at
+     * the level reached in that quiz. Read only -- a level is moved by its
+     * own game and nobody else. */
+    virtual uint8_t courseLevelOf(const char* gameId, uint8_t track) = 0;
+    /* Playable game `index` as a source of questions (QuizProviders.h);
+     * false past the last. */
+    virtual bool quizAt(uint8_t index, Quiz::Source& out) = 0;
     virtual void setCourseLevel(uint8_t level, uint8_t track = 0) = 0;
 
     /* THE OTHER PLAYERS ON THIS CONSOLE, for a game that ranks a player's
@@ -175,6 +184,10 @@ public:
     virtual void practiceAnswer(uint8_t level, bool right, uint32_t ms) = 0;
     virtual void practiceEnd() = 0;
     virtual Practice::Summary practiceSummary(uint8_t level) = 0;
+    /* And day by day, oldest first: one level's, or every level's together
+     * for 0. Returns how many days it wrote. */
+    virtual uint8_t practiceDays(uint8_t level, uint16_t keys[Practice::DAYS],
+                                 Practice::Summary sums[Practice::DAYS]) = 0;
 
     /* ---- two-player games on nearby consoles ---------------------------
      *

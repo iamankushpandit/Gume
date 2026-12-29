@@ -13,6 +13,7 @@
 
 #include <string.h>
 
+#include "engine/QuizQuestion.h"
 #include "games/CountingCourse.h"
 #include "games/FingersCourse.h"
 #include "games/FractionsCourse.h"
@@ -32,6 +33,9 @@ namespace {
 const char* mathName(uint8_t n) { return MathCourse::level(n).name; }
 const char* multiplyName(uint8_t n) { return MultiplicationCourse::spec(n).name; }
 
+/* Mix Bag's record is by subject where a course's is by level. */
+const char* subjectOf(uint8_t n) { return Quiz::subjectName(static_cast<Quiz::Subject>(n - 1)); }
+
 }  // namespace
 
 const PracticeGame PRACTICE_GAMES[] = {
@@ -46,6 +50,7 @@ const PracticeGame PRACTICE_GAMES[] = {
     {"fingers", FingersCourse::LEVEL_COUNT, FingersCourse::levelName},
     {"time", TimeCourse::LEVEL_COUNT, TimeCourse::levelName},
     {"roman", RomanCourse::LEVEL_COUNT, RomanCourse::levelName},
+    {"mixbag", Quiz::SUBJECT_COUNT, subjectOf, true},
 };
 const uint8_t PRACTICE_GAME_COUNT = sizeof(PRACTICE_GAMES) / sizeof(PRACTICE_GAMES[0]);
 
@@ -59,6 +64,7 @@ static_assert(MathCourse::LEVEL_COUNT <= Practice::MAX_LEVELS &&
                   ShapeArithCourse::LEVEL_COUNT <= Practice::MAX_LEVELS &&
                   FingersCourse::LEVEL_COUNT <= Practice::MAX_LEVELS &&
                   TimeCourse::LEVEL_COUNT <= Practice::MAX_LEVELS &&
+                  Quiz::SUBJECT_COUNT <= Practice::MAX_LEVELS &&
                   RomanCourse::LEVEL_COUNT <= Practice::MAX_LEVELS,
               "a practised game has more levels than a practice record holds");
 

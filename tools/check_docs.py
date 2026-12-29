@@ -1517,6 +1517,7 @@ COURSE_LEVELS = (
     ("circuits", "CircuitsCourse.h", "LEVEL_COUNT", "of electric circuits"),
     ("wordsearch", "WordSearchCourse.h", "LEVEL_COUNT", "of word searches"),
     ("crossword", "CrosswordCourse.h", "LEVEL_COUNT", "of crosswords"),
+    ("mixbag", "MixBagRun.h", "LEVEL_COUNT", "of questions from every quiz"),
     ("trace", "TracingCourse.h", "TRACE_STAGE_COUNT", "stages of tracing letters"),
     ("cursive", "TracingCourse.h", "CURSIVE_STAGE_COUNT", "stages of joined-up writing"),
 )
