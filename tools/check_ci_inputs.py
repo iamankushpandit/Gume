@@ -31,6 +31,9 @@ sees and leaves alone: a checker (tools/check_*.py) that a script imports,
 because the plan job runs every one of them on every pull request, and
 Markdown, because no job runs it.
 
+It also holds every workflow to actions that run on a Node.js GitHub still
+has (ACTIONS): one that GitHub stops running stops every job that uses it.
+
     python tools/check_ci_inputs.py
     python tools/check_ci_inputs.py --list     # what each job runs, and why
 """
@@ -50,6 +53,22 @@ from check_release_gate import jobs, strip_comments   # noqa: E402
 
 ROOT = envs.ROOT
 CI = ".github/workflows/ci.yml"
+
+# Every action a workflow may use, and the first major version of it that runs
+# on Node 24: read each one's action.yml, `runs.using`. Node 20, which the
+# versions before these ran on, is on its way out of GitHub's runners.
+# upload-pages-artifact runs no Node itself; that is the first version whose
+# own upload-artifact does.
+ACTIONS = {
+    "actions/cache": 5,
+    "actions/checkout": 5,
+    "actions/configure-pages": 6,
+    "actions/deploy-pages": 5,
+    "actions/download-artifact": 7,
+    "actions/setup-python": 6,
+    "actions/upload-artifact": 6,
+    "actions/upload-pages-artifact": 5,
+}
 
 # What a job runs and need not be started by: (the job's switch, the file).
 # A switch is one of plan's outputs, or a card workflow.
@@ -265,9 +284,30 @@ def skippable():
     return found, unread
 
 
+def old_actions():
+    """What is wrong with the actions the workflows use."""
+    problems = []
+    for path in sorted(FILES):
+        if not path.startswith(".github/workflows/"):
+            continue
+        for used in re.findall(r"^\s*(?:- )?uses:\s*([^\s#]+)", read(path), re.M):
+            if used.startswith("./"):
+                continue
+            action = re.fullmatch(r"([\w-]+/[\w-]+)(?:/[\w/-]+)?@v(\d+)", used)
+            first = ACTIONS.get(action.group(1)) if action else None
+            if first is None:
+                problems.append("%s uses %s, which ACTIONS here does not know: say from which "
+                                "version it runs on Node 24" % (path, used))
+            elif int(action.group(2)) < first:
+                problems.append("%s uses %s, which runs on a Node.js GitHub is taking away; "
+                                "v%d is the first on Node 24" % (path, used, first))
+    return problems
+
+
 def main():
     used, count = set(), 0
     table, problems = skippable()
+    problems += old_actions()
     for job, switch, files in table:
         starts = SWITCHES.get(switch) or CARDS.get(switch)
         if starts is None:

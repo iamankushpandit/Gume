@@ -292,7 +292,7 @@ console, so the test boots its own copy of the device tree with the
 Bluetooth node removed and reads the PL011 (`ttyAMA1`); the card's device
 tree is untouched. The update that keeps the players is then taken out of
 the image that answered ([below](#updating-a-card-keeping-the-players)). The
-image, the update, their checksums, `update-card.ps1` and the image's
+image, the update, their checksums, `Update-Braino-Card.cmd` and the image's
 corresponding source are attached to the run for 30 days, and every
 release publishes them as its own release, `card-rpi-v<version>`.
 
@@ -321,19 +321,25 @@ the same release:
   which says which board, which version, and where each partition starts,
   how long it is and its SHA-256. CI takes them out of the image that
   answered in QEMU (`tools/pack_pi_update.py`).
-- `update-card.ps1` writes it from Windows. It asks Windows for
-  administrator rights itself, because the system partition is ext4 and
-  Windows cannot write it as files:
+- `Update-Braino-Card.cmd` writes it from Windows
+  ([`host/card-update/`](../card-update/Update-Braino-Card.cmd); it updates an
+  RG40XX V's card too):
 
-  ```powershell
-  powershell -ExecutionPolicy Bypass -File update-card.ps1
-  ```
+  1. Put the card in the computer and double-click the file.
+  2. Windows asks for administrator rights. Press Yes. The system partition
+     is ext4, which Windows cannot write as files, and only an administrator
+     may write it any other way.
+  3. It shows every card and USB disk in the PC, with a number beside each
+     Braino card and the reason beside the others. Type the number and press
+     Enter. The PC's own disks are never listed and cannot be named.
+  4. It downloads that board's newest update if it is not beside the file
+     already, and says what it will do. Type Y and press Enter.
+  5. It says Done, and the window stays until you press Enter. Eject the
+     card.
 
-  It shows every card and USB disk in the PC, with a number beside each
-  Braino Pi card and the reason beside the others; the PC's own disks are
-  never listed. Type the number, and it downloads that board's newest update
-  if it is not beside the script, says what it will do and asks for a yes.
-  `-Update <zip>` and `-Disk <number>` say which update and which card.
+  It is a text file: open it in Notepad to read all it does. From a command
+  prompt, `-Update <zip>` and `-Disk <number>` say which update and which
+  card.
 
   Before writing anything it checks the zip against its `.sha256` and each
   part against its list, and refuses a card that does not have three
@@ -345,10 +351,11 @@ the same release:
   `BRAINODATA` before and after to show it did not change. A card pulled
   out half-way still has its players: run the update again.
 
-  `tools/pi_update_test.py` runs the script on made-up card images, on
-  Windows, for every pull request and release: an update for each board and
-  every refusal above, and the list with the answers typed for it. It never
-  uses a disk, so what needs a card in a reader is tried by hand.
+  `tools/pi_update_test.py` starts the file as a double-click does, on
+  made-up card images, on Windows, for every pull request and release: an
+  update for each board and every refusal above, and the list with the
+  answers typed for it. It never uses a disk, so what needs a card in a
+  reader, and Windows' own questions, are tried by hand.
 - On Linux, with `sdX` the card (`lsblk -o NAME,LABEL,SIZE` shows its three
   partitions as `BRAINO`, `BRAINOSYS` and `BRAINODATA`). A card called
   `mmcblk0` has `mmcblk0p1` and `mmcblk0p2` for `sdX1` and `sdX2`; `nocreat`
@@ -371,6 +378,19 @@ way. A release that has to move them must say in its notes that its cards
 need the image. The script also takes `-CardImage <file>` in place of
 `-Disk`, to update a copy of a card; that is how it is tested, on a small
 made-up image with a marker file in its data partition.
+
+### When Windows blocks the updater
+
+Windows is wary of any file that comes from the internet and is not signed by
+a company it knows, and `Update-Braino-Card.cmd` is not signed. Check that it
+came from `https://github.com/iamankushpandit/Gume/`, then:
+
+- **The browser says it is not commonly downloaded:** choose *Keep*.
+- **"Windows protected your PC":** press *More info*, then *Run anyway*.
+- **"Open File - Security Warning":** press *Run*.
+- **Smart App Control blocked it, or there is no *Run anyway*:** right-click
+  the file, choose *Properties*, tick *Unblock* at the bottom, press OK, and
+  double-click it again.
 
 ## First boot on the board
 

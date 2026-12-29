@@ -556,8 +556,8 @@ void drawSdSign(Ui::Renderer& tft, int16_t x, int16_t y, bool card, uint16_t bg)
  * The charger's bolt shares the shell with the digits, so it changes nothing
  * either.
  *
- * LOW is a shape as well as a colour: an exclamation mark beside the number
- * and no gauge. On some themes' bars no red both reads and differs from the
+ * LOW is a shape as well as a colour: an exclamation mark behind the number,
+ * as it is read ("7!"), and no gauge. On some themes' bars no red both reads and differs from the
  * ink (Pocket's), and not everybody sees red. On the charger the bolt stands
  * there instead, since it is being seen to. */
 namespace {
@@ -639,9 +639,11 @@ void drawBatterySign(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, 
         const int16_t textW = tft.textWidth(text, Ui::Type::Caption);
         const bool bolt =
             charging && BOLT_W + 1 + textW <= static_cast<int16_t>(shellW - 4);
-        constexpr int16_t MARK_GAP = 3;
-        const int16_t before = bolt ? BOLT_W + 1 : mark ? SIGN_LINE + MARK_GAP : 0;
-        const int16_t groupW = static_cast<int16_t>(textW + before);
+        // The digits' own width ends in a blank column, which makes the gap three.
+        constexpr int16_t MARK_GAP = 2;
+        const int16_t before = bolt ? BOLT_W + 1 : 0;
+        const int16_t after = mark ? MARK_GAP + SIGN_LINE : 0;
+        const int16_t groupW = static_cast<int16_t>(before + textW + after);
         const int16_t left = static_cast<int16_t>(bx + (shellW - groupW + 1) / 2);
         if (bolt) {
             /* Two triangles: a zigzag down from the top right to the bottom
@@ -656,8 +658,9 @@ void drawBatterySign(Ui::Renderer& tft, int16_t cx, int16_t cy, int8_t percent, 
                              left, static_cast<int16_t>(top + BOLT_H - 1), ink);
         }
         if (mark) {
-            tft.fillRect(left, static_cast<int16_t>(cy - 4), SIGN_LINE, 5, ink);
-            tft.fillRect(left, static_cast<int16_t>(cy + 3), SIGN_LINE, SIGN_LINE, ink);
+            const int16_t markX = static_cast<int16_t>(left + groupW - SIGN_LINE);
+            tft.fillRect(markX, static_cast<int16_t>(cy - 4), SIGN_LINE, 5, ink);
+            tft.fillRect(markX, static_cast<int16_t>(cy + 3), SIGN_LINE, SIGN_LINE, ink);
         }
         // Centred, so 9 and 100 sit in the same shell without either hugging an end.
         const int16_t penX = static_cast<int16_t>(left + before);

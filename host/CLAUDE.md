@@ -79,7 +79,7 @@ the screen. Settings and scores go in `$BRAINO_DATA_DIR`, else
 
 ## A swipe turns the page
 
-On a screen with both a Prev and a Next -- the launcher, About, Scores, a
+On a screen outside the games with both a Prev and a Next -- the launcher, About, Scores, a
 player's games list, the Wi-Fi lists: every pager `Ui::drawPagerButton()`
 draws -- a quick swipe presses one of them: away from Next is the next page,
 as a page of a book is turned, so right to left in landscape. It is the
@@ -87,7 +87,7 @@ finger's way to what L1 and R1 do, and it lives in the same place, the host's
 touch path: `src/HostSwipe.h`, pure and shared by the SDL build
 (`HostInput.cpp`, the mouse and `BRAINO_TAPS` drags) and Android
 (`android/src/HostPlatformAndroid.cpp`, the touchscreen), tested by
-`test/host/host_swipe_test.cpp`. `src/` does not know. Four rules hold it:
+`test/host/host_swipe_test.cpp`. `src/` does not know. Five rules hold it:
 
 - **On a pager screen the finger is held back until it says what it is.**
   The launcher opens a game on the press itself, so a swipe that began on a
@@ -101,9 +101,13 @@ touch path: `src/HostSwipe.h`, pure and shared by the SDL build
   letter rail's scrub and a scroll bar's drag. A finger that moved and is
   none of those when it lifts is nothing. The cost is that a tap on a pager
   screen lands on the lift rather than the touch.
+- **A game has no pages, whatever its buttons are called**
+  (`HostSwipe::outsideGames()`, asked with `HostRuntime::gameUp()` by both
+  touch paths, by a d-pad run past the end of a row and by a stick held
+  against the side; L1 and R1 are keys for it and still work). Trace's Prev and
+  Next are letters, and the bar of an A, drawn quickly, used to open the Z.
 - **A screen without both Prev and Next is given the finger as before**, with
-  nothing held back: Settings' sliders, the tracing games and every other
-  game see no change. The first-time setup's footer has a
+  nothing held back: Settings' sliders see no change. The first-time setup's footer has a
   Next and no Prev, and is not a pager for this either. The pager is read when
   the finger lands (`TFT_eSPI::pagerTarget()`), and a sleeping panel has none.
 - **Across is the line from Prev to Next, not the frame's x.** A screen laid
@@ -1673,6 +1677,18 @@ only shrink.
 It reads the screen from `BRAINO_WALK_LOG=1`: one line of JSON whenever the
 screen, its controls or the selected one changes.
 
+**The tests know nothing of the remote page or of this program.** They ask a
+`Driver` (`tools/driver.py`) to press, touch, read the screen, take a picture
+and send the cable's console a line; `tools/driver_pc.py`'s `Console` is the
+driver for this build, and another platform has its own
+(`docs/TESTING-A-PLATFORM.md`). So a test never opens a socket, reads a
+signal's file or asks for `proc`. Each test is a part, with
+`@part(covers="app:settings", needs="keys controls")` above it, and runs
+through the walk's runner, `do(walk.settings)`, never by being called: the
+runner leaves out what the platform cannot do, says so with the reason, and
+prints how long each part took. `python tools/check_walk_parts.py` holds all
+of it and needs no build.
+
 **The walk takes none of the shell's `BRAINO_` variables**, so what it can
 vary is an option: `--panel`, `--pose`, `--language`, `--apps`, and `--fit`
 for `BRAINO_TEXT=board` with `BRAINO_FIT_LOG=1`, whose lines `--program-log`
@@ -2109,15 +2125,19 @@ Braino on whatever television its mini-HDMI is plugged into: the Raspberry Pi
 firmware and 6.12 kernel, a read-only system, players' data on a third
 partition. **An update keeps that third partition**: each release carries
 the image's first two partitions per board (`tools/pack_pi_update.py`), and
-`rpizero2w/update-card.ps1`, for both boards, writes them and never
+`card-update/Update-Braino-Card.cmd`, for both boards, writes them and never
 `BRAINODATA`. It refuses a card laid out differently, so the layout is
 pinned -- `BRAINO` 64 MB at 4 MB, `BRAINOSYS` 320 MB -- by
 `tools/check_release_gate.py`; moving either strands every card written
-before. `tools/pi_update_test.py` runs the script on made-up card images,
-and a new check in it gets a case there. How a card is chosen -- the list,
-its numbers, the questions -- is one part, the same word for word in this
-script and in `rg40xxv/update-card.ps1`, and that test compares the two:
-change both. And since the Pi has no buttons, it is set up with a TV remote over
+before. **That one file updates the RG40XX V's card too, and people
+double-click it**: it is a batch file whose few lines at the top start
+PowerShell on the rest of itself, plain text to the end, and `.gitattributes`
+keeps its Windows line endings, without which cmd loses its place. It asks
+for administrator rights by starting itself again. **It never lists or takes
+a disk of the computer's own** (`Get-Plugged`), and every window it opens
+stays until it is read. `tools/pi_update_test.py` starts it as a double-click
+does, on made-up cards and made-up disks, never on a real one, and a new
+check in it gets a case there. And since the Pi has no buttons, it is set up with a TV remote over
 HDMI-CEC, a USB keyboard or a USB gamepad; a phone is a remote once the
 console is on a network or has made one of its own. CI builds it (`pi-image.yml`) and boots it in QEMU's `raspi3b`
 until Braino answers (`tools/pi_qemu_smoke.sh`, below). Its `README.md` has the

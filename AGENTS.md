@@ -163,7 +163,9 @@ its rules, its course or its pure logic, whose header names the app's id on a
 `// Covers: <id>` line (and, where `docs/TESTS.md` exists, named in one of
 its `test` rows), and a play of it in `tools/walk_test.py` by the
 remote's keys and by the phone's touch pad (`@plays("<id>", "keys")` and
-`@plays("<id>", "touch")`). `tools/check_game_tests.py` fails on an app with
+`@plays("<id>", "touch")`, each with its `@part(covers=, needs=)`;
+[`docs/TESTING-A-PLATFORM.md`](docs/TESTING-A-PLATFORM.md)).
+`tools/check_game_tests.py` fails on an app with
 neither, and runs on every pull request and before every release. The games
 and apps that came before the rule are in `tools/game_tests_baseline.json`, a
 list that may only shrink: never add an id to it, and take one off in the

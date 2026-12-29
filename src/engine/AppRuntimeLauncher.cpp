@@ -44,7 +44,7 @@ void drawStatusGroup(Ui::Renderer& tft, Board& board, Board::LayoutMode mode, in
     tft.drawFastVLine(L.lineX, L.lineY0, static_cast<int16_t>(L.lineY1 - L.lineY0), Ui::outline());
 
     if (!L.sign[Check].empty()) {
-        Ui::drawSyncBadge(tft, L.sign[Check].cx(), L.sign[Check].cy(), Clock::synced(), ground);
+        Ui::drawSyncBadge(tft, L.sign[Check].cx(), L.sign[Check].cy(), Clock::checked(), ground);
     }
     clockW = tft.textWidth(Clock::timeText(), Ui::Type::Text);
     clockX = L.time.right();

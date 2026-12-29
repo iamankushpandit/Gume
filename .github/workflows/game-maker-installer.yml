@@ -74,17 +74,17 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       # The Python the installer carries, as setup.ps1 pins it, kept between
       # runs; build.py checks its sha256 whatever the cache returns.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: maker-cache
           key: game-maker-python-${{ hashFiles('tools/game_maker/setup.ps1') }}
@@ -192,7 +192,7 @@ jobs:
           "|---|---:|---|" >> $env:GITHUB_STEP_SUMMARY
           "| $($exe.Name) | $([math]::Round($exe.Length / 1MB, 1)) | ``$((Get-FileHash $exe).Hash.ToLower())`` |" >> $env:GITHUB_STEP_SUMMARY
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: game-maker-installer
           path: |
@@ -219,11 +219,11 @@ jobs:
       matrix:
         debian: ["12", "13"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -252,7 +252,7 @@ jobs:
             echo "| $(basename "$f") | $(( $(stat -c %s "$f") / 1000000 )) | \`$(sha256sum "$f" | cut -d' ' -f1)\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: matrix.debian == '12'
         with:
           name: game-maker-installer-fydeos

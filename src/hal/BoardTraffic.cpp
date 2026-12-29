@@ -94,6 +94,7 @@ void Board::trafficClockSet() {
 
 void Board::drainSntpAnswers() {
     uint8_t n = sntpAnswers.exchange(0);
+    if (n > 0) noteTimeSyncSuccess();
     while (n-- > 0) {
         recordTraffic(Traffic::make(Traffic::Flow::Ntp, Traffic::Host::NtpDaemon,
                                     Traffic::Result::Ok, 0, 48));

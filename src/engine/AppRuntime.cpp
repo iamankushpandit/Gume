@@ -372,6 +372,14 @@ void BrainoApp::loop() {
         requestChromeRender();
     }
 
+    /* The check mark beside the clock: the time was checked, or has not been
+     * since this start. A console whose clock was right already sees no new
+     * minute when the answer comes. */
+    if (Clock::checked() != lastClockChecked_) {
+        lastClockChecked_ = Clock::checked();
+        requestChromeRender();
+    }
+
     /* The beacon comes on the air a moment after it is switched on, and goes
      * when it is switched off, whatever screen did it: the launcher header's
      * rune and this console's tag beside it follow, header-only. */

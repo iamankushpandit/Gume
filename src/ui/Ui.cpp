@@ -897,7 +897,7 @@ void drawTopBar(Board& board, const String& english) {
     s_topBarClock = TopBarClock{w, clockRight, tft.textWidth(Clock::timeText(), Ui::Type::Text), showClock};
     if (showClock) {
         tft.drawString(Clock::timeText(), clockRight, TOP_BAR_HEIGHT / 2, Ui::Type::Text);
-        Ui::drawSyncBadge(tft, syncCx, TOP_BAR_HEIGHT / 2, Clock::synced(), COLOR_BAR);
+        Ui::drawSyncBadge(tft, syncCx, TOP_BAR_HEIGHT / 2, Clock::checked(), COLOR_BAR);
     }
     Ui::drawWifiBadge(tft, wifiCx, TOP_BAR_HEIGHT / 2, COLOR_BAR);
     Ui::drawBatteryBadge(tft, battCx, TOP_BAR_HEIGHT / 2, battPct, COLOR_BAR,
