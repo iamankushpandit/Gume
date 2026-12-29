@@ -375,8 +375,16 @@ class Console:
         self.tap("OK")
 
     def padlock(self):
-        """Put to sleep by the padlock in the header."""
-        return self.tap("lock", header=True) and self.wait_screen("Asleep")
+        """Put to sleep by the padlock in the header. Pressed again if the
+        console did not hear it: a hold that has just unlocked it lasts a
+        number of the console's frames, so on a slow computer it can still be
+        down here, and a second finger beside it is no press."""
+        for _ in range(3):
+            if self.screen == "Asleep":
+                return True
+            if self.tap("lock", header=True) and self.wait_screen("Asleep", 5):
+                return True
+        return False
 
     def lock_and_wake(self):
         """The padlock, a press to wake it, and the hold that unlocks it."""
