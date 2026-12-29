@@ -88,6 +88,16 @@ static_assert((GUME_HAS_AUDIO_CODEC ? 1 : 0) + (GUME_HAS_AUDIO_DAC ? 1 : 0) +
 #ifndef GUME_HAS_ATTAKY_MODULES
 #define GUME_HAS_ATTAKY_MODULES 0
 #endif
+/* Whether the image says which controls are on its screen, for a test that
+ * reads them (engine/AppRuntimeControlsLog.cpp). Never a board's: env:qemu's
+ * profile alone turns it on, and check_platforms.py reads every product
+ * image to see that none carries it. */
+#ifndef GUME_SAYS_CONTROLS
+#define GUME_SAYS_CONTROLS 0
+#endif
+static_assert(!GUME_SAYS_CONTROLS || GUME_HAS_NAV_KEYS,
+    "GUME_SAYS_CONTROLS reads the controls the d-pad's selector keeps, so it "
+    "needs GUME_HAS_NAV_KEYS");
 
 /* Fields spelled out rather than read through the has...() members, for the
  * GCC 8 -Os reason given at the Expand-probe assert further down. */

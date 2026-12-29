@@ -680,6 +680,10 @@ private:
         frameTyped_ = 0;
 #endif
     }
+#if GUME_SAYS_CONTROLS
+    /* The screen in words, for a test in an emulator: AppRuntimeControlsLog.cpp. */
+    void sayControls();
+#endif
     /* What the d-pad's selector asks the routing to do this frame; on a
      * board without keys it asks nothing. */
     static constexpr uint8_t SELECTOR_HOME = 1;

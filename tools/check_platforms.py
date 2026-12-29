@@ -108,7 +108,12 @@ QEMU_FOLDER = "include/emulator/esp32-qemu"
 QEMU_LINK = re.compile(r"--wrap=")
 # What only that folder defines: the panel model's namespace, the touch's
 # I2C wraps and the flash guard's.
-QEMU_SYMBOLS = ("GumeQemu", "__wrap_i2c", "__wrap_spi_flash")
+# And the screen said in words, which src/ holds behind a macro of its own
+# (engine/AppRuntimeControlsLog.cpp): a player's name is on some screens.
+QEMU_SYMBOLS = ("GumeQemu", "__wrap_i2c", "__wrap_spi_flash", "__wrap_esp_random",
+                "gumeSayControls", "sayControls", "Focus::noteText")
+SAYS_CONTROLS = "GUME_SAYS_CONTROLS"
+QEMU_PROFILE = "include/emulator/esp32-qemu.h"
 
 
 def rel(path):
@@ -282,6 +287,20 @@ def check_qemu_confined(problems):
     if QEMU_LINK.search(rest):
         problems.append("platformio.ini wraps a call outside [env:%s]; only the "
                         "emulator's touch does" % QEMU_ENV)
+    on = re.compile(r"^\s*#\s*define\s+%s\s+[^0\s]" % SAYS_CONTROLS)
+    if not any(on.match(line) for _, line in code_lines(read(QEMU_PROFILE))):
+        problems.append("%s no longer turns on %s" % (QEMU_PROFILE, SAYS_CONTROLS))
+    if SAYS_CONTROLS in without_comments(ini):
+        problems.append("platformio.ini names %s; only %s turns it on"
+                        % (SAYS_CONTROLS, QEMU_PROFILE))
+    for folder in ("include", "src", "host"):
+        for path in sources(folder):
+            if rel(path) == QEMU_PROFILE:
+                continue
+            for n, line in code_lines(read(rel(path))):
+                if on.match(line):
+                    problems.append("%s:%d turns on %s; the screen is said in words by "
+                                    "env:qemu alone" % (rel(path), n, SAYS_CONTROLS))
     for path in sources("src"):
         for n, line in code_lines(read(rel(path))):
             if re.match(r'^\s*#\s*include\s*[<"](emulator/esp32-qemu/|tft_setup\.h|'
