@@ -373,7 +373,7 @@ A have none, so neither shows the phone control -- the owner's decision,
 in every game's top bar, and the group games behind it. Three things differ
 from a television device, all set in `HostPlatform::begin()`: no Remote
 tab, because the screen is touch and nothing needs a phone to reach it; no
-card at start; and **nothing listens until the phone button is pressed**
+card at start; and **nothing listens until the phone button or the Group games tile is pressed**
 (`onDemand`), and it stops again after ten minutes with no phone.
 
 **Phones join the network the tablet is on, and a tablet with HDMI and no

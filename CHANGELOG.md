@@ -41,6 +41,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
   that empties, and it grows and turns red for the last five. After the answer it
   counts down to the next question, the television says which question comes before
   it asks it, and the phones show the same clock. The answers stay up longer.
+- **Group games have a tile, first on the home screen**, on a console with an HDMI
+  socket. It shows a code to scan and how to join, and goes on to the games once
+  somebody has. Searching for one of them, "Pin drop" for example, finds it.
 - **The check mark beside the clock means what it says.** It is there once the
   time has been checked with a time server since the console was started. It
   used to come up on a new console with no Wi-Fi, because the clock already had

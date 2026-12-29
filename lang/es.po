@@ -1963,6 +1963,11 @@ msgstr "Cada juego tiene su botón. Pulsa uno para jugar."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
+msgid "Group games: the whole room plays together, each on their own phone."
+msgstr "Juegos en grupo: toda la sala juega junta, cada uno con su teléfono."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
 msgid "Prev and Next turn the page. A letter on the right goes straight to the games that begin with it."
 msgstr "Ant. y Sig. pasan la página. Una letra de la derecha lleva a los juegos que empiezan por ella."
 
@@ -36754,12 +36759,12 @@ msgstr "Elige tu zona horaria"
 msgid "Scanning"
 msgstr "Buscando"
 
-#: src/games/WifiApp.cpp host/src/HostPhonesBuzz.cpp host/src/HostPhonesOverlay.cpp
+#: src/games/WifiApp.cpp host/src/HostPartyJoin.cpp host/src/HostPhonesBuzz.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Looking for networks"
 msgstr "Buscando redes"
 
-#: src/games/WifiApp.cpp host/src/HostPhonesOverlay.cpp
+#: src/games/WifiApp.cpp host/src/HostParty.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Please wait..."
 msgstr "Espera un momento..."
@@ -37530,6 +37535,16 @@ msgstr "Enviado a esta consola."
 msgid "A game here already has its name"
 msgstr "Un juego de aquí ya tiene su nombre"
 
+#: host/src/HostGroupGames.cpp host/src/HostParty.cpp host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Group games"
+msgstr "Juegos en grupo"
+
+#: host/src/HostGroupGames.cpp
+#, fuzzy
+msgid "Play with phones."
+msgstr "Juega con teléfonos."
+
 #: host/src/HostKioskWords.h
 #, fuzzy
 msgid "Keep on Braino"
@@ -37600,11 +37615,6 @@ msgstr "Puntos en %d"
 msgid "%d of %d answered"
 msgstr "%d de %d han respondido"
 
-#: host/src/HostParty.cpp host/src/HostPhonesOverlay.cpp
-#, fuzzy
-msgid "Group games"
-msgstr "Juegos en grupo"
-
 #: host/src/HostParty.cpp
 #, fuzzy
 msgid "Scan the code to join"
@@ -37659,6 +37669,11 @@ msgstr "%d jugadores. %s empieza el juego."
 #, fuzzy
 msgid "Bluff quiz"
 msgstr "Quiz del farol"
+
+#: host/src/HostPartyBluff.cpp
+#, fuzzy
+msgid "Which answer is the real one?"
+msgstr "¿Cuál es la verdadera?"
 
 #: host/src/HostPartyBluff.cpp
 #, fuzzy
@@ -37732,6 +37747,11 @@ msgstr "Dibuja y adivina"
 
 #: host/src/HostPartyDraw.cpp
 #, fuzzy
+msgid "One draws, the rest guess."
+msgstr "Uno dibuja, los demás adivinan."
+
+#: host/src/HostPartyDraw.cpp
+#, fuzzy
 msgid "One player draws a secret word on their phone. Everyone else types guesses. Guess sooner, score more. Then the next player draws."
 msgstr "Un jugador dibuja una palabra secreta en su teléfono. Los demás escriben lo que creen que es. Si aciertas antes, ganas más puntos. Después dibuja el siguiente jugador."
 
@@ -37790,6 +37810,26 @@ msgstr "Nadie la ha acertado aún"
 msgid "Next round in %d"
 msgstr "Siguiente ronda en %d"
 
+#: host/src/HostPartyJoin.cpp
+#, fuzzy
+msgid "Join a Wi-Fi network in Settings first."
+msgstr "Primero conéctate a una red Wi-Fi en Ajustes."
+
+#: host/src/HostPartyJoin.cpp
+#, fuzzy
+msgid "Scan this code with your phone's camera."
+msgstr "Escanea este código con la cámara."
+
+#: host/src/HostPartyJoin.cpp
+#, fuzzy
+msgid "Type your name."
+msgstr "Escribe tu nombre."
+
+#: host/src/HostPartyJoin.cpp
+#, fuzzy
+msgid "The first to join picks a game."
+msgstr "El primero en unirse elige un juego."
+
 #: host/src/HostPartyMap.cpp
 #, fuzzy
 msgid "United States of America"
@@ -37819,6 +37859,11 @@ msgstr "Taiwán"
 #, fuzzy
 msgid "Pin drop"
 msgstr "Marca en el mapa"
+
+#: host/src/HostPartyMap.cpp
+#, fuzzy
+msgid "Find it on the world map."
+msgstr "Encuéntralo en el mapa."
 
 #: host/src/HostPartyMap.cpp
 #, fuzzy
@@ -37992,6 +38037,11 @@ msgstr "%s mil personas"
 
 #: host/src/HostPartyMore.cpp
 #, fuzzy
+msgid "Pick the bigger of two."
+msgstr "Elige el mayor de los dos."
+
+#: host/src/HostPartyMore.cpp
+#, fuzzy
 msgid "Two real things on the TV. Pick the taller, heavier, faster or bigger one on your phone. Right answers in a row score more."
 msgstr "Dos cosas reales en la tele. Elige en tu teléfono la más alta, pesada, rápida o grande. Los aciertos seguidos dan más puntos."
 
@@ -38019,6 +38069,11 @@ msgstr "%s: unas %s veces más"
 #, fuzzy
 msgid "Name one"
 msgstr "Di uno"
+
+#: host/src/HostPartyNames.cpp
+#, fuzzy
+msgid "Name one with that letter."
+msgstr "Di uno con esa letra."
 
 #: host/src/HostPartyNames.cpp
 #, fuzzy
@@ -38082,6 +38137,11 @@ msgstr "Hora del quiz"
 
 #: host/src/HostPartyQuiz.cpp
 #, fuzzy
+msgid "The quizzes, together."
+msgstr "Los tests, todos juntos."
+
+#: host/src/HostPartyQuiz.cpp
+#, fuzzy
 msgid "Pick one of the console's quizzes. The question is on the TV and the answers on your phone: one try each, and the first right answer scores the most."
 msgstr "Elige uno de los quiz de la consola. La pregunta sale en la tele y las respuestas en tu teléfono: un intento cada uno, y la primera respuesta correcta gana más puntos."
 
@@ -38132,6 +38192,11 @@ msgstr "Carrera de números"
 
 #: host/src/HostPartyRace.cpp
 #, fuzzy
+msgid "The fastest sum wins."
+msgstr "Gana la suma más rápida."
+
+#: host/src/HostPartyRace.cpp
+#, fuzzy
 msgid "A sum on the TV, four answers on your phone. One try each: the first right answer scores the most."
 msgstr "Una suma en la tele, cuatro respuestas en tu teléfono. Un intento cada uno: la primera respuesta correcta gana más puntos."
 
@@ -38149,6 +38214,11 @@ msgstr "Suma %d de %d"
 #, fuzzy
 msgid "Spelling bee"
 msgstr "Concurso de deletreo"
+
+#: host/src/HostPartySpell.cpp
+#, fuzzy
+msgid "Two teams spell words."
+msgstr "Dos equipos deletrean palabras."
 
 #: host/src/HostPartySpell.cpp
 #, fuzzy
@@ -38255,6 +38325,16 @@ msgstr "¡Las Abejas la deletrearon!"
 msgid "The Wasps spelt it!"
 msgstr "¡Las Avispas la deletrearon!"
 
+#: host/src/HostPhones.cpp host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Wi-Fi %s, password %s"
+msgstr "Wi-Fi %s, contraseña %s"
+
+#: host/src/HostPhones.cpp host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "then %s"
+msgstr "luego %s"
+
 #: host/src/HostPhonesBuzz.cpp
 #, fuzzy
 msgid "Wi-Fi %s"
@@ -38329,16 +38409,6 @@ msgstr "Conéctate a una red Wi-Fi en Ajustes,"
 #, fuzzy
 msgid "then press the phone button again"
 msgstr "y luego pulsa otra vez el botón del teléfono"
-
-#: host/src/HostPhonesOverlay.cpp
-#, fuzzy
-msgid "Wi-Fi %s, password %s"
-msgstr "Wi-Fi %s, contraseña %s"
-
-#: host/src/HostPhonesOverlay.cpp
-#, fuzzy
-msgid "then %s"
-msgstr "luego %s"
 
 #: host/src/HostPhonesOverlay.cpp
 #, fuzzy

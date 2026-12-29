@@ -527,7 +527,8 @@ bool begin(int, char**) {
     /* Phones as party buzzers, on a tablet that has an HDMI socket and no
      * other (HostPhones looks for one). No remote: the screen is touch, and
      * nothing needs a phone to reach it. The page listens only once the
-     * phone button is pressed, on the network the tablet is on. */
+     * phone button or the Group games tile is pressed, on the network the
+     * tablet is on. */
     HostPhones::Setup phones;
     phones.always = false;
     phones.firstCard = false;

@@ -15,6 +15,7 @@
 #include "HostSeed.h"
 #include "HostStage.h"
 #include "PartyBand.h"
+#include "engine/GameSearch.h"
 #include "ui/Lang.h"
 
 #include <algorithm>
@@ -77,9 +78,10 @@ namespace {
 using HostStage::Align;
 using HostStage::Canvas;
 
-enum class Mode : uint8_t { Off, Pick, Lobby, Play, Scores };
+enum class Mode : uint8_t { Off, Join, Pick, Lobby, Play, Scores };
 const char* modeName(Mode m) {
     switch (m) {
+        case Mode::Join: return "join";
         case Mode::Pick: return "pick";
         case Mode::Lobby: return "lobby";
         case Mode::Play: return "play";
@@ -109,6 +111,8 @@ bool repaint = true;
 bool delta = false;
 std::string lastStatus;
 Lang::Id lastLanguage = Lang::current();
+Door way;                        // in, while Mode::Join shows it
+uint32_t joinedAt = 0;
 
 Canvas canvas;
 uint32_t generation = 0;
@@ -300,6 +304,29 @@ void open() {
     if (mode == Mode::Off) setMode(Mode::Pick);
 }
 
+void invite() {
+    if (mode != Mode::Off || !room) return;
+    joinedAt = 0;
+    setMode(room->connected() > 0 ? Mode::Pick : Mode::Join);
+}
+
+bool inviting() { return mode == Mode::Join; }
+
+void door(const Door& d) {
+    if (way == d) return;
+    way = d;
+    repaint = true;
+}
+
+bool called(const char* query) {
+    if (query[0] == '\0') return false;
+    for (int i = 0; i < GAME_COUNT; ++i) {
+        const char* title = games()[i]->title();
+        if (GameSearch::rank(Lang::tr(title), title, query) != GameSearch::None) return true;
+    }
+    return false;
+}
+
 void close() {
     if (mode == Mode::Off) return;
     game = nullptr;
@@ -311,7 +338,7 @@ void back() {
         repaint = tell = true;
     } else if (mode == Mode::Play) {
         endPlay(lastNow);
-    } else if (mode != Mode::Pick) {
+    } else if (mode != Mode::Pick && mode != Mode::Join) {
         game = nullptr;
         setMode(Mode::Pick);
     } else {
@@ -395,6 +422,11 @@ void tick(uint32_t now) {
     for (int s = 0; s < Party::MAX_PLAYERS; ++s) {
         if (!room->valid(s) && points[s] != 0) points[s] = 0;
     }
+    if (mode == Mode::Join) {
+        if (room->connected() == 0) joinedAt = 0;
+        else if (joinedAt == 0) joinedAt = now ? now : 1;
+        else if (now - joinedAt >= JOINED_MS) setMode(Mode::Pick);
+    }
     if (mode == Mode::Play && game) {
         Ctx c = makeCtx(now);
         if (!ready(now)) {
@@ -429,7 +461,8 @@ void statusLines(const std::string& s, std::string& line, std::string& more) {
 }   // namespace
 
 std::string phoneJson(int seat) {
-    std::string j = "{\"mode\":\"" + std::string(modeName(mode)) + "\",\"leader\":";
+    /* To a phone, how to join is the list of games: the first may pick one. */
+    std::string j = "{\"mode\":\"" + std::string(modeName(mode == Mode::Join ? Mode::Pick : mode)) + "\",\"leader\":";
     j += seat >= 0 && seat == leader() ? "true" : "false";
     const int lead = leader();
     j += ",\"leaderName\":" + jsonText(room && room->valid(lead) ? room->player(lead).name : "");
@@ -574,14 +607,15 @@ void paintBands(float W, float H, float top, float bottom, const std::string& ur
     const float m = top * (play ? 0.1f : 0.12f);
     const std::string title = Lang::tr(game && mode != Mode::Pick ? game->title() : Lang::key("Group games"));
     std::string sub;
-    if (mode == Mode::Lobby) sub = Lang::tr(qr.size > 0 ? "Scan the code to join" : "No network for phones");
+    if (mode == Mode::Join && way.looking) sub = Lang::tr("Please wait...");
+    else if (mode == Mode::Lobby || mode == Mode::Join) sub = Lang::tr(qr.size > 0 ? "Scan the code to join" : "No network for phones");
     else if (mode == Mode::Scores) sub = Lang::tr("Final scores");
     else sub = Lang::tr("Pick a game on the leader's phone or here");
     /* The join code, right: big enough for a camera across a room. */
     const float bar = play ? clockBox(W, top, W).bar : 0;
     const float side = play ? top * 0.62f : top - 2 * m, sideY = (top - bar - side) / 2;
     float textRight = W - m;
-    if (qr.size > 0) {
+    if (qr.size > 0 && mode != Mode::Join) {   // which has it large
         canvas.qr(W - m - side, sideY, side, qr.size, qr.dark.data());
         textRight = W - 2 * m - side;
         /* On a 4:3 screen the clock has the address's place: the code is
@@ -615,6 +649,7 @@ void paintBands(float W, float H, float top, float bottom, const std::string& ur
     const float bw = W * 0.13f;
     float bx = W - m * 2 - bw;
     switch (mode) {
+        case Mode::Join:
         case Mode::Pick:
         case Mode::Lobby:
             addStop(bx, by, bw, bh, Stop::End, 0, Lang::tr("End"), false);
@@ -775,6 +810,12 @@ bool overlay(HostPhones::Overlay& out, int physW, int physH, int unit, const std
         paintBands(W, H, top, bottom, url, qr);
         const float bx = W * 0.03f, by = top, bw = W * 0.94f, bh = H - top - bottom;
         switch (mode) {
+            case Mode::Join:
+                paintJoin(canvas, bx, by, bw, bh, way, room->connected() > 0, qr, games(), GAME_COUNT,
+                          [](float x, float y, float w, float h, int i) {
+                              stopList.push_back(Stop{x, y, w, h, Stop::PickGame, i});
+                          });
+                break;
             case Mode::Pick: paintPick(bx, by, bw, bh); break;
             case Mode::Lobby: paintLobby(bx, by, bw, bh); break;
             case Mode::Scores: paintScores(bx, by, bw, bh); break;

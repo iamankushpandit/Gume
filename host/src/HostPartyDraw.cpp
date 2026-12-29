@@ -43,6 +43,7 @@ public:
     const char* id() const override { return "draw"; }
     const char* title() const override { return Lang::key("Draw and guess"); }
     int minPlayers() const override { return 2; }
+    const char* inShort() const override { return Lang::key("One draws, the rest guess."); }
     const char* howTo() const override {
         return Lang::key("One player draws a secret word on their phone. Everyone else types guesses. Guess "
                          "sooner, score more. Then the next player draws.");

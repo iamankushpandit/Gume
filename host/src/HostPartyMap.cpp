@@ -58,6 +58,7 @@ class MapGame : public Game {
 public:
     const char* id() const override { return "map"; }
     const char* title() const override { return Lang::key("Pin drop"); }
+    const char* inShort() const override { return Lang::key("Find it on the world map."); }
     const char* howTo() const override {
         return Lang::key("A place comes up on the TV. Tap where you think it is on the map on your phone. The "
                          "closest pins win.");

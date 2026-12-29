@@ -75,6 +75,7 @@ public:
 
     const char* id() const override { return "quiz"; }
     const char* title() const override { return quiz_ ? quiz_->title : Lang::key("Quiz time"); }
+    const char* inShort() const override { return Lang::key("The quizzes, together."); }
     const char* howTo() const override {
         return Lang::key("Pick one of the console's quizzes. The question is on the TV and the answers on your "
                          "phone: one try each, and the first right answer scores the most.");

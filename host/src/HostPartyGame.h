@@ -80,6 +80,7 @@ public:
     virtual const char* id() const = 0;
     virtual const char* title() const = 0;
     virtual const char* howTo() const = 0;   // a sentence or two, for the lobby
+    virtual const char* inShort() const = 0; // a few words, for a room that has yet to join
     /* The game's words -- what is drawn, guessed, typed or bluffed -- are
      * English whatever the console's language, because a phone types them
      * and they are checked against English lists. The lobby says so. */

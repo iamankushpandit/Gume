@@ -91,6 +91,7 @@ PHONE = (390, 844, 2)            # CSS width, height and pixel ratio
 # What each picture is of: (the name the walk gives the moment, its file).
 # The moment is a game's id and its phase, as the phones are told them.
 TV_SHOTS = (
+    ("start", "start"),
     ("join", "join"),
     ("join-own", "join-own"),
     ("list", "games"),
@@ -366,6 +367,16 @@ def cmd_tv(args) -> int:
             print("  took", moment, flush=True)
 
         try:
+            # The group games' tile, first on the launcher, and what it opens
+            # with nobody in the room.
+            tiles = next(walk.pages())[1]
+            shoot("home")
+            walk.choose(tiles[0][1])
+            wt.until(lambda: c.state["stage"] == 1)
+            time.sleep(1.0)
+            shoot("start")
+            c.press("back")
+            wt.until(lambda: not c.state["stage"])
             phones = [seat(c.port, name) for name in PLAYERS]
             phones[0].send("show")       # the join card, as a phone's button raises it
             wt.until(lambda: c.state["stage"] == 1)

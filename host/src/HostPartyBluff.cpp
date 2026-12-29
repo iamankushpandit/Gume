@@ -37,6 +37,7 @@ public:
     const char* id() const override { return "bluff"; }
     const char* title() const override { return Lang::key("Bluff quiz"); }
     int minPlayers() const override { return 2; }
+    const char* inShort() const override { return Lang::key("Which answer is the real one?"); }
     const char* howTo() const override {
         return Lang::key("Write a fake answer that sounds real. Then vote for the answer you think is true. "
                          "Score for finding the truth, and for every player your fake fools.");

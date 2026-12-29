@@ -9,6 +9,7 @@
 
 #include "SetupScreen.h"
 
+#include "engine/GroupGames.h"
 #include "hal/BleBeacon.h"
 #include "hal/ScreenPin.h"
 #include "hal/ScreenTurns.h"
@@ -46,6 +47,7 @@ SetupFlow::Facts SetupScreen::facts(Board& board) const {
     f.nearby = BleBeacon::enabled() && board.nearbyEnabled();
     f.cards = takesCards();
     f.noLetters = !board.lettersShown();
+    f.groupGames = GroupGames::tile() != nullptr;
     /* Not asked of a tablet whose device owner Braino is: that one is kept
      * on Braino whatever is answered, and only Settings gives it back. */
     f.pins = ScreenPin::available() && !ScreenPin::owned();

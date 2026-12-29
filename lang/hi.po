@@ -1963,6 +1963,11 @@ msgstr "हर खेल का एक बटन है। खेलने क�
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
+msgid "Group games: the whole room plays together, each on their own phone."
+msgstr "समूह खेल: पूरा कमरा साथ खेलता है, हर कोई अपने फ़ोन पर।"
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
 msgid "Prev and Next turn the page. A letter on the right goes straight to the games that begin with it."
 msgstr "पीछे और आगे पन्ना पलटते हैं। दाईं ओर का अक्षर उससे शुरू होने वाले खेलों पर ले जाता है।"
 
@@ -36754,12 +36759,12 @@ msgstr "अपना समय क्षेत्र चुनो"
 msgid "Scanning"
 msgstr "खोज"
 
-#: src/games/WifiApp.cpp host/src/HostPhonesBuzz.cpp host/src/HostPhonesOverlay.cpp
+#: src/games/WifiApp.cpp host/src/HostPartyJoin.cpp host/src/HostPhonesBuzz.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Looking for networks"
 msgstr "नेटवर्क खोज रहे हैं"
 
-#: src/games/WifiApp.cpp host/src/HostPhonesOverlay.cpp
+#: src/games/WifiApp.cpp host/src/HostParty.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Please wait..."
 msgstr "ज़रा रुको..."
@@ -37530,6 +37535,16 @@ msgstr "इस कंसोल पर भेजा गया।"
 msgid "A game here already has its name"
 msgstr "यहाँ के एक खेल का यही नाम है"
 
+#: host/src/HostGroupGames.cpp host/src/HostParty.cpp host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Group games"
+msgstr "समूह खेल"
+
+#: host/src/HostGroupGames.cpp
+#, fuzzy
+msgid "Play with phones."
+msgstr "फ़ोन से खेलो।"
+
 #: host/src/HostKioskWords.h
 #, fuzzy
 msgid "Keep on Braino"
@@ -37600,11 +37615,6 @@ msgstr "अंक %d में"
 msgid "%d of %d answered"
 msgstr "%d / %d ने जवाब दिया"
 
-#: host/src/HostParty.cpp host/src/HostPhonesOverlay.cpp
-#, fuzzy
-msgid "Group games"
-msgstr "समूह खेल"
-
 #: host/src/HostParty.cpp
 #, fuzzy
 msgid "Scan the code to join"
@@ -37659,6 +37669,11 @@ msgstr "%d खिलाड़ी। %s खेल शुरू करेंगे
 #, fuzzy
 msgid "Bluff quiz"
 msgstr "झांसा क्विज़"
+
+#: host/src/HostPartyBluff.cpp
+#, fuzzy
+msgid "Which answer is the real one?"
+msgstr "असली जवाब कौन सा है?"
 
 #: host/src/HostPartyBluff.cpp
 #, fuzzy
@@ -37732,6 +37747,11 @@ msgstr "चित्र बनाओ और पहचानो"
 
 #: host/src/HostPartyDraw.cpp
 #, fuzzy
+msgid "One draws, the rest guess."
+msgstr "एक बनाए, बाकी पहचानें।"
+
+#: host/src/HostPartyDraw.cpp
+#, fuzzy
 msgid "One player draws a secret word on their phone. Everyone else types guesses. Guess sooner, score more. Then the next player draws."
 msgstr "एक खिलाड़ी अपने फ़ोन पर एक गुप्त शब्द का चित्र बनाता है। बाकी सब अपने अंदाज़े लिखते हैं। जितनी जल्दी पहचानो, उतने ज़्यादा अंक। फिर अगला खिलाड़ी चित्र बनाता है।"
 
@@ -37790,6 +37810,26 @@ msgstr "अभी किसी ने नहीं पहचाना"
 msgid "Next round in %d"
 msgstr "अगला दौर %d में"
 
+#: host/src/HostPartyJoin.cpp
+#, fuzzy
+msgid "Join a Wi-Fi network in Settings first."
+msgstr "पहले सेटिंग में किसी वाई-फ़ाई नेटवर्क से जुड़ो।"
+
+#: host/src/HostPartyJoin.cpp
+#, fuzzy
+msgid "Scan this code with your phone's camera."
+msgstr "अपने फ़ोन के कैमरे से यह कोड स्कैन करो।"
+
+#: host/src/HostPartyJoin.cpp
+#, fuzzy
+msgid "Type your name."
+msgstr "अपना नाम लिखो।"
+
+#: host/src/HostPartyJoin.cpp
+#, fuzzy
+msgid "The first to join picks a game."
+msgstr "जो पहले जुड़े, वह खेल चुने।"
+
 #: host/src/HostPartyMap.cpp
 #, fuzzy
 msgid "United States of America"
@@ -37819,6 +37859,11 @@ msgstr "ताइवान"
 #, fuzzy
 msgid "Pin drop"
 msgstr "नक्शे पर निशान"
+
+#: host/src/HostPartyMap.cpp
+#, fuzzy
+msgid "Find it on the world map."
+msgstr "दुनिया के नक्शे पर ढूँढो।"
 
 #: host/src/HostPartyMap.cpp
 #, fuzzy
@@ -37992,6 +38037,11 @@ msgstr "%s हज़ार लोग"
 
 #: host/src/HostPartyMore.cpp
 #, fuzzy
+msgid "Pick the bigger of two."
+msgstr "दो में से बड़ा चुनो।"
+
+#: host/src/HostPartyMore.cpp
+#, fuzzy
 msgid "Two real things on the TV. Pick the taller, heavier, faster or bigger one on your phone. Right answers in a row score more."
 msgstr "टीवी पर दो असली चीज़ें। अपने फ़ोन पर ज़्यादा ऊँची, भारी, तेज़ या बड़ी वाली चुनो। लगातार सही जवाबों पर ज़्यादा अंक।"
 
@@ -38019,6 +38069,11 @@ msgstr "%s: लगभग %s गुना"
 #, fuzzy
 msgid "Name one"
 msgstr "एक नाम बताओ"
+
+#: host/src/HostPartyNames.cpp
+#, fuzzy
+msgid "Name one with that letter."
+msgstr "उस अक्षर से एक नाम बताओ।"
 
 #: host/src/HostPartyNames.cpp
 #, fuzzy
@@ -38082,6 +38137,11 @@ msgstr "क्विज़ का समय"
 
 #: host/src/HostPartyQuiz.cpp
 #, fuzzy
+msgid "The quizzes, together."
+msgstr "सारी क्विज़, साथ में।"
+
+#: host/src/HostPartyQuiz.cpp
+#, fuzzy
 msgid "Pick one of the console's quizzes. The question is on the TV and the answers on your phone: one try each, and the first right answer scores the most."
 msgstr "कंसोल के क्विज़ों में से एक चुनो। सवाल टीवी पर है और जवाब तुम्हारे फ़ोन पर: हर किसी को एक मौका, और पहले सही जवाब को सबसे ज़्यादा अंक।"
 
@@ -38132,6 +38192,11 @@ msgstr "संख्या दौड़"
 
 #: host/src/HostPartyRace.cpp
 #, fuzzy
+msgid "The fastest sum wins."
+msgstr "सबसे तेज़ हल करने वाला जीते।"
+
+#: host/src/HostPartyRace.cpp
+#, fuzzy
 msgid "A sum on the TV, four answers on your phone. One try each: the first right answer scores the most."
 msgstr "टीवी पर एक सवाल, तुम्हारे फ़ोन पर चार जवाब। हर किसी को एक मौका: पहले सही जवाब को सबसे ज़्यादा अंक।"
 
@@ -38149,6 +38214,11 @@ msgstr "सवाल %d / %d"
 #, fuzzy
 msgid "Spelling bee"
 msgstr "वर्तनी प्रतियोगिता"
+
+#: host/src/HostPartySpell.cpp
+#, fuzzy
+msgid "Two teams spell words."
+msgstr "दो टीमें वर्तनी बताएँ।"
 
 #: host/src/HostPartySpell.cpp
 #, fuzzy
@@ -38255,6 +38325,16 @@ msgstr "मधुमक्खियों ने सही वर्तनी �
 msgid "The Wasps spelt it!"
 msgstr "ततैयों ने सही वर्तनी बताई!"
 
+#: host/src/HostPhones.cpp host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Wi-Fi %s, password %s"
+msgstr "वाई-फ़ाई %s, पासवर्ड %s"
+
+#: host/src/HostPhones.cpp host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "then %s"
+msgstr "फिर %s"
+
 #: host/src/HostPhonesBuzz.cpp
 #, fuzzy
 msgid "Wi-Fi %s"
@@ -38329,16 +38409,6 @@ msgstr "सेटिंग में किसी वाई-फ़ाई ने�
 #, fuzzy
 msgid "then press the phone button again"
 msgstr "फिर फ़ोन वाला बटन दोबारा दबाओ"
-
-#: host/src/HostPhonesOverlay.cpp
-#, fuzzy
-msgid "Wi-Fi %s, password %s"
-msgstr "वाई-फ़ाई %s, पासवर्ड %s"
-
-#: host/src/HostPhonesOverlay.cpp
-#, fuzzy
-msgid "then %s"
-msgstr "फिर %s"
 
 #: host/src/HostPhonesOverlay.cpp
 #, fuzzy

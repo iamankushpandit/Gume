@@ -70,8 +70,9 @@ using KeyFn = void (*)(Key key, bool down);
  *              with BRAINO_PHONES=1. No platform sets it today
  *   firstCard  the QR card at start, for a device with nothing else to
  *              press with
- *   onDemand   listen only once somebody asks -- the phone button -- and
- *              stop again after IDLE_MS with no phone, no card and no game:
+ *   onDemand   listen only once somebody asks -- the phone button or the
+ *              Group games tile -- and stop again after IDLE_MS with no
+ *              phone and no card, whatever is on the screen (PhoneIdle.h):
  *              a device with its own controls (a touch screen, a pad) needs
  *              no page listening until a party is wanted. Otherwise the
  *              page listens from start-up, as a television with no other
@@ -145,6 +146,8 @@ bool padFinger(int16_t& x, int16_t& y);
 /* Shows the join card: the header's phone control was pressed
  * (src/hal/PhoneLink.h). */
 void openCard();
+/* The group games' tile was pressed (HostGroupGames.cpp). */
+void openGroupGames();
 
 /* Back, while the join card or a party game has the screen: puts the card
  * away, or goes from a game to the list and from the list out. False when

@@ -802,7 +802,12 @@ them:
   seconds. The console's own controls are never made to wait.
 - **Group games** turn every phone into a buzzer and the television into
   the stage: Pin drop, Draw and guess, Bluff quiz, Spelling bee, Number
-  race, Which is more?, Name one and Quiz time. The first phone to join
+  race, Which is more?, Name one and Quiz time. **Their tile is the first on
+  the home screen.** With nobody in the room it shows a large code and three
+  steps -- scan it, type a name, the first to join picks a game -- each ticked
+  as it happens, and goes on to the games by itself; with somebody there it
+  starts at the games. The search finds the tile by any of the eight names,
+  and a console without HDMI has no such tile. The first phone to join
   leads: it picks the game, starts it and moves it on. Eight players fit,
   and every one of them is on the television. **The clock is a ring at the
   top**, large enough to read from the sofa: it empties as the seconds go,
@@ -821,6 +826,7 @@ them:
   time, the administrator's session ends and the game goes on.
 
 <p>
+  <img src="docs/screens/tv/start.png" width="420" alt="What the Group games tile opens: a large code, the three steps to join, and the eight games with a line each">
   <img src="docs/screens/tv/join.png" width="420" alt="The join card over the home screen on a television: a code to scan, the page's address, and Group games and Close">
   <img src="docs/screens/tv/join-own.png" width="420" alt="The join card on a console with no Wi-Fi network: the network it made, its password, the page's address, and one code that joins it">
   <img src="docs/screens/tv/games.png" width="420" alt="The eight group games on the television, each with a line on how it is played, and the four players along the foot">
@@ -2145,7 +2151,7 @@ minute after its phone leaves the page, or ten minutes after a phone that fell
 asleep or went out of range was last heard from, and
 nothing leaves the room. It is not a fifth outbound flow, because
 Braino makes no request for it. The page listens only once somebody presses
-the phone button in a game, and stops again after ten minutes with no phone;
+the phone button or the Group games tile, and stops again after ten minutes with no phone;
 a television device with no other controls is the exception, and listens
 from start-up so a phone can be its remote. Being on the same network is not
 enough to drive the console: a phone becomes the remote only after typing the
@@ -3009,6 +3015,9 @@ src/
                         pure, host-tested
     TourCard.h          the card on a page of the tour: where it goes and how
                         many lines it has room for; pure, host-tested
+    GroupGames.h        the group games' tile, first on the launcher where a
+                        console has HDMI
+    GroupGamesEsp32.cpp   a board's answer: there is none
     GameNeeds.cpp       what a game needs beyond pressing (drawing, dragging,
                         quick taps, typing, colour, a fast screen)
     Compatibility.h     the words for each need and the consoles that give
