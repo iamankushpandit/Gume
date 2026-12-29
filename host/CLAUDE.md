@@ -885,7 +885,10 @@ A platform says what it wants with `HostPhones::Setup`: where the
 remote's keys go (none hides the page's Remote tab), whether it is always
 on, whether the card shows at start, and **whether it listens on demand**.
 A device with controls of its own (a PC, a tablet) sets `onDemand`: no
-port is open until the phone button is pressed, and it closes again after `IDLE_MS` (ten minutes) with no phone, card or game. A
+port is open until the phone button or the Group games tile is pressed, and it
+closes again after `IDLE_MS` (ten minutes) with no phone and no card, whatever
+is on the screen (`PhoneIdle.h`, tested by `test/host/phone_idle_test.cpp`):
+the tile's join screen left open kept the page listening for ever. A
 television device with nothing else to press with listens from start-up,
 because the phone is its remote. `BRAINO_PHONES=listen` makes a PC test build listen
 from start-up for scripted phones.
@@ -912,6 +915,16 @@ FreeSans, Hindi's shapes an em of 1.45 capitals on the same baseline).
 assigned, returned or in a list -- and allows none. A game whose words are played with
 -- typed on a phone and checked against an English list -- says
 `englishWords()`, and the lobby tells the room the words are English.
+**Their tile is the launcher's first** (issue 326), for every player and for
+Guest. It is not in `APP_REGISTRY`: `src/engine/GroupGames.h` is an interface a
+board answers with no tile and `HostGroupGames.cpp` with one wherever phones
+are offered, `appVisibleAt()` puts it before the rest, and `openApp()` hands it
+to `HostPhones::openGroupGames()`, with the launcher still underneath. Nobody in
+the room, and the stage is in `Mode::Join` (`HostPartyJoin.cpp`): the code, three
+steps and the games. It goes on to the list `JOINED_MS` after the first seat is
+taken; to a phone it is the list already. A new game says itself in a few
+words for it (`inShort()`), and the search finds the tile by its title
+(`HostParty::called()`).
 **The clock is the controller's, not a game's** (issue 338). A game says
 `lasts(ctx, ms)` where a part of it begins and never draws a second; the
 controller draws the ring and the bar (`paintClock()`), sends the phones

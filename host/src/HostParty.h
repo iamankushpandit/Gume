@@ -29,6 +29,7 @@
  * paints; nothing here touches a socket.
  */
 
+#include "HostPartyJoin.h"
 #include "HostPhones.h"
 #include "HostQr.h"
 #include "engine/PartyRoom.h"
@@ -60,6 +61,15 @@ void newPlayer(int seat);
 bool message(int seat, const std::string& text, uint32_t now);
 /* Put the game picker up: the Party games button on the join card. */
 void open();
+/* The tile on the launcher: the games where somebody has joined, and else how
+ * to join, which goes on to the games JOINED_MS after the first has. */
+constexpr uint32_t JOINED_MS = 3000;
+void invite();
+/* How to join is up, and wants to be told of the way in. */
+bool inviting();
+void door(const Door& d);
+/* Whether a game's title answers these letters, as the search asks it. */
+bool called(const char* query);
 /* End whatever is up. */
 void close();
 /* One step back: a game to the list of games, the list to the console. */

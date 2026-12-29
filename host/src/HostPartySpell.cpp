@@ -36,6 +36,7 @@ class SpellGame : public Game {
 public:
     const char* id() const override { return "spell"; }
     const char* title() const override { return Lang::key("Spelling bee"); }
+    const char* inShort() const override { return Lang::key("Two teams spell words."); }
     const char* howTo() const override {
         return Lang::key("Two teams. Listen to the word on your phone, then spell it together, one letter each "
                          "in turn. One wrong letter ends the word.");

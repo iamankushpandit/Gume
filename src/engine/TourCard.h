@@ -46,6 +46,7 @@ struct Most {
 };
 constexpr Most MOST_LINES[] = {
     {SetupFlow::TourPage::Tiles, 4, 4},
+    {SetupFlow::TourPage::Group, 4, 4},
     {SetupFlow::TourPage::Pages, 7, 5},
     {SetupFlow::TourPage::Name, 7, 7},
     {SetupFlow::TourPage::Lock, 7, 7},

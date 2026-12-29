@@ -33,6 +33,7 @@ class RaceGame : public Game {
 public:
     const char* id() const override { return "race"; }
     const char* title() const override { return Lang::key("Number race"); }
+    const char* inShort() const override { return Lang::key("The fastest sum wins."); }
     const char* howTo() const override {
         return Lang::key("A sum on the TV, four answers on your phone. One try each: the first right answer scores the "
                          "most.");

@@ -58,10 +58,11 @@ static Facts factsFrom(int bits) {
     f.cards = (bits & 16) != 0;
     f.nearby = (bits & 32) != 0;
     f.pins = (bits & 64) != 0;
+    f.groupGames = (bits & 128) != 0;
     return f;
 }
 
-constexpr int FACT_BITS = 128;
+constexpr int FACT_BITS = 256;
 
 /* The consoles there are, as their facts come out (SetupScreen::facts():
  * whether the image has card games, then WasmFiles::takesCards()): an ESP32
@@ -79,6 +80,7 @@ static Facts television() {
     Facts f;
     f.turns = false;
     f.cards = cardsTaken(true, true);
+    f.groupGames = true;
     return f;
 }
 static Facts computer() {
@@ -297,7 +299,7 @@ static void testTour() {
     for (int bits = 0; bits < FACT_BITS; ++bits) {
         const Facts f = factsFrom(bits);
         const uint8_t total = tourCount(f);
-        CHECK(total == TOUR_PAGE_COUNT - (f.cards ? 0 : 1), "facts %d show %u tour pages", bits, total);
+        CHECK(total == TOUR_PAGE_COUNT - (f.cards ? 0 : 1) - (f.groupGames ? 0 : 1), "facts %d show %u tour pages", bits, total);
         TourPage p = tourFirst(f);
         CHECK(p == TourPage::Tiles, "facts %d: the tour begins at %d", bits, static_cast<int>(p));
         CHECK(tourBack(p, f) == p, "facts %d: there is a page before the first", bits);
@@ -324,7 +326,9 @@ static void testTour() {
     CHECK(!shown(TourPage::Cards, portal()),
           "the Portal+ takes no cards though its image has card games: no card page");
     CHECK(tourNext(TourPage::Games, portal()) == TourPage::Apps, "on the Portal+, the apps after the games");
-    CHECK(tourCount(portal()) == TOUR_PAGE_COUNT - 1, "the Portal+ shows every page but the card's");
+    CHECK(tourCount(portal()) == TOUR_PAGE_COUNT - 2, "the Portal+ shows every page but the card's and the group games'");
+    CHECK(tourNext(TourPage::Tiles, television()) == TourPage::Group, "the Raspberry Pi: the group games after the tiles");
+    CHECK(!shown(TourPage::Group, board()), "a board has no group games: no page about them");
     /* The letters switched off (issue 207): their page goes, the rest stay. */
     {
         Facts off = board();

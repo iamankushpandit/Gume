@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-97.5%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-97.6%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -101,7 +101,7 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 53 |
-| Flash | 3,578,489 / 3,670,016 bytes of the app partition (**97.5%**) |
+| Flash | 3,580,165 / 3,670,016 bytes of the app partition (**97.6%**) |
 | RAM | 103,324 / 327,680 bytes (**31.5%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
@@ -568,7 +568,7 @@ needs a small program of its own on the board, about 81 KB, and the only way
 to find that room is for the board's image to carry fewer built-in games. So
 the ESP32 images leave out two: **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
-and the card-game program in, the image is 97.5% of its space. Both are still listed on those boards:
+and the card-game program in, the image is 97.6% of its space. Both are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
 says the game is not on this console, that it was removed to optimize it, and
 which consoles it is now available on. Neither game is gone. Both are in the image of every console
@@ -808,7 +808,12 @@ them:
   seconds. The console's own controls are never made to wait.
 - **Group games** turn every phone into a buzzer and the television into
   the stage: Pin drop, Draw and guess, Bluff quiz, Spelling bee, Number
-  race, Which is more?, Name one and Quiz time. The first phone to join
+  race, Which is more?, Name one and Quiz time. **Their tile is the first on
+  the home screen.** With nobody in the room it shows a large code and three
+  steps -- scan it, type a name, the first to join picks a game -- each ticked
+  as it happens, and goes on to the games by itself; with somebody there it
+  starts at the games. The search finds the tile by any of the eight names,
+  and a console without HDMI has no such tile. The first phone to join
   leads: it picks the game, starts it and moves it on. Eight players fit,
   and every one of them is on the television. **The clock is a ring at the
   top**, large enough to read from the sofa: it empties as the seconds go,
@@ -827,6 +832,7 @@ them:
   time, the administrator's session ends and the game goes on.
 
 <p>
+  <img src="docs/screens/tv/start.png" width="420" alt="What the Group games tile opens: a large code, the three steps to join, and the eight games with a line each">
   <img src="docs/screens/tv/join.png" width="420" alt="The join card over the home screen on a television: a code to scan, the page's address, and Group games and Close">
   <img src="docs/screens/tv/join-own.png" width="420" alt="The join card on a console with no Wi-Fi network: the network it made, its password, the page's address, and one code that joins it">
   <img src="docs/screens/tv/games.png" width="420" alt="The eight group games on the television, each with a line on how it is played, and the four players along the foot">
@@ -2156,7 +2162,7 @@ minute after its phone leaves the page, or ten minutes after a phone that fell
 asleep or went out of range was last heard from, and
 nothing leaves the room. It is not a fifth outbound flow, because
 Braino makes no request for it. The page listens only once somebody presses
-the phone button in a game, and stops again after ten minutes with no phone;
+the phone button or the Group games tile, and stops again after ten minutes with no phone;
 a television device with no other controls is the exception, and listens
 from start-up so a phone can be its remote. Being on the same network is not
 enough to drive the console: a phone becomes the remote only after typing the
@@ -3024,6 +3030,9 @@ src/
                         pure, host-tested
     TourCard.h          the card on a page of the tour: where it goes and how
                         many lines it has room for; pure, host-tested
+    GroupGames.h        the group games' tile, first on the launcher where a
+                        console has HDMI
+    GroupGamesEsp32.cpp   a board's answer: there is none
     GameNeeds.cpp       what a game needs beyond pressing (drawing, dragging,
                         quick taps, typing, colour, a fast screen)
     Compatibility.h     the words for each need and the consoles that give
