@@ -10,6 +10,7 @@
 #pragma once
 
 #include "engine/Game.h"
+#include "engine/PeerNames.h"
 #include "ui/Lang.h"
 #include "games/MosaicRules.h"
 #include "games/NearbyWatch.h"
@@ -138,7 +139,7 @@ private:
     bool updatePause(AppContext& host, const TouchPoint& touch, uint32_t now);
     void drawPause(Ui::Renderer& tft);
     void tapEnd(AppContext& host);
-    const char* opponentLabel() const { return opponentName_[0] ? opponentName_ : opponent_; }
+    const char* opponentLabel() const { return PeerNames::of(opponentName_, opponent_); }
 
     // ---- keeping a nearby game (MosaicSave.cpp) ----
     void saveGame(AppContext& host) const;

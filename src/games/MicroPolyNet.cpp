@@ -10,6 +10,7 @@
 #include "MicroPolyGame.h"
 
 #include "engine/NearbyPlay.h"
+#include "engine/PeerNames.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
@@ -325,7 +326,7 @@ void MicroPolyGame::leaveRemote(AppContext& host, const char* note, const char* 
 void MicroPolyGame::pollRemote(AppContext& host, uint32_t now) {
     NearbyTurn t;
     const bool heard = host.nearbyTurnFrom(opponent_, session_, t);
-    const char* who = opponentName_[0] != 0 ? opponentName_ : opponent_;
+    const char* who = PeerNames::of(opponentName_, opponent_);
 
     /* They stopped -- an ending numbered past everything applied here. */
     if (heard && t.ended && t.ply != applied_ && atOrAfter(t.ply, applied_)) {

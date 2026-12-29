@@ -10,6 +10,7 @@
 #pragma once
 
 #include "engine/Game.h"
+#include "ui/NamePad.h"
 #include "ui/RowList.h"
 #include "ui/TypingPanel.h"
 #include "ui/Ui.h"
@@ -44,22 +45,48 @@ public:
     void renderStatic(GameHost& host) override;
     void renderDynamic(GameHost& host) override;
     void end(GameHost& host) override;
+    /* The two naming pages have the whole panel and no top bar: nothing of one
+     * is drawn over them, and nothing is taken where one would be. A notice
+     * stands in their heading's place. */
+    bool headerControls(int16_t, int16_t, Rect& lock, Rect& speaker) const override {
+        lock = speaker = Rect{0, 0, 0, 0};
+        return phase_ != Phase::List;
+    }
+    bool renderChrome(GameHost& host) override {
+        return phase_ != Phase::List || Game::renderChrome(host);
+    }
+    bool renderClock(GameHost& host) override {
+        return phase_ != Phase::List || Game::renderClock(host);
+    }
+    bool noticeRect(GameHost& host, Rect& place) override;
+    void drawNotice(GameHost& host) override;
 
 private:
     static constexpr uint32_t REFRESH_MS = 1000;
     /* The soonest a heard advertisement rebuilds the list -- see update(). */
     static constexpr uint32_t PEER_REFRESH_MS = 250;
 
-    /* Two phases rather than two screens: naming a peer borrows the whole
-     * panel for a keyboard and hands it straight back. A separate app would
+    /* Phases rather than screens: naming a peer borrows the whole panel, for
+     * the ready-made names and then a keyboard, and hands it straight back. A separate app would
      * need a launcher tile and a way in of its own, for something that only
      * ever makes sense while looking at the list it edits. */
-    enum class Phase : uint8_t { List, Name };
+    enum class Phase : uint8_t { List, Pick, Type };
 
-    void updateName(GameHost& host, const TouchPoint& touch);
+    /* NearbyNaming.cpp: the two pages a console is named on (issue 283). */
+    void startNaming(Board& board, const char* deviceId);
+    void openType();
+    void endNaming();
+    bool saveName(Board& board, const char* name);
+    void updateNaming(GameHost& host, const TouchPoint& touch);
+    void updatePick(GameHost& host, const TouchPoint& touch);
+    void updateType(GameHost& host, const TouchPoint& touch);
+    void press(Board& board, char key);
     void clearDraft();
-    void renderName(GameHost& host);
-    Rect nameCancelRect(int16_t screenW, int16_t screenH) const;
+    void renderNaming(GameHost& host);
+    void renderPick(GameHost& host);
+    void renderType(GameHost& host);
+    void drawKeys(Ui::Renderer& tft, int16_t w, int16_t h);
+    Rect typingCancelRect(int16_t screenW, int16_t screenH) const;
 
 public:
     /** For the static_assert in the .cpp; see draft_. */
@@ -109,7 +136,12 @@ private:
     char namingId_[5] = {0};
     char draft_[DRAFT_MAX + 1] = {0};
     uint8_t draftLen_ = 0;
-    bool keyLower_ = false;   // the keypad's layer: Ui::Keypad::SHIFT turns it over
+    Ui::NamePad::Layer keys_;       // which keys are up
+    bool keysStale_ = false;        // they changed: draw them, clearing nothing
+    bool placeStop_ = false;        // a page has just come up: say where OK goes
+    /* Which ready-made names another console has: one bit each, read when the
+     * page opens, so drawing asks nothing of storage. */
+    uint16_t taken_ = 0;
 
     /* Action-chip ids. Poke chips take 0..MAX_POKE_TARGETS-1 and Name chips
      * take that plus NAME_ACTION_BASE, so one hit test resolves both without a

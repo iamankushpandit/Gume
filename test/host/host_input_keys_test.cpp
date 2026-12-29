@@ -82,6 +82,7 @@ uint32_t cardNow = 0;
  * said to last; and what HostInput said, a frame at a time, about whether the
  * console has a press of its own (HostPhonesPress.cpp is phone_press_test's). */
 int phonesFramesLeft = 0;
+const char* keyWords = nullptr;   // a letter for each cell, once a case has set it
 bool phonesWant = false;        // one is waiting to go down
 constexpr int PHONES_FRAMES = 3;
 std::vector<bool> consoleBusy;
@@ -101,6 +102,9 @@ int TFT_eSPI::focusTargets(FocusBox* out, int max) const {
             b.y1 = static_cast<int16_t>(cellY(r) + 39);
             b.outline = 0xFFFF;   // drawn as a button: the ring reads no frame, which is empty here
             b.drawn = true;
+            static char label[ROWS * COLS][2];
+            label[n][0] = keyWords != nullptr ? keyWords[n] : '\0';
+            b.label = label[n];
             out[n++] = b;
         }
     }
@@ -176,6 +180,7 @@ const char* context() { return screenUp; }
 namespace Ui {
 uint32_t nextStopEpoch() { return namedEpoch; }
 bool screenAway() { return covered; }
+bool wrapStops() { return false; }
 // The runtime counts its changes of screen; here a screen changes with its name.
 uint32_t screenEpoch() {
     static const char* seen = screenUp;
@@ -735,6 +740,28 @@ void stickAtTheSide() {
     prevShown = aGame = false;
 }
 
+/* Every word on the panel turning into another is a new question, which puts
+ * the selector away -- but on the keyboard a console nearby is named on it is
+ * the first letter typed, and the next arrow goes on from that key. */
+void capitalsTurnSmall() {
+    running = "a letter typed in a name leaves the selector on its key";
+    for (const char* screen : {"Test", "Nearby"}) {
+        keyWords = "QWERTYUIOPASDFG";
+        screenUp = screen;
+        toMiddle();
+        play({Event{100, [] {}}, key(1, Dir::Right, true), key(60, Dir::Right, false), Event{2000, [] {}}});
+        const Box at = ring;
+        CHECK(HostInput::overlay(now).selector);
+        play({Event{1, [] { keyWords = "qwertyuiopasdfg"; }}, Event{200, [] {}}});
+        CHECK(HostInput::overlay(now).selector == (std::string(screen) == "Nearby"));
+        CHECK(ring.same(at));
+    }
+    keyWords = nullptr;
+    screenUp = "Test";
+    toMiddle();
+    touches.clear();
+}
+
 /* The firmware never hears of a stick, so a push of one is told on as use of
  * the console: once however far it goes and however long it is held, and never
  * for one that only drifts, or a console in a bag would stay awake. */
@@ -790,6 +817,7 @@ int main() {
             joinCard();
             namedControl();
             pagesOutsideGames();
+            capitalsTurnSmall();
         }
     }
     frameLength = 20;

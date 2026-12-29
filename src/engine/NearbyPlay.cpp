@@ -15,6 +15,7 @@
 #include "engine/AppRegistry.h"
 #include "engine/NearbyArrivals.h"
 #include "engine/NearbyNews.h"
+#include "engine/PeerNames.h"
 #include "hal/BleBeacon.h"
 #include "hal/Board.h"
 #include "ui/Lang.h"
@@ -56,8 +57,7 @@ namespace {
  * and not a flash lookup -- and it travels one way only: towards the screen.
  * Nothing here can put a label on the air. */
 const char* displayName(Board& board, const char* deviceId) {
-    const char* label = board.peerName(deviceId);
-    return label != nullptr ? label : deviceId;
+    return PeerNames::of(board.peerName(deviceId), deviceId);
 }
 
 /* Who has been heard and when, and what has been told of it: what decides

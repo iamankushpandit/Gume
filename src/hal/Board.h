@@ -879,6 +879,8 @@ public:
      * Returns false when the id is malformed or every slot is taken by some
      * other device. */
     bool setPeerName(const char* deviceId, const char* name);
+    /** Whether a device other than this one has that name, here or not. */
+    bool peerNameTaken(const char* name, const char* exceptId);
     bool drawBmp(const char* path, int16_t x, int16_t y, int16_t maxW, int16_t maxH);
     uint8_t networkActivityCount() const;
     NetworkActivity networkActivity(uint8_t newestFirstIndex) const;

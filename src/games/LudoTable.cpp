@@ -11,6 +11,7 @@
 #include "ui/Lang.h"
 
 #include "engine/NearbyPlay.h"
+#include "engine/PeerNames.h"
 
 using Lang::tr;
 
@@ -67,7 +68,7 @@ const char* LudoGame::seatLabel(uint8_t seat) const {
     if (p == selfChair_) {
         return tr("You");
     }
-    return chairs_[p].name[0] != 0 ? chairs_[p].name : chairs_[p].id;
+    return PeerNames::of(chairs_[p].name, chairs_[p].id);
 }
 
 // ---- who is at the host's table -----------------------------------------------
@@ -436,7 +437,7 @@ void LudoGame::pollTable(AppContext& host, uint32_t now) {
              * now, and the ending we heard is carried by the one that sent it. */
             lobbyNote_ = Lang::key("%s ended the game");
             snprintf(lobbyNoteWho_, sizeof(lobbyNoteWho_), "%s",
-                     chairs_[c].name[0] != 0 ? chairs_[c].name : chairs_[c].id);
+                     PeerNames::of(chairs_[c].name, chairs_[c].id));
             host.nearbyStop();
             ended_ = true;
             closeTable(host);
@@ -522,7 +523,7 @@ void LudoGame::pollTable(AppContext& host, uint32_t now) {
              * game now. */
             lobbyNote_ = Lang::key("%s played on without you");
             snprintf(lobbyNoteWho_, sizeof(lobbyNoteWho_), "%s",
-                     chairs_[c].name[0] != 0 ? chairs_[c].name : chairs_[c].id);
+                     PeerNames::of(chairs_[c].name, chairs_[c].id));
             host.nearbyStop();
             ended_ = true;
             closeTable(host);

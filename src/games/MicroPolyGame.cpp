@@ -9,6 +9,7 @@
 
 #include "MicroPolyGame.h"
 #include "engine/AppRegistry.h"
+#include "engine/PeerNames.h"
 #include "engine/Entropy.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
@@ -116,7 +117,7 @@ const char* MicroPolyGame::seatName(uint8_t seat) const {
     if (seat >= Mp::MAX_PLAYERS) return "";   // nobody: an event with no player
     if (mode_ == Mode::Remote || mode_ == Mode::Waiting) {
         if (seat == mySeat_) return Lang::key("You");
-        return opponentName_[0] != 0 ? opponentName_ : opponent_;
+        return PeerNames::of(opponentName_, opponent_);
     }
     return COLOUR_NAMES[colour_[seat] % Mp::MAX_PLAYERS];
 }

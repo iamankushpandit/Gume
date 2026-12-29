@@ -12,6 +12,7 @@
 #include <stdio.h>
 
 #include "engine/Entropy.h"
+#include "engine/PeerNames.h"
 #include "games/MosaicArt.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
@@ -126,8 +127,8 @@ void MosaicGame::drawLobbyRows(Ui::Renderer& tft) {
     for (uint8_t i = 0; i < seatCount_ && i < SEAT_ROWS; ++i) {
         const Rect r = lobbyRow(i);
         const NearbySeat& s = seats_[i];
-        const char* who = s.name[0] ? s.name : s.deviceId;
-        const char* partner = s.partnerName[0] ? s.partnerName : s.partner;
+        const char* who = PeerNames::of(s.name, s.deviceId);
+        const char* partner = PeerNames::of(s.partnerName, s.partner);
         char text[128];
         uint16_t face = Ui::surface();
         bool button = true;

@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "MancalaGame.h"
+#include "engine/PeerNames.h"
 
 #include <string.h>
 
@@ -287,8 +288,8 @@ void MancalaGame::renderLobby(AppContext& host) {
     }
     for (uint8_t i = 0; mode_ == Mode::Lobby && i < seatCount_ && i < LOBBY_ROWS; ++i) {
         const NearbySeat& seat = seats_[i];
-        const char* who = seat.name[0] != 0 ? seat.name : seat.deviceId;
-        const char* partner = seat.partnerName[0] != 0 ? seat.partnerName : seat.partner;
+        const char* who = PeerNames::of(seat.name, seat.deviceId);
+        const char* partner = PeerNames::of(seat.partnerName, seat.partner);
         const Rect r = lobbyRowRect(i);
         if (seat.inviting && seat.forThisGame) {
             snprintf(label, sizeof(label), tr("%s invites you"), who);

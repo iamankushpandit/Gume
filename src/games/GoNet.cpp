@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "GoGame.h"
+#include "engine/PeerNames.h"
 
 #include <string.h>
 
@@ -208,7 +209,7 @@ void GoGame::pressEndInMarking(AppContext& host, uint32_t now) {
 void GoGame::pollRemote(AppContext& host) {
     NearbyTurn t;
     const bool heard = host.nearbyTurnFrom(opponent_, session_, t);
-    const char* who = opponentName_[0] != 0 ? opponentName_ : opponent_;
+    const char* who = PeerNames::of(opponentName_, opponent_);
 
     if (mode_ == Mode::Waiting) {
         /* Their first word in our session is the acceptance. From here it is

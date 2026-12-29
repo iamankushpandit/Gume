@@ -10,6 +10,7 @@
 #include "MicroPolyGame.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
+#include "engine/PeerNames.h"
 
 using Lang::tr;
 
@@ -1077,8 +1078,8 @@ void MicroPolyGame::drawSeatRow(Ui::Renderer& tft, const Rect& r, const NearbySe
             case RowKind::Play: snprintf(label, sizeof(label), tr("Play %s nearby"), who); break;
         }
     };
-    phrase(seat.name[0] != 0 ? seat.name : seat.deviceId,
-           seat.partnerName[0] != 0 ? seat.partnerName : seat.partner);
+    phrase(PeerNames::of(seat.name, seat.deviceId),
+           PeerNames::of(seat.partnerName, seat.partner));
     if (tft.textWidth(label, 2) > r.w - 12) phrase(seat.deviceId, seat.partner);
     if (tft.textWidth(label, Ui::Type::Text) > r.w - 12) {
         char fit[120];

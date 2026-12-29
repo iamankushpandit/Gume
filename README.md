@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-97.6%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-97.9%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -101,8 +101,8 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 53 |
-| Flash | 3,580,165 / 3,670,016 bytes of the app partition (**97.6%**) |
-| RAM | 103,324 / 327,680 bytes (**31.5%**) |
+| Flash | 3,594,033 / 3,670,016 bytes of the app partition (**97.9%**) |
+| RAM | 103,612 / 327,680 bytes (**31.6%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -571,7 +571,7 @@ needs a small program of its own on the board, about 81 KB, and the only way
 to find that room is for the board's image to carry fewer built-in games. So
 the ESP32 images leave out two: **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
-and the card-game program in, the image is 97.6% of its space. Both are still listed on those boards:
+and the card-game program in, the image is 97.9% of its space. Both are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
 says the game is not on this console, that it was removed to optimize it, and
 which consoles it is now available on. Neither game is gone. Both are in the image of every console
@@ -1654,7 +1654,10 @@ adversary.
 
 <p align="center">
   <img src="docs/screens/nearby.png" width="420" alt="Nearby: who else is playing">
-  <img src="docs/screens/nearby-name.png" width="420" alt="Nearby: naming a device, locally">
+  <img src="docs/screens/nearby-pick.png" width="420" alt="Nearby: twelve ready-made names for a console, one of them already another's">
+  <img src="docs/screens/nearby-name.png" width="420" alt="Nearby: typing a name, on a keyboard made for a d-pad">
+  <img src="docs/screens/nearby-pick-tall.png" width="240" alt="Nearby: the ready-made names held upright">
+  <img src="docs/screens/nearby-name-tall.png" width="240" alt="Nearby: the keyboard held upright">
 </p>
 
 **Off by default.** Turned on, the console listens for other Brainos in range
@@ -1753,8 +1756,13 @@ that works when you need it and one that does not:
   whom, and only the named console rings.
 
 **Naming a device.** A tag like `A4F2` says nothing about whose console it is,
-so the admin can label one -- up to 10 characters -- and the list and the poke
-notification then say the name instead. The **tag stays visible beside it**,
+so the admin can label one, and the list and the poke notification then say the
+name instead. **Twelve names are ready to pick with one press** -- Fox, Panda,
+Kitchen, School -- drawn in the console's language, with one that another
+console already has dimmed. *Type a name* opens a keyboard for anything else,
+up to 10 characters, laid out for a remote or a d-pad: an arrow past an edge
+comes in at the other side, Delete and OK end the rows of letters, and the
+digits are behind *123*. "Panda" takes 22 presses there instead of 41. The **tag stays visible beside it**,
 because the tag is what actually travels and what that console calls itself; if
 a label ends up on the wrong device, the tag is the only way to notice.
 
@@ -1767,8 +1775,9 @@ the list of what leaves the device is unchanged.
 
 Names are **global to the device and admin-only**: the other consoles in the
 room are the same consoles whoever is holding this one, and a label every
-player sees should not be writable by any player. Naming a peer with an empty
-name forgets it.
+player sees should not be writable by any player. OK on an empty name forgets
+the console's. A name typed earlier that is the same as a ready-made one
+is shown translated too.
 
 The list scrolls, with a scroll bar, once there are more peers than fit.
 
@@ -3082,6 +3091,7 @@ src/
     ScoreCatalog.cpp    derived scored-app catalog view
     NearbyPlay.cpp      anonymous peer scores, notifications, sharing switch
     NearbySession.cpp   games on nearby consoles: seats, invites, turns
+    PeerNames.h         the ready-made names for a console, and how one is drawn
     Progress.cpp        per-item mastery, spaced repetition
     Savers.cpp          the screen savers beside Pong: flip, analog, digital, bounce, stars
     ScreenArena.h       the static RAM the open system screen and game are built in
@@ -3228,7 +3238,8 @@ src/
     LangFont.cpp        draws the letters the panel's own fonts lack
     LangStrings.cpp     the translations, generated from lang/*.po
     LangGlyphs.cpp      the letters themselves, generated by tools/gen_lang.py
-    Keypad.cpp          the one on-screen QWERTY keyboard, bottom-anchored
+    Keypad.cpp          the on-screen QWERTY keyboard, bottom-anchored
+    NamePad.h           naming a console: ready names, a keyboard for a d-pad
     TypingPanel.cpp     a text field with a clip-on keyboard typing: no keypad
     RowList.cpp         scrolling label/value list; fixed buffers, no heap
     ModeCards.cpp       the ways to play a game, a card with a picture for each
