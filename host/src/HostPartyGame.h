@@ -99,6 +99,8 @@ public:
     /* The leader asked to move on (the Next button). */
     virtual void skip(Ctx& ctx) { (void)ctx; }
     virtual bool canSkip() const { return true; }
+    /* It was ended in the middle: points earned and not yet given. */
+    virtual void ended(Ctx& ctx) { (void)ctx; }
 
     /* One line under the title: the round, and the seconds left. */
     virtual std::string status(const Ctx& ctx) const = 0;

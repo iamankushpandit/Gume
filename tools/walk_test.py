@@ -1332,7 +1332,7 @@ class Walk:
                 lead.send("choose 0")
                 until(lambda: lead.stage.get("ask") != asked or lead.stage.get("mode") != "lobby")
             lead.send("start")
-            seen, acted, limit, arrow = set(), {}, time.monotonic() + 240, 0
+            seen, acted, limit, arrow, drawn = set(), {}, time.monotonic() + 240, 0, 0
             while time.monotonic() < limit:
                 stages = [p.stage for p in phones]
                 if stages[0].get("mode") == "scores":
@@ -1353,7 +1353,11 @@ class Walk:
                             p.send(move)
                     if phase == "reveal":
                         time.sleep(0.3)
-                        lead.send("next")
+                        drawn += 1
+                        # Draw and guess goes on until it is ended: once more
+                        # than one drawing each, the leader ends it.
+                        lead.send("end" if game == "draw" and drawn > len(phones) else "next")
+                        until(lambda: lead.stage.get("phase") != "reveal")
                 self.c.press(ARROWS[arrow % 4])
                 arrow += 1
                 if not self.s["stage"]:
