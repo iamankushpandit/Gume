@@ -96,7 +96,10 @@ class Phone(wt.Remote):
                         size, at = int.from_bytes(buf[2:10], "big"), 10
                     if len(buf) < at + size:
                         break
+                    asked = buf[0] & 0x0F == 0x9
                     body, buf = buf[at:at + size], buf[at + size:]
+                    if asked:
+                        self.answer_ping()
                     if not body.startswith(b"{"):
                         continue
                     msg = json.loads(body)
@@ -953,6 +956,40 @@ def seat(binary: str, tmp: Path) -> list[str]:
     return walk.failures
 
 
+def gone(binary: str, tmp: Path) -> list[str]:
+    """The leading phone runs out of battery: its connection stays open and
+    nobody answers on it. Within half a minute the next player leads. When it
+    is back it has its seat and the lead again; a phone that answers keeps
+    its place all along."""
+    console, walk, _ = start(binary, tmp / "gone")
+    try:
+        walk.at("The leading phone is gone without a word")
+        first, other = seated(walk, 2)
+        first.send("pick map")
+        if not walk.wait(lambda: first.stage.get("leader"), 10):
+            walk.fail("the first phone seated does not lead")
+        first.deaf = True
+        since = time.monotonic()
+        if not wt.until(lambda: other.stage.get("leader"), 40):
+            walk.fail(f"after 40 s the lead is still {other.stage.get('leaderName')}'s, whose phone is gone")
+        elif time.monotonic() - since < 12:
+            walk.fail("a phone that was silent for a moment lost the lead")
+        print(f"   the lead went on after {time.monotonic() - since:.0f} s", flush=True)
+        if not other.open or other.seat != 1:
+            walk.fail("the phone that answers lost its place")
+        back = Phone(console.port)
+        back.sync()
+        back.send(f"hello {first.told['you']['token']} 0")
+        if not walk.wait(lambda: back.seat == first.seat >= 0 and back.stage.get("leader"), 10):
+            walk.fail(f"back, it is on seat {back.seat} and had {first.seat}: {json.dumps(back.stage)[:200]}")
+    except Exception as error:
+        walk.fail(f"{type(error).__name__}: {error}")
+        traceback.print_exc()
+    finally:
+        stop(console, walk)
+    return walk.failures
+
+
 def card(binary: str, tmp: Path) -> list[str]:
     """The join card. One the console raises at start, where a phone may be
     all there is to press with, is up until a phone uses the console, and the
@@ -1546,7 +1583,7 @@ def dark(binary: str, tmp: Path) -> list[str]:
 
 
 SCENARIOS = {"unpaired": unpaired, "three": three, "batch": batch, "early": early, "gate": gate, "queued": queued,
-             "late": late, "slow": slow, "codes": codes, "seat": seat, "card": card, "moved": moved,
+             "late": late, "slow": slow, "codes": codes, "seat": seat, "gone": gone, "card": card, "moved": moved,
              "forgotten": forgotten, "session": session, "dark": dark, "editing": editing}
 
 
