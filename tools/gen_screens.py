@@ -1712,10 +1712,10 @@ def stateflags(score="2/6", goal=3):
 def statemaps(score="4/6", goal=4):
     """The outline is painted in one blue on the theme's own ground, inside a
     frame: StateMapGame::render()."""
-    im, d = blank(); _state_header(d, "State Maps", score, "+2", goal, 36, 215)
-    d.rectangle([110, 42, 209, 141], fill=BG, outline=OUTLINE)
+    im, d = blank(); _state_header(d, "State Maps", score, "+2", goal, 39, 215)
+    d.rectangle([110, 50, 209, 149], fill=BG, outline=OUTLINE)
     m = tinted("mnf_state_map_fl", (36, 132, 204))
-    if m: im.paste(m, (112 + (96 - m.width) // 2, 44 + (96 - m.height) // 2), m)
+    if m: im.paste(m, (112 + (96 - m.width) // 2, 52 + (96 - m.height) // 2), m)
     _which_state(d, ["Florida", "Washington", "Hawaii", "Illinois"])
     return im
 
