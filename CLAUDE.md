@@ -148,7 +148,7 @@ rule; the last group is the part only reading catches.
 | `AGENTS.md` links every rulebook in the tree | `check_docs.py` |
 | The site header is styled once, in `site/nav.css`; no template styles `.nav`; nothing in it is fixed wider than 320px; the mark and Star cannot shrink; its links are written once, in `gen_site.NAV_LINKS`, and no template types its own; every page carries the visit counter in its head | `check_docs.py` (and `gen_site.py`) |
 | Every download and install link on the site has a count name in the one scheme | `check_docs.py`, and `gen_site.py` refuses to write the page |
-| A board is two files; no board flag in `[common]`; every board is flashable from the installer; TFT_eSPI and the profile agree | `check_boards.py` |
+| A board is two files; no board flag in `[common]`; every board is flashable from the installer; TFT_eSPI and the profile agree; no workflow builds a diagnostic environment but the emulator's `qemu`, and README lists every one | `check_boards.py` |
 | Launcher indices contiguous; no two game ids share a course or visibility key; every game has the icon, title and subtitle its splash is made of; every game is in one subject | `check_catalog.py` |
 | Every file in `src/games/` is a game's, several games' or every build's; every game has a seat keyed by its own id; every game that keeps a level (a `Course::Ladder`) shows how far the next one is, with `LevelGoal` | `check_game_libs.py` |
 | Every theme's colour pairs meet the contrast floors: words in a status colour on every ground, labels on every status fill, Chess's rings on both woods; no screen draws words in a bare status colour or a fixed ink on a status fill | `check_contrast.py` |
@@ -924,12 +924,14 @@ What follows from the classification:
   stores the next base, and a push that finds a base over 60 days old stores
   it again so it does not expire. `host/rg40xxv/README.md` ("In CI") has the
   detail.
-- **A diagnostic is built only when its own source or `platformio.ini`
-  moves** -- `tools/envs.py --for-changes` derives that from each one's
-  `build_src_filter`, so touching `src/battery_diag.cpp` builds the four
-  batdiag environments and nothing else. A board header does not trigger one:
-  the product environment for that board already compiles the same header, so
-  building the probe again is a slower way of learning the same thing.
+- **GitHub builds no diagnostic** (the owner's decision of 25 December
+  2026), except that `esp32-qemu.yml` builds `qemu` for the emulator's tests
+  itself. A change to `platformio.ini` built twelve probes nobody downloaded.
+  So `envs.py --for-changes` never names one, and a probe's own source builds
+  nothing. The code stays; README's "Diagnostics" lists every one with its
+  board, and says that one may need a small repair first, because nothing
+  proves it still compiles. `check_boards.py` holds the workflows and that
+  table to this.
 - **The Pages workflow builds product environments only.** It offers no probe
   for download, so it has no business compiling one.
 - **A release publishes product environments only.** Every tag used to attach

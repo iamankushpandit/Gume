@@ -110,7 +110,7 @@ jobs:
       #   envs  the ESP32 environments to build, as the build job's matrix:
       #         `app` for any firmware source, one board for that board's
       #         header, every board for platformio.ini or the board contract,
-      #         a probe when its own source moves, and [] for a change that
+      #         never a diagnostic one, and [] for a change that
       #         reaches no board (documentation, host/, test/, a tool no
       #         board job runs).
       #   host  whether the PC build of host/ is reached. The host TESTS run
@@ -456,10 +456,9 @@ jobs:
       # a tester flashes is what the release will ship. --only packs this
       # job's environment alone; a release still packs every one.
       #
-      # A product or an experimental environment is worth attaching: nobody
-      # flashes a bench probe from a download, and a release does not ship
-      # one. An experimental image is attached here and nowhere else -- this
-      # run is the only way it reaches a tester.
+      # An experimental image is attached here and nowhere else -- this run
+      # is the only way it reaches a tester. The bench probes are not built by
+      # any workflow (README, "Diagnostics").
       - name: Pack ${{ matrix.target.name }} for testers
         if: matrix.target.kind == 'product' || matrix.target.kind == 'experimental'
         # The branch name reaches the script through the environment, never

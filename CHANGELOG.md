@@ -15,6 +15,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
   keeps the first label it sees; the version is now part of each click's name.
 - **The checks no longer lean on a part GitHub is retiring.** Every action the
   workflows use runs on Node.js 24, and a check refuses an older one.
+- **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
+  were built whenever `platformio.ini` changed. The README lists each one and
+  how to build it yourself.
 
 ## 5.16.0 — 2026-12-25
 
