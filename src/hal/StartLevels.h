@@ -42,4 +42,12 @@ constexpr uint8_t middle(uint8_t least, uint8_t most) {
     return static_cast<uint8_t>(least + (most - least) / 2);
 }
 
+/* Whether a new console starts with its Letter search off (issue 293): one
+ * that can carry a keyboard types its search, and the letters down the home
+ * screen take room its small screen needs. Any other console starts with it
+ * on, and one with a choice of its own keeps that. */
+constexpr bool lettersStartOff(bool isNew, bool chosen, bool keyboard) {
+    return isNew && !chosen && keyboard;
+}
+
 }  // namespace StartLevels

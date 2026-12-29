@@ -277,6 +277,8 @@ COMPOSED = [
     ("a Settings button", 1, HALF, "Beacon: %s", ("On", "Off")),
     ("a Settings button", 1, HALF, "Nearby play: %s", ("On", "Off")),
     ("a Settings button", 1, WIDE, "Who is playing what: %s", ("On", "Off")),
+    ("Settings' Letter search button, two thirds of a row", 1, 188, "Letter search: %s",
+     ("On", "Off")),
     ("a Settings button", 1, WIDE, "When idle: %s",
      ("Saver then sleep", "Sleep only", "Saver only")),
     ("a Settings button", 1, HALF, "Sleep: %s", ("at idle", "never")),

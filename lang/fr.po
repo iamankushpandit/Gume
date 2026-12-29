@@ -31974,8 +31974,8 @@ msgstr "Heure : %u h"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
-msgid "Letters: %s"
-msgstr "Lettres : %s"
+msgid "Letter search: %s"
+msgstr "Recherche ABC : %s"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy

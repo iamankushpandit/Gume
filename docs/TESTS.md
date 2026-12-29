@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**196 promises: 157 proved by a test, 19 only by hand, 20 open.**
+**197 promises: 158 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -390,9 +390,10 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 194 | Settings' Letters switch takes the A to Z letters off the home screen: the tiles take their width, the search is the first control of the header, the same size as the padlock, every player's whole name still fits beside it, and the d-pad reaches it; switched on again, all is as it was | README, CHANGELOG (issue 207) | `launcher_header_test.cpp` (the header with and without the letters at every width and set of controls; no rail and tiles to the edge on every panel); `setup_flow_test.cpp` (the tour's letters page only with them on); `walk_test.py` `check_letters_off()` (switched off from the cable, a page by keys and by touch, the search from the header by both, switched on again) | source, PC | host, walk, walk-cards | test |
+| 194 | Settings' Letter search switch takes the A to Z letters off the home screen: the tiles take their width, the search is the first control of the header, the same size as the padlock, every player's whole name still fits beside it, and the d-pad reaches it; switched on again, all is as it was | README, CHANGELOG (issue 207) | `launcher_header_test.cpp` (the header with and without the letters at every width and set of controls; no rail and tiles to the edge on every panel); `setup_flow_test.cpp` (the tour's letters page only with them on); `walk_test.py` `check_letters_off()` (switched off from the cable, a page by keys and by touch, the search from the header by both, switched on again) | source, PC | host, walk, walk-cards | test |
 | 195 | Settings' Nearby tab holds everything about other consoles, each control reached with a remote: Beacon, Nearby play, Who is playing what, Find alert and Who is here, which opens Nearby; with the beacon off the switches that ride on it refuse a press; the Sound tab has no Find alert and the Device tab no Beacon | README, CHANGELOG (issue 325) | `walk_test.py` `check_nearby_tab()` (each switch pressed by keys and read back over the cable, with the beacon on and off); `check_lang.py` (the five tabs and every label whole at 320 wide in five languages) | PC | walk, walk-cards, plan | test |
 | 196 | Another console is told as nearby once, and again only after an hour away; one that drops out and comes back raises nothing; what others play and score comes in one notice at most every fifteen minutes, only if it is still so, and never with Who is playing what off | README, CHANGELOG (issue 324) | `nearby_news_test.cpp`: the first message, forty drop-outs, an hour less a second and an hour, news inside and after fifteen minutes, a change taken back, a beaten score once, the switch off and on again, the clock wrapping; `walk_test.py` `check_nearby_tab()` (the switch, by keys) | source, PC | host, walk, walk-cards | test |
+| 197 | The letters beside the games are switched by a button named Letter search, whole at 320 wide in five languages; a new Attaky Core starts with them off, any other new console with them on, and a console in use or with a choice keeps what it has | README, CHANGELOG (issue 293) | `start_levels_test.cpp` (each of the four cases); `check_lang.py` (the button's width) | source | host, plan | test |
 
 ## Checks and tests that guard how it works
 

@@ -354,7 +354,7 @@ void SettingsApp::renderDeviceTab(GameHost& host) {
     snprintf(label, sizeof(label), "< %s >", Lang::ownName(Lang::current()));
     Ui::drawButton(tft, languageRect(), label,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
-    snprintf(label, sizeof(label), tr("Letters: %s"), board.lettersShown() ? tr("On") : tr("Off"));
+    snprintf(label, sizeof(label), tr("Letter search: %s"), board.lettersShown() ? tr("On") : tr("Off"));
     Ui::drawButton(tft, lettersRect(), label,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
     const uint16_t resetFill = admin
