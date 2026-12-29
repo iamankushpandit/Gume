@@ -2916,12 +2916,18 @@ request that changes only documents builds no board.
 - **Only what the change can reach.** Both walks run when a change reaches
   the PC build or the walk itself. A change to shared code, or to a file the
   checks do not know, walks every screen. A change to one game walks that
-  game and the screens every game shares. A change to documents walks
-  nothing. The top of each run says in plain words what runs, what is left
+  game, the screens every game shares and any other test that plays it. A
+  change to documents walks nothing. Only a pull request into `dev` is
+  measured this way: one into another branch, and a bundle of several
+  (`integration/...`), is tested whole, because its result stays with it when
+  it is pointed at `dev`. The top of each run says in plain words what runs, what is left
   out and why (`tools/choose_tests.py`), and a push to `dev` does not walk
   again what its pull request has just passed with. **Everything runs
   together every night** on `dev`, if it has changed, and always before a
-  release.
+  release. A night that finds a fault ends red. GitHub starts a nightly run
+  from `main` alone, so there is none until the release that brings
+  `nightly.yml` to `main`; until then `ci.yml`, started by hand on `dev`, walks
+  everything.
 - **Side by side.** The tests of the PC build share one runner, four at a
   time (`tools/pc_tests.py`), because most of their time is waiting for the
   console. Once a week each runs three times on a computer kept busier than

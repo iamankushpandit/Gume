@@ -148,16 +148,19 @@ jobs:
         id: scope
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
         run: |
           set -euo pipefail
+          # A file that was moved is there under both its names.
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.number }}/files" --jq '.[].filename' > "$RUNNER_TEMP/changed.txt"
+            gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.number }}/files" --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/changed.txt"
           else
             # A first push to a branch has no `before` commit to diff against.
             before="${{ github.event.before }}"
             zero=0000000000000000000000000000000000000000
             if [ -n "$before" ] && [ "$before" != "$zero" ] && git cat-file -e "$before^{commit}" 2>/dev/null; then
-              git diff --name-only "$before" "${{ github.sha }}" > "$RUNNER_TEMP/changed.txt"
+              git diff --name-only --no-renames "$before" "${{ github.sha }}" > "$RUNNER_TEMP/changed.txt"
             else
               echo platformio.ini > "$RUNNER_TEMP/changed.txt"   # unknown scope: build the lot
             fi
@@ -165,8 +168,11 @@ jobs:
           echo "Files considered:"
           sed 's/^/  /' "$RUNNER_TEMP/changed.txt"
 
+          # A pull request into any branch but dev, and a bundle of several,
+          # is tested whole, like a push: choose_tests.whole() has the reason.
+          WHOLE="$(python tools/choose_tests.py --event "${{ github.event_name }}" --base "$BASE" --head "$HEAD" --whole)"
           WITH_PRODUCT=""
-          if [ "${{ github.event_name }}" != "pull_request" ]; then
+          if [ "${{ github.event_name }}" != "pull_request" ] || [ "$WHOLE" = true ]; then
             WITH_PRODUCT="--with-product"
           fi
           # The build job's matrix: one {env, board, name} per environment,
@@ -189,7 +195,7 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             python tools/choose_tests.py --event workflow_dispatch --everything < "$RUNNER_TEMP/changed.txt"
           else
-            python tools/choose_tests.py --event "${{ github.event_name }}" --branch "$GITHUB_REF_NAME" \
+            python tools/choose_tests.py --event "${{ github.event_name }}" --branch "$GITHUB_REF_NAME" --base "$BASE" --head "$HEAD" \
               --tree "$(git rev-parse 'HEAD^{tree}')" --repo "$GITHUB_REPOSITORY" < "$RUNNER_TEMP/changed.txt"
           fi
           echo "args=$(python tools/envs.py --for-changes $WITH_PRODUCT --pio-args < "$RUNNER_TEMP/changed.txt")" >> "$GITHUB_OUTPUT"

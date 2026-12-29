@@ -756,6 +756,13 @@ def check_called(problems):
         if needle not in fydeos:
             problems.append("game-maker-installer.yml: the fydeos job has no `%s`" % needle)
     ci = flow_jobs("ci.yml")
+    # A pull request that is not measured against dev is tested whole, or its
+    # green result goes with it when it is pointed there.
+    for needle in ('--base "$BASE" --head "$HEAD" --whole)"', '|| [ "$WHOLE" = true ]; then',
+                   '--branch "$GITHUB_REF_NAME" --base "$BASE" --head "$HEAD"',
+                   "BASE: ${{ github.base_ref }}", "HEAD: ${{ github.head_ref }}"):
+        if needle not in strip_comments(ci.get("plan", "")):
+            problems.append("ci.yml: plan has no `%s`" % needle)
     for job, flow in (("walk", "walk.yml"), ("walk-cards", "walk.yml"),
                       ("android", "android.yml"), ("cardgames", "card-games.yml"),
                       ("gamemaker", "game-maker-installer.yml"),

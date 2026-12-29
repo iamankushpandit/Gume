@@ -16,7 +16,9 @@ A pull request runs only what its change reaches (tools/choose_tests.py), so
 now and then everything has to run together: every board and every screen
 (ci.yml, started by hand), both Raspberry Pi images and the RG40XX V's.
 nightly.yml asks with --start each night, and starts nothing when dev has not
-changed since; from GitHub's Actions page it can be asked at any time.
+changed since; from GitHub's Actions page it can be asked at any time. Where
+something failed it ends in failure, so that the night is red until dev is
+mended: the run that failed was started by a machine, and nobody is told of it.
 
 It publishes nothing. release.yml builds and tests everything again from the
 tag, whatever this says.
@@ -57,12 +59,12 @@ def main():
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "iamankushpandit/Gume"))
     args = parser.parse_args()
     commit = json.loads(gh("api", "repos/%s/commits/%s" % (args.repo, args.branch)))["sha"]
-    words, ready = [], True
+    words, ready, failed = [], True, False
     for flow, what, events in FLOWS:
         runs = json.loads(gh("api", "repos/%s/actions/workflows/%s/runs?head_sha=%s&per_page=100"
                              % (args.repo, flow, commit)))["workflow_runs"]
         now, where = state(runs, events)
-        ready = ready and now == "passed"
+        ready, failed = ready and now == "passed", failed or now == "failed"
         if now == "none" and args.start:
             gh("workflow", "run", flow, "--repo", args.repo, "--ref", args.branch)
             now = "started"
@@ -76,7 +78,7 @@ def main():
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
             out.write(text)
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
