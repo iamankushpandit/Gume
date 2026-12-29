@@ -529,6 +529,12 @@ void AboutApp::renderRadios(Flow& f, Board& board) {
      * is worse than no claim, because it is believed. */
     f.para(cfg.sharesActivity ? tr("Nearby on: game + best score.") : tr("Nearby off: no game, no score."),
            cfg.sharesActivity ? Ui::warning() : Ui::muted(), 8, Ui::Type::Caption);
+    if (cfg.sharesActivity) {
+        f.para(board.nearbyNewsShown()
+                   ? tr("What others play: told every 15 minutes at most.")
+                   : tr("What others play and score is not told here."),
+               Ui::muted(), LINE_GAP, Ui::Type::Caption);
+    }
     f.para(cfg.sharesActivity ? tr("No name, no profile, no location.") : tr("Never sent: names, scores, progress."),
            Ui::muted(), LINE_GAP, Ui::Type::Caption);
 }

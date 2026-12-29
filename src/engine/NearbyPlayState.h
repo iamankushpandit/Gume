@@ -29,15 +29,13 @@
 namespace NearbyPlay {
 namespace detail {
 
-/* What we have already told the owner about each peer, so a beacon repeating
- * itself once a second does not repeat its notification once a second. */
+/* What each peer that is here is saying, and which of its pokes and
+ * invitations were told, so a beacon repeating itself once a second does not
+ * repeat its notification once a second. */
 struct Known {
     char deviceId[5] = {0};
     uint8_t lastGame = BleBeacon::GAME_NONE;
     uint32_t lastScore = 0;
-    bool announcedBeat = false;
-    uint8_t announcedGame = BleBeacon::GAME_NONE;
-    uint32_t announcedScore = 0;
 
     /* The last poke from this peer that we acted on. A poke is transmitted
      * repeatedly for several seconds so a scan window cannot miss it, so

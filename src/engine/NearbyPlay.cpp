@@ -14,6 +14,7 @@
 
 #include "engine/AppRegistry.h"
 #include "engine/NearbyArrivals.h"
+#include "engine/NearbyNews.h"
 #include "hal/BleBeacon.h"
 #include "hal/Board.h"
 #include "ui/Lang.h"
@@ -58,6 +59,10 @@ const char* displayName(Board& board, const char* deviceId) {
     const char* label = board.peerName(deviceId);
     return label != nullptr ? label : deviceId;
 }
+
+/* Who has been heard and when, and what has been told of it: what decides
+ * whether a console is an arrival and when its games and scores are told. */
+NearbyNews::Ledger news_;
 
 uint32_t lastScanGeneration_ = 0;
 uint32_t peerGeneration_ = 0;
@@ -199,7 +204,7 @@ void announceArrivals(Board& board) {
     if (count == 0) return;
     char text[BANNER_MAX];
     const char* title = gameTitle(here[0]->game);
-    if (count == 1 && here[0]->shares && title != nullptr) {
+    if (count == 1 && here[0]->shares && title != nullptr && board.nearbyNewsShown()) {
         snprintf(text, sizeof(text), Lang::tr("%s nearby, playing %s"), names[0], title);
     } else {
         const NearbyArrivals::Words words = {
@@ -216,16 +221,51 @@ void announceArrivals(Board& board) {
     pushEvent(text, nullptr, here[0]->deviceId);
 }
 
+/* Is `theirs` ahead of what the player who is active now has at that game?
+ * Not where there is nothing of theirs to beat yet. */
+bool beatsOurs(Board& board, uint8_t gameIndex, uint32_t theirs) {
+    const AppScoreInfo* score = gameScore(gameIndex);
+    return score != nullptr && board.hasScore(score->bestKey) &&
+           better(theirs, board.getScore(score->bestKey), score->lowerIsBetter);
+}
+
+/* What the others have been doing, in one message, when one is due
+ * (NearbyNews.h): a score of this player's beaten, or who has a new game. */
+void announceNews(Board& board, uint32_t now) {
+    const NearbyNews::News news = news_.take(
+        board.nearbyNewsShown(), now,
+        [&board](uint8_t game, uint32_t score) { return beatsOurs(board, game, score); });
+    if (news.kind == NearbyNews::News::Kind::None) return;
+    char text[BANNER_MAX];
+    const char* first = displayName(board, news.first);
+    const char* title = gameTitle(news.firstGame);
+    if (news.kind == NearbyNews::News::Kind::Beat) {
+        if (title == nullptr) return;
+        snprintf(text, sizeof(text), Lang::tr("%s beat your %s: %lu"), first, title,
+                 static_cast<unsigned long>(news.score));
+    } else if (news.count == 1) {
+        if (title == nullptr) return;
+        snprintf(text, sizeof(text), Lang::tr("%s is playing %s"), first, title);
+    } else {
+        const char* second = displayName(board, news.second);
+        if (news.count == 2 && strlen(first) + strlen(second) <= NEWS_NAMES_MAX) {
+            snprintf(text, sizeof(text), Lang::tr("%s and %s are in new games"), first, second);
+        } else {
+            snprintf(text, sizeof(text), Lang::tr("%s and %u more are in new games"), first,
+                     static_cast<unsigned>(news.count - 1));
+        }
+    }
+    pushEvent(text);
+}
+
 /* Decide whether this peer's number beats the record on this device and, if
- * it does and we have not said so already, say so once.
+ * it does, have it told: once, and with the rest of the news.
  *
  * The NVS read is the reason this is only reached when a peer's game or score
  * actually changed: a beacon repeats every second, and looking a record up at
  * that rate would put a flash lookup inside the frame budget for no new
  * information. */
-void evaluateScore(Board& board, Known& entry, const BleScan::Sighting& seen) {
-    char text[BANNER_MAX];
-
+void evaluateScore(Board& board, const BleScan::Sighting& seen) {
     if (!seen.sharesActivity || seen.gameIndex == BleBeacon::GAME_NONE) {
         return;
     }
@@ -235,29 +275,10 @@ void evaluateScore(Board& board, Known& entry, const BleScan::Sighting& seen) {
     if (!seen.haveScore) {
         return;
     }
-    const AppScoreInfo* score = gameScore(seen.gameIndex);
-    const char* title = gameTitle(seen.gameIndex);
-    if (score == nullptr || title == nullptr) {
+    if (!beatsOurs(board, seen.gameIndex, seen.bestScore)) {
         return;
     }
-    if (!board.hasScore(score->bestKey)) {
-        return;   // nothing of ours to beat yet
-    }
-    const uint32_t mine = board.getScore(score->bestKey);
-    if (!better(seen.bestScore, mine, score->lowerIsBetter)) {
-        return;
-    }
-    if (entry.announcedBeat && entry.announcedGame == seen.gameIndex &&
-        entry.announcedScore == seen.bestScore) {
-        return;
-    }
-    entry.announcedBeat = true;
-    entry.announcedGame = seen.gameIndex;
-    entry.announcedScore = seen.bestScore;
-    snprintf(text, sizeof(text), Lang::tr("%s beat your %s: %lu"),
-             displayName(board, seen.deviceId), title,
-             static_cast<unsigned long>(seen.bestScore));
-    pushEvent(text);
+    news_.beat(seen.deviceId, seen.gameIndex, seen.bestScore);
 }
 
 /* A poke aimed at this device, heard from `seen`.
@@ -378,10 +399,11 @@ void evaluatePoke(Board& board, Known& entry, const BleScan::Sighting& seen) {
     board.playSound(Sound::Pop);
 }
 
-/* Fold the current sightings into what we already knew, raising one
- * notification per thing that actually changed. */
+/* Fold the current sightings into what we already knew. A person asking for
+ * this console is told at once; everything else goes to news_, which knows
+ * whether a console is new here and when its games are told. */
 void reconcile(Board& board) {
-    char text[BANNER_MAX];
+    const uint32_t now = millis();
     const uint8_t seenCount = BleScan::count();
 
     bool stillHere[BleScan::MAX_SIGHTINGS] = {false};
@@ -392,18 +414,23 @@ void reconcile(Board& board) {
             continue;
         }
         Known* entry = findKnown(seen.deviceId);
+        /* Before the ledger hears of it: one there is no place for yet is an
+         * arrival when there is. */
+        if (entry == nullptr && knownCount_ >= BleScan::MAX_SIGHTINGS) {
+            continue;
+        }
+        const bool arrives = news_.heard(
+            seen.deviceId, seen.sharesActivity && gameTitle(seen.gameIndex) != nullptr
+                               ? seen.gameIndex : NearbyNews::NO_GAME, now);
         if (entry == nullptr) {
-            if (knownCount_ >= BleScan::MAX_SIGHTINGS) {
-                continue;
-            }
             entry = &known_[knownCount_++];
             *entry = Known{};
             snprintf(entry->deviceId, sizeof(entry->deviceId), "%s", seen.deviceId);
             entry->lastGame = seen.gameIndex;
             entry->lastScore = seen.bestScore;
 
-            noteArrival(seen);
-            evaluateScore(board, *entry, seen);
+            if (arrives) noteArrival(seen);
+            evaluateScore(board, seen);
             evaluatePoke(board, *entry, seen);
         } else {
             const bool gameChanged = entry->lastGame != seen.gameIndex;
@@ -425,16 +452,12 @@ void reconcile(Board& board) {
             if (gameChanged && waiting != nullptr) {
                 waiting->game = seen.gameIndex;
                 waiting->shares = seen.sharesActivity;
-            } else if (gameChanged && !partner) {
-                const char* title = gameTitle(seen.gameIndex);
-                if (seen.sharesActivity && title != nullptr) {
-                    snprintf(text, sizeof(text), Lang::tr("%s is playing %s"),
-                             displayName(board, seen.deviceId), title);
-                    pushEvent(text);
-                }
+                news_.known(seen.deviceId);
+            } else if (partner) {
+                news_.known(seen.deviceId);
             }
             if (gameChanged || scoreChanged) {
-                evaluateScore(board, *entry, seen);
+                evaluateScore(board, seen);
             }
             /* Unconditional, unlike the score check above: a poke is not a
              * change to the peer's game or score, so gating it on those would
@@ -464,8 +487,9 @@ void reconcile(Board& board) {
         }
     }
 
-    /* Forget anyone who has walked away, so returning later reads as an
-     * arrival again rather than silently resuming. */
+    /* Forget what anyone who has walked away was saying. When they went stays
+     * in news_: a console that only missed a few advertisements is no arrival
+     * when it is heard again. */
     uint8_t out = 0;
     for (uint8_t i = 0; i < knownCount_; ++i) {
         if (stillHere[i]) {
@@ -473,6 +497,8 @@ void reconcile(Board& board) {
                 known_[out] = known_[i];
             }
             ++out;
+        } else {
+            news_.left(known_[i].deviceId, now);
         }
     }
     knownCount_ = out;
@@ -506,6 +532,10 @@ void publish(Board& board) {
  * muted console unmuted. */
 void resetPeers(Board& board) {
     dismissAlert(board);
+    news_.everybodyLeft(millis());
+    for (uint8_t i = 0; i < arrivalCount_; ++i) {
+        news_.untold(arrivals_[i].deviceId);
+    }
     knownCount_ = 0;
     arrivalCount_ = 0;
     eventHead_ = 0;
@@ -700,6 +730,7 @@ void tick(Board& board) {
     if (arrivalCount_ > 0 && now - arrivalsSinceMs_ >= NearbyArrivals::GATHER_MS) {
         announceArrivals(board);
     }
+    announceNews(board, now);
 
     /* The alert rings on its own clock, and it rings while the panel is
      * asleep: tick() runs every frame in every view, which is what lets a
