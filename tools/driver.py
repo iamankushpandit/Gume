@@ -28,7 +28,8 @@ docs/TESTING-A-PLATFORM.md.
 `state` is the last line the program said about its screen, one JSON object a
 change: {"screen": its name, "boxes": [{"n": words, "b": [x0, y0, x1, y1],
 "h": in the header, "to": the control each arrow leads to}], "sel": the one
-the selector is on, "stage": a group game is up, "back": ..., "more": ...}.
+the selector is on, "placing": the program is still putting it where a person
+goes on, "stage": a group game is up, "back": ..., "more": ...}.
 
 Not every platform can do everything. ABILITIES names what a test may need;
 a driver says in `cannot` which of them it lacks and why, in words a reader
@@ -137,7 +138,7 @@ class Driver:
     cannot: dict[str, str] = {}      # an ability it lacks: why
 
     def __init__(self):
-        self.state: dict = {"screen": "", "boxes": [], "sel": -1, "stage": 0, "back": 0, "more": [0, 0]}
+        self.state: dict = {"screen": "", "boxes": [], "sel": -1, "placing": 0, "stage": 0, "back": 0, "more": [0, 0]}
         self.size = (320, 240)       # what the screens are laid out on, as the program says
         self.changed = time.monotonic()
         self.turns = 0               # how often the program's loop was waited for: turn()
