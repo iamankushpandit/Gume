@@ -28,9 +28,15 @@
  * runs the call on the thread it is on, whose stack is megabytes. */
 namespace WasmStack {
 
-/* Take `bytes` for the stack. Returns what was taken, 0 if it could not be
- * (and then run() uses the caller's own stack). */
+/* Take `bytes` for the stack. Returns what was taken, 0 if it could not be.
+ * From here to release() the interpreter also knows where the stack ends: it
+ * looks before every instruction (tools/wasm3_patch.py) and ends the game,
+ * with wasm3's stack overflow trap, WasmDepth::KEEP_BACK short of it. */
 uint32_t reserve(uint32_t bytes);
+
+/* Whether a game has to have a stack of its own: true where reserve()
+ * answering 0 means there was no memory for one. */
+bool needed();
 
 /* Give it back. Safe to call when nothing is reserved. */
 void release();
@@ -50,6 +56,11 @@ void onConsole(void (*fn)());
  * the game or one piece of card work and never the two together. How much
  * of it a call may do is WasmGuard's (CARD_WAIT_MS). */
 void onCard(void (*fn)());
+
+/* From inside a call run() made: how much of the stack is left. A host
+ * function that would not fit is run with onConsole() (WasmApp.cpp). A
+ * platform with megabytes answers more than any of them wants. */
+uint32_t left();
 
 /* How much of the reserved stack has never been written since reserve():
  * its high-water mark. 0 when none is reserved or the

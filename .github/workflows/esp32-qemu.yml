@@ -28,6 +28,8 @@ name: ESP32 in QEMU
 #             QEMU cannot answer (tools/esp32_qemu.py says what and why),
 #             booted until Braino answers `identify` on its serial console
 #             with this commit, and then a few commands that only read.
+#             Then env:qemu_cards, the same with card games over the serial
+#             console: wasm/stuck/on_chip.py sends it games that go too deep.
 #   walk      the same env:qemu image, which draws into QEMU's panel and
 #             reads its touch from the second serial port: the first-time
 #             setup skipped, every game tile opened as Guest, the
@@ -145,10 +147,10 @@ jobs:
       - name: Install PlatformIO
         run: pip install --upgrade platformio
 
-      - name: Build env:qemu
+      - name: Build env:qemu, and the same as a card-game bench
         run: |
           touch "$RUNNER_TEMP/build-started"
-          pio run -e qemu
+          pio run -e qemu -e qemu_cards
 
       - name: Drop objects this build did not use
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
@@ -181,6 +183,16 @@ jobs:
           python tools/esp32_qemu.py console --dir ~/esp-qemu
           --build .pio/build/qemu
           --expect-commit "$(git rev-parse --short=7 HEAD)"
+
+      # On an ESP32 every instruction of a card game keeps stack until its
+      # function returns, which the PC build cannot show. The games that go
+      # too deep must be ended with the console still up, and the stress
+      # test, which goes as deep as a game may, must play, as must the games
+      # of past releases (wasm/stuck/released/) and two test games.
+      - name: Card games that go too deep, on the ESP32's own code
+        run: >-
+          python wasm/stuck/on_chip.py --dir ~/esp-qemu
+          --build .pio/build/qemu_cards wasm/stress/stress.wasm
 
       # The same image again, this time with its panel and its touch: every
       # game tile and every system app pressed and photographed. The pictures

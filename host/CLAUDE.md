@@ -503,7 +503,8 @@ the runtime is `braino_card_games()` in `cmake/BrainoSources.cmake`, one
 definition for both. A game that holds a call past three
 seconds is ended and the console goes home, as on a board
 (`src/wasm/WasmGuard.h`; `tools/wasm3_patch.py` makes a loop that calls
-nothing, or copies a lot of memory, stop too). Ten seconds ends the program (`HostWasmStack.cpp`), a
+nothing, or copies a lot of memory, stop too), and so is one that calls
+itself for ever (`src/wasm/WasmDepth.h`: a floor half a megabyte down). Ten seconds ends the program (`HostWasmStack.cpp`), a
 last resort nothing should reach; the image's `respawn` starts it again, so
 do not remove that line from an image's inittab.
 
