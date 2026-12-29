@@ -3436,8 +3436,11 @@ of them fail in someone else's browser rather than here:
    `<install|download>-<channel>-<target>[-<file>]` -- channel `firmware`,
    `card`, `cardgames`, `experimental`, `poster` or `gamemaker`; target the board as its
    release asset spells it (a Pi board is its architecture too: `rpizerow`
-   is 32-bit, `rpizero2w` 64-bit); the version goes in the title, never the
-   name, so a count carries across releases. The comment above
+   is 32-bit, `rpizero2w` 64-bit); a link that belongs to a release carries
+   its version after an `@` (`install-firmware-e32r28t1-app@5.16.0`). It was
+   the title alone once, and GoatCounter keeps the first title it sees for a
+   name, so every install after 5.16.0 still read 5.14.0; one board's count
+   over all releases is now the sum of its rows. The comment above
    `count_click()` is the full statement. **A link in a template is written
    `<a {{DOWNLOAD:<key>}}>`, never with an address and a name typed in**:
    `download_links()` holds each one's address, name and title, and a link
