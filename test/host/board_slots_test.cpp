@@ -9,6 +9,8 @@
 
 /* The card slots of the two boards whose profiles left them out until 5.17.
  *
+ * And the E32R40T's status light, whose red and green were wrong until then.
+ *
  * The profiles themselves, compiled here: each states a whole SPI bus, on the
  * lines its maker's table gives the slot, and shares none of them with what
  * else the firmware drives on that board: the profile's other lines, and the
@@ -103,9 +105,23 @@ static void slot(const char* name, const char* section, const BoardProfile& b, i
     }
 }
 
+/* The light's lines as LCDWIKI gives them for every one of its boards here.
+ * The E32R40T had green's line as red, so a wrong answer lit green. */
+static void light(const char* name, const BoardProfile& b) {
+    check(b.rgb.r == 22 && b.rgb.g == 16 && b.rgb.b == 17 && b.rgb.commonAnode, name,
+          "the status light is on its maker's pins");
+    for (int line : {22, 16, 17}) {
+        for (int other : {b.audio.speakerPin, b.audio.ampEnablePin, b.battery.adcPin,
+                          b.panel.backlightPin, b.touch.cs, b.touch.irq, b.button.bootPin}) {
+            check(line != other, name, "nothing else uses the light's lines");
+        }
+    }
+}
+
 int main() {
     slot("E32R40T", "board_e32r40t", e32r40t::BOARD, 5, 23, 19, 18);
     slot("FNK0104B", "board_fnk0104b", fnk0104b::BOARD, 47, 40, 39, 38);
+    light("E32R40T", e32r40t::BOARD);
     lightLeftAlone();
     std::printf("%d checks, %d failures\n", checks, failures);
     return failures == 0 ? 0 : 1;

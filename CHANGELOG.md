@@ -21,6 +21,8 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The 4-inch E32R40T and the Freenove FNK0104B take games from a card.**
   Both have a microSD slot that Braino did not read. Expansions, the card in
   the header and the tour's page about card games are there on them now.
+- **The 4-inch E32R40T's status light is on the pins its maker gives.** A wrong
+  answer lit it green.
 - **The status light no longer comes on because there is no card.** An ESP32
   board with an empty card slot lit it red at every start and left it on,
   whatever the Light setting said.
