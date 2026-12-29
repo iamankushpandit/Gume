@@ -13,6 +13,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The website's visit counter says which version was installed.** Every
   install click after 5.16.0 was still counted as 5.14.0, because the counter
   keeps the first label it sees; the version is now part of each click's name.
+- **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
+  were built whenever `platformio.ini` changed. The README lists each one and
+  how to build it yourself.
 - **When the leading phone is gone, another player leads.** With its battery empty
   or out of range it kept the lead of the group games for a quarter of an hour;
   now the next player has it within half a minute. A phone that only fell asleep
