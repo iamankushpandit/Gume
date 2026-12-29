@@ -813,15 +813,15 @@ What follows from the classification:
   `identify` on its serial console with the commit it was built from
   (`tools/pi_qemu_smoke.sh`, see `host/CLAUDE.md`), and keeps nothing that
   fails; then it packs each board's update that keeps the players out of
-  that same image (`tools/pack_pi_update.py`). **The script that writes that
-  update is run before anybody is given it**: `card-update.yml`, on Windows,
+  that same image (`tools/pack_pi_update.py`). **The updater that writes it
+  is run before anybody is given it**: `card-update.yml`, on Windows,
   runs `tools/pi_update_test.py`, which updates made-up card images with
-  `update-card.ps1 -CardImage`, compares the players' partition byte for
+  `host/card-update/Update-Braino-Card.cmd`, compares the players' partition byte for
   byte and tries every refusal; `ci.yml`'s `card-update` calls it on every
   pull request, `verify` judges it, and `release.yml`'s `publish` needs it, as
   does `pi-image.yml`'s for a `card-rpi-*` test tag.
-  A new check in that script gets a case there, and the test never names a
-  disk. `pi-image.yml` runs on every pull request that reaches `src/`, `include/` or
+  A new check in that file gets a case there, and the test never names a
+  real disk. `pi-image.yml` runs on every pull request that reaches `src/`, `include/` or
   the Pi trees (`card_inputs.PI_TRIGGER_PATHS`, held by
   `check_card_inputs.py`), about an hour per image, the two in parallel and
   outside `verify`. **Every ESP32 image is started in QEMU** too
@@ -3007,8 +3007,8 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           stand-in for the console with its clock turning),
                           pack_pi_update.py (a Pi card's update that keeps
                           the players: its boot and system partitions,
-                          which host/rpizero2w/update-card.ps1 writes),
-                          pi_update_test.py (runs that script on made-up
+                          which host/card-update/ writes),
+                          pi_update_test.py (runs that updater on made-up
                           card images, on Windows, never on a disk),
                           live_site.py (does the live website give the
                           version just released, and count it),
@@ -3105,7 +3105,7 @@ site/                     index.template.html — the GitHub Pages landing page;
                           packed) and game-maker-installer.yml (the game
                           maker's Windows and FydeOS installers built,
                           installed, started and uninstalled) and card-update.yml
-                          (the Pi card update run on made-up cards, on
+                          (the card updater run on made-up cards, on
                           Windows) are called by ci.yml
                           and release.yml alike; pi-image.yml builds both
                           Raspberry Pi images and boots each in QEMU
@@ -3164,7 +3164,9 @@ host/                     src/ built unchanged as an SDL desktop program:
                           ROCKNIX's H700 patches and device trees,
                           verbatim), rpizero2w/ (the Raspberry Pi Zero 2
                           W's, on a television), rpizerow/ (the Zero W's
-                          and WH's: 32-bit, its own boot layer)
+                          and WH's: 32-bit, its own boot layer),
+                          card-update/ (the one file people double-click in
+                          Windows to update either card and keep the players)
 ```
 
 ## Cutting a release
@@ -3191,7 +3193,7 @@ is one run, from the tag's commit, of jobs that one `publish` job needs:
 | `card` | `card-image.yml`: the RG40XX V's card built (not booted: QEMU has no such machine) |
 | `gamemaker` | `game-maker-installer.yml`: the game maker's Windows installer built with Inno Setup from the tag, installed, started until its page answers, and uninstalled; and its FydeOS installer built from the tag and tried the same way in Debian 12 and 13 containers; `publish` attaches both with their `.sha256` files and adds them to `SHA256SUMS.txt`. **Held back from the release** (below): while it is, this job builds nothing and passes, and `publish` attaches nothing of it |
 | `cardgames` | `card-games.yml`: every game under `wasm/` compiled from its C source, and the ones with a `game.txt` (Tap Square) packed by `tools/pack_card_games.py` into `braino-<version>-card-games.zip`, its checksum verified |
-| `card-update` | `card-update.yml`: `update-card.ps1` run on made-up Raspberry Pi card images on Windows (`tools/pi_update_test.py`): an update for each board with the players' partition the same byte for byte, and every wrong update and wrong card refused with nothing written. No real card or reader is tested |
+| `card-update` | `card-update.yml`: `Update-Braino-Card.cmd` run on made-up card images on Windows, started as a double-click starts it (`tools/pi_update_test.py`): an update for each Raspberry Pi board with the players' partition the same byte for byte, the RG40XX V's, and every wrong update, wrong card and disk of the computer's own refused with nothing written. No real card or reader is tested |
 
 `publish` then makes the cards first -- `card-rg40xxv-v<version>` and
 `card-rpi-v<version>`, each its own release on a tag at the same commit,
@@ -3231,12 +3233,12 @@ names the game maker.
 
 **The release is not done until both cards are published beside it.** The
 RG40XX V's card carries the image, `write-card.ps1`, the update for a card
-that has Braino (`braino-rg40xxv-update.zip` and `update-card.ps1`, which
+that has Braino (`braino-rg40xxv-update.zip` and `Update-Braino-Card.cmd`, which
 keep the players' `BRAINODATA`), the checksums and the corresponding source;
 the Raspberry Pi's carries both boards' images (`braino-rpizerow.img.gz`,
 `braino-rpizero2w.img.gz`), each board's update that keeps the players
 (`braino-rpizerow-update.zip`, `braino-rpizero2w-update.zip`, and
-`update-card.ps1` for both), their checksums and corresponding source. The
+the same `Update-Braino-Card.cmd`), their checksums and corresponding source. The
 site's Install tab links to each by name (`gen_site.py`'s `card_tag()` and
 `pi_card_tag()`), and `tools/release_ready.py` is the one list of a
 version's releases: `pages.yml` deploys nothing while one is missing, and

@@ -30,6 +30,10 @@ import sys
 REPO_URL = "https://github.com/iamankushpandit/Gume"
 SITE = "https://iamankushpandit.github.io/Gume/"
 
+# What Windows does with a downloaded file nobody signed, on both releases.
+BLOCKED = ("If Windows blocks it: *More info*, then *Run anyway*; or right-click it, *Properties*, "
+           "tick *Unblock*, OK, and double-click it again.")
+
 CARDS = {
     "rg40xxv": {
         "name": "the Anbernic RG40XX V",
@@ -40,7 +44,7 @@ CARDS = {
 A new card needs a microSD card of 1 GB or more.
 
 - `braino-rg40xxv-update.zip`: the update, for a card that already has Braino.
-- `update-card.ps1`: puts the update on the card from Windows. It shows the cards in the PC with a number beside yours, and downloads the update itself. On Linux or macOS, unzip it over the card's BRAINO drive.
+- `Update-Braino-Card.cmd`: puts the update on the card from Windows. Double-click it. It shows the cards in the PC with a number beside yours, and downloads the update itself. {blocked} On Linux or macOS, unzip it over the card's BRAINO drive.
 - `braino-rg40xxv-update.sha256`: the checksum of the update.
 - `braino-rg40xxv.img.gz`: the card image, for a new card.
 - `write-card.ps1`: writes it from Windows without Windows touching the card afterwards.
@@ -60,8 +64,8 @@ Step-by-step commands for Windows, Linux and macOS, ready to paste: {site}""",
 A new card needs a microSD card of 1 GB or more. The Pi has no buttons, so have one of these to hand for the first start: the television's remote, if the television passes its keys on over HDMI-CEC, or a USB keyboard or gamepad through a micro-USB OTG adapter in the port marked USB. A phone is a remote too, once it has scanned the code on the television and typed the four digits beside it. With no Wi-Fi saved, the console makes a network of its own for phones, so a phone can do the first start as well; that has not been tried on a board yet.
 
 - `braino-rpizerow-update.zip`, `braino-rpizero2w-update.zip`: the update for each board, for a card that already has Braino.
-- `braino-rpizerow-update.sha256`, `braino-rpizero2w-update.sha256`: the checksum of each update. `update-card.ps1` does not write an update without it, and downloads both.
-- `update-card.ps1`: puts the update on the card from Windows. It asks for administrator rights, shows the cards in the PC with a number beside yours, and downloads the update for its board. It writes only to a Braino Pi card. On Linux, write the zip's `boot.vfat` and `rootfs.ext4` to the card's first and second partitions.
+- `braino-rpizerow-update.sha256`, `braino-rpizero2w-update.sha256`: the checksum of each update. The updater does not write an update without it, and downloads both.
+- `Update-Braino-Card.cmd`: puts the update on the card from Windows. Double-click it. It asks for administrator rights, shows the cards in the PC with a number beside yours, and downloads the update for its board. It writes only to a card that has Braino. {blocked} On Linux, write the zip's `boot.vfat` and `rootfs.ext4` to the card's first and second partitions.
 - `braino-rpizerow.img.gz`: the 32-bit card image for the Raspberry Pi Zero W and Zero WH, for a new card.
 - `braino-rpizero2w.img.gz`: the 64-bit card image for the Raspberry Pi Zero 2 W, for a new card.
 - `braino-rpizerow.sha256`, `braino-rpizero2w.sha256`: the checksums of each image.
@@ -90,7 +94,7 @@ def notes(card, tag, commit):
         intro = ("A test build of %s, built by CI from `%s`. For the released "
                  "card, see the newest card-%s-v release."
                  % (info["test"], commit, card))
-    return title, intro + "\n\n" + info["body"].format(site=site) + "\n", bool(match)
+    return title, intro + "\n\n" + info["body"].format(site=site, blocked=BLOCKED) + "\n", bool(match)
 
 
 def main():
