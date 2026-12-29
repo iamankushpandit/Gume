@@ -33,6 +33,7 @@
 #include "HostAndroid.h"
 #include "HostPhones.h"
 #include "HostPlatform.h"
+#include "HostRuntime.h"
 #include "HostSwipe.h"
 #include "BoardConfig.h"
 
@@ -614,13 +615,14 @@ Contact contact() {
         finger.down = true;
         toFrame(touchX, touchY, finger.x, finger.y);
     }
-    /* Where the screen's Prev and Next are, if it has both and is awake. */
+    /* Where the screen's Prev and Next are, if it has both and is awake, and
+     * is not a game. */
     HostSwipe::Pager pager;
     if (panel && !panel->asleep()) {
         pager.shown = panel->pagerTarget(false, pager.prevX, pager.prevY) &&
                       panel->pagerTarget(true, pager.nextX, pager.nextY);
     }
-    const HostSwipe::Point f = swipe.update(now, finger, pager);
+    const HostSwipe::Point f = swipe.update(now, finger, HostSwipe::outsideGames(HostRuntime::gameUp(), pager));
     if (swipe.turns() != swipeTurnsLogged) {
         swipeTurnsLogged = swipe.turns();
         std::printf("[host] swipe: %s page\n", swipe.lastTurn() > 0 ? "next" : "previous");

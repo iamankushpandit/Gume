@@ -79,7 +79,7 @@ the screen. Settings and scores go in `$BRAINO_DATA_DIR`, else
 
 ## A swipe turns the page
 
-On a screen with both a Prev and a Next -- the launcher, About, Scores, a
+On a screen outside the games with both a Prev and a Next -- the launcher, About, Scores, a
 player's games list, the Wi-Fi lists: every pager `Ui::drawPagerButton()`
 draws -- a quick swipe presses one of them: away from Next is the next page,
 as a page of a book is turned, so right to left in landscape. It is the
@@ -87,7 +87,7 @@ finger's way to what L1 and R1 do, and it lives in the same place, the host's
 touch path: `src/HostSwipe.h`, pure and shared by the SDL build
 (`HostInput.cpp`, the mouse and `BRAINO_TAPS` drags) and Android
 (`android/src/HostPlatformAndroid.cpp`, the touchscreen), tested by
-`test/host/host_swipe_test.cpp`. `src/` does not know. Four rules hold it:
+`test/host/host_swipe_test.cpp`. `src/` does not know. Five rules hold it:
 
 - **On a pager screen the finger is held back until it says what it is.**
   The launcher opens a game on the press itself, so a swipe that began on a
@@ -101,9 +101,12 @@ touch path: `src/HostSwipe.h`, pure and shared by the SDL build
   letter rail's scrub and a scroll bar's drag. A finger that moved and is
   none of those when it lifts is nothing. The cost is that a tap on a pager
   screen lands on the lift rather than the touch.
+- **A game has no pages, whatever its buttons are called**
+  (`HostSwipe::outsideGames()`, asked with `HostRuntime::gameUp()` by both
+  touch paths and by a d-pad run past the end of a row). Trace's Prev and
+  Next are letters, and the bar of an A, drawn quickly, used to open the Z.
 - **A screen without both Prev and Next is given the finger as before**, with
-  nothing held back: Settings' sliders, the tracing games and every other
-  game see no change. The first-time setup's footer has a
+  nothing held back: Settings' sliders see no change. The first-time setup's footer has a
   Next and no Prev, and is not a pager for this either. The pager is read when
   the finger lands (`TFT_eSPI::pagerTarget()`), and a sleeping panel has none.
 - **Across is the line from Prev to Next, not the frame's x.** A screen laid

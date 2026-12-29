@@ -2565,7 +2565,7 @@ cmake --build build/host -j
 On the test bench, all 53 games, the launcher and every system screen run
 from the same code as on a board. The mouse is a finger on the glass, and a
 quick swipe left or right with it turns the page wherever there are Prev and
-Next buttons, as on an Android tablet. With a gamepad or the arrow
+Next buttons, as on an Android tablet, but never inside a game. With a gamepad or the arrow
 keys, a cursor moves and A or Enter presses. B or Escape goes Home, and L1 and
 R1 (PageUp, PageDown) turn the launcher's pages; R1 also goes on from a step
 of the first-time setup. Settings
