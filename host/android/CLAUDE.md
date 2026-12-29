@@ -354,7 +354,7 @@ host adapts to `src/`.
 ## Input
 
 The first finger down is the FT6336U's one contact, followed until it lifts.
-On a screen with a Prev and a Next, it goes through `host/src/HostSwipe.h`
+On a screen with a Prev and a Next, a game's never among them, it goes through `host/src/HostSwipe.h`
 first, as the desktop's mouse does: a quick swipe left or right presses Next
 or Prev instead, and a tap there lands on the lift (`host/CLAUDE.md`, "A
 swipe turns the page").
