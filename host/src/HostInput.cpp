@@ -29,6 +29,7 @@
 #include "HostFrameTaps.h"
 #include "HostLed.h"
 #include "HostPhones.h"
+#include "HostRuntime.h"
 #include "HostSwipe.h"
 #include "HostTestEnv.h"
 #include "hal/Watchdog.h"
@@ -804,9 +805,10 @@ int stepFocus(uint32_t now) {
                  * the near end of the same row. Not from the header, whose row
                  * is not what the pages are made of. A pager is a Prev AND a
                  * Next: the first-time setup has a Next of its own, and a held
-                 * d-pad would run through the questions. */
+                 * d-pad would run through the questions. Nor in a game,
+                 * whose Prev and Next are not pages. */
                 int16_t px = 0, py = 0;
-                if (screenUp() && panel->pagerTarget(dx < 0, px, py) &&
+                if (screenUp() && !HostRuntime::gameUp() && panel->pagerTarget(dx < 0, px, py) &&
                     panel->pagerTarget(dx > 0, px, py)) {
                     pressPager(dx > 0, now);
                     const int end = HostFocus::rowEnd(boxes, count, focusBox, dx > 0);
@@ -897,7 +899,8 @@ void stepCursor(uint32_t now) {
     /* Against the left or right side of the screen: the page before or the
      * page after, through the same Prev and Next buttons as Y/L1 and X/R1.
      * A short dwell first, so a cursor swept across to a tile by the edge
-     * does not turn the page under it; then again while it is held there. */
+     * does not turn the page under it; then again while it is held there.
+     * Not in a game, whose Prev and Next are not pages. */
     const float pushX = axis(stickX);
     int side = 0;
     if (!pressing && pushX < 0.0f && cursorX <= 0.0f) side = -1;
@@ -906,7 +909,7 @@ void stepCursor(uint32_t now) {
         edgeSide = side;
         edgeNextMs = now + EDGE_DWELL_MS;
     } else if (side != 0 && now >= edgeNextMs) {
-        pressPager(side > 0, now);
+        if (!HostRuntime::gameUp()) pressPager(side > 0, now);
         edgeNextMs = now + EDGE_REPEAT_MS;
     }
 }
@@ -941,13 +944,14 @@ HostSwipe::Point finger(uint32_t now) {
     return f;
 }
 
-/* Where the screen's Prev and Next are, if it has both and is awake. */
+/* Where the screen's Prev and Next are, if it has both and is awake, and is
+ * not a game. */
 HostSwipe::Pager pagerNow() {
     HostSwipe::Pager p;
     if (!panel || panel->asleep()) return p;
     p.shown = panel->pagerTarget(false, p.prevX, p.prevY) &&
               panel->pagerTarget(true, p.nextX, p.nextY);
-    return p;
+    return HostSwipe::outsideGames(HostRuntime::gameUp(), p);
 }
 
 /* Where the selector may be drawn: the whole frame, or with a notice up, all
