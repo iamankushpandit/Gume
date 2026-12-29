@@ -771,7 +771,10 @@ bytes of it. Four things now:
 - The stack is as much as the board has to spare
   (`WasmDepth::stackFor()`): 11 KB on the plain boards, of which a game may
   use 10, as in 5.16.0, and 16 or 24 KB where there is more memory. It was 10 KB on all of
-  them, with nothing kept back.
+  them, with nothing kept back. The plain boards get it above 38 KB free, where
+  5.16.0 asked for 40: the firmware's own static RAM has grown by 1.7 KB since,
+  so the same board has that much less to offer, and `wasm_depth_test` fails if
+  it grows past what the 38 KB allow for.
 - `tools/wasm_depth.py` works a game's depth out from its `.wasm`: the
   longest way through its functions, 48 bytes for each instruction and 64 for
   those that keep more, reading and writing memory among them. `tools/pack_card_games.py`
@@ -788,8 +791,9 @@ go too deep to `env:qemu_cards`, the firmware's own ESP32 code in QEMU, and
 looks that each is ended and the console carries on. The games of past
 releases, in `wasm/stuck/released/`, have to play there.
 
-What a small board has room for altogether is another question: it has 41 to
-49 KB free as a game opens, while the runtime reads a file of up to 64 KB and
+What a small board has room for altogether is another question: it has about 39
+to 47 KB free as a game opens (41 to 49 measured on the 4-inch board, less that
+growth), while the runtime reads a file of up to 64 KB and
 gives up to 48 KB of memory. A game near either is refused as it loads, which
 is safe, but nobody is told before the card is made (issue 335).
 
