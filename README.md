@@ -273,14 +273,16 @@ the left.
 **Sound works**, and it is the whole of the [sound vocabulary](#sound) —
 including the spoken "Let's play Braino!" at boot. This is the one board that
 plays it through a codec, the ES8311, rather than the ESP32's built-in DAC,
-and its volume is capped at 85%. **The status light works** too: one WS2812
-pixel on GPIO42, which every other board does with three pins. It flashes green
-and red with the beeps and follows the rally in the screen saver, a quarter as
-bright as the pixel can go.
+and its volume is capped at 85%.
+
+**The status light and the card slot are new in 5.17, and neither has been
+tried on this board yet.** The light is one WS2812 pixel on GPIO42, which most
+other boards do with three pins. It flashes green and red with the beeps and
+follows the rally in the screen saver, a quarter as bright as the pixel can go.
 
 The microSD slot is wired for SDMMC, and Braino reads it over SPI on the same
-contacts (CS 47, MOSI 40, MISO 39, SCLK 38), so the board takes
-[games from a card](#games-from-a-card) like the others.
+contacts (CS 47, MOSI 40, MISO 39, SCLK 38), which is meant to let the board
+take [games from a card](#games-from-a-card) like the others.
 
 The battery **percentage** is correct. The firmware no longer shows a
 charging state on any board, so the old question of whether this board's

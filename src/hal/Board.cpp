@@ -333,10 +333,9 @@ void Board::sdLetGo() {
 bool Board::mountSd() {
     const bool found = sdHold();
     if (found) sdLetGo();
-    if (SD_CS != PIN_NONE) {
-        setRgb(!found, found, false);
-        Serial.printf("SD card: %s\n", found ? "found" : "none");
-    }
+    // The log alone. The status light used to come on here, red with no card
+    // in, and stay on, whatever the Light setting said: no card is no fault.
+    if (SD_CS != PIN_NONE) Serial.printf("SD card: %s\n", found ? "found" : "none");
     return found;
 }
 
