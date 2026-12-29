@@ -142,7 +142,8 @@ four-digit code the screen shows.
 - **Where it goes:** to the console, across the local network, and no
   further. In a group game, names, answers, drawings and map pins are held
   in memory only: a name until about a minute after its phone leaves the
-  page, the rest until another round or game takes its place, and all of it
+  page (ten minutes after a phone that fell asleep or went out of range was
+  last heard from), the rest until another round or game takes its place, and all of it
   gone when the console is switched off. What a paired phone types into one
   of the console's own screens -- a player's name, the Wi-Fi password -- is
   kept exactly as if it had been typed on the console. None of it is sent
@@ -169,8 +170,8 @@ four-digit code the screen shows.
   stays guarded.
 - **When it is served:** a Raspberry Pi on a television serves it from
   start-up, because the phone is its remote. Every other console serves it
-  only after the phone button is pressed, and stops after ten minutes with
-  no phone.
+  only after the phone button or the Group games tile is pressed, and stops
+  after ten minutes with no phone.
 - **How long the code can be read off the television:** the phone card has
   the four-digit code on it and, where the console has made its own network,
   that network's password. It is up for twenty seconds when somebody asks for
@@ -179,7 +180,8 @@ four-digit code the screen shows.
   pressed on yet, it is up from the start, and again when the network changes,
   until a phone has used it or something is pressed, and the console stays
   awake for it for up to half an hour. While group games are on the screen,
-  the picture code in their corner holds that password too. About shows the
+  the picture code in their corner holds that password too, and the screen
+  their tile opens writes it out for as long as it is up. About shows the
   four-digit code for as long as its page on phones is open.
 - **The network:** the one the console is already on. A console on a
   television that has no network to be on -- none saved, or the saved one
@@ -214,7 +216,8 @@ password or any location. Braino does not read a location on any device.
   password are also saved in the computer's own network settings.
 - **Anbernic RG40XX V card.** The card holds Braino and the minimum of Linux
   under it. Nothing listens on the network except the page for phones
-  described above, and that only after its button is pressed.
+  described above, and that only after its button or the Group games tile is
+  pressed.
 - **Raspberry Pi card (Zero W, Zero 2 W).** The card holds Braino and the
   minimum of Linux under it. The one thing that listens on the network is
   the page for phones described above.

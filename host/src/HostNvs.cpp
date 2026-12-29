@@ -10,11 +10,16 @@
 /* NVS for the host: one key-value store, typed the way ESP-IDF types it,
  * behind both the nvs_* C API and the Preferences class. See host/shim/nvs.h.
  *
- * Two device behaviours are kept because firmware depends on them. A read
+ * Three device behaviours are kept because firmware depends on them. A read
  * with the wrong type fails rather than converting -- Preferences turns that
- * failure into the caller's fallback -- and a key or namespace longer than 15
+ * failure into the caller's fallback. A key or namespace longer than 15
  * characters is refused, because a key that only works on the host is a
- * defect waiting for the device.
+ * defect waiting for the device. And a change the file does not take, on a
+ * card that is full or cannot be written, is undone and answered as an error,
+ * as NVS answers one it has no room for. Left in memory it would read as
+ * stored until the next start, and whoever has to know would be told that it
+ * was: a game from a card is a player's only once its approval is kept
+ * (wasm/WasmShelf.h).
  *
  * The store lives in RAM and is written to <data dir>/nvs.txt, whole, after
  * every change. It is a few hundred entries; rewriting it is cheaper than
@@ -38,6 +43,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <cerrno>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -45,6 +51,7 @@
 #include <map>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "HostErase.h"
@@ -102,20 +109,11 @@ std::string otherPath() { return filePath() + ".tmp"; }
  * press can be read off (issue 185). */
 constexpr long SLOW_SAVE_MS = 50;
 
-void saveWhole();
-
-void save() {
-    const auto began = std::chrono::steady_clock::now();
-    saveWhole();
-    const long ms = static_cast<long>(std::chrono::duration_cast<std::chrono::milliseconds>(
-                                          std::chrono::steady_clock::now() - began).count());
-    if (ms <= SLOW_SAVE_MS) return;
-    struct stat st;
-    const long bytes = ::stat(filePath().c_str(), &st) == 0 ? static_cast<long>(st.st_size) : -1L;
-    std::printf("[nvs] slow save: %ld ms, %ld bytes\n", ms, bytes);
-}
-
-void saveWhole() {
+/* The store, written beside the file on the card and put in its place, what was
+ * there overwritten (HostErase.h). False when the card did not take it, with the
+ * errno in `why`: the file is then the one from before, and nothing half written
+ * is left beside it. */
+bool writeFile(int& why) {
     const std::string tmp = otherPath();
     HostErase::remove(tmp);   // one the card could not take the last time
     /* The owner's file and nobody else's. It holds players' names and
@@ -126,12 +124,17 @@ void saveWhole() {
      * that a copy still there is never cut short instead of overwritten; it
      * also makes the mode this one. A card's exFAT has no modes. */
     const int fd = ::open(tmp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
-    if (fd < 0) return;
+    if (fd < 0) {
+        why = errno;
+        return false;
+    }
     FILE* f = ::fdopen(fd, "w");
     if (!f) {
+        why = errno;
         ::close(fd);
-        return;
+        return false;
     }
+    errno = 0;
     for (const auto& ns : store) {
         for (const auto& kv : ns.second) {
             if (const SecretKey* secret = secretFor(kv.first)) {
@@ -155,10 +158,46 @@ void saveWhole() {
             std::fputc('\n', f);
         }
     }
+    /* ferror() as well: on a full card a line in the middle can fail and the
+     * ones after it still go out, which would be a file short of a value. */
     const bool written = std::fflush(f) == 0 && !std::ferror(f) && ::fsync(::fileno(f)) == 0;
+    why = errno;
     std::fclose(f);
-    /* Keep the old copy rather than put a short one in its place. */
-    if (!written || !HostErase::replace(tmp, filePath())) HostErase::remove(tmp);
+    if (!written || !HostErase::replace(tmp, filePath())) {
+        if (written) why = errno;
+        HostErase::remove(tmp);
+        return false;
+    }
+    return true;
+}
+
+/* Whether the card took the store as it is now. Every caller undoes its change
+ * when it did not, so that what is read back is what the next start will find.
+ * Said on the log as the card stops taking changes and as it takes them again,
+ * without the path, which can hold a person's name. */
+bool save() {
+    static bool took = true;
+    const auto began = std::chrono::steady_clock::now();
+    int why = 0;
+    const bool taken = writeFile(why);
+    const long ms = static_cast<long>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                          std::chrono::steady_clock::now() - began).count());
+    if (ms > SLOW_SAVE_MS) {
+        struct stat st;
+        const long bytes = ::stat(filePath().c_str(), &st) == 0 ? static_cast<long>(st.st_size) : -1L;
+        std::printf("[nvs] slow save: %ld ms, %ld bytes\n", ms, bytes);
+    }
+    if (taken != took) {
+        took = taken;
+        if (taken) {
+            std::printf("[storage] nvs.txt takes changes again\n");
+        } else {
+            std::printf("[storage] nvs.txt did not take a change (%s): it is undone, and so is every one until it does\n",
+                        std::strerror(why));
+        }
+        std::fflush(stdout);
+    }
+    return taken;
 }
 
 void load() {
@@ -254,12 +293,19 @@ esp_err_t setRaw(nvs_handle_t h, const char* key, nvs_type_t type, const void* d
     esp_err_t err;
     Namespace* ns = nsFor(h, true, err);
     if (!ns) return err;
-    Entry& e = (*ns)[key];
+    Entry e;
     e.type = type;
     const auto* bytes = static_cast<const uint8_t*>(data);
     e.data.assign(bytes, bytes + size);
-    save();
-    return ESP_OK;
+    const bool had = ns->find(key) != ns->end();
+    std::swap((*ns)[key], e);
+    if (save()) return ESP_OK;
+    if (had) {
+        std::swap((*ns)[key], e);
+    } else {
+        ns->erase(key);
+    }
+    return ESP_FAIL;
 }
 
 esp_err_t getVar(nvs_handle_t h, const char* key, nvs_type_t type, void* out, size_t* len) {
@@ -308,9 +354,12 @@ esp_err_t nvs_erase_key(nvs_handle_t h, const char* key) {
     esp_err_t err;
     Namespace* ns = nsFor(h, true, err);
     if (!ns) return err;
-    if (ns->erase(key ? key : "") == 0) return ESP_ERR_NVS_NOT_FOUND;
-    save();
-    return ESP_OK;
+    const auto it = ns->find(key ? key : "");
+    if (it == ns->end()) return ESP_ERR_NVS_NOT_FOUND;
+    auto was = ns->extract(it);
+    if (save()) return ESP_OK;
+    ns->insert(std::move(was));
+    return ESP_FAIL;
 }
 
 esp_err_t nvs_erase_all(nvs_handle_t h) {
@@ -318,9 +367,11 @@ esp_err_t nvs_erase_all(nvs_handle_t h) {
     esp_err_t err;
     Namespace* ns = nsFor(h, true, err);
     if (!ns) return err;
-    ns->clear();
-    save();
-    return ESP_OK;
+    Namespace was;
+    was.swap(*ns);
+    if (save()) return ESP_OK;
+    was.swap(*ns);
+    return ESP_FAIL;
 }
 
 #define HOST_NVS_SCALAR(suffix, ctype, code)                                          \

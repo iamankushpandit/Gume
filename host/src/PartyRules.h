@@ -116,6 +116,17 @@ inline bool closeWord(const char* guess, const char* word) {
     return edits + static_cast<int>((n - i) + (m - j)) <= 1;
 }
 
+/* Whose turn comes after `last` (-1: nobody has had one): the next seat round
+ * the room that is here, `last` again if it is the only one, -1 if none is. */
+template <typename Here>
+int nextTurn(int last, Here here) {
+    for (int k = 1; k <= MAX; ++k) {
+        const int s = (last + k) % MAX;
+        if (here(s)) return s;
+    }
+    return -1;
+}
+
 /* Draw and guess: the nth right guess (from 0) scores 5, 4, 3, 2, then 1;
  * the one drawing scores 2 for each, up to 10. */
 inline int guessPoints(int order) { return order < 4 ? 5 - order : 1; }

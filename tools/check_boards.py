@@ -202,6 +202,11 @@ def check_ini(problems, headers):
         env = name[4:]
         if env in BOARDLESS_ENVS:
             continue
+        # An environment with no flags of its own has those of the one it
+        # extends (env:qemu_cards has env:qemu's).
+        base = re.search(r"^extends\s*=\s*(env:\w+)\s*$", body, re.M)
+        if base and not re.search(r"^build_flags\s*=", body, re.M):
+            body = sections.get(base.group(1), "")
         used = re.findall(r"\$\{(board_\w+)\.build_flags\}", body)
         if len(used) != 1:
             problems.append(
@@ -218,8 +223,8 @@ def check_ini(problems, headers):
     check_workflow_envs(problems, text)
 
 
-# The one diagnostic environment a workflow builds, and the workflow.
-BUILT_DIAGNOSTIC = ("esp32-qemu.yml", "qemu")
+# The diagnostic environments a workflow builds, the emulator's own two.
+BUILT_DIAGNOSTIC = (("esp32-qemu.yml", "qemu"), ("esp32-qemu.yml", "qemu_cards"))
 
 
 def check_no_diagnostics(problems, ini):
@@ -250,7 +255,7 @@ def check_no_diagnostics(problems, ini):
                             "diagnostic environments, which no workflow "
                             "builds" % name)
         for env in re.findall(r"(?:-e|--environment)[ =]([\w-]+)", text):
-            if env in bench and (name, env) != BUILT_DIAGNOSTIC:
+            if env in bench and (name, env) not in BUILT_DIAGNOSTIC:
                 problems.append(".github/workflows/%s builds `%s`, a "
                                 "diagnostic environment" % (name, env))
 

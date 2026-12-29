@@ -10,12 +10,22 @@ In development on `dev`. Nothing here has shipped; the version carries the
   lines as they need instead of standing in one row that had to be swiped.
 - **Pin drop shows its map on the phones again.** The map was sent damaged, so a
   player's phone had nothing to tap while the television's map looked right.
+- **Draw and guess goes on until you end it.** The players draw in turn, again and
+  again, and no word comes twice while there are others. With two players it used
+  to be over after two drawings. Left with one player, it waits for another.
+  Ending any group game now shows the scores first, by End or by Back; it used
+  to close without them.
 - **The website's visit counter says which version was installed.** Every
   install click after 5.16.0 was still counted as 5.14.0, because the counter
   keeps the first label it sees; the version is now part of each click's name.
 - **The 4-inch E32R40T and the Freenove FNK0104B take games from a card.**
   Both have a microSD slot that Braino did not read. Expansions, the card in
   the header and the tour's page about card games are there on them now.
+- **The 4-inch E32R40T's status light is on the pins its maker gives.** A wrong
+  answer lit it green.
+- **The status light no longer comes on because there is no card.** An ESP32
+  board with an empty card slot lit it red at every start and left it on,
+  whatever the Light setting said.
 - **A release now ends with a look at the live website**, which asks whether
   every install button and download is there and is the new version.
 - **Release notes keep their pictures.** They are written in this file with the
@@ -30,6 +40,25 @@ In development on `dev`. Nothing here has shipped; the version carries the
   and opened another letter. Swipes turn pages outside the games only.
 - **A low battery reads "7!" and no longer "!7".** The exclamation mark stands
   behind the number.
+- **The remote is under the answers in a group game.** Nobody goes from one page
+  of the phone to the other and back for an arrow or OK: a small remote stands
+  below the game, folds with a tap, and makes room by itself for drawing, the
+  map, spelling and typing.
+- **The drawing pad on a phone keeps its picture.** On one phone a red line in
+  Draw and guess filled the whole pad. The phone now keeps the strokes and paints
+  them again, also when it is turned, a second finger draws nothing, and a thumb
+  resting on the pad no longer stops the finger that draws.
+- **When the leading phone is gone, another player leads.** With its battery empty
+  or out of range it kept the lead of the group games for a quarter of an hour;
+  now the next player has it within half a minute. A phone that only fell asleep
+  gets its seat, its points and the lead back when it returns.
+- **A group game's clock can be seen from the sofa.** The seconds left are in a ring
+  that empties, and it grows and turns red for the last five. After the answer it
+  counts down to the next question, the television says which question comes before
+  it asks it, and the phones show the same clock. The answers stay up longer.
+- **Group games have a tile, first on the home screen**, on a console with an HDMI
+  socket. It shows a code to scan and how to join, and goes on to the games once
+  somebody has. Searching for one of them, "Pin drop" for example, finds it.
 - **The check mark beside the clock means what it says.** It is there once the
   time has been checked with a time server since the console was started. It
   used to come up on a new console with no Wi-Fi, because the clock already had
@@ -40,6 +69,22 @@ In development on `dev`. Nothing here has shipped; the version carries the
   `Update-Braino-Card.cmd`, updates a Raspberry Pi's card or an RG40XX V's and
   keeps the players: it asks for administrator rights, shows the cards with
   their numbers, and stays open until you have read the result.
+- **The Freenove FNK0104B's status light works.** It flashes green and red with
+  the beeps and follows the ball in the Pong screen saver, as on the other
+  boards.
+- **A command for a card game that is refused leaves the open game as it
+  was**, and one that is allowed wakes a console that sleeps or shows its
+  screen saver first. It never opens a game over the lock screen.
+- **A game from a card that the console has no room to remember is refused as
+  it is ticked, with the reason**: because 32 are given already, or because
+  its storage is full. A full storage no longer lets a changed file through.
+- **On an Anbernic, a Raspberry Pi or a tablet whose storage is full, adding a
+  player or giving a game is refused**, instead of being forgotten at the next
+  start.
+- **A game from a card that goes too deep is closed, and the console carries
+  on.** It used to restart an ESP32 board. The console goes home and says the
+  game is too big for it. A game may use as much as before, and more on a board
+  with memory to spare; Tap Square needs a fifth less.
 
 ## 5.16.0 — 2026-12-25
 

@@ -1173,10 +1173,13 @@ class Walk:
         self.where = f"{tile} as {who}"
         if not self.choose(box):
             return
-        if not self.wait(lambda: self.s["screen"] != "Launcher"):
+        if not self.wait(lambda: self.s["screen"] != "Launcher" or self.s["stage"]):
             self.fail("its tile does not open it")
             return
         self.opened.setdefault(who, set()).add(tile)
+        if self.s["stage"]:          # the group games' tile: drawn over the launcher
+            self.group_tile(f"{tile} as {who}")
+            return
         time.sleep(1.9)              # the splash, which goes on by itself
         self.c.settle(0.3)
         title = self.s["screen"]
@@ -1205,6 +1208,53 @@ class Walk:
         if self.s["screen"] != "Launcher":
             self.fail(f"Back does not lead out (on {self.s['screen']!r}: {self.names()})")
         self.home()
+
+    def group_tile(self, name: str):
+        """How to join the group games, with nobody in the room: every game can
+        be reached, nothing underneath can, and Back leads home."""
+        self.check(name)
+        if len(self.boxes) < len(PARTY_GAMES) + 1:
+            self.fail(f"it offers {len(self.boxes)} controls, not the games and End")
+        self.dead_ends()
+        self.c.press("back")
+        if not self.wait(lambda: not self.s["stage"] and self.s["screen"] == "Launcher"):
+            self.fail("Back does not lead home")
+
+    @part(covers="party launcher", needs="keys controls phones")
+    def party_tile(self):
+        """The group games by their tile (issue 326): first on the launcher, on
+        to the games by itself once somebody has joined, and straight to the
+        games when they are still there."""
+        self.at("The group games' tile")
+        first = next(self.pages())[1][:1]
+        if not first:
+            self.fail("there is no tile")
+            return
+        self.where = f"The first tile, {first[0][0]}"
+        self.choose(first[0][1])
+        if not self.wait(lambda: self.s["stage"] == 1):
+            self.fail("it does not open the group games")
+            return
+        self.c.settle(0.5)
+        joining = [b["b"] for b in self.boxes]
+        phone = Remote(self.c.port)
+        phone.sync()
+        want = phone.answers + 1
+        phone.send("name Player4")
+        if not until(lambda: phone.answers >= want):
+            self.fail("nobody could join")
+        if not self.wait(lambda: self.s["stage"] and [b["b"] for b in self.boxes] != joining, 20):
+            self.fail("it does not go on to the games once somebody has joined")
+        self.check("The group games, after the first has joined")
+        games = [b["b"] for b in self.boxes]
+        self.c.press("back")
+        self.wait(lambda: not self.s["stage"])
+        self.choose(first[0][1])
+        if not self.wait(lambda: self.s["stage"] == 1 and [b["b"] for b in self.boxes] == games):
+            self.fail("opened again with somebody there, it does not start at the games")
+        self.c.press("back")
+        self.wait(lambda: not self.s["stage"])
+        phone.sock.close()
 
     @part(covers="launcher idle", needs="keys controls")
     def header_controls(self):
@@ -1332,7 +1382,7 @@ class Walk:
                 lead.send("choose 0")
                 until(lambda: lead.stage.get("ask") != asked or lead.stage.get("mode") != "lobby")
             lead.send("start")
-            seen, acted, limit, arrow = set(), {}, time.monotonic() + 240, 0
+            seen, acted, limit, arrow, drawn = set(), {}, time.monotonic() + 240, 0, 0
             while time.monotonic() < limit:
                 stages = [p.stage for p in phones]
                 if stages[0].get("mode") == "scores":
@@ -1353,7 +1403,11 @@ class Walk:
                             p.send(move)
                     if phase == "reveal":
                         time.sleep(0.3)
-                        lead.send("next")
+                        drawn += 1
+                        # Draw and guess goes on until it is ended: once more
+                        # than one drawing each, the leader ends it.
+                        lead.send("end" if game == "draw" and drawn > len(phones) else "next")
+                        until(lambda: lead.stage.get("phase") != "reveal")
                 self.c.press(ARROWS[arrow % 4])
                 arrow += 1
                 if not self.s["stage"]:
@@ -1361,6 +1415,8 @@ class Walk:
                     break
             else:
                 self.fail(f"never reached the scores (phone says {lead.stage})")
+            if seen and "ready" not in seen:
+                self.fail("no question was announced before it was asked")
             if lead.stage.get("mode") == "scores":
                 points = [p.stage.get("points", 0) for p in phones]
                 print(f"   {game}: {sorted(seen)}, points {points}", flush=True)
@@ -2624,7 +2680,7 @@ def check_ring_while_computer_plays(walk: "Walk"):
 # A game's card is up for 1.5 s from when it is drawn: anything seen this soon
 # after the tile's OK is the card.
 SPLASH_SEEN = 1.3
-NO_SPLASH = {"About", "Expansions", "Nearby", "Profiles", "Scores", "Settings",
+NO_SPLASH = {"About", "Expansions", "Group games", "Nearby", "Profiles", "Scores", "Settings",
              "System Info", "Wi-Fi"}
 
 
@@ -2753,7 +2809,10 @@ def notice_here(walk: "Walk", folder: Path, words: str = NOTICE, rows: int | Non
             lines = lines[:rows * scale]
         return w, h, lines
 
-    for _ in range(2):               # it is up for six seconds, which a busy machine can miss
+    # Twice where the first says nothing: it is up for six seconds, which a
+    # busy machine can miss, and the header's clock may turn between two
+    # pictures, which is a change that is not the notice's.
+    for last in (False, True):
         stops = [tuple(b["b"]) for b in walk.boxes]
         before = shot()
         if not walk.c.ask(f'notice "{words}"').startswith("ok"):
@@ -2763,7 +2822,7 @@ def notice_here(walk: "Walk", folder: Path, words: str = NOTICE, rows: int | Non
         walk.c.ask('notice ""')
         after = shot()
         box = differ(before, during)
-        if box is not None:
+        if box is not None and (last or differ(before, after) is None):
             break
     else:
         walk.fail("a notice is not shown")
@@ -2990,6 +3049,7 @@ def main() -> int:
                 if args.only in (None, "party"):
                     do(walk.party)
                     do(walk.party_play)
+                    do(walk.party_tile)
                 if args.only in (None, "admin"):
                     walk.be("Admin", admin=True)
                     do(walk.settings)

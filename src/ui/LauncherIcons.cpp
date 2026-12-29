@@ -767,6 +767,19 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             }
             break;
 
+        case LauncherIcon::GroupGames:
+            /* A television, and three heads in front of it. Rule 5: System
+             * Info's screen is on a stand with nobody there. */
+            plate(tft, cx, static_cast<int16_t>(cy - 7), 36, 22, snow());
+            tft.fillRect(cx - 15, cy - 15, 30, 14, ink());
+            fillStar(tft, cx, static_cast<int16_t>(cy - 8), 6, amber());
+            for (int8_t i = -1; i <= 1; ++i) {
+                const int16_t hx = static_cast<int16_t>(cx + i * 12);
+                tft.fillCircle(hx, cy + 10, 4, fill);
+                tft.fillCircle(hx, cy + 10, 3, snow());
+                tft.fillRoundRect(hx - 5, cy + 14, 11, 4, 2, snow());
+            }
+            break;
         case LauncherIcon::Expansions:
             /* A memory card, its corner cut and its contacts along the top,
              * and a game coming off it: a small tile with a face. Rule 5:

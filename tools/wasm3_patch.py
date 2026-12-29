@@ -7,8 +7,8 @@
 # author, and stay under the same licence with corresponding source
 # offered. See LICENSE and NOTICE.md.
 
-"""Teach wasm3 0.5.0 to stop a loop, and to count the memory it moves: the
-one set of changes Braino makes to it.
+"""Teach wasm3 0.5.0 to stop a loop, to count the memory it moves and to stop
+before it runs out of stack: the one set of changes Braino makes to it.
 
 One call into a game from a card may take three seconds and no longer
 (src/wasm/WasmGuard.h, LIMIT_MS). wasm3 asks its hook m3_Yield() before
@@ -39,6 +39,26 @@ sum wraps, as it does for more than the most a game may have.
 With all of these, nothing a game does inside the interpreter can outlast
 the limit. That holds for the start function and the init expressions wasm3
 runs while loading a module as well as for init() and frame().
+
+THE STACK. wasm3 goes from one instruction to the next by calling it, and
+relies on the compiler to make those calls jumps. An ESP32's compiler cannot,
+so there every instruction a function runs keeps 48 bytes of stack until the
+function returns, and one long function costs more than many short ones. A
+game that went past the end of the stack restarted the whole console. A look
+as a function is entered would not do: it cannot know how long the way
+through the function will be. So every instruction looks, on its way to the
+next: m3_BrainoStackFloor is the lowest address the interpreter may reach
+(src/wasm/WasmStack.h, which keeps room below it for what an instruction or a
+host function still needs), and below it the game ends with wasm3's own
+stack overflow trap. It costs three machine instructions beside a call.
+The floor is read as a game's memory is made, so it is set before that and
+stays until the game closes.
+Compiling recurses too, once for each block inside a block, so CompileBlock
+looks as well. A floor of null, which it is until somebody sets it, is never
+reached. Where the calls do become jumps, only calls inside calls go deep:
+wasm3 bounds those by its own value stack, but a function with no arguments
+and no locals takes none of that, and could call itself until the program
+died.
 
 The change is made to the source in place, and only to the version every
 build pins (platformio.ini, host/cmake/BrainoSources.cmake, braino-wasm3.mk):
@@ -176,27 +196,129 @@ GROW_NEW = """\
                                                     : ResizeMemory (runtime, requiredPages);
 """
 
+# What an instruction asks before it goes on to the next. a1 is the stack
+# pointer of an Xtensa chip; the frame's own address is near enough elsewhere.
+NEXT_OP_OLD = """\
+#define nextOpImpl()                ((IM3Operation)(* _pc))(_pc + 1, d_m3OpArgs)
+#define jumpOpImpl(PC)              ((IM3Operation)(*  PC))( PC + 1, d_m3OpArgs)
+"""
+
+NEXT_OP_NEW = """\
+/* Braino: the lowest address the interpreter may reach (tools/wasm3_patch.py). */
+extern const char * m3_BrainoStackFloor;
+
+#if defined (__XTENSA__)
+static inline __attribute__((always_inline)) const char *  BrainoStackAt  (void)
+{
+    const char * at;
+    __asm__ ("mov %0, a1" : "=r" (at));
+    return at;
+}
+#else
+#   define BrainoStackAt()          ((const char *) __builtin_frame_address (0))
+#endif
+
+#define BrainoTooDeep(FLOOR)        UNLIKELY(BrainoStackAt () < (FLOOR))
+#define BrainoGo(OP)                (BrainoTooDeep (_mem->brainoFloor) ? (m3ret_t) _mem->brainoTooDeep : (OP))
+
+#define nextOpImpl()                BrainoGo (((IM3Operation)(* _pc))(_pc + 1, d_m3OpArgs))
+#define jumpOpImpl(PC)              BrainoGo (((IM3Operation)(*  PC))( PC + 1, d_m3OpArgs))
+"""
+
+# The floor is in the header of the game's memory, whose address every
+# instruction is handed: read from a global it costs an ESP32 image twice the
+# flash, once for each of wasm3's five hundred instructions.
+HEADER_OLD = """\
+    void *          maxStack;
+    size_t          length;
+}
+M3MemoryHeader;
+"""
+
+HEADER_NEW = """\
+    void *          maxStack;
+    size_t          length;
+    const char *    brainoFloor;        /* Braino: tools/wasm3_patch.py */
+    const char *    brainoTooDeep;
+}
+M3MemoryHeader;
+"""
+
+RESIZE_OLD = """\
+        memory->mallocated->runtime = io_runtime;
+"""
+
+RESIZE_NEW = """\
+        memory->mallocated->runtime = io_runtime;
+        /* Braino: where the stack ends, and what to say there (tools/wasm3_patch.py). */
+        memory->mallocated->brainoFloor = m3_BrainoStackFloor;
+        memory->mallocated->brainoTooDeep = m3Err_trapStackOverflow;
+"""
+
+# An init expression runs before there is a memory, and was handed none.
+EXPRESSION_OLD = """\
+            m3ret_t r = Call (m3code, stack, NULL, d_m3OpDefaultArgs);
+"""
+
+EXPRESSION_NEW = """\
+            /* Braino: every instruction reads the header (tools/wasm3_patch.py). */
+            static M3MemoryHeader noMemory;
+            m3ret_t r = Call (m3code, stack, & noMemory, d_m3OpDefaultArgs);
+"""
+
+FLOOR_OLD = """\
+void *  m3_CopyMem  (const void * i_from, size_t i_size)
+{
+"""
+
+FLOOR_NEW = """\
+/* Braino: set by src/wasm/WasmStack*.cpp for the life of a game (tools/wasm3_patch.py). */
+const char * m3_BrainoStackFloor = NULL;
+
+void *  m3_CopyMem  (const void * i_from, size_t i_size)
+{
+"""
+
+BLOCK_OLD = """\
+_try {
+    // validate and dealloc params ----------------------------
+"""
+
+BLOCK_NEW = """\
+_try {
+    /* Braino: a block inside a block is a call inside a call (tools/wasm3_patch.py). */
+    _throwif (m3Err_trapStackOverflow, BrainoTooDeep (m3_BrainoStackFloor));
+
+    // validate and dealloc params ----------------------------
+"""
+
 EDITS = (
-    ("op_ContinueLoop", CONTINUE_LOOP_OLD, CONTINUE_LOOP_NEW),
-    ("op_ContinueLoopIf", CONTINUE_LOOP_IF_OLD, CONTINUE_LOOP_IF_NEW),
-    ("op_MemCopy", MEM_COPY_OLD, MEM_COPY_NEW),
-    ("op_MemCopy's move", COPY_MOVE_OLD, COPY_MOVE_NEW),
-    ("op_MemFill's fill", FILL_OLD, FILL_NEW),
-    ("op_MemGrow's sum", GROW_OLD, GROW_NEW),
+    ("m3_exec.h", "op_ContinueLoop", CONTINUE_LOOP_OLD, CONTINUE_LOOP_NEW),
+    ("m3_exec.h", "op_ContinueLoopIf", CONTINUE_LOOP_IF_OLD, CONTINUE_LOOP_IF_NEW),
+    ("m3_exec.h", "op_MemCopy", MEM_COPY_OLD, MEM_COPY_NEW),
+    ("m3_exec.h", "op_MemCopy's move", COPY_MOVE_OLD, COPY_MOVE_NEW),
+    ("m3_exec.h", "op_MemFill's fill", FILL_OLD, FILL_NEW),
+    ("m3_exec.h", "op_MemGrow's sum", GROW_OLD, GROW_NEW),
+    ("m3_exec_defs.h", "nextOpImpl", NEXT_OP_OLD, NEXT_OP_NEW),
+    ("m3_core.h", "M3MemoryHeader", HEADER_OLD, HEADER_NEW),
+    ("m3_env.c", "ResizeMemory", RESIZE_OLD, RESIZE_NEW),
+    ("m3_env.c", "EvaluateExpression", EXPRESSION_OLD, EXPRESSION_NEW),
+    ("m3_core.c", "m3_CopyMem", FLOOR_OLD, FLOOR_NEW),
+    ("m3_compile.c", "CompileBlock", BLOCK_OLD, BLOCK_NEW),
 )
 
 
 def patch(source_dir):
-    """Patch m3_exec.h in `source_dir`. Returns 'patched' or 'already';
-    raises RuntimeError when the file is not wasm3 0.5.0's."""
-    path = os.path.join(source_dir, "m3_exec.h")
-    with open(path, "r", encoding="utf-8", newline="") as f:
-        text = f.read()
-    crlf = "\r\n" in text
-    if crlf:
-        text = text.replace("\r\n", "\n")
-    changed = False
-    for what, old, new in EDITS:
+    """Patch wasm3's files in `source_dir`. Returns 'patched' or 'already';
+    raises RuntimeError when one is not wasm3 0.5.0's, and then writes none."""
+    texts, changed = {}, []
+    for name, what, old, new in EDITS:
+        path = os.path.join(source_dir, name)
+        if name not in texts:
+            with open(path, "r", encoding="utf-8", newline="") as f:
+                texts[name] = f.read()
+        crlf = "\r\n" in texts[name]
+        text = texts[name].replace("\r\n", "\n")
         # The new text first: it may hold the old one inside it.
         if text.count(new) == 1:
             continue
@@ -204,14 +326,13 @@ def patch(source_dir):
             raise RuntimeError("%s is not the wasm3 0.5.0 this patch is for: %s not found once"
                                % (path, what))
         text = text.replace(old, new)
-        changed = True
-    if not changed:
-        return "already"
-    if crlf:
-        text = text.replace("\n", "\r\n")
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(text)
-    return "patched"
+        texts[name] = text.replace("\n", "\r\n") if crlf else text
+        if name not in changed:
+            changed.append(name)
+    for name in changed:
+        with open(os.path.join(source_dir, name), "w", encoding="utf-8", newline="") as f:
+            f.write(texts[name])
+    return "patched" if changed else "already"
 
 
 def _platformio():
@@ -222,7 +343,7 @@ def _platformio():
         return   # this environment does not run games from a card
     try:
         if patch(src) == "patched":
-            print("wasm3: loops and big copies now stop at the three-second limit (tools/wasm3_patch.py)")
+            print("wasm3: loops, big copies and calls too deep now end the game (tools/wasm3_patch.py)")
     except RuntimeError as e:
         sys.stderr.write("wasm3_patch: %s\n" % e)
         env.Exit(1)  # noqa: F821

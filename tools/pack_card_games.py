@@ -56,6 +56,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "game_maker"))
 import card            # noqa: E402  tools/game_maker/card.py
 import check_licenses  # noqa: E402
+import wasm_depth      # noqa: E402
 
 WASM = ROOT / "wasm"
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)
@@ -130,8 +131,12 @@ def build_all(out, log=print):
             problems.append("%s: does not compile:\n%s" % (rel, said))
             continue
         info = card.inspect(built)
-        log("%-16s %6d bytes  %s  %s" % (folder.name, info["bytes"], info["sha256"][:12],
-                                         "packed" if shipped else "test app, built only"))
+        # Its size and its depth are what a small board is short of: the file
+        # and the memory come out of its heap, the depth out of its stack.
+        log("%-16s %6d bytes, %2s KB of memory, %5s of %d bytes of stack  %s  %s"
+            % (folder.name, info["bytes"], card.memory_kb(info) if info["heap_base"] is not None else "?",
+               info["depth"] or "MORE", wasm_depth.GAME_DEPTH, info["sha256"][:12],
+               "packed" if shipped else "test app, built only"))
         if not shipped:
             continue
         spec = read_listing(folder / "game.txt")

@@ -503,7 +503,8 @@ the runtime is `braino_card_games()` in `cmake/BrainoSources.cmake`, one
 definition for both. A game that holds a call past three
 seconds is ended and the console goes home, as on a board
 (`src/wasm/WasmGuard.h`; `tools/wasm3_patch.py` makes a loop that calls
-nothing, or copies a lot of memory, stop too). Ten seconds ends the program (`HostWasmStack.cpp`), a
+nothing, or copies a lot of memory, stop too), and so is one that calls
+itself for ever (`src/wasm/WasmDepth.h`: a floor half a megabyte down). Ten seconds ends the program (`HostWasmStack.cpp`), a
 last resort nothing should reach; the image's `respawn` starts it again, so
 do not remove that line from an image's inittab.
 
@@ -653,7 +654,13 @@ the script runs as root and is handed the password (issue 57).
 modes, and the console says which one its screen wants
 (`HostPhonesType.cpp`, the `mode` in every state): the d-pad, a number
 pad where the screen's keyboard has only digits (a PIN), the phone's own
-keyboard where it has letters, and a touch pad in Trace and Cursive. A
+keyboard where it has letters, and a touch pad in Trace and Cursive. Under a
+group game there is a small remote too (`under()` in the page, issue 340):
+arrows, OK and Back, no Home, on a paired phone with a seat. It is fixed to
+the foot of the window and the page ends above it, so it never covers an
+answer; it starts open where there is room, folds by itself for drawing, the
+map, the letters and the keyboard, and otherwise keeps the player's last
+choice. A new question lets go of a held key (`letGo()`). A
 choice made by hand holds until the screen wants something else. Typing
 is presses of the screen's own keys, found by what is written on them,
 with the case and symbol keys pressed first where needed, so nothing in
@@ -778,6 +785,15 @@ the touch pad and a group's answers, each all at once: all of it arrives.
 `seat` is a phone that slept: it is back on a new connection before the
 console finds the old one dead, and **a connection that closes empties a
 seat only when no other has it** (`handle()` in `HostPhonesMessages.cpp`).
+`gone` is one whose battery is empty: it closes nothing, so `HostPhoneServer`
+asks every open page for a sign of life each six seconds (a WebSocket ping,
+which a browser answers by itself) and closes one silent for 22; the next
+player then leads (issue 355). Such a phone keeps its seat and points for ten
+minutes (`Party::ASLEEP_GRACE_MS`), one that closed its page for one, and in a
+full room somebody new gets the seat empty longest after that one minute, in
+`Room::join()` and only once the name is known to be one. A page that comes
+back into view with nothing heard for 15 s opens a new connection itself. A
+scripted phone has to answer the ping (opcode 9 with 10), or it is gone.
 
 **No environment can fix the code on a console** (issue 57). A variable
 that fixes it in every build is one word away from every console having
@@ -869,7 +885,10 @@ A platform says what it wants with `HostPhones::Setup`: where the
 remote's keys go (none hides the page's Remote tab), whether it is always
 on, whether the card shows at start, and **whether it listens on demand**.
 A device with controls of its own (a PC, a tablet) sets `onDemand`: no
-port is open until the phone button is pressed, and it closes again after `IDLE_MS` (ten minutes) with no phone, card or game. A
+port is open until the phone button or the Group games tile is pressed, and it
+closes again after `IDLE_MS` (ten minutes) with no phone and no card, whatever
+is on the screen (`PhoneIdle.h`, tested by `test/host/phone_idle_test.cpp`):
+the tile's join screen left open kept the page listening for ever. A
 television device with nothing else to press with listens from start-up,
 because the phone is its remote. `BRAINO_PHONES=listen` makes a PC test build listen
 from start-up for scripted phones.
@@ -896,6 +915,27 @@ FreeSans, Hindi's shapes an em of 1.45 capitals on the same baseline).
 assigned, returned or in a list -- and allows none. A game whose words are played with
 -- typed on a phone and checked against an English list -- says
 `englishWords()`, and the lobby tells the room the words are English.
+**Their tile is the launcher's first** (issue 326), for every player and for
+Guest. It is not in `APP_REGISTRY`: `src/engine/GroupGames.h` is an interface a
+board answers with no tile and `HostGroupGames.cpp` with one wherever phones
+are offered, `appVisibleAt()` puts it before the rest, and `openApp()` hands it
+to `HostPhones::openGroupGames()`, with the launcher still underneath. Nobody in
+the room, and the stage is in `Mode::Join` (`HostPartyJoin.cpp`): the code, three
+steps and the games. It goes on to the list `JOINED_MS` after the first seat is
+taken; to a phone it is the list already. A new game says itself in a few
+words for it (`inShort()`), and the search finds the tile by its title
+(`HostParty::called()`).
+**The clock is the controller's, not a game's** (issue 338). A game says
+`lasts(ctx, ms)` where a part of it begins and never draws a second; the
+controller draws the ring and the bar (`paintClock()`), sends the phones
+`left` and `len` in milliseconds and `next`, the words with `%d` in them,
+stands the game still for `READY_MS` before each question while the stage
+says which it is, and once everybody has answered (`counts()`, `has()`) runs
+the clock out in `RUN_OUT_MS` rather than jump. A game that waits for
+somebody rather than for a time says `waits()`, and no clock is shown. Each second only
+`paintClock()`'s own box and bar are painted again, never the stage: the Pi
+Zero W has one core. A game's `status()` is the round, and after three spaces
+whatever else there is; seconds in it would be drawn once and go stale.
 **A paragraph is drawn whole.** `Canvas::paragraph()` is given the space
 for so many lines and makes the letters smaller until the last word is in
 it (`Canvas::fit()`); it used to stop at the last line, wherever the
@@ -971,7 +1011,8 @@ keys to the same handler the window's keys go to.
 
 **Back is not Home.** A remote has both, and so does the phone's page.
 `HostInput::pressBack()` puts away the join card or goes one step out of the
-group games; else presses the screen's own way back -- the button saying Back,
+group games -- out of a game being played that step is its scores, as End's
+is; else presses the screen's own way back -- the button saying Back,
 Cancel, Not now or No deal, found by its words as Prev and Next are -- and
 only where there is none goes Home. On a gamepad B stays Home.
 
@@ -1178,7 +1219,7 @@ Everything else reads that one answer:
 | `src/HostText.cpp` | The text itself: GNU FreeSans (`fonts/`, GPL-3.0-or-later with the font exception), rasterised by stb_truetype (`third_party/`, public domain or MIT) and cached per size. |
 | `src/HostWire.cpp` | An emulated FT6336U answering BoardTouch's one transaction with the pointer, in the panel's native portrait frame. |
 | `src/HostPanelSize.cpp` | `PanelSize`: the panel `HostPlatform` found, for `src/`. |
-| `src/HostNvs.cpp` | One typed key-value store behind both `nvs_*` and Preferences, with IDF's type codes and its refusal of mismatched reads and 16-character keys. Saved whole to `nvs.txt` after every change, and the copy it replaces overwritten (`HostErase.cpp`). A save over 50 ms logs `[nvs] slow save: N ms, M bytes`, and nothing else of it: what a tablet's hitch after a move or a press costs (issue 185). |
+| `src/HostNvs.cpp` | One typed key-value store behind both `nvs_*` and Preferences, with IDF's type codes and its refusal of mismatched reads and 16-character keys. Saved whole to `nvs.txt` after every change, and the copy it replaces overwritten (`HostErase.cpp`). A change the card does not take is undone and answered as an error, as NVS answers one it has no room for (`test/host/nvs_writes_test.cpp`). A save over 50 ms logs `[nvs] slow save: N ms, M bytes`, and nothing else of it: what a tablet's hitch after a move or a press costs (issue 185). |
 | `src/HostAudio.cpp`, `HostI2s.cpp` | The codec backend: an SDL queue kept about as deep as the codec board's DMA, so the audio task is paced the way it is on hardware. The volume goes to `HostI2s::setVolume(percent, ceiling)`, which here scales the samples; a platform with a system volume of its own takes it there instead and reports a level set outside Braino through `takeOutsideVolume()`, which `Board::volume()` adopts (Android: `android/CLAUDE.md`, "Volume"). |
 | `src/HostWifiOs.cpp`, `HostNet.cpp` | Wi-Fi through the OS's network manager; UDP sockets and libcurl for the firmware's own requests. |
 | `src/HostPlatform.cpp` | The SDL window, SDL's events turned into `HostInput` calls, drawing the cursor and selector, and the screenshots. |

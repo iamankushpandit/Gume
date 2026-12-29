@@ -61,7 +61,7 @@ public:
     uint8_t activeProfile() { return board_.activeProfile(); }
     void setActiveProfile(uint8_t index) { board_.setActiveProfile(index); }
     uint8_t playerCount() { return board_.playerCount(); }
-    void removePlayer(uint8_t index) { board_.removePlayer(index); }
+    bool removePlayer(uint8_t index) { return board_.removePlayer(index); }
     bool isGuest() { return board_.isGuest(); }
     Board::StorageTelemetry storageTelemetry() { return board_.storageTelemetry(); }
     void factoryReset() { board_.factoryReset(); }

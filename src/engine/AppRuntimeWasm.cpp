@@ -16,10 +16,15 @@
  *                      given to a player: the rest are not read
  *                      (CardGrant::mayRead())
  *   wasm <name> [KB]   open <name>.wasm as a screen (src/wasm/WasmApp.h),
- *                      with a native stack of KB rather than 10 KB. A game
+ *                      with a native stack of KB rather than the usual. A game
  *                      this console does not play opens the page that says
- *                      why instead, as its dimmed tile does
- *   wasm stop          go Home, which unloads it and logs what it gave back
+ *                      why instead, as its dimmed tile does. A console asleep
+ *                      or showing the saver is woken first, as by a touch;
+ *                      where that brings the lock screen, or it was up, no
+ *                      game is opened and the answer is `err lockscreen`
+ *   wasm stop          go Home, which unloads it and logs what it gave back.
+ *                      Behind a dark panel, the saver or the lock screen the
+ *                      game is ended there, and nothing lights
  *   wasm log <name>    print <name>.log, the measurements, over serial --
  *                      a bench's: a product keeps no log (wasm/WasmLog.h)
  *   wasm clear <name>  delete <name>.log
@@ -44,11 +49,13 @@
 
 #include "engine/AppRuntime.h"
 #include "engine/AppRegistry.h"
+#include "engine/NearbyPlay.h"
 #include "wasm/CardBench.h"
 #include "wasm/ExpansionsApp.h"
 #include "wasm/WasmApp.h"
 #include "wasm/WasmFiles.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 #include "wasm/WasmShelf.h"
 
 namespace {
@@ -153,12 +160,16 @@ void BrainoApp::cmdWasm(int argc, char** argv, Print& out) {
         return;
     }
     if (argc == 1 && strcmp(argv[0], "stop") == 0) {
-        goHome();
+        if (view_ == View::Game) {
+            goHome();
+        } else {
+            endCoveredCardGame();
+        }
         out.println("ok stopped=\"yes\"");
         return;
     }
     /* `wasm <name> <KB>` offers the interpreter a native stack of that size
-     * rather than the default 10 KB: a measurement, for an app whose
+     * rather than the usual (WasmDepth.h): a measurement, for an app whose
      * compiled code needs the heap the stack would take. */
     unsigned long stackKb = 0;
     if (argc == 2) {
@@ -174,7 +185,8 @@ void BrainoApp::cmdWasm(int argc, char** argv, Print& out) {
     /* Whether the player using the console may play it is asked as for a
      * tile: the PIN says who typed the command, not who is holding the
      * console. And it is asked first, by name, with nothing touched: choosing
-     * a game is already a change, to one waiting behind its splash. */
+     * a game is already a change, to one waiting behind its splash, and so is
+     * waking the console. */
     if (!WasmShelf::mayRunFile(board_, name)) {
         out.printf("err hidden %s was not opened for the player using the console\n", name);
         return;
@@ -183,8 +195,12 @@ void BrainoApp::cmdWasm(int argc, char** argv, Print& out) {
      * never entered: the page that says why, as from its dimmed tile. */
     const AppDefinition* entry = WasmShelf::forFile(name);
     if (entry != nullptr && !entry->playableHere()) {
-        launch(*entry);
+        if (wakeForCommand()) launch(*entry);
         out.printf("err dimmed %s is not played on this console\n", name);
+        return;
+    }
+    if (!wakeForCommand()) {
+        out.printf("err lockscreen %s was not opened: hold the lock screen's button, then send this again\n", name);
         return;
     }
     wasmApp().choose(name, static_cast<uint32_t>(stackKb) * 1024);
@@ -199,6 +215,26 @@ void BrainoApp::cmdWasm(int argc, char** argv, Print& out) {
         return;
     }
     out.printf("ok running=\"%s\"\n", name);
+}
+
+/* `wasm stop` where Home would be a way round the lock screen, or would
+ * light a console that is asleep. The card game that was open under it ends,
+ * with everything it does when it is left -- its saves, its memory, the
+ * Wi-Fi station -- and the panel, the saver or the lock screen stays as it
+ * is. The way back then finds no screen to come back to and goes Home
+ * (resumeUnderlyingScreen()).
+ *
+ * Only a card game, its splash or the page that says why it is not played
+ * here. Any other screen is left alone: going idle has already ended an
+ * administrator's session, so a round of theirs left here would be kept as
+ * Guest's to carry on with. */
+void BrainoApp::endCoveredCardGame() {
+    if (activeApp_ == nullptr || !WasmShelf::runsWasm(*activeApp_)) return;
+    leaveActiveGame();
+    NearbyPlay::setActiveApp(board_, nullptr);
+    /* Leaving a screen lets the selector go anywhere; the lock screen still
+     * has its one button. */
+    if (view_ == View::Locked) Ui::setLockStops(lockButtonRect());
 }
 
 void BrainoApp::cmdWasmPut(int argc, char** argv, Print& out) {
@@ -257,7 +293,7 @@ struct ConsoleLists {
     }
 
     void load(CardGrant::Approvals& out) { WasmShelf::loadApprovals(board, out); }
-    void store(const CardGrant::Approvals& approvals) { WasmShelf::storeApprovals(board, approvals); }
+    bool store(const CardGrant::Approvals& approvals) { return WasmShelf::storeApprovals(board, approvals); }
 };
 
 /* What settling did to one game, on the log. */
@@ -267,6 +303,7 @@ void sayWhatBecameOf(const CardGrant::Card& card) {
                       card.hash[0], card.hash[1], card.hash[2], card.hash[3]);
     } else if (card.act == CardGrant::Act::Revoke) {
         const char* why = card.noRoom                             ? "was given, but there is no room to keep its approval"
+                          : card.notKept                          ? "was given, but the storage did not keep its approval"
                           : card.seal == CardGrant::Seal::Changed ? "is not the file that was given"
                                                                   : "was given with no approval kept";
         Serial.printf("[wasm] card: '%s' %s: taken back from every player, and waiting for the administrator\n",
@@ -279,8 +316,8 @@ void sayWhatBecameOf(const CardGrant::Card& card) {
 uint32_t quietFor = 0;
 
 /* Which folders the next look may open, from the approvals just settled.
- * Never inlined: its table is half a kilobyte, and the loop's stack already
- * holds the approvals while they are settled. */
+ * Never inlined: its table is half a kilobyte, which the loop's stack would
+ * otherwise hold all the while the games are settled. */
 __attribute__((noinline)) void sayWhichFoldersMayBeRead(CardGrant::Who who, const CardGrant::Approvals& approvals) {
     CardGrant::Readable readable;
     readable.begin(who, approvals);
@@ -309,8 +346,12 @@ __attribute__((noinline)) void sayWhichFoldersMayBeRead(CardGrant::Who who, cons
  * who is playing, who the administrator is, a player removed, any player's
  * games list written (from a screen or the serial console), or the shelf.
  * All are RAM reads; working it out reads each player's list and the
- * approvals once. Answers what a screen that is up may now show wrong. */
-WasmShelf::Changed sayWhatTheCardMayGiveUp(Board& board) {
+ * approvals once. Answers what a screen that is up may now show wrong, and in
+ * `whose` and `room` which game just given was taken back for want of room,
+ * and of which kind. Never inlined, so that its tables are off the loop's
+ * stack before anything is said on the screen. */
+__attribute__((noinline)) WasmShelf::Changed sayWhatTheCardMayGiveUp(Board& board, const AppDefinition*& whose,
+                                                                     CardGrant::Room& room) {
     static bool said = false;
     static uint8_t active = 0, admin = 0, players = 0, lists = 0;
     static uint32_t shelf = 0;
@@ -331,7 +372,10 @@ WasmShelf::Changed sayWhatTheCardMayGiveUp(Board& board) {
                                                        : CardGrant::Who::Player;
     CardGrant::Card cards[WasmShelf::MAX];
     const uint8_t n = WasmShelf::toSettle(cards);
-    CardGrant::Approvals approvals;
+    /* Static: its 1.6 KB would be a fifth of the loop's stack, with the
+     * storage's own calls on top of it. CardGrant::readApprovals() clears
+     * what the last settling left in it. */
+    static CardGrant::Approvals approvals;
     ConsoleLists console{board};
     const CardGrant::Settled done = CardGrant::settleShelf(who, cards, n, approvals, console);
     /* Read after its own writes, so that a write that failed is not tried
@@ -347,9 +391,18 @@ WasmShelf::Changed sayWhatTheCardMayGiveUp(Board& board) {
                       "each takes its file's hash at the administrator's next look\n",
                       static_cast<unsigned>(done.upgraded));
     }
-    for (uint8_t i = 0; i < n; ++i) sayWhatBecameOf(cards[i]);
+    if (!done.kept) {
+        Serial.println("[wasm] card: the storage does not take the approvals; until it does, "
+                       "no player has a game from a card");
+    }
+    for (uint8_t i = 0; i < n; ++i) {
+        sayWhatBecameOf(cards[i]);
+        if (!cards[i].noRoom && !cards[i].notKept) continue;
+        whose = WasmShelf::forFile(cards[i].id);
+        room = cards[i].notKept ? CardGrant::Room::NoStorage : CardGrant::Room::Full;
+    }
     sayWhichFoldersMayBeRead(who, approvals);
-    const WasmShelf::Changed changed = WasmShelf::settled(cards, n);
+    const WasmShelf::Changed changed = WasmShelf::settled(cards, n, done);
     return done.tookBack ? WasmShelf::Changed::Rows : changed;
 }
 
@@ -358,16 +411,45 @@ WasmShelf::Changed sayWhatTheCardMayGiveUp(Board& board) {
 /* The card games settled, if anything that settles them moved, and the screen
  * that is up painted again if it shows what changed: a tick taken back, or,
  * on Expansions, a game that waits no longer. Not for a tick just made: the
- * list it was made in has drawn it. Every frame from tickWasmShelf(), and
- * from the console's `game` before it ticks one: the shelf may have been
- * filled since the last frame, and a tick approves only a file that was here
- * before it. */
+ * list it was made in has drawn it. A game taken back for want of room is
+ * said in a notice too, or the tick would only be seen to go. Every frame from
+ * tickWasmShelf(), and from the console's `game`, before it ticks one -- the
+ * shelf may have been filled since the last frame, and a tick approves only a
+ * file that was here before it -- and after, for what became of it. */
 void BrainoApp::settleCardGames() {
-    const WasmShelf::Changed changed = sayWhatTheCardMayGiveUp(board_);
+    const AppDefinition* whose = nullptr;
+    CardGrant::Room room = CardGrant::Room::Yes;
+    const WasmShelf::Changed changed = sayWhatTheCardMayGiveUp(board_, whose, room);
     if ((changed == WasmShelf::Changed::Rows && activeGame_ != &wasmApp()) ||
         (changed == WasmShelf::Changed::Waiting && activeGame_ == &expansionsApp())) {
         repaintAfterConsoleChange();
     }
+    if (whose != nullptr) sayNoRoom(*whose, room);
+}
+
+bool BrainoApp::mayGive(const AppDefinition& app) {
+    const CardGrant::Room room = WasmShelf::roomFor(app);
+    if (room == CardGrant::Room::Yes) return true;
+    Serial.printf("[wasm] card: '%s' not given: %s\n", app.id(), WasmShelf::whyNoRoom(room));
+    sayNoRoom(app, room);
+    return false;
+}
+
+/* "Games from a card: Max 32", or "Not kept: Tap Square. Storage". Made of
+ * words the screens have already in every language, with the reason last,
+ * because a notice is cut at its end where it has little room. */
+void BrainoApp::sayNoRoom(const AppDefinition& app, CardGrant::Room room) {
+    char words[sizeof(benchNotice_)];
+    if (room == CardGrant::Room::Full) {
+        char most[24];
+        snprintf(most, sizeof(most), Lang::tr("Max %u"), static_cast<unsigned>(CardGrant::APPROVED_MAX));
+        snprintf(words, sizeof(words), "%s: %s", Lang::tr("Games from a card"), most);
+    } else {
+        snprintf(words, sizeof(words), "%s: %s. %s", Lang::tr("Not kept"), Lang::tr(app.title()),
+                 Lang::tr("Storage"));
+    }
+    constexpr uint32_t NO_ROOM_MS = 5000;
+    showBenchNotice(words, NO_ROOM_MS);
 }
 
 /* DISCOVERY. The card is watched while the launcher is up and nothing is
@@ -393,14 +475,21 @@ void BrainoApp::tickWasmShelf(uint32_t nowMs) {
                      !updateWantsCardsQuiet_);
 
     /* A game that took longer than one call may -- loading, init() or a
-     * frame() -- was stopped where it stood (WasmGuard.h, LIMIT_MS). It
-     * is over: the console goes home and says why, as for a card taken out,
-     * and stays up. */
-    if (view_ == View::Game && activeGame_ == &wasmApp() && wasmApp().takeStopped()) {
-        Serial.printf("[wasm] '%s' stopped answering: ended, going home\n", wasmApp().openName());
-        goHome();
-        showBenchNotice(Lang::tr("The game stopped answering."), RESULT_MS);
-        return;
+     * frame() -- or went deeper than its stack was stopped where it stood
+     * (WasmGuard.h, LIMIT_MS; WasmDepth.h). It is over: the console goes
+     * home and says why, as for a card taken out, and stays up. */
+    if (view_ == View::Game && activeGame_ == &wasmApp()) {
+        const WasmApp::Stopped stopped = wasmApp().takeStopped();
+        if (stopped != WasmApp::Stopped::No) {
+            const bool deep = stopped == WasmApp::Stopped::TooDeep;
+            Serial.printf("[wasm] '%s' %s: ended, going home\n", wasmApp().openName(),
+                          deep ? "went too deep" : "stopped answering");
+            goHome();
+            showBenchNotice(deep ? Lang::tr("The game is too big for this console.")
+                                 : Lang::tr("The game stopped answering."),
+                            RESULT_MS);
+            return;
+        }
     }
 
     /* A card taken out while its game is open: the game is over, the

@@ -253,7 +253,7 @@ HostPhones::Setup phoneSetup() {
     s.keys = onPhoneKey;
     /* A television device may have nothing else to press with, so its page
      * listens from start-up; a PC has a keyboard and a mouse, and listens
-     * once the phone button is pressed. */
+     * once the phone button or the Group games tile is pressed. */
     s.onDemand = HostConsole::detect().display != HostConsole::Display::Hdmi;
     return s;
 }

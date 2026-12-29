@@ -9,6 +9,7 @@
 
 #include "AppRuntime.h"
 
+#include "engine/GroupGames.h"
 #include "hal/LauncherText.h"
 #include "ui/Lang.h"
 #include "ui/LangText.h"
@@ -22,7 +23,10 @@
 void LauncherApp::buildLetters(GameHost& host) {
     const uint8_t total = host.launcherEntryCount();
     letters_.build(total, [&](uint8_t i) {
-        const AppDefinition& e = host.launcherEntry(i);
+        /* The group games' tile, first of all, is on the first letter's page
+         * and has none of its own. */
+        const bool group = i == 0 && total > 1 && &host.launcherEntry(0) == GroupGames::tile();
+        const AppDefinition& e = host.launcherEntry(group ? 1 : i);
         if (!e.isCatalogApp()) return static_cast<uint16_t>(LetterRail::SYSTEM);
         uint16_t letter;
         return Lang::sortRank(e.title(), letter) >= 0

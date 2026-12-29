@@ -55,11 +55,12 @@ GameSets::Tally tally(Board& board, uint8_t player, uint8_t set) {
     return GameSets::tally(board.visibilityOf(player), set, choosable(board, player), entryAt);
 }
 
-/* A whole set shown or hidden, in one write. */
-void giveSet(Board& board, uint8_t player, uint8_t set, bool shown) {
+/* A whole set shown or hidden, in one write. False when the storage did not
+ * take it, and the list is what it was. */
+bool giveSet(Board& board, uint8_t player, uint8_t set, bool shown) {
     GameVisibility::Table table = board.visibilityOf(player);
     GameSets::give(table, set, shown, choosable(board, player), entryAt);
-    board.storeVisibility(player, table);
+    return board.storeVisibility(player, table);
 }
 
 /* A player's own theme: one cell above Rename and Remove, which steps
@@ -229,7 +230,7 @@ void SetupScreen::playerPress(GameHost& host, uint8_t i) {
             if (i == 0) {
                 show(Pane::Player);
             } else {
-                board.removePlayer(player_);
+                if (!board.removePlayer(player_)) board.beepError();   // still on the list
                 show(Pane::Step);
             }
             return;
@@ -238,7 +239,7 @@ void SetupScreen::playerPress(GameHost& host, uint8_t i) {
                 show(Pane::GameList);
                 return;
             }
-            giveSet(board, player_, i, tally(board, player_, i).state() != 2);
+            if (!giveSet(board, player_, i, tally(board, player_, i).state() != 2)) board.beepError();
             markDirty();
             return;
         case Pane::GameList: {
@@ -253,9 +254,12 @@ void SetupScreen::playerPress(GameHost& host, uint8_t i) {
                 return;
             }
             const AppDefinition& app = playerChoosableAt(static_cast<uint8_t>(page_ * perPage + i));
-            board.setGameVisibleFor(
-                app.visibilityKey(), player_,
-                !board.gameVisibleFor(app.visibilityKey(), player_, app.defaultVisible()));
+            const bool show = !board.gameVisibleFor(app.visibilityKey(), player_, app.defaultVisible());
+            if (show && !host.mayGive(app)) {   // a notice says why
+                board.beepError();
+                return;
+            }
+            if (!board.setGameVisibleFor(app.visibilityKey(), player_, show)) board.beepError();
             markDirty();
             return;
         }

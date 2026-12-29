@@ -125,7 +125,7 @@ loopback interface):
 
 There is no getty, no shell on any console, no SSH, no telnet and no syslog,
 and nothing listens on the network but Braino's own page for phones, once its
-button is pressed. The only things that ever leave the device are the four
+button or the Group games tile is pressed. The only things that ever leave the device are the four
 outbound flows Braino itself declares (CLAUDE.md, "No data collection"):
 wpa_supplicant and DHCP run only when Braino starts Wi-Fi, and nothing else
 uses the network.

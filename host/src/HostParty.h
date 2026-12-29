@@ -29,6 +29,7 @@
  * paints; nothing here touches a socket.
  */
 
+#include "HostPartyJoin.h"
 #include "HostPhones.h"
 #include "HostQr.h"
 #include "engine/PartyRoom.h"
@@ -42,16 +43,33 @@ using SendFn = void (*)(int seat, const std::string& json);
 
 void attach(Party::Room* room, SendFn sendTo);
 
+/* Before each question, sum, word or drawing the television says which it
+ * is, for this long, with the clock full; what phones send meanwhile is
+ * nothing. */
+constexpr uint32_t READY_MS = 1800;
+
 /* A game owns the screen. */
 bool up();
 /* The leader's seat, or -1. */
 int leader();
+
+/* Somebody new has sat down there: with no points of whoever had the seat. */
+void newPlayer(int seat);
 
 /* A party message from a seated phone ("pick map", "start", "next", "end",
  * "g <verb> <arg>"). False when it is not one of these. */
 bool message(int seat, const std::string& text, uint32_t now);
 /* Put the game picker up: the Party games button on the join card. */
 void open();
+/* The tile on the launcher: the games where somebody has joined, and else how
+ * to join, which goes on to the games JOINED_MS after the first has. */
+constexpr uint32_t JOINED_MS = 3000;
+void invite();
+/* How to join is up, and wants to be told of the way in. */
+bool inviting();
+void door(const Door& d);
+/* Whether a game's title answers these letters, as the search asks it. */
+bool called(const char* query);
 /* End whatever is up. */
 void close();
 /* One step back: a game to the list of games, the list to the console. */

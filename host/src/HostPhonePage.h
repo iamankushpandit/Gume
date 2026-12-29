@@ -94,6 +94,11 @@ input{width:100%;padding:14px;font:inherit;border-radius:var(--r);border:2px sol
 .wide{width:100%;margin-top:12px;min-height:56px}
 p{color:var(--muted);margin:8px 0}
 h2{margin:6px 0;font-size:22px}
+#clock{margin:4px 0 12px}#clock b{display:block;min-height:26px;font-size:18px;font-variant-numeric:tabular-nums}
+#clock i{display:block;height:12px;border-radius:var(--pill);background:var(--panel);overflow:hidden}
+#clock u{display:block;height:100%;width:100%;border-radius:var(--pill);background:var(--warn);transition:width .25s linear}
+#clock.low b{font-size:22px}#clock.low u{background:var(--err)}#clock.next u{background:var(--acc)}
+.ready{font-size:34px;font-weight:700;color:var(--text);margin:26px 0 6px}
 .list .k{width:100%;margin-top:10px;min-height:64px}
 .k:disabled{opacity:.4}
 .k.mine{outline:3px solid var(--warn)}.k.true{background:var(--ok);color:var(--bg)}.k.pick{background:var(--acc);color:var(--onAcc)}
@@ -136,7 +141,17 @@ h2{margin:6px 0;font-size:22px}
 .num{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
 .num button{aspect-ratio:1.5;border:0;border-radius:var(--r);background:var(--surface);color:var(--text);font:600 28px system-ui,sans-serif}
 .num button:active{background:var(--warn);color:var(--onWarn)}.num .acc{background:var(--acc);color:var(--onAcc)}
-#note{position:fixed;left:12px;right:12px;bottom:16px;padding:14px;border-radius:var(--r);background:var(--warn);color:var(--onWarn);text-align:center;font-weight:700}
+body{padding-bottom:var(--under,0px)}
+#under{position:fixed;left:0;right:0;bottom:0;z-index:2;background:var(--surface);border-top:1px solid var(--line);padding:0 14px env(safe-area-inset-bottom)}
+#underBar{display:flex;align-items:center;justify-content:space-between;max-width:420px;margin:0 auto;gap:8px;width:100%;height:44px;border:0;background:none;color:var(--text);font:600 16px system-ui,sans-serif}
+#underKeys{display:grid;grid-template-columns:1fr 1.2fr 1fr 14px 1.5fr;grid-template-rows:58px 58px;gap:8px;max-width:420px;margin:0 auto;padding-bottom:12px;touch-action:none}
+#underKeys.hide{display:none}#underKeys .k{min-height:0;font-size:20px}#underKeys i{display:block;width:0;height:0;margin:auto;border:10px solid transparent}
+.uL{grid-area:1/1/3/2}.uU{grid-area:1/2}.uD{grid-area:2/2}.uR{grid-area:1/3/3/4}.uO{grid-area:1/5}.uB{grid-area:2/5}
+.uL i{border-right:13px solid currentColor!important;border-left:0!important}.uR i{border-left:13px solid currentColor!important;border-right:0!important}
+.uU i{border-bottom:13px solid currentColor!important;border-top:0!important}.uD i{border-top:13px solid currentColor!important;border-bottom:0!important}
+#underKeys .uO.down{background:var(--warn);color:var(--onWarn)}
+@media(max-height:480px){#underKeys{grid-template-rows:44px 44px;gap:6px;padding-bottom:8px}#underBar{height:36px}}
+#note{position:fixed;z-index:3;left:12px;right:12px;bottom:calc(16px + var(--under,0px));padding:14px;border-radius:var(--r);background:var(--warn);color:var(--onWarn);text-align:center;font-weight:700}
 .lead{display:flex;gap:10px;margin-top:14px}.lead .k{flex:1;min-height:52px;font-size:16px}
 #msg{font-size:22px;color:var(--text);text-align:center;min-height:30px}
 #full{color:var(--text);text-align:center}.small{font-size:14px}
@@ -192,6 +207,14 @@ ol{padding-left:22px}
  <p data-t="GROUP_HELP">Group games: Pin drop, Draw and guess, Bluff quiz, Spelling bee, Number race, Which is more?, Name one and Quiz time. Or open a quiz on the TV: when the answers are up, the first to buzz answers.</p>
  </div>
 </section>
+<div id="under" class="hide">
+ <button id="underBar" aria-expanded="false"><span data-t="Remote">Remote</span><b id="underSign">&#9650;</b></button>
+ <div id="underKeys" class="hide">
+  <button class="k uL" data-k="left" aria-label="Left" data-ta="Left"><i></i></button><button class="k uU" data-k="up" aria-label="Up" data-ta="Up"><i></i></button>
+  <button class="k uD" data-k="down" aria-label="Down" data-ta="Down"><i></i></button><button class="k uR" data-k="right" aria-label="Right" data-ta="Right"><i></i></button>
+  <button class="k ok uO" data-k="ok" data-t="OK">OK</button><button class="k uB" data-k="back" data-t="Back">Back</button>
+ </div>
+</div>
 <div id="note" class="hide"></div>
 </main>
 <script>
@@ -221,11 +244,17 @@ let lostAt=0,ws=null,token=localStorage.getItem("brainoToken")||"0",st={party:fa
 let pairKey=localStorage.getItem("brainoKey")||"0",paired=false,pairUntil=0,pinUntil=0;
 const $=id=>document.getElementById(id);
 function send(s){if(ws&&ws.readyState===1)ws.send(s)}
+/* A phone that slept may have been closed by the console without hearing of
+ * it, and would sit on a dead line: back in view and told nothing for 15 s,
+ * the page asks for a new one. The seat comes with the token. */
+let heard=0;
+document.addEventListener("visibilitychange",()=>{if(document.hidden||!ws||ws.readyState!==1||Date.now()-heard<15000)return;
+ const old=ws;old.onclose=old.onmessage=null;connect();old.close()});
 function connect(){
- ws=new WebSocket("ws://"+location.host+"/ws");
+ ws=new WebSocket("ws://"+location.host+"/ws");heard=Date.now();
  ws.onopen=()=>{$("dot").className="on";clearTimeout(lostAt);lostAt=0;$("lost").classList.add("hide");send("hello "+token+" "+pairKey)};
  ws.onclose=()=>{$("dot").className="";if(!lostAt)lostAt=setTimeout(()=>$("lost").classList.remove("hide"),3000);setTimeout(connect,1000)};
- ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+ ws.onmessage=e=>{heard=Date.now();let m;try{m=JSON.parse(e.data)}catch(x){return}
   if(m.t==="you"){token=String(m.token);localStorage.setItem("brainoToken",token);joined=m.seat>=0;$("me").textContent=m.name||"";
    if(m.remote===false){document.querySelector("nav").classList.add("hide");tab(true)}
    paired=!!m.paired}
@@ -236,12 +265,42 @@ function connect(){
    pairUntil=m.pairWait?Date.now()+m.pairWait*1000:0;pinUntil=m.pinWait?Date.now()+m.pinWait*1000:0}
   draw()};
 }
-function tab(p){$("remote").classList.toggle("hide",p);$("party").classList.toggle("hide",!p);$("tabR").classList.toggle("sel",!p);$("tabP").classList.toggle("sel",p)}
+function tab(p){letGo();$("remote").classList.toggle("hide",p);$("party").classList.toggle("hide",!p);$("tabR").classList.toggle("sel",!p);$("tabP").classList.toggle("sel",p);under()}
 $("tabR").onclick=()=>tab(false);$("tabP").onclick=()=>tab(true);
 document.querySelectorAll("[data-k]").forEach(b=>{const k=b.dataset.k;
  const dn=e=>{e.preventDefault();b.classList.add("down");send("key "+k+" 1");if(navigator.vibrate)navigator.vibrate(15)};
  const up=e=>{e.preventDefault();if(!b.classList.contains("down"))return;b.classList.remove("down");send("key "+k+" 0")};
  b.addEventListener("pointerdown",dn);b.addEventListener("pointerup",up);b.addEventListener("pointercancel",up);b.addEventListener("pointerleave",up)});
+/* Whatever key is held, let go: its page, or the question it was pressed
+ * over, has gone from under the finger. */
+function letGo(){document.querySelectorAll("[data-k]").forEach(b=>{if(b.classList.contains("down")){b.classList.remove("down");send("key "+b.dataset.k+" 0")}})}
+/* The small remote under a group game, so nobody goes to the other tab for
+ * an arrow. It stands at the foot of the window and the page ends above it,
+ * so it covers nothing and nothing moves as a question changes. Where the
+ * phone is needed whole (drawing, the map, the letters, the keyboard) it is
+ * one line, and a tap opens it for that moment only; elsewhere the player's
+ * last choice holds, and with none it is open where there is room. Whether
+ * there is, a question says: the page before the first one is short, and a
+ * remote open there folded under the thumb as the question came. */
+const UNDER_TALL=190;
+let underWant=localStorage.getItem("brainoUnder"),underNow=null,underTight=false,underFor="",underRoom=true,underSeen=false,typing=false;
+function under(){const sg=st.stage||{mode:"off"},on=paired&&joined&&!$("party").classList.contains("hide")&&(sg.mode!=="off"||!!st.party);
+ const tight=typing||sg.phase==="draw"||sg.phase==="aim"||sg.phase==="spell";
+ if(tight!==underTight){underTight=tight;underNow=null}
+ /* Room is asked of each screen, and one without any settles it for the game. */
+ const what=sg.mode+"|"+(sg.game||"")+"|"+window.innerHeight;if(what!==underFor){underFor=what;underRoom=true;underSeen=false}
+ if(sg.phase!=="ready")underSeen=true;
+ const P=$("party");if(P.offsetTop+P.offsetHeight+UNDER_TALL>window.innerHeight)underRoom=false;
+ const open=on&&(underNow!==null?underNow:tight?false:underWant?underWant==="open":underRoom&&underSeen);
+ if(!open&&!$("underKeys").classList.contains("hide"))letGo();
+ $("under").classList.toggle("hide",!on);$("underKeys").classList.toggle("hide",!open);
+ $("underSign").textContent=open?"\u25bc":"\u25b2";$("underBar").setAttribute("aria-expanded",String(open));
+ document.documentElement.style.setProperty("--under",(on?$("under").offsetHeight:0)+"px")}
+$("underBar").onclick=()=>{const open=$("underKeys").classList.contains("hide");
+ if(underTight)underNow=open;else{underWant=open?"open":"shut";localStorage.setItem("brainoUnder",underWant)}under()};
+$("stage").addEventListener("focusin",e=>{if(e.target&&e.target.tagName==="INPUT"){typing=true;under()}});
+$("stage").addEventListener("focusout",()=>{typing=false;under()});
+window.addEventListener("resize",()=>under());
 const ty=$("typed");let tyLast="",modeNow="pad",modeAuto="pad";
 function setMode(m){modeNow=m;[["pad","mPad"],["touch","mTouch"],["text","mText"],["digits","mDigits"]].forEach(([k,id])=>$(id).classList.toggle("hide",k!==m));
  document.querySelectorAll("#modes button").forEach(b=>b.classList.toggle("sel",b.dataset.m===m));
@@ -304,23 +363,24 @@ function draw(){
  if(ph==="answering")m=st.mine?t("Your answer"):tf("{name} is answering",{name:st.winner});
  if(ph==="answered")m=tf("{name} answered",{name:st.winner});
  $("msg").textContent=st.party?m:"";
- const sg=st.stage||{mode:"off"},up=sg.mode!=="off";
+ const sg=st.stage||{mode:"off"},up=sg.mode!=="off";$("msg").classList.toggle("hide",up);
  $("stage").classList.toggle("hide",!up||!joined);$("party0").classList.toggle("hide",up&&joined);
  if(up){$("buzz").classList.add("hide");$("ans").classList.add("hide");$("msg").textContent="";$("order").textContent=""}
  if(up&&joined)stage(sg);
  const ol=$("order");ol.textContent="";
  (st.order||[]).forEach(o=>{const li=document.createElement("li");li.textContent=o[1]?tf("{name}  +{seconds} s",{name:o[0],seconds:(o[1]/1000).toFixed(2)}):o[0];ol.appendChild(li)});
+ under();
 }
 let noteT=0;function note(text){const n=$("note");n.textContent=text;n.classList.remove("hide");clearTimeout(noteT);noteT=setTimeout(()=>n.classList.add("hide"),2200)}
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
 function btn(text,msg,cls){const b=el("button","k "+(cls||""),text);b.onclick=()=>{send(msg);if(navigator.vibrate)navigator.vibrate(15)};return b}
 let shownKey="",pin=null,pen=0,said="";
 function stage(sg){
- const S=$("stage"),key=[sg.mode,sg.game,sg.phase,sg.prompt||sg.q||sg.word||"",sg.n||0,sg.done,sg.placed,sg.got,sg.myTurn,sg.typed,sg.leader,(sg.answers||[]).length,sg.ask||"",lang].join("|");
- if(sg.sec!==undefined)tick(sg.sec);
+ const S=$("stage"),key=[sg.mode,sg.game,sg.phase,sg.ready||"",sg.prompt||sg.q||sg.word||"",sg.n||0,sg.done,sg.placed,sg.got,sg.myTurn,sg.typed,sg.leader,(sg.answers||[]).length,sg.ask||"",lang].join("|");
+ if(sg.sec!==undefined)tick(sg);
  if(sg.mode==="play"&&sg.game==="names")namesPatch(sg);
- if(key===shownKey)return;shownKey=key;
- if(!(sg.mode==="play"&&sg.game==="draw"&&sg.phase==="draw"))drawing=null;
+ if(key===shownKey)return;shownKey=key;letGo();typing=false;
+ if(!(sg.mode==="play"&&sg.game==="draw"&&sg.phase==="draw")){drawing=null;ink=[]}
  S.textContent="";
  const lead=sg.leader,who=sg.leaderName||t("The first player");
  if(sg.mode==="pick"){S.appendChild(el("h2","",t("Group games")));
@@ -336,12 +396,24 @@ function stage(sg){
   else S.appendChild(el("p","",tf("{name} starts the game.",{name:who})));return}
  if(sg.mode==="scores"){S.appendChild(el("h2","",t("Game over")));S.appendChild(el("p","",tf("You scored {points}. The scores are on the TV.",{points:sg.points})));
   if(lead){S.appendChild(btn(t("Play again"),"start","wide pick"));S.appendChild(btn(t("Other game"),"pick list","wide"));S.appendChild(btn(t("End"),"end","wide"))}return}
- S.appendChild(el("h2","",sg.title));const clock=el("p","");clock.id="clock";S.appendChild(clock);
- ({map:mapUi,draw:drawUi,bluff:bluffUi,spell:spellUi,race:raceUi,more:moreUi,names:namesUi,quiz:quizUi})[sg.game](S,sg);
- if(lead){const r=el("div","lead");r.appendChild(btn(t("Next"),"next"));r.appendChild(btn(t("End game"),"end"));S.appendChild(r)}
+ S.appendChild(el("h2","",sg.title));const clock=el("div");clock.id="clock";clock.appendChild(el("b"));
+ const bar=el("i");bar.appendChild(el("u"));clock.appendChild(bar);S.appendChild(clock);clockShow();
+ /* The moment before a question: which one it is, and nothing to press. */
+ if(sg.phase==="ready"){S.appendChild(el("p","ready",sg.ready));if(sg.more)S.appendChild(el("p","",sg.more))}
+ else ({map:mapUi,draw:drawUi,bluff:bluffUi,spell:spellUi,race:raceUi,more:moreUi,names:namesUi,quiz:quizUi})[sg.game](S,sg);
+ if(lead){const r=el("div","lead");const n=btn(t("Next"),"next");n.disabled=sg.phase==="ready";r.appendChild(n);r.appendChild(btn(t("End game"),"end"));S.appendChild(r)}
 }
-let clockAt=0,clockSec=0;function tick(s){clockSec=s;clockAt=Date.now()}
-setInterval(()=>{const c=$("clock");if(!c)return;const left=Math.max(0,clockSec-Math.floor((Date.now()-clockAt)/1000));c.textContent=left?tf("{n} s left",{n:left}):""},250);
+/* The television's clock: how many milliseconds this part had left as the
+ * console said so, and how long it is. After the answer, "next" is what it
+ * runs to, with %d for the seconds; before a question it stands still, full. */
+let clockEnd=0,clockSg={};function tick(sg){clockSg=sg;clockEnd=Date.now()+(sg.left===undefined?sg.sec*1000:sg.left)}
+function clockShow(){const c=$("clock");if(!c)return;const sg=clockSg,still=sg.phase==="ready";
+ if(sg.len===0){c.className="";c.children[0].textContent="";c.children[1].children[0].style.width="0%";return}
+ const left=still?sg.left:Math.max(0,clockEnd-Date.now()),n=Math.ceil(left/1000),len=sg.len||sg.sec*1000||1;
+ c.className=still?"":sg.next?"next":n<=5?"low":"";
+ c.children[0].textContent=still?sg.get||"":!n?"":sg.next?sg.next.replace("%d",n):tf("{n} s left",{n:n});
+ c.children[1].children[0].style.width=Math.min(100,100*left/len)+"%"}
+setInterval(clockShow,250);
 function mapUi(S,sg){S.appendChild(el("p","",sg.prompt));
  const box=el("div");box.id="mapBox";const inn=el("div");inn.id="mapIn";const img=el("img");img.src="/map.svg";img.alt=t("World map");inn.appendChild(img);box.appendChild(inn);S.appendChild(box);
  const z=el("div","lead");let zoom=1;[[t("Zoom in"),2],[t("Zoom out"),.5]].forEach(a=>{const b=el("button","k",a[0]);b.onclick=()=>{zoom=Math.min(6,Math.max(1,zoom*a[1]));inn.style.width=(zoom*100)+"%"};z.appendChild(b)});S.appendChild(z);
@@ -353,7 +425,14 @@ function mapUi(S,sg){S.appendChild(el("p","",sg.prompt));
  if(sg.phase==="aim"){if(pin)put(pin[0],pin[1],"#f5b82e");S.appendChild(el("p","",t("Pinned. Waiting for the others.")));return}
  if(pin&&sg.km>=0)put(pin[0],pin[1],"#f5b82e");put(sg.lon,sg.lat,"#3cc46a");
  S.appendChild(el("p","",sg.result!=null?sg.result:sg.km<0?t("No pin this round."):(sg.km<10?t("Spot on!"):tf("{km} km away.",{km:sg.km}))+"  +"+sg.got));pin=null}
-let drawing=null;
+/* The drawing is kept as its strokes, [pen, x, y, x, y, ...] in thousandths of
+ * the pad, and painted from them: whole again after every stroke, when the
+ * pad changes size and when the page comes back, so nothing a browser does to
+ * the picture stays. Painted with filled shapes on a canvas the browser keeps
+ * in memory: one phone filled the whole pad for a line with round ends. */
+let drawing=null,ink=[];
+function padFit(){if(drawing)drawing.fit()}
+window.addEventListener("resize",padFit);document.addEventListener("visibilitychange",padFit);
 function drawUi(S,sg){
  if(sg.phase==="reveal"){S.appendChild(el("p","",tf("It was: {word}",{word:sg.word})));return}
  if(sg.phase==="guess"){S.appendChild(el("p","",sg.line!=null?sg.line:tf("{name} is drawing. {n} letters.",{name:sg.drawer,n:sg.letters})));
@@ -364,19 +443,33 @@ function drawUi(S,sg){
  S.appendChild(el("p","",tf("Draw: {word}. No letters or numbers!",{word:sg.word})));
  const c=el("canvas");c.id="pad";S.appendChild(c);const P=el("div","pens");
  (sg.pens||[]).forEach((col,k)=>{const b=el("button",k===pen?"sel":"");b.style.background=col;b.onclick=()=>{pen=k;P.querySelectorAll("button").forEach((x,j)=>x.className=j===k?"sel":"")};P.appendChild(b)});S.appendChild(P);
- const cl=el("button","k wide",t("Clear"));cl.onclick=()=>{send("g clear");ctx.clearRect(0,0,c.width,c.height)};S.appendChild(cl);
- const ctx=c.getContext("2d");requestAnimationFrame(()=>{c.width=c.clientWidth;c.height=c.clientWidth});
- let last=null,buf=[],first=0;drawing=c;
- const flush=()=>{if(!buf.length)return;send("g d "+first+" "+pen+" "+buf.join(" "));buf=[];first=0};
+ const cl=el("button","k wide",t("Clear"));cl.onclick=()=>{send("g clear");cur=null;buf=[];ink=[];paint()};S.appendChild(cl);
+ const ctx=c.getContext("2d",{willReadFrequently:true}),pens=sg.pens||["#000"];
+ /* cur is the stroke being drawn and hand the finger drawing it: another
+  * finger draws nothing. But one that has hardly moved (far) may be the
+  * thumb holding the phone, so nothing of it is sent before it lifts, and
+  * the next finger takes its place, its dot gone. */
+ let cur=null,hand=null,buf=[],first=0,far=false;
+ const flush=all=>{if(!buf.length||!cur||!(far||all))return;send("g d "+first+" "+cur[0]+" "+buf.join(" "));buf=[];first=0};
  setTimeout(function loop(){if(drawing!==c)return;flush();setTimeout(loop,60)},60);
- const at=e=>{const r=c.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*1000),Math.round((e.clientY-r.top)/r.height*1000)]};
- const col=()=>(sg.pens||["#000"])[pen];
- c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);flush();last=at(e);first=1;buf.push(last[0],last[1]);dot(last)};
- c.onpointermove=e=>{if(!last)return;const p=at(e);if(Math.abs(p[0]-last[0])+Math.abs(p[1]-last[1])<6)return;line(last,p);last=p;buf.push(p[0],p[1]);if(buf.length>=80)flush()};
- c.onpointerup=c.onpointercancel=()=>{last=null;flush()};
- const sc=v=>v*c.width/1000,wid=()=>col().toLowerCase()==="#ffffff"?c.width*.04:c.width*.012;
- function dot(p){ctx.fillStyle=col();ctx.beginPath();ctx.arc(sc(p[0]),sc(p[1]),wid()/2,0,7);ctx.fill()}
- function line(a,b){ctx.strokeStyle=col();ctx.lineWidth=wid();ctx.lineCap="round";ctx.beginPath();ctx.moveTo(sc(a[0]),sc(a[1]));ctx.lineTo(sc(b[0]),sc(b[1]));ctx.stroke()}
+ const at=e=>{const b=c.getBoundingClientRect(),m=v=>Math.max(0,Math.min(1000,Math.round(v*1000)));return[m((e.clientX-b.left)/b.width),m((e.clientY-b.top)/b.height)]};
+ const sc=v=>v*c.width/1000,wid=k=>c.width*(pens[k].toLowerCase()==="#ffffff"?.04:.012);
+ function dot(k,x,y){ctx.fillStyle=pens[k];ctx.beginPath();ctx.arc(sc(x),sc(y),wid(k)/2,0,Math.PI*2);ctx.closePath();ctx.fill()}
+ function line(k,x,y,u,v){const l=Math.hypot(u-x,v-y);if(l){const w=wid(k)/2/l,a=(y-v)*w,b=(u-x)*w;
+   ctx.fillStyle=pens[k];ctx.beginPath();ctx.moveTo(sc(x)+a,sc(y)+b);ctx.lineTo(sc(u)+a,sc(v)+b);ctx.lineTo(sc(u)-a,sc(v)-b);ctx.lineTo(sc(x)-a,sc(y)-b);ctx.closePath();ctx.fill()}
+  dot(k,u,v)}
+ function paint(){ctx.fillStyle="#ffffff";ctx.fillRect(0,0,c.width,c.height);
+  ink.forEach(q=>{dot(q[0],q[1],q[2]);for(let j=3;j<q.length;j+=2)line(q[0],q[j-2],q[j-1],q[j],q[j+1])})}
+ /* As many pixels as the phone has; none while the other tab is up. */
+ c.fit=()=>{const n=Math.round(c.clientWidth*Math.min(3,window.devicePixelRatio||1));if(!n)return;if(c.width!==n||c.height!==n)c.width=c.height=n;paint()};
+ drawing=c;requestAnimationFrame(c.fit);
+ const lift=e=>{if(e&&e.pointerId!==hand)return;flush(1);cur=null;hand=null;c.fit()};
+ c.onpointerdown=e=>{if(cur&&!e.isPrimary){if(far)return;ink.pop();cur=null;buf=[];paint()}flush(1);e.preventDefault();hand=e.pointerId;far=false;try{c.setPointerCapture(hand)}catch(x){}
+  if(c.width<2||Math.abs(c.width-c.clientWidth*Math.min(3,window.devicePixelRatio||1))>1)c.fit();
+  const p=at(e);cur=[pen<pens.length?pen:0,p[0],p[1]];ink.push(cur);first=1;buf=[p[0],p[1]];dot(cur[0],p[0],p[1])};
+ c.onpointermove=e=>{if(!cur||e.pointerId!==hand)return;const p=at(e),n=cur.length,x=cur[n-2],y=cur[n-1];if(Math.abs(p[0]-x)+Math.abs(p[1]-y)<6)return;
+  line(cur[0],x,y,p[0],p[1]);cur.push(p[0],p[1]);if(Math.abs(p[0]-cur[1])+Math.abs(p[1]-cur[2])>=20)far=true;buf.push(p[0],p[1]);if(buf.length>=80)flush()};
+ c.onpointerup=c.onpointercancel=c.onlostpointercapture=lift;
 }
 function bluffUi(S,sg){S.appendChild(el("p","",sg.q));
  if(sg.phase==="write"){if(sg.done){S.appendChild(el("p","",t("Sent. Waiting for the others.")));return}

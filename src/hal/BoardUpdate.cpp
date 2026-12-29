@@ -132,11 +132,16 @@ void Board::loadUpdateState() {
     const size_t n = prefs_.getString(KEY_LATEST, latestVersion_,
                                       sizeof(latestVersion_));
     if (n == 0) latestVersion_[0] = '\0';
+    if (prefs_.isKey(KEY_NOTIFIED_VER)) {
+        prefs_.getString(KEY_NOTIFIED_VER, notifiedVersion_, sizeof(notifiedVersion_));
+    }
+    notifiedEpoch_ = static_cast<time_t>(prefs_.getULong(KEY_NOTIFIED, 0UL));
     /* A value stored by a build from before the manifest was checked is held
      * to the same rule as one that arrives today: anything that is not a
      * release version is forgotten rather than shown. */
     if (latestVersion_[0] != '\0' && !isReleaseVersion(latestVersion_)) {
         latestVersion_[0] = '\0';
+        notifiedVersion_[0] = '\0';
         prefs_.remove(KEY_LATEST);
         prefs_.remove(KEY_NOTIFIED_VER);
     }
@@ -158,6 +163,8 @@ void Board::setUpdateCheckEnabled(bool on) {
          * looking would be answering a question they withdrew. */
         latestVersion_[0] = '\0';
         lastUpdateCheckEpoch_ = 0;
+        notifiedVersion_[0] = '\0';
+        notifiedEpoch_ = 0;
         prefs_.remove(KEY_LATEST);
         prefs_.remove(KEY_CHECKED);
         prefs_.remove(KEY_NOTIFIED);
@@ -404,18 +411,19 @@ bool Board::fetchUpdateManifest() {
  * timestamp, a console power-cycled four times in an evening would announce the
  * same update four times. Without the version, a device sitting on 5.7.0 that
  * has already had its daily banner would stay silent through the release of
- * 5.8.0 until the following day. */
+ * 5.8.0 until the following day.
+ *
+ * Both are in RAM too. This is asked every frame, and a storage that does not
+ * take the mark -- full, or on Linux and Android a card that cannot be written
+ * -- would otherwise have the notice back the moment it went, all day. */
 bool Board::updateNoticeDue() {
     if (!updateAvailable()) return false;
 
-    char notified[VERSION_STR_CAP] = {0};
-    prefs_.getString(KEY_NOTIFIED_VER, notified, sizeof(notified));
-    if (strcmp(notified, latestVersion_) != 0) return true;
+    if (strcmp(notifiedVersion_, latestVersion_) != 0) return true;
 
     const time_t now = time(nullptr);
-    const time_t last = static_cast<time_t>(prefs_.getULong(KEY_NOTIFIED, 0UL));
-    if (now <= 0 || last == 0) return true;
-    return (now - last) >= static_cast<time_t>(CHECK_INTERVAL_S);
+    if (now <= 0 || notifiedEpoch_ == 0) return true;
+    return (now - notifiedEpoch_) >= static_cast<time_t>(CHECK_INTERVAL_S);
 }
 
 namespace {
@@ -438,10 +446,11 @@ bool Board::updateCheckWanted() {
 }
 
 void Board::markUpdateNoticeShown() {
-    prefs_.putString(KEY_NOTIFIED_VER, latestVersion_);
+    memcpy(notifiedVersion_, latestVersion_, sizeof(notifiedVersion_));
     const time_t now = time(nullptr);
-    prefs_.putULong(KEY_NOTIFIED,
-                    now > 0 ? static_cast<uint32_t>(now) : 0UL);
+    notifiedEpoch_ = now > 0 ? now : 0;
+    prefs_.putString(KEY_NOTIFIED_VER, notifiedVersion_);
+    prefs_.putULong(KEY_NOTIFIED, static_cast<uint32_t>(notifiedEpoch_));
 }
 
 /* Once per frame from the runtime. Nearly every call returns on the first or
