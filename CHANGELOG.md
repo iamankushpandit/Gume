@@ -16,6 +16,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The 4-inch E32R40T and the Freenove FNK0104B take games from a card.**
   Both have a microSD slot that Braino did not read. Expansions, the card in
   the header and the tour's page about card games are there on them now.
+- **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
+  were built whenever `platformio.ini` changed. The README lists each one and
+  how to build it yourself.
 
 ## 5.16.0 — 2026-12-25
 
