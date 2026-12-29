@@ -20,6 +20,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
   were built whenever `platformio.ini` changed. The README lists each one and
   how to build it yourself.
+- **The check mark beside the clock means what it says.** It is there once the
+  time has been checked with a time server since the console was started. It
+  used to come up on a new console with no Wi-Fi, because the clock already had
+  a time from before.
 
 ## 5.16.0 — 2026-12-25
 

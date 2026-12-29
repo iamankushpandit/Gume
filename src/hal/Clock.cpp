@@ -16,6 +16,7 @@ namespace {
 uint32_t baseSeconds_ = 0;
 uint32_t bootMillis_ = 0;
 bool ready_ = false;
+bool checked_ = false;
 
 uint8_t twoDigit(const char* text) {
     return static_cast<uint8_t>((text[0] - '0') * 10 + (text[1] - '0'));
@@ -129,6 +130,10 @@ bool synced() {
     // Same gate secondsToday() uses to prefer NTP over the build-time estimate.
     return getLocalTime(&timeinfo, 0) && timeinfo.tm_year > (2020 - 1900);
 }
+
+bool checked() { return checked_; }
+
+void noteChecked() { checked_ = true; }
 
 }
 
