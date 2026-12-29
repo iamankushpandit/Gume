@@ -32,6 +32,7 @@ figures from the firmware's source, never from a copy here:
 |---|---|
 | its `game.wasm` | 64 KB |
 | its memory, fixed when it is built | 48 KB, with a 1 KB stack |
+| both together, on an ESP32 board without extra memory | about 19 KB, where a byte of program counts three times. The maker says how full such a board is, and when a game may not start on one ([`tools/wasm_budget.py`](../wasm_budget.py)) |
 | one call into it | 3 seconds, then the console ends the game |
 | what it can call | the calls in [`wasm/braino.h`](../../wasm/braino.h): drawing, the touch point, sounds, its own saves, nearby play. None reaches the internet |
 | its text | plain ASCII in two sizes; it is not translated and does not follow the theme |

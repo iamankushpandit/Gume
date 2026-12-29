@@ -31,6 +31,9 @@ game described. Keep what you do not need to change.
 - The game's memory is fixed when it is built. Keep state in a few `static`
   variables and small `static` arrays (a board of 64 bytes is fine; a table
   of thousands of entries is not).
+- The smallest consoles have about 19 KB for the program and its data
+  together, and every byte of program counts three times there. Keep the game
+  short and its arrays small, or it does not start on them.
 - The stack is 1 KB. So: no recursion, and no local array bigger than about
   32 bytes. Put a bigger buffer in a `static`.
 - Keep every function short, 15 lines or so, and `frame` shortest of all: it

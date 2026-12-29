@@ -160,7 +160,7 @@ DRAW = [("braino", "line", 2), ("braino", "fill_circle", 3)]
 LINE = const(0) + const(0) + const(2147483647) + const(0) + const(0xFFFF) + bytes([CALL, 0])
 CIRCLE = const(10) + const(10) + const(1 << 30) + const(0x07E0) + bytes([CALL, 1])
 
-# What a game is given of its 64 KB page (MEMORY_LIMIT in WasmApp.cpp).
+# What a game is given of its 64 KB page (MEMORY_MAX in WasmBudget.h).
 MEMORY = 48 * 1024
 
 
@@ -212,6 +212,12 @@ LONG_LINE = 1000
 
 def nested(blocks):
     return module([(0, bytes([BLOCK, VOID]) * blocks + bytes([END]) * blocks, "init"), (1, NOTHING, "frame")])
+
+
+def many(functions):
+    """Hundreds of functions that do nothing, and all the memory there is:
+    more than an ESP32 has to give, in a file of a few KB."""
+    return module([(0, NOTHING, "init"), (1, NOTHING, "frame")] + [(0, NOTHING, None)] * functions)
 
 
 def long_line(steps):

@@ -7,7 +7,7 @@
 # author, and stay under the same licence with corresponding source
 # offered. See LICENSE and NOTICE.md.
 
-"""Games that go too deep, on the real chip's code: env:qemu_cards in
+"""Games that go too deep or need too much memory, on the real chip's code: env:qemu_cards in
 Espressif's QEMU, no board needed.
 
     pio run -e qemu_cards
@@ -24,12 +24,15 @@ administrator with the stack a small board gives, and:
 
   * each of make.DEEP and make.DEEP_ON_A_BOARD is ended with "went too deep",
     the console goes home, still answers, and has not restarted;
+  * each of BIG, which needs more memory than is free, is not started: the
+    console says it is too big, goes home, and has all its memory back;
   * the longest function that tools/wasm_depth.py lets a game have, each .wasm
     in released/ -- the games of past releases, which are on people's cards --
     the duel and the keeper beside this folder, and each .wasm named on the
     command line plays for a while and is not ended, and the stack it really
     used is no more than tools/wasm_depth.py says with what a host function
-    may add, which is printed beside it.
+    may add, which is printed beside it. The memory it takes is no more than
+    tools/wasm_budget.py says, and what the console worked out is the same.
 
 QEMU's time is not a board's, so nothing here is about speed.
 """
@@ -48,6 +51,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path[:0] = [HERE, os.path.join(ROOT, "tools")]
 import esp32_qemu as emu   # noqa: E402  (path set just above)
 import make                # noqa: E402
+import wasm_budget         # noqa: E402
 import wasm_depth          # noqa: E402
 
 CHUNK = 48                 # bytes a `wasm-put`: the console's line is 128 characters
@@ -58,8 +62,15 @@ PLAY_S = 25                # how long a game that must live is left to play
 STACK_KB = (wasm_depth.GAME_DEPTH + wasm_depth.KEEP_BACK) // 1024
 BLOCKS = 1000              # deepblocks as big as a board has the memory for
 
+# Hundreds of functions: one game is too big for those alone, before wasm3 is
+# given it, the other only once the memory it wants is counted too.
+BIG = {"bigcode": 1500, "bigmemory": 1000}
+
 OK_OR_ERR = re.compile(r"^(ok|err)\b")
 RAN = re.compile(r"native stack: deepest use (\d+) of (\d+) B")
+TOOK = re.compile(r"app uses (\d+) to __heap_base.* runtime_heap=(\d+) B of (\d+) free, (\d+) worked out")
+HEAP = re.compile(r"heap after \w[\w ]*: free=(\d+) usable=(\d+)")
+UNLOADED = re.compile(r"heap after unload: free=(\d+)")
 
 
 def command(run, line):
@@ -154,6 +165,21 @@ def too_deep(run, name):
             % ((name,) + (used[-1].groups() if used else ("?", "?"))))
 
 
+def too_big(run, name):
+    """The game is not started for its size, and nothing of it is left."""
+    must(run, "unlock 0000")
+    since = len(run.seen)
+    run.type("wasm %s %d" % (name, STACK_KB))
+    emu.wait_for(run, re.compile(r"'%s' is too big: ended, going home" % name), 60, "%s being refused" % name)
+    must(run, "get theme")
+    if not heard(run, since, "[wasm] budget: "):
+        emu.fail("%s was refused for something else than its size" % name)
+    left = [int(UNLOADED.search(line).group(1)) for line in run.seen if UNLOADED.search(line)]
+    if len(left) < 2 or left[-1] < left[-2] - 256:
+        emu.fail("%s: %s bytes free after it, not what there was before" % (name, left[-2:]))
+    emu.say("PASS: %s was not started, being too big, and the console carries on" % name)
+
+
 def plays(run, name, data):
     """The game is not ended, and its depth is what was worked out."""
     must(run, "unlock 0000")
@@ -178,6 +204,31 @@ def plays(run, name, data):
             % (name, deepest, had, thought))
     if deepest > thought + wasm_depth.HOST_ROOM:
         emu.fail("%s used %d bytes, more than worked out: tools/wasm_depth.py counts too low" % (name, deepest))
+    took = [TOOK.search(line) for line in run.seen[since:] if TOOK.search(line)]
+    if not took:
+        emu.fail("%s: the console did not say how much memory it took" % name)
+    says, held, free, worked = (int(n) for n in took[-1].groups())
+    p = wasm_budget.parts(data)
+    least = wasm_budget.at_least(p, wasm_budget.memory_for(says))
+    if held < least:
+        emu.fail("%s took %d bytes and the console would refuse it by %d: a game that fits is refused"
+                 % (name, held, least))
+    needs = wasm_budget.measure(data, says)["needs"]
+    emu.say("%s: %d bytes of memory of %d free; tools/wasm_budget.py says %d" % (name, held, free, needs))
+    if worked != needs:
+        emu.fail("%s: the console worked out %d bytes and tools/wasm_budget.py %d" % (name, worked, needs))
+    if held > needs:
+        emu.fail("%s took %d bytes, more than worked out: src/wasm/WasmBudget.h counts too low" % (name, held))
+
+
+def usable(run):
+    """What ESP.getFreeHeap() counts and no game can use is no more than the
+    budget takes off the figures measured on boards."""
+    idle = [int(m.group(1)) - int(m.group(2)) for m in (HEAP.search(line) for line in run.seen) if m]
+    emu.say("%s bytes of what getFreeHeap() counts are no use to a game; WasmBudget.h takes off %d"
+            % (max(idle) if idle else "?", wasm_budget.N["NOT_USABLE"]))
+    if not idle or max(idle) > wasm_budget.N["NOT_USABLE"]:
+        emu.fail("src/wasm/WasmBudget.h's NOT_USABLE is too small, and START_FREE too much")
 
 
 def main():
@@ -206,6 +257,9 @@ def main():
         for name, data in deep.items():
             send(run, name, data, lost)
             too_deep(run, name)
+        for name, functions in BIG.items():
+            send(run, name, make.many(functions), lost)
+            too_big(run, name)
         data = longest()
         send(run, "longest", data, lost)
         plays(run, "longest", data)
@@ -217,8 +271,9 @@ def main():
                 data = f.read()
             send(run, name, data, lost)
             plays(run, name, data)
-        emu.say("PASS: %d games ended for their depth, %d played; %d pieces had no reply at first"
-                % (len(deep), len(games) + 1, len(lost)))
+        usable(run)
+        emu.say("PASS: %d games ended for their depth, %d not started for their size, %d played; "
+                "%d pieces had no reply at first" % (len(deep), len(BIG), len(games) + 1, len(lost)))
         return 0
     except emu.Failed as why:
         emu.say("FAIL: %s" % why)

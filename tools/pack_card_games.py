@@ -133,14 +133,17 @@ def build_all(out, log=print):
         info = card.inspect(built)
         # Its size and its depth are what a small board is short of: the file
         # and the memory come out of its heap, the depth out of its stack.
-        log("%-16s %6d bytes, %2s KB of memory, %5s of %d bytes of stack  %s  %s"
+        log("%-16s %6d bytes, %2s KB of memory, %5s of %d bytes of stack, %3d%% of a small board  %s  %s"
             % (folder.name, info["bytes"], card.memory_kb(info) if info["heap_base"] is not None else "?",
-               info["depth"] or "MORE", wasm_depth.GAME_DEPTH, info["sha256"][:12],
+               info["depth"] or "MORE", wasm_depth.GAME_DEPTH, info["budget"]["percent"], info["sha256"][:12],
                "packed" if shipped else "test app, built only"))
         if not shipped:
             continue
         spec = read_listing(folder / "game.txt")
         found = listing_problems(folder, spec) + card.problems_in(info)
+        # A release's games are for every console, so for the smallest.
+        if info["too_big"]:
+            found.append(info["too_big"])
         if found:
             problems.extend("%s: %s" % (rel, f) for f in found)
             continue
