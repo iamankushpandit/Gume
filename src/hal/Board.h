@@ -831,6 +831,12 @@ public:
     bool findAlertEnabled();
     void setFindAlertEnabled(bool on);
 
+    /* Settings' "Who is playing what": whether this console tells its players
+     * what others nearby play and score. It changes what is shown here and
+     * nothing that is sent, and who is nearby is told either way. */
+    bool nearbyNewsShown();
+    void setNearbyNewsShown(bool on);
+
     /* Local labels for the devices Nearby can see -- "RAVI" against the tag
      * A4F2, so a poke says who rather than what.
      *
@@ -1054,6 +1060,8 @@ private:
     bool cachedNearby_ = false;
     bool findAlertCached_ = false;
     bool cachedFindAlert_ = true;
+    bool nearbyNewsCached_ = false;
+    bool cachedNearbyNews_ = true;
 
     /* Fixed slots, no allocation, written as one blob. 8 x 16 bytes is 128
      * bytes of NVS and matches BleScan::MAX_SIGHTINGS -- there is no point

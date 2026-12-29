@@ -450,6 +450,7 @@ void SettingsApp::updateNearbyTab(GameHost& host, const TouchPoint& touch) {
          * that ride on it change with it. */
         markControl(bleRect());
         markControl(nearbyRect());
+        markControl(newsRect());
         markControl(findAlertRect());
         return;
     }
@@ -458,8 +459,10 @@ void SettingsApp::updateNearbyTab(GameHost& host, const TouchPoint& touch) {
         return;
     }
     const bool play = nearbyRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP);
-    if (!play && !findAlertRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) return;
-    if (!board.bleBeaconEnabled() || (!play && !Board::hasSound())) {
+    const bool news = !play && newsRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP);
+    const bool find = !play && !news && findAlertRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP);
+    if (!play && !news && !find) return;
+    if (!board.bleBeaconEnabled() || (find && !Board::hasSound())) {
         /* Refusing out loud beats a switch that flips and does nothing. */
         board.beepError();
         return;
@@ -467,6 +470,11 @@ void SettingsApp::updateNearbyTab(GameHost& host, const TouchPoint& touch) {
     if (play) {
         NearbyPlay::setEnabled(board, !NearbyPlay::enabled());
         markControl(nearbyRect());
+        return;
+    }
+    if (news) {
+        board.setNearbyNewsShown(!board.nearbyNewsShown());
+        markControl(newsRect());
         return;
     }
     /* No soundEnabled() guard: muted is precisely when this matters, because

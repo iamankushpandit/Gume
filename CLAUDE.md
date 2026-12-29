@@ -489,8 +489,19 @@ the owner's label where there is one (`src/engine/NearbyArrivals.h`, pure,
 `test/host/nearby_arrivals_test.cpp`). A press on it opens Nearby on the
 first console it names (`NearbyPlay::requestFocus()`, taken once by
 `NearbyApp::begin()`), where the administrator's Name chips are; Nearby
-hidden from the player is not opened, like a hidden game. Pokes, finds,
-invitations and "is playing" news keep a notice each.
+hidden from the player is not opened, like a hidden game. Pokes, finds and
+invitations keep a notice each, at once.
+
+**What the others are doing is told by `NearbyNews`, and nothing else decides
+when** (issue 324; `src/engine/NearbyNews.h`, pure,
+`test/host/nearby_news_test.cpp`). A console is an arrival if it was never
+heard or has been away an hour, so one that misses a few advertisements and
+comes back raises nothing; a change of game or a beaten score waits for one
+notice at most every fifteen minutes, and is dropped if it is no longer so.
+The administrator's *Who is playing what* (`Board::nearbyNewsShown()`,
+`nearby_news`) switches that news off here; it changes nothing on the air.
+A new thing to say about a peer goes through the ledger, never `pushEvent()`
+from a sighting, unless a person is asking for this player.
 
 **A press on an invitation asks, and Join plays.** `pressNotice()` is where
 every press on a notice goes. An invitation ("ANNA wants to play Chess")
@@ -2573,7 +2584,9 @@ src/engine/               Game, LauncherApp, GameCatalog, AppRegistry,
                           may open it), NearbyPlay + NearbySession (the
                           two-player half; both over NearbyPlayState.h) +
                           NearbyArrivals (one notice for the consoles that
-                          arrive together), PartyRoom (the group games'
+                          arrive together) + NearbyNews (when an arrival or
+                          another console's game is told; both pure,
+                          host-tested), PartyRoom (the group games'
                           seats and buzzes; pure, host-tested), PinTries
                           (three wrong PINs, then a wait, from the serial
                           console or a phone), IdleClock (when the console

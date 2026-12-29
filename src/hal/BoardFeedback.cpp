@@ -119,6 +119,19 @@ void Board::setFindAlertEnabled(bool on) {
     prefs_.putBool("findRing", on);
 }
 
+bool Board::nearbyNewsShown() {
+    if (!nearbyNewsCached_) {
+        cachedNearbyNews_ = prefs_.getBool("nearbyNews", true);
+        nearbyNewsCached_ = true;
+    }
+    return cachedNearbyNews_;
+}
+void Board::setNearbyNewsShown(bool on) {
+    cachedNearbyNews_ = on;
+    nearbyNewsCached_ = true;
+    prefs_.putBool("nearbyNews", on);
+}
+
 /* ---------------------------------------------------------------- peer labels
  *
  * One blob, one RAM mirror, and nothing here is ever read by BleBeacon. See

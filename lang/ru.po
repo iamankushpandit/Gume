@@ -1330,6 +1330,21 @@ msgstr "Консолей рядом: %u"
 msgid "%s beat your %s: %lu"
 msgstr "%s бьёт твой счёт, %s: %lu"
 
+#: src/engine/NearbyPlay.cpp src/games/BackgammonDraw.cpp src/games/ChessNet.cpp src/games/GoLobby.cpp src/games/LudoLobby.cpp src/games/MancalaDraw.cpp src/games/MicroPolyDraw.cpp src/games/MirabbleDraw.cpp src/games/MosaicScreens.cpp src/games/SeaBattleNet.cpp
+#, fuzzy
+msgid "%s is playing %s"
+msgstr "%s играет: %s"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s and %s are in new games"
+msgstr "%s и %s в новых играх"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s and %u more are in new games"
+msgstr "%s и ещё %u в новых играх"
+
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s wants to play %s"
@@ -1349,11 +1364,6 @@ msgstr "%s ищет тебя"
 #, fuzzy
 msgid "%s poked you!"
 msgstr "%s передаёт привет!"
-
-#: src/engine/NearbyPlay.cpp src/games/BackgammonDraw.cpp src/games/ChessNet.cpp src/games/GoLobby.cpp src/games/LudoLobby.cpp src/games/MancalaDraw.cpp src/games/MicroPolyDraw.cpp src/games/MirabbleDraw.cpp src/games/MosaicScreens.cpp src/games/SeaBattleNet.cpp
-#, fuzzy
-msgid "%s is playing %s"
-msgstr "%s играет: %s"
 
 #: src/engine/Savers.cpp
 #, fuzzy
@@ -2225,6 +2235,16 @@ msgstr "Рядом включено: игра и рекорд."
 #, fuzzy
 msgid "Nearby off: no game, no score."
 msgstr "Рядом выключено: ни игры, ни счёта."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "What others play: told every 15 minutes at most."
+msgstr "Во что играют другие: не чаще раза в 15 минут."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "What others play and score is not told here."
+msgstr "Игры и очки других здесь не сообщаются."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -31991,6 +32011,11 @@ msgstr "Маяк: %s"
 #, fuzzy
 msgid "Nearby play: %s"
 msgstr "Игра рядом: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Who is playing what: %s"
+msgstr "Кто во что играет: %s"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy

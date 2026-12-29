@@ -3159,12 +3159,13 @@ def settings_nearby():
     settings_tabs(d, 1)
     button(d, (8, 58, 144, 30), "Beacon: On")
     button(d, (164, 58, 144, 30), "Nearby play: On")
-    button(d, (8, 92, 144, 30), "Find alert: Ring")
-    button(d, (164, 92, 144, 30), "Who is here", ACCENT, on_fill(ACCENT))
+    button(d, (8, 92, 304, 30), "Who is playing what: On")
+    button(d, (8, 126, 144, 30), "Find alert: Ring")
+    button(d, (164, 126, 144, 30), "Who is here", ACCENT, on_fill(ACCENT))
     for i, line in enumerate(("Beacon lets consoles in the room see this one.",
                               "Turn it off and everything on this page is off.",
                               "This console is 7E09.")):
-        d.text((8, 130 + i * 16), line, font=F1, fill=MUTED)
+        d.text((8, 164 + i * 16), line, font=F1, fill=MUTED)
     return im
 
 
