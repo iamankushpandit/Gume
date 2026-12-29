@@ -110,6 +110,13 @@ if [ -n "$started" ]; then
         i=$((i + 1))
     done
 fi
+# Then the tests every platform is given, as far as a console with no screen
+# can take them (docs/TESTING-A-PLATFORM.md, tools/driver_pi.py): the same
+# program, still running, typed at through the same FIFO.
+played=1
+if [ -n "$answer" ]; then
+    python3 "$(dirname "$0")/walk_test.py" "$WORK" --on pi || played=
+fi
 kill "$QEMU" 2>/dev/null || true
 wait "$QEMU" 2>/dev/null || true
 QEMU=
@@ -147,5 +154,6 @@ else
     echo "NOT SEEN: Braino's answer to identify"
     ok=
 fi
+[ -n "$played" ] || { echo "pi_qemu_smoke: Braino answers, and a test of its console failed (above)"; exit 1; }
 [ -n "$ok" ] || { echo "pi_qemu_smoke: Braino did not start and answer on this image"; exit 1; }
 echo "pi_qemu_smoke: Braino is running and answering"

@@ -15,9 +15,11 @@ there are.
 |---|---|---|
 | `driver_pc.py` | the PC build | the phones' remote page |
 | `driver_esp32.py` | `env:qemu`, in Espressif's QEMU | the emulator's second serial port: keys, taps, and the screen in words |
+| `driver_android.py` | an app built for Google's Android emulator (`tools/android_emulator.sh`) | `adb`: the page's port, Android's own touch and screenshot |
+| `driver_pi.py` | the Raspberry Pi card itself, in QEMU (`tools/pi_qemu_smoke.sh`) | the serial console, so only the tests that need no more |
 
-`python tools/walk_test.py <program> --on esp32` walks another platform than
-the PC; `--play wordsearch` plays one game there, `--only guest` or `--only
+`python tools/walk_test.py <program> --on esp32` (or `android`, `pi`) walks
+another platform than the PC; `--play wordsearch` plays one game there, `--only guest` or `--only
 admin` that part of the walk.
 
 ## Writing a test
@@ -80,6 +82,14 @@ new ability in `tools/driver.py`, answered by every driver.
    `small` (the ring on what plays a game) or `splash` (every game started from
    its opening card). A section or a game that was asked for and ran nothing
    fails the run.
+
+5. **Name the platform in `PLATFORMS`** in `tools/check_walk_parts.py`. The
+   check fails while a folder of `host/` builds an image and is not there.
+
+**A platform no emulator has** gets a reason in that table in place of a
+driver, with the test that stands in for it. The Anbernic RG40XX V is the one
+today: its card holds the same program, so `tools/walk_consoles_test.py`
+starts the PC build with that console's profile, on a panel of its size.
 
 Before a platform's first release a person plays it by hand as well. No
 emulator shows the real panel and its colours, how the touch feels, the

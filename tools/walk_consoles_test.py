@@ -25,6 +25,10 @@ that turns and takes cards. This makes short starts of the others:
     none, the cable's console refuses both, it is drawn landscape and what
     was stored is still there. A game it does not play has a tile with no
     colour in it, which opens the table of what the game needs;
+  * the Anbernic RG40XX V, on a panel of its size. No emulator has that
+    machine, so this is the test of it: its card holds the same program,
+    built for its processor. Its screen turns, and the five games it does not
+    play are dimmed;
   * the Meta Portal+, with --apps: it takes no cards. No page of the tour
     speaks of them, Expansions is on no launcher and in no player's list, the
     card's game is nowhere and About has no page about them;
@@ -78,6 +82,7 @@ from walk_test import Console, Walk, card_titles, stop
 ROOT = Path(__file__).resolve().parent.parent
 PANEL = "1280x720"
 PI = ROOT / "host" / "consoles" / "raspberrypi-zero-2-w.conf"
+RG40 = ROOT / "host" / "consoles" / "anbernic-rg40xx-v.conf"
 PORTAL = ROOT / "host" / "android" / "consoles" / "meta-portal-plus.conf"
 WAYS_UP = ("Landscape", "Portrait", "Landscape 180", "Portrait 180")
 # SetupFlow.h's steps, by the numbers they are stored under.
@@ -101,8 +106,8 @@ ABOUT_CARDS = "Games from a card"
 SETUP_PRESSES = {("no profile", False): 27 + 5, ("Raspberry Pi", False): 26 + 5}
 
 
-# The games the Raspberry Pi does not play (test/host/game_needs_test.cpp).
-DIMMED_ON_PI = ("Maze", "Whack")
+# The games a console does not play (test/host/game_needs_test.cpp).
+DIMMED = {PI: ("Maze", "Whack"), RG40: ("Maze", "Whack", "Trace", "Cursive", "Crossword")}
 
 
 def pixels(picture: Path, box: list, laid_out: tuple[int, int]) -> list[list[bytes]]:
@@ -442,7 +447,7 @@ class Start(Walk):
         if f"Now: {len(titles)} from a card, {len(titles)} waiting" not in words:
             self.fail(f"About does not tell the administrator how many wait ({self.about_line(words)!r})")
 
-    def dimmed(self):
+    def dimmed(self, unplayed: tuple[str, ...]):
         """A game this console does not play: its name, then a table of what
         it needs with a heading over each column, what is missing first, then
         where it does play (issue 147)."""
@@ -455,7 +460,7 @@ class Start(Walk):
         else:
             self.fail("Maze has no tile")
             return
-        self.no_colour(box, next(b for n, b in tiles if n not in DIMMED_ON_PI))
+        self.no_colour(box, next(b for n, b in tiles if not n.startswith(unplayed)))
         self.listen()
         self.choose(box)
         if not self.wait(lambda: self.s["screen"] != "Launcher" and self.find("OK") >= 0):
@@ -653,7 +658,8 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="braino-consoles-", dir=args.shots) as tmp:
         failures = starting(Path(tmp))
         plain_stored: dict[str, str] = {}
-        starts = [("no profile", None, True, bool(titles)), ("Raspberry Pi", PI, False, bool(titles))]
+        starts = [("no profile", None, True, bool(titles)), ("Raspberry Pi", PI, False, bool(titles)),
+                  ("RG40XX V", RG40, True, bool(titles))]
         if titles:
             starts.append(("Portal+", PORTAL, True, False))
         for name, profile, turns, cards in starts:
@@ -675,7 +681,7 @@ def main() -> int:
             walk = console = None
             began = time.monotonic()
             try:
-                console = Console(args.binary, data, PANEL, extra=extra)
+                console = Console(args.binary, data, "640x480" if profile == RG40 else PANEL, extra=extra)
                 walk = Start(console, args.shots, name, turns, cards, titles)
                 walk.put_card_in = put_card_in if late else None
                 if profile and not any(l.startswith("[console] ") and str(profile) in l and "not used" not in l
@@ -683,8 +689,9 @@ def main() -> int:
                     walk.fail(f"it did not start from {profile.name}")
                 walk.setup()
                 walk.screens()
+                if profile in DIMMED:
+                    walk.dimmed(DIMMED[profile])
                 if profile == PI:
-                    walk.dimmed()
                     walk.remote_unlocks()
                 if cards and name != "no profile":
                     walk.given()

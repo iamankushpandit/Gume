@@ -199,7 +199,7 @@ rule; the last group is the part only reading catches.
 
 | A card game's screen is there again after the lock screen and the saver, whether it exports `redraw()`, draws everything every frame or neither; one slow save does not end a game, and a game that does nothing but save is stopped | `wasm/sandbox/wake.py` (the `walk-cards` job), `wasm_picture_test.cpp`, `wasm_guard_test.cpp` |
 | Every game and app in `APP_REGISTRY` has a host test naming it (`// Covers: <id>`), counted only if `docs/TESTS.md`, where it exists, names it in a `test` row, and a play in `walk_test.py` by keys and by touch (`@plays`); the ones from before the rule are a list that may only shrink, checked against the list as git first saw it | `check_game_tests.py` |
-| Every part of the walk says which game, app or shared screen it covers and what it needs of a platform, and is run by the runner that leaves out, by name and with the reason, what a platform cannot do; every platform's driver does all that a test may ask, or says why not | `check_walk_parts.py` |
+| Every part of the walk says which game, app or shared screen it covers and what it needs of a platform, and is run by the runner that leaves out, by name and with the reason, what a platform cannot do; every platform's driver does all that a test may ask, or says why not; a platform that builds an image has a driver or a stated reason it has none (`PLATFORMS` in the checker) | `check_walk_parts.py` |
 | The pin tables and diagrams in `docs/boards/` match the profiles | `gen_board_docs.py --check` |
 | `gen_screens.py` rewrites no picture that did not change, and takes map-n-flag at the pinned commit and Windows' fonts or stops (that a mock-up is up to date is still for whoever changed the screen to see) | `check_screen_art.py` |
 | Every environment says whether it is product, experimental or diagnostic | `envs.py` |
@@ -797,8 +797,9 @@ What follows from the classification:
   both gates, and `check_release_gate.py` fails if either is dropped.
   Both walks run as a console that turns and takes whatever cards the build
   does, so each is followed by `walk_consoles_test.py`: a short start from
-  the Raspberry Pi's profile and, with card games on, the Meta Portal+'s,
-  checking what must be missing. **A new thing a console may lack gets its
+  the Raspberry Pi's profile, the RG40XX V's (which no emulator has, so this
+  is its test) and, with card games on, the Meta Portal+'s, checking what
+  must be missing. **A new thing a console may lack gets its
   check there**, beside the start with no profile that shows it is found
   where it should be.
   Each walk takes a free port and a data folder of its own and waits on
@@ -898,10 +899,14 @@ What follows from the classification:
   replacing "no Android in CI"). `ci.yml`'s `android` job compiles
   `libbraino.so` for both processors with the runner's NDK and the Java
   against its SDK, when the diff reaches the PC build, and `verify` judges
-  it. It packs, signs, keeps and publishes nothing: the APK stays a hand
+  it. It keeps and publishes nothing: the APK stays a hand
   build, no release carries one, and no workflow may attach one. It is there
   because the NDK's Clang refuses what GCC lets through -- the arenas' size
-  was a constexpr of 2^53 calls that only Clang gave up on.
+  was a constexpr of 2^53 calls that only Clang gave up on. Its `play` job
+  runs the shared tests in Google's emulator (`tools/android_emulator.sh`,
+  `tools/driver_android.py`): an app for that emulator's processor alone,
+  with the test hooks no other Android build may have
+  (`check_privacy.py`), gone with the runner.
 - **Each environment builds in its own job, in parallel.** `ci.yml` is eleven
   jobs with `walk`, `walk-cards`, `esp32-qemu`, `android`, `cardgames`, `gamemaker` and `card-update`; the other four: `plan` runs every repository check, asks `envs.py` what to build and
   installs all the toolchains once into the one cache it alone saves; `build`
@@ -3084,7 +3089,10 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           with a remote's keys; run before handing anybody a
                           Linux image) over driver.py (what a test may ask
                           of a platform) + driver_pc.py (the PC build's) and
-                          driver_esp32.py (env:qemu's) +
+                          driver_esp32.py (env:qemu's),
+                          driver_android.py (Google's emulator, started by
+                          android_emulator.sh) and driver_pi.py (a Pi card
+                          in QEMU) +
                           walk_parts.py (what each part covers and needs,
                           and the runner that leaves out and says so) +
                           check_walk_parts.py,
@@ -3206,7 +3214,8 @@ site/                     index.template.html — the GitHub Pages landing page;
                           esp32-qemu.yml (every ESP32 image started in
                           QEMU as far as its app, and env:qemu booted to
                           its serial console and walked screen by screen),
-                          android.yml (Android compiled,
+                          android.yml (Android compiled, and played in
+                          Google's emulator,
                           nothing kept), card-games.yml (every game
                           under wasm/ built from source, the shipped ones
                           packed) and game-maker-installer.yml (the game
@@ -3295,7 +3304,7 @@ is one run, from the tag's commit, of jobs that one `publish` job needs:
 | `checks` | the tag is `v<BRAINO_VERSION>`, no snapshot, no `+`; every `tools/check_*.py`; `check_about.py --release` (the live About box must match `.github/about.json`) |
 | `gate` | `walk.yml`: the PC build with the sanitizers, every screen walked, every host test |
 | `gate-cards` | `walk.yml` with `card-games: true`: the same walk of the PC build with card games on, as the Linux card images are built, opening a card game as the administrator |
-| `android` | `android.yml`: Android compiles for both processors; nothing of it is kept |
+| `android` | `android.yml`: Android compiles for both processors, and the shared tests play Word Search in Google's emulator; nothing of it is kept |
 | `esp32` | every product environment (`tools/envs.py --product`, never a list in the YAML), packed by `tools/pack_release.py`, its checksums verified |
 | `esp32-qemu` | `esp32-qemu.yml`: every image `esp32` packed, started in Espressif's QEMU until the bootloader has verified the app and the app has started; `env:qemu` booted until Braino answers `identify` with this commit, then every game and system app opened on QEMU's panel and photographed. The real panel's SPI timing, resistive touch, sound, the radios, the SD card and the battery are not tested |
 | `pi` | `pi-image.yml`: both Raspberry Pi images built and booted in QEMU until Braino answers `identify` with this commit |

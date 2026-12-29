@@ -124,6 +124,10 @@ ALSO = {
     "math": ("admin",),
     # The quiz a room plays on its phones.
     "space": ("phones-code", "phones-slow", "phones-idle"),
+    # What the Anbernic RG40XX V does not play, on the start with its profile.
+    "trace": ("consoles",),
+    "cursive": ("consoles",),
+    "crossword": ("consoles",),
 }
 
 

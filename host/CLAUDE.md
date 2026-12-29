@@ -1750,7 +1750,8 @@ for `BRAINO_TEXT=board` with `BRAINO_FIT_LOG=1`, whose lines `--program-log`
 keeps. It walks with no console profile. **`tools/walk_consoles_test.py`
 starts the consoles that lack something**, on the walk's own `Console` and
 `Walk`: the Raspberry Pi Zero 2 W's profile, with Portrait and a half turn
-already in its `nvs.txt`, and, with `--apps`, the Meta Portal+'s. It reads
+already in its `nvs.txt`, the RG40XX V's on a 640x480 panel (no emulator has
+that machine, so this is its test), and, with `--apps`, the Meta Portal+'s. It reads
 what the setup, the tour, Settings, the launcher, a player's list and About
 say, and fails on an orientation or a card's games where there are none --
 and, on a start with no profile, on not finding them where there are. A

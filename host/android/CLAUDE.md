@@ -403,6 +403,20 @@ with `getifaddrs()`, as the interface that came up with it.
 Where phones are offered, the button, badge, card and stage are blended into
 the window's RGB565 buffer in `present()`.
 
+## Played in Google's emulator
+
+`ci.yml` plays the shared tests on this app (`tools/walk_test.py --on
+android`, `tools/driver_android.py`; [docs/TESTING-A-PLATFORM.md](../../docs/TESTING-A-PLATFORM.md)).
+`tools/android_emulator.sh` builds the app for them and starts the emulator:
+**a build for that emulator's processor alone**, `x86_64`, with
+`-DBRAINO_TEST_HOOKS=ON`, which `CMakeLists.txt` refuses for the two
+processors a device has. It is gone with the runner; no workflow keeps it.
+`src/AndroidTestKeys.h` is what the hooks add here: a phone's keys go to the
+PC's own `HostInput`, because a tablet has no selector for a test to find its
+way by. A test's finger is Android's own (`adb shell input`), so the touch
+path is the one a player's finger takes. In every other build each function
+in that file is empty.
+
 ## Radios and the network
 
 - **Bluetooth is Android's, asked through its own BLE API.**
