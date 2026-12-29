@@ -16,6 +16,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The Freenove FNK0104B's status light works.** It flashes green and red with
   the beeps and follows the ball in the Pong screen saver, as on the other
   boards.
+- **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
+  were built whenever `platformio.ini` changed. The README lists each one and
+  how to build it yourself.
 
 ## 5.16.0 — 2026-12-25
 
