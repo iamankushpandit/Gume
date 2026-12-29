@@ -152,6 +152,15 @@ MAX_STROKES = 8       # LetterTracer::MAX_STROKES
 # crossbar of a t. See order_strokes().
 MARK_DOTS = 8
 
+# Two capitals the font stores in an order no school teaches (issue 387).
+# Its K has the arm and leg before the upright, and its I runs from the tail
+# of the last curve back to where the hand sets off. Zaner-Bloser's teacher
+# edition puts I with J among the letters that begin with an overcurve, from
+# the baseline up, and K with H among those that begin with the hook of the
+# upright. Every other letter's order is the font's, looked at one by one.
+STROKES_SWAPPED = 'K'
+STROKE_REVERSED = 'I'
+
 
 def load():
     from fontTools.ttLib import TTFont
@@ -228,6 +237,10 @@ def order_strokes(strokes):
 def char_strokes(gs, cmap, ch, dx=0.0):
     """Strokes of one character, shifted right by dx font units."""
     strokes = order_strokes(split_strokes(dot_centres(gs, cmap, ch)))
+    if ch in STROKES_SWAPPED:
+        strokes = strokes[::-1]
+    if ch in STROKE_REVERSED:
+        strokes = [s[::-1] for s in strokes]
     return [[(x + dx, y) for x, y in s] for s in strokes]
 
 
