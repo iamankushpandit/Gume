@@ -37585,6 +37585,21 @@ msgstr "Громкость: только звук Braino. Громкость у�
 msgid "The words in this game are in English."
 msgstr "Слова в этой игре — на английском."
 
+#: host/src/HostParty.cpp
+#, fuzzy
+msgid "Get ready"
+msgstr "Приготовься"
+
+#: host/src/HostParty.cpp
+#, fuzzy
+msgid "Scores in %d"
+msgstr "Итоги через %d"
+
+#: host/src/HostParty.cpp
+#, fuzzy
+msgid "%d of %d answered"
+msgstr "Ответили %d из %d"
+
 #: host/src/HostParty.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Group games"
@@ -37670,11 +37685,6 @@ msgstr "Напиши ложный ответ"
 msgid "Vote for the real one"
 msgstr "Голосуй за верный"
 
-#: host/src/HostPartyBluff.cpp host/src/HostPartyDraw.cpp host/src/HostPartyMap.cpp host/src/HostPartyMore.cpp host/src/HostPartyNames.cpp host/src/HostPartyQuiz.cpp host/src/HostPartyRace.cpp host/src/HostPartySpell.cpp
-#, fuzzy
-msgid "%d s"
-msgstr "%d с"
-
 #: host/src/HostPartyBluff.cpp
 #, fuzzy
 msgid "+%d this round"
@@ -37742,6 +37752,11 @@ msgstr "Не %s"
 
 #: host/src/HostPartyDraw.cpp
 #, fuzzy
+msgid "Next drawing in %d"
+msgstr "Новый рисунок через %d"
+
+#: host/src/HostPartyDraw.cpp
+#, fuzzy
 msgid "%s is drawing"
 msgstr "%s рисует"
 
@@ -37769,6 +37784,11 @@ msgstr "Угадали:"
 #, fuzzy
 msgid "Nobody has it yet"
 msgstr "Пока никто не угадал"
+
+#: host/src/HostPartyGame.h
+#, fuzzy
+msgid "Next round in %d"
+msgstr "Новый раунд через %d"
 
 #: host/src/HostPartyMap.cpp
 #, fuzzy
@@ -38087,13 +38107,13 @@ msgstr "%s, уровни %d-%d"
 
 #: host/src/HostPartyQuiz.cpp
 #, fuzzy
+msgid "Next question in %d"
+msgstr "Новый вопрос через %d"
+
+#: host/src/HostPartyQuiz.cpp
+#, fuzzy
 msgid "Question %d of %d"
 msgstr "Вопрос %d из %d"
-
-#: host/src/HostPartyQuiz.cpp host/src/HostPartyRace.cpp
-#, fuzzy
-msgid "%d of %d answered"
-msgstr "Ответили %d из %d"
 
 #: host/src/HostPartyQuiz.cpp host/src/HostPartyRace.cpp
 #, fuzzy
@@ -38117,6 +38137,11 @@ msgstr "Пример на телевизоре, четыре ответа на �
 
 #: host/src/HostPartyRace.cpp
 #, fuzzy
+msgid "Next sum in %d"
+msgstr "Новый пример через %d"
+
+#: host/src/HostPartyRace.cpp
+#, fuzzy
 msgid "Sum %d of %d"
 msgstr "Пример %d из %d"
 
@@ -38129,6 +38154,11 @@ msgstr "Конкурс правописания"
 #, fuzzy
 msgid "Two teams. Listen to the word on your phone, then spell it together, one letter each in turn. One wrong letter ends the word."
 msgstr "Две команды. Послушай слово на телефоне, потом напишите его вместе, по очереди по одной букве. Одна неверная буква — и слово закончено."
+
+#: host/src/HostPartySpell.cpp
+#, fuzzy
+msgid "Next word in %d"
+msgstr "Новое слово через %d"
 
 #: host/src/HostPartySpell.cpp
 #, fuzzy

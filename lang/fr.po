@@ -37585,6 +37585,21 @@ msgstr "Volume : son de Braino seul. Le volume de l'appareil est fixe"
 msgid "The words in this game are in English."
 msgstr "Les mots de ce jeu sont en anglais."
 
+#: host/src/HostParty.cpp
+#, fuzzy
+msgid "Get ready"
+msgstr "Prépare-toi"
+
+#: host/src/HostParty.cpp
+#, fuzzy
+msgid "Scores in %d"
+msgstr "Scores dans %d"
+
+#: host/src/HostParty.cpp
+#, fuzzy
+msgid "%d of %d answered"
+msgstr "%d sur %d ont répondu"
+
 #: host/src/HostParty.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Group games"
@@ -37670,11 +37685,6 @@ msgstr "Écris une fausse réponse"
 msgid "Vote for the real one"
 msgstr "Vote pour la vraie"
 
-#: host/src/HostPartyBluff.cpp host/src/HostPartyDraw.cpp host/src/HostPartyMap.cpp host/src/HostPartyMore.cpp host/src/HostPartyNames.cpp host/src/HostPartyQuiz.cpp host/src/HostPartyRace.cpp host/src/HostPartySpell.cpp
-#, fuzzy
-msgid "%d s"
-msgstr "%d s"
-
 #: host/src/HostPartyBluff.cpp
 #, fuzzy
 msgid "+%d this round"
@@ -37742,6 +37752,11 @@ msgstr "Pas %s"
 
 #: host/src/HostPartyDraw.cpp
 #, fuzzy
+msgid "Next drawing in %d"
+msgstr "Dessin suivant dans %d"
+
+#: host/src/HostPartyDraw.cpp
+#, fuzzy
 msgid "%s is drawing"
 msgstr "%s dessine"
 
@@ -37769,6 +37784,11 @@ msgstr "Trouvé par :"
 #, fuzzy
 msgid "Nobody has it yet"
 msgstr "Personne n'a encore trouvé"
+
+#: host/src/HostPartyGame.h
+#, fuzzy
+msgid "Next round in %d"
+msgstr "Tour suivant dans %d"
 
 #: host/src/HostPartyMap.cpp
 #, fuzzy
@@ -38087,13 +38107,13 @@ msgstr "%s, niveaux %d-%d"
 
 #: host/src/HostPartyQuiz.cpp
 #, fuzzy
+msgid "Next question in %d"
+msgstr "Question suivante dans %d"
+
+#: host/src/HostPartyQuiz.cpp
+#, fuzzy
 msgid "Question %d of %d"
 msgstr "Question %d sur %d"
-
-#: host/src/HostPartyQuiz.cpp host/src/HostPartyRace.cpp
-#, fuzzy
-msgid "%d of %d answered"
-msgstr "%d sur %d ont répondu"
 
 #: host/src/HostPartyQuiz.cpp host/src/HostPartyRace.cpp
 #, fuzzy
@@ -38117,6 +38137,11 @@ msgstr "Un calcul sur la télé, quatre réponses sur ton téléphone. Un essai 
 
 #: host/src/HostPartyRace.cpp
 #, fuzzy
+msgid "Next sum in %d"
+msgstr "Calcul suivant dans %d"
+
+#: host/src/HostPartyRace.cpp
+#, fuzzy
 msgid "Sum %d of %d"
 msgstr "Calcul %d sur %d"
 
@@ -38129,6 +38154,11 @@ msgstr "Concours d'orthographe"
 #, fuzzy
 msgid "Two teams. Listen to the word on your phone, then spell it together, one letter each in turn. One wrong letter ends the word."
 msgstr "Deux équipes. Écoute le mot sur ton téléphone, puis épelez-le ensemble, une lettre chacun à son tour. Une seule lettre fausse arrête le mot."
+
+#: host/src/HostPartySpell.cpp
+#, fuzzy
+msgid "Next word in %d"
+msgstr "Mot suivant dans %d"
 
 #: host/src/HostPartySpell.cpp
 #, fuzzy

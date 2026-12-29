@@ -33,6 +33,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
   or out of range it kept the lead of the group games for a quarter of an hour;
   now the next player has it within half a minute. A phone that only fell asleep
   gets its seat, its points and the lead back when it returns.
+- **A group game's clock can be seen from the sofa.** The seconds left are in a ring
+  that empties, and it grows and turns red for the last five. After the answer it
+  counts down to the next question, the television says which question comes before
+  it asks it, and the phones show the same clock. The answers stay up longer.
 - **The check mark beside the clock means what it says.** It is there once the
   time has been checked with a time server since the console was started. It
   used to come up on a new console with no Wi-Fi, because the clock already had

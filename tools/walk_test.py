@@ -1361,6 +1361,8 @@ class Walk:
                     break
             else:
                 self.fail(f"never reached the scores (phone says {lead.stage})")
+            if seen and "ready" not in seen:
+                self.fail("no question was announced before it was asked")
             if lead.stage.get("mode") == "scores":
                 points = [p.stage.get("points", 0) for p in phones]
                 print(f"   {game}: {sorted(seen)}, points {points}", flush=True)

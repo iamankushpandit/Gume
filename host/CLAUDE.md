@@ -901,6 +901,17 @@ FreeSans, Hindi's shapes an em of 1.45 capitals on the same baseline).
 assigned, returned or in a list -- and allows none. A game whose words are played with
 -- typed on a phone and checked against an English list -- says
 `englishWords()`, and the lobby tells the room the words are English.
+**The clock is the controller's, not a game's** (issue 338). A game says
+`lasts(ctx, ms)` where a part of it begins and never draws a second; the
+controller draws the ring and the bar (`paintClock()`), sends the phones
+`left` and `len` in milliseconds and `next`, the words with `%d` in them,
+stands the game still for `READY_MS` before each question while the stage
+says which it is, and once everybody has answered (`counts()`, `has()`) runs
+the clock out in `RUN_OUT_MS` rather than jump. A game that waits for
+somebody rather than for a time says `waits()`, and no clock is shown. Each second only
+`paintClock()`'s own box and bar are painted again, never the stage: the Pi
+Zero W has one core. A game's `status()` is the round, and after three spaces
+whatever else there is; seconds in it would be drawn once and go stale.
 **A paragraph is drawn whole.** `Canvas::paragraph()` is given the space
 for so many lines and makes the letters smaller until the last word is in
 it (`Canvas::fit()`); it used to stop at the last line, wherever the

@@ -801,7 +801,11 @@ them:
   the stage: Pin drop, Draw and guess, Bluff quiz, Spelling bee, Number
   race, Which is more?, Name one and Quiz time. The first phone to join
   leads: it picks the game, starts it and moves it on. Eight players fit,
-  and every one of them is on the television.
+  and every one of them is on the television. **The clock is a ring at the
+  top**, large enough to read from the sofa: it empties as the seconds go,
+  and turns red and grows for the last five. After the answer it counts down
+  to what comes next, and before each question the television says which one
+  it is. The phones show the same clock as a bar.
 - **Playing keeps the console awake.** Every answer in a group game, from
   a phone that has joined it, and every key a remote phone presses, counts
   as using the console, so the screen saver and the lock screen do not
