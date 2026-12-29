@@ -37732,8 +37732,8 @@ msgstr "चित्र बनाओ और पहचानो"
 
 #: host/src/HostPartyDraw.cpp
 #, fuzzy
-msgid "One player draws a secret word on their phone. Everyone else types guesses. Guess sooner, score more. Everybody draws once."
-msgstr "एक खिलाड़ी अपने फ़ोन पर एक गुप्त शब्द का चित्र बनाता है। बाकी सब अपने अंदाज़े लिखते हैं। जितनी जल्दी पहचानो, उतने ज़्यादा अंक। हर कोई एक बार चित्र बनाता है।"
+msgid "One player draws a secret word on their phone. Everyone else types guesses. Guess sooner, score more. Then the next player draws."
+msgstr "एक खिलाड़ी अपने फ़ोन पर एक गुप्त शब्द का चित्र बनाता है। बाकी सब अपने अंदाज़े लिखते हैं। जितनी जल्दी पहचानो, उतने ज़्यादा अंक। फिर अगला खिलाड़ी चित्र बनाता है।"
 
 #: host/src/HostPartyDraw.cpp
 #, fuzzy

@@ -430,6 +430,153 @@ static void turns() {
     CHECK(field(HostParty::phoneJson(0), "next") == "Scores in %d");
 }
 
+/* Draw and guess with two players: they draw in turn, each as often as the
+ * other, no word twice while there are others, until it is ended. */
+static void twoDraw() {
+    static Party::Room pair;
+    int seat = -1;
+    pair.join(0, 201u, "Ana", now, seat);
+    pair.join(0, 202u, "Bo", now, seat);
+    HostParty::attach(&pair, nullptr);
+    HostParty::close();
+    HostParty::message(0, "pick draw", now);
+    HostParty::message(0, "start", now);
+    asked();
+    std::vector<std::string> words;
+    int drew[2] = {};
+    for (int turn = 0; turn < PartyContent::DRAW_WORD_COUNT; ++turn) {
+        const int d = turn % 2;
+        const std::string told = HostParty::phoneJson(d);
+        CHECK(field(told, "mode") == "play" && field(told, "phase") == "draw");
+        CHECK(field(HostParty::phoneJson(1 - d), "phase") == "guess");
+        const std::string word = field(told, "word");
+        for (const std::string& w : words) CHECK(w != word);
+        words.push_back(word);
+        ++drew[d];
+        if (turn < 4) {   // by the clock: the drawing, then the word shown
+            CHECK(field(HostParty::phoneJson(d), "next").empty());
+            for (int s = 0; s < 76 + 12 && field(HostParty::phoneJson(1 - d), "phase") != "draw"; ++s) HostParty::tick(now += 1000);
+        } else {
+            HostParty::message(0, "next", now);
+            CHECK(field(HostParty::phoneJson(0), "next") == "Next drawing in %d");   // never the scores
+            HostParty::message(0, "next", now);
+            asked();
+        }
+    }
+    CHECK(drew[0] - drew[1] <= 1 && drew[0] >= 3);
+    CHECK(field(HostParty::phoneJson(0), "phase") == "draw" || field(HostParty::phoneJson(1), "phase") == "draw");
+    HostParty::message(1, "end", now);   // not the one who leads
+    CHECK(field(HostParty::phoneJson(0), "mode") == "play");
+    HostParty::message(0, "end", now);
+    CHECK(field(HostParty::phoneJson(0), "mode") == "scores");
+    HostParty::message(0, "end", now);
+    CHECK(field(HostParty::phoneJson(0), "mode") == "off");
+    HostParty::close();
+    HostParty::attach(&room, nullptr);
+}
+
+/* Every other game asks two players all its questions, by the clock alone and
+ * with nobody answering: none is over early because the room is small. */
+static void twoPlayAll() {
+    static Party::Room pair;
+    int seat = -1;
+    pair.join(0, 211u, "Ana", now, seat);
+    pair.join(0, 212u, "Bo", now, seat);
+    HostParty::attach(&pair, nullptr);
+    const struct { const char* id; int rounds; } GAMES[] = {{"map", 6},  {"bluff", 5}, {"spell", 8}, {"race", 8},
+                                                             {"more", 8}, {"names", 6}, {"quiz", 8}};
+    for (const auto& g : GAMES) {
+        HostParty::close();
+        HostParty::message(0, std::string("pick ") + g.id, now);
+        if (std::strcmp(g.id, "quiz") == 0) {
+            HostParty::message(0, "choose 0", now);
+            HostParty::message(0, "choose 0", now);
+        }
+        HostParty::message(0, "start", now);
+        int rounds = 0;
+        std::string was;
+        for (int s = 0; s < 2000 && field(HostParty::phoneJson(0), "mode") == "play"; ++s) {
+            const std::string phase = field(HostParty::phoneJson(0), "phase");
+            if (phase == "reveal" && was != "reveal") ++rounds;
+            was = phase;
+            HostParty::tick(now += 1000);
+        }
+        if (rounds != g.rounds) std::printf("  ... %s asked two players %d of %d\n", g.id, rounds, g.rounds);
+        CHECK(rounds == g.rounds);
+        CHECK(field(HostParty::phoneJson(0), "mode") == "scores");
+    }
+    HostParty::close();
+    HostParty::attach(&room, nullptr);
+}
+
+/* Somebody new in a seat starts with none of its last player's points, and
+ * nobody else loses any. */
+static void newcomer() {
+    static Party::Room pair;
+    int seat = -1;
+    pair.join(0, 221u, "Ana", now, seat);
+    pair.join(0, 222u, "Bo", now, seat);
+    HostParty::attach(&pair, nullptr);
+    HostParty::close();
+    HostParty::message(0, "pick draw", now);
+    HostParty::message(0, "start", now);
+    asked();
+    const std::string word = field(HostParty::phoneJson(0), "word");
+    CHECK(!word.empty());
+    HostParty::message(1, "g guess " + word, now);
+    HostParty::tick(now += HostParty::RUN_OUT_MS);   // everybody has it: the drawing ends, and its drawer is paid
+    CHECK(HostParty::phoneJson(0).find("\"points\":2") != std::string::npos);
+    CHECK(HostParty::phoneJson(1).find("\"points\":5") != std::string::npos);
+    pair.leave(1);
+    CHECK(pair.join(0, 223u, "Cy", now, seat) == Party::Join::Joined && seat == 1);
+    HostParty::newPlayer(seat);
+    CHECK(HostParty::phoneJson(1).find("\"points\":0") != std::string::npos);
+    CHECK(HostParty::phoneJson(0).find("\"points\":2") != std::string::npos);
+    HostParty::close();
+    HostParty::attach(&room, nullptr);
+}
+
+/* Ended in the middle of a drawing, by End or by Back, the scores are shown,
+ * and the one drawing has the points of everybody who had guessed it. Left
+ * with one player, nobody draws for nobody: it waits for a second. */
+static void cutShort() {
+    static Party::Room three;
+    int seat = -1;
+    three.join(0, 231u, "Ana", now, seat);
+    three.join(0, 232u, "Bo", now, seat);
+    three.join(0, 233u, "Cy", now, seat);
+    HostParty::attach(&three, nullptr);
+    for (const bool byBack : {false, true}) {
+        HostParty::close();
+        HostParty::message(0, "pick draw", now);
+        HostParty::message(0, "start", now);
+        asked();
+        HostParty::message(1, "g guess " + field(HostParty::phoneJson(0), "word"), now);
+        if (byBack) HostParty::back();
+        else HostParty::message(0, "end", now);
+        CHECK(field(HostParty::phoneJson(0), "mode") == "scores");
+        CHECK(HostParty::phoneJson(0).find("\"points\":2") != std::string::npos);
+        CHECK(HostParty::phoneJson(1).find("\"points\":5") != std::string::npos);
+        CHECK(HostParty::phoneJson(2).find("\"points\":0") != std::string::npos);
+        HostParty::back();
+        CHECK(field(HostParty::phoneJson(0), "mode") == "pick");
+    }
+    HostParty::message(0, "pick draw", now);
+    HostParty::message(0, "start", now);
+    three.drop(1, now);
+    three.drop(2, now);
+    for (int s = 0; s < 200; ++s) HostParty::tick(now += 1000);
+    CHECK(field(HostParty::phoneJson(0), "mode") == "play" && field(HostParty::phoneJson(0), "phase") == "reveal");
+    HostParty::message(0, "next", now);
+    CHECK(field(HostParty::phoneJson(0), "phase") == "reveal");
+    CHECK(number(HostParty::phoneJson(0), "len") == 0 && field(HostParty::phoneJson(0), "next").empty());   // no clock runs
+    CHECK(three.join(232u, 0, "", now, seat) == Party::Join::Rejoined);
+    for (int s = 0; s < 8; ++s) HostParty::tick(now += 1000);
+    CHECK(field(HostParty::phoneJson(1), "phase") == "draw");
+    HostParty::close();
+    HostParty::attach(&room, nullptr);
+}
+
 /* What each game asks a phone first, on one seed. */
 static std::string questions() {
     std::string all;
@@ -491,6 +638,10 @@ int main(int argc, char** argv) {
     answers();
     clocks();
     turns();
+    twoDraw();
+    twoPlayAll();
+    newcomer();
+    cutShort();
     seeded(argv[0]);
     std::printf("party_stage_test: %d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;

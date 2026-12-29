@@ -283,6 +283,8 @@ class Remote:
         self.answers = 0             # "you" messages: one for each hello the program has handled
         self.paired = False          # whether the console takes this phone's remote keys
         self.heard = threading.Condition()
+        self.sending = threading.Lock()
+        self.deaf = False            # a phone out of range or battery: its connection is there, and nobody answers
         self.open = True
         threading.Thread(target=self._read, daemon=True).start()
         self.send("hello 0")
@@ -301,7 +303,10 @@ class Remote:
                         size, at = int.from_bytes(buf[2:4], "big"), 4
                     if len(buf) < at + size:
                         break
+                    asked = buf[0] & 0x0F == 0x9
                     body, buf = buf[at:at + size], buf[at + size:]
+                    if asked:
+                        self.answer_ping()
                     if body.startswith(b'{"t":"state"'):
                         said = json.loads(body)
                         self.stage = said.get("stage") or {}
@@ -360,7 +365,14 @@ class Remote:
         data = text.encode()
         mask = os.urandom(4)
         body = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
-        self.sock.sendall(struct.pack("!BB", 0x81, 0x80 | len(data)) + mask + body)
+        with self.sending:
+            self.sock.sendall(struct.pack("!BB", 0x81, 0x80 | len(data)) + mask + body)
+
+    def answer_ping(self):
+        """The console asks each page for a sign of life; a browser answers."""
+        if not self.deaf:
+            with self.sending:
+                self.sock.sendall(b"\x8a\x80" + os.urandom(4))
 
 
 class Console:
@@ -1745,7 +1757,7 @@ class Walk:
                 lead.send("choose 0")
                 until(lambda: lead.stage.get("ask") != asked or lead.stage.get("mode") != "lobby")
             lead.send("start")
-            seen, acted, limit, arrow = set(), {}, time.monotonic() + 240, 0
+            seen, acted, limit, arrow, drawn = set(), {}, time.monotonic() + 240, 0, 0
             while time.monotonic() < limit:
                 stages = [p.stage for p in phones]
                 if stages[0].get("mode") == "scores":
@@ -1766,7 +1778,11 @@ class Walk:
                             p.send(move)
                     if phase == "reveal":
                         time.sleep(0.3)
-                        lead.send("next")
+                        drawn += 1
+                        # Draw and guess goes on until it is ended: once more
+                        # than one drawing each, the leader ends it.
+                        lead.send("end" if game == "draw" and drawn > len(phones) else "next")
+                        until(lambda: lead.stage.get("phase") != "reveal")
                 self.c.press(ARROWS[arrow % 4])
                 arrow += 1
                 if not self.s["stage"]:

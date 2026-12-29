@@ -148,6 +148,7 @@ void absorb(const Ctx& c) {
 
 /* How much of the clock is left, 0 to 1. */
 float clockShare(uint32_t now) {
+    if (game->length() == 0) return 0;
     if (ready(now)) return std::min(1.f, 1.f - (static_cast<float>(readyUntil - now) - (READY_MS - 400)) / 400.f);
     if (runningOut) return ranOutShare * std::max(0.f, 1.f - static_cast<float>(now - ranOutFrom) / RUN_OUT_MS);
     const uint32_t left = game->until() > now ? game->until() - now : 0;
@@ -216,6 +217,17 @@ void startGame(uint32_t now) {
     minuteTheClock(now);
 }
 
+/* A game ended in the middle, by End or by Back, shows who won first; from
+ * there both leave it. Draw and guess has no other way to its scores. */
+void endPlay(uint32_t now) {
+    if (game) {
+        Ctx c = makeCtx(now);
+        game->ended(c);
+        absorb(c);
+    }
+    setMode(Mode::Scores);
+}
+
 void act(Stop::Kind kind, int arg, uint32_t now) {
     switch (kind) {
         case Stop::Start:
@@ -230,6 +242,10 @@ void act(Stop::Kind kind, int arg, uint32_t now) {
             }
             break;
         case Stop::End:
+            if (mode == Mode::Play) {
+                endPlay(now);
+                break;
+            }
             game = nullptr;
             setMode(Mode::Off);
             break;
@@ -289,12 +305,18 @@ void close() {
 void back() {
     if (mode == Mode::Lobby && game && game->unchoose()) {
         repaint = tell = true;
+    } else if (mode == Mode::Play) {
+        endPlay(lastNow);
     } else if (mode != Mode::Pick) {
         game = nullptr;
         setMode(Mode::Pick);
     } else {
         close();
     }
+}
+
+void newPlayer(int seat) {
+    if (seat >= 0 && seat < Party::MAX_PLAYERS) points[seat] = 0;
 }
 
 bool message(int seat, const std::string& text, uint32_t now) {
@@ -440,7 +462,7 @@ std::string phoneJson(int seat) {
             const uint32_t left = wait ? game->length() : game->until() > lastNow ? game->until() - lastNow : 0;
             j += ",\"sec\":" + std::to_string((left + 999) / 1000) + ",\"left\":" + std::to_string(left) +
                  ",\"len\":" + std::to_string(game->length());
-            if (!wait && game->reveals())
+            if (!wait && game->reveals() && game->length() > 0)
                 j += ",\"next\":" + jsonText(Lang::tr(game->last(c) ? Lang::key("Scores in %d") : game->nextWords()));
         }
     }
@@ -490,6 +512,10 @@ float clockRight = 0;            // where the join code begins, as last drawn
 void paintClock(float W, float top, uint32_t now) {
     const ClockBox b = clockBox(W, top, clockRight);
     canvas.rect(b.x, 0, b.w, top - b.bar, HostStage::BAND);
+    if (game->length() == 0) {   // it waits for somebody, not for a time
+        canvas.rect(0, top - b.bar, W, b.bar, HostStage::CARD);
+        return;
+    }
     const Ctx c = makeCtx(now);
     const bool wait = ready(now), next = !wait && game->reveals();
     const float share = clockShare(now);
@@ -523,6 +549,7 @@ void paintClock(float W, float top, uint32_t now) {
 /* Which picture of the clock that is: another number, another picture. The
  * time by itself is one a second; filling and running out are quicker. */
 int clockPicture(uint32_t now) {
+    if (game->length() == 0) return -1;
     if (ready(now)) return 100000 + static_cast<int>(std::max(0.f, clockShare(now)) * 5);
     if (runningOut) return 200000 + static_cast<int>(clockShare(now) * 40);
     return clockSeconds(now);

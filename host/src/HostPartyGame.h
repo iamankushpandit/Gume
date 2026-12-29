@@ -108,6 +108,8 @@ public:
     /* The leader asked to move on (the Next button). */
     virtual void skip(Ctx& ctx) { (void)ctx; }
     virtual bool canSkip() const { return true; }
+    /* It was ended in the middle: points earned and not yet given. */
+    virtual void ended(Ctx& ctx) { (void)ctx; }
 
     /* Under the title: the round, and after three spaces, on a line of its
      * own, whatever else there is to say. Never the seconds left. */
@@ -140,6 +142,7 @@ public:
         return false;
     }
     uint32_t until() const { return until_; }
+    /* 0 for a wait that no clock can tell the end of: none is shown. */
     uint32_t length() const { return length_; }
     /* Another number for every part begun. */
     uint32_t part() const { return part_; }
@@ -159,6 +162,13 @@ protected:
         length_ = ms;
         hurried_ = false;
         ++part_;
+    }
+    /* Waiting for somebody rather than for a time: looked at again after `ms`. */
+    void waits(const Ctx& ctx, uint32_t ms) {
+        if (length_ != 0) ++part_;
+        until_ = ctx.now + ms;
+        length_ = 0;
+        hurried_ = false;
     }
     uint32_t until_ = 0;
 
