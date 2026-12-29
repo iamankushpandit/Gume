@@ -25,6 +25,7 @@ from html import escape
 from pathlib import Path
 
 import pack_card_games
+import wasm_budget
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -213,9 +214,9 @@ def render_prompt():
                 if not re.search(r"\b%s\b" % name, header)]
     if unknown:
         raise CardGamesError("wasm/AI-PROMPT.md names what braino.h has not: %s" % ", ".join(unknown))
-    app, card = read("src", "wasm", "WasmApp.cpp"), read("src", "wasm", "CardGame.h")
+    budget, card = read("src", "wasm", "WasmBudget.h"), read("src", "wasm", "CardGame.h")
     for where, source, words in (
-            (r"MEMORY_LIMIT = (\d+) \* 1024", app, "Memory is small: %d KB"),
+            (r"MEMORY_MAX = (\d+) \* 1024", budget, "Memory is small: %d KB"),
             (r"ID_MAX = (\d+)", card, "small letters and digits, at most %d"),
             (r"char title\[(\d+)\]", card, "title = My Game       at most %d letters"),
             (r"char subtitle\[(\d+)\]", card, "What it is.              at most %d letters"),
@@ -224,6 +225,10 @@ def render_prompt():
         number = int(found.group(1)) - (1 if where.startswith("char") else 0) if found else -1
         if words % number not in prompt:
             raise CardGamesError("wasm/AI-PROMPT.md does not say %r" % (words % number))
+    room = "The smallest boards have about %d KB for the program" % (
+        (wasm_budget.N["SMALLEST_FREE"] - wasm_budget.N["KEEP_FREE"]) // 1024)
+    if room not in prompt:
+        raise CardGamesError("wasm/AI-PROMPT.md does not say %r" % room)
     source = read("wasm", "tapsquare", "tapsquare.c").strip()
     return "".join("<span>%s\n</span>" % _code_part(line)
                    for line in (prompt + "\n\n" + source).split("\n"))

@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import agent     # noqa: E402
 import card      # noqa: E402
+import wasm_budget  # noqa: E402
 import wasm_depth  # noqa: E402  (tools/wasm_depth.py; card.py puts tools/ on the path)
 import scaffold  # noqa: E402
 
@@ -85,6 +86,19 @@ def _module(imports=(), exports=("init", "frame"), pages=1, heap=1200, init=b"")
     bodies = [b"\x00" + (init if e == "init" else b"") + b"\x0b" for e in exports]
     code = _section(10, _leb(len(exports)) + b"".join(_leb(len(b)) + b for b in bodies))
     return b"\0asm\x01\0\0\0" + types + imp + funcs + mem + glob + exp + code
+
+
+def test_what_a_game_takes_of_a_small_board():
+    """The same game and the same answer as test/host/wasm_budget_test.cpp, so
+    the console's sum and this one cannot come apart; and a game too big for a
+    small board is said to be, though a larger console plays it."""
+    released = ROOT / "wasm" / "stuck" / "released" / "tapsquare-5.16.0.wasm"
+    info = card.inspect(released)
+    assert info["budget"]["needs"] == 16096 and info["budget"]["fits"] and not info["too_big"], info["budget"]
+    big = _inspect(_module(heap=16 * 1024))
+    assert not card.problems_in(big) and big["budget"]["percent"] > 100
+    assert "%d%%" % big["budget"]["percent"] in big["too_big"], big["too_big"]
+    assert wasm_budget.memory_for(None) == wasm_budget.N["MEMORY_MAX"] == wasm_budget.memory_for(60000)
 
 
 def _sleb(n):

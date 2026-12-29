@@ -973,7 +973,8 @@ files in its own folder and, with Nearby on, play another console the way
 the built-in games do. It cannot reach the internet, another game's files, a
 player's name or the console's settings, it is given a fixed amount of
 memory, and a game that stops answering, or goes
-too deep for the console, is stopped. The
+too deep for the console, is stopped. One that needs more memory than the
+console has free is not started, and the console says so. The
 [Privacy](#privacy) section says the same in full; how a game is written is
 in [docs/WASM_SPIKE.md](docs/WASM_SPIKE.md).
 
@@ -3153,6 +3154,7 @@ src/
     WasmFiles*.cpp      where the games are: the card's /apps, else the data partition's
     WasmStack*.cpp      the interpreter's own native stack
     WasmDepth.h         how deep an app may go before it is ended (pure, host-tested)
+    WasmBudget.h        how much memory an app takes, and must leave (pure, host-tested)
   games/                one .cpp/.h pair per game and per system app
     SettingsApp.cpp    Settings: lifecycle, the five tabs, touch routing
     SettingsPanels.cpp  the Device, Nearby, Power and Sound tab bodies

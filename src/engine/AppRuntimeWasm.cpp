@@ -476,17 +476,20 @@ void BrainoApp::tickWasmShelf(uint32_t nowMs) {
 
     /* A game that took longer than one call may -- loading, init() or a
      * frame() -- or went deeper than its stack was stopped where it stood
-     * (WasmGuard.h, LIMIT_MS; WasmDepth.h). It is over: the console goes
+     * (WasmGuard.h, LIMIT_MS; WasmDepth.h), and one that needs more memory
+     * than is free was not started (WasmBudget.h). It is over: the console goes
      * home and says why, as for a card taken out, and stays up. */
     if (view_ == View::Game && activeGame_ == &wasmApp()) {
         const WasmApp::Stopped stopped = wasmApp().takeStopped();
         if (stopped != WasmApp::Stopped::No) {
-            const bool deep = stopped == WasmApp::Stopped::TooDeep;
+            const bool late = stopped == WasmApp::Stopped::TooLong;
             Serial.printf("[wasm] '%s' %s: ended, going home\n", wasmApp().openName(),
-                          deep ? "went too deep" : "stopped answering");
+                          late                                    ? "stopped answering"
+                          : stopped == WasmApp::Stopped::TooDeep ? "went too deep"
+                                                                 : "is too big");
             goHome();
-            showBenchNotice(deep ? Lang::tr("The game is too big for this console.")
-                                 : Lang::tr("The game stopped answering."),
+            showBenchNotice(late ? Lang::tr("The game stopped answering.")
+                                 : Lang::tr("The game is too big for this console."),
                             RESULT_MS);
             return;
         }
