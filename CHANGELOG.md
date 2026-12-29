@@ -27,6 +27,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
   and opened another letter. Swipes turn pages outside the games only.
 - **A low battery reads "7!" and no longer "!7".** The exclamation mark stands
   behind the number.
+- **The drawing pad on a phone keeps its picture.** On one phone a red line in
+  Draw and guess filled the whole pad. The phone now keeps the strokes and paints
+  them again, also when it is turned, a second finger draws nothing, and a thumb
+  resting on the pad no longer stops the finger that draws.
 - **The check mark beside the clock means what it says.** It is there once the
   time has been checked with a time server since the console was started. It
   used to come up on a new console with no Wi-Fi, because the clock already had
