@@ -13,6 +13,8 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The website's visit counter says which version was installed.** Every
   install click after 5.16.0 was still counted as 5.14.0, because the counter
   keeps the first label it sees; the version is now part of each click's name.
+- **Release notes keep their pictures.** They are written in this file with the
+  words, and each release shows them as they were on its day.
 - **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
   were built whenever `platformio.ini` changed. The README lists each one and
   how to build it yourself.

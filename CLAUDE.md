@@ -143,7 +143,7 @@ rule; the last group is the part only reading catches.
 | Rule | Checked by |
 |---|---|
 | Version, game count (README, CONTRIBUTING and every rulebook), system-app count, source listing, build figures, About derives its facts, screenshots, the site, an experimental build's age (warn at 25 days, fail at 30), the badges, which games each console plays (the README's table, and no "every game on every device"), LANGUAGES.md's string counts and free flash, the number of group games wherever prose counts them, no claim that the product images lack games from a card, the number of themes wherever a document counts them, the README's list of how many levels each course has, and the platform table's `custom_env_kind` for each board | `check_docs.py` |
-| This version's CHANGELOG section, which is the text of its release, is no longer than `NOTES_LIMIT` in `tools/pack_release.py`, and its wrapped lines are joined rightly | `check_docs.py` |
+| This version's CHANGELOG section, which is the text of its release, is no longer than `NOTES_LIMIT` in `tools/pack_release.py`, its wrapped lines are joined rightly, and each picture in it is a file of the repository, has words for who cannot see it, and gets the address at the release's own tag | `check_docs.py` |
 | Players are players, young players or the administrator: no word for an age group in a rulebook, the README, `docs/`, the site templates or any string under `src/` | `check_docs.py` |
 | `AGENTS.md` links every rulebook in the tree | `check_docs.py` |
 | The site header is styled once, in `site/nav.css`; no template styles `.nav`; nothing in it is fixed wider than 320px; the mark and Star cannot shrink; its links are written once, in `gen_site.NAV_LINKS`, and no template types its own; every page carries the visit counter in its head | `check_docs.py` (and `gen_site.py`) |
@@ -3284,6 +3284,11 @@ Before tagging, on `main`:
    the day it is written. `check_docs.py` refuses a section longer than
    `NOTES_LIMIT` in `tools/pack_release.py`: 5.16's had grown to 171,000
    characters, which nobody would have read and GitHub would have refused.
+   **The section carries its own pictures**, by their path in the repository
+   (`![Mancala](docs/gameplay/mancala.gif)`, or an `<img>` with a width and
+   words for who cannot see it); the release shows each at its own tag, and a
+   picture is not counted as words. Never add one to the release's page by
+   hand: publishing it again drops it, as it would have for 5.16.0.
 3. The build figures in `README.md` and `CLAUDE.md` are from a build of the
    branch being released. **`tools/build_stamp.py` compiles the branch name
    into the image**, so a figure measured on a feature branch is a few bytes
