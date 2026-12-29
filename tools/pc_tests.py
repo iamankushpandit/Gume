@@ -89,6 +89,9 @@ TESTS = [test for build, extra in ((PLAIN, POSE), (CARDS, APPS)) for test in (
     # code is the same with card games on, so it runs once.
     ("phones-code", PLAIN, 8, PHONES, only("unpaired", "three", "batch", "early", "gate", "queued", "late")),
     ("phones-slow", PLAIN, 8, PHONES, only("slow", "codes", "seat", "gone", "editing")),
+    # The console's network taken from the phones on it: it asks first, and
+    # they are told (issue 413).
+    ("phones-asked", PLAIN, 3, PHONES, only("asked")),
     ("phones-idle", PLAIN, 9, PHONES, only("card", "moved", "forgotten", "session", "dark")),
     # Progress is the administrator's alone (issue 329): every way in as a
     # player, and every word a phone, the cable and the log are given.

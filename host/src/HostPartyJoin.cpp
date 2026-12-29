@@ -52,6 +52,10 @@ void paintJoin(HostStage::Canvas& canvas, float x, float y, float w, float h, co
         canvas.text(tx, cy + step / 2, Lang::tr(steps[i]), step, HostStage::INK, Align::Left, tw);
         if (i == 0) {
             float ly = cy + step / 2 + h * 0.07f;
+            if (!door.first.empty()) {
+                canvas.text(tx, ly, door.first, h * 0.038f, HostStage::ACCENT, Align::Left, tw);
+                ly += h * 0.06f;
+            }
             for (const std::string& line : door.how) {
                 canvas.text(tx, ly, line, h * 0.038f, HostStage::DIM, Align::Left, tw);
                 ly += h * 0.06f;

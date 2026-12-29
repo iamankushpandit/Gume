@@ -94,9 +94,11 @@ std::atomic<uint32_t> stationSettled{0};
 /* See stationBusy() and keepStationUp(). */
 std::atomic<int64_t> lastAskMs{-1000000};
 std::atomic<bool> keepUp{false};
-/* When the Wi-Fi screen last scanned: a join within
- * HotspotPolicy::OWNER_WINDOW_MS of it is the owner's (ownerAsked()). */
+/* When the Wi-Fi screen last scanned (ownerAsked()). */
 std::atomic<int64_t> lastScanMs{-100000000};
+/* ownerSaysYes(), for the join it was said for; and tellFirst()'s moment. */
+std::atomic<bool> saidYes{false};
+std::atomic<int64_t> tellUntilMs{0};
 /* What the last scan found, for a scan asked for while the radio is the
  * console's own network and phones are on it (scan()). Under stateMutex. */
 std::vector<ScanEntry> scanCache;
@@ -107,6 +109,11 @@ int64_t nowMs() {
 }
 
 constexpr int JOIN_TIMEOUT_S = 20;
+/* A join somebody waits for on the Wi-Fi screen says that the network was not
+ * found after this long without a word from it, which is two or three scans.
+ * It has to come before the screen's own limit (15 s, WifiConnect.cpp), or the
+ * screen gives up with no reason and blames the password. */
+constexpr uint32_t NOT_FOUND_MS = 12000;
 constexpr int READY_WAIT_S = 30;
 /* muOS's own network script, which knows how to load this board's Wi-Fi
  * driver; and the wpa_supplicant config muOS keeps. */
@@ -735,7 +742,7 @@ void joinWithNetworkManager(uint32_t gen, const std::string& ssid, const std::st
     }
 }
 
-void joinWithWpaSupplicant(uint32_t gen, const std::string& ssid, const std::string& password) {
+void joinWithWpaSupplicant(uint32_t gen, const std::string& ssid, const std::string& password, bool waitedFor) {
     reviveRadio();
     auto cli = [](std::vector<std::string> args, std::string* out = nullptr) {
         args.insert(args.begin(), {"wpa_cli", "-i", iface});
@@ -807,6 +814,7 @@ void joinWithWpaSupplicant(uint32_t gen, const std::string& ssid, const std::str
     std::fflush(stdout);
     std::string lastState;
     bool askedForAddress = false;
+    bool answered = false;      // the network is there: it got as far as talking to it
     for (int i = 0; i < JOIN_TIMEOUT_S * 4; ++i) {
         if (gen != joinGeneration) return;   // superseded by a newer join, or forgotten
         std::string status;
@@ -841,6 +849,16 @@ void joinWithWpaSupplicant(uint32_t gen, const std::string& ssid, const std::str
             std::fflush(stdout);
             requestAddress();
         }
+        answered = answered || (l.associated && l.ssid == ssid) || state.rfind("ASSOCIAT", 0) == 0 ||
+                   state == "AUTHENTICATING" || state == "4WAY_HANDSHAKE" || state == "GROUP_HANDSHAKE";
+        /* Only a join that is waited for: the clock's retry of a saved network
+         * has nobody to tell, and keeps its whole time. */
+        if (waitedFor && !answered && sinceMs(t0) >= NOT_FOUND_MS) {
+            std::printf("[wifi] host: +%u ms the network was not found\n", sinceMs(t0));
+            std::fflush(stdout);
+            finish(gen, JoinState::NoSuchNetwork);
+            return;
+        }
         std::this_thread::sleep_for(std::chrono::milliseconds(250));
     }
     std::printf("[wifi] host: +%u ms gave up at wpa_state=%s%s\n", sinceMs(t0), lastState.c_str(),
@@ -871,9 +889,10 @@ std::string joinTarget() {
 
 namespace {
 
-/* A join the Wi-Fi screen asked for, rather than one the firmware makes on
- * its own (the clock's retry, the on-demand station's): the screen scans
- * before it joins, so a join soon after a scan is the owner's. */
+/* The Wi-Fi screen is in use: it scans before it joins. Its join holds the
+ * station for a while (STATION_BUSY_MS). That is not leave to take the radio
+ * from phones, which is ownerSaysYes(): the screen's Back asks for the saved
+ * network again as well, and nobody was asked about that. */
 bool ownerAsked() { return nowMs() - lastScanMs.load() < HotspotPolicy::OWNER_WINDOW_MS; }
 
 /* A rest or a wake reaching the interface, on a thread of its own. One at a
@@ -929,13 +948,13 @@ void stationFollows(bool asleep, uint32_t generation) {
 /* One ask of the one radio: HotspotPolicy::turn() decides, and its answer is
  * marked before anything else can ask. Whatever has to follow runs on other
  * threads, so this waits for nothing and the frame loop may call it. */
-HotspotPolicy::Turn askRadio(HotspotPolicy::Ask what) {
+HotspotPolicy::Turn askRadio(HotspotPolicy::Ask what, bool yes = false) {
     std::lock_guard<std::mutex> g(radioLock);
     HotspotPolicy::Radio r;
     r.asleep = radioAsleep;
     r.ownUp = hotspotUp();
     r.keptUp = keepUp;
-    r.ownerAsked = ownerAsked();
+    r.ownerAsked = yes;
     r.phonesOnPage = HostHotspot::phonesOnPage();
     const HotspotPolicy::Turn t = HotspotPolicy::turn(what, r);
     if (t.asleep == r.asleep) return t;
@@ -998,35 +1017,42 @@ void sayJoinWaits(const char* why) {
     std::fflush(stdout);
 }
 
+void waitForPhonesToRead() {
+    while (nowMs() < tellUntilMs.load()) std::this_thread::sleep_for(std::chrono::milliseconds(50));
+}
+
 constexpr const char* PHONES_HAVE_THE_RADIO = "phones are on the console's own network";
 
 }   // namespace
 
 void join(const std::string& ssid, const std::string& password) {
     begin();
-    const bool owner = ownerAsked();
+    const bool yes = saidYes.exchange(false);
+    const bool owner = yes || ownerAsked();
     if (!ready || backend == Backend::None || ssid.empty()) {
         /* Still coming up: join from a thread once it is, rather than drop
          * the request or hold the frame loop -- unless another join has been
          * asked for by then, or the network forgotten. */
         if (!ready && !ssid.empty()) {
             const uint32_t gen = ++joinGeneration;
-            std::thread([gen, ssid, password] {
+            std::thread([gen, ssid, password, yes] {
                 waitReady();
-                if (ready && backend != Backend::None && gen == joinGeneration) join(ssid, password);
+                if (!ready || backend == Backend::None || gen != joinGeneration) return;
+                if (yes) saidYes = true;
+                join(ssid, password);
             }).detach();
         }
         return;
     }
     /* The radio may be the console's own network for phones. One radio
-     * cannot be both, so a join takes it -- the owner's always, which is how
-     * the console is put on a network at all; one the firmware makes by
-     * itself only while no phone has the page open, so a retry of the clock
+     * cannot be both, so a join takes it -- one somebody said yes to always,
+     * which is how the console is put on a network at all; any other only
+     * while no phone has the page open, so a retry of the clock
      * does not throw a room out of its game (HotspotPolicy::turn()). Phones
      * find the console again on the network it joins, or on a new hotspot if
      * the join fails (HostHotspot::start()). A join that is not made says so in
      * the log. */
-    const HotspotPolicy::Turn t = askRadio(HotspotPolicy::Ask::Join);
+    const HotspotPolicy::Turn t = askRadio(HotspotPolicy::Ask::Join, yes);
     if (!t.go) {
         sayJoinWaits(t.asleep ? "the station is asleep, and waking it rejoins" : PHONES_HAVE_THE_RADIO);
         return;
@@ -1057,8 +1083,9 @@ void join(const std::string& ssid, const std::string& password) {
      * moment ago: one whose script was just starting takes no notice of the
      * join, and would stop the wpa_supplicant it is about to use. Refused the
      * radio, the firmware's retry has failed, and is made again in its time. */
-    std::thread([gen, ssid, password, owner] {
-        if (!takeRadio(owner ? "a network is being joined" : "the saved network is being tried", owner)) {
+    std::thread([gen, ssid, password, yes] {
+        if (yes) waitForPhonesToRead();
+        if (!takeRadio(yes ? "a network is being joined" : "the saved network is being tried", yes)) {
             sayJoinWaits(PHONES_HAVE_THE_RADIO);
             finish(gen, JoinState::Failed);
             return;
@@ -1068,7 +1095,7 @@ void join(const std::string& ssid, const std::string& password) {
         if (backend == Backend::NetworkManager) {
             joinWithNetworkManager(gen, ssid, password);
         } else {
-            joinWithWpaSupplicant(gen, ssid, password);
+            joinWithWpaSupplicant(gen, ssid, password, yes);
         }
     }).detach();
 }
@@ -1222,8 +1249,18 @@ void sleepRadio(bool asleep) {
     askRadio(asleep ? HotspotPolicy::Ask::Rest : HotspotPolicy::Ask::Wake);
 }
 
+bool leavesWhenForgotten() { return ready && ownsRadio(); }
+
+void ownerSaysYes() { saidYes = true; }
+
+void tellFirst(uint32_t ms) { tellUntilMs = nowMs() + static_cast<int64_t>(ms); }
+
 void forget() {
     begin();
+    /* Nobody is choosing a network any more. What the Wi-Fi screen's last use
+     * holds the station for (stationBusy()) would keep phones waiting two
+     * minutes for a network of the console's own. */
+    lastAskMs = nowMs() - STATION_BUSY_MS;
     ++joinGeneration;   // a join under way ends where it next looks
     {
         std::lock_guard<std::mutex> lock(stateMutex);
@@ -1241,6 +1278,7 @@ void forget() {
     }
     std::thread([] {
         waitReady();
+        waitForPhonesToRead();
         if (ownsRadio()) leaveNetwork();
         ++timesForgotten;
         --forgetting;

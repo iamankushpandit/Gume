@@ -19,6 +19,8 @@
  * offers nothing, so a board has no such control and its header is laid out
  * as if there were none; host/src/HostPhoneLink.cpp opens the page phones
  * join (HostPhones). */
+#include <stdint.h>
+
 namespace PhoneLink {
 
 /* Constant for the run, and settled before setup(). */
@@ -84,5 +86,33 @@ struct Use {
     bool answer = false;
 };
 Use takeActivity();
+
+/* The console is about to change its Wi-Fi with phones on the one it has
+ * (issue 413): `network` is the one it is to join, "" when the one it is on
+ * is to be forgotten. False when no phone loses anything, and always on a
+ * board. True puts the question to the phones that typed the code as well,
+ * until questionOver(); `out`, unless null, gets the words, which stay the
+ * same however often it is asked for them. */
+struct Question {
+    char title[64];
+    char text[480];
+};
+bool question(const char* network, Question* out);
+void questionOver();
+/* What such a phone has answered since the question was put; told once. */
+enum class Answer : uint8_t { None, Yes, No };
+Answer takeAnswer();
+
+/* A group game has the screen: the serial console changes no network under
+ * it. Never on a board. */
+bool groupGameUp();
+
+/* It is changed now, somebody at the console having said so: every phone is
+ * told what to do before the connection goes. Called right before the network
+ * is joined (`network`) or forgotten (""), whether or not there are phones.
+ * How much longer the join takes for it, in milliseconds. */
+uint32_t leaving(const char* network);
+/* What the screen that is joining says of those phones; "" if there are none. */
+const char* leavingNote();
 
 }  // namespace PhoneLink

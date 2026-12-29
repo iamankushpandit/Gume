@@ -34,6 +34,9 @@
  *   name, party, show        a seat, group games on or off, the join card
  *   pick, choose, start,     a group game's own, which covers the screen:
  *   next, end, g             nothing under it is pressed
+ *   say                      yes or no to the console's question before it
+ *                            changes networks: with the code only, and
+ *                            nothing while no question is up
  *   buzz, answer             a buzzer round over a quiz: an answer presses
  *                            one of the four, in a game and nowhere else
  *   key, text, del, enter, t the remote: with the code only, and on a pad
@@ -63,12 +66,13 @@ enum class Kind : uint8_t {
     Enter,
     TouchDown,   // x and y
     TouchUp,
+    Say,         // say: an answer to a question the console asks its remote; down is yes
 };
 
 struct Message {
     Kind kind = Kind::Other;
     int key = -1;        // into KEY_NAMES
-    bool down = false;
+    bool down = false;   // or yes, of Say
     int x = 0, y = 0;    // thousandths across and down the screen
     std::string text;    // what was typed
 
@@ -110,6 +114,9 @@ inline Message read(const std::string& t) {
         m.kind = t == "del" ? Kind::Delete : Kind::Bad;
     } else if (word == "enter") {
         m.kind = t == "enter" ? Kind::Enter : Kind::Bad;
+    } else if (word == "say") {
+        m.kind = t == "say yes" || t == "say no" ? Kind::Say : Kind::Bad;
+        m.down = t == "say yes";
     } else if (word == "t") {
         size_t at = 4;
         const bool landed = t.compare(0, 4, "t d ") == 0 && readThousandths(t, at, m.x) && at < t.size() &&

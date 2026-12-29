@@ -14,6 +14,7 @@
 #include "hal/Board.h"
 #include "hal/Clock.h"
 #include "hal/PhoneLink.h"
+#include "ui/Lang.h"
 #include "hal/Watchdog.h"
 
 /* The Wi-Fi screen's radio work: scanning, joining a network and rejoining
@@ -70,6 +71,7 @@ void WifiApp::end(GameHost& host) {
     if (phase_ == Phase::Connecting) {
         board.finishJoin(selectedSsid_.c_str(), password_.c_str(), connectStart_ + connectLimitMs_);
     }
+    PhoneLink::questionOver();
     board.holdWifi(false);   // RadioDuty: the scan and join are done
 }
 
@@ -228,15 +230,23 @@ void WifiApp::startConnect(GameHost& host) {
     }
 
     selectedSsid_ = ssid;   // whichever of the three it was, for end()
+    askForget_ = false;
+    if (!askFirst(selectedSsid_.c_str())) connect(host);
+}
 
+/* A yes, or nobody to ask. */
+void WifiApp::connect(GameHost& host) {
+    (void)host;
     /* Off here too: the join path is the other place a password reaches
      * esp_wifi, which would keep a copy of its own. See the note in
      * BoardNetwork.cpp. */
     WiFi.persistent(false);
     Board::applyWifiHostname();
-    /* Asked before begin(), which is what stops it. */
-    connectLimitMs_ = CONNECT_LIMIT_MS + (PhoneLink::holdsRadio() ? OWN_NETWORK_STOPS_MS : 0);
-    WiFi.begin(ssid.c_str(), password_.c_str());
+    /* Both before begin(): it is what stops the console's own network, and
+     * the phones on it are told first. */
+    connectLimitMs_ = CONNECT_LIMIT_MS + (PhoneLink::holdsRadio() ? OWN_NETWORK_STOPS_MS : 0) +
+                      PhoneLink::leaving(selectedSsid_.c_str());
+    WiFi.begin(selectedSsid_.c_str(), password_.c_str());
     connectStart_ = millis();
     connectOk_ = false;
     phase_ = Phase::Connecting;
@@ -275,6 +285,7 @@ void WifiApp::checkConnect(GameHost& host) {
     if (st == WL_CONNECT_FAILED || st == WL_NO_SSID_AVAIL ||
         millis() - connectStart_ > connectLimitMs_) {
         connectOk_ = false;
+        notFound_ = st == WL_NO_SSID_AVAIL;
         /* Given up on, and not only by this screen: the radio goes on trying,
          * and a router that answered late would put the console on a network
          * nobody has saved. */
@@ -288,6 +299,63 @@ void WifiApp::checkConnect(GameHost& host) {
         phase_ = Phase::Done;
         markFullDirty();
     }
+}
+
+bool WifiApp::askFirst(const char* network) {
+    if (!PhoneLink::question(network, nullptr)) return false;
+    phase_ = Phase::Ask;
+    markFullDirty();
+    return true;
+}
+
+void WifiApp::forget(GameHost& host) {
+    (void)PhoneLink::leaving("");
+    host.board().clearWifiCredentials();
+    phase_ = Phase::Idle;
+    markFullDirty();
+}
+
+/* The buttons here, or a phone that is the remote and has its own two. */
+void WifiApp::updateAsk(GameHost& host, const TouchPoint& touch) {
+    PhoneLink::Answer answer = PhoneLink::takeAnswer();
+    if (touch.justPressed) {
+        if (baseRect(14, 200, 140, 30).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) answer = PhoneLink::Answer::No;
+        if (baseRect(166, 200, 140, 30).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) answer = PhoneLink::Answer::Yes;
+    }
+    if (answer == PhoneLink::Answer::None || !host.requireCapability(APP_CAP_NETWORK, "change wifi settings")) return;
+    PhoneLink::questionOver();
+    if (answer == PhoneLink::Answer::No) {
+        phase_ = Phase::Idle;
+        rejoinSaved(host);
+        markFullDirty();
+    } else if (askForget_) {
+        forget(host);
+    } else {
+        connect(host);
+    }
+}
+
+void WifiApp::renderAsk(GameHost& host) {
+    Ui::Renderer& tft = host.display();
+    PhoneLink::Question q;
+    if (PhoneLink::question(askedNetwork(), &q)) {
+        tft.setTextDatum(TL_DATUM);
+        /* One line, whole: a smaller size where a language needs more room,
+         * and as tall as that language's letters are. */
+        Rect head = baseRect(14, 38, 292, 30), body = baseRect(14, 72, 292, 124);
+        const uint8_t size = tft.textWidth(q.title, Ui::Type::Display) <= head.w ? Ui::Type::Display : Ui::Type::Text;
+        head.h = max(head.h, Lang::lineHeight(size));
+        const int16_t under = Ui::drawWrappedText(tft, q.title, head, Ui::text(), size);
+        if (under > body.y) {
+            body.h -= under - body.y;
+            body.y = under;
+        }
+        Ui::drawWrappedText(tft, q.text, body, Ui::text(), Ui::Type::Text);
+    }
+    Ui::drawButton(tft, baseRect(14, 200, 140, 30), Lang::tr("Not now"), Ui::panel(), Ui::outline(), Ui::text(), false,
+                   Ui::Type::Text);
+    Ui::drawButton(tft, baseRect(166, 200, 140, 30), Lang::tr(askForget_ ? "Forget" : "JOIN"), Ui::accent(), Ui::outline(),
+                   Ui::onFill(Ui::accent()), false, Ui::Type::Text);
 }
 
 /* Put the console back on the network it already had.

@@ -1155,13 +1155,28 @@ KEEPS = """#!/bin/sh
 cd "${0%/*}" || exit 1
 case "$3" in
 ping) echo PONG ;;
-status) if [ -e joined ]; then echo wpa_state=COMPLETED; echo ssid=attic; else echo wpa_state=SCANNING; fi ;;
+status)
+    if [ -e joined ]; then
+        name=
+        read -r name < joined
+        case "$name" in 73686f70|73686F70) name=shop ;; *) name=attic ;; esac
+        echo wpa_state=COMPLETED
+        echo "ssid=$name"
+    elif [ -e known ] && [ -e wrong ]; then echo wpa_state=4WAY_HANDSHAKE
+    else echo wpa_state=SCANNING
+    fi ;;
 list_networks) echo "network id / ssid / bssid / flags"; [ ! -e known ] || printf '0\\tattic\\tany\\t[CURRENT]\\n' ;;
 scan_results)
     echo "bssid / frequency / signal level / flags / ssid"
     for name in attic shop cafe hall; do printf 'any\\t2412\\t-40\\t[ESS]\\t%s\\n' "$name"; done ;;
 add_network) echo 0 ;;
-select_network) : > known; [ -e far ] || : > joined; echo OK ;;
+set_network) [ "$5" != ssid ] || echo "$6" > wanted; echo OK ;;
+select_network)
+    name=
+    : > known
+    read -r name < wanted
+    [ -e far ] || [ -e wrong ] || echo "$name" > joined
+    echo OK ;;
 remove_network) /bin/rm -f known joined; echo OK ;;
 disconnect) /bin/rm -f joined; echo OK ;;
 *) echo OK ;;
@@ -1183,14 +1198,22 @@ def in_settings(walk: wt.Walk, name: str) -> bool:
     return False
 
 
-def join_attic(walk: wt.Walk) -> bool:
+def asked_first(walk: wt.Walk, limit: float = 3) -> bool:
+    """The console asks before it takes a network from the phones on it."""
+    return walk.wait(lambda: walk.find("Not now") >= 0, limit)
+
+
+def join_attic(walk: wt.Walk, answer: str = "JOIN") -> bool:
     """From Wi-Fi's first page: the scan, the network `attic`, which asks for
-    no password, and JOIN."""
+    no password, and JOIN. Then, where a phone is on the network that goes for
+    it, the `answer` to the question; "" leaves that up."""
     walk.choose("Scan Wi-Fi")
     if not walk.wait(lambda: walk.find("attic") >= 0, 30):
         walk.fail(f"the scan does not list the network ({walk.names()})")
         return False
-    return walk.choose("attic") and walk.choose("JOIN")
+    if not (walk.choose("attic") and walk.choose("JOIN")):
+        return False
+    return not asked_first(walk) or not answer or walk.choose(answer)
 
 
 def forgotten(binary: str, tmp: Path) -> list[str]:
@@ -1262,7 +1285,8 @@ def forgotten(binary: str, tmp: Path) -> list[str]:
         if not (in_settings(walk, "Network") and walk.choose("Network")):
             return walk.failures
         held = kept_open()
-        if not walk.choose("Forget"):
+        if not (walk.choose("Forget") and asked_first(walk) and walk.choose("Forget")):
+            walk.fail(f"Forget did not ask, with a phone on the network ({walk.names()[:12]})")
             return walk.failures
         left = off_it()
         if not left:
@@ -1772,9 +1796,261 @@ def progress(binary: str, tmp: Path) -> list[str]:
     return failures + walk.failures
 
 
+def asked(binary: str, tmp: Path) -> list[str]:
+    """The administrator joins a network, and then forgets it, with phones on
+    the one that goes for it (issue 413). The console asks, on its screen and
+    on the phone that is the remote and on no other; Not now changes nothing;
+    every phone is told what to do before the network goes; a join that fails
+    says the true reason and leaves the phones a network; the way back is on
+    the television until the phones are, though the dead connections of phones
+    whose Wi-Fi went look alive for twenty seconds; no group game or card covers
+    the question, nor does the cable change the network under a game; and what
+    the cable does change is told to the phones first."""
+    radio, data = tmp / "radio-asked", tmp / "asked"
+    env = pretend_radio(radio, wpa_cli=KEEPS)
+    joined, far, wrong = (radio / name for name in ("joined", "far", "wrong"))
+    joined.unlink()     # on no network from the start: one taken away before the console's first look is never missed
+    console, walk, _ = start(binary, data, extra={**env, "BRAINO_WORDS_LOG": "1", "BRAINO_FIT_LOG": "1"})
+
+    def ups() -> int:
+        return sum("[hotspot] up" in line for line in list(console.lines))
+
+    def wifi() -> bool:
+        return in_settings(walk, "Network") and walk.choose("Network") and walk.wait_screen("Wi-Fi")
+
+    def card() -> str:
+        """What the join card is headed, asked for by the remote."""
+        console.words.clear()
+        boss.send("show")
+        titles = ("Bring the phones back", "Use a phone as the controller", "Join the group games")
+        if not walk.wait(lambda: any(w in titles for w in console.words), 10):
+            return f"nothing ({console.words[-6:]})"
+        title = [w for w in console.words if w in titles][-1]
+        lines = list(console.words)
+        console.press("back")           # puts the card away
+        if not walk.wait(lambda: console.state["stage"] == 0, 5):
+            walk.fail("Back leaves the card up")
+        console.words[:] = lines
+        return title
+
+    def nothing_changed(how: str):
+        if not walk.wait(lambda: walk.find("Scan Wi-Fi") >= 0, 5):
+            walk.fail(f"{how}: the question is still up ({walk.names()[:12]})")
+        boss.sync()
+        if boss.state("ask"):
+            walk.fail(f"{how}: the remote still shows it")
+        time.sleep(3)
+        if joined.exists() or ups() != 1:
+            walk.fail(f"{how}: the network changed all the same")
+
+    try:
+        if not wt.until(lambda: ups() == 1, 40):
+            walk.fail("the console made no network of its own")
+            return walk.failures
+        walk.be("Admin", admin=True)
+        phones = seated(walk, 3)
+        boss = Phone(console.port)
+        boss.sync()
+        boss.send(f"pair {wt.PAIRING_CODE}")
+        if not wt.until(lambda: boss.paired, 5):
+            walk.fail("the remote was not taken")
+
+        walk.at("Asked before a join")
+        if not (wifi() and join_attic(walk, "")):
+            return walk.failures
+        if walk.find("Not now") < 0 or joined.exists() or ups() != 1:
+            walk.fail("it did not ask before it took the phones' network")
+            return walk.failures
+        if not wt.until(lambda: "attic" in (boss.state("ask") or {}).get("text", ""), 5):
+            walk.fail(f"the remote is not asked ({console.remote.last.get('ask')})")
+        console.ask("unlock 0000")
+        console.ask("set language Spanish")
+        if not walk.wait(lambda: walk.find("ENTRAR") >= 0 and walk.find("Ahora no") >= 0, 5):
+            walk.fail(f"the question's buttons are not in the console's language ({walk.names()[:12]})")
+        if not wt.until(lambda: (boss.state("ask") or {}).get("yes") == "ENTRAR" and
+                        "phone" not in boss.state("ask")["text"].lower(), 5):
+            walk.fail(f"the question kept the words of the language before ({boss.state('ask')})")
+        for language, heading in (("Spanish", "Se desconectarán teléfonos"), ("French", "Des téléphones seront déconnectés"),
+                                  ("Hindi", "* * *"), ("Russian", "Телефоны отключатся")):
+            console.words.clear()       # Hindi's shapes are logged as stars, so its heading is three words of them
+            console.ask(f"set language {language}")
+            if not walk.wait(lambda: any(re.sub(r"[*]+", "*", w) == heading for w in console.words), 5):
+                walk.fail(f"the question has no whole heading in {language} ({console.words[-12:]})")
+        console.ask("set language English")
+        console.ask("lock")
+        if not walk.wait(lambda: walk.find("Not now") >= 0, 5):
+            walk.fail("the question did not come back in English")
+        phones[0].send("say yes")       # a player's phone, which never typed the code
+        phones[0].sync()
+        time.sleep(1)
+        if phones[0].state("ask") or walk.find("Not now") < 0:
+            walk.fail("a phone that never typed the code is asked, or its answer was taken")
+        for words in ("show", "party 1"):
+            phones[0].send(words)
+            phones[0].sync()
+            time.sleep(1)
+            if console.state["stage"] or walk.find("Not now") < 0:
+                walk.fail(f"the join card covered the question ({words!r})")
+        phones[0].send("party 0")
+        walk.choose("Not now")
+        nothing_changed("Not now on the screen")
+        join_attic(walk, "")
+        boss.send("say no")
+        nothing_changed("Not now on the remote")
+
+        walk.at("A join that fails: the password")
+        wrong.touch()
+        console.words.clear()
+        join_attic(walk)
+        if not walk.wait(lambda: "Connection failed" in console.words, 45):
+            walk.fail("the join did not fail")
+        if not walk.wait(lambda: "Check the password, then try again." in console.words, 5):
+            walk.fail(f"it does not say why ({console.words[-12:]})")
+        wrong.unlink()
+        if not wt.until(lambda: ups() == 2, 40):
+            walk.fail("the phones have no network to come back to")
+            return walk.failures
+
+        walk.at("A join that fails: the network")
+        far.touch()
+        if not (wifi() and join_attic(walk, "")):
+            return walk.failures
+        phones[0].told.pop("moving", None)
+        console.words.clear()
+        boss.send("say yes")
+        if not wt.until(lambda: "moving" in phones[0].told, 5):
+            walk.fail("the phones were not told before the network went")
+        elif "attic" not in phones[0].told["moving"]["steps"][0]:
+            walk.fail(f"they were told {phones[0].told['moving']}")
+        time.sleep(6)                   # past the time the network is given to go
+        console.ask("unlock 0000")
+        console.words.clear()
+        console.ask("set theme Dark")   # has the screen drawn again: nothing on it moves by itself
+        console.ask("lock")
+        if not walk.wait(lambda: any(w.startswith("The phones can come back") for w in console.words), 3):
+            walk.fail(f"the screen stopped saying that the phones can come back ({console.words[-12:]})")
+        if not walk.wait(lambda: "Connection failed" in console.words, 45):
+            walk.fail("the join did not fail")
+        if not walk.wait(lambda: "That network was not found." in console.words, 5):
+            walk.fail(f"it does not say why ({console.words[-12:]})")
+        if not wt.until(lambda: ups() == 3, 40):
+            walk.fail("the phones have no network to come back to")
+
+        walk.at("A group game with the question up")
+        far.unlink()
+        if not (wifi() and join_attic(walk, "")):
+            return walk.failures
+        phones[0].send("pick race")
+        phones[0].sync()
+        time.sleep(1)
+        if console.state["stage"] or walk.find("Not now") < 0:
+            walk.fail("a group game covered the question")
+        if phones[0].told.get("note", {}).get("text") != "The console is changing its Wi-Fi":
+            walk.fail(f"the phone that picked one is not told why it did not open ({phones[0].told.get('note')})")
+        # As a phone whose Wi-Fi has gone: nothing is closed, and nothing is said.
+        for phone in phones:
+            phone.deaf = True
+        boss.send("say yes")
+        went = time.monotonic()
+        if not wt.until(joined.exists, 40):
+            walk.fail("the network was not joined")
+        if not any(w.startswith("The phones can come back") for w in console.words):
+            walk.fail("the screen does not say that the phones can come back")
+        for line in [l for l in list(console.lines) if "[fit] edge" in l and "come back in a moment" in l]:
+            walk.fail(f"it does not fit: {line.strip()}")
+        time.sleep(max(0.0, went + 8 - time.monotonic()))
+        if not all(phone.open for phone in phones):
+            walk.fail("the silent connections are closed already, so this proves nothing")
+        if (told := card()) != "Bring the phones back" or "1. Join this phone to attic." not in console.words:
+            walk.fail(f"with the phones not back, the card says {told!r} ({console.words[-6:]})")
+        for phone in phones:
+            phone.sock.close()
+
+        walk.at("The cable, with a group game up")
+        back = seated(walk, 3)
+        # The console opens none for a few seconds after it has told phones to move, and says so; these came
+        # back at once. Each pick is either refused in words or opens the lobby: one that does neither is lost.
+        def refused() -> int:
+            return sum("[phones] no group game" in line for line in list(console.lines))
+
+        def in_lobby() -> bool:
+            return back[0].stage.get("mode") == "lobby"
+
+        for _ in range(12):
+            before = refused()
+            back[0].send("pick race")
+            if not walk.wait(lambda: in_lobby() or refused() > before, 10):
+                walk.fail(f"a pick was neither taken nor refused (the phone says {back[0].stage})")
+                break
+            if in_lobby():
+                break
+            time.sleep(1)
+        else:
+            walk.fail("the console still refuses a group game twelve picks after its network changed")
+        console.ask("unlock 0000")
+        for line in ("wifi clear", 'wifi "attic" ""'):
+            if not console.ask(line).startswith("err refused"):
+                walk.fail(f"{line!r} with a group game up: {console.reply!r}")
+        console.ask("lock")
+        time.sleep(3)
+        if not joined.exists():
+            walk.fail("the network went under a group game")
+        leave_party(walk, back[0])
+        # As many as there were: the walk opened the page once before its remote did, and says nothing on that.
+        console.remote.sync()
+        Phone(console.port).sync()
+        if (told := card()) != "Join the group games":
+            moves = [l.strip() for l in list(console.lines) if "changes its network" in l]
+            walk.fail(f"with the phones back, the card says {told!r} ({moves})")
+
+        walk.at("Another network from the cable")
+        walk.home()
+        tile = next(walk.pages())[1][0][1]
+        if not walk.go(tile):
+            return walk.failures
+        for phone in back:
+            phone.told.pop("moving", None)
+        console.ask("unlock 0000")
+        console.ask('wifi "shop" ""')
+        before = refused()
+        console.press("ok")             # the group games' tile, while the phones are being told
+        if not walk.wait(lambda: refused() > before, 5) or console.state["stage"]:
+            walk.fail("the tile opened the group games while the console was changing its network")
+        console.ask("lock")
+        for phone in back:
+            if not wt.until(lambda: "shop" in phone.told.get("moving", {}).get("steps", [""])[0], 5):
+                walk.fail(f"a phone was not told of the network ({phone.told.get('moving')})")
+        if not wt.until(lambda: joined.exists() and joined.read_text().strip().lower() == "73686f70", 20):
+            walk.fail("told, and the console did not go to it")
+
+        walk.at("Asked before Forget")
+        if not (wifi() and walk.choose("Forget") and asked_first(walk)):
+            walk.fail(f"Forget did not ask ({walk.names()[:12]})")
+            return walk.failures
+        walk.choose("Not now")
+        time.sleep(3)
+        if not joined.exists():
+            walk.fail("Not now forgot the network")
+        for phone in back:
+            phone.sock.close()
+        walk.choose("Forget")
+        if not asked_first(walk):
+            walk.fail("the remote is a phone too, and Forget did not ask")
+        boss.send("say yes")
+        if not (wt.until(lambda: not joined.exists(), 15) and wt.until(lambda: ups() == 4, 40)):
+            walk.fail("forgotten, and there is no network for phones")
+    except Exception as error:
+        walk.fail(f"{type(error).__name__}: {error}")
+        traceback.print_exc()
+    finally:
+        stop(console, walk)
+    return walk.failures
+
+
 SCENARIOS = {"unpaired": unpaired, "three": three, "batch": batch, "early": early, "gate": gate, "queued": queued,
              "late": late, "slow": slow, "codes": codes, "seat": seat, "gone": gone, "card": card, "moved": moved,
-             "forgotten": forgotten, "session": session, "dark": dark, "editing": editing, "progress": progress}
+             "forgotten": forgotten, "session": session, "dark": dark, "editing": editing, "progress": progress,
+             "asked": asked}
 
 
 def prepare(binary: str, folder: Path) -> list[str]:
