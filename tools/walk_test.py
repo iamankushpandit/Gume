@@ -2830,6 +2830,90 @@ def check_elements_squares(walk: "Walk"):
         print("   Elements' squares are as they were once their ring has gone", flush=True)
 
 
+def open_by_keys(walk: "Walk", game: str) -> bool:
+    """A game's tile chosen with the arrows, its splash passed, and a game
+    kept by an earlier step started again."""
+    walk.home()
+    for _, tiles in walk.pages():
+        box = next((b for n, b in tiles if n == game), None)
+        if box is not None:
+            break
+    if box is None or not walk.choose(box):
+        walk.fail(f"no {game} tile to open")
+        return False
+    if not walk.wait(lambda: walk.s["screen"] == game, 5):
+        walk.fail(f"{game} does not come up (on {walk.s['screen']!r})")
+        return False
+    time.sleep(1.9)                   # the splash, which goes on by itself
+    walk.c.settle(0.4)
+    if walk.find("New game") >= 0:
+        walk.choose("New game")
+        walk.c.settle(0.6)
+    return True
+
+
+@part(covers="selector game:fractions game:cinnamon game:mirabble", needs="keys controls cable")
+def check_answers_with_a_remote(walk: "Walk"):
+    """Whatever a game asks can be answered with a remote (issue 322).
+    Fractions' "Pick the matching pie" drew its four pies as bare circles, so
+    there was nothing to stop on and the only way out was Home; Cinnamon's
+    lit pad was no stop while it was lit; Mirabble's Show tiles, between two
+    players, was none either, nor was the Level chip in its lobby."""
+    walk.at("Every answer with a remote")
+    failed = len(walk.failures)
+
+    def own() -> list:
+        return [b for b in walk.boxes if not b["h"]]
+
+    walk.c.ask("level fractions 1")
+    if open_by_keys(walk, "Fractions"):
+        pies = 0
+        for question in range(1, 11):         # a level of eight, half of them pies to pick
+            stops = own()
+            if len(stops) != 4:
+                walk.fail(f"Fractions' question {question} has {len(stops)} answers to stop on, not 4 "
+                          f"({[b['n'] for b in stops]})")
+                break
+            if all(b["b"][2] - b["b"][0] < 120 for b in stops):
+                pies += 1                     # the pies' boxes; a written answer is wider
+            before = walk.boxes
+            if not walk.choose(stops[question % 4]["b"]):
+                break
+            if not walk.wait(lambda: walk.boxes is not before, 2):
+                walk.fail(f"Fractions' question {question} takes no answer from OK")
+                break
+            walk.c.press("ok", 0.12)          # any press goes on to the next
+            walk.c.settle(0.4)
+        else:
+            if pies < 2:
+                walk.fail(f"Fractions asked for a pie {pies} times in ten questions, so it was not tried")
+        walk.checked += 1
+
+    if open_by_keys(walk, "Cinnamon"):
+        least, end = 4, time.monotonic() + 4
+        while time.monotonic() < end:         # the colours to repeat, lit one after another
+            least = min(least, len(own()))
+            time.sleep(0.02)
+        if least < 4:
+            walk.fail(f"only {least} of Cinnamon's pads can be stopped on while one is lit")
+        walk.checked += 1
+
+    if open_by_keys(walk, "Mirabble"):
+        if not any(walk.find(n) >= 0 for n in ("Easy", "Medium", "Hard")):
+            walk.fail(f"Mirabble's Level cannot be reached (has {walk.names(False)})")
+        elif walk.choose("Two players"):
+            walk.c.settle(0.5)
+            if walk.choose("Swap") and walk.choose("Pass"):
+                if not walk.wait(lambda: walk.find("Show tiles") >= 0, 4):
+                    walk.fail(f"between two players Show tiles cannot be reached (has {walk.names(False)})")
+                elif walk.choose("Show tiles") and not walk.wait(lambda: walk.find("Show tiles") < 0, 3):
+                    walk.fail("Show tiles does nothing")
+        walk.checked += 1
+    walk.home()
+    if len(walk.failures) == failed:
+        print("   Fractions' pies, Cinnamon's pads and Mirabble's Show tiles all take the remote", flush=True)
+
+
 def notice_both_ways(walk: "Walk", folder: Path, where: str, rows: int | None = None):
     """notice_here(), with the console upright and then on its side."""
     for layout in ("vertical", "horizontal"):
@@ -3047,6 +3131,7 @@ def main() -> int:
                 do(check_splash_by_keys, walk)
                 do(check_ring_while_computer_plays, walk)
                 do(check_elements_squares, walk)
+                do(check_answers_with_a_remote, walk)
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
             tail = stop(console, walk) or tail
