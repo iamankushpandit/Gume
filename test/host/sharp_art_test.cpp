@@ -16,13 +16,15 @@
 // games and nothing at all in the group games' quiz, so every code the games
 // hold is asked for here, unpacked and drawn. The unpacker (HostInflate.h) is
 // our own, so it is also handed every damaged stream it could meet: cut
-// short, too long, and with each byte of a small one changed in turn.
+// short, too long, and with each byte of a small one changed in turn. So is
+// the file's index. And the outlines are filled a second way, the plain one.
 //
-//   g++ -std=c++17 -O1 -g -Wall -Wextra -fsanitize=address,undefined -Ihost/src -Isrc -Iinclude test/host/sharp_art_test.cpp host/src/HostFlagArt.cpp host/src/HostFlagFile.cpp host/src/HostStateMapArt.cpp src/games/CountryDataTable.cpp src/games/StateData.cpp -o sharp_art_test && ./sharp_art_test
+//   g++ -std=c++17 -O2 -g -Wall -Wextra -fsanitize=address,undefined -Ihost/src -Ihost/shim -Isrc -Iinclude test/host/sharp_art_test.cpp host/src/HostFlagArt.cpp host/src/HostFlagFile.cpp host/src/HostStateMapArt.cpp src/games/CountryDataTable.cpp src/games/StateData.cpp -o sharp_art_test && ./sharp_art_test
 
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -53,8 +55,6 @@ static std::vector<uint32_t> drawn(Kind kind, const char* code, int w, int h, ui
     return out;
 }
 
-static std::set<uint32_t> colours(const std::vector<uint32_t>& px) { return {px.begin(), px.end()}; }
-
 /* One picture: it fits a box with its shape kept, and every row of it comes. */
 static void picture(Kind kind, const char* code) {
     static const char* const NAMES[] = {"the flag of ", "the state flag of ", "the outline of "};
@@ -71,7 +71,7 @@ static void picture(Kind kind, const char* code) {
     }
     const auto large = drawn(kind, code, w, h, 0x102030, 0x2484CC);
     check(large.size() == static_cast<size_t>(w) * h, what + " unpacks to its size");
-    check(colours(large).size() >= 2, what + " is more than one colour");
+    check(std::any_of(large.begin(), large.end(), [&](uint32_t c) { return c != large.front(); }), what + " is more than one colour");
     if (kind == HostFlagArt::STATE_MAP) {
         /* It touches all four sides of its box, as the small one does. */
         bool top = false, foot = false, left = false, right = false;
@@ -106,7 +106,84 @@ static const uint8_t OWN_CODES[] = {
     0xC8, 0x43, 0x51, 0x60, 0x45, 0xEB, 0xC6, 0x9B, 0x2C, 0x28, 0xBB, 0x69, 0xB7, 0x96, 0xC0, 0xA9,
     0x15, 0x42, 0xF4, 0x2E, 0xE8, 0x93, 0xC5, 0x0F};
 
+/* A file of two flags, 4x2, as tools/gen_sharp_art.py lays one out, and what
+ * finding a flag in a damaged one may do: refuse, or stay inside the bytes. */
+static void damagedFiles() {
+    std::vector<uint8_t> file = {'B', 'F', 'L', 'G', 0, 0, 0, 0, 2, 0, 4, 0, 2, 0, 3, 0, 'a', 'b', 'c'};
+    const uint8_t pixels[] = {0x01, 0x08, 0x00, 0xF7, 0xFF, 0, 1, 0, 1, 1, 0, 1, 0};   // stored
+    const uint8_t two[] = {1, 2, 3, 255, 9, 8, 7, 255};
+    const size_t blob = sizeof two + sizeof pixels, first = file.size() + 24;
+    for (int i = 0; i < 2; ++i) {
+        file.insert(file.end(), {0, 'A', static_cast<uint8_t>('A' + i), 1});
+        file.insert(file.end(), {static_cast<uint8_t>(first + i * blob), 0, 0, 0});
+        file.insert(file.end(), {sizeof pixels, 0, 0, 0});
+    }
+    for (int i = 0; i < 2; ++i) {
+        file.insert(file.end(), two, two + sizeof two);
+        file.insert(file.end(), pixels, pixels + sizeof pixels);
+    }
+    file[4] = static_cast<uint8_t>(file.size());
+
+    auto look = [](const std::vector<uint8_t>& f, const char* code) {
+        HostFlagArt::Flag flag;
+        if (!HostFlagArt::find(f.data(), f.size(), HostFlagArt::COUNTRY_FLAG, code, flag)) return false;
+        const uint8_t* end = f.data() + f.size();
+        check(flag.colours >= f.data() && flag.colours + flag.count * 4 <= end && flag.packed >= f.data() &&
+                  flag.packed + flag.size <= end, "a damaged file's flag is inside it");
+        check(flag.w >= 1 && flag.h >= 1 && flag.w <= 4096 && flag.h <= 4096, "a damaged file's flag has a size");
+        std::vector<uint8_t> out(static_cast<size_t>(flag.w) * flag.h);
+        return HostInflate::inflate(flag.packed, flag.size, out.data(), out.size());
+    };
+    check(look(file, "AA") && look(file, "AB") && !look(file, "AC"), "the small file is whole");
+    for (size_t cut = 0; cut < file.size(); ++cut) {
+        check(!look({file.begin(), file.begin() + static_cast<long>(cut)}, "AB"),
+              "a file cut to " + std::to_string(cut) + " is refused");
+    }
+    std::vector<uint8_t> hurt = file;
+    for (size_t at = 0; at < first; ++at) {
+        for (int v = 0; v < 256; ++v) {
+            hurt[at] = static_cast<uint8_t>(v);
+            look(hurt, "AA");
+            look(hurt, "AB");
+        }
+        hurt[at] = file[at];
+    }
+}
+
+/* fill(), against asking of each sixteenth of a pixel by itself whether it is
+ * inside: every edge to its left turns the answer over. */
+static void outlines() {
+    using namespace HostPictureArt;
+    constexpr int SIZE = 61;
+    for (int i = 0; i < STATE_SHAPES_COUNT; ++i) {
+        const Shape& s = STATE_SHAPES[i];
+        const float k = 70.0f * UNIT / std::max(s.unitsW, s.unitsH), off = -3.3f;   // past all four sides
+        const std::vector<float> got = fill(s, k, k, off, off, SIZE, SIZE);
+        std::vector<int> want(SIZE * SIZE, 0);
+        for (int row = 0; row < SIZE * 4; ++row) {
+            std::vector<uint8_t> in(SIZE * 4, 0);
+            for (int o = 0, from = 0; o < s.outlines; from = s.ends[o++]) {
+                for (int a = from; a < s.ends[o]; ++a) {
+                    const int b = a + 1 < s.ends[o] ? a + 1 : from;
+                    auto at = [&](int p, int axis) { return (off + s.xy[p * 2 + axis] / float(UNIT) * k) * 4; };
+                    const float y0 = at(a, 1), y1 = at(b, 1), y = row + 0.5f;
+                    if ((y0 <= y) == (y1 <= y)) continue;
+                    const float x = at(a, 0) + (at(b, 0) - at(a, 0)) * ((y - y0) / (y1 - y0));
+                    for (int c = 0; c < SIZE * 4; ++c) in[c] ^= c + 0.5f >= x ? 1 : 0;
+                }
+            }
+            for (int c = 0; c < SIZE * 4; ++c) want[row / 4 * SIZE + c / 4] += in[c];
+        }
+        int differ = 0;
+        for (int p = 0; p < SIZE * SIZE; ++p) differ += std::abs(got[p] * 16 - want[p]) > 0.01f ? 1 : 0;
+        check(differ == 0, std::string("the outline of ") + STATE_SHAPE_CODES[i * 2] + STATE_SHAPE_CODES[i * 2 + 1] +
+                               " is filled where it is inside: " + std::to_string(differ) + " pixels are not");
+    }
+}
+
 int main() {
+    damagedFiles();
+    outlines();
     for (uint16_t i = 0; i < COUNTRY_FACT_COUNT; ++i) picture(HostFlagArt::COUNTRY_FLAG, COUNTRY_FACTS[i].iso2);
     for (uint8_t i = 0; i < STATE_COUNT; ++i) {
         picture(HostFlagArt::STATE_FLAG, STATE_FACTS[i].code);
@@ -131,6 +208,13 @@ int main() {
         check(!france.empty() && france.front() == large.front() && france.back() == large.back() &&
                   france[wide / 2] == 0xFFFFFF, "France keeps its colours " + std::to_string(wide) + " wide");
     }
+
+    /* The picture kept is given for itself alone. */
+    const auto one = drawn(HostFlagArt::STATE_MAP, "OH", 90, 96, 0x102030, 0x2484CC);
+    check(one == drawn(HostFlagArt::STATE_MAP, "OH", 90, 96, 0x102030, 0x2484CC), "Ohio again is Ohio");
+    check(one != drawn(HostFlagArt::STATE_MAP, "OH", 90, 96, 0xFFFFFF, 0x2484CC), "on another ground it is not");
+    check(one != drawn(HostFlagArt::STATE_MAP, "OH", 90, 96, 0x102030, 0xFF0000), "nor in another ink");
+    check(one != drawn(HostFlagArt::STATE_FLAG, "OH", 90, 96, 0x102030, 0x2484CC), "nor is its flag");
 
     /* The unpacker. */
     std::vector<uint8_t> words, numbers;
@@ -163,7 +247,8 @@ int main() {
         /* Changed bytes may still unpack, to something else; what is held is
          * that nothing is read or written outside (the sanitizers say). */
         std::vector<uint8_t> hurt(s.in, s.in + s.size);
-        for (size_t at = 0; at < hurt.size(); ++at) {
+        const size_t codes = s.in == stored.data() ? 8 : hurt.size();   // then only bytes to copy
+        for (size_t at = 0; at < codes; ++at) {
             for (int v = 0; v < 256; ++v) {
                 hurt[at] = static_cast<uint8_t>(v);
                 HostInflate::inflate(hurt.data(), hurt.size(), out.data(), out.size());

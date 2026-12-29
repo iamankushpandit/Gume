@@ -9,7 +9,8 @@
 
 /* host/art/flags.bin, inside the program: the assembler copies the file in,
  * so nothing has to be found on a card and no compiler reads a megabyte of
- * numbers. The build says where the file is (cmake/BrainoSources.cmake) and
+ * numbers. Beside it goes how long it really is, which what the file says of
+ * itself is held to. The build says where the file is (cmake/BrainoSources.cmake) and
  * builds this again when it changes; a host test, run from the repository's
  * root, does without. */
 #ifndef BRAINO_FLAGS_BIN
@@ -17,22 +18,37 @@
 #endif
 
 #ifdef __wasm__
-__asm__(".section .rodata.BRAINO_FLAGS_FILE,\"\",@\n"
-        ".globl BRAINO_FLAGS_FILE\n"
-        ".type BRAINO_FLAGS_FILE,@object\n"
+__asm__(".section .rodata.brainoFlagsFile,\"\",@\n"
+        ".globl brainoFlagsFile\n"
+        ".type brainoFlagsFile,@object\n"
         ".p2align 2\n"
-        "BRAINO_FLAGS_FILE:\n"
+        "brainoFlagsFile:\n"
         ".incbin \"" BRAINO_FLAGS_BIN "\"\n"
         ".Lbraino_flags_end:\n"
-        ".size BRAINO_FLAGS_FILE, .Lbraino_flags_end-BRAINO_FLAGS_FILE\n");
-#else
-__asm__(".pushsection .rodata.BRAINO_FLAGS_FILE,\"a\",%progbits\n"
-        ".globl BRAINO_FLAGS_FILE\n"
-        ".hidden BRAINO_FLAGS_FILE\n"
-        ".type BRAINO_FLAGS_FILE,%object\n"
+        ".size brainoFlagsFile, .Lbraino_flags_end-brainoFlagsFile\n"
+        ".section .rodata.brainoFlagsSize,\"\",@\n"
+        ".globl brainoFlagsSize\n"
+        ".type brainoFlagsSize,@object\n"
         ".p2align 2\n"
-        "BRAINO_FLAGS_FILE:\n"
+        "brainoFlagsSize:\n"
+        ".int32 .Lbraino_flags_end-brainoFlagsFile\n"
+        ".size brainoFlagsSize, 4\n");
+#else
+__asm__(".pushsection .rodata.brainoFlagsFile,\"a\",%progbits\n"
+        ".globl brainoFlagsFile\n"
+        ".hidden brainoFlagsFile\n"
+        ".type brainoFlagsFile,%object\n"
+        ".p2align 2\n"
+        "brainoFlagsFile:\n"
         ".incbin \"" BRAINO_FLAGS_BIN "\"\n"
-        ".size BRAINO_FLAGS_FILE, .-BRAINO_FLAGS_FILE\n"
+        ".Lbraino_flags_end:\n"
+        ".size brainoFlagsFile, .-brainoFlagsFile\n"
+        ".globl brainoFlagsSize\n"
+        ".hidden brainoFlagsSize\n"
+        ".type brainoFlagsSize,%object\n"
+        ".p2align 2\n"
+        "brainoFlagsSize:\n"
+        ".4byte .Lbraino_flags_end-brainoFlagsFile\n"
+        ".size brainoFlagsSize, 4\n"
         ".popsection\n");
 #endif

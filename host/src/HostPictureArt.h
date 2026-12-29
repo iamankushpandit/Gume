@@ -36,12 +36,16 @@ struct Shape {
 };
 
 /* Even-odd coverage of `s` scaled into `w` x `h` real pixels, moved by
- * (`ox`, `oy`) real pixels, on a canvas `cw` x `ch`; 4x4 supersampled. */
+ * (`ox`, `oy`) real pixels, on a canvas `cw` x `ch`, neither over 4096; 4x4
+ * supersampled. Only where an edge crosses a row costs anything but the
+ * answer itself: a state on a television is half a million pixels, and the
+ * Raspberry Pi Zero W has one slow core. */
 inline std::vector<float> fill(const HostPictureArt::Shape& s, float sx, float sy, float ox, float oy,
-                        int cw, int ch) {
+                               int cw, int ch) {
     constexpr int SS = 4;
+    constexpr int ACROSS = 15;   // bits a place across a row takes, 4096 * SS and a bit
     const int W = cw * SS, H = ch * SS;
-    std::vector<uint8_t> parity(static_cast<size_t>(W) * H, 0);
+    std::vector<uint32_t> crossings;   // row, then place across it
     const float unitsW = static_cast<float>(s.unitsW) / HostPictureArt::UNIT;
     for (int pass = 0; pass < (s.mirror ? 2 : 1); ++pass) {
         const bool mirror = pass == 1;
@@ -69,27 +73,47 @@ inline std::vector<float> fill(const HostPictureArt::Shape& s, float sx, float s
                     const float t = (row + 0.5f - y0) / (y1 - y0);
                     int xs = static_cast<int>(std::ceil(x0 + (x1 - x0) * t - 0.5f));
                     xs = std::max(0, std::min(W, xs));
-                    if (xs < W) parity[static_cast<size_t>(row) * W + xs] ^= 1u;
+                    if (xs < W) crossings.push_back(static_cast<uint32_t>(row) << ACROSS | static_cast<uint32_t>(xs));
                 }
             }
             start = end;
         }
     }   // the mirror, for a symmetrical picture
-    /* Each edge turned one place over; what is inside is every place after an
-     * odd number of them. */
-    for (int row = 0; row < H; ++row) {
-        uint8_t* line = &parity[static_cast<size_t>(row) * W];
-        for (int col = 1; col < W; ++col) line[col] ^= line[col - 1];
-    }
+    std::sort(crossings.begin(), crossings.end());
+
+    /* What is inside is from each odd crossing of a row to the next. A pixel
+     * at either end of that has a part of it; those between have all, said
+     * once where they begin and once where they end. */
     std::vector<float> cover(static_cast<size_t>(cw) * ch, 0.0f);
+    std::vector<int> part(static_cast<size_t>(cw) + 1), step(static_cast<size_t>(cw) + 2);
+    size_t at = 0;
     for (int y = 0; y < ch; ++y) {
-        for (int x = 0; x < cw; ++x) {
-            int sum = 0;
-            for (int j = 0; j < SS; ++j) {
-                const uint8_t* line = &parity[static_cast<size_t>(y * SS + j) * W + x * SS];
-                for (int i = 0; i < SS; ++i) sum += line[i];
+        bool any = false;
+        while (at < crossings.size() && crossings[at] >> ACROSS < static_cast<uint32_t>((y + 1) * SS)) {
+            const uint32_t row = crossings[at] >> ACROSS;
+            const int from = static_cast<int>(crossings[at++] & ((1u << ACROSS) - 1u));
+            const bool ends = at < crossings.size() && crossings[at] >> ACROSS == row;
+            const int to = ends ? static_cast<int>(crossings[at++] & ((1u << ACROSS) - 1u)) : W;
+            if (!any) {
+                std::fill(part.begin(), part.end(), 0);
+                std::fill(step.begin(), step.end(), 0);
+                any = true;
             }
-            cover[static_cast<size_t>(y) * cw + x] = static_cast<float>(sum) / (SS * SS);
+            if (from / SS == to / SS) {
+                part[from / SS] += to - from;
+                continue;
+            }
+            part[from / SS] += SS - from % SS;
+            step[from / SS + 1] += SS;
+            step[to / SS] -= SS;
+            part[to / SS] += to % SS;
+        }
+        if (!any) continue;
+        float* line = &cover[static_cast<size_t>(y) * cw];
+        int whole = 0;
+        for (int x = 0; x < cw; ++x) {
+            whole += step[x];
+            line[x] = static_cast<float>(whole + part[x]) / (SS * SS);
         }
     }
     return cover;

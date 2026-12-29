@@ -408,7 +408,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 202 | On Linux and Android every flag and every state's outline the games ask for is drawn from the original drawing at the panel's own resolution, its shape kept | CHANGELOG (issue 216), `host/CLAUDE.md` | `sharp_art_test.cpp`: every country and state the games hold has its picture, which unpacks to its size, fits its box and reaches its sides; plain colours stay themselves at every size; the unpacker refuses a stream cut short, and touches nothing outside for one with any byte changed | source | host | test |
+| 202 | On Linux and Android every flag and every state's outline the games ask for is drawn from the original drawing at the panel's own resolution, its shape kept | CHANGELOG (issue 216), `host/CLAUDE.md` | `sharp_art_test.cpp`: every country and state the games hold has its picture, which unpacks to its size, fits its box and reaches its sides; each outline is filled where asking every point by itself says it is inside; plain colours stay themselves at every size; the picture kept is given for itself alone; a file cut short is refused, and one with any byte of its header, its index or a packed stream changed is never read or written outside its bytes. `fine_row_test.cpp`: a row of real pixels lands where the panel puts every other pixel, all four ways up, inside the viewport and the notice's clip | source | host | test |
 
 ## Checks and tests that guard how it works
 

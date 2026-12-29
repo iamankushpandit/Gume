@@ -1195,7 +1195,15 @@ board carries none of it. `Ui::drawCountryImage*()` offers each picture to
 `PanelArt::drawImage()` with its box; `src/HostPictureArt.cpp` finds which
 picture the pointer is in the library's tables, and `src/HostFlagArt.cpp`
 draws it as large as fits the box, averaged down or blended up. The group
-games' quiz asks `HostFlagArt` itself, by code. `tools/gen_sharp_art.py`
+games' quiz asks `HostFlagArt` itself, by code. A screen draws its flag again
+with every answer, so the last picture is kept at the size it was drawn (8 MB
+at the most, `HostFlagArt::KEPT`), and its rows go to the panel through
+`TFT_eSPI::solidRow()`, which works out the clip and the turn once a row: on
+the Pi Zero W's one core a pixel at a time took longer than the drawing.
+**The file is checked as it is read** (`HostFlagArt::find()`,
+`HostInflate.h`): nothing in it is taken for a size or a place that is not
+inside it. Hawaii's outline leaves out the reefs past Kauai (`WEST_END` in the
+script), or its islands are a quarter of the box. `tools/gen_sharp_art.py`
 writes `art/flags.bin`, which the assembler copies into the program
 (`src/HostFlagFile.cpp`), and `src/HostStateMapArt.cpp`; run it when
 `map-n-flag` gains a flag, and `sharp_art_test` fails until it has one. The

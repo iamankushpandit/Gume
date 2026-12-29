@@ -95,6 +95,12 @@ In development on `dev`. Nothing here has shipped; the version carries the
   game is too big for it. A game may use as much as before, and more on a board
   with memory to spare; Tap Square needs a fifth less.
 
+- **Flags and maps are sharp on a large screen.** On a television, the RG40XX V
+  and a tablet, every flag and every state's outline in Flags, State Flags, State
+  Maps and the group games' quizzes is drawn from the original drawing, down to
+  the eagle on Mexico's flag and the seals of the states. They were small
+  pictures made larger. Hawaii's islands now fill their place too, without the
+  reefs far to the west that left them in a corner.
 - **Settings has a page for other consoles.** Beacon, Nearby play and Find
   alert stand together on a tab named Nearby, with a button that opens the list
   of who is here, what the beacon does in two lines, and the four characters

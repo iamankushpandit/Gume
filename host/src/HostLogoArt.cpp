@@ -167,13 +167,7 @@ int16_t PanelArt::finePixels(TFT_eSPI& panel) {
 bool PanelArt::drawFineRow(TFT_eSPI& panel, int32_t x, int32_t y, const uint16_t* colours,
                            uint16_t count) {
     if (panel.frameScale() < 2) return false;   // at 1:1 a blit is the same
-    static const std::vector<uint8_t> solid(256, 255);
-    for (int32_t i = 0; i < count;) {
-        int32_t n = 1;
-        while (i + n < count && n < 256 && colours[i + n] == colours[i]) ++n;
-        panel.blendArt(0, 0, x + i, y, solid.data(), n, 1, colours[i]);
-        i += n;
-    }
+    panel.solidRow(x, y, colours, count);
     return true;
 }
 

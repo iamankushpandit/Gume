@@ -37,12 +37,31 @@ bool fit(Kind kind, const char* code, int boxW, int boxH, int& w, int& h);
 
 /* Draws it `w` x `h`: `row` is called for each row from the top with `w`
  * colours, 0xRRGGBB. What is not flag or state is `ground`; a state is
- * `ink`. False, with nothing drawn, if there is none. The last flag unpacked
- * is kept, so drawing the same one again does not unpack it again. */
+ * `ink`. False, with nothing drawn, if there is none. The last picture drawn
+ * is kept (KEPT at the most), because a screen draws its flag again with
+ * every answer: only a new one is unpacked and worked out. For the thread
+ * that draws, and no other. */
 bool draw(Kind kind, const char* code, int w, int h, uint32_t ground, uint32_t ink,
           const std::function<void(int y, const uint32_t* colours)>& row);
 
+constexpr int KEPT = 1920 * 1080;   // pixels, four bytes each
+
+/* One flag in such a file. */
+struct Flag {
+    const uint8_t* colours = nullptr;   // R, G, B, A each
+    uint32_t count = 0;
+    const uint8_t* packed = nullptr;
+    uint32_t size = 0;
+    int w = 0, h = 0;
+};
+
+/* The flag of `code` in the `size` bytes at `file`. False if it is not there,
+ * or if the file is damaged so that it would be read from outside those bytes
+ * or be no picture. */
+bool find(const uint8_t* file, size_t size, Kind kind, const char* code, Flag& out);
+
 }   // namespace HostFlagArt
 
-/* The embedded file (HostFlagFile.cpp). */
-extern "C" const uint8_t BRAINO_FLAGS_FILE[];
+/* The embedded file, and how long it is (HostFlagFile.cpp). */
+extern "C" const uint8_t brainoFlagsFile[];
+extern "C" const uint32_t brainoFlagsSize;

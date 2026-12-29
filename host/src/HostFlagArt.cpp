@@ -21,38 +21,11 @@
 
 namespace {
 
+using HostFlagArt::Flag;
 using HostFlagArt::Kind;
 
 uint32_t u16(const uint8_t* p) { return p[0] | static_cast<uint32_t>(p[1]) << 8; }
 uint32_t u32(const uint8_t* p) { return u16(p) | u16(p + 2) << 16; }
-
-struct Flag {
-    const uint8_t* colours = nullptr;   // R, G, B, A each
-    uint32_t count = 0;
-    const uint8_t* packed = nullptr;
-    uint32_t size = 0;
-    int w = 0, h = 0;
-};
-
-bool find(Kind kind, const char* code, Flag& out) {
-    const uint8_t* f = BRAINO_FLAGS_FILE;
-    if (std::memcmp(f, "BFLG", 4) != 0) return false;
-    const uint32_t total = u32(f + 4), flags = u16(f + 8);
-    const uint8_t* entry = f + 16 + u16(f + 14);
-    for (uint32_t i = 0; i < flags; ++i, entry += 12) {
-        if (entry[0] != kind || entry[1] != code[0] || entry[2] != code[1]) continue;
-        const uint32_t at = u32(entry + 4), size = u32(entry + 8), count = entry[3] + 1u;
-        if (at > total || size > total - at || count * 4 > total - at - size) return false;
-        out.colours = f + at;
-        out.count = count;
-        out.packed = f + at + count * 4;
-        out.size = size;
-        out.w = static_cast<int>(u16(f + 10));
-        out.h = static_cast<int>(u16(f + 12));
-        return true;
-    }
-    return false;
-}
 
 const HostPictureArt::Shape* outline(const char* code) {
     for (int i = 0; i < STATE_SHAPES_COUNT; ++i) {
@@ -114,21 +87,9 @@ struct Taps {
     }
 };
 
-/* The one flag kept unpacked. */
-struct Open {
-    const uint8_t* packed = nullptr;
-    std::vector<uint8_t> pixels;
-};
-
-bool drawFlag(const Flag& flag, int w, int h, uint32_t ground,
-              const std::function<void(int, const uint32_t*)>& row) {
-    static Open open;
-    if (open.packed != flag.packed) {
-        open.packed = nullptr;
-        open.pixels.resize(static_cast<size_t>(flag.w) * flag.h);
-        if (!HostInflate::inflate(flag.packed, flag.size, open.pixels.data(), open.pixels.size())) return false;
-        open.packed = flag.packed;
-    }
+bool drawFlag(const Flag& flag, int w, int h, uint32_t ground, uint32_t* out) {
+    std::vector<uint8_t> pixels(static_cast<size_t>(flag.w) * flag.h);
+    if (!HostInflate::inflate(flag.packed, flag.size, pixels.data(), pixels.size())) return false;
     /* On its ground from the start, so only plain colours are mixed below. */
     uint32_t colours[256] = {};
     for (uint32_t i = 0; i < flag.count; ++i) {
@@ -139,7 +100,7 @@ bool drawFlag(const Flag& flag, int w, int h, uint32_t ground,
     /* Many rows of a flag are the row above again. Each is known by the first
      * of its kind, and nothing is worked out twice for them. */
     std::vector<int> like(flag.h, 0);
-    const uint8_t* px = open.pixels.data();
+    const uint8_t* px = pixels.data();
     for (int y = 1; y < flag.h; ++y) {
         like[y] = std::memcmp(px + static_cast<size_t>(y) * flag.w, px + static_cast<size_t>(y - 1) * flag.w,
                               flag.w) == 0 ? like[y - 1] : y;
@@ -179,9 +140,9 @@ bool drawFlag(const Flag& flag, int w, int h, uint32_t ground,
         return use->rgb.data();
     };
 
-    std::vector<uint32_t> out(w), sum(static_cast<size_t>(w) * 3);
+    std::vector<uint32_t> sum(static_cast<size_t>(w) * 3);
     int before = -1;   // the one kind of row the last was made of, if it was
-    for (int y = 0; y < h; ++y) {
+    for (int y = 0; y < h; ++y, out += w) {
         const Taps::Tap& t = down.taps[y];
         const int kind = like[t.first] == like[t.first + t.count - 1] ? like[t.first] : -1;
         if (kind < 0 || kind != before) {
@@ -198,13 +159,55 @@ bool drawFlag(const Flag& flag, int w, int h, uint32_t ground,
                 out[x] = (s[0] >> 16) << 16 | (s[1] >> 16) << 8 | s[2] >> 16;
             }
             before = kind;
+        } else {
+            std::copy(out - w, out, out);
         }
-        row(y, out.data());
     }
     return true;
 }
 
+void drawOutline(const HostPictureArt::Shape& s, int w, int h, uint32_t ground, uint32_t ink, uint32_t* out) {
+    const std::vector<float> cover =
+        HostPictureArt::fill(s, w * static_cast<float>(HostPictureArt::UNIT) / s.unitsW,
+                             h * static_cast<float>(HostPictureArt::UNIT) / s.unitsH, 0.0f, 0.0f, w, h);
+    uint32_t shades[17];   // fill() counts sixteenths
+    for (uint32_t i = 0; i <= 16; ++i) shades[i] = mix(ink, ground, (i * 255u + 8u) / 16u);
+    for (size_t i = 0; i < cover.size(); ++i) out[i] = shades[static_cast<int>(cover[i] * 16.0f + 0.5f)];
+}
+
+/* The one picture kept. */
+struct Last {
+    Kind kind = HostFlagArt::COUNTRY_FLAG;
+    char code[2] = {0, 0};
+    int w = 0, h = 0;
+    uint32_t ground = 0, ink = 0;
+    std::vector<uint32_t> px;
+};
+
 }   // namespace
+
+bool HostFlagArt::find(const uint8_t* f, size_t size, Kind kind, const char* code, Flag& out) {
+    constexpr size_t HEAD = 16, ENTRY = 12;
+    if (size < HEAD || std::memcmp(f, "BFLG", 4) != 0) return false;
+    const uint32_t total = u32(f + 4), flags = u16(f + 8), w = u16(f + 10), h = u16(f + 12);
+    const size_t index = HEAD + u16(f + 14);
+    if (total > size || w == 0 || h == 0 || w > 4096 || h > 4096) return false;
+    if (index + flags * ENTRY > total) return false;
+    const uint8_t* entry = f + index;
+    for (uint32_t i = 0; i < flags; ++i, entry += ENTRY) {
+        if (entry[0] != kind || entry[1] != code[0] || entry[2] != code[1]) continue;
+        const uint32_t at = u32(entry + 4), packed = u32(entry + 8), count = entry[3] + 1u;
+        if (at > total || packed > total - at || count * 4 > total - at - packed) return false;
+        out.colours = f + at;
+        out.count = count;
+        out.packed = f + at + count * 4;
+        out.size = packed;
+        out.w = static_cast<int>(w);
+        out.h = static_cast<int>(h);
+        return true;
+    }
+    return false;
+}
 
 bool HostFlagArt::fit(Kind kind, const char* code, int boxW, int boxH, int& w, int& h) {
     if (code == nullptr || std::strlen(code) != 2 || boxW <= 0 || boxH <= 0) return false;
@@ -216,7 +219,7 @@ bool HostFlagArt::fit(Kind kind, const char* code, int boxW, int boxH, int& w, i
         tall = s->unitsH;
     } else {
         Flag flag;
-        if (!find(kind, code, flag)) return false;
+        if (!find(brainoFlagsFile, brainoFlagsSize, kind, code, flag)) return false;
         wide = flag.w;
         tall = flag.h;
     }
@@ -231,20 +234,29 @@ bool HostFlagArt::draw(Kind kind, const char* code, int w, int h, uint32_t groun
     int fw = 0, fh = 0;
     if (w <= 0 || h <= 0 || w > 4096 || h > 4096 || !fit(kind, code, w, h, fw, fh)) return false;
     ground &= 0xFFFFFFu;
-    if (kind != STATE_MAP) {
-        Flag flag;
-        return find(kind, code, flag) && drawFlag(flag, w, h, ground, row);
-    }
-    const HostPictureArt::Shape* s = outline(code);
-    const std::vector<float> cover =
-        HostPictureArt::fill(*s, w * static_cast<float>(HostPictureArt::UNIT) / s->unitsW,
-                             h * static_cast<float>(HostPictureArt::UNIT) / s->unitsH, 0.0f, 0.0f, w, h);
-    std::vector<uint32_t> out(w);
-    for (int y = 0; y < h; ++y) {
-        for (int x = 0; x < w; ++x) {
-            out[x] = mix(ink, ground, static_cast<uint32_t>(cover[static_cast<size_t>(y) * w + x] * 255.0f + 0.5f));
+    ink = kind == STATE_MAP ? ink & 0xFFFFFFu : 0;
+    static Last last;
+    if (last.px.empty() || last.kind != kind || std::memcmp(last.code, code, 2) != 0 || last.w != w ||
+        last.h != h || last.ground != ground || last.ink != ink) {
+        last.px.assign(static_cast<size_t>(w) * h, ground);
+        if (kind == STATE_MAP) {
+            drawOutline(*outline(code), w, h, ground, ink, last.px.data());
+        } else {
+            Flag flag;
+            if (!find(brainoFlagsFile, brainoFlagsSize, kind, code, flag) ||
+                !drawFlag(flag, w, h, ground, last.px.data())) {
+                last.px.clear();
+                return false;
+            }
         }
-        row(y, out.data());
+        last.kind = kind;
+        std::memcpy(last.code, code, 2);
+        last.w = w;
+        last.h = h;
+        last.ground = ground;
+        last.ink = ink;
     }
+    for (int y = 0; y < h; ++y) row(y, &last.px[static_cast<size_t>(y) * w]);
+    if (w > KEPT / h) std::vector<uint32_t>().swap(last.px);
     return true;
 }
