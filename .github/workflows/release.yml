@@ -41,9 +41,10 @@ name: Release
 #            esp32-qemu). Not tested, because QEMU has none of them: the real
 #            panel and its SPI timing, resistive touch, sound, the radios, the
 #            SD card and the battery
-#   pi       both Raspberry Pi images, 32- and 64-bit, built from source and
-#            booted in QEMU until Braino answers `identify` on its serial
-#            console with this commit (pi-image.yml)
+#   pi       both Raspberry Pi images, 32- and 64-bit: Braino from the tag, on
+#            a system a run of dev or main stored, or all from source when
+#            none fits; booted in QEMU until Braino answers `identify` on its
+#            serial console with this commit (pi-image.yml)
 #   card     the RG40XX V's card image (card-image.yml). QEMU has no such
 #            machine, so it is built and not started; its program is the one
 #            the Zero 2 W's image starts
