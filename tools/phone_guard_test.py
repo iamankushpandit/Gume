@@ -1344,6 +1344,16 @@ def lobby(walk: wt.Walk, lead: Phone):
         raise RuntimeError(f"picking a group game did not open its lobby (the phone says {lead.stage})")
 
 
+def leave_party(walk: wt.Walk, lead: Phone) -> None:
+    """Out of the group games: End shows the scores of a game being played,
+    and from there it leaves."""
+    for _ in range(2):
+        lead.send("end")
+        walk.wait(lambda: walk.s["stage"] == 0 or lead.stage.get("mode") == "scores", 5)
+        if walk.s["stage"] == 0:
+            return
+
+
 def end_button(walk: wt.Walk) -> tuple[int, int]:
     """The middle of a group game's End. What a group game draws has no names in
     the log; End is the button furthest right, whatever the game is at."""
@@ -1435,8 +1445,7 @@ def session(binary: str, tmp: Path) -> list[str]:
             walk.fail(f"the administrator's session never ended (on {walk.s['screen']!r})")
         elif before + seen["Launcher"] < 20:
             walk.fail(f"the administrator's session ended after {before + seen['Launcher']:.0f} s, before its 30")
-        phones[0].send("end")
-        walk.wait(lambda: walk.s["stage"] == 0, 5)
+        leave_party(walk, phones[0])
         if is_admin(walk):
             walk.fail("whoever picks the console up is the administrator")
             walk.be("Guest")
@@ -1519,8 +1528,7 @@ def dark(binary: str, tmp: Path) -> list[str]:
         seen = room_plays(walk, phones, 22)
         if "Asleep" in seen:
             walk.fail(f"it went dark on a room playing, {seen['Asleep']:.0f} s on")
-        phones[0].send("end")
-        walk.wait(lambda: walk.s["stage"] == 0, 5)
+        leave_party(walk, phones[0])
         walk.unlock()
 
         walk.at("A finger on a sleeping console")
@@ -1538,8 +1546,9 @@ def dark(binary: str, tmp: Path) -> list[str]:
         seen = room_plays(walk, phones, 18)
         if "Asleep" in seen:
             walk.fail(f"the lock screen went dark on a room playing, {seen['Asleep']:.0f} s on")
+        was = phones[0].stage.get("mode")    # a game being played shows its scores, and scores go
         console.tap(*end)
-        if not walk.wait(lambda: walk.s["stage"] == 0, 5):
+        if not walk.wait(lambda: phones[0].stage.get("mode") != was, 5):
             walk.fail("End was not where the finger landed, so this proved nothing")
     except Exception as error:
         walk.fail(f"{type(error).__name__}: {error}")
