@@ -690,7 +690,7 @@ msgstr "घेरो और पकड़ो। 9x9, पाँच नियम।
 msgid "wins"
 msgstr "जीत"
 
-#: src/games/SpaceGame.cpp host/src/PartyQuizzes.cpp
+#: src/games/SpaceGame.cpp host/src/HostSoundSetWords.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Space"
 msgstr "अंतरिक्ष"
@@ -37720,7 +37720,7 @@ msgstr "दूसरा खेल"
 msgid "Waiting for players to join"
 msgstr "खिलाड़ियों के जुड़ने का इंतज़ार"
 
-#: host/src/HostParty.cpp
+#: host/src/HostParty.cpp host/src/HostPartyDraw.cpp
 #, fuzzy
 msgid "Waiting for 1 more player"
 msgstr "1 और खिलाड़ी का इंतज़ार"
@@ -38569,6 +38569,51 @@ msgstr "BT रेडियो"
 #, fuzzy
 msgid "Blocked"
 msgstr "बंद है"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Sound set: %s"
+msgstr "आवाज़ें: %s"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "As the theme"
+msgstr "थीम जैसा"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Smooth"
+msgstr "कोमल"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Wooden"
+msgstr "लकड़ी"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Arcade"
+msgstr "आर्केड"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Bells"
+msgstr "घंटियाँ"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Bubbles"
+msgstr "बुलबुले"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Strings"
+msgstr "तार"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Drums"
+msgstr "ढोल"
 
 #: host/src/HostSuspend.cpp
 #, fuzzy

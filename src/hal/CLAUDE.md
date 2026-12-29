@@ -210,6 +210,41 @@ pure sines except BELL's soft octave. Five things are load-bearing:
   (`synthSetNoteFloor()`), where a note left to fall further only buzzes.
 - **Mute fades the notes in 4 ms**, as `synthFadeOut()` fades the rest.
 
+**Other sets of sounds are Linux's and Android's alone** (`SoundSets.h`, the
+owner's decision of 29 December 2026). `GUME_SOUND_SETS`, switched on in
+`host/cmake/BrainoSources.cmake` and nowhere else, brings in
+`host/src/HostSoundSets.cpp`, the list of them, and `host/src/soundsets/`, one
+file a set: scripts for the same words on timbres of their own, numbered on
+from `TIMBRE_COUNT` by the set's id. A second overtone, which metal, a string
+and a drum's skin need, is in the synthesiser behind the same macro. On a board every answer
+in the header is a constant and every branch folds away -- no set, no control,
+no console row, no word in a language table, and
+`check_platforms.py --elf` refuses an image with a symbol of it. It is a macro
+and not a function per platform because a function is bytes, and the boards'
+flash has none to spare. Four things to keep:
+
+- **Set 0 is `BoardAudioCues.cpp`, and a set changes no sample of it.**
+  `test/host/sound_sets_test.cpp` holds a print of every one of its sounds.
+- **The mute gate stays the one door**: `playSound()` asks for the set's script
+  after it, and falls through to the default for what a set leaves out, which
+  is the spoken phrase and `NoteHold`.
+- **A set is held to the default, word by word**: the same meaning and
+  direction, about its length and loudness (the test measures both, by ear's
+  weighting rather than by peak), nothing shrill, and the pads' and the piano's
+  own pitches.
+- **A new `Sound` needs a script in every set.** The switches there have no
+  default case, and the test fails on a set without one.
+
+`Board::soundSet()` is a device setting like the volume (NVS `sndSet`, RAM
+mirror). It is a place in the list, or `SoundSets::asTheTheme()`, the choice
+after the last; `soundSetPlaying()` is the set heard, worked out from
+`Ui::currentTheme()`, the theme on the panel, so a player's own counts and the
+player picker sounds like the console's. What is stored is the
+set's id, which is never given again: **a set is taken out by taking its line
+out of `SETS`**, every other console keeps its choice, and a console or a theme
+that had the one that went plays the default. `FITS` beside it names a set for
+every theme, once, held by a static_assert.
+
 `host/sound/` renders every cue to WAV through these same files (see
 `host/CLAUDE.md`), and `test/host/audio_synth_test.cpp` fails on a step any
 Note shape makes.

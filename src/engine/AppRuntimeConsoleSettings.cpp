@@ -15,6 +15,7 @@
 #include "hal/DevicePose.h"
 #include "hal/ScreenPin.h"
 #include "hal/ScreenTurns.h"
+#include "hal/SoundSets.h"
 #include "hal/SystemSuspend.h"
 #include "ui/Lang.h"
 
@@ -66,6 +67,15 @@ void listThemes(Print& out) {
         out.print(Ui::themeName(static_cast<Ui::Theme>(i)));
     }
 }
+
+#if GUME_SOUND_SETS
+void listSoundSets(Print& out) {
+    for (uint8_t i = 0; i <= SoundSets::asTheTheme(); ++i) {
+        if (i) out.print('|');
+        out.print(SoundSets::name(i));
+    }
+}
+#endif
 
 void listLanguages(Print& out) {
     bool first = true;
@@ -206,6 +216,23 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
              a.board_.setVolume(static_cast<uint8_t>(x));
              return nullptr;
          }},
+#if GUME_SOUND_SETS
+        /* By its English name, and only in a build that carries more than one
+         * set: on a board there is nothing to choose and no row. */
+        {"sound_set", nullptr, listSoundSets,
+         [](BrainoApp& a, char* o, size_t n) {
+             snprintf(o, n, "%s", SoundSets::name(a.board_.soundSet()));
+         },
+         [](BrainoApp& a, const char* v) -> const char* {
+             for (uint8_t i = 0; i <= SoundSets::asTheTheme(); ++i) {
+                 if (strcasecmp(v, SoundSets::name(i)) == 0) {
+                     a.board_.setSoundSet(i);
+                     return nullptr;
+                 }
+             }
+             return "range unknown sound_set";
+         }},
+#endif
         {"saver", "30|60|120|300", nullptr,
          [](BrainoApp& a, char* o, size_t n) { snprintf(o, n, "%u", (unsigned)a.board_.screenSaverSeconds()); },
          [](BrainoApp& a, const char* v) -> const char* {

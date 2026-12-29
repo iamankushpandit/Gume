@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**203 promises: 164 proved by a test, 19 only by hand, 20 open.**
+**204 promises: 165 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -378,7 +378,6 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 
 | 190 | A game's name on the launcher is always a step of the type scale above its subtitle -- 26px over 16px or 16px over 8px, never one size -- on every panel, both ways up, in every language | CHANGELOG (issue 193), `CLAUDE.md` | `tile_text_test.cpp` (every pair a step apart; `choosePair()` gives the largest that fits for every pattern of fits, and on every panel, way up and language never two alike) | source | host | test |
 
-
 ## Elements' chart
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
@@ -416,6 +415,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 203 | A changed board header builds every source file again, on a developer's machine and from the objects CI keeps | PORTING | `check_boards.py` (the hash moves for the boards that read the header and no other) | ESP32 | plan | test |
+
+## The sets of sounds
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 204 | On a Raspberry Pi, the RG40XX V, a PC and an Android tablet there are eight sets of sounds, and "As the theme" plays the one that fits the theme that is on; a sound means the same in every set and is about as long and as loud, the console's own set is as it always was, and the ESP32 boards have that one alone | README | `sound_sets_test.cpp`: a print of every sound of the console's own set, made before there were others; and each other set, sound by sound: it is there, it rises or falls as its meaning does, the piano's and Cinnamon's pitches are kept, and its length and its loudness to the ear are near the default's, with nothing clipped; right ends at least an octave above wrong in each; every theme has a set and plays it, and a set that has gone leaves the default. `walk_test.py`: the Sound tab's arrows go round the sets and back, the name plays a sample and changes nothing, a finger on the edge of the volume's buttons or of the arrows under them works that one alone, and the cable sets one and refuses one that is not there. `check_platforms.py`: no board is given the sets, and with `--elf` no board's image has a symbol of them | source, PC, ESP32 | host, plan, build, walk, walk-cards | test |
 
 ## Checks and tests that guard how it works
 
