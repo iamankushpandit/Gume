@@ -232,8 +232,12 @@ def check_base_choice(problems):
 
 
 def check_libraries(problems):
-    """What says which libraries Braino needs is the OS, on every board."""
+    """What says which libraries Braino needs is the OS, on every board, and
+    so is the change made to one of them where it lies in the base."""
     for board in card_inputs.BOARDS:
+        if card_inputs.needs(["tools/wasm3_patch.py"], board) != "full":
+            problems.append("tools/card_inputs.py: a change to tools/wasm3_patch.py would build %s on "
+                            "a stored system whose wasm3 has the older patch" % board)
         if card_inputs.needs(["host/buildroot/package/braino/Config.in"], board) != "full":
             problems.append("tools/card_inputs.py: a change to Braino's Config.in would build %s "
                             "on a stored system without the library it asks for" % board)

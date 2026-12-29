@@ -130,12 +130,12 @@ PI_W_RULES = tuple(("../rpizero2w/" + pattern if kind == OVERLAY else pattern, k
 
 # {board: (its rules, what it is built from beside its own tree)}, the paths
 # relative to host/<board>/ like everything here. Braino's own Buildroot
-# packages (host/buildroot/) are every image's. tools/wasm3_patch.py is a
-# Pi's OS because it changes braino-wasm3 where it lies in the base, once: a
-# base an older patch was made to would not take a newer one. (The RG40XX V's
-# build stops with the script's message then; bump BASE_EPOCH.)
+# packages (host/buildroot/) are every image's, and so is
+# tools/wasm3_patch.py: it changes braino-wasm3 where it lies in the base,
+# once, and a base an older patch was made to neither takes a changed edit nor
+# loses one that was taken out.
 BOARDS = {
-    "rg40xxv": (RULES, ("../buildroot",)),
+    "rg40xxv": (RULES, ("../buildroot", "../../tools/wasm3_patch.py")),
     "rpizero2w": (PI_RULES, ("../buildroot", "../../tools/wasm3_patch.py")),
     "rpizerow": (PI_W_RULES, ("../buildroot", "../../tools/wasm3_patch.py",
                               "../rpizero2w/board/overlay",
