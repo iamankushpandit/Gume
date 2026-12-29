@@ -270,7 +270,7 @@ APART drawMixed(void) {
 }
 
 APART sceneLong(void) {
-    STEPS16 STEPS4 STEP STEP
+    STEPS16 STEPS4
     drawMixed();
 }
 

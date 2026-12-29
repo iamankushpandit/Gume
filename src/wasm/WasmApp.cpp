@@ -451,7 +451,7 @@ void WasmApp::load(AppContext& host) {
     /* The stack first, while the heap still has its one large block. How
      * much is WasmDepth::stackFor()'s, by what is free now: with the Wi-Fi
      * station stopped (restWifi() above) and the file freed once it is
-     * compiled, the 4-inch board has 43 to 49 KB here. */
+     * compiled, the 4-inch board has 41 to 49 KB here. */
     uint32_t nativeStack = 0;
     for (uint32_t want = nativeStack_ ? nativeStack_ : WasmDepth::stackFor(ESP.getFreeHeap());
          want >= WasmDepth::STACK_MIN && !nativeStack; want -= 1024) {

@@ -124,7 +124,7 @@ def test_too_deep_a_game_is_not_packed():
     """The limit src/wasm/WasmDepth.h states, from both sides, and what costs
     nothing: a way not taken together with another, and a loop's turns."""
     line = b"\x41\x10\x41\x01\x36\x02\x00"                       # memory[16] = 1
-    fits = (wasm_depth.GAME_DEPTH - wasm_depth.WAY_IN) // wasm_depth.FRAME - 10
+    fits = (wasm_depth.GAME_DEPTH - wasm_depth.WAY_IN) // wasm_depth.WIDER - 10
     assert not card.problems_in(_inspect(_module(init=line * fits)))
     said = card.problems_in(_inspect(_module(init=line * (fits + 20))))
     assert len(said) == 1 and "init()" in said[0] and "too deep" in said[0], said
@@ -136,6 +136,17 @@ def test_too_deep_a_game_is_not_packed():
     assert not card.problems_in(_inspect(_module(init=switch)))
     itself = card.problems_in(_inspect(_module(init=b"\x10\x00")))
     assert len(itself) == 1 and "calls itself (init calls init)" in itself[0], itself
+
+
+def test_no_game_that_worked_in_a_release_is_refused():
+    """The games of past releases are on people's cards, and the ones tracked
+    beside their source ran on the boards in 5.16.0. None may be too deep now."""
+    root = Path(__file__).resolve().parent.parent.parent
+    released = sorted((root / "wasm" / "stuck" / "released").glob("*.wasm"))
+    tracked = [root / "wasm" / n / (n + ".wasm") for n in ("duel", "keeper", "runaway", "spinner", "stress")]
+    assert released
+    for path in released + tracked:
+        assert wasm_depth.problem(path.read_bytes()) is None, (path.name, wasm_depth.problem(path.read_bytes()))
 
 
 def test_listing():

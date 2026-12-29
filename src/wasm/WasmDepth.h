@@ -27,7 +27,8 @@
  * .wasm, before a card is made. */
 namespace WasmDepth {
 
-/* What one instruction keeps on an Xtensa chip. A few keep 64. */
+/* What one instruction keeps on an Xtensa chip. Some keep 64, reading and
+ * writing memory among them: tools/wasm_depth.py says which. */
 constexpr uint32_t FRAME = 48;
 
 /* What a game may never use: room for the instruction being run, for the
@@ -53,19 +54,24 @@ constexpr uint32_t HOST_DEPTH = 512 * 1024;
  * is loaded. Loading takes about 24 KB besides the stack, and the radio must
  * be left some.
  *
- * The plain boards have 43 to 49 KB here with the Wi-Fi station stopped.
- * They get GAME_DEPTH and what is kept back. It was 10 KB in all, and Tap
+ * The plain boards have 41 to 49 KB here with the Wi-Fi station stopped.
+ * They get GAME_DEPTH and what is kept back, down to the 40 KB at which 5.16.0
+ * stopped giving 10 KB, and 5 KB are left after loading there. It was 10 KB in all, and Tap
  * Square used 10,012 bytes of it on its first screen; nothing was kept back,
  * and a game that went past it restarted the console. A board with more to
  * spare gives more, so a game made before anybody measured its depth runs
- * there. Below 42 KB there is only room for less, and a deep game may end
- * where on another console it does not. */
+ * there. At 40 KB or less there is only room for less, and a deep game may end
+ * where on another console it does not.
+ *
+ * A game may never use less than 5.16.0 gave it (10 KB above 40 KB free, 8 KB
+ * at or below): what is kept back is always added, never taken out of it, or
+ * a game on somebody's card would stop working with an update.
+ * test/host/wasm_depth_test.cpp holds that for every size of heap. */
 constexpr uint32_t stackFor(uint32_t freeHeap) {
     return freeHeap > 110 * 1024  ? 24 * 1024
            : freeHeap > 64 * 1024 ? 16 * 1024
-           : freeHeap > 42 * 1024 ? GAME_DEPTH + KEEP_BACK
-           : freeHeap > 40 * 1024 ? 10 * 1024
-                                  : 8 * 1024;
+           : freeHeap > 40 * 1024 ? GAME_DEPTH + KEEP_BACK
+                                  : 8 * 1024 + KEEP_BACK;
 }
 
 /* The least worth starting a game on. */

@@ -214,6 +214,12 @@ def nested(blocks):
     return module([(0, bytes([BLOCK, VOID]) * blocks + bytes([END]) * blocks, "init"), (1, NOTHING, "frame")])
 
 
+def long_line(steps):
+    """One function of `steps` instructions, each keeping its place: the plain
+    case tools/wasm_depth.py has to be right about."""
+    return module([(0, store(BASE, 1) * steps, "init"), (1, NOTHING, "frame")])
+
+
 GAMES = {
     "stuckstart": ("Stuck at start", module([(0, NOTHING, "init"), (1, NOTHING, "frame"), (0, SPIN_BR, None)],
                                             start=2)),
@@ -249,7 +255,7 @@ GAMES = {
                                              (1, frame_after_four(bytes([LOCAL_GET, 0, CALL, 1])), "frame")],
                                             globals_=[const(0)])),
     "deepblocks": ("Deep in blocks", nested(DEEP_BLOCKS)),
-    "longline": ("One long line", module([(0, store(BASE, 1) * LONG_LINE, "init"), (1, NOTHING, "frame")])),
+    "longline": ("One long line", long_line(LONG_LINE)),
     "borrowed": ("Borrowed memory", module([(0, store(BASE, 1), "init"), (1, NOTHING, "frame")], own_memory=False)),
 }
 

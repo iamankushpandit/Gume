@@ -10,9 +10,10 @@
 // Host-side test of how deep a game from a card may go
 // (src/wasm/WasmDepth.h): what the smallest console gives is what
 // tools/wasm_depth.py promises a game, a console with more memory never gives
-// less, and there is always room below the place a game is stopped at. That a
-// game is stopped there is wasm/stuck/check.py's to show, and
-// wasm/stuck/on_chip.py's on an ESP32's own code.
+// less, none gives less than 5.16.0 did, and there is always room below the
+// place a game is stopped at. That a game is stopped there is
+// wasm/stuck/check.py's to show, and wasm/stuck/on_chip.py's on an ESP32's
+// own code.
 //
 //   g++ -std=c++17 -Wall -Wextra -Isrc test/host/wasm_depth_test.cpp -o /tmp/wasm_depth && /tmp/wasm_depth
 
@@ -34,13 +35,13 @@ static int checks = 0, failures = 0;
 using namespace WasmDepth;
 
 int main() {
-    // The plain boards have 43 to 49 KB free with a game about to load
-    // (docs/WASM_SPIKE.md): a game may use all it was promised, and what is
-    // kept back is beside that, not out of it.
-    for (uint32_t kb = 43; kb <= 49; ++kb) {
+    // The plain boards have 41 to 49 KB free with a game about to load: a game
+    // may use all it was promised, and what is kept back is beside that, not
+    // out of it.
+    for (uint32_t kb = 41; kb <= 49; ++kb) {
         CHECK(stackFor(kb * 1024) - KEEP_BACK == GAME_DEPTH);
         // Loading takes about 24 KB besides, and the radio must be left some.
-        CHECK(kb * 1024 - stackFor(kb * 1024) >= 32 * 1024);
+        CHECK(kb * 1024 - stackFor(kb * 1024) >= 30 * 1024);
     }
 
     uint32_t before = 0;
@@ -49,6 +50,9 @@ int main() {
         CHECK(stack >= before);           // more memory never means a shallower game
         CHECK(stack % 1024 == 0);         // it is stepped down by whole KB when it does not fit
         CHECK(stack >= STACK_MIN);
+        // 5.16.0 gave a game 10 KB above 40 KB free and 8 KB otherwise, all of
+        // it the game's. No game that fitted may be ended for its depth now.
+        CHECK(stack - KEEP_BACK >= (heap > 40 * 1024 ? 10u : 8u) * 1024);
         before = stack;
     }
 

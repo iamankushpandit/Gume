@@ -12,20 +12,20 @@
     python tools/wasm_depth.py <game.wasm> [...]
 
 On an ESP32 the interpreter (wasm3) goes from one instruction to the next by
-calling it, and every one of them keeps FRAME bytes of stack until the
-game's function returns. So a game's depth is the longest way through its
+calling it, and every one of them keeps FRAME bytes of stack, some a little
+more, until the game's function returns. So a game's depth is the longest way through its
 functions, each call adding the longest way through what it calls, and it is
 known before the game is ever run. A console ends a game that reaches the end
 of its stack (src/wasm/WasmDepth.h, tools/wasm3_patch.py); this says so while
 it is still a line to change, to whoever packs the game
 (tools/pack_card_games.py) or makes one (tools/game_maker/card.py).
 
-How it counts. One pass over each function, keeping how many of wasm3's
-instructions have run on the longest way to this place. A jump forward
-carries that count to the end of the block it leaves; a jump back to a loop's
+How it counts. One pass over each function, keeping how much stack wasm3's
+instructions have taken on the longest way to this place. A jump forward
+carries that sum to the end of the block it leaves; a jump back to a loop's
 start ends the way, because wasm3 returns there and the stack comes back. The
 work of a loop therefore costs nothing, and its length does. What an
-instruction becomes in wasm3 is counted a little high (OPS): a value read or
+instruction becomes in wasm3 is counted a little high: a value read or
 a constant is part of the instruction that uses it, a call copies each of its
 arguments first.
 
@@ -63,6 +63,21 @@ CALL = 3
 # wasm3 puts a function's code in pages of 1 KB, with a jump from each to the
 # next: one more instruction in about every eighty.
 PAGE_OPS = 80
+
+# The instructions that keep more than FRAME, as the ESP32's compiler makes
+# them: `xtensa-esp32-elf-objdump -d` of wasm3's m3_compile.c.o, where a
+# handler op_... begins with `entry a1, <bytes>`. The others are at 48 or
+# under. Reading or writing more than one byte of memory is the one that
+# matters, because a game does it all the time. Some forms of these are at 48
+# too; which form wasm3 takes is not known here, so the dearest is counted.
+WIDER = 64
+WIDEST = 80
+MEMORY_BYTE = (0x2C, 0x2D, 0x30, 0x31, 0x3A, 0x3C)      # one byte: at FRAME like the rest
+F32_STORE = 0x38
+WIDE_NUMBERS = frozenset((0x89, 0x8A,                   # i64.rotl, i64.rotr
+                          0xA4, 0xA5,                   # f64.min, f64.max
+                          0xA8, 0xA9, 0xAA, 0xAB, 0xAE, 0xAF, 0xB0, 0xB1))   # a whole number from a float
+WIDE_FC = frozenset((0, 1, 2, 3, 4, 5, 6, 7, 10, 11))   # the same, saturating; memory.copy, memory.fill
 
 
 class Recursive(Exception):
@@ -193,7 +208,7 @@ class Game:
 
 
 def _walk(game, index, depth_of):
-    """(the most instructions on the stack at once in this function, the calls
+    """(the most stack taken at once in this function, in bytes, and the calls
     on that way) -- depth_of(callee) is the same for a function it calls."""
     data, at, end = game.bodies[index - len(game.imports)]
     r = _Reader(data, at, end)
@@ -209,18 +224,19 @@ def _walk(game, index, depth_of):
         if now is not None and not label[0]:
             label[1] = now if label[1] is None else max(label[1], now)
 
-    def ops(n):
+    def ops(n, each=FRAME):
         nonlocal now, peak, via
         if now is not None:
-            now += n
+            now += n * each
             if now > peak:
                 peak, via = now, ()
 
-    def calls(callee_ops, callee_via, nargs):
+    def calls(callee_bytes, callee_via, nargs, each=FRAME):
         nonlocal peak, via
-        ops(nargs + 1)
-        if now is not None and now + callee_ops > peak:
-            peak, via = now + callee_ops, callee_via
+        ops(nargs)
+        ops(1, each)
+        if now is not None and now + callee_bytes > peak:
+            peak, via = now + callee_bytes, callee_via
 
     while r.at < end:
         op = r.byte()
@@ -266,10 +282,10 @@ def _walk(game, index, depth_of):
             if now is None:
                 continue
             if callee < len(game.imports):
-                calls(1, (), nargs)
+                calls(FRAME, (), nargs)
             else:
                 deep, way = depth_of(callee)
-                calls(CALL + deep, (callee,) + way, nargs)
+                calls(CALL * FRAME + deep, (callee,) + way, nargs)
         elif op == 0x11:                                # call_indirect
             kind = r.leb()
             r.leb()
@@ -278,8 +294,8 @@ def _walk(game, index, depth_of):
                 for callee in set(game.table):
                     if callee >= len(game.imports) and game.types[game.type_of(callee)] == game.types[kind]:
                         deep, way = depth_of(callee)
-                        best = max(best, (CALL + deep, (callee,) + way))
-            calls(best[0], best[1], game.types[kind][0] + 1)
+                        best = max(best, (CALL * FRAME + deep, (callee,) + way))
+            calls(best[0], best[1], game.types[kind][0] + 1, WIDER)
         elif op in (0x01, 0x1A):                        # nop, drop
             pass
         elif op == 0x20:                                # local.get
@@ -290,7 +306,7 @@ def _walk(game, index, depth_of):
         elif 0x28 <= op <= 0x3E:                        # load, store
             r.leb()
             r.leb()
-            ops(1)
+            ops(1, FRAME if op in MEMORY_BYTE else WIDEST if op == F32_STORE else WIDER)
         elif op in (0x3F, 0x40):
             r.byte()
             ops(1)
@@ -304,9 +320,9 @@ def _walk(game, index, depth_of):
             sub = r.leb()
             for _ in range({8: 2, 9: 1, 10: 2, 11: 1}.get(sub, 0)):
                 r.leb()
-            ops(1)
+            ops(1, WIDER if sub in WIDE_FC else FRAME)
         elif op == 0x1B or 0x45 <= op <= 0xC4:          # select, everything on numbers
-            ops(1)
+            ops(1, WIDER if op in WIDE_NUMBERS else FRAME)
         else:
             raise ValueError("an instruction this does not know: 0x%02x" % op)
     return peak, via
@@ -338,9 +354,9 @@ def measure(data):
     sys.setrecursionlimit(max(limit, 20000))
     try:
         for index in entries:
-            ops, way = depth_of(index)
-            ops += CALL
-            size = WAY_IN + (ops + ops // PAGE_OPS) * FRAME
+            deep, way = depth_of(index)
+            deep += CALL * FRAME
+            size = WAY_IN + deep + deep // PAGE_OPS
             if size > best["bytes"]:
                 best = {"bytes": size, "entry": game.name_of(index), "way": [game.name_of(i) for i in way]}
     finally:
