@@ -247,6 +247,7 @@ class Phone:
         if b" 101 " not in head:
             raise OSError(head.decode(errors="replace")[:200])
         self.sock.settimeout(None)
+        self.sending = threading.Lock()
         self.states = []          # every state the page was sent, newest last
         threading.Thread(target=self._read, daemon=True).start()
         self.send("hello 0")
@@ -267,7 +268,11 @@ class Phone:
                         size, at = int.from_bytes(buf[2:10], "big"), 10
                     if len(buf) < at + size:
                         break
+                    asked = buf[0] & 0x0F == 0x9
                     body, buf = buf[at:at + size], buf[at + size:]
+                    if asked:              # the console's "still there?", which a browser answers
+                        with self.sending:
+                            self.sock.sendall(b"\x8a\x80" + os.urandom(4))
                     if body.startswith(b'{"t":"state"'):
                         try:
                             self.states.append(json.loads(body))
@@ -282,7 +287,8 @@ class Phone:
         body = bytes(c ^ mask[i % 4] for i, c in enumerate(data))
         n = len(data)
         head = struct.pack("!BB", 0x81, 0x80 | n) if n < 126 else struct.pack("!BBH", 0x81, 0xFE, n)
-        self.sock.sendall(head + mask + body)
+        with self.sending:
+            self.sock.sendall(head + mask + body)
 
     def pair(self, code):
         """Type the TV's code, so the console takes this phone's remote keys.

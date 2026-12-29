@@ -178,8 +178,10 @@ buzzer. Braino stamps each buzz on its own clock, so the order is the
 console's and not the network's; the first gets A to D and ten seconds,
 which press the answer in that corner as a finger would, then the next in
 the order. No quiz changed for it (`host/src/HostPhones.cpp`, the room's
-rules in `src/engine/PartyRoom.h`). Up to eight players; a phone that drops
-keeps its seat for a minute and takes it back on reconnecting.
+rules in `src/engine/PartyRoom.h`). Up to eight players; a phone that falls
+asleep or goes out of range keeps its seat for ten minutes, one that closed
+the page for one, and takes it back on reconnecting. In a full room somebody
+new gets the seat that has been empty longest, after one minute.
 
 Nothing of the game is covered while a question is up. The group's state is
 one line in the top bar, in the title's place, as a notice takes it; the QR
@@ -220,7 +222,8 @@ does:
 **What this is, for privacy.** A web page served on the local network only,
 by Braino, to phones on the network the console is on or on its own. The name
 a phone joins a group with stays in RAM and is gone about a minute after the
-phone leaves; what a phone that typed the four digits writes into one of the
+phone leaves the page, or ten minutes after one that fell asleep was last
+heard from; what a phone that typed the four digits writes into one of the
 console's own screens, a player's name or the Wi-Fi password, is kept as if it
 had been typed there. None of it is sent anywhere. It adds nothing to the four
 outbound flows: it answers requests from the room and makes none

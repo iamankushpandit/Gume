@@ -56,6 +56,7 @@ Five checks.
    line is painted and sent, and it is painted again when the pad changes
    size or the page is drawn afresh. The same line drawn with a thumb resting
    on the pad first is painted and sent as well, and nothing of the thumb.
+   A page that was out of sight and heard nothing opens a new line by itself.
 
 `--states <file>` draws a list of recorded states as well, each
 {"label", "joined", "state"} with "state" the console's message less its "t":
@@ -537,7 +538,7 @@ try{Object.defineProperty(globalThis,"navigator",{value:{vibrate:__noop},configu
 globalThis.location={host:"192.168.4.1"};
 globalThis.requestAnimationFrame=f=>f();
 let __ws=null;
-globalThis.WebSocket=class{constructor(){__ws=this;this.readyState=1;this.sent=[]}send(s){this.sent.push(s)}};
+globalThis.WebSocket=class{constructor(){__ws=this;this.readyState=1;this.sent=[]}send(s){this.sent.push(s)}close(){this.closed=true}};
 globalThis.SpeechSynthesisUtterance=class{constructor(s){this.text=s}};
 const __voices={on:false};
 globalThis.speechSynthesis={getVoices:()=>__voices.on?[{localService:true,lang:"en-GB"}]:[],cancel:__noop,speak:__noop};
@@ -590,6 +591,18 @@ DRIVER = r"""
   say({t:"you",token:9,seat:3,name:"Zoe"});
   say({t:"state",look,party:true,phase:"wait",full:true,stage:{mode:"pick",leader:false,leaderName:"Ana",games:[]}});
   if(!$("full").classList.contains("hide"))throw new Error("seated, and still told the group is full");
+ });
+ /* A phone that slept (issue 355): back in view with nothing heard for a
+  * while it opens a new line, says hello with its seat and lets the old go. */
+ run("a phone that woke",()=>{
+  const was=__ws,clock=Date.now;let ahead=0;Date.now=()=>clock()+ahead;
+  try{__ws.onopen();say({t:"you",token:7,seat:0,name:"Ana"});
+   const wake=()=>__heard.visibilitychange.forEach(f=>f());
+   ahead=9000;wake();if(__ws!==was)throw new Error("a line that is alive was dropped");
+   document.hidden=true;ahead=60000;wake();if(__ws!==was)throw new Error("a page nobody sees asked for a new line");
+   document.hidden=false;wake();if(__ws===was||!was.closed||was.onclose)throw new Error("a page that woke stayed on a dead line");
+   __ws.onopen();if(!__ws.sent.some(m=>m.startsWith("hello 7 ")))throw new Error("a page that woke did not ask for its seat");
+  }finally{Date.now=clock}
  });
  /* The drawing pad (issue 336): a red line is painted as small filled shapes
   * and nothing else, a second finger draws nothing, and the picture comes
