@@ -25,10 +25,9 @@
 #error "No board selected. Define GUME_BOARD_HEADER (see platformio.ini and docs/PORTING.md)."
 #endif
 
-/* The build does not follow this include: SCons reads no name out of a macro,
- * so a change to a board header alone leaves every object that used it as it
- * was, in .pio and in the stores CI restores. Until the build has a mend of
- * its own, a commit that changes a board header changes this file with it. */
+/* SCons reads no name out of a macro, so it does not follow this include:
+ * tools/board_signature.py is what builds the sources again when the board's
+ * header changes. */
 #include GUME_BOARD_HEADER
 
 /* Audio backend defaults, so every translation unit can test these without
