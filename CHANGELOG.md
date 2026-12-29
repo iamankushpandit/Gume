@@ -49,6 +49,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **On an Anbernic, a Raspberry Pi or a tablet whose storage is full, adding a
   player or giving a game is refused**, instead of being forgotten at the next
   start.
+- **A game from a card that goes too deep is closed, and the console carries
+  on.** It used to restart an ESP32 board. The console goes home and says the
+  game is too big for it. A game may use as much as before, and more on a board
+  with memory to spare; Tap Square needs a fifth less.
 
 ## 5.16.0 — 2026-12-25
 

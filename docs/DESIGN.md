@@ -141,7 +141,8 @@ saves. The console runs it in [wasm3](https://github.com/wasm3/wasm3):
 - **It draws only in its own area**, and every number it passes is checked
   before it is used.
 - **One call may take three seconds.** Then the game is ended and the console
-  goes home, whatever the game was doing.
+  goes home, whatever the game was doing. A game about to run out of the
+  stack it runs on ends the same way, before it can harm the console.
 - **The administrator approves a file, not a name.** The SHA-256 of the
   approved program is kept, so another file under the same name is not run.
 - **Nothing of it stays behind** when the card is taken out.

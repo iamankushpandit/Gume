@@ -1132,6 +1132,11 @@ msgstr "Almacenamiento"
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
+msgid "The game is too big for this console."
+msgstr "Juego muy grande para esta consola."
+
+#: src/engine/AppRuntimeWasm.cpp
+#, fuzzy
 msgid "The game stopped answering."
 msgstr "El juego dejó de responder."
 

@@ -16,7 +16,7 @@
  *                      given to a player: the rest are not read
  *                      (CardGrant::mayRead())
  *   wasm <name> [KB]   open <name>.wasm as a screen (src/wasm/WasmApp.h),
- *                      with a native stack of KB rather than 10 KB. A game
+ *                      with a native stack of KB rather than the usual. A game
  *                      this console does not play opens the page that says
  *                      why instead, as its dimmed tile does. A console asleep
  *                      or showing the saver is woken first, as by a touch;
@@ -169,7 +169,7 @@ void BrainoApp::cmdWasm(int argc, char** argv, Print& out) {
         return;
     }
     /* `wasm <name> <KB>` offers the interpreter a native stack of that size
-     * rather than the default 10 KB: a measurement, for an app whose
+     * rather than the usual (WasmDepth.h): a measurement, for an app whose
      * compiled code needs the heap the stack would take. */
     unsigned long stackKb = 0;
     if (argc == 2) {
@@ -475,14 +475,21 @@ void BrainoApp::tickWasmShelf(uint32_t nowMs) {
                      !updateWantsCardsQuiet_);
 
     /* A game that took longer than one call may -- loading, init() or a
-     * frame() -- was stopped where it stood (WasmGuard.h, LIMIT_MS). It
-     * is over: the console goes home and says why, as for a card taken out,
-     * and stays up. */
-    if (view_ == View::Game && activeGame_ == &wasmApp() && wasmApp().takeStopped()) {
-        Serial.printf("[wasm] '%s' stopped answering: ended, going home\n", wasmApp().openName());
-        goHome();
-        showBenchNotice(Lang::tr("The game stopped answering."), RESULT_MS);
-        return;
+     * frame() -- or went deeper than its stack was stopped where it stood
+     * (WasmGuard.h, LIMIT_MS; WasmDepth.h). It is over: the console goes
+     * home and says why, as for a card taken out, and stays up. */
+    if (view_ == View::Game && activeGame_ == &wasmApp()) {
+        const WasmApp::Stopped stopped = wasmApp().takeStopped();
+        if (stopped != WasmApp::Stopped::No) {
+            const bool deep = stopped == WasmApp::Stopped::TooDeep;
+            Serial.printf("[wasm] '%s' %s: ended, going home\n", wasmApp().openName(),
+                          deep ? "went too deep" : "stopped answering");
+            goHome();
+            showBenchNotice(deep ? Lang::tr("The game is too big for this console.")
+                                 : Lang::tr("The game stopped answering."),
+                            RESULT_MS);
+            return;
+        }
     }
 
     /* A card taken out while its game is open: the game is over, the

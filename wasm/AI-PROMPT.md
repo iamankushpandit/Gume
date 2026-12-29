@@ -65,6 +65,10 @@ nearest game that keeps it.
 - Whole numbers only (int32_t). No float and no double.
 - Memory is small: 48 KB for everything, and a stack of 1 KB. No recursion,
   and no local array of more than about 32 bytes; make it static instead.
+- Many short functions, never one long one. Every step of a function holds a
+  little of the console's own stack until the function returns, and a game
+  that uses it up is closed. So frame() calls one function for the touch, one
+  for the clock and one to draw, and each of those is about 15 lines.
 - Do not copy a struct with =, and do not initialise a local array or struct
   with = {0}: the compiler turns both into memcpy or memset, which do not
   exist here.

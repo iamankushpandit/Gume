@@ -16,6 +16,10 @@
 #include <freertos/task.h>
 
 #include "hal/Watchdog.h"
+#include "wasm/WasmDepth.h"
+
+/* wasm3's, put there by tools/wasm3_patch.py. */
+extern "C" const char* m3_BrainoStackFloor;
 
 /* A task of its own, rather than ESP-IDF's esp_execute_shared_stack_function()
  * on the loop task: with that, the overflow check named loopTask whichever
@@ -70,8 +74,11 @@ uint32_t reserve(uint32_t bytes) {
         return 0;
     }
     bytes_ = bytes;
+    m3_BrainoStackFloor = reinterpret_cast<const char*>(stack_) + WasmDepth::KEEP_BACK;
     return bytes_;
 }
+
+bool needed() { return true; }
 
 void release() {
     if (task_) vTaskDelete(task_);   // blocked in ulTaskNotifyTake: never mid-call
@@ -79,6 +86,7 @@ void release() {
     if (stack_) heap_caps_free(stack_);
     stack_ = nullptr;
     bytes_ = 0;
+    m3_BrainoStackFloor = nullptr;
 }
 
 void run(void (*fn)()) {
@@ -117,6 +125,11 @@ void onCard(void (*fn)()) {
         card_();
         { Watchdog::Pause again; }
     });
+}
+
+uint32_t left() {
+    const char* here = static_cast<const char*>(__builtin_frame_address(0));
+    return static_cast<uint32_t>(here - reinterpret_cast<const char*>(stack_));
 }
 
 uint32_t untouched() {
