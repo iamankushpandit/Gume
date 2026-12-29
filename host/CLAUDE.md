@@ -1188,10 +1188,22 @@ resolution, supersampled; a board declines and draws its one-bit masks.
 The outlines are generated with the masks, by `tools/gen_chess_sprites.py`
 and `tools/gen_body_art.py`, so the two cannot disagree about the shape.
 
-**What is still blocks, and why.** The flags and state maps are bitmaps
-(`map-n-flag`) at the size the 2.8-inch panel shows them, so at 2x they are
-their own pixels doubled; sharper ones need bigger artwork, which is flash
-on every board.
+**Nor are the flags and the state maps.** `map-n-flag`'s are 80x60 and 96x96,
+made for the 2.8-inch panel; Linux and Android carry the same ones made again
+from the original drawings, 640x480 in up to 64 colours and as outlines, and a
+board carries none of it. `Ui::drawCountryImage*()` offers each picture to
+`PanelArt::drawImage()` with its box; `src/HostPictureArt.cpp` finds which
+picture the pointer is in the library's tables, and `src/HostFlagArt.cpp`
+draws it as large as fits the box, averaged down or blended up. The group
+games' quiz asks `HostFlagArt` itself, by code. `tools/gen_sharp_art.py`
+writes `art/flags.bin`, which the assembler copies into the program
+(`src/HostFlagFile.cpp`), and `src/HostStateMapArt.cpp`; run it when
+`map-n-flag` gains a flag, and `sharp_art_test` fails until it has one. The
+originals are not in the repository: the script says which commits of which
+projects they are. At a UI scale of 1 the small ones are drawn, as every
+other picture's are.
+
+**What is still blocks.** Sign ABC's hands, which are `map-n-flag`'s own.
 
 Everything else reads that one answer:
 

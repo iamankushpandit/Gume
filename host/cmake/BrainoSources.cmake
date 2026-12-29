@@ -66,6 +66,10 @@ list(APPEND FIRMWARE_SOURCES
   "${REPO_ROOT}/src/BuildStamp.cpp")
 
 file(GLOB HOST_SOURCES CONFIGURE_DEPENDS "${BRAINO_HOST_DIR}/src/*.cpp")
+# The large flags, copied into the program by the assembler (HostFlagFile.cpp).
+set_source_files_properties("${BRAINO_HOST_DIR}/src/HostFlagFile.cpp" PROPERTIES
+  COMPILE_DEFINITIONS "BRAINO_FLAGS_BIN=\"${BRAINO_HOST_DIR}/art/flags.bin\""
+  OBJECT_DEPENDS "${BRAINO_HOST_DIR}/art/flags.bin")
 file(GLOB_RECURSE MAP_N_FLAG_SOURCES CONFIGURE_DEPENDS
   "${map_n_flag_SOURCE_DIR}/src/*.cpp" "${map_n_flag_SOURCE_DIR}/src/*.c")
 list(FILTER MAP_N_FLAG_SOURCES EXCLUDE REGEX "[Ll]vgl")

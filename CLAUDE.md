@@ -2961,6 +2961,9 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           host_shape_art.py (the same shapes as vectors for
                           the PC build), gen_party_world.py (the group
                           games' world map, host/src/PartyWorldMap.cpp),
+                          gen_sharp_art.py (the flags and state outlines,
+                          large, for Linux and Android only, from the
+                          original drawings),
                           gen_poster.py (the site's A2 posters),
                           gif_timing.py + check_animations.py (no 13 in an
                           animation's timing either),
@@ -3198,7 +3201,8 @@ host/                     src/ built unchanged as an SDL desktop program:
                           CMakeLists.txt (the PC program: the firmware's
                           src/ against shim/ and host/src/), fonts/ (the typeface every
                           Linux build draws in, and the boards' extra
-                          letters are drawn from), web/ (the same build
+                          letters are drawn from), art/ (every flag,
+                          large: gen_sharp_art.py's), web/ (the same build
                           for WebAssembly with Emscripten, for a browser
                           and for Node: the game maker's previews),
                           cmake/ (aarch64 toolchain, the shared

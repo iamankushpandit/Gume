@@ -1785,6 +1785,7 @@ bool drawCountryImageTinted(Ui::Renderer& tft, const void* img, const Rect& r,
                             uint16_t bgColor, uint16_t inkColor) {
     const mnf_img_t* im = static_cast<const mnf_img_t*>(img);
     if (im == nullptr) return false;
+    if (PanelArt::drawImage(tft, im, r.x, r.y, r.w, r.h, bgColor, inkColor)) return true;
 
     Ui::Renderer* phys = nullptr;
     int32_t px = 0;
@@ -1813,6 +1814,7 @@ static bool drawScaledImpl(Ui::Renderer& tft, const mnf_img_t* im, const Rect& r
                            uint16_t bgColor, bool tinted, uint16_t inkColor,
                            uint8_t scale) {
     if (im == nullptr) return false;
+    if (PanelArt::drawImage(tft, im, r.x, r.y, r.w, r.h, bgColor, inkColor)) return true;
     if (scale < 1) scale = 1;
 
     /* Cap the scale against the rect as it exists ON THE PANEL, not in canvas

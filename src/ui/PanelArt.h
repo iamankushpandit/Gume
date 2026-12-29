@@ -12,6 +12,9 @@
 #include <stdint.h>
 
 class TFT_eSPI;
+namespace Ui {
+class Renderer;
+}
 
 /* The product mark, drawn by the platform when it can draw it better than
  * the one-bit mask.
@@ -94,6 +97,16 @@ enum Picture : uint8_t {
  * mask as it always has. */
 bool drawPicture(TFT_eSPI& panel, uint8_t picture, float x, float y, float w, float h,
                  float grow, uint16_t colour);
+
+/* One of map-n-flag's pictures (an mnf_img_t: a flag, a state's outline),
+ * drawn better than its own few pixels allow: as large as fits the box, its
+ * shape kept, in the middle, on `ground`; an outline in `ink`. The box is in
+ * `on`'s own coordinates, a stretched game's canvas included. The host draws
+ * it from the drawing the small one was made from (host/src/HostFlagArt.h).
+ * False, with nothing drawn, for a picture the platform has no better one of
+ * -- Sign ABC's hands -- and always on a board, whose pictures these are. */
+bool drawImage(Ui::Renderer& on, const void* image, int16_t x, int16_t y, int16_t w, int16_t h,
+               uint16_t ground, uint16_t ink);
 
 /* Whether the panel driver itself draws accents, Cyrillic and the Hindi
  * shapes of LangText.h. A board's driver has ASCII only, and

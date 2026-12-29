@@ -428,6 +428,17 @@ def main():
                             "tools/third_party.py says %s"
                             % (name, version, library.version))
 
+    for library in libraries:
+        if library.drawings:
+            pinned = re.search(r'^%s = "([^"]+)"' % library.drawings,
+                               read("tools/gen_sharp_art.py"), re.M)
+            used.add(library.name)
+            if not pinned or pinned.group(1) != library.version:
+                problems.append("tools/gen_sharp_art.py draws from %s at %s; "
+                                "tools/third_party.py says %s"
+                                % (library.name, pinned and pinned.group(1),
+                                   library.version))
+
     installed, kept = inno_setup_versions()
     if installed != kept:
         problems.append("game-maker-installer.yml installs Inno Setup %s "

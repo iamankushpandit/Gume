@@ -143,6 +143,9 @@ licences:**
   image, the Linux card images and the Android build.
 - **stb_truetype** 1.26, by Sean Barrett, public domain or MIT at your
   choice. The Linux and Android builds.
+- **flag-icons** at commit 293bf30c, copyright Panayiotis Lipiridis, MIT: the
+  drawings of the country flags. The Linux and Android builds carry them
+  large; every build has them small, in map-n-flag.
 - **curl** 8.11.1, copyright Daniel Stenberg and the curl contributors, under
   the curl licence. The Android build.
 - **CPython** 3.12.16, copyright the Python Software Foundation, under the

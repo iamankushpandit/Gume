@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**201 promises: 162 proved by a test, 19 only by hand, 20 open.**
+**202 promises: 163 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -403,6 +403,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 201 | The check mark beside the clock means a time server has answered since the console was started: a console that kept its time through a restart, or that nobody answered, shows the exclamation mark | README | `internet_requests_test.cpp` (`markWaitsForAnAnswer`): the firmware's own network code with a date already set, asked for two days with no answer, then answered | source | host | test |
+
+## Flags and state maps on a large screen
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 202 | On Linux and Android every flag and every state's outline the games ask for is drawn from the original drawing at the panel's own resolution, its shape kept | CHANGELOG (issue 216), `host/CLAUDE.md` | `sharp_art_test.cpp`: every country and state the games hold has its picture, which unpacks to its size, fits its box and reaches its sides; plain colours stay themselves at every size; the unpacker refuses a stream cut short, and touches nothing outside for one with any byte changed | source | host | test |
 
 ## Checks and tests that guard how it works
 

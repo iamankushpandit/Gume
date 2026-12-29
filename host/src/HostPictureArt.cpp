@@ -33,8 +33,13 @@
 #include <tuple>
 #include <vector>
 
+#include "HostFlagArt.h"
 #include "HostPictureArt.h"
+#include "map_n_flag.h"
 #include "ui/PanelArt.h"
+#include "ui/Renderer.h"
+
+using HostPictureArt::fill;
 
 namespace {
 
@@ -59,61 +64,6 @@ const HostPictureArt::Shape* shapeFor(uint8_t picture) {
         return n < 0 ? nullptr : &BONE_SHAPES[bones + n];
     }
     return nullptr;
-}
-
-/* Even-odd coverage of `s` scaled into `w` x `h` real pixels, moved by
- * (`ox`, `oy`) real pixels, on a canvas `cw` x `ch`; 4x4 supersampled. */
-std::vector<float> fill(const HostPictureArt::Shape& s, float sx, float sy, float ox, float oy,
-                        int cw, int ch) {
-    constexpr int SS = 4;
-    const int W = cw * SS, H = ch * SS;
-    std::vector<uint8_t> parity(static_cast<size_t>(W) * H, 0);
-    const float unitsW = static_cast<float>(s.unitsW) / HostPictureArt::UNIT;
-    for (int pass = 0; pass < (s.mirror ? 2 : 1); ++pass) {
-        const bool mirror = pass == 1;
-        uint16_t start = 0;
-        for (uint16_t k = 0; k < s.outlines; ++k) {
-            const uint16_t end = s.ends[k];
-            for (uint16_t i = start; i < end; ++i) {
-                const uint16_t j = (i + 1 < end) ? i + 1 : start;
-                float ax = static_cast<float>(s.xy[i * 2]) / HostPictureArt::UNIT;
-                float bx = static_cast<float>(s.xy[j * 2]) / HostPictureArt::UNIT;
-                if (mirror) {
-                    ax = unitsW - ax;
-                    bx = unitsW - bx;
-                }
-                const float ay = static_cast<float>(s.xy[i * 2 + 1]) / HostPictureArt::UNIT;
-                const float by = static_cast<float>(s.xy[j * 2 + 1]) / HostPictureArt::UNIT;
-                const float x0 = (ox + ax * sx) * SS, y0 = (oy + ay * sy) * SS;
-                const float x1 = (ox + bx * sx) * SS, y1 = (oy + by * sy) * SS;
-                if (y0 == y1) continue;
-                const float lo = std::min(y0, y1), hi = std::max(y0, y1);
-                const int r0 = std::max(0, static_cast<int>(std::ceil(lo - 0.5f)));
-                const int r1 = std::min(H - 1, static_cast<int>(std::floor(hi - 0.5f)));
-                for (int row = r0; row <= r1; ++row) {
-                    if (row + 0.5f >= hi) continue;   // half-open in y, so a vertex counts once
-                    const float t = (row + 0.5f - y0) / (y1 - y0);
-                    int xs = static_cast<int>(std::ceil(x0 + (x1 - x0) * t - 0.5f));
-                    xs = std::max(0, std::min(W, xs));
-                    uint8_t* line = &parity[static_cast<size_t>(row) * W];
-                    for (int col = xs; col < W; ++col) line[col] ^= 1u;
-                }
-            }
-            start = end;
-        }
-    }   // the mirror, for a symmetrical picture
-    std::vector<float> cover(static_cast<size_t>(cw) * ch, 0.0f);
-    for (int y = 0; y < ch; ++y) {
-        for (int x = 0; x < cw; ++x) {
-            int sum = 0;
-            for (int j = 0; j < SS; ++j) {
-                const uint8_t* line = &parity[static_cast<size_t>(y * SS + j) * W + x * SS];
-                for (int i = 0; i < SS; ++i) sum += line[i];
-            }
-            cover[static_cast<size_t>(y) * cw + x] = static_cast<float>(sum) / (SS * SS);
-        }
-    }
-    return cover;
 }
 
 /* Coverage widened by `r` real pixels: each pixel takes the most of any
@@ -195,4 +145,54 @@ bool PanelArt::drawPicture(TFT_eSPI& panel, uint8_t picture, float x, float y, f
     const int32_t ly = static_cast<int32_t>(std::floor(static_cast<float>(top) / scale));
     panel.blendArt(lx, ly, left - lx * scale, top - ly * scale, d.alpha.data(), d.w, d.h, colour);
     return true;
+}
+
+/* Which picture of map-n-flag's this is: the caller has only the pointer. */
+static const char* mapNFlagCode(const mnf_img_t* image, HostFlagArt::Kind& kind) {
+    for (size_t i = 0; i < mnf_count(); ++i) {
+        const mnf_country_t* c = mnf_at(i);
+        if (c->flag == image) {
+            kind = HostFlagArt::COUNTRY_FLAG;
+            return c->iso2;
+        }
+    }
+    for (size_t i = 0; i < mnf_state_count(); ++i) {
+        const mnf_state_t* s = mnf_state_at(i);
+        if (s->flag == image || s->map == image) {
+            kind = s->flag == image ? HostFlagArt::STATE_FLAG : HostFlagArt::STATE_MAP;
+            return s->iso2;
+        }
+    }
+    return nullptr;
+}
+
+bool PanelArt::drawImage(Ui::Renderer& on, const void* image, int16_t x, int16_t y, int16_t w, int16_t h,
+                         uint16_t ground, uint16_t ink) {
+    Ui::Renderer* panel = on.physicalRenderer();
+    const int fine = panel->finePixels();
+    HostFlagArt::Kind kind = HostFlagArt::COUNTRY_FLAG;
+    const char* code = fine < 2 || image == nullptr ? nullptr
+                                                     : mapNFlagCode(static_cast<const mnf_img_t*>(image), kind);
+    if (code == nullptr) return false;
+    auto real = [fine](float origin, float at, float scale) {
+        return static_cast<int>(std::lround((origin + at * scale) * fine));
+    };
+    const int left = real(on.imageOriginX(), x, on.imageScaleX());
+    const int top = real(on.imageOriginY(), y, on.imageScaleY());
+    const int boxW = real(on.imageOriginX(), x + w, on.imageScaleX()) - left;
+    const int boxH = real(on.imageOriginY(), y + h, on.imageScaleY()) - top;
+    int pw = 0, ph = 0;
+    if (!HostFlagArt::fit(kind, code, boxW, boxH, pw, ph)) return false;
+    auto wide = [](uint16_t c) {
+        const uint32_t r = c >> 11, g = c >> 5 & 63u, b = c & 31u;
+        return (r << 3 | r >> 2) << 16 | (g << 2 | g >> 4) << 8 | (b << 3 | b >> 2);
+    };
+    std::vector<uint16_t> line(pw);
+    return HostFlagArt::draw(kind, code, pw, ph, wide(ground), wide(ink), [&](int row, const uint32_t* c) {
+        for (int i = 0; i < pw; ++i) {
+            line[i] = static_cast<uint16_t>((c[i] >> 8 & 0xF800u) | (c[i] >> 5 & 0x07E0u) | (c[i] >> 3 & 0x1Fu));
+        }
+        panel->drawFineRow(left + (boxW - pw) / 2, top + (boxH - ph) / 2 + row, line.data(),
+                           static_cast<uint16_t>(pw));
+    });
 }
