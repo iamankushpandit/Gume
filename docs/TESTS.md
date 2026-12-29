@@ -448,6 +448,10 @@ wrong underneath. Named here so this page lists every one.
 - `check_ci_inputs.py`: a change to what a job runs -- a script, what it uses,
   the workflow itself -- starts that job, so no check is skipped over a change
   to itself.
+- `check_walk_parts.py`: every part of the walk names the game, app or shared
+  screen it covers and what it needs, and is run by the runner that leaves a
+  part out, with the reason, where a platform cannot do it; every driver does
+  all a test may ask, or says why not. No emulator is started for it.
 - `check_screen_art.py`: a run of the mock-up generator on an unchanged tree
   changes no picture: the same pixels are not written again, and artwork or a
   font that is not the right one is refused.

@@ -143,6 +143,7 @@ NOT_HOST_BUILD = ("host/rg40xxv/", "host/muos/")
 # over its logs as well. A change to any of them walks again: otherwise a
 # broken walk is first seen on a release tag.
 WALK_INPUTS = ("tools/walk_test.py", "tools/walk_consoles_test.py",
+               "tools/driver.py", "tools/driver_pc.py", "tools/walk_parts.py",
                "tools/about_fit_test.py",
                "tools/phone_guard_test.py", "tools/test_switches_test.py",
                ".github/workflows/walk.yml",
