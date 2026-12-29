@@ -1395,6 +1395,7 @@ medium with them.
 <p align="center">
   <img src="docs/screens/settings-device.png" width="360" alt="Settings: device">
   <img src="docs/screens/settings-device-180.png" width="360" alt="Settings: the screen turned half a turn">
+  <img src="docs/screens/settings-nearby.png" width="360" alt="Settings: other consoles nearby">
   <img src="docs/screens/settings-power.png" width="360" alt="Settings: power and sleep">
   <img src="docs/screens/settings-sound.png" width="360" alt="Settings: sound and volume">
   <img src="docs/screens/settings-admin.png" width="360" alt="Settings: the admin PIN">
@@ -1412,11 +1413,22 @@ than Coast:
   <img src="docs/showcase/themes.gif" width="480" alt="The home screen in twenty-three of the themes in turn">
 </p>
 
-Four tabs. **Device** holds theme, the screen position, the case light, the BLE beacon,
-the NTP resync interval, the Network button, the [language](#languages), the
-Nearby switch, screen brightness, and a factory reset behind a two-tap confirm and the admin PIN. Nearby greys out and
-reads *needs Beacon* while the radio is off — it rides on that radio, and a
-switch that flips without doing anything is worse than one that says why.
+Five tabs. **Device** holds theme, the screen position, the Network button, the
+[language](#languages), the case light, the NTP resync interval, the letters on
+the home screen, screen brightness, and a factory reset on a row of its own,
+behind a two-tap confirm and the admin PIN.
+
+**Nearby** holds everything about other consoles: the [Beacon](#the-ble-beacon)
+switch, *Nearby play*, *Find alert*, and *Who is here*, which opens the
+[Nearby](#nearby) screen. Under them it says what the beacon does and which
+four characters this console goes by. All of it rides on the beacon, so with
+that off the other switches are greyed and refuse a press. **Find alert**
+decides whether a *Find* from another console makes this one ring. It stays
+live while the console is muted, because muted is exactly the state it governs:
+on **Ring** a find briefly unmutes the console so it can answer and mutes it
+again afterwards; on **Quiet** the console still shows the notice and blinks
+its LED and never makes a sound. See [Find my Braino](#nearby).
+
 Automatic NTP resync is **1–24 hours**, default **6 hours**; boot-time sync and
 the Network screen's **Sync now** action stay immediate. **Power** holds
 the idle policy, its two delays and the hold-to-unlock guard — see [Screen
@@ -1446,13 +1458,6 @@ plays a note at the new level. On a board with no audio path at all the tab says
 rather than offering controls that do nothing — "this board cannot" and "you
 have muted it" are different things to tell an owner — though every supported
 board has one today. See [Sound](#sound).
-
-The tab's last row is **Find alert**, which decides whether a *Find* from
-another console makes this one ring. It is the one control here that stays live
-while the console is muted, because muted is exactly the state it governs: on
-**Ring** a find briefly unmutes the console so it can answer and mutes it again
-afterwards; on **Quiet** the console still shows the notice and blinks its LED
-and never makes a sound. See [Find my Braino](#nearby).
 
 **Admin** holds the PIN and **Recalibrate touch**. The calibration wizard runs
 on its own only when nothing is stored, which leaves one hole it cannot fill: a
@@ -1719,7 +1724,7 @@ that works when you need it and one that does not:
 - **It will unmute a muted console, and mute it again afterwards.** A console
   that has been silenced is exactly the one you cannot find, so a find flips
   the switch to answer and puts it back the moment the alert ends. If you would
-  rather it never did that, **Settings > Sound > Find alert: Quiet** leaves the
+  rather it never did that, **Settings > Nearby > Find alert: Quiet** leaves the
   notice and the LED and takes the bell -- and with it the unmuting.
 - **It wakes the screen even from sleep**, arriving at the lock screen if you
   use hold-to-unlock, which is the screen that shows the wordmark and the
@@ -2357,7 +2362,7 @@ Portal+ takes no cards and looks at no storage.
 
 ### The BLE beacon
 
-The beacon is **off by default** and opt-in from *Settings -> Device -> Beacon*. When it is
+The beacon is **off by default** and opt-in from *Settings -> Nearby -> Beacon*. When it is
 on, the launcher header shows the Bluetooth sign -- drawn **only** while the radio
 is genuinely advertising, so it is never a question of whether an icon looks
 greyed out. It stands with this console's tag at the head of the header's
@@ -3086,8 +3091,8 @@ src/
     WasmStack*.cpp      the interpreter's own native stack
     WasmDepth.h         how deep an app may go before it is ended (pure, host-tested)
   games/                one .cpp/.h pair per game and per system app
-    SettingsApp.cpp    Settings: lifecycle, the four tabs, touch routing
-    SettingsPanels.cpp  the Device, Power and Sound tab bodies
+    SettingsApp.cpp    Settings: lifecycle, the five tabs, touch routing
+    SettingsPanels.cpp  the Device, Nearby, Power and Sound tab bodies
     SettingsPin.cpp     the admin PIN pad and the Admin tab
     CountryData.cpp     capitals, continents, difficulty tiers
     CountryDataTable.cpp  generated -- see tools/gen_country_facts.py

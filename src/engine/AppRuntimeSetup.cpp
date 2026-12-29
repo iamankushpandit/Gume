@@ -110,7 +110,7 @@ void BrainoApp::settleSetup() {
         case SetupScreen::Want::Nearby:
             /* Nearby's own screen, its Name chips and keyboard: the setup
              * has no second way of naming a console. Home comes back. */
-            launch(appById("nearby"));
+            openNearby();
             return;
         case SetupScreen::Want::Leave:
             closeSetup();

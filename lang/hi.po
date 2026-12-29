@@ -1000,7 +1000,7 @@ msgstr "परिचय"
 msgid "What Braino! is."
 msgstr "Braino! क्या है।"
 
-#: src/engine/AppRegistry.cpp src/games/LudoPanel.cpp src/games/MancalaDraw.cpp src/games/NearbyApp.cpp
+#: src/engine/AppRegistry.cpp src/games/LudoPanel.cpp src/games/MancalaDraw.cpp src/games/NearbyApp.cpp src/games/SettingsApp.cpp
 #, fuzzy
 msgid "Nearby"
 msgstr "पास में"
@@ -30363,16 +30363,6 @@ msgstr "यहाँ चालू करो"
 
 #: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
-msgid "Settings > Beacon"
-msgstr "सेटिंग > बीकन"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
-msgid "Then"
-msgstr "फिर"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
 msgid "Settings > Nearby"
 msgstr "सेटिंग > पास में"
 
@@ -31977,11 +31967,6 @@ msgstr "एडमिन"
 msgid "Light: %s"
 msgstr "बत्ती: %s"
 
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Beacon: %s"
-msgstr "बीकन: %s"
-
 #: src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Network"
@@ -31996,16 +31981,6 @@ msgstr "समय: %u घं"
 #, fuzzy
 msgid "Letters: %s"
 msgstr "अक्षर: %s"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Nearby: %s"
-msgstr "पास में: %s"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "needs Beacon"
-msgstr "बीकन चाहिए"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
@@ -32031,6 +32006,51 @@ msgstr "स्कोर, नाम, वाई-फ़ाई और सेटि�
 #, fuzzy
 msgid "Brightness"
 msgstr "चमक"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Beacon: %s"
+msgstr "बीकन: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Nearby play: %s"
+msgstr "पास का खेल: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Find alert: %s"
+msgstr "ढूँढने पर: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Ring"
+msgstr "बजे"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Quiet"
+msgstr "चुप"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Who is here"
+msgstr "यहाँ कौन है"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Beacon lets consoles in the room see this one."
+msgstr "बीकन से कमरे के कंसोल इसे देख पाते हैं।"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Turn it off and everything on this page is off."
+msgstr "इसे बंद करें तो इस पन्ने का सब बंद।"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "This console is %s."
+msgstr "यह कंसोल %s है।"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
@@ -32171,21 +32191,6 @@ msgstr "सुनकर देखो"
 #, fuzzy
 msgid "Say hello"
 msgstr "नमस्ते बोलो"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Find alert: %s"
-msgstr "ढूँढने पर: %s"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Ring"
-msgstr "बजे"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Quiet"
-msgstr "चुप"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
