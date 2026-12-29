@@ -47,7 +47,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import card_inputs                                    # noqa: E402
+import choose_tests                                   # noqa: E402
 import envs                                           # noqa: E402
+import game_libs                                      # noqa: E402
 import repo_files                                     # noqa: E402
 from check_release_gate import jobs, strip_comments   # noqa: E402
 
@@ -73,9 +75,11 @@ ACTIONS = {
 # What a job runs and need not be started by: (the job's switch, the file).
 # A switch is one of plan's outputs, or a card workflow.
 EXCEPT = {
-    ("host", "tools/run_host_tests.py"):
+    ("walk", "tools/run_host_tests.py"):
         "the host job runs every host test on every pull request",
     ("host", "tools/game_libs.py"):
+        "run by a PC build that leaves games out, and no job makes one",
+    ("walk", "tools/game_libs.py"):
         "run by a PC build that leaves games out, and no job makes one",
     ("card-image", "tools/game_libs.py"):
         "run by a build that leaves games out, and no card image does",
@@ -223,11 +227,13 @@ def environments(path):
 
 
 KINDS = envs.classify()
+LIBRARIES = game_libs.libraries()
 # Each of plan's outputs a job may wait on, and what makes it say yes.
 SWITCHES = {
     "envs": lambda path: bool(environments(path)),
     "qemu": lambda path: any(KINDS[env] in envs.FIRMWARE_KINDS for env in environments(path)),
     "host": lambda path: envs.reaches_host([path]),
+    "walk": lambda path: choose_tests.walk([path], LIBRARIES)[0] != choose_tests.NOTHING,
     "gamemaker": lambda path: envs.reaches_game_maker([path]),
 }
 CARDS = {
@@ -256,6 +262,8 @@ def skippable():
         for switch in sorted(set(re.findall(r"\bneeds\.plan\.outputs\.(\w+)", block)) - set(by_switch)):
             unread.append("ci.yml's %s uses plan's output %s, but not in an if: of one line, so what "
                           "it is skipped by is not known" % (name, switch))
+        if name == "verify":               # it reads the answers; it is never left out by one
+            unread = [u for u in unread if not u.startswith("ci.yml's verify uses")]
         called = re.search(r"^    uses: \./(\S+)", head, re.M)
         for switch, text in by_switch.items():
             found.append((name, switch, dict(

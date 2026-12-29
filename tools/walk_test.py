@@ -63,8 +63,13 @@ in Linux or WSL after building host/ that way:
 
     python3 tools/walk_test.py build/host/braino
     python3 tools/walk_test.py build/host/braino --only party --shots out/
+    python3 tools/walk_test.py build/host/braino --only small --only splash
     python3 tools/walk_test.py build/host/braino --only guest --pose landscape
     python3 tools/walk_test.py build/host/braino --only guest --language Spanish --shots out/
+
+--only takes a section of the walk (SECTIONS), and may be given again. Each
+starts from a new console and stands by itself, so CI runs them side by side
+(tools/pc_tests.py), and together they are the whole walk.
 
 --language sets the console's language once the setup is done, which is how
 every game is seen in a translation; only the Guest walk finds its way by
@@ -171,6 +176,17 @@ SETUP_WAITS = (6, 16)
 # line in tools/game_tests_baseline.json, fails it, as an app with no host
 # test does. The root CLAUDE.md's "Adding a game or an app", step 16.
 PLAYS: dict[str, dict[str, object]] = {}
+# The sections of the walk, for --only. The first six are on a console at a
+# television's size and begin with the setup; the last two on a small one.
+SECTIONS = {"setup": "the first-time setup, which the next five begin with",
+            "guest": "every game and app, as Guest",
+            "party": "the group games",
+            "admin": "the administrator's screens, players, the cable, a restart and Reset device",
+            "admin-games": "every game and app, as the administrator",
+            "player-games": "every game and app, as a player given some of them",
+            "small": "notices, letters and the ring on the smallest panel",
+            "splash": "every game started from its splash"}
+SMALL = {"small", "splash"}
 PLAY_WAYS = ("keys", "touch")
 
 
@@ -197,8 +213,12 @@ def app_ids() -> dict[str, str]:
     ids = {}
     for a in playable_apps() + system_apps():
         ids[a.title] = a.id
-        if getattr(a, "screen_title", None):
-            ids.setdefault(a.screen_title, a.id)
+        for other in (getattr(a, "screen_title", None), getattr(a, "label", None)):
+            if other:
+                ids.setdefault(other, a.id)
+    # A tile is named after the first words drawn on it, and these icons are
+    # letters. One missing here fails Walk.games().
+    ids.update({"A": "trace", "n": "spanish", "8": "elements", "Aa": "grewords", "i": "about"})
     return ids
 
 
@@ -232,6 +252,8 @@ class Walk:
         self.opened: dict[str, set[str]] = {}
         self.do = Runner(console)
         self.ids = app_ids()                    # a screen's title -> its app's id, for PLAYS
+        self.chosen: set[str] | None = None     # --games: the ids of the games to open, or all
+        self.tile_names: set[str] = set()       # every tile there can be, or none to check no names
 
     # ------------------------------------------------------------ reporting
     def fail(self, what: str):
@@ -1261,12 +1283,24 @@ class Walk:
             self.at(f"Launcher page {page} as {who}: {', '.join(n for n, _ in tiles)}")
             self.check(f"Launcher page {page} as {who}", self.launcher_header)
             for tile in tiles:
+                if self.tile_names and tile[0] not in self.tile_names:
+                    self.fail(f"the tile {tile[0]!r} is no app's name: add its icon's letters to app_ids()")
+                if not self.wanted(tile[0]):
+                    continue
                 seen += 1
                 if [t for t in self.tiles()] != tiles:
                     self.fail(f"coming back from an app turned the page ({[n for n, _ in self.tiles()]})")
                     break
                 self.app(*tile, who)
         print(f"  opened {seen}", flush=True)
+        if self.chosen and who == "Admin":      # who is shown every game
+            missing = self.chosen - {self.ids.get(name) for name in self.opened[who]}
+            if missing:
+                self.fail(f"never opened {', '.join(sorted(missing))}")
+
+    def wanted(self, tile: str) -> bool:
+        """Whether this walk opens that tile: --games may name only some."""
+        return self.chosen is None or self.ids.get(tile) in self.chosen
 
     def play_one(self, app_id: str):
         """Find one game's tile and give it everything games() gives it."""
@@ -2045,10 +2079,11 @@ class Walk:
             self.fail(f"after three wrong PINs the right one answered {self.c.reply!r}")
 
     @part(covers="storage players", needs="stored")
-    def guest_kept_nothing(self, data: Path):
+    def guest_kept_nothing(self, data: Path, player_too: bool):
         """README and PRIVACY.md: Guest stores nothing at all. Read once the
         program has stopped: no setting of Guest's slot and no file of
-        Guest's, beside the files the players' visits did write."""
+        Guest's, beside the files the players' visits did write where a
+        section had a player's visit that writes one (`player_too`)."""
         self.where = "Guest stores nothing"
         guest = f"p{GUEST_SLOT}"
         nvs = data / "nvs.txt"
@@ -2062,7 +2097,7 @@ class Walk:
             if name.startswith(guest + "-"):
                 self.fail(f"Guest has a file: files/{name}")
         players = [n for n in files if re.match(r"p[0-4]-", n)]
-        if not players:
+        if player_too and not players:
             self.fail("no player's visit wrote a file either, so this proves nothing: "
                       f"files/ holds {sorted(files)[:10]}")
         print(f"  {len(keys)} settings and {len(files)} files kept; "
@@ -2428,17 +2463,39 @@ def card_titles(apps: Path) -> dict[str, str]:
 
 
 @part(covers="cards", needs="keys controls")
-def check_cards(walk: "Walk", titles: dict[str, str]):
-    """The card games were the administrator's alone, and every one opened."""
-    walk.where = "card games"
+def check_cards(walk: "Walk", titles: dict[str, str], who: str):
+    """Once `who` has opened every tile: the card games are the
+    administrator's alone, and each of them opened."""
+    walk.where = f"card games as {who}"
+    if not walk.opened.get(who):
+        walk.fail("no tile was opened, so this proves nothing")
+        return
     for folder, title in titles.items():
-        if title not in walk.opened.get("Admin", set()):
+        if who == "Admin" and title not in walk.opened[who]:
             walk.fail(f"the administrator's launcher did not offer and open {title!r} (apps/{folder})")
-        for who in ("Guest", "Ann"):
-            if title in walk.opened.get(who, set()):
-                walk.fail(f"{who}'s launcher offered {title!r}, which nobody gave them")
-    opened = sorted(walk.opened.get("Admin", set()) & set(titles.values()))
-    print(f"  card games the administrator opened: {opened}", flush=True)
+        elif who != "Admin" and title in walk.opened[who]:
+            walk.fail(f"{who}'s launcher offered {title!r}, which nobody gave them")
+    print(f"  card games {who} opened: {sorted(walk.opened[who] & set(titles.values()))}", flush=True)
+
+
+def add_ann(walk: "Walk"):
+    """The player the sections about a player need, added over the cable."""
+    for line in ("unlock 0000", 'profile-add "Ann"', "lock"):
+        if not walk.c.ask(line).startswith("ok"):
+            walk.fail(f"the console refused {line!r}: {walk.c.reply!r}")
+    walk.c.settle(0.4)
+
+
+def set_up_as_admin(walk: "Walk"):
+    """A console just started, or in its setup: past it, as the administrator."""
+    if not walk.wait_screen("Setup", "Launcher", "Profiles", limit=START_WAIT):
+        return False
+    for line in ("unlock 0000", "set setup done", "lock"):
+        if not walk.c.ask(line).startswith("ok"):
+            walk.fail(f"the console refused {line!r}: {walk.c.reply!r}")
+    walk.c.settle(0.4)
+    walk.be("Admin", admin=True)
+    return True
 
 
 @part(covers="launcher selector", needs="keys controls cable panels")
@@ -2449,13 +2506,8 @@ def check_letters(walk: "Walk"):
     stop is reached, a letter and the search do what a finger there does, and
     Left goes back to the tiles."""
     walk.at("The letters down the side of the launcher")
-    if not walk.wait_screen("Setup", "Launcher", "Profiles", limit=START_WAIT):
+    if not set_up_as_admin(walk):
         return
-    for line in ("unlock 0000", "set setup done", "lock"):
-        if not walk.c.ask(line).startswith("ok"):
-            walk.fail(f"the console refused {line!r}: {walk.c.reply!r}")
-    walk.c.settle(0.4)
-    walk.be("Admin", admin=True)
     for _ in walk.pages():       # to the first page
         break
 
@@ -2890,7 +2942,8 @@ def check_splash_by_keys(walk: "Walk"):
     see it then tries that game again, and only a card seen is judged."""
     walk.at("OK on a game's splash")
     walk.home()
-    games = [(p, n) for p, tiles in walk.pages() for n, _ in tiles if n not in NO_SPLASH and not walk.dimmed(n)]
+    games = [(p, n) for p, tiles in walk.pages() for n, _ in tiles
+             if n not in NO_SPLASH and walk.wanted(n) and not walk.dimmed(n)]
     tried, failed = 0, len(walk.failures)
 
     def own() -> list:
@@ -2953,7 +3006,7 @@ def check_splash_by_keys(walk: "Walk"):
         tried += 1
         walk.c.settle(0.3)
         walk.home()
-    if tried < 10:
+    if tried < max(1, min(10, len(games) // 2)):
         walk.fail(f"only {tried} splashes were seen in time")
     # The OK that started Tic-Tac-Toe did not also play its first square:
     # opened again, it does not ask whether to carry on.
@@ -3535,8 +3588,8 @@ def main() -> int:
     ap.add_argument("--port", type=int,
                     help="the remote page's port; by default a free one, chosen for this run")
     ap.add_argument("--shots", type=Path, help="keep a picture of every screen checked here")
-    ap.add_argument("--only", choices=("setup", "guest", "party", "admin", "small", "splash"),
-                    help="one section; small and splash by themselves only with --on")
+    ap.add_argument("--only", choices=SECTIONS, action="append", help="one section; may be given again")
+    ap.add_argument("--games", help="open only these games' tiles, by their ids and commas")
     ap.add_argument("--pose", help="BRAINO_POSE for the program: a motion sensor, so a rotation lock")
     ap.add_argument("--program-log", type=Path,
                     help="write every line the program prints here; with --fit, its [fit] lines too")
@@ -3548,8 +3601,9 @@ def main() -> int:
                     help="a folder of card games to put in the run's apps folder, for a build with card games on")
     args = ap.parse_args()
     titles = card_titles(args.apps) if args.apps else {}
-    if args.only in ("small", "splash") and not args.on:
-        ap.error("small and splash are in the PC's admin section")
+
+    def want(*sections: str) -> bool:
+        return args.only is None or bool(set(sections) & set(args.only))
     if args.shots:
         args.shots.mkdir(parents=True, exist_ok=True)
     if args.on:
@@ -3566,49 +3620,72 @@ def main() -> int:
         extra = {"BRAINO_BLE_LOOPBACK": str(air)}
         if args.fit:
             extra |= {"BRAINO_FIT_LOG": "1", "BRAINO_TEXT": "board"}
-        other = Console(args.binary, beside, "%dx%d" % SMALL_PANEL, extra=extra | {"BRAINO_HOST_COMMANDS": "1"})
-        console = other
-        walk = Walk(other, args.shots, bool(args.pose))
+        console, walk, tail = None, Walk(None, args.shots, bool(args.pose)), []
+        if walk.ids and not args.language:
+            walk.tile_names = set(walk.ids) | set(titles.values()) | {"Expansions", "Group games"}
+        if args.games:
+            walk.chosen = set(args.games.split(","))
+            unknown = walk.chosen - set(walk.ids.values())
+            if unknown:
+                ap.error(f"no game called {', '.join(sorted(unknown))}")
         do = walk.do
-        try:
-            # First and by itself, so that neither console is left alone long
-            # enough to go idle while the other one is walked.
-            do(walk.setup_upright)
-            console = Console(args.binary, data, args.panel, args.port, args.pose, args.program_log, extra)
-            walk.c, walk.other = console, other
-            do(walk.setup)
-            stop(other, walk)
-            walk.other = None
-            if args.language:
-                for line in ("unlock 0000", "set language " + args.language, "lock"):
-                    if not console.ask(line).startswith("ok"):
-                        walk.fail(f"the console refused {line.split()[0]}: {console.reply!r}")
-                console.settle(0.4)
-            if args.only != "setup":
+        if want(*(set(SECTIONS) - SMALL)):
+            other = Console(args.binary, beside, "%dx%d" % SMALL_PANEL, extra=extra | {"BRAINO_HOST_COMMANDS": "1"})
+            console = walk.c = do.driver = other
+            try:
+                # First and by itself, so that neither console is left alone long
+                # enough to go idle while the other one is walked.
+                do(walk.setup_upright)
+                console = Console(args.binary, data, args.panel, args.port, args.pose, args.program_log, extra)
+                walk.c, walk.other = console, other
+                do(walk.setup)
+                stop(other, walk)
+                walk.other = None
+                if args.language:
+                    for line in ("unlock 0000", "set language " + args.language, "lock"):
+                        if not console.ask(line).startswith("ok"):
+                            walk.fail(f"the console refused {line.split()[0]}: {console.reply!r}")
+                    console.settle(0.4)
                 walk.home()
-                if args.only in (None, "guest"):
+                if want("guest"):
                     walk.check("Launcher as Guest", walk.launcher_header)
                     do(walk.header_controls)
                     do(walk.games, "Guest")
-                if args.only in (None, "party"):
+                    if titles and not args.games:
+                        do(check_cards, walk, titles, "Guest")
+                if want("party"):
                     do(walk.party)
                     do(walk.party_play)
                     do(walk.party_tile)
-                if args.only in (None, "admin"):
+                if want("admin", "admin-games", "player-games"):
                     walk.be("Admin", admin=True)
+                if want("admin"):
                     do(walk.settings)
                     do(walk.admin_doors)
                     do(walk.pin_every_time)
                     do(walk.players)
                     do(walk.edit_is_admins)
-                    do(walk.set_up_again, titles)
+                elif want("player-games"):        # else the players part has added Ann
+                    add_ann(walk)
+                if want("admin", "player-games"):
+                    do(walk.set_up_again, titles)     # it gives Ann what check_apps_given looks for
+                if want("admin-games"):
                     do(walk.games, "Admin")
+                    if titles and not args.games:
+                        do(check_cards, walk, titles, "Admin")
+                if want("admin"):
                     do(walk.header_controls)      # locking ends the administrator's session
                     walk.check("Launcher after the lock screen", walk.launcher_header)
+                if want("admin", "player-games"):
                     walk.be("Ann")
+                if want("admin"):
                     do(walk.header_controls)
+                if want("player-games"):
                     do(walk.games, "Ann")
                     do(check_apps_given, walk)
+                    if titles:
+                        do(check_cards, walk, titles, "Ann")
+                if want("admin"):
                     do(walk.practises, "Ann")
                     do(walk.own_theme, "Ann", 1)
                     do(walk.no_edit, "Ann")
@@ -3616,51 +3693,52 @@ def main() -> int:
                     do(walk.practises, "Guest")
                     do(walk.no_edit, "Guest")
                     walk.be("Admin", admin=True)
-                    if titles:
-                        do(check_cards, walk, titles)
                     do(walk.console_players)
                     do(walk.console_gates, ("Ann",))   # last: it ends in the PIN's lockout
-        except (RuntimeError, OSError) as e:
-            walk.fail(str(e))
-        finally:
-            if console is not other:
-                other.kill()
-        tail = stop(console, walk)
-        # Once the program has stopped, what it kept; then the same data
-        # folder started again, as a console is switched off and on.
-        if args.only in (None, "admin"):
-            do(walk.guest_kept_nothing, data)
-            try:
-                console = Console(args.binary, data, args.panel, None, args.pose, extra=extra)
-                walk.c = console
-                do(walk.after_restart)
-                walk.be("Admin", admin=True)
-                do(walk.idle_ends_admin)
-                walk.be("Admin", admin=True)
-                do(walk.idle_ends_a_theme)
-                do(walk.reset_device, data)      # last: it leaves nothing to walk
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
-            tail = stop(console, walk) or tail
-        if args.only in (None, "admin"):
+            finally:
+                if console is not other:
+                    other.kill()
+            tail = stop(console, walk)
+            # Once the program has stopped, what it kept; then the same data
+            # folder started again, as a console is switched off and on.
+            do(walk.guest_kept_nothing, data, want("admin"))
+            if want("admin"):
+                try:
+                    console = Console(args.binary, data, args.panel, None, args.pose, extra=extra)
+                    walk.c = console
+                    do(walk.after_restart)
+                    walk.be("Admin", admin=True)
+                    do(walk.idle_ends_admin)
+                    walk.be("Admin", admin=True)
+                    do(walk.idle_ends_a_theme)
+                    do(walk.reset_device, data)      # last: it leaves nothing to walk
+                except (RuntimeError, OSError) as e:
+                    walk.fail(str(e))
+                tail = stop(console, walk) or tail
+        if want(*SMALL):
             try:
                 small = Path(tmp) / "small"
                 small.mkdir()
                 console = Console(args.binary, small, "%dx%d" % SMALL_PANEL,
                                   extra=extra | {"BRAINO_HOST_COMMANDS": "1"})
                 walk.c, walk.admin, walk.pose = console, False, False
+                do.driver = console
                 walk.guest_told = False
-                do(check_notices, walk)
-                do(check_letters, walk)
-                do(check_letters_off, walk)
-                do(check_carry_on_upright, walk)
-                do(check_ring_on_answers, walk)
-                do(check_splash_by_keys, walk)
-                do(check_ring_while_computer_plays, walk)
-                do(check_elements_squares, walk)
-                do(check_answers_with_a_remote, walk)
-                do(check_nearby_tab, walk)
-                do(check_ring_after_changes, walk)
+                if want("small"):
+                    do(check_notices, walk)
+                    do(check_letters, walk)
+                    do(check_letters_off, walk)
+                    do(check_carry_on_upright, walk)
+                    do(check_ring_on_answers, walk)
+                    do(check_ring_while_computer_plays, walk)
+                    do(check_elements_squares, walk)
+                    do(check_answers_with_a_remote, walk)
+                    do(check_nearby_tab, walk)
+                    do(check_ring_after_changes, walk)
+                if want("splash") and (want("small") or set_up_as_admin(walk)):
+                    do(check_splash_by_keys, walk)
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
             tail = stop(console, walk) or tail
