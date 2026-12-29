@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**194 promises: 155 proved by a test, 19 only by hand, 20 open.**
+**195 promises: 156 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -392,6 +392,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 194 | Settings' Letters switch takes the A to Z letters off the home screen: the tiles take their width, the search is the first control of the header, the same size as the padlock, every player's whole name still fits beside it, and the d-pad reaches it; switched on again, all is as it was | README, CHANGELOG (issue 207) | `launcher_header_test.cpp` (the header with and without the letters at every width and set of controls; no rail and tiles to the edge on every panel); `setup_flow_test.cpp` (the tour's letters page only with them on); `walk_test.py` `check_letters_off()` (switched off from the cable, a page by keys and by touch, the search from the header by both, switched on again) | source, PC | host, walk, walk-cards | test |
 
+## The check mark beside the clock
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 195 | The check mark beside the clock means a time server has answered since the console was started: a console that kept its time through a restart, or that nobody answered, shows the exclamation mark | README | `internet_requests_test.cpp` (`markWaitsForAnAnswer`): the firmware's own network code with a date already set, asked for two days with no answer, then answered | source | host | test |
+
 ## Checks and tests that guard how it works
 
 These hold no promise of their own; they keep the pieces above from going
@@ -447,7 +453,11 @@ wrong underneath. Named here so this page lists every one.
   a workflow runs can run, and the card image is rebuilt when its inputs move.
 - `check_ci_inputs.py`: a change to what a job runs -- a script, what it uses,
   the workflow itself -- starts that job, so no check is skipped over a change
-  to itself.
+  to itself; and every action the workflows use runs on Node.js 24.
+- `check_walk_parts.py`: every part of the walk names the game, app or shared
+  screen it covers and what it needs, and is run by the runner that leaves a
+  part out, with the reason, where a platform cannot do it; every driver does
+  all a test may ask, or says why not. No emulator is started for it.
 - `check_screen_art.py`: a run of the mock-up generator on an unchanged tree
   changes no picture: the same pixels are not written again, and artwork or a
   font that is not the right one is refused.

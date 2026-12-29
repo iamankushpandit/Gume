@@ -143,12 +143,12 @@ rule; the last group is the part only reading catches.
 | Rule | Checked by |
 |---|---|
 | Version, game count (README, CONTRIBUTING and every rulebook), system-app count, source listing, build figures, About derives its facts, screenshots, the site, an experimental build's age (warn at 25 days, fail at 30), the badges, which games each console plays (the README's table, and no "every game on every device"), LANGUAGES.md's string counts and free flash, the number of group games wherever prose counts them, no claim that the product images lack games from a card, the number of themes wherever a document counts them, the README's list of how many levels each course has, and the platform table's `custom_env_kind` for each board | `check_docs.py` |
-| This version's CHANGELOG section, which is the text of its release, is no longer than `NOTES_LIMIT` in `tools/pack_release.py`, and its wrapped lines are joined rightly | `check_docs.py` |
+| This version's CHANGELOG section, which is the text of its release, is no longer than `NOTES_LIMIT` in `tools/pack_release.py`, its wrapped lines are joined rightly, and each picture in it is a file of the repository, has words for who cannot see it, and gets the address at the release's own tag | `check_docs.py` |
 | Players are players, young players or the administrator: no word for an age group in a rulebook, the README, `docs/`, the site templates or any string under `src/` | `check_docs.py` |
 | `AGENTS.md` links every rulebook in the tree | `check_docs.py` |
 | The site header is styled once, in `site/nav.css`; no template styles `.nav`; nothing in it is fixed wider than 320px; the mark and Star cannot shrink; its links are written once, in `gen_site.NAV_LINKS`, and no template types its own; every page carries the visit counter in its head | `check_docs.py` (and `gen_site.py`) |
 | Every download and install link on the site has a count name in the one scheme | `check_docs.py`, and `gen_site.py` refuses to write the page |
-| A board is two files; no board flag in `[common]`; every board is flashable from the installer; TFT_eSPI and the profile agree | `check_boards.py` |
+| A board is two files; no board flag in `[common]`; every board is flashable from the installer; TFT_eSPI and the profile agree; no workflow builds a diagnostic environment but the emulator's `qemu`, and README lists every one | `check_boards.py` |
 | Launcher indices contiguous; no two game ids share a course or visibility key; every game has the icon, title and subtitle its splash is made of; every game is in one subject | `check_catalog.py` |
 | Every file in `src/games/` is a game's, several games' or every build's; every game has a seat keyed by its own id; every game that keeps a level (a `Course::Ladder`) shows how far the next one is, with `LevelGoal` | `check_game_libs.py` |
 | Every theme's colour pairs meet the contrast floors: words in a status colour on every ground, labels on every status fill, Chess's rings on both woods; no screen draws words in a bare status colour or a fixed ink on a status fill | `check_contrast.py` |
@@ -179,6 +179,7 @@ rule; the last group is the part only reading catches.
 | Nothing is published until every image is built and every emulator test has passed: `release.yml`'s one publishing job needs the checks, both walks (as built, and with card games on), Android, the ESP32 builds, the ESP32 images started in QEMU, both card workflows, the card games, the game maker's installers and the Pi card update run on made-up cards; the Pi images must answer `identify` in QEMU; every ESP32 image must start as far as its app in QEMU and `env:qemu` answer `identify` and walk every screen, in a pull request (`verify` judges it) and a release; the site waits for every release; the card workflows refuse a versioned card; the checks run every checker, `check_game_tests.py` among them, and skip none but `check_about.py` | `check_release_gate.py` |
 | The card workflows' trigger paths and Buildroot version match `card_inputs.py` and `build.sh` | `check_card_inputs.py` |
 | A change to what a job of CI runs starts that job: each script its steps name, what that script uses, the headers a build takes from outside `src/` and the job's own workflow, for every job a pull request may skip (the board builds, the emulator's walk, the PC build, both walks, Android, the game maker's installers) and both card workflows | `check_ci_inputs.py` |
+| Every action a workflow uses runs on Node.js 24 | `check_ci_inputs.py` |
 | No check a pull request or a release waits for is switched off: no step or job of one has a condition it may not have, lets a failure through or has lost its command, and `verify` needs and judges every job of `ci.yml`. A release carries the game maker's installers when `PUBLISH_GAME_MAKER` says so and not otherwise, and the documents agree | `check_release_gate.py` |
 | A release that stopped part-way is finished whole by starting it again, a draft of it becomes the release, a card never becomes the newest release, and nothing is made while GitHub does not answer or a file does not match its checksum: `publish`'s own steps, taken from `release.yml` and run against a stand-in for GitHub | `check_release_run.py` (in Linux or WSL; on Windows it says it did not run) |
 | Every host test states its build line, builds and passes | `run_host_tests.py` |
@@ -193,6 +194,7 @@ rule; the last group is the part only reading catches.
 
 | A card game's screen is there again after the lock screen and the saver, whether it exports `redraw()`, draws everything every frame or neither; one slow save does not end a game, and a game that does nothing but save is stopped | `wasm/sandbox/wake.py` (the `walk-cards` job), `wasm_picture_test.cpp`, `wasm_guard_test.cpp` |
 | Every game and app in `APP_REGISTRY` has a host test naming it (`// Covers: <id>`), counted only if `docs/TESTS.md`, where it exists, names it in a `test` row, and a play in `walk_test.py` by keys and by touch (`@plays`); the ones from before the rule are a list that may only shrink, checked against the list as git first saw it | `check_game_tests.py` |
+| Every part of the walk says which game, app or shared screen it covers and what it needs of a platform, and is run by the runner that leaves out, by name and with the reason, what a platform cannot do; every platform's driver does all that a test may ask, or says why not | `check_walk_parts.py` |
 | The pin tables and diagrams in `docs/boards/` match the profiles | `gen_board_docs.py --check` |
 | `gen_screens.py` rewrites no picture that did not change, and takes map-n-flag at the pinned commit and Windows' fonts or stops (that a mock-up is up to date is still for whoever changed the screen to see) | `check_screen_art.py` |
 | Every environment says whether it is product, experimental or diagnostic | `envs.py` |
@@ -923,12 +925,14 @@ What follows from the classification:
   stores the next base, and a push that finds a base over 60 days old stores
   it again so it does not expire. `host/rg40xxv/README.md` ("In CI") has the
   detail.
-- **A diagnostic is built only when its own source or `platformio.ini`
-  moves** -- `tools/envs.py --for-changes` derives that from each one's
-  `build_src_filter`, so touching `src/battery_diag.cpp` builds the four
-  batdiag environments and nothing else. A board header does not trigger one:
-  the product environment for that board already compiles the same header, so
-  building the probe again is a slower way of learning the same thing.
+- **GitHub builds no diagnostic** (the owner's decision of 25 December
+  2026), except that `esp32-qemu.yml` builds `qemu` for the emulator's tests
+  itself. A change to `platformio.ini` built twelve probes nobody downloaded.
+  So `envs.py --for-changes` never names one, and a probe's own source builds
+  nothing. The code stays; README's "Diagnostics" lists every one with its
+  board, and says that one may need a small repair first, because nothing
+  proves it still compiles. `check_boards.py` holds the workflows and that
+  table to this.
 - **The Pages workflow builds product environments only.** It offers no probe
   for download, so it has no business compiling one.
 - **A release publishes product environments only.** Every tag used to attach
@@ -2419,7 +2423,9 @@ Work through all four groups. Nothing here is optional for a screen that ships.
       proves nothing;
     - a play of its own in `tools/walk_test.py`, one by the remote's keys
       and one by the phone's touch pad: functions under
-      `@plays("<id>", "keys")` and `@plays("<id>", "touch")`, which the walk
+      `@plays("<id>", "keys")` and `@plays("<id>", "touch")`, each with
+      `@part(covers="game:<id>", needs="keys controls")` under it (or
+      `touch`: `tools/walk_parts.py`), which the walk
       runs when it opens the app's tile, so CI plays it on every pull
       request and the release gate before every tag. Opening the tile is
       not a play: every app gets that already.
@@ -2971,7 +2977,11 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           on a control or under the outline),
                           walk_test.py (every screen of the PC build walked
                           with a remote's keys; run before handing anybody a
-                          Linux image),
+                          Linux image) over driver.py (what a test may ask
+                          of a platform) + driver_pc.py (the PC build's) +
+                          walk_parts.py (what each part covers and needs,
+                          and the runner that leaves out and says so) +
+                          check_walk_parts.py,
                           walk_consoles_test.py (short starts of it as a
                           Raspberry Pi and as a console that takes no
                           cards, checking what each must not show),
@@ -3111,6 +3121,8 @@ docs/                     SD_CONTENT_SPEC.md, PORTING.md, screens/,
                           TESTS.md (every promise the documents and the
                           site make, and the check or test that proves
                           it -- check_docs.py holds it to the tree),
+                          TESTING-A-PLATFORM.md (the tests are written once:
+                          a platform's driver, and what it leaves out),
                           RESEARCH.md, STANDARDS-ALIGNMENT.md and
                           CERTIFICATION.md (for educators and reviewers;
                           no claim of certification or proven effect),
@@ -3275,6 +3287,11 @@ Before tagging, on `main`:
    the day it is written. `check_docs.py` refuses a section longer than
    `NOTES_LIMIT` in `tools/pack_release.py`: 5.16's had grown to 171,000
    characters, which nobody would have read and GitHub would have refused.
+   **The section carries its own pictures**, by their path in the repository
+   (`![Mancala](docs/gameplay/mancala.gif)`, or an `<img>` with a width and
+   words for who cannot see it); the release shows each at its own tag, and a
+   picture is not counted as words. Never add one to the release's page by
+   hand: publishing it again drops it, as it would have for 5.16.0.
 3. The build figures in `README.md` and `CLAUDE.md` are from a build of the
    branch being released. **`tools/build_stamp.py` compiles the branch name
    into the image**, so a figure measured on a feature branch is a few bytes

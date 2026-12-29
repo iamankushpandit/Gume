@@ -42,6 +42,7 @@ import game_libs
 import pack_release
 import gen_site
 import release_ready
+import repo_files
 from app_registry_parser import playable_apps
 
 # The app partition as the documents write it ("3,670,016"), from
@@ -179,13 +180,32 @@ def check_release_notes(problems):
     if version is None or not re.search(r"^## %s\b" % re.escape(version),
                                         read("CHANGELOG.md"), re.M):
         return      # check_version() says so
-    size = len(pack_release.changelog_section(version))
+    entry = pack_release.changelog_entry(version)
+    size = len(pack_release.words_of(pack_release.unwrapped(entry)))
     if size > pack_release.NOTES_LIMIT:
         fail(problems, "CHANGELOG.md: the %s section is %d characters, and it is "
                        "the text of the release: at most %d (NOTES_LIMIT in "
                        "tools/pack_release.py). One plain line for each thing a "
                        "player or an owner will notice; how and why go in the "
                        "commit message" % (version, size, pack_release.NOTES_LIMIT))
+    if len(pack_release.changelog_section(version)) > GITHUB_NOTES:
+        fail(problems, "CHANGELOG.md: the %s section with its pictures is longer than "
+                       "%d characters, and GitHub refuses a release's text at 125000; "
+                       "the release adds its own part" % (version, GITHUB_NOTES))
+    tracked = set(repo_files.tracked(ROOT))
+    for path, alt in pack_release.pictures(entry):
+        if path not in tracked:
+            fail(problems, "CHANGELOG.md: the %s section shows %r, which is not the path "
+                           "of a file in this repository from its top, such as "
+                           "docs/gameplay/mancala.gif; a release gives it the address at "
+                           "its own tag" % (version, path))
+        if not alt.strip():
+            fail(problems, "CHANGELOG.md: the picture %s in the %s section has no words "
+                           "for somebody who cannot see it (alt)" % (path, version))
+
+
+# GitHub takes 125,000 characters; this leaves room for what release.yml adds.
+GITHUB_NOTES = 100000
 
 
 def check_release_notes_rules(problems):
@@ -228,6 +248,35 @@ def check_release_notes_rules(problems):
     if got != joined:
         fail(problems, "tools/pack_release.py joins the lines of a CHANGELOG "
                        "section wrongly: %r, and should give %r" % (got, joined))
+
+    # Pictures: at the release's own tag, not counted as words, and refused
+    # when nobody would see them.
+    here = "docs/gameplay/mancala.gif"
+    raw = "https://raw.githubusercontent.com/%s/v%s/" % (pack_release.REPOSITORY, version)
+    page = "https://github.com/%s/blob/v%s/" % (pack_release.REPOSITORY, version)
+    shown = ('![Mancala](%s)\n\n<p><img src="%s" alt="Mancala"\nwidth="24%%"></p>\n\n'
+             '[How](docs/LANGUAGES.md), [there](https://example.org/a.png), [up](#top)' % (here, here))
+    wanted = ('![Mancala](%s)\n\n<p><img src="%s" alt="Mancala" width="24%%"></p>\n\n'
+              '[How](%sdocs/LANGUAGES.md), [there](https://example.org/a.png), [up](#top)'
+              % (raw + here, raw + here, page))
+    with section(shown):
+        got = pack_release.changelog_section(version)
+    if got != wanted:
+        fail(problems, "tools/pack_release.py gives a CHANGELOG section's pictures the "
+                       "wrong addresses: %r, and should give %r" % (got, wanted))
+    for body, wanted in (
+            ("x" * limit + "\n\n![Mancala](%s)" % here, 0),
+            ("![Gone](docs/gameplay/gone.gif)", 1),
+            ("![Mancala](%s%s)" % (raw.replace("v" + version, "main"), here), 1),
+            ('<img src="%s" width="24%%">' % here, 1),
+            ("![Mancala](%s)\n" % here * (GITHUB_NOTES // 80), 1)):
+        found = []
+        with section(body):
+            check_release_notes(found)
+        if len(found) != wanted:
+            fail(problems, "tools/check_docs.py finds %d thing(s) wrong with the pictures of "
+                           "a CHANGELOG section starting %r, and should find %d"
+                           % (len(found), body[-60:], wanted))
 
 
 def check_game_count(problems):

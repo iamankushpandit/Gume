@@ -209,8 +209,9 @@ three things, and it is worth knowing which of them your change triggers:
   `tools/envs.py` lists them, and `check_ci_inputs.py` fails when one is
   missing.
 - **When it does build, a pull request builds selectively** -- `app` always,
-  plus whatever `tools/envs.py --for-changes` says the diff reaches: a
-  diagnostic environment only when its own source or `platformio.ini` moved.
+  plus whatever `tools/envs.py --for-changes` says the diff reaches. The bench
+  probes are never built there; if you change one, build it yourself
+  ([README, Diagnostics](README.md#diagnostics)).
   Every product and experimental environment is built on a push to `main` or
   `dev`, which is the safety net rather than the first line of defence. If your change touches something every board shares, build
   the full derived set locally before opening the PR.
@@ -361,7 +362,8 @@ is:
 12. Ship its automated tests in the same pull request, or it is not
     released: a host test in `test/host/` whose header says
     `// Covers: <id>`, and a play of the game in `tools/walk_test.py` by keys
-    and by touch (`@plays("<id>", "keys")`, `@plays("<id>", "touch")`).
+    and by touch (`@plays("<id>", "keys")`, `@plays("<id>", "touch")`,
+    each with the `@part(covers=, needs=)` line that says what it tests).
     `tools/check_game_tests.py` checks both.
 
 Keep game code on the app-facing API: `AppContext`, `Ui::Renderer`, scoped
@@ -424,8 +426,8 @@ release carrying, per environment, all four flash parts and a single
 `-merged.bin` to write at `0x0`, and the games from a card in one zip --
 plus `SHA256SUMS.txt`, `FLASHING.txt` and `THIRD-PARTY-LICENSES.txt`, the
 libraries the images contain and their licences.
-Release notes are lifted from the `CHANGELOG.md` section for that version, so
-there is no second set to keep in step. Nothing is published until, in the
+Release notes are lifted from the `CHANGELOG.md` section for that version,
+pictures included, so there is no second set to keep in step. Nothing is published until, in the
 same run, every repository check and every host test has passed; the PC
 build has been walked with the sanitizers, as it is and with card games on;
 Android has compiled; every ESP32 image has started in QEMU, and every

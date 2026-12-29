@@ -29,7 +29,11 @@
  * or given up on: the radio holds it back, and each case says what becomes of
  * it.
  *
- *   g++ -std=c++17 -O2 -Wall -Wextra -Wno-format-truncation -ffunction-sections -Wl,--gc-sections -I test/host/net -I host -I host/shim -I include -I src -I src/hal -DGUME_BOARD_HEADER='"boards/host.h"' -DBOARD_NAME='"host"' test/host/internet_requests_test.cpp src/hal/BoardNetwork.cpp src/hal/BoardUpdate.cpp src/hal/BoardTraffic.cpp src/hal/TrafficLog.cpp src/hal/BoardStorage.cpp src/hal/SecretStoreEsp32.cpp -o internet_requests_test && ./internet_requests_test
+ * And the check mark beside the clock: a console that has a time from before
+ * it was started has no mark until a time server has answered (issue
+ * 352).
+ *
+ *   g++ -std=c++17 -O2 -Wall -Wextra -Wno-format-truncation -ffunction-sections -Wl,--gc-sections -I test/host/net -I host -I host/shim -I include -I src -I src/hal -DGUME_BOARD_HEADER='"boards/host.h"' -DBOARD_NAME='"host"' test/host/internet_requests_test.cpp src/hal/BoardNetwork.cpp src/hal/BoardUpdate.cpp src/hal/BoardTraffic.cpp src/hal/TrafficLog.cpp src/hal/Clock.cpp src/hal/BoardStorage.cpp src/hal/SecretStoreEsp32.cpp -o internet_requests_test && ./internet_requests_test
  */
 
 #include <cstdio>
@@ -48,6 +52,7 @@
 #include <nvs.h>
 #include <nvs_flash.h>
 
+#include "Clock.h"
 #include "DataFiles.h"
 #include "SleepPower.h"
 #include "Watchdog.h"
@@ -83,6 +88,7 @@ struct Radio {
 } radio;
 
 bool sntpRunning = false;
+bool timeAnswers = false;                            // a time server is there to answer
 uint32_t nowMs = 1000;
 std::map<std::string, std::vector<uint8_t>> store;   // one console's settings
 std::set<std::string> flash;                         // the namespaces of an ESP32's
@@ -118,6 +124,8 @@ T get(const char* key, T fallback) {
 }
 
 }  // namespace
+
+sntp_sync_time_cb_t sntpAnswered = nullptr;
 
 WiFiClass WiFi;
 HardwareSerial Serial;
@@ -177,8 +185,19 @@ int WiFiUDP::endPacket() {
     ++(destPort_ == 123 ? asked.time : asked.other);
     return 1;
 }
-int WiFiUDP::parsePacket() { return 0; }
-int WiFiUDP::read(uint8_t*, size_t) { return 0; }
+int WiFiUDP::parsePacket() {
+    remotePort_ = 123;
+    return timeAnswers ? 48 : 0;
+}
+int WiFiUDP::read(uint8_t* out, size_t len) {
+    if (!timeAnswers || len < 48) return 0;
+    const uint32_t ntp = static_cast<uint32_t>(std::time(nullptr)) + 2208988800UL;
+    std::memset(out, 0, len);
+    out[0] = 0x24;   // a server's answer, version 4
+    out[1] = 2;
+    for (int i = 0; i < 4; ++i) out[40 + i] = static_cast<uint8_t>(ntp >> (24 - 8 * i));
+    return 48;
+}
 
 void configTzTime(const char*, const char*, const char*, const char*) {
     ++asked.clients;
@@ -541,7 +560,34 @@ void joinLeftUnderWay() {
 
 }  // namespace
 
+/* Before anything else: the mark is this start's, and a test is one start. */
+void markWaitsForAnAnswer() {
+    console(true, true, Picked);
+    Board board;
+    check(Clock::synced() && !Clock::checked(), "started with the time it had: a date, and no check mark");
+    run(board);
+    pressEverything(board);
+    check(asked.time > 0 && asked.clients > 0, "the time is asked, and nobody answers");
+    check(!Clock::checked(), "no answer: no check mark");
+    check(board.lastTimeSyncEpoch() == 0, "no answer: and System Info says never");
+    timeAnswers = true;
+    run(board);
+    check(Clock::checked() && board.lastTimeSyncEpoch() != 0, "asked again later and answered: the check mark");
+    timeAnswers = false;
+
+    /* An answer to lwIP's own client counts too, on the next start's board. */
+    console(true, true, Picked);
+    Board next;
+    run(next);
+    check(next.lastTimeSyncEpoch() == 0 && sntpAnswered != nullptr, "the next one: asked, and not answered");
+    sntpAnswered(nullptr);
+    next.tickTimeSync();
+    check(next.lastTimeSyncEpoch() != 0, "lwIP's client was answered: the time was checked");
+}
+
 int main() {
+    markWaitsForAnAnswer();
+
     /* Everything on: each kind of request is made, so each counter works,
      * and the zone is asked once however long the console runs. */
     {

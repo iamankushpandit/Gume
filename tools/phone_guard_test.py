@@ -335,11 +335,7 @@ def start_unjoined(binary: str, folder: Path):
     """The program on `folder`, with one phone on its page that has not typed
     the code. start()'s types it at once, and the card a console raises at
     start goes with that."""
-    remote, wt.Remote = wt.Remote, Visitor
-    try:
-        console = wt.Console(binary, folder, PANEL, extra={"BRAINO_HOST_COMMANDS": "1"})
-    finally:
-        wt.Remote = remote
+    console = wt.Console(binary, folder, PANEL, extra={"BRAINO_HOST_COMMANDS": "1"}, phone=Visitor)
     return console, wt.Walk(console, None), console.remote
 
 

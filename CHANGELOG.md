@@ -13,6 +13,17 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The website's visit counter says which version was installed.** Every
   install click after 5.16.0 was still counted as 5.14.0, because the counter
   keeps the first label it sees; the version is now part of each click's name.
+- **Release notes keep their pictures.** They are written in this file with the
+  words, and each release shows them as they were on its day.
+- **The checks no longer lean on a part GitHub is retiring.** Every action the
+  workflows use runs on Node.js 24, and a check refuses an older one.
+- **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
+  were built whenever `platformio.ini` changed. The README lists each one and
+  how to build it yourself.
+- **The check mark beside the clock means what it says.** It is there once the
+  time has been checked with a time server since the console was started. It
+  used to come up on a new console with no Wi-Fi, because the clock already had
+  a time from before.
 - **Updating a card on Windows is a double-click.** One file,
   `Update-Braino-Card.cmd`, updates a Raspberry Pi's card or an RG40XX V's and
   keeps the players: it asks for administrator rights, shows the cards with

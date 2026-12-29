@@ -1735,7 +1735,8 @@ The list scrolls, with a scroll bar, once there are more peers than fit.
   <img src="docs/screens/timezone.png" width="360" alt="Time zone picker">
 </p>
 
-Wi-Fi exists **only** to set the clock. The time zone is detected from the
+Wi-Fi exists **only** to set the clock, and the check mark beside the time says
+that it has been checked since the console was started. The time zone is detected from the
 public IP at each start-up and Sync until a zone is picked; the picker overrides it with named zones carrying
 POSIX rules (`CST6CDT,M3.2.0,M11.1.0`), so daylight saving is handled without
 anyone touching it in March and November.
@@ -2629,11 +2630,33 @@ one for the Zero 2 W. [host/rpizerow/README.md](host/rpizerow/README.md) and
 ### Diagnostics
 
 Some environments in `platformio.ini` are for the bench and not for players:
-hardware probes -- `bringup`, `batdiag`, `audiodiag`, `wifidiag`, `s3diag`,
-`diag4`, `diag32p` and their per-board copies -- and two builds of the whole
-console: `wasmspike`, which measures [games from a card](#games-from-a-card),
-and `qemu`, which runs in the emulator. Each environment declares which it is
-with `custom_env_kind`, and `tools/envs.py` is what every workflow asks:
+
+| Environment | Board | What it is for |
+|---|---|---|
+| `bringup`, `bringup_e32r32p` | E32R28T-1, E32R32P | Does the display, the touch and the SD card answer? |
+| `batdiag`, `batdiag_e32r32p` | E32R28T-1, E32R32P | Measuring the battery and its gauge against a meter |
+| `audiodiag`, `audiodiag_e32r32p` | E32R28T-1, E32R32P | The speaker: a sine, a sweep and every sound of the console |
+| `wifidiag` | any ESP32 | The Wi-Fi radio alone, with nothing else running |
+| `s3diag` | Freenove FNK0104B | Panel, touch and sound of that board |
+| `diag4` | E32R40T | Which bus, driver and backlight pin a 4-inch panel uses |
+| `diag32p` | E32R32P | The same probe on the 3.2-inch board's pins |
+| `wasmspike`, `wasmspike_e32r40t` | E32R28T-1, E32R40T | Measuring [games from a card](#games-from-a-card) |
+| `qemu` | none | Braino in the emulator, for the automatic tests |
+
+Build one yourself, with the board on USB:
+
+```bash
+pio run -e batdiag -t upload
+pio device monitor
+```
+
+To put Braino back, upload the board's own environment (`pio run -e app -t
+upload` for the E32R28T-1). GitHub builds none of these and no release
+carries one, except that the tests build `qemu` for themselves. So a probe
+that nobody has built for a while may need a small repair first.
+
+Each environment declares which kind it is with `custom_env_kind`, and
+`tools/envs.py` is what every workflow asks:
 
 ```bash
 python tools/envs.py --product        # Braino!, one environment a board
@@ -2641,15 +2664,7 @@ python tools/envs.py --experimental   # Braino! for a board not offered yet
 python tools/envs.py --diagnostic     # the ones for the bench
 ```
 
-CI builds one of these when its own source or `platformio.ini` changes, and
-`qemu` whenever it has built a board's image to start in the emulator; nothing
-publishes one. Build the one you need by name:
-
-```bash
-pio run -e batdiag -t upload
-```
-
-An isolated Wi-Fi radio test, built with **no** display, touch or game code:
+The Wi-Fi probe is built with **no** display, touch or game code:
 
 ```bash
 pio run -e wifidiag -t upload
@@ -2825,7 +2840,11 @@ request that changes only documents builds no board.
   that cannot be reached, a screen that cannot be left, a crash or a
   sanitizer's report fails the pull request. Each walk uses a port and a
   folder of its own, so two on one machine cannot press each other's
-  keys, and it waits for the program rather than for the clock.
+  keys, and it waits for the program rather than for the clock. The tests
+  themselves say only "press this, expect that": what starts Braino and
+  presses is a driver, one for each kind of machine, so a test is written
+  once ([docs/TESTING-A-PLATFORM.md](docs/TESTING-A-PLATFORM.md)). Today the
+  PC build has one.
 - **Every screen walked again, with card games on.** Every Linux card image
   runs games from a card, which the desktop program leaves out, so a second
   walk builds it the way the card images do and puts a card game in its
@@ -3238,6 +3257,7 @@ docs/
   STANDARDS-ALIGNMENT.md  self-assessed, intended alignment to standards
   CERTIFICATION.md      what certification programs ask for, and what is missing
   PORTING.md            adding a board: the two files, and the bring-up order
+  TESTING-A-PLATFORM.md giving a platform the tests there are: its driver
   LANGUAGES.md          the languages: correcting one, adding one, and putting
                         a game's words through them
   ANDROID-KIOSK.md      keeping an Android tablet on Braino: three levels, set up and undone
