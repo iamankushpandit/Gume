@@ -919,7 +919,8 @@ What follows from the classification:
   50-80 minutes and of a Pi's 70 to 100; Braino on a stored OS base is about two
   and a half, and three to five on a Pi's.
   **`tools/card_inputs.py` is the one definition of which files are the OS**
-  -- every file in the board's tree but Braino's package, the boot menu, the
+  -- every file in the board's tree but Braino's package (its `Config.in`
+  apart: it names libraries), the boot menu, the
   card layout, `post-image.sh` and the overlay's contents (its file names
   count) -- and of the workflows' trigger paths. A base is named after the
   hash it prints, the RG40XX V's download cache is keyed on the same hash,
