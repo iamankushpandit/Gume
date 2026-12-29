@@ -226,7 +226,7 @@ def play(game: str, lead, phones: list, shoot, moves: list) -> bool:
         lead_send("choose 0")
         wt.until(lambda: first.stage.get("ask") != asked or first.stage.get("mode") != "lobby")
     lead_send("start")
-    seen, acted, limit = set(), {}, time.monotonic() + 240
+    seen, acted, limit, drawn = set(), {}, time.monotonic() + 240, 0
     while time.monotonic() < limit:
         told = first.stage
         if told.get("mode") == "scores":
@@ -253,7 +253,10 @@ def play(game: str, lead, phones: list, shoot, moves: list) -> bool:
                     shoot(f"{game}-{phase}")
             if phase == "reveal":
                 time.sleep(0.5)
-                lead_send("next")
+                drawn += 1
+                # Draw and guess goes on until it is ended.
+                lead_send("end" if game == "draw" and drawn >= len(phones) else "next")
+                wt.until(lambda: first.stage.get("phase") != "reveal")
         time.sleep(0.05)
     return False
 

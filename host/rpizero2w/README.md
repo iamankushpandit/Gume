@@ -200,7 +200,8 @@ does:
   console (Natural Earth, public domain), so it needs no internet.
 - **Draw and guess.** One phone draws a secret word; the TV shows the
   drawing as it is made, the others type guesses, and sooner scores more.
-  Everybody draws once. Needs two players.
+  Everybody draws in turn until it is ended. Needs two players, and waits
+  for the second if one leaves.
 - **Bluff quiz.** An obscure question; everyone writes a fake answer that
   sounds real, then votes for the one they think is true. Points for finding
   it and for every player a fake fools. Needs two players.

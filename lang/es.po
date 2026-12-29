@@ -37722,8 +37722,8 @@ msgstr "Dibuja y adivina"
 
 #: host/src/HostPartyDraw.cpp
 #, fuzzy
-msgid "One player draws a secret word on their phone. Everyone else types guesses. Guess sooner, score more. Everybody draws once."
-msgstr "Un jugador dibuja una palabra secreta en su teléfono. Los demás escriben lo que creen que es. Si aciertas antes, ganas más puntos. Todos dibujan una vez."
+msgid "One player draws a secret word on their phone. Everyone else types guesses. Guess sooner, score more. Then the next player draws."
+msgstr "Un jugador dibuja una palabra secreta en su teléfono. Los demás escriben lo que creen que es. Si aciertas antes, ganas más puntos. Después dibuja el siguiente jugador."
 
 #: host/src/HostPartyDraw.cpp
 #, fuzzy
