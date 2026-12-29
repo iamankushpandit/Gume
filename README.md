@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-97.2%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-97.5%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -101,8 +101,8 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 53 |
-| Flash | 3,568,689 / 3,670,016 bytes of the app partition (**97.2%**) |
-| RAM | 101,628 / 327,680 bytes (**31.0%**) |
+| Flash | 3,578,489 / 3,670,016 bytes of the app partition (**97.5%**) |
+| RAM | 103,324 / 327,680 bytes (**31.5%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -564,7 +564,7 @@ needs a small program of its own on the board, about 81 KB, and the only way
 to find that room is for the board's image to carry fewer built-in games. So
 the ESP32 images leave out two: **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
-and the card-game program in, the image is 97.2% of its space. Both are still listed on those boards:
+and the card-game program in, the image is 97.5% of its space. Both are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
 says the game is not on this console, that it was removed to optimize it, and
 which consoles it is now available on. Neither game is gone. Both are in the image of every console
@@ -952,7 +952,8 @@ shut in: it can draw, read the controls, play the console's sounds, keep
 files in its own folder and, with Nearby on, play another console the way
 the built-in games do. It cannot reach the internet, another game's files, a
 player's name or the console's settings, it is given a fixed amount of
-memory, and a game that stops answering is stopped. The
+memory, and a game that stops answering, or goes
+too deep for the console, is stopped. The
 [Privacy](#privacy) section says the same in full; how a game is written is
 in [docs/WASM_SPIKE.md](docs/WASM_SPIKE.md).
 
@@ -2644,6 +2645,7 @@ Some environments in `platformio.ini` are for the bench and not for players:
 | `diag32p` | E32R32P | The same probe on the 3.2-inch board's pins |
 | `wasmspike`, `wasmspike_e32r40t` | E32R28T-1, E32R40T | Measuring [games from a card](#games-from-a-card) |
 | `qemu` | none | Braino in the emulator, for the automatic tests |
+| `qemu_cards` | none | The same, taking games from a card over the cable, for the tests of games that go too deep |
 
 Build one yourself, with the board on USB:
 
@@ -2654,7 +2656,8 @@ pio device monitor
 
 To put Braino back, upload the board's own environment (`pio run -e app -t
 upload` for the E32R28T-1). GitHub builds none of these and no release
-carries one, except that the tests build `qemu` for themselves. So a probe
+carries one, except that the tests build `qemu` and `qemu_cards` for
+themselves. So a probe
 that nobody has built for a while may need a small repair first.
 
 Each environment declares which kind it is with `custom_env_kind`, and
@@ -3057,6 +3060,7 @@ src/
     WasmPlay.cpp        the host API's storage, sound and nearby play
     WasmFiles*.cpp      where the games are: the card's /apps, else the data partition's
     WasmStack*.cpp      the interpreter's own native stack
+    WasmDepth.h         how deep an app may go before it is ended (pure, host-tested)
   games/                one .cpp/.h pair per game and per system app
     SettingsApp.cpp    Settings: lifecycle, the four tabs, touch routing
     SettingsPanels.cpp  the Device, Power and Sound tab bodies

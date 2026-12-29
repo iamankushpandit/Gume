@@ -208,18 +208,31 @@ static void draw_playing(int32_t now) {
 }
 
 /* The screen before and after a round: a heading, a line, the best score and
- * one button. */
-static void draw_card(const char* heading, const char* words, const char* press) {
-    char line[24];
-    labelled(line, "Best ", best);
+ * one button. Each part is a function of its own, and every function in this
+ * file is short, on purpose: on a small console a function holds on to a
+ * little memory for each step it takes, until it is done. */
+static void draw_words(const char* heading, const char* words) {
     braino_fill_rect(0, 0, W, H, BG);
     text_centred(W / 2, H / 6, heading, 2, INK, BG);
     text_centred(W / 2, H / 6 + 24, words, 1, MUTED, BG);
-    text_centred(W / 2, H / 6 + 44, line, 2, ACCENT, BG);
+}
+
+static void draw_best(void) {
+    char line[24];
+    text_centred(W / 2, H / 6 + 44, labelled(line, "Best ", best), 2, ACCENT, BG);
+}
+
+static void place_button(void) {
     button.w = W / 2;
     button.h = 36;
     button.x = (W - button.w) / 2;
     button.y = H - button.h - H / 8;
+}
+
+static void draw_card(const char* heading, const char* words, const char* press) {
+    draw_words(heading, words);
+    draw_best();
+    place_button();
     draw_button(&button, press);
 }
 
@@ -254,23 +267,29 @@ BRAINO_EXPORT("redraw") void redraw(void) {
     repaint = 1;
 }
 
-/* The heart of it, up to fifty times a second: look at the touch, look at
- * the clock, then draw only what changed. */
-BRAINO_EXPORT("frame") void frame(int32_t now) {
+/* Down now and not in the last frame: a new press, not a held finger. */
+static void look_at_touch(int32_t now) {
     braino_touch touch;
     int32_t down = braino_touch_read(&touch);
-    /* Down now and not in the last frame: a new press, not a held finger. */
     if (down && !was_down) on_press(touch.x, touch.y, now);
     was_down = down;
+}
 
-    /* The clock decides when the round is over. */
-    if (state == PLAYING && now - ends_at >= 0) end_round();
-
-    /* A new screen is drawn whole. After that the header alone, or it flickers. */
+/* A new screen is drawn whole. After that the header alone, or it flickers. */
+static void draw(int32_t now) {
     if (repaint) {
         draw_all(now);
         repaint = 0;
     } else if (state == PLAYING) {
         draw_header(now);
     }
+}
+
+/* The heart of it, up to fifty times a second: look at the touch, look at
+ * the clock, then draw only what changed. */
+BRAINO_EXPORT("frame") void frame(int32_t now) {
+    look_at_touch(now);
+    /* The clock decides when the round is over. */
+    if (state == PLAYING && now - ends_at >= 0) end_round();
+    draw(now);
 }

@@ -200,6 +200,7 @@ HELD_STEPS = (
     ("esp32-qemu.yml", "console", "tools/esp32_qemu.py version", None),
     ("esp32-qemu.yml", "console", "tools/esp32_qemu.py fetch", None),
     ("esp32-qemu.yml", "console", "tools/esp32_qemu.py console", None),
+    ("esp32-qemu.yml", "console", "wasm/stuck/on_chip.py", None),
     ("esp32-qemu.yml", "console", "tools/esp32_qemu.py walk", None),
     ("pi-image.yml", "image", "/build.sh 2>&1", None),
     ("pi-image.yml", "image", "tools/pi_qemu_smoke.sh", None),

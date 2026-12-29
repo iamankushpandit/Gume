@@ -43,7 +43,7 @@ There are three kinds:
   it is changing the word to `product` and dropping the flag.
 - `diagnostic` -- for the bench: a hardware probe, or the console for the
   emulator. No workflow builds one, except that esp32-qemu.yml builds `qemu`
-  for itself. Whoever needs a probe builds it (README, "Diagnostics").
+  and `qemu_cards` for itself. Whoever needs a probe builds it (README, "Diagnostics").
 
     python tools/envs.py --product              app app_e32r32p ...
     python tools/envs.py --product --pio-args   -e app -e app_e32r32p ...
@@ -166,6 +166,7 @@ BOARD_JOBS = ("tools/build_stamp.py", "tools/games_out.py", "tools/game_libs.py"
               "tools/check_platforms.py", "tools/check_credits.py",
               "tools/pack_release.py", "tools/third_party.py",
               "tools/envs.py", "tools/esp32_qemu.py",
+              "tools/wasm_depth.py", "wasm/stuck/", "wasm/stress/stress.wasm",
               ".github/workflows/esp32-qemu.yml", ".github/workflows/ci.yml")
 
 # A bringup environment builds the whole tree with -D CYD_BRINGUP_ONLY, so its
@@ -386,10 +387,10 @@ def reaches_host(paths, with_product=False):
 # card game's limits and calls, and every console's screen and controls.
 GAME_MAKER = ("tools/game_maker/", "tools/repo_files.py", "tools/check_licenses.py",
               "tools/check_identifiers.py", "include/AppVersion.h", "tools/braino-badge.svg",
-              "tools/third_party.py", "tools/third_party/licences/",
+              "tools/third_party.py", "tools/third_party/licences/", "tools/wasm_depth.py",
               "tools/app_registry_parser.py", "tools/envs.py", "tools/gen_board_docs.py",
               "src/hal/PlayAbilities.h", "src/engine/Compatibility.h", "src/wasm/CardGame.h",
-              "src/wasm/WasmApp.cpp", "src/wasm/WasmGuard.h", "wasm/braino.h",
+              "src/wasm/WasmApp.cpp", "src/wasm/WasmGuard.h", "src/wasm/WasmDepth.h", "wasm/braino.h",
               "host/consoles/", "host/src/HostPlatform.cpp", "include/boards/", "platformio.ini",
               ".github/workflows/game-maker-installer.yml")
 

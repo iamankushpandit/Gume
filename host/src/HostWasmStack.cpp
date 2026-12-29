@@ -14,12 +14,24 @@
 #include <signal.h>
 #include <unistd.h>
 
+#include "wasm/WasmDepth.h"
+
+/* wasm3's, put there by tools/wasm3_patch.py. */
+extern "C" const char* m3_BrainoStackFloor;
+
 /* The host's threads have stacks of megabytes, so the interpreter runs on
- * the one it is called from and nothing is reserved. */
+ * the one it is called from and nothing is reserved. It has a floor all the
+ * same: a function that calls itself for ever would otherwise end the
+ * program where a board ends the game. */
 namespace WasmStack {
 
-uint32_t reserve(uint32_t) { return 0; }
-void release() {}
+uint32_t reserve(uint32_t) {
+    m3_BrainoStackFloor = static_cast<const char*>(__builtin_frame_address(0)) - WasmDepth::HOST_DEPTH;
+    return 0;
+}
+bool needed() { return false; }
+void release() { m3_BrainoStackFloor = nullptr; }
+uint32_t left() { return WasmDepth::HOST_DEPTH; }
 namespace {
 
 /* The last resort, which nothing should reach. The firmware stops a game

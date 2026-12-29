@@ -7,8 +7,10 @@
 # author, and stay under the same licence with corresponding source
 # offered. See LICENSE and NOTICE.md.
 
-"""Games from a card that try to keep the console: the bench for the limit on
-one call into a game (src/wasm/WasmGuard.h, tools/wasm3_patch.py).
+"""Games from a card that try to keep the console or to bring it down: the
+bench for the two limits on one call into a game, its time
+(src/wasm/WasmGuard.h) and its depth (src/wasm/WasmDepth.h), both kept inside
+the interpreter by tools/wasm3_patch.py.
 
 Each is a few dozen bytes of WebAssembly written out here by hand, because
 two of the ways in -- a start function, and an init expression that loops --
@@ -17,10 +19,10 @@ are not anything a C compiler emits. No clang needed:
     python3 wasm/stuck/make.py <apps folder>
 
 writes one card folder per game (game.txt, game.wasm, saves/) into the
-folder given. Every one must end the same way on every console: the game
-is stopped three seconds in, the console goes home and says "The game
-stopped answering", and stays up. wasm/stuck/check.py opens each on the PC
-build and checks exactly that.
+folder given. Every one must end the same way on every console: a stuck one
+is stopped three seconds in, a deep one as it reaches the end of its stack;
+the console goes home, says why, and stays up. wasm/stuck/check.py opens each
+on the PC build and checks exactly that.
 
     stuckstart    the start function loops, calling nothing (`br`)
     stuckdata     a data segment's offset is a loop (`br`); wasm3 refuses an
@@ -40,6 +42,18 @@ build and checks exactly that.
     stuckrects    its fifth frame() loops handing the console 4096 rectangles
                   the size of the screen in one call; its init() logs a line
                   break and then what reads as a reply of the console's
+    deepcalls     init() calls itself with nothing to hand over, so wasm3's
+                  own bound on calls inside calls never counts one
+    deepframe     its fifth frame(now) calls itself, handing `now` on, which
+                  is the bound wasm3 does count
+    deepblocks    init() is 20,000 blocks one inside another: nothing to run,
+                  but the compiler goes one call deeper for each
+    longline      init() is 1,000 plain instructions one after another. On an
+                  ESP32 each keeps 48 bytes until init() returns, so there it
+                  is too deep; where wasm3's calls are jumps it is no deeper
+                  than any other game, and runs
+    borrowed      its memory is imported, not its own: refused, since the
+                  console has none to lend
 """
 
 import hashlib
@@ -86,7 +100,7 @@ def section(sid, body):
 
 I32 = 0x7F
 VOID = 0x40
-LOOP, BR, BR_IF, BR_TABLE, END, CALL, DROP = 0x03, 0x0C, 0x0D, 0x0E, 0x0B, 0x10, 0x1A
+BLOCK, LOOP, BR, BR_IF, BR_TABLE, END, CALL, DROP = 0x02, 0x03, 0x0C, 0x0D, 0x0E, 0x0B, 0x10, 0x1A
 I32_CONST, I32_ADD, LOCAL_GET, GLOBAL_GET, GLOBAL_SET, IF, RETURN = 0x41, 0x6A, 0x20, 0x23, 0x24, 0x04, 0x0F
 I32_LT_S = 0x48
 I32_STORE = 0x36
@@ -101,7 +115,7 @@ SPIN_BR_IF = bytes([LOOP, VOID]) + const(1) + bytes([BR_IF, 0, END])     # loop 
 SPIN_TABLE = bytes([LOOP, VOID]) + const(0) + bytes([BR_TABLE, 0, 0, END])   # br_table to the loop
 
 
-def module(funcs, imports=(), start=None, data_offset=None, globals_=()):
+def module(funcs, imports=(), start=None, data_offset=None, globals_=(), own_memory=True):
     """funcs: [(type index, body bytes, export name or None)]; types are
     0: () -> (), 1: (i32) -> (), 2: (i32 x5) -> (), 3: (i32 x4) -> (),
     4: (i32 x2) -> ()."""
@@ -112,10 +126,14 @@ def module(funcs, imports=(), start=None, data_offset=None, globals_=()):
              b"\x60" + vec([bytes([I32])] * 2) + vec([])]
     out = b"\x00asm\x01\x00\x00\x00"
     out += section(1, vec(types))
-    if imports:
-        out += section(2, vec([name(m) + name(f) + b"\x00" + leb(t) for m, f, t in imports]))
+    wanted = [name(m) + name(f) + b"\x00" + leb(t) for m, f, t in imports]
+    if not own_memory:
+        wanted.append(name("env") + name("memory") + b"\x02\x01" + leb(1) + leb(1))
+    if wanted:
+        out += section(2, vec(wanted))
     out += section(3, vec([leb(t) for t, _, _ in funcs]))
-    out += section(5, vec([b"\x01" + leb(1) + leb(1)]))                 # one 64 KB page, no more
+    if own_memory:
+        out += section(5, vec([b"\x01" + leb(1) + leb(1)]))             # one 64 KB page, no more
     if globals_:
         out += section(6, vec([bytes([I32, 1]) + g + bytes([END]) for g in globals_]))
     exports = [name(e) + b"\x00" + leb(len(imports) + i) for i, (_, _, e) in enumerate(funcs) if e]
@@ -188,6 +206,20 @@ while _have < RECTS:
 FORGE = b"".join(store(BASE + at, int.from_bytes(b"\nok forged!!"[at:at + 4], "little")) for at in (0, 4, 8))
 FORGE += const(BASE) + const(12) + bytes([CALL, 1])
 
+DEEP_BLOCKS = 20000
+LONG_LINE = 1000
+
+
+def nested(blocks):
+    return module([(0, bytes([BLOCK, VOID]) * blocks + bytes([END]) * blocks, "init"), (1, NOTHING, "frame")])
+
+
+def long_line(steps):
+    """One function of `steps` instructions, each keeping its place: the plain
+    case tools/wasm_depth.py has to be right about."""
+    return module([(0, store(BASE, 1) * steps, "init"), (1, NOTHING, "frame")])
+
+
 GAMES = {
     "stuckstart": ("Stuck at start", module([(0, NOTHING, "init"), (1, NOTHING, "frame"), (0, SPIN_BR, None)],
                                             start=2)),
@@ -218,10 +250,23 @@ GAMES = {
                                               "frame")],
                                             imports=[("braino", "fill_rects", 4), ("braino", "log", 4)],
                                             globals_=[const(0)])),
+    "deepcalls": ("Deep in calls", module([(0, bytes([CALL, 0]), "init"), (1, NOTHING, "frame")])),
+    "deepframe": ("Deep in a frame", module([(0, NOTHING, "init"),
+                                             (1, frame_after_four(bytes([LOCAL_GET, 0, CALL, 1])), "frame")],
+                                            globals_=[const(0)])),
+    "deepblocks": ("Deep in blocks", nested(DEEP_BLOCKS)),
+    "longline": ("One long line", long_line(LONG_LINE)),
+    "borrowed": ("Borrowed memory", module([(0, store(BASE, 1), "init"), (1, NOTHING, "frame")], own_memory=False)),
 }
 
 # Refused as the module is read, which is as safe as being stopped.
-REFUSED = {"stuckdata"}
+REFUSED = {"stuckdata", "borrowed"}
+
+# Ended for going too deep, not for taking too long.
+DEEP = {"deepcalls", "deepframe", "deepblocks"}
+
+# Too deep on an ESP32, and nothing out of the ordinary anywhere else.
+DEEP_ON_A_BOARD = {"longline"}
 
 
 def write(apps, ids=None):
