@@ -37,6 +37,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
   `Update-Braino-Card.cmd`, updates a Raspberry Pi's card or an RG40XX V's and
   keeps the players: it asks for administrator rights, shows the cards with
   their numbers, and stays open until you have read the result.
+- **The Freenove FNK0104B's status light works.** It flashes green and red with
+  the beeps and follows the ball in the Pong screen saver, as on the other
+  boards.
 
 ## 5.16.0 — 2026-12-25
 

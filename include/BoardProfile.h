@@ -322,13 +322,18 @@ struct ExpandProbeProfile {
  * the I2C address of the AW9523 the LED hangs off -- the Attaky Core's -- and
  * r/g/b are its ports, 0..15 as in KeysProfile. Those are driven in the
  * expander's GPIO mode, so each channel is simply on or off: a colour asked
- * for is shown as the channels at least half as bright as its brightest. */
+ * for is shown as the channels at least half as bright as its brightest.
+ *
+ * `pixel` is the data line of one addressable pixel, a WS2812 -- the Freenove
+ * FNK0104B's -- or PIN_NONE. All three colours go down that one line, so
+ * r/g/b are PIN_NONE there and commonAnode means nothing (hal/PixelLed.h). */
 struct RgbLedProfile {
     int8_t  r;
     int8_t  g;
     int8_t  b;
     bool    commonAnode;
     uint8_t expander;             // an AW9523's I2C address, or 0 for GPIOs
+    int8_t  pixel;                // a WS2812's data line, or PIN_NONE
 };
 
 /* How a board makes a sound, if it can.
@@ -472,7 +477,9 @@ struct BoardProfile {
     constexpr bool hasExpandProbe() const {
         return expandProbe.fmRadioAddress != 0 || expandProbe.gpsRx != PIN_NONE;
     }
-    constexpr bool hasRgbLed() const { return rgb.r != PIN_NONE || rgb.g != PIN_NONE || rgb.b != PIN_NONE; }
+    constexpr bool hasRgbLed() const {
+        return rgb.r != PIN_NONE || rgb.g != PIN_NONE || rgb.b != PIN_NONE || rgb.pixel != PIN_NONE;
+    }
     constexpr bool hasSpeaker() const { return audio.speakerPin != PIN_NONE; }
     constexpr bool hasBatteryAdc() const { return battery.adcPin != PIN_NONE; }
     constexpr bool hasFuelGauge() const { return battery.fuelGaugeAddress != 0; }

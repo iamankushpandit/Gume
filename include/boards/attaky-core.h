@@ -271,6 +271,7 @@ inline constexpr BoardProfile BOARD = {
         /* b           */ 10,
         /* commonAnode */ true,
         /* expander    */ 0x59,
+        /* pixel       */ PIN_NONE,
     },
 
     /* audio: Media I/O's NS4168 I2S class-D amplifier -- BCLK IO17, word
