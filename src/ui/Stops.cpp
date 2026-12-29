@@ -22,6 +22,7 @@ Rect pageOn_{0, 0, 0, 0};
 Rect nextStop_{0, 0, 0, 0};
 uint32_t nextStopEpoch_ = 0;
 uint32_t screenEpoch_ = 0;
+bool screenAway_ = false;
 const ScaledRenderer* canvas_ = nullptr;
 
 bool empty(const Rect& r) { return r.w <= 0 || r.h <= 0; }
@@ -76,6 +77,11 @@ void setNextStop(Renderer& drawnWith, const Rect& control) {
     setNextStop(r);
 }
 
+void placeNextStop(const Rect& control) {
+    setNextStop(Rect{0, 0, 0, 0});
+    setNextStop(control);
+}
+
 bool nextStop(Rect& control) {
     control = nextStop_;
     return !empty(nextStop_);
@@ -85,6 +91,9 @@ uint32_t nextStopEpoch() { return nextStopEpoch_; }
 
 void screenChanged() { ++screenEpoch_; }
 uint32_t screenEpoch() { return screenEpoch_; }
+
+void setScreenAway(bool away) { screenAway_ = away; }
+bool screenAway() { return screenAway_; }
 
 StopRule stopRuleAt(int16_t cx, int16_t cy) {
     if (!empty(lock_)) {

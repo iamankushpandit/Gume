@@ -14,6 +14,7 @@
 #include "hal/DevicePose.h"
 #include "hal/ScreenPin.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -36,16 +37,48 @@ using Lang::tr;
 const char* SettingsApp::title() const { return "Settings"; }
 
 namespace {
-bool adminTabNext = false;   // openOnAdminTab(), taken by the next begin()
+enum class Opened : uint8_t { Plain, FromSetup, FromWifi, FromNearby };
+Opened opened = Opened::Plain;   // how, taken by the next begin()
 }
 
-void SettingsApp::openOnAdminTab() { adminTabNext = true; }
+void SettingsApp::openOnAdminTab() { opened = Opened::FromSetup; }
+
+void SettingsApp::cameFrom(const char* appId) {
+    opened = strcmp(appId, "wifi") == 0     ? Opened::FromWifi
+             : strcmp(appId, "nearby") == 0 ? Opened::FromNearby
+                                            : Opened::Plain;
+}
+
+/* The first setting of the tab, or the button of the screen just left. */
+Rect SettingsApp::goOnRect() const {
+    switch (goOn_) {
+        case GoOn::Wifi: return wifiRect();
+        case GoOn::WhoIsHere: return whoIsHereRect();
+        case GoOn::SetupAgain: return setupAgainRect();
+        case GoOn::Stay:
+        case GoOn::First: break;
+    }
+    switch (tab_) {
+        case Tab::Device: return themeRect();
+        case Tab::Nearby: return bleRect();
+        case Tab::Power: return idleActionRect();
+        case Tab::Sound: return muteRect();
+        case Tab::Admin: return changePinRect();
+    }
+    return Rect{0, 0, 0, 0};
+}
 
 void SettingsApp::begin(GameHost& host) {
     (void)host.requireCapability(APP_CAP_DEVICE_SETTINGS, "open settings");
     confirmReset_ = false;
-    tab_ = adminTabNext ? Tab::Admin : Tab::Device;
-    adminTabNext = false;
+    tab_ = opened == Opened::FromSetup    ? Tab::Admin
+           : opened == Opened::FromNearby ? Tab::Nearby
+                                          : Tab::Device;
+    goOn_ = opened == Opened::FromSetup    ? GoOn::SetupAgain
+            : opened == Opened::FromWifi   ? GoOn::Wifi
+            : opened == Opened::FromNearby ? GoOn::WhoIsHere
+                                           : GoOn::First;
+    opened = Opened::Plain;
     held_ = Held::None;
     repeat_.release();
     enteredPin_ = 0;
@@ -148,6 +181,7 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
         const Tab picked = static_cast<Tab>(i);
         if (tab_ != picked) {
             tab_ = picked;
+            goOn_ = GoOn::First;
             /* A half-armed factory reset must not survive leaving the tab it
              * lives on: coming back to a Device tab already saying "Tap to
              * ERASE" is one stray press from wiping the console. */
@@ -536,6 +570,8 @@ void SettingsApp::renderStatic(GameHost& host) {
                                          pinTask_ == PinTask::Erase ? tr("Enter Admin PIN")
                                  : pinTask_ == PinTask::SetNew ? tr("Enter new PIN")
                                                                : tr("Re-enter new PIN"));
+        Ui::setNextStop(Rect{0, 0, 0, 0});   // renderPinDots() names it, afresh for each PIN
+        goOn_ = GoOn::First;                 // and the tab is gone back to after it
         return;
     }
 
@@ -547,6 +583,8 @@ void SettingsApp::renderStatic(GameHost& host) {
         Ui::drawTab(tft, tabRect(i), tr(TAB_LABELS[i]), static_cast<Tab>(i) == tab_);
     }
     Ui::drawTabBaseline(tft, 52, 0, panelW_, tabRectFor(tab_));
+    if (goOn_ != GoOn::Stay) Ui::placeNextStop(goOnRect());
+    goOn_ = GoOn::Stay;
 }
 
 void SettingsApp::markControl(const Rect& r) {

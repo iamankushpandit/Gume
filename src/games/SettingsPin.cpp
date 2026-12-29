@@ -13,6 +13,7 @@
 #include "hal/Board.h"
 #include "hal/ScreenPin.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -346,6 +347,14 @@ void SettingsApp::renderPinDots(GameHost& host) {
         tft.fillCircle(x, dotY, dotR, fill);
         tft.drawCircle(x, dotY, dotR, Ui::outline());
     }
+    /* A key's selector starts on the first key and is on OK once the PIN is
+     * whole -- but not where OK erases the console. */
+    const int16_t H = static_cast<int16_t>(tft.height());
+    const bool whole = enteredPinDigits_ == PIN_LENGTH;
+    if ((whole || big) && pinTask_ == PinTask::Erase) return;
+    Ui::setNextStop(big     ? Ui::Typing::acceptRect(W, H)
+                    : whole ? pinConfirmRect(W, H)
+                            : pinKeyRect(0, 0, W, H));
 }
 
 void SettingsApp::renderAdminTab(GameHost& host) {

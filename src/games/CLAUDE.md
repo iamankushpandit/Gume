@@ -464,6 +464,13 @@ for every question, so a new one leaves the ring where the player put it;
 controls the ring must not come up on, and a new game of that kind goes in
 its `RING_NOT_ON`.
 
+**A lobby, a result and a menu name one too** (issue 302): the row played
+last or the game kept, Play again or New game, the button that opened the page
+just closed. Never End game, Remove, Reset device or Forget. A result shares
+its buttons with the game, so the drawing that names New game when it is over
+clears the name when it is not (`Rect{0, 0, 0, 0}`), or a second result of the
+same visit moves nothing.
+
 Nothing about this transmits. It is derived from the ABSENCE of the beacon
 that is already there, which is why it needed no payload change and no
 agreement about what goes on the air.

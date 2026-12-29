@@ -25,6 +25,11 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **Letters in Settings is Letter search now**, which says what it switches: the
   A to Z letters beside the games. A new Attaky Core starts with it off; a
   console in use keeps what it has.
+- **With a remote or keys, you start on the button you most likely want.** In
+  Settings, Wi-Fi, the players' screens and the PIN pad, in the ways to play a
+  game, on its result and at "Carry on?", OK goes on; back from a screen, you
+  are on the button that opened it; and after the screen saver or the lock
+  screen you are where you were, on every console alike.
 - **Other consoles no longer interrupt a game.** Who is nearby is said once as
   the console starts, and again only for a console that has been away an hour.
   What others play and score comes in one message at most every fifteen minutes,

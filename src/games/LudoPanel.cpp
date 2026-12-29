@@ -288,6 +288,7 @@ void LudoGame::drawAction(Ui::Renderer& tft, bool sure) const {
     } else {
         Ui::drawButton(tft, r, tr("End game"), Ui::panel(), Ui::outline(), Ui::text());
     }
+    Ui::setNextStop(tft, phase_ == Phase::Over ? r : Rect{0, 0, 0, 0});   // never End game
 }
 
 // ---- the lobby ---------------------------------------------------------------
@@ -474,6 +475,9 @@ void LudoGame::renderLobby(AppContext& host) {
         tft.fillRect(r.x, r.y, r.w + Ui::BUTTON_SHADOW_DX, r.h + Ui::BUTTON_SHADOW_DY, Ui::bg());
     }
     Ui::drawPagerButton(tft, START_RECT, tr("Start"), canStart());
+    /* Named whether it can start or not, so a seat changed does not pull a
+     * key's selector off the chip; greyed, it is no stop. */
+    Ui::setNextStop(tft, START_RECT);
     Ui::drawButton(tft, NEARBY_RECT, tr("Nearby"), inviteWaiting_ ? Ui::success() : Ui::panel(),
                    Ui::outline(), inviteWaiting_ ? Ui::inkFor(Ui::success()) : Ui::text());
 }

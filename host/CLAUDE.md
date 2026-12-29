@@ -350,6 +350,12 @@ disarmed it. `walk_test.py`'s Reset device step holds it.
   mouse, the touch pad and the stick put it away until the next key, which
   brings it up on the named control rather than by the crosshair.
   `host_input_keys_test.cpp`'s `namedControl()` holds all five.
+- **After the saver, sleep and the lock screen it is where it was**
+  (issue 302). `Ui::StopPlacement` says when it is placed, for this selector
+  and the boards'; `stepFocus()` lets it go for a screen drawn over the one it
+  was on, puts it on the lock's button, and puts it back after. Not on the
+  header, whose padlock is how the console was locked: then it is placed as on
+  a new screen. It was placed anew here and stayed on a board.
 - **Under a group game or the join card, nothing of the firmware's is pressed**
   (`HostPhones::covers()`, asked by `screenUp()`): not by paging, scrolling,
   tabs or the Lock and Mute buttons. An arrow past the end of the group games'

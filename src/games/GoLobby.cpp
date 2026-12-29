@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -217,6 +218,7 @@ void GoGame::renderLobby(AppContext& host) {
         Ui::drawButton(tft, lobbyRowRect(row), tr(shelved_ == kind ? CARRY_ON[row] : HERE[row]),
                        Ui::panel(), Ui::outline(), Ui::text());
     }
+    Ui::setNextStop(tft, lobbyRowRect(shelved_ == Mode::Computer ? 1 : 0));
     char label[144];   // three times the English, for a translation
     for (uint8_t i = 0; i < seatCount_; ++i) {
         const Rect r = lobbyRowRect(static_cast<uint8_t>(i + 2));
