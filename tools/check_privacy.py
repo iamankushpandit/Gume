@@ -1738,15 +1738,36 @@ def check_test_variables_need_a_test_build() -> list:
                 or "GUME_HOST_TEST_HOOKS" in text.replace(block.group(0), "")):
             issues.append("host/web/CMakeLists.txt: the test hooks are no longer an option that is off by default")
 
+    # Android's build has one for the emulator (tools/driver_android.py): off
+    # by default, and refused for every processor but the emulator's, which no
+    # device Braino is put on has. The block that does it is the one place in
+    # an image's tree that may name the hooks.
+    android, emulator_only = REPO_ROOT / "host" / "android" / "CMakeLists.txt", ""
+    if android.exists():
+        text = android.read_text(encoding="utf-8", errors="replace")
+        block = re.search(r"\nif\(BRAINO_TEST_HOOKS\)\n(.*?)\nendif\(\)", text, re.S)
+        if block:
+            emulator_only = block.group(0)
+            if (not re.search(r'option\(BRAINO_TEST_HOOKS\s+"[^"]*"\s+OFF\)', text)
+                    or not re.match(r'\s*if\(NOT ANDROID_ABI STREQUAL "x86_64"\)\s*\n\s*message\(FATAL_ERROR',
+                                    block.group(1))):
+                issues.append("host/android/CMakeLists.txt: the test hooks are no longer off by default and "
+                              "refused for every processor but the emulator's x86_64")
+
     turns_on = re.compile(r"BRAINO_TEST_HOOKS\s*[=:]|GUME_HOST_TEST_HOOKS")
+    # A source file that asks whether they are on does not turn them on.
+    asks = re.compile(r"\s*#\s*(?:if|ifdef)\s+GUME_HOST_TEST_HOOKS\s*$")
     image_files = [p for tree in _IMAGE_TREES for p in (REPO_ROOT / tree).rglob("*")
                    if p.is_file() and p.suffix != ".md"]
     image_files += [REPO_ROOT / ".github" / "workflows" / w for w in _IMAGE_WORKFLOWS]
     for path in image_files:
         if not path.exists():
             continue
-        for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-            if turns_on.search(line):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if path == android and emulator_only:
+            text = text.replace(emulator_only, "\n" * emulator_only.count("\n"), 1)
+        for number, line in enumerate(text.splitlines(), 1):
+            if turns_on.search(line) and not (path.suffix in (".cpp", ".h") and asks.match(line)):
                 issues.append("%s:%d: an image's build turns the test hooks on" % (_rel(path), number))
 
     runs = sorted(REPO_ROOT.glob("host/*/board/overlay/usr/bin/braino-run"))

@@ -116,6 +116,19 @@ add_library(braino SHARED
 braino_firmware_target(braino "Android"
   "${CMAKE_CURRENT_SOURCE_DIR}/src" "${BRAINO_HOST_DIR}/src")
 
+# A test build, for an emulator and for nothing else: it takes the variables
+# a test sets from a file in the app's own folder and its console from two
+# pipes there (src/AndroidMain.cpp, tools/driver_android.py). It is refused for
+# the processors of the devices Braino is put on, so no APK anybody is given
+# can be one.
+option(BRAINO_TEST_HOOKS "Read the variables a test sets (emulator only)" OFF)
+if(BRAINO_TEST_HOOKS)
+  if(NOT ANDROID_ABI STREQUAL "x86_64")
+    message(FATAL_ERROR "BRAINO_TEST_HOOKS is for the emulator's x86_64; ${ANDROID_ABI} is a device's")
+  endif()
+  target_compile_definitions(braino PRIVATE GUME_HOST_TEST_HOOKS=1)
+endif()
+
 # The device part of the version (include/FirmwareVersion.h). The sealing
 # key for the Wi-Fi network and the admin PIN comes from the app's private
 # storage, since an app can read no processor serial (host/src/HostSecret.cpp).

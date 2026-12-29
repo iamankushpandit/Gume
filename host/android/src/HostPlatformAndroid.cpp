@@ -29,6 +29,7 @@
  * (card 129); the portrait launcher is 3x3 there by LauncherLayout's own
  * measure. A game's canvas is fitted to the panel's height either way. */
 
+#include "AndroidTestKeys.h"
 #include "AndroidWindowFit.h"
 #include "HostAndroid.h"
 #include "HostPhones.h"
@@ -534,6 +535,7 @@ bool begin(int, char**) {
     phones.always = false;
     phones.firstCard = false;
     phones.onDemand = true;
+    AndroidTestKeys::begin(phones, FRAME_W, FRAME_H, density);
     HostPhones::begin(phones);
     return true;
 }
@@ -557,7 +559,9 @@ bool service() {
         }
         if (remeasure) remeasureWindow();
     }
+    AndroidTestKeys::tick(now);
     HostPhones::tick(now, panel);
+    AndroidTestKeys::step(now);
     /* The Home key is BOOT, as Back is: asleep it wakes, awake it goes Home. */
     const bool home = HostAndroidScreen::takeHomePress();
     if (home) std::printf("[host] Home key: BOOT\n");
@@ -607,7 +611,10 @@ bool presentImage(const uint8_t* rgb, int w, int h) {
     return !quit;
 }
 
-void attachPanel(TFT_eSPI* p) { panel = p; }
+void attachPanel(TFT_eSPI* p) {
+    panel = p;
+    AndroidTestKeys::attachPanel(p);
+}
 
 Contact contact() {
     const uint32_t now = nowMs();
@@ -628,6 +635,7 @@ Contact contact() {
         swipeTurnsLogged = swipe.turns();
         std::printf("[host] swipe: %s page\n", swipe.lastTurn() > 0 ? "next" : "previous");
     }
+    if (AndroidTestKeys::ON && !f.down) return AndroidTestKeys::contact(now);
     Contact c;
     if (HostPhones::tap(now, c.x, c.y)) {
         c.down = true;   // a party answer from a phone, pressed where the answer is
@@ -644,7 +652,7 @@ Contact contact() {
 bool homeHeld() {
     if (wakePressing && static_cast<int32_t>(wakePressUntilMs - nowMs()) <= 0) wakePressing = false;
     const bool backLatched = static_cast<int32_t>(backPressUntilMs - nowMs()) > 0;
-    return backHeld || backLatched || wakePressing;
+    return backHeld || backLatched || wakePressing || AndroidTestKeys::homeHeld(nowMs());
 }
 
 /* The firmware's lamp. On a board it is a PWM on the backlight; here it is

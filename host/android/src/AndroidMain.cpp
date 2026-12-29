@@ -25,7 +25,14 @@
 #include <unistd.h>
 
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
 #include <thread>
+
+#if GUME_HOST_TEST_HOOKS
+#include <fcntl.h>
+#endif
 
 namespace {
 
@@ -66,10 +73,41 @@ void logToLogcat() {
     }).detach();
 }
 
+#if GUME_HOST_TEST_HOOKS
+/* A test in an emulator (tools/driver_android.py): the variables it sets, a
+ * line each in files/test-env, and the program's input and output on the two
+ * pipes it made there. Logcat cuts a long line and has no way in. False when
+ * no test is waiting. */
+bool testIsWaiting(const char* files) {
+    const std::string at = files;
+    FILE* env = std::fopen((at + "/test-env").c_str(), "r");
+    if (env == nullptr) return false;
+    char line[256];
+    while (std::fgets(line, sizeof(line), env) != nullptr) {
+        line[std::strcspn(line, "\n")] = 0;
+        char* value = std::strchr(line, '=');
+        if (value == nullptr) continue;
+        *value++ = 0;
+        ::setenv(line, value, 1);
+    }
+    std::fclose(env);
+    const int in = ::open((at + "/test-in").c_str(), O_RDWR);
+    const int out = ::open((at + "/test-out").c_str(), O_WRONLY);
+    if (in < 0 || out < 0) return false;
+    ::dup2(in, STDIN_FILENO);
+    ::dup2(out, STDOUT_FILENO);
+    ::dup2(out, STDERR_FILENO);
+    return true;
+}
+#endif
+
 }   // namespace
 
 void android_main(android_app* app) {
-    logToLogcat();
+#if GUME_HOST_TEST_HOOKS
+    if (!testIsWaiting(app->activity->internalDataPath))
+#endif
+        logToLogcat();
     HostAndroid::setApp(app);
     /* The firmware decides when the screen goes dark (its saver and panel
      * sleep, Settings -> Power), so the system's own screen timeout must not
