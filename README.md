@@ -2850,7 +2850,11 @@ request that changes only documents builds no board.
   are kept with the run. The chip's own watchdogs are switched off there,
   because on a busy machine the emulator's clock runs late and they reset a
   console that is well; a hang is found by Braino's stall line and by the
-  check's time limits instead. **What still needs a board:**
+  check's time limits instead. Last, Word Search is played there by the very
+  test that plays it on the PC, once by keys and once by touch; the setup is
+  gone through first, and whatever that chip lacks -- phones, radios, a
+  speaker -- is listed as left out, with the reason. **What still needs a
+  board:**
   the real panel's controller and its SPI timing, resistive touch and its
   calibration, sound, the radios, the SD card and the battery, none of which the emulator has (`tools/esp32_qemu.py`).
 - **Every host test.** The rules of the games, the courses, the audio
@@ -2868,8 +2872,8 @@ request that changes only documents builds no board.
   keys, and it waits for the program rather than for the clock. The tests
   themselves say only "press this, expect that": what starts Braino and
   presses is a driver, one for each kind of machine, so a test is written
-  once ([docs/TESTING-A-PLATFORM.md](docs/TESTING-A-PLATFORM.md)). Today the
-  PC build has one.
+  once ([docs/TESTING-A-PLATFORM.md](docs/TESTING-A-PLATFORM.md)). The PC build
+  has one and the emulated ESP32 has one.
 - **Every screen walked again, with card games on.** Every Linux card image
   runs games from a card, which the desktop program leaves out, so a second
   walk builds it the way the card images do and puts a card game in its
@@ -3005,6 +3009,8 @@ src/
     AppRuntimeLauncherTiles.cpp  one tile's icon and labels
     AppRuntimeLauncherRail.cpp  the A-Z rail, and the one text size
     AppRuntimeSelector.cpp  the d-pad's selector, on a board with keys
+    AppRuntimeControlsLog.cpp  the screen in words, for a test in the
+                        emulator alone; in no image for a board
     AppRuntimeScreenSaver.cpp  screen saver and panel sleep/wake
     AppRuntimeLock.cpp  hold-to-unlock guard on the way back
     AppRuntimePose.cpp  auto-rotate: the screen turns when the device does

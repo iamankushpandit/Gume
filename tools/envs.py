@@ -167,6 +167,10 @@ BOARD_JOBS = ("tools/build_stamp.py", "tools/games_out.py", "tools/game_libs.py"
               "tools/pack_release.py", "tools/third_party.py",
               "tools/envs.py", "tools/esp32_qemu.py",
               "tools/wasm_depth.py", "wasm/stuck/", "wasm/stress/stress.wasm",
+              # and the shared tests, played there through its driver
+              "tools/walk_test.py", "tools/walk_parts.py", "tools/driver.py",
+              "tools/driver_pc.py", "tools/driver_esp32.py",
+              "host/src/PartyContent.cpp",
               ".github/workflows/esp32-qemu.yml", ".github/workflows/ci.yml")
 
 # A bringup environment builds the whole tree with -D CYD_BRINGUP_ONLY, so its

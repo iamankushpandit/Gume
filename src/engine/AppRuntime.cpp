@@ -199,6 +199,9 @@ void BrainoApp::begin() {
 
 void BrainoApp::loop() {
     Watchdog::feed();
+#if GUME_SAYS_CONTROLS
+    sayControls();   // what the last frame left, before anything asked of this one is answered
+#endif
     followPose();   // auto-rotate: AppRuntimePose.cpp
     const TouchPoint rawTouch = board_.pollTouch();
     const Board::ButtonEvent boot = board_.pollBootButton();

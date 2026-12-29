@@ -48,6 +48,7 @@
  * offer it. tools/esp32_qemu.py is what boots it. */
 
 #include "BoardProfile.h"
+#include "emulator/esp32-qemu/QemuPad.h"
 
 /* The E32R28T-1's profile, in a namespace of its own so that this file can
  * define BOARD. Its macros (the audio backend, the touch kind) come with it. */
@@ -61,6 +62,17 @@ namespace gume_qemu_base {
 #define GUME_VERSION_TAG "qemu"
 #undef GUME_HAS_AUDIO_DAC
 #define GUME_HAS_AUDIO_DAC 0
+
+/* What a test in QEMU needs and no board of this kind has: the clip-on
+ * gamepad of the Attaky Core, answered from the second serial port
+ * (esp32-qemu/QemuKeys.cpp), so that the d-pad's selector is there and is
+ * played by its keys through the same driver as on that board; and the
+ * controls on the screen said in words (engine/AppRuntimeControlsLog.cpp). */
+#undef GUME_HAS_NAV_KEYS
+#define GUME_HAS_NAV_KEYS 1
+#undef GUME_HAS_ATTAKY_MODULES
+#define GUME_HAS_ATTAKY_MODULES 1
+#define GUME_SAYS_CONTROLS 1
 
 inline constexpr BoardProfile BOARD = [] {
     BoardProfile board = gume_qemu_base::BOARD;
@@ -78,5 +90,12 @@ inline constexpr BoardProfile BOARD = [] {
     board.touch.scl = board.touch.cs;
     board.touch.i2cAddress = 0x38;      // the FT6336U's, as the S3 boards state it
     board.touch.i2cHz = 400000;
+
+    board.gamepad.padLeftExpander = GumeQemuPad::ADDRESS[0];
+    board.gamepad.padRightExpander = GumeQemuPad::ADDRESS[1];
+    board.gamepad.padLeftLayout = GumeQemuPad::LAYOUT[0];
+    board.gamepad.padRightLayout = GumeQemuPad::LAYOUT[1];
+    board.gamepad.faceLayout = "STOM";
+    board.gamepad.faceShapes = "UDOS";
     return board;
 }();

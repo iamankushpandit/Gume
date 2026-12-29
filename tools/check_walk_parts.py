@@ -15,6 +15,8 @@ tools/walk_test.py is a list of parts, each under `@part(covers=, needs=)`
 (tools/driver.py). This starts no emulator. It fails on:
 
     - a part that covers a game or an app which is not in APP_REGISTRY;
+    - a part that asks its driver for an ability it does not say it needs,
+      itself or through a function it calls;
     - a part nothing runs, and a part run past the runner, `do(...)`, which
       is what leaves out and says so;
     - a driver that lacks an ability without a reason, or lacks one that is
@@ -38,10 +40,89 @@ from app_registry_parser import playable_apps, system_apps
 from driver import ABILITIES, Driver
 
 TOOLS = Path(__file__).resolve().parent
-EVERY_DRIVER = ("press", "touch", "tap", "command", "snap", "stopped", "restarts", "kill", "stop")
+EVERY_DRIVER = ("press", "touch", "tap", "command", "snap", "stopped", "restarts", "kill", "stop",
+                "phone", "ground")
 # Which ability each of those is for: a driver that lacks it need not do it.
 FOR = {"press": "keys", "touch": "touch", "tap": "touch", "command": "cable",
-       "snap": "picture", "restarts": "restart"}
+       "snap": "picture", "restarts": "restart", "phone": "phones", "ground": "theme"}
+# What a test calls on its driver, and the ability that asks for. Not turn()
+# or settle(): they need the cable, which no driver may lack.
+ASKS = {"press": "keys", "touch": "touch", "tap": "touch", "ask": "cable", "command": "cable",
+        "snap": "picture", "glass": "picture", "restarts": "restart", "phone": "phones", "ground": "theme"}
+
+
+def tests_can(node) -> set[str]:
+    """The abilities an `if` asks its driver about, with .can("x")."""
+    return {c.args[0].value for c in ast.walk(node) if isinstance(c, ast.Call)
+            and ast.unparse(c.func).endswith(".can") and isinstance(c.args[0], ast.Constant)}
+
+
+def asked_for(tree: ast.Module) -> dict[str, dict[str, str]]:
+    """For each function of walk_test.py, the abilities it asks its driver
+    for, itself or through what it calls, and by way of what. What stands
+    under an `if ...can("x")` is not asked of a platform without x, and what
+    comes after such an `if` that returns is the other way for one without
+    it; what is given to do(...) is a part of its own. A method of Walk is
+    called by `self.` or `walk.`; one of another class is not followed."""
+    own: dict[str, dict[str, str]] = {}
+    calls: dict[str, set[tuple[str, frozenset]]] = {}
+
+    def block(nodes, name, has):
+        for node in nodes:
+            look(node, name, has)
+            if isinstance(node, ast.If) and tests_can(node.test) and isinstance(node.body[-1], ast.Return):
+                return
+
+    def look(node, name, has):
+        if isinstance(node, (ast.If, ast.IfExp)):
+            look(node.test, name, has)
+            known = has | tests_can(node.test)
+            for branch in (node.body, node.orelse):
+                block(branch if isinstance(branch, list) else [branch], name, known)
+            return
+        if isinstance(node, ast.Call):
+            on, _, called = ast.unparse(node.func).rpartition(".")
+            if called == "do" and node.args:
+                block(node.args[1:], name, has)
+                return
+            if on in ("self.c", "walk.c"):
+                if called in ASKS and ASKS[called] not in has:
+                    own[name].setdefault(ASKS[called], f"{called}() on line {node.lineno}")
+            elif on in ("self", "walk"):
+                calls[name].add(("Walk." + called, frozenset(has)))
+            elif not on:
+                calls[name].add((called, frozenset(has)))
+        block(ast.iter_child_nodes(node), name, has)
+
+    def take(nodes, before):
+        for node in nodes:
+            if isinstance(node, ast.ClassDef) and node.name == "Walk":
+                take(node.body, "Walk.")
+            elif isinstance(node, ast.FunctionDef):
+                name = before + node.name
+                own[name], calls[name] = {}, set()
+                block(node.body, name, frozenset())
+
+    take(tree.body, "")
+    grew = True
+    while grew:
+        grew = False
+        for name, called in calls.items():
+            for other, has in called:
+                for ability, how in own.get(other, {}).items():
+                    if ability not in has and ability not in own[name]:
+                        own[name][ability] = how if ", in " in how else f"{how}, in {other}()"
+                        grew = True
+    return {name.removeprefix("Walk."): own[name] for name in own}
+
+
+def check_needs(problems: list[str], source: str):
+    """A part names every ability it asks its driver for."""
+    asked = asked_for(ast.parse(source))
+    for name, one in walk_parts.PARTS.items():
+        for ability, how in asked.get(name, {}).items():
+            if ability not in one.needs:
+                problems.append(f"{name} does not say it needs {ability!r}: {how}")
 
 
 def check_covers(problems: list[str]):
@@ -82,6 +163,8 @@ def drivers(problems: list[str]) -> list[type[Driver]]:
         for ability, why in d.cannot.items():
             if ability not in ABILITIES:
                 problems.append(f"{d.platform}: cannot {ability!r}, which is not in ABILITIES")
+            if ability == "cable":
+                problems.append(f"{d.platform}: no driver may lack the cable: turn() and settle() wait by it")
             if not why.strip():
                 problems.append(f"{d.platform}: cannot {ability!r}, and does not say why")
         for name in EVERY_DRIVER:
@@ -122,7 +205,9 @@ def check_runner(problems: list[str]):
 def main() -> int:
     problems: list[str] = []
     check_covers(problems)
-    check_all_run(problems, (TOOLS / "walk_test.py").read_text(encoding="utf-8"))
+    source = (TOOLS / "walk_test.py").read_text(encoding="utf-8")
+    check_all_run(problems, source)
+    check_needs(problems, source)
     found = drivers(problems)
     check_runner(problems)
     if problems:
