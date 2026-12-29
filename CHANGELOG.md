@@ -35,6 +35,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
   of who is here, what the beacon does in two lines, and the four characters
   this console goes by. The Device page has fewer buttons for it, and Reset
   device has a row of its own.
+- **Letters in Settings is Letter search now**, which says what it switches: the
+  A to Z letters beside the games. A new Attaky Core starts with it off; a
+  console in use keeps what it has.
 - **Other consoles no longer interrupt a game.** Who is nearby is said once as
   the console starts, and again only for a console that has been away an hour.
   What others play and score comes in one message at most every fifteen minutes,

@@ -144,14 +144,14 @@ strings of the system screens:
 
 | | Bytes | For each byte of English |
 |---|---:|---:|
-| The English (already in the source) | 21,141 | 1.00 |
-| Spanish | 22,633 | 1.07 |
-| French | 22,684 | 1.07 |
-| Hindi | 19,570 | 0.93 |
-| Russian | 20,544 | 0.97 |
+| The English (already in the source) | 21,147 | 1.00 |
+| Spanish | 22,643 | 1.07 |
+| French | 22,690 | 1.07 |
+| Hindi | 19,577 | 0.93 |
+| Russian | 20,554 | 0.97 |
 | The hashes, shared by all four | 4,476 | |
 | The letters: 125 characters and 135 Hindi shapes, at three sizes | 15,092 | |
-| **All four languages** | **104,999** | |
+| **All four languages** | **105,032** | |
 
 **Why not a partition of their own?** It was the alternative, and it buys
 nothing. The bytes are the same wherever they sit. A fifth part to flash is a
@@ -166,8 +166,8 @@ the app runs out of room, the same 448 KB of data partition can be handed to
 
 | Set | Files | Strings | All four languages |
 |---|---|---:|---:|
-| The boards | `src/ui/LangStrings.cpp`, `src/ui/LangGlyphs.cpp` | 1,119 | 104,999 bytes |
-| Linux and Android | `host/src/HostLangStrings.cpp`, `HostLangGlyphs.cpp` | 7,837 | 896,649 bytes |
+| The boards | `src/ui/LangStrings.cpp`, `src/ui/LangGlyphs.cpp` | 1,119 | 105,032 bytes |
+| Linux and Android | `host/src/HostLangStrings.cpp`, `HostLangGlyphs.cpp` | 7,837 | 896,682 bytes |
 
 A string belongs to the boards' set if anything but a game draws it
 (`device_keys()` in `tools/lang_catalog.py`); the rest is the games'. The
