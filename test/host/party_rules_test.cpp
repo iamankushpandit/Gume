@@ -69,6 +69,14 @@ static void words() {
     CHECK(!closeWord("elepant", "elephants"));   // two away
     CHECK(!closeWord("cot", "cat"));             // too short to hint
     CHECK(guessPoints(0) == 5 && guessPoints(3) == 2 && guessPoints(6) == 1);
+    /* Turns go round the seats that are here, and never run out. */
+    {
+        const auto two = [](int s) { return s == 0 || s == 3; };
+        CHECK(nextTurn(-1, two) == 0 && nextTurn(0, two) == 3 && nextTurn(3, two) == 0);
+        CHECK(nextTurn(3, [](int s) { return s == 3; }) == 3);
+        CHECK(nextTurn(MAX - 1, [](int) { return true; }) == 0);
+        CHECK(nextTurn(2, [](int) { return false; }) == -1);
+    }
     CHECK(drawerPoints(0) == 0 && drawerPoints(3) == 6 && drawerPoints(7) == 10);
 }
 

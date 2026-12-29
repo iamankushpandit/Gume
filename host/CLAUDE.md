@@ -981,7 +981,8 @@ keys to the same handler the window's keys go to.
 
 **Back is not Home.** A remote has both, and so does the phone's page.
 `HostInput::pressBack()` puts away the join card or goes one step out of the
-group games; else presses the screen's own way back -- the button saying Back,
+group games -- out of a game being played that step is its scores, as End's
+is; else presses the screen's own way back -- the button saying Back,
 Cancel, Not now or No deal, found by its words as Prev and Next are -- and
 only where there is none goes Home. On a gamepad B stays Home.
 

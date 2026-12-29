@@ -10,6 +10,11 @@ In development on `dev`. Nothing here has shipped; the version carries the
   lines as they need instead of standing in one row that had to be swiped.
 - **Pin drop shows its map on the phones again.** The map was sent damaged, so a
   player's phone had nothing to tap while the television's map looked right.
+- **Draw and guess goes on until you end it.** The players draw in turn, again and
+  again, and no word comes twice while there are others. With two players it used
+  to be over after two drawings. Left with one player, it waits for another.
+  Ending any group game now shows the scores first, by End or by Back; it used
+  to close without them.
 - **The website's visit counter says which version was installed.** Every
   install click after 5.16.0 was still counted as 5.14.0, because the counter
   keeps the first label it sees; the version is now part of each click's name.
