@@ -2058,7 +2058,7 @@ number centred inside it, so it does not shrink as the battery drops from 10%
 to 9%. The status rows around it are still laid out from its measured width,
 because a board with no battery sense shows no icon at all.
 
-At **15% or less** it turns red, and an exclamation mark stands beside the
+At **15% or less** it turns red, and an exclamation mark stands behind the
 number in place of the gauge, unless the console knows it is on the charger
 and shows its bolt there. A [notice](#notices) says so too, on whatever
 screen is open: *Battery low - time to charge*, and *Battery empty - plug in
