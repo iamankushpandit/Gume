@@ -169,7 +169,7 @@ constexpr int16_t GUIDE_OFFSET = 8;
  * it is the answer to "which way now". */
 constexpr float GUIDE_CLEAR = 3.0f;
 /* A turn earns an arrow of its own only when it is a REVERSAL -- more than
- * about 100 degrees, like the top of an A or each point of an M. A right
+ * about 100 degrees, like each point of an M or the waist of a 3. A right
  * angle, like the corner of an L, is left to the dots: they show the way round
  * it on their own, and every extra arrow is one more thing for a young player to
  * read. Measured on the authored vertices, never the resampled dots, because
