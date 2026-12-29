@@ -354,6 +354,9 @@ void drawChip(Ui::Renderer& tft, const Rect& r, const char* label, const char* v
 void drawPagerButton(Ui::Renderer& tft, const Rect& r, const String& label, bool enabled);
 
 void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t fill, uint16_t outline, uint16_t text, bool pressed = false, uint8_t font = 2);
+/** A button's label alone, by drawButton()'s own rule, in part of a button
+ *  whose other part has a mark: `fill` is what it stands on. */
+void drawButtonLabel(Ui::Renderer& tft, const Rect& r, const char* label, uint16_t fill, uint16_t text, uint8_t font = 2);
 /* Truncate `text` to fit `maxW` at `font`, ending in '.' when it was cut.
  * Header and row values both need this; System Info had its own copy. */
 String fitted(Ui::Renderer& tft, const String& text, int16_t maxW, uint8_t font);

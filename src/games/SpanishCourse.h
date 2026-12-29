@@ -82,7 +82,7 @@ struct Word {
     const char* en;
 };
 
-constexpr Word WORDS[] = {
+inline constexpr Word WORDS[] = {
     // ---- 1. Hello and goodbye ----
     {1, "hola", "hello"},
     {1, "adiós", "goodbye"},

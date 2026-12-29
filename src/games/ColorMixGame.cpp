@@ -8,11 +8,11 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "ColorMixGame.h"
+#include "ColourNames.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
-using Lang::trc;
 
 namespace {
 namespace CMC = ColorMixCourse;
@@ -82,46 +82,6 @@ static_assert(PORT.rightSwatch.x - (PORT.leftSwatch.x + PORT.leftSwatch.w) >= 50
 
 constexpr uint32_t RIGHT_HOLD_MS = 900;
 constexpr uint32_t WRONG_HOLD_MS = 1800;
-
-/* A swatch's name in the current language, asked for as a colour: "orange",
- * "peach", "olive" and "navy" are other words too. Spelled out beside its
- * context so the tools find each; CMC::SWATCHES keeps the English, and a
- * colour added there and not here is drawn in English rather than wrongly. */
-const char* colourName(uint8_t c) {
-    switch (c) {
-        case CMC::RED: return trc("a colour", "red");
-        case CMC::BLUE: return trc("a colour", "blue");
-        case CMC::YELLOW: return trc("a colour", "yellow");
-        case CMC::WHITE: return trc("a colour", "white");
-        case CMC::BLACK: return trc("a colour", "black");
-        case CMC::PURPLE: return trc("a colour", "purple");
-        case CMC::GREEN: return trc("a colour", "green");
-        case CMC::ORANGE: return trc("a colour", "orange");
-        case CMC::PINK: return trc("a colour", "pink");
-        case CMC::LIGHT_BLUE: return trc("a colour", "light blue");
-        case CMC::GRAY: return trc("a colour", "gray");
-        case CMC::BROWN: return trc("a colour", "brown");
-        case CMC::LIGHT_GREEN: return trc("a colour", "light green");
-        case CMC::LILAC: return trc("a colour", "lilac");
-        case CMC::PEACH: return trc("a colour", "peach");
-        case CMC::CREAM: return trc("a colour", "cream");
-        case CMC::TAN: return trc("a colour", "tan");
-        case CMC::MAROON: return trc("a colour", "maroon");
-        case CMC::NAVY: return trc("a colour", "navy");
-        case CMC::DARK_GREEN: return trc("a colour", "dark green");
-        case CMC::OLIVE: return trc("a colour", "olive");
-        case CMC::RED_ORANGE: return trc("a colour", "red-orange");
-        case CMC::YELLOW_ORANGE: return trc("a colour", "yellow-orange");
-        case CMC::YELLOW_GREEN: return trc("a colour", "yellow-green");
-        case CMC::BLUE_GREEN: return trc("a colour", "blue-green");
-        case CMC::BLUE_PURPLE: return trc("a colour", "blue-purple");
-        case CMC::RED_PURPLE: return trc("a colour", "red-purple");
-        case CMC::CYAN: return trc("a colour", "cyan");
-        case CMC::MAGENTA: return trc("a colour", "magenta");
-        default: return c < CMC::COLOUR_COUNT ? CMC::SWATCHES[c].name : "";
-    }
-}
-static_assert(CMC::COLOUR_COUNT == 29, "a new colour wants a line in colourName()");
 }
 
 const char* ColorMixGame::title() const {

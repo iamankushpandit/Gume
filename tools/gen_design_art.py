@@ -82,7 +82,7 @@ def row(art, y, h, items, fill, x0=32, gap=12, ink="#fff"):
 def layers():
     a = Art(700, "The layers of Braino, from the games down to the devices")
     a.band(16, 122, "What a player sees")
-    row(a, 50, 74, [("53 games", "write once, run anywhere"), ("System screens", "settings, profiles, scores"),
+    row(a, 50, 74, [("54 games", "write once, run anywhere"), ("System screens", "settings, profiles, scores"),
                     ("Games from a card", "WebAssembly, sandboxed")], PINK)
     a.arrow(W / 2, 140, W / 2, 162)
     a.box(32, 166, W - 64, 52, "AppContext: the only door a game has", (), YELLOW, "#14151a", 19)
@@ -103,7 +103,7 @@ def layers():
 
 def once():
     a = Art(520, "One source, three tool chains, five kinds of image")
-    a.box(32, 170, 200, 180, "One source", ("C++17", "53 games", "one engine", "no #ifdef for", "a device"), YELLOW, "#14151a", 21)
+    a.box(32, 170, 200, 180, "One source", ("C++17", "54 games", "one engine", "no #ifdef for", "a device"), YELLOW, "#14151a", 21)
     chains = [(60, "PlatformIO", "for ESP32"), (225, "Buildroot", "a whole small Linux"), (390, "CMake + NDK", "for Android")]
     for y, title, sub in chains:
         a.box(322, y, 190, 70, title, (sub,), BLUE)

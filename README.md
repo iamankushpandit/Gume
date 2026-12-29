@@ -4,11 +4,11 @@
 [![Pages](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml/badge.svg)](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml)
 [![Flash in browser](https://img.shields.io/badge/flash%20in%20browser-Web%20Serial-6f42c1)](https://iamankushpandit.github.io/Gume/)
 [![Version](https://img.shields.io/badge/version-5.17.0--SNAPSHOT-9a6700)](CHANGELOG.md)
-[![Games](https://img.shields.io/badge/games-53-2d7d9a)](#the-games)
+[![Games](https://img.shields.io/badge/games-54-2d7d9a)](#the-games)
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-97.9%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-98.0%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -36,7 +36,7 @@ questions, ideas and feedback, in public, where the next person finds them.
 
 - **Thirteen new games since 5.14** -- Pencil Math, Sign ABC, Circuits, Word
   Search, Mancala, Mosaic, Mirabble, Vepoly, Spanish, Crossword, Botany, Human Body and Animals -- and the
-  launcher lists all 53 from A to Z, with a rail of letters to jump to and
+  launcher lists every game from A to Z, with a rail of letters to jump to and
   a search at the top of it: type a few letters, open the game from what is
   found.
 - **Braino on a television.** A Raspberry Pi Zero W, WH or Zero 2 W becomes
@@ -66,7 +66,7 @@ questions, ideas and feedback, in public, where the next person finds them.
 What else is new, what was fixed and what to know before updating is in
 [CHANGELOG.md](CHANGELOG.md).
 
-A 53-game learning console for young players. Hand it over and it boots into
+A 54-game learning console for young players. Hand it over and it boots into
 learning games and nothing else. One console, on multiple platforms:
 
 ## Pick your device
@@ -100,9 +100,9 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 
 | | |
 |---|---|
-| Games | 53 |
-| Flash | 3,593,973 / 3,670,016 bytes of the app partition (**97.9%**) |
-| RAM | 103,612 / 327,680 bytes (**31.6%**) |
+| Games | 54 |
+| Flash | 3,596,209 / 3,670,016 bytes of the app partition (**98.0%**) |
+| RAM | 103,644 / 327,680 bytes (**31.6%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -550,6 +550,7 @@ No, and under it the kinds of console that do play it.
 | **Whack** | quick taps anywhere on the screen | the RG40XX V, the Raspberry Pi on a TV |
 | **Crossword** | typing | the RG40XX V |
 | **State Flags**, **State Maps** | room for their flags and outlines | the ESP32 boards and the Attaky deck, which leave them out |
+| **Mix Bag** | room for its questions | the ESP32 boards and the Attaky deck, which leave it out |
 
 A game also says whether it needs a colour screen (Color Mix, Shapes, Flags,
 State Flags, Mosaic, Ludo, Cinnamon) or a fast one (Trace, Cursive, Maze,
@@ -561,22 +562,27 @@ On a Raspberry Pi the phone is the controller, and its touch pad draws and
 its keyboard types, so Trace, Cursive and Crossword stay. Tablets and the
 PC build have a touchscreen or a mouse and play every game. The ESP32
 boards, the Attaky Core among them, have a touchscreen too and dim none, but
-their image leaves two games out.
+their image leaves three games out.
 
-**Why the ESP32 boards come without State Flags and State Maps.** An ESP32
-board has 4 MB of flash, and Braino's part of it is 3.5 MB. The 53 games,
+**Why the ESP32 boards come without three of the games.** An ESP32
+board has 4 MB of flash, and Braino's part of it is 3.5 MB. The 53 games of 5.16,
 their maps, flags and word lists, five languages and the two radios filled
 99.6% of that, so nothing new fitted beside them. Running games from a card
 needs a small program of its own on the board, about 81 KB, and the only way
 to find that room is for the board's image to carry fewer built-in games. So
-the ESP32 images leave out two: **State Flags** and **State Maps**, whose
+the ESP32 images leave out **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
-and the card-game program in, the image is 97.9% of its space. Both are still listed on those boards:
+and the card-game program in, the image is 98.0% of its space. All three games are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
 says the game is not on this console, that it was removed to optimize it, and
-which consoles it is now available on. Neither game is gone. Both are in the image of every console
-with the room for them: the Raspberry Pi, the RG40XX V, the Android tablets
-and the PC build. US States, the third of the set, stays on every board.
+which consoles it is now available on. US States, the third of the set, stays
+on every board.
+
+**Mix Bag** is the third. It came after them, and a new game is made for the
+consoles where memory is not an issue, so the room that is left on a board
+stays for what every player there uses. None of the three is gone: they are in
+the image of the Raspberry Pi, the RG40XX V, the Android tablets and the PC
+build.
 
 ### Numbers and early maths
 
@@ -635,6 +641,7 @@ letter, so what a player misses comes back: see
 | **Cinnamon** | Repeat the colour sequence, over six levels: one step at a time, then quicker, then a new sequence every round so it cannot be learned by heart, then the same at speed, then backwards, last pad first, and backwards with a new sequence every round | Working memory and sustained attention, then holding a sequence well enough to turn it round. Each player's level is kept between visits and moves on rounds of four steps or more repeated correctly; the pace never reaches three flashes a second |
 | **Memory** | Match pairs face-down, over eight levels: six cards, eight, twelve, sixteen, twenty, the full board of 24, look-alike faces (*O* and *Q*, *6* and *9*), and pairs that belong together rather than match (*G* with *g*, *7* with *3+4*) | Visual working memory. The faces change every board, each player's level is kept between visits, and a board cleared in no more than two moves a pair moves the player on |
 | **Odd One** | "Tap the one that is different", over eight levels: a different colour, then a different shape, size and turn, each on its own; any of them without saying which; a colour only a shade away; one difference hidden among cards that differ in a way that does not matter; and the smallest steps | Categorisation — spotting the attribute that doesn't fit, then holding on to the one that matters while others vary. Each player's level is kept between visits and moves up or down with their answers, and the odd card can be bigger or smaller, upside down or the right way up, so no rule but looking finds it. Two modes: *Timed* races the clock and shows each right answer's time beside the player's fastest at that level as two bars, and how far behind or ahead of it they were; *Practice* has no clock and a Next button. In the Colour-safe theme, and on a screen without colour, a card that differs only by its colour has a hole in its middle as well, so every level can be answered |
+| **Mix Bag** | Questions from all the quizzes, one after another: a sum, then a clock, then a planet. Each says which quiz it is from and has four answers. It has ten levels of its own: at the first, every question comes at the player's own level in its quiz, and each level up asks all of them one harder. The subjects take turns, no quiz comes twice running, and a question missed comes back later. **Practice** has no clock and waits for a press; **Timed** is as many as you can get in two minutes. The fifth wrong answer ends either; the score is how many were right, on a chart of right out of asked in each subject, with a page of the last thirty days behind it. Quizzes hidden from a player are not asked | Remembering something once the lesson is over: mixed questions are harder than ten of a kind, because each one has to be recognised before it can be answered. Played on the Raspberry Pi, the RG40XX V, Android and the PC build; left out of the ESP32 boards and the Attaky deck for room. |
 | **Shapes** | Match four shapes to four targets, over seven levels that each ask something new about a shape: its outline, in any colour (*"purple star"*); the **lookalikes** a young player calls circle and square (oval, rectangle, diamond, trapezium, parallelogram, kite); how many **sides** it has; its **name**, with none on the picture; its outline **turned**; **concave or convex**, with the word on the row; and the sides of any shape, stars and the cross included | Holding two attributes in mind at once, then shape vocabulary a young player can use: that a hexagon is a hexagon because it has six sides, that an oval is not a circle, that a triangle is still a triangle upside down, and that concave and convex are the names for bending in and bulging out. Each player's level is kept between visits and moves on a round with no wrong match, every shape of a level comes up before any repeats, and a shape matched wrongly comes back a few shapes later |
 | **Color Mix** | Mixing paint, over six levels: the first mixes (*red + yellow*), lighter and darker with white or black, the same mixes backwards (*red + ? = pink*), the colours between a primary and its neighbour, opposite colours that make brown, and last mixing light, where red and green make yellow | Colour theory, and that mixing is predictable — then that it can be run backwards, and that light does not mix like paint. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong buttons are the colours a mix is mistaken for — another mix sharing one of its colours, darker for lighter, and for light, what the same two make as paint |
 | **Microku** | 2×2 up to 6×6 grids | Constraint reasoning, scaled to a player's level |
@@ -674,7 +681,7 @@ comes up, just rarely.
 **Number Line**, **Calendar**, **Color Mix**, **Shapes**, **Odd One**,
 **Money**, **Fractions**, **Percent**, **Roman**, **Pencil Math**, **Sorting**, **Memory**,
 **Cinnamon**, **Flags**, **State Flags**, **State Maps**, **US States**,
-**Space**, **Spanish**, **Botany**, **Human Body**, **Animals**, **GRE Words**, **Elements**, **Circuits**, **Word Search**, **Crossword**, **Trace** and **Cursive** are courses:
+**Space**, **Spanish**, **Botany**, **Human Body**, **Animals**, **GRE Words**, **Elements**, **Circuits**, **Word Search**, **Crossword**, **Mix Bag**, **Trace** and **Cursive** are courses:
 twelve levels of adding and taking away, twelve of times tables and division,
 seven of counting, eight of adding and taking away with shapes, six of numbers
 to ten on the hands, ten of reading a clock, nine on the number line, four of
@@ -685,7 +692,7 @@ of putting numbers in order, eight of
 remembering where cards are, six of repeating a sequence, nine of flags and
 capitals, five of state flags, five of state outlines, eight of states,
 capitals and postal codes, eight of the solar system and the sky, ten of
-first words in Spanish, sixteen of plants, twelve of the human body, fourteen of how animals live, six of vocabulary, nine of the periodic table, twelve of electric circuits, eight of word searches, eight of crosswords, six stages of tracing letters, numbers
+first words in Spanish, sixteen of plants, twelve of the human body, fourteen of how animals live, six of vocabulary, nine of the periodic table, twelve of electric circuits, eight of word searches, eight of crosswords, ten of questions from every quiz, six stages of tracing letters, numbers
 and words, five stages of joined-up writing. Each
 player's level in each of them is kept between visits, so a player starts
 where they left off, not at the first level.
@@ -735,6 +742,10 @@ Each player's practice is kept on the console: for every level, the last
 thirty days it was practised, with how many questions, how many right and how
 long they took. The **Practice** tab in Scores charts it, a game or a level at
 a time. Guest's practice is not kept.
+
+**Mix Bag** keeps a level of its own and moves nobody else's: an answer there
+never changes the player's level in the quiz the question came from. Its
+rounds are kept by subject, so its chart says which subjects are going well.
 
 ### Every game opens on its own card
 
@@ -1310,6 +1321,8 @@ One screen per game, in launcher order.
   <img src="docs/screens/wordsearch-two-miss.png" width="300" alt="Word Search, two players: a letter too many gives the word away">
   <img src="docs/screens/wordsearch-two-result.png" width="300" alt="Word Search, two players: the result">
   <img src="docs/screens/crossword.png" width="300" alt="Crossword: one word in, the next being spelled">
+  <img src="docs/screens/mixbag.png" width="300" alt="Mix Bag: a question from the Space quiz">
+  <img src="docs/screens/mixbag-result.png" width="300" alt="Mix Bag: right out of asked in each subject">
 </p>
 <p align="center">
   <img src="docs/screens/mosaic.png" width="300" alt="Mosaic: tiles picked up, the rows that can take them lit">
@@ -2620,7 +2633,7 @@ cmake --build build/host -j
 ./build/host/braino
 ```
 
-On the test bench, all 53 games, the launcher and every system screen run
+On the test bench, all 54 games, the launcher and every system screen run
 from the same code as on a board. The mouse is a finger on the glass, and a
 quick swipe left or right with it turns the page wherever there are Prev and
 Next buttons, as on an Android tablet, but never inside a game. With a gamepad or the arrow
@@ -3134,6 +3147,8 @@ src/
     TouchSwallow.h      keeps the press that opened a screen from pressing it
     Course.h            a quiz as a course: the kept level, and a deck that
                         deals all of a level before anything repeats
+    QuizQuestion.h      one question of any quiz, in one form (pure, host-tested)
+    QuizProviders.cpp   which games give Mix Bag questions, or why not
     PracticeLog.cpp     thirty days of practice per level: right, wrong, time
     ContentLoader.cpp   optional SD-card config (everything has defaults)
   wasm/                 games from a card: WebAssembly games run by wasm3
@@ -3153,7 +3168,10 @@ src/
     WasmFiles*.cpp      where the games are: the card's /apps, else the data partition's
     WasmStack*.cpp      the interpreter's own native stack
     WasmDepth.h         how deep an app may go before it is ended (pure, host-tested)
-  games/                one .cpp/.h pair per game and per system app
+  games/                one .cpp/.h pair per game and per system app; a quiz's
+                        ...Quiz.h is how it is asked outside its own screen
+    MixBagDeal.h        whose question comes next (pure, host-tested)
+    MixBagRun.h         the misses, the clock, the score (pure, host-tested)
     SettingsApp.cpp    Settings: lifecycle, the five tabs, touch routing
     SettingsPanels.cpp  the Device, Nearby, Power and Sound tab bodies
     SettingsPin.cpp     the admin PIN pad and the Admin tab

@@ -339,6 +339,12 @@ SCREEN_CAPTIONS = {
 
     "animals": "Animals: what kind of animal is it?",
     "animals-answered": "Animals: the fact after an answer",
+    "mixbag": "Mix Bag: a question from the Space quiz",
+    "mixbag-answered": "Mix Bag: the fact after an answer",
+    "mixbag-flag": "Mix Bag: a question with a picture",
+    "mixbag-modes": "Mix Bag: Practice or Timed",
+    "mixbag-result": "Mix Bag: right out of asked in each subject",
+    "mixbag-days": "Mix Bag: the last thirty days",
     "piano": "Piano: one octave, tap a key",
     "chess": "Chess: tap a piece to see its moves",
     "chess-lobby": "Chess: two levels, either colour, three ways to play",

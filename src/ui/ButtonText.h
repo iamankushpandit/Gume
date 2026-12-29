@@ -22,7 +22,10 @@
  *   the size asked for, on one line;
  *   from Display, Text on one line;
  *   Text on two lines, where the button is tall enough for two;
- *   Caption on one line, then on two.
+ *   Caption on one line, then on two;
+ *   then the two sizes on two lines again without the room a tall language
+ *     asks for, for a label with none of its letters: an English word's
+ *     meaning on a Hindi screen.
  *
  * Text wraps before it shrinks, which is the type scale's rule (src/ui/
  * CLAUDE.md, "Type"); a label is a word or two, never a sentence, so Caption
@@ -59,6 +62,8 @@ struct Fit {
     /* How many bytes the first line draws: breakAt less the space, or
      * breakAt itself after a hyphen. */
     size_t firstEnd = 0;
+    /* Two lines at the font's own cell, whatever the language: see plain. */
+    bool plain = false;
     /* False only when no size held the label whole: the caller cuts it. */
     bool whole = true;
 };
@@ -73,6 +78,9 @@ int16_t lineStep(uint8_t font, LineHeight lineHeight) {
     const int16_t tall = lineHeight(font);
     return static_cast<int16_t>(tall > cell ? tall : cell);
 }
+
+/* No language's extra rows: lineStep() is then the cell alone. */
+inline int16_t cellOnly(uint8_t) { return 0; }
 
 /* Whether two lines at `font` hold the label, and where the second starts. */
 template <class Width>
@@ -127,6 +135,17 @@ Fit choose(const char* label, int16_t w, int16_t h, uint8_t font, Width width,
             fitsTwo(label, length, room, f, width, fit.breakAt, fit.firstEnd)) {
             fit.lines = 2;
             return fit;
+        }
+    }
+    if (LangText::plain(label)) {
+        for (uint8_t i = 0; i < 2; ++i) {
+            fit.font = STEPS[i];
+            if (fit.font <= font && h >= 2 * lineStep(fit.font, cellOnly) + TWO_LINE_MARGIN &&
+                fitsTwo(label, length, room, fit.font, width, fit.breakAt, fit.firstEnd)) {
+                fit.lines = 2;
+                fit.plain = true;
+                return fit;
+            }
         }
     }
     fit.font = 1;

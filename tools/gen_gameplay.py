@@ -257,6 +257,17 @@ def animals():
     return quiz(gs.animals, gs.BLUE, gs.WHITE, after=gs.animals_answered)
 
 
+def mixbag():
+    """One question each from three quizzes, then how a game ended."""
+    clocks = ("1:24", "1:20", "1:15")
+    frames = []
+    for i, (kind, right, at) in enumerate((("space", "Stratosphere", (84, 169)), ("time", "4:30", (236, 169)),
+                                           ("math", "15", (236, 169)))):
+        frames += tap(gs.mixbag(kind, score=5 + i, clock=clocks[i], goal=1 + i),
+                      gs.mixbag(kind, answered=right, score=6 + i, clock=clocks[i], goal=2 + i), at)
+    return frames + [(gs.mixbag_result(), 2400)]
+
+
 def time():
     return tap(gs.time_game(), gs.time_game(True), (84, 169))
 
@@ -770,6 +781,7 @@ SEQUENCES = {
     "humanbody": humanbody,
 
     "animals": animals,
+    "mixbag": mixbag,
     "time": time,
     "money": lambda: quiz(lambda: gs.money(goal=2), gs.BLUE, gs.TEXT, after=gs.money),
     "fractions": lambda: quiz(lambda: gs.fractions(goal=2), gs.BLUE, gs.WHITE, after=gs.fractions),

@@ -1412,13 +1412,17 @@ void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t 
     }
 
     tft.drawRoundRect(r.x, r.y + yOffset, r.w, r.h, COLOR_RADIUS, outline);
+    drawButtonLabel(tft, Rect{r.x, static_cast<int16_t>(r.y + yOffset), r.w, r.h}, label.c_str(), fill, text, font);
+}
+
+void drawButtonLabel(Ui::Renderer& tft, const Rect& r, const char* label, uint16_t fill, uint16_t text, uint8_t font) {
     tft.setTextDatum(MC_DATUM);
 
     /* The font asked for is the largest the label may take; ButtonText says
      * the size and the lines that hold it whole, in every language (issue
      * 194). A screen never measures a label for a button itself. */
     char shown[96];
-    LangText::copy(shown, sizeof(shown), label.c_str());
+    LangText::copy(shown, sizeof(shown), label);
     auto width = [&tft](const char* s, size_t n, uint8_t f) -> int16_t {
         char part[96];
         const size_t len = n < sizeof(part) - 1 ? n : sizeof(part) - 1;
@@ -1428,9 +1432,9 @@ void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t 
     };
     const ButtonText::Fit fit = ButtonText::choose(shown, r.w, r.h, font, width, Lang::lineHeight);
     const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
-    const int16_t cy = static_cast<int16_t>(r.y + yOffset + r.h / 2);
+    const int16_t cy = static_cast<int16_t>(r.y + r.h / 2);
     if (fit.lines == 2) {
-        const int16_t step = ButtonText::lineStep(fit.font, Lang::lineHeight);
+        const int16_t step = ButtonText::lineStep(fit.font, fit.plain ? ButtonText::cellOnly : Lang::lineHeight);
         char first[96];
         memcpy(first, shown, fit.firstEnd);
         first[fit.firstEnd] = '\0';
@@ -1440,7 +1444,7 @@ void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t 
         tft.drawString(second, cx, static_cast<int16_t>(cy + step - step / 2), fit.font);
     } else {
         if (!fit.whole) {
-            fitInto(tft, label.c_str(), shown, sizeof(shown),
+            fitInto(tft, label, shown, sizeof(shown),
                     static_cast<int16_t>(r.w - ButtonText::INSET), fit.font);
         }
         inkOn(tft, shown, text, fill);

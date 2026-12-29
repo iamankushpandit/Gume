@@ -77,20 +77,7 @@ def esp32_left_out():
     environment has to leave out the same ones: the site speaks of "the
     ESP32 boards" as one, and a board that differed would make that untrue."""
     ini = envs.read_ini()
-    shared = {}
-    for name, body in re.findall(r"^\[(\w+)\](.*?)(?=^\[|\Z)", ini, re.M | re.S):
-        value = re.search(r"^custom_games_out\s*=\s*(.*)$", body, re.M)
-        if value:
-            shared[name] = value.group(1).strip()
-    bodies = dict(envs.sections(ini))
-    answers = {}
-    for env in envs.of_kind(envs.PRODUCT, ini):
-        value = re.search(r"^custom_games_out\s*=\s*(.*)$", bodies[env], re.M)
-        raw = value.group(1).strip() if value else ""
-        ref = re.fullmatch(r"\$\{(\w+)\.custom_games_out\}", raw)
-        if ref:
-            raw = shared.get(ref.group(1), "")
-        answers[env] = tuple(i.strip() for i in re.split(r"[,\s]+", raw) if i.strip())
+    answers = {env: envs.games_out(env, ini) for env in envs.of_kind(envs.PRODUCT, ini)}
     kinds = set(answers.values())
     if len(kinds) != 1:
         raise SystemExit("console_games: the ESP32 product images leave out different games "

@@ -119,7 +119,7 @@ struct PartInfo {
     const char* fact;   // why: what it does and how
 };
 
-constexpr PartInfo PARTS[PART_COUNT] = {
+inline constexpr PartInfo PARTS[PART_COUNT] = {
     {"", SENSE, 0, nullptr, ""},
     {Lang::key("Brain"), ORGAN, 15, Lang::key("Run your body"), Lang::key("Your brain thinks, feels and tells every part of you what to do.")},
     {Lang::key("Eyes"), SENSE, 20, Lang::key("See"), Lang::key("Your eyes take in light, and your brain turns it into pictures.")},
@@ -177,7 +177,7 @@ struct Row {
 constexpr const char* T = Lang::key("True");
 constexpr const char* F = Lang::key("False");
 
-constexpr Row ROWS[] = {
+inline constexpr Row ROWS[] = {
     // ---- 1. Your senses ----
     {1, EYES, Lang::key("Which sense do your eyes give you?"), {Lang::key("Sight"), Lang::key("Hearing"), Lang::key("Smell"), Lang::key("Taste")},
      Lang::key("The five main senses: sight, hearing, smell, taste and touch.")},

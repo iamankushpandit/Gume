@@ -225,7 +225,7 @@ msgstr "पहाड़े सीखो।"
 msgid "Times tables, then division."
 msgstr "पहाड़े, फिर भाग।"
 
-#: src/games/TimeGame.cpp src/games/SpaceCourse.h host/src/PartyQuizzes.cpp
+#: src/games/TimeGame.cpp src/engine/QuizProviders.cpp src/games/SpaceCourse.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Time"
 msgstr "समय"
@@ -310,7 +310,7 @@ msgstr "आकार: रेखा, भुजा, नाम और घुमा�
 msgid "taps"
 msgstr "छुअन"
 
-#: src/games/FractionGame.cpp src/games/SortCourse.h host/src/PartyQuizzes.cpp
+#: src/games/FractionGame.cpp src/engine/QuizProviders.cpp src/games/SortCourse.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Fractions"
 msgstr "भिन्न"
@@ -415,7 +415,7 @@ msgstr "अलग ढूँढो।"
 msgid "Timed runs, or Practice with no clock."
 msgstr "घड़ी के साथ, या आराम से अभ्यास।"
 
-#: src/games/OddOneOutGame.cpp
+#: src/games/OddOneOutGame.cpp src/games/MixBagGame.cpp
 #, fuzzy
 msgid "right"
 msgstr "सही"
@@ -940,6 +940,21 @@ msgstr "कैसे जीते हैं।"
 msgid "Groups, babies, food, homes and life cycles."
 msgstr "समूह, बच्चे, खाना, घर और जीवन।"
 
+#: src/games/MixBagGame.cpp
+#, fuzzy
+msgid "Mix Bag"
+msgstr "मिला-जुला"
+
+#: src/games/MixBagGame.cpp
+#, fuzzy
+msgid "Every quiz, mixed."
+msgstr "सारे क्विज़ एक साथ।"
+
+#: src/games/MixBagGame.cpp
+#, fuzzy
+msgid "Questions from every quiz, mixed together."
+msgstr "हर क्विज़ के सवाल, मिले-जुले।"
+
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Scores"
@@ -1290,12 +1305,12 @@ msgstr "इस कंसोल में है"
 msgid "You can play it on:"
 msgstr "इसे इन पर खेल सकते हो:"
 
-#: src/engine/GameSubjects.cpp src/games/ElementsCourse.h src/games/TracingCourse.h
+#: src/engine/GameSubjects.cpp src/engine/QuizProviders.cpp src/games/ElementsCourse.h src/games/TracingCourse.h
 #, fuzzy
 msgid "Numbers"
 msgstr "अंक"
 
-#: src/engine/GameSubjects.cpp src/games/CursiveGame.cpp src/games/TraceGame.cpp src/games/TracingCourse.h
+#: src/engine/GameSubjects.cpp src/engine/QuizProviders.cpp src/games/CursiveGame.cpp src/games/TraceGame.cpp src/games/TracingCourse.h
 #, fuzzy
 msgid "Words"
 msgstr "शब्द"
@@ -1449,6 +1464,26 @@ msgstr "बेडरूम"
 #, fuzzy
 msgid "School"
 msgstr "स्कूल"
+
+#: src/engine/QuizProviders.cpp
+#, fuzzy
+msgid "Places"
+msgstr "जगहें"
+
+#: src/engine/QuizProviders.cpp
+#, fuzzy
+msgid "Living things"
+msgstr "जीव-जंतु"
+
+#: src/engine/QuizProviders.cpp
+#, fuzzy
+msgid "Science"
+msgstr "विज्ञान"
+
+#: src/engine/QuizProviders.cpp
+#, fuzzy
+msgid "every subject together"
+msgstr "सभी विषय एक साथ"
 
 #: src/engine/Savers.cpp
 #, fuzzy
@@ -1771,7 +1806,7 @@ msgstr "सारे खेल"
 msgid "Scores and other apps"
 msgstr "स्कोर और दूसरे ऐप"
 
-#: src/engine/SetupPlayers.cpp src/games/WordSearchNoList.cpp
+#: src/engine/SetupPlayers.cpp src/games/MixBagResult.cpp src/games/WordSearchNoList.cpp
 #, fuzzy
 msgid "%u of %u"
 msgstr "%u / %u"
@@ -9211,17 +9246,17 @@ msgstr "%s किस तरह का जानवर है?"
 msgid "What is a baby %s called?"
 msgstr "%s के बच्चे को क्या कहते हैं?"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MultiplicationCourse.h src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MultiplicationCourse.h src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
 #, fuzzy
 msgid "Tap the answer"
 msgstr "जवाब दबाओ"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
 #, fuzzy
 msgid "Level %u"
 msgstr "स्तर %u"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/MixBagDraw.cpp src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
 #, fuzzy
 msgid "Correct %u"
 msgstr "सही %u"
@@ -9231,7 +9266,7 @@ msgstr "सही %u"
 msgid "Streak %u"
 msgstr "लगातार %u"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CinnamonGame.cpp src/games/FractionGame.cpp src/games/HumanBodyGame.cpp src/games/MemoryGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/SlidingPuzzleGame.cpp src/games/SortGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CinnamonGame.cpp src/games/FractionGame.cpp src/games/HumanBodyGame.cpp src/games/MemoryGame.cpp src/games/MixBagResult.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/SlidingPuzzleGame.cpp src/games/SortGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp
 #, fuzzy
 msgid "Best %u"
 msgstr "सबसे अच्छा %u"
@@ -19018,186 +19053,12 @@ msgstr "रोशनी मिलाना: क्या बनेगा?"
 msgid "What do you get?"
 msgstr "क्या बनेगा?"
 
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "red"
-msgstr "लाल"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "blue"
-msgstr "नीला"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "yellow"
-msgstr "पीला"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "white"
-msgstr "सफ़ेद"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "black"
-msgstr "काला"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "purple"
-msgstr "बैंगनी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "green"
-msgstr "हरा"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "orange"
-msgstr "नारंगी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "pink"
-msgstr "गुलाबी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "light blue"
-msgstr "आसमानी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "gray"
-msgstr "स्लेटी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "brown"
-msgstr "भूरा"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "light green"
-msgstr "हल्का हरा"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "lilac"
-msgstr "हल्का बैंगनी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "peach"
-msgstr "आड़ू रंग"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "cream"
-msgstr "क्रीम"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "tan"
-msgstr "बादामी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "maroon"
-msgstr "मैरून"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "navy"
-msgstr "गहरा नीला"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "dark green"
-msgstr "गहरा हरा"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "olive"
-msgstr "जैतूनी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "red-orange"
-msgstr "लाल-नारंगी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "yellow-orange"
-msgstr "पीला-नारंगी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "yellow-green"
-msgstr "पीला-हरा"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "blue-green"
-msgstr "नीला-हरा"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "blue-purple"
-msgstr "नीला-बैंगनी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "red-purple"
-msgstr "लाल-बैंगनी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "cyan"
-msgstr "सियान"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "magenta"
-msgstr "मैजेंटा"
-
-#: src/games/ColorMixGame.cpp src/games/NumberLineGame.cpp src/games/PercentCircleGame.cpp
+#: src/games/ColorMixGame.cpp src/games/MixBagDraw.cpp src/games/NumberLineGame.cpp src/games/PercentCircleGame.cpp
 #, fuzzy
 msgid "Correct!"
 msgstr "सही!"
 
-#: src/games/ColorMixGame.cpp host/src/HostPartyDraw.cpp
+#: src/games/ColorMixGame.cpp src/games/MixBagDraw.cpp host/src/HostPartyDraw.cpp
 #, fuzzy
 msgid "It was %s"
 msgstr "यह %s था"
@@ -19206,6 +19067,180 @@ msgstr "यह %s था"
 #, fuzzy
 msgid "It makes %s"
 msgstr "इससे %s बनता है"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "red"
+msgstr "लाल"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "blue"
+msgstr "नीला"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "yellow"
+msgstr "पीला"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "white"
+msgstr "सफ़ेद"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "black"
+msgstr "काला"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "purple"
+msgstr "बैंगनी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "green"
+msgstr "हरा"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "orange"
+msgstr "नारंगी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "pink"
+msgstr "गुलाबी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "light blue"
+msgstr "आसमानी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "gray"
+msgstr "स्लेटी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "brown"
+msgstr "भूरा"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "light green"
+msgstr "हल्का हरा"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "lilac"
+msgstr "हल्का बैंगनी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "peach"
+msgstr "आड़ू रंग"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "cream"
+msgstr "क्रीम"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "tan"
+msgstr "बादामी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "maroon"
+msgstr "मैरून"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "navy"
+msgstr "गहरा नीला"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "dark green"
+msgstr "गहरा हरा"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "olive"
+msgstr "जैतूनी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "red-orange"
+msgstr "लाल-नारंगी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "yellow-orange"
+msgstr "पीला-नारंगी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "yellow-green"
+msgstr "पीला-हरा"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "blue-green"
+msgstr "नीला-हरा"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "blue-purple"
+msgstr "नीला-बैंगनी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "red-purple"
+msgstr "लाल-बैंगनी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "cyan"
+msgstr "सियान"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "magenta"
+msgstr "मैजेंटा"
 
 #: src/games/CountingCourse.h
 #, fuzzy
@@ -21257,7 +21292,7 @@ msgstr "बड़ी पहेली"
 msgid "Erase"
 msgstr "मिटाओ"
 
-#: src/games/CrosswordDraw.cpp src/games/LevelGoal.cpp src/games/WordSearchDraw.cpp
+#: src/games/CrosswordDraw.cpp src/games/LevelGoal.cpp src/games/MixBagDraw.cpp src/games/WordSearchDraw.cpp
 #, fuzzy
 msgid "Level up!"
 msgstr "अगला स्तर!"
@@ -22894,18 +22929,6 @@ msgstr "%u तत्व"
 
 #: src/games/FingerCountGame.cpp
 #, fuzzy
-msgctxt "a hand"
-msgid "Left"
-msgstr "बायाँ"
-
-#: src/games/FingerCountGame.cpp
-#, fuzzy
-msgctxt "a hand"
-msgid "Right"
-msgstr "दायाँ"
-
-#: src/games/FingerCountGame.cpp
-#, fuzzy
 msgid "Show me 1 finger"
 msgstr "मुझे 1 उंगली दिखाओ"
 
@@ -22914,12 +22937,12 @@ msgstr "मुझे 1 उंगली दिखाओ"
 msgid "Show me %u fingers"
 msgstr "मुझे %u उंगलियाँ दिखाओ"
 
-#: src/games/FingerCountGame.cpp
+#: src/games/FingerCountGame.cpp src/games/FingersQuiz.h
 #, fuzzy
 msgid "How many are down?"
 msgstr "कितनी नीचे हैं?"
 
-#: src/games/FingerCountGame.cpp src/games/ObjectAddGame.cpp
+#: src/games/FingerCountGame.cpp src/games/FingersQuiz.h src/games/ObjectAddGame.cpp src/games/ShapeArithQuiz.h
 #, fuzzy
 msgid "How many in all?"
 msgstr "कुल कितने?"
@@ -22929,7 +22952,7 @@ msgstr "कुल कितने?"
 msgid "Make it %u"
 msgstr "%u बनाओ"
 
-#: src/games/FingerCountGame.cpp
+#: src/games/FingerCountGame.cpp src/games/FingersQuiz.h
 #, fuzzy
 msgid "How many fingers?"
 msgstr "कितनी उंगलियाँ?"
@@ -23014,6 +23037,18 @@ msgstr "दोनों हाथ"
 msgid "Change it"
 msgstr "बदलो"
 
+#: src/games/FingersQuiz.cpp
+#, fuzzy
+msgctxt "a hand"
+msgid "Left"
+msgstr "बायाँ"
+
+#: src/games/FingersQuiz.cpp
+#, fuzzy
+msgctxt "a hand"
+msgid "Right"
+msgstr "दायाँ"
+
 #: src/games/FlagCourse.h
 #, fuzzy
 msgid "Famous flags"
@@ -23073,6 +23108,11 @@ msgstr "बोनस! %s की राजधानी?"
 #, fuzzy
 msgid "Which country?"
 msgstr "कौन-सा देश?"
+
+#: src/games/FlagQuiz.h host/src/PartyQuizMaps.cpp
+#, fuzzy
+msgid "Which country's flag is this?"
+msgstr "यह किस देश का झंडा है?"
 
 #: src/games/FractionGame.cpp src/games/MoneyDraw.cpp
 #, fuzzy
@@ -23191,7 +23231,7 @@ msgstr "मिलता गोला चुनो"
 msgid "Which fraction is bigger?"
 msgstr "कौन-सा भिन्न बड़ा है?"
 
-#: src/games/FractionsCourse.h host/src/PartyQuizzes.cpp
+#: src/games/FractionsCourse.h src/games/MathQuiz.h src/games/PercentQuiz.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Work it out"
 msgstr "हल करो"
@@ -23251,7 +23291,7 @@ msgstr "कुल"
 msgid "Lobby"
 msgstr "लॉबी"
 
-#: src/games/GoDraw.cpp src/games/MosaicScreens.cpp src/games/OddOneOutModes.cpp src/games/WordSearchTwoDraw.cpp host/src/HostParty.cpp
+#: src/games/GoDraw.cpp src/games/MixBagResult.cpp src/games/MosaicScreens.cpp src/games/OddOneOutModes.cpp src/games/WordSearchTwoDraw.cpp host/src/HostParty.cpp
 #, fuzzy
 msgid "Play again"
 msgstr "फिर खेलो"
@@ -23525,6 +23565,21 @@ msgstr "नहीं पता"
 #, fuzzy
 msgid "Study"
 msgstr "पढ़ो"
+
+#: src/games/GreWordsQuiz.h host/src/PartyQuizzes.cpp
+#, fuzzy
+msgid "What does this word mean?"
+msgstr "इस शब्द का मतलब क्या है?"
+
+#: src/games/GreWordsQuiz.h host/src/PartyQuizzes.cpp
+#, fuzzy
+msgid "Which word means: %s?"
+msgstr "किस शब्द का मतलब है: %s?"
+
+#: src/games/GreWordsQuiz.h host/src/PartyQuizzes.cpp
+#, fuzzy
+msgid "Fill the gap: %s"
+msgstr "खाली जगह भरो: %s"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -26476,7 +26531,7 @@ msgstr "दिमाग का हर हिस्सा शरीर के द
 msgid "What helps you remember what you learn?"
 msgstr "सीखी हुई बातें याद रखने में क्या मदद करता है?"
 
-#: src/games/HumanBodyCourse.h src/games/OddOneOutGame.cpp src/games/OddOneOutModes.cpp src/games/PracticeFront.cpp src/games/ScoresApp.cpp src/games/SignDraw.cpp
+#: src/games/HumanBodyCourse.h src/games/MixBagDraw.cpp src/games/OddOneOutGame.cpp src/games/OddOneOutModes.cpp src/games/PracticeFront.cpp src/games/ScoresApp.cpp src/games/SignDraw.cpp
 #, fuzzy
 msgid "Practice"
 msgstr "अभ्यास"
@@ -26966,7 +27021,7 @@ msgstr "तुम्हारा शरीर आधे से ज़्या�
 msgid "How long should you brush your teeth?"
 msgstr "दाँत कितनी देर ब्रश करने चाहिए?"
 
-#: src/games/HumanBodyCourse.h
+#: src/games/HumanBodyCourse.h src/games/MixBagDraw.cpp
 #, fuzzy
 msgid "Two minutes"
 msgstr "दो मिनट"
@@ -29766,6 +29821,91 @@ msgstr "थैले में कम हैं"
 msgid "Play it anyway?"
 msgstr "फिर भी खेलें?"
 
+#: src/games/MixBagDraw.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "How do you want to play?"
+msgstr "कैसे खेलना है?"
+
+#: src/games/MixBagDraw.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "No clock"
+msgstr "बिना घड़ी"
+
+#: src/games/MixBagDraw.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "Timed"
+msgstr "घड़ी के साथ"
+
+#: src/games/MixBagDraw.cpp
+#, fuzzy
+msgid "Five wrong answers end the game"
+msgstr "पाँच गलत जवाब और खेल ख़त्म"
+
+#: src/games/MixBagDraw.cpp
+#, fuzzy
+msgid "There are no quizzes here to ask from."
+msgstr "यहाँ पूछने के लिए कोई क्विज़ नहीं है।"
+
+#: src/games/MixBagDraw.cpp src/games/MixBagResult.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "Home"
+msgstr "होम"
+
+#: src/games/MixBagResult.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "%u right"
+msgstr "%u सही"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "Time is up"
+msgstr "समय ख़त्म"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "Five wrong answers"
+msgstr "पाँच गलत जवाब"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "New best!"
+msgstr "नया रिकॉर्ड!"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "not asked"
+msgstr "नहीं पूछा"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "Over time"
+msgstr "दिनों में"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "All subjects"
+msgstr "सभी विषय"
+
+#: src/games/MixBagResult.cpp src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Not practised yet"
+msgstr "अभी अभ्यास नहीं किया"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "%u%% right, %u questions"
+msgstr "%u%% सही, %u सवाल"
+
+#: src/games/MixBagResult.cpp src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Guests' practice is not kept"
+msgstr "मेहमान का अभ्यास नहीं रखा जाता"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "Results"
+msgstr "नतीजा"
+
 #: src/games/MoneyCourse.h
 #, fuzzy
 msgid "US Dollar"
@@ -30681,17 +30821,17 @@ msgstr "देखो, मेंढक दाएँ कूदता है!"
 msgid "Watch the frog hop left!"
 msgstr "देखो, मेंढक बाएँ कूदता है!"
 
-#: src/games/NumberLineGame.cpp
+#: src/games/NumberLineGame.cpp src/games/NumberLineQuiz.h
 #, fuzzy
 msgid "Where did the frog land?"
 msgstr "मेंढक कहाँ पहुँचा?"
 
-#: src/games/NumberLineGame.cpp
+#: src/games/NumberLineGame.cpp src/games/NumberLineQuiz.h
 #, fuzzy
 msgid "How many hops to the ring?"
 msgstr "घेरे तक कितनी छलाँगें?"
 
-#: src/games/NumberLineGame.cpp
+#: src/games/NumberLineGame.cpp src/games/NumberLineQuiz.h
 #, fuzzy
 msgid "Which ten is it nearest?"
 msgstr "यह किस दहाई के सबसे पास है?"
@@ -30701,7 +30841,7 @@ msgstr "यह किस दहाई के सबसे पास है?"
 msgid "Hop to 10 first, then the rest"
 msgstr "पहले 10 तक कूदो, फिर बाकी"
 
-#: src/games/NumberLineGame.cpp
+#: src/games/NumberLineGame.cpp src/games/NumberLineQuiz.h
 #, fuzzy
 msgid "Where will the frog land?"
 msgstr "मेंढक कहाँ पहुँचेगा?"
@@ -30817,12 +30957,12 @@ msgstr "स्तर %u  %u/%u"
 msgid "Green is the answer - tap for next"
 msgstr "हरा वाला सही है - अगले के लिए छुओ"
 
-#: src/games/ObjectAddGame.cpp
+#: src/games/ObjectAddGame.cpp src/games/ShapeArithQuiz.h
 #, fuzzy
 msgid "How many are left?"
 msgstr "कितने बचे?"
 
-#: src/games/ObjectAddGame.cpp
+#: src/games/ObjectAddGame.cpp src/games/ShapeArithQuiz.h
 #, fuzzy
 msgid "How many more make %u?"
 msgstr "%u बनाने को कितने और चाहिए?"
@@ -30954,11 +31094,6 @@ msgstr "तुम्हारा स्थान %u, %u में से"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy
-msgid "Timed"
-msgstr "घड़ी के साथ"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
 msgid "Race the clock"
 msgstr "घड़ी से दौड़"
 
@@ -30969,18 +31104,8 @@ msgstr "अपना रिकॉर्ड तोड़ो"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy
-msgid "No clock"
-msgstr "बिना घड़ी"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
 msgid "Next when ready"
 msgstr "तैयार हो तो आगे"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
-msgid "How do you want to play?"
-msgstr "कैसे खेलना है?"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy
@@ -31024,18 +31149,8 @@ msgstr "खेल खत्म"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy
-msgid "%u right"
-msgstr "%u सही"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
 msgid "%lu us"
 msgstr "%lu us"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
-msgid "Home"
-msgstr "होम"
 
 #: src/games/OddOneTimes.h
 #, fuzzy
@@ -31567,6 +31682,11 @@ msgstr "%u%% बढ़ाओ, %u में"
 msgid "Take %u%% off %u"
 msgstr "%u%% घटाओ, %u से"
 
+#: src/games/PercentQuiz.h host/src/PartyQuizzes.cpp
+#, fuzzy
+msgid "What percent is shaded?"
+msgstr "कितना प्रतिशत रंगा हुआ है?"
+
 #: src/games/PianoGame.cpp
 #, fuzzy
 msgid "Tap the keys"
@@ -31732,12 +31852,12 @@ msgstr "बड़ा पहले; एक चिह्न कभी लगात
 msgid "I before V, X; X before L, C; C before D, M."
 msgstr "I आता है V, X से पहले; X आता है L, C से पहले; C आता है D, M से पहले।"
 
-#: src/games/RomanGame.cpp host/src/PartyQuizzes.cpp
+#: src/games/RomanGame.cpp src/games/RomanQuiz.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "What number is this?"
 msgstr "यह कौन-सी संख्या है?"
 
-#: src/games/RomanGame.cpp host/src/PartyQuizzes.cpp
+#: src/games/RomanGame.cpp src/games/RomanQuiz.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Write this in Roman numerals"
 msgstr "इसे रोमन अंकों में लिखो"
@@ -31789,11 +31909,6 @@ msgstr "%u.%u से"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
-msgid "Guests' practice is not kept"
-msgstr "मेहमान का अभ्यास नहीं रखा जाता"
-
-#: src/games/ScoresPractice.cpp
-#, fuzzy
 msgid "Switch to a player to keep it"
 msgstr "रखने के लिए खिलाड़ी चुनो"
 
@@ -31821,11 +31936,6 @@ msgstr "सारे स्तर साथ में"
 #, fuzzy
 msgid "bars: % right  dots: time each"
 msgstr "पट्टी: % सही  बिंदु: समय"
-
-#: src/games/ScoresPractice.cpp
-#, fuzzy
-msgid "Not practised yet"
-msgstr "अभी अभ्यास नहीं किया"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
@@ -35469,6 +35579,16 @@ msgstr "सभी पचास"
 msgid "Fifty and capitals"
 msgstr "पचास और राजधानियाँ"
 
+#: src/games/StateImageQuiz.h host/src/PartyQuizMaps.cpp
+#, fuzzy
+msgid "Which state is this?"
+msgstr "यह कौन-सा राज्य है?"
+
+#: src/games/StateImageQuiz.h host/src/PartyQuizMaps.cpp
+#, fuzzy
+msgid "Which state's flag is this?"
+msgstr "यह किस राज्य का झंडा है?"
+
 #: src/games/StatesCourse.h
 #, fuzzy
 msgid "Nine capitals"
@@ -37720,7 +37840,7 @@ msgstr "दूसरा खेल"
 msgid "Waiting for players to join"
 msgstr "खिलाड़ियों के जुड़ने का इंतज़ार"
 
-#: host/src/HostParty.cpp
+#: host/src/HostParty.cpp host/src/HostPartyDraw.cpp
 #, fuzzy
 msgid "Waiting for 1 more player"
 msgstr "1 और खिलाड़ी का इंतज़ार"
@@ -39065,42 +39185,7 @@ msgstr "%s से शुरू होने वाला देश"
 msgid "A job beginning with %s"
 msgstr "%s से शुरू होने वाला पेशा"
 
-#: host/src/PartyQuizMaps.cpp
-#, fuzzy
-msgid "Which country's flag is this?"
-msgstr "यह किस देश का झंडा है?"
-
-#: host/src/PartyQuizMaps.cpp
-#, fuzzy
-msgid "Which state is this?"
-msgstr "यह कौन-सा राज्य है?"
-
-#: host/src/PartyQuizMaps.cpp
-#, fuzzy
-msgid "Which state's flag is this?"
-msgstr "यह किस राज्य का झंडा है?"
-
-#: host/src/PartyQuizzes.cpp
-#, fuzzy
-msgid "What does this word mean?"
-msgstr "इस शब्द का मतलब क्या है?"
-
-#: host/src/PartyQuizzes.cpp
-#, fuzzy
-msgid "Which word means: %s?"
-msgstr "किस शब्द का मतलब है: %s?"
-
-#: host/src/PartyQuizzes.cpp
-#, fuzzy
-msgid "Fill the gap: %s"
-msgstr "खाली जगह भरो: %s"
-
 #: host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "%s  or  %s"
 msgstr "%s  या  %s"
-
-#: host/src/PartyQuizzes.cpp
-#, fuzzy
-msgid "What percent is shaded?"
-msgstr "कितना प्रतिशत रंगा हुआ है?"

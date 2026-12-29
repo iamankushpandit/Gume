@@ -96,6 +96,7 @@ of truth, and a game added there needs a row added here.
 | Cinnamon | Attention | Hold and repeat a sequence, forwards and backwards | No content standard; a general cognitive skill |
 | Memory | Attention | Visual working memory; match related pairs | No content standard |
 | Odd One | Reasoning | Find the attribute that does not fit while others vary | `1.G.A.1` (defining against non-defining attributes, for its shape levels), `MP7` |
+| Mix Bag | Reasoning | The quizzes' own questions, mixed, each at the player's level in its quiz | Those of the quiz each question comes from |
 | Shapes | Maths | Name shapes in any orientation; count sides; concave and convex | `K.G.A.2`, `K.G.B.4`, `1.G.A.1`, `2.G.A.1` |
 | Color Mix | Art / science | Predict colour mixes, in paint and in light | Outside CCSS; no NGSS expectation on colour mixing |
 | Microku | Logic | Constraint reasoning on small grids | `MP1`, `MP7` |

@@ -66,7 +66,7 @@ struct Level {
     uint16_t kinds;   // kindBit(Kind) set
 };
 
-constexpr Level LEVELS[LEVEL_COUNT] = {
+inline constexpr Level LEVELS[LEVEL_COUNT] = {
     {Lang::key("Names"), 1, kindBit(Kind::SymbolToName) | kindBit(Kind::FactToElement)},
     {Lang::key("Symbols"), 1, kindBit(Kind::NameToSymbol) | kindBit(Kind::StateOf)},
     {Lang::key("The chart"), 1, kindBit(Kind::FindIt) | kindBit(Kind::ProtonCount) | kindBit(Kind::ZToElement)},

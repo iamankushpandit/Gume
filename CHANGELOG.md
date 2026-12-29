@@ -6,6 +6,16 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+- **A new game, Mix Bag: questions from every quiz, one after another** (issue
+  288). A sum, then a clock, then a flag, each from a quiz the player has, at
+  the level they have reached in it. The fifth wrong answer ends the game, and
+  the score is how many were right. *Practice* has no clock; *Timed* is two
+  minutes. At the end a chart shows right out of asked in each subject, and
+  behind it are the last thirty days. It has ten levels of its own, with six
+  dots that say how far the next one is, and it never changes a player's level
+  in another quiz. A quiz hidden from a player is not asked. It is played on the
+  Raspberry Pi, the RG40XX V, Android and the PC build. The ESP32 boards have no
+  room to spare for it: there its tile is dimmed, and says where it is played.
 - **Fractions' pies can be chosen with a remote.** The arrows had nothing to stop
   on when the answers were pictures, so a player on a television was stuck.
   Every game a remote can play was checked for the same mistake: Mirabble's

@@ -41,10 +41,6 @@ private:
     enum class Phase : uint8_t { Watch, Ask, Show, Feedback };
 
     Rect answerRect(uint8_t i, int16_t w, int16_t h) const;
-    /* Where the frog stands after `step` hops of the question. */
-    int16_t positionAfter(uint8_t step) const;
-    /* How many hops the animation takes: two through ten, else the count. */
-    uint8_t animSteps() const;
     void startLevel();
     void newQuestion();
     void startHops(uint32_t now);

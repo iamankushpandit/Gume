@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**203 promises: 164 proved by a test, 19 only by hand, 20 open.**
+**206 promises: 167 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -416,6 +416,14 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 203 | A changed board header builds every source file again, on a developer's machine and from the objects CI keeps | PORTING | `check_boards.py` (the hash moves for the boards that read the header and no other) | ESP32 | plan | test |
+
+## Mix Bag
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 204 | Mix Bag asks every quiz a player has and never one hidden from them; its subjects take turns, no quiz comes twice running, a missed question comes back, and every question has one right answer among four; a quiz added later is asked with no change to Mix Bag, and one left out fails a check | README | `mix_bag_test.cpp`, `check_catalog.py` | source | host, checks | test |
+| 205 | Mix Bag ends at the fifth wrong answer in either mode, its two minutes leave out time away and the look at an answer, its score is the right answers, and its chart counts what was asked | README, CHANGELOG (issue 288) | `mix_bag_test.cpp`, `walk_test.py` (a game of each to its end by keys and by touch, and again on a small console held upright) | source, PC | host, walk | test |
+| 206 | Mix Bag has ten levels of its own, each asking every quiz one level harder, and changes no quiz's level; its answers are whole in their buttons in five languages | README, CHANGELOG (issue 288) | `mix_bag_test.cpp`, `answers_whole_test.cpp` | source | host | test |
 
 ## Checks and tests that guard how it works
 

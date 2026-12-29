@@ -8,15 +8,13 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "PercentCircleGame.h"
+#include "PieArt.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
 
 namespace {
-constexpr uint16_t PERCENT_FILL = 0xFCA8;     // Ui::rgb(255, 202, 84) - golden/orange
-constexpr uint16_t PERCENT_EMPTY = 0x39EF;    // similar to surface
-constexpr uint16_t PERCENT_OUTLINE = 0x2478;  // Ui::rgb(36, 132, 204) - blue
 constexpr uint16_t YELLOW = 0xFEC0;
 namespace PC = PercentCourse;
 
@@ -166,24 +164,6 @@ void PercentCircleGame::answer(AppContext& host, bool right, int8_t pressed) {
     }
 }
 
-void PercentCircleGame::fillSlice(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, float startAngle, float endAngle, uint16_t color) const {
-    /* On the circle fillCircle() drew, whatever the panel's shape. */
-    const float rx = tft.rimX(radius);
-    const float ry = tft.rimY(radius);
-
-    const float step = PI / 24.0f;
-    float angle = startAngle;
-    while (angle < endAngle) {
-        const float next = min(endAngle, angle + step);
-        const int16_t x1 = cx + static_cast<int16_t>(cosf(angle) * rx);
-        const int16_t y1 = cy + static_cast<int16_t>(sinf(angle) * ry);
-        const int16_t x2 = cx + static_cast<int16_t>(cosf(next) * rx);
-        const int16_t y2 = cy + static_cast<int16_t>(sinf(next) * ry);
-        tft.fillTriangle(cx, cy, x1, y1, x2, y2, color);
-        angle = next;
-    }
-}
-
 Rect PercentCircleGame::optionRect(uint8_t index, int16_t w, int16_t h) const {
     const Layout l = layoutFor(w, h);
     const int16_t col = index % l.optCols;
@@ -199,25 +179,7 @@ Rect PercentCircleGame::okRect(int16_t w, int16_t h) const { return layoutFor(w,
 
 void PercentCircleGame::drawCircle(Ui::Renderer& tft, uint8_t percent, bool highlight) const {
     const Layout l = layoutFor(tft.width(), tft.height());
-    const int16_t cx = l.circleCx;
-    const int16_t cy = l.circleCy;
-    const int16_t radius = l.circleR;
-    tft.fillCircle(cx, cy, radius + 3, highlight ? Ui::warning() : Ui::surface());
-    tft.fillCircle(cx, cy, radius, PERCENT_EMPTY);
-
-    if (percent > 0) {
-        const float fillAngle = (percent / 100.0f) * TWO_PI;
-        fillSlice(tft, cx, cy, radius, -PI / 2.0f, -PI / 2.0f + fillAngle, PERCENT_FILL);
-    }
-
-    tft.drawCircle(cx, cy, radius, PERCENT_OUTLINE);
-
-    for (uint8_t i = 0; i < 10; ++i) {
-        const float angle = -PI / 2.0f + i * TWO_PI / 10.0f;
-        const int16_t x = cx + static_cast<int16_t>(cosf(angle) * tft.rimX(radius));
-        const int16_t y = cy + static_cast<int16_t>(sinf(angle) * tft.rimY(radius));
-        tft.drawLine(cx, cy, x, y, Ui::rgb(100, 150, 200));
-    }
+    PieArt::percent(tft, l.circleCx, l.circleCy, l.circleR, percent, highlight ? Ui::warning() : Ui::surface());
 }
 
 void PercentCircleGame::drawOptions(Ui::Renderer& tft) const {

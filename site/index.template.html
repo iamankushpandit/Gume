@@ -619,7 +619,7 @@
     <details><summary>Can I install it from a phone or a tablet?</summary><p>No. Installing uses Web Serial, which only desktop Chrome, Edge and Opera offer. After that the console needs no computer at all.</p></details>
     <details><summary>What does &ldquo;flash&rdquo; mean?</summary><p>It is the maker word for installing software onto a board like this one, and the Install tab does it for you. Installing an update later keeps the players, scores and touch calibration already on the console, unless you choose to erase it.</p></details>
     <details><summary>Do I need a 3D printer?</summary><p>No. Braino runs on the bare board exactly as it arrives; the case is optional.</p></details>
-    <details><summary>Does a board play every game?</summary><p>{{PLAYED_ESP32}} of the {{GAME_COUNT}}. {{LEFT_OUT_ESP32}} are left out of the boards&rsquo; image, because their flags and outlines would not fit beside everything else: their tiles are dimmed, and {{ELSEWHERE_ESP32}} play them. See <a href="#not-played">where a game is not played</a>.</p></details>
+    <details><summary>Does a board play every game?</summary><p>{{PLAYED_ESP32}} of the {{GAME_COUNT}}. {{LEFT_OUT_ESP32}} are left out of the boards&rsquo; image, because they would not fit beside everything else: their tiles are dimmed, and {{ELSEWHERE_ESP32}} play them. See <a href="#not-played">where a game is not played</a>.</p></details>
     <details><summary>Is it open source?</summary><p>Yes, under GPL-3.0: read it, change it, build your own from it. There is no account to make.</p></details>
     <details><summary>Something went wrong.</summary><p>Ask on <a href="https://www.reddit.com/r/vibeesp32/">r/vibeesp32</a>, in <a href="{{REPO}}/discussions">Discussions</a> or <a href="{{REPO}}/issues">open an issue</a>, and say which board you have and what the screen shows.</p></details>
   </div>
@@ -998,12 +998,13 @@ diskutil eject /dev/diskN</code></pre></details>
 
 <section class="quiet" aria-label="About the small boards">
   <p>
-    We took two games out of the small boards, because they needed a lot of space.
+    We took two games out of the small boards, because they needed a lot of space,
+    and a new one, Mix Bag, is made for the larger consoles only.
     That space made the console stronger: it has room for five languages, so that
     more parts of the world can use it, and most of the
     small boards can play <a href="cardgames.html">games from an SD card</a>. You can make
     <a href="cardgames.html#write">your own games</a> too, and share them with the community. The
-    larger consoles still have both of the two.
+    larger consoles have all three.
   </p>
 </section>
 

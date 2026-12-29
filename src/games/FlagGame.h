@@ -80,7 +80,6 @@ private:
     Rect flagRect(int16_t w, int16_t h) const;
 
     void startLevel();
-    bool canOffer(const CountryFact* cand) const;
     void makeOptions();
     void shuffleOptionsForBonus();
     void newQuestion();

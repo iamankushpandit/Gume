@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "FractionGame.h"
+#include "PieArt.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
@@ -18,9 +19,6 @@ namespace {
 constexpr uint16_t BLUE = 0x24BD;
 constexpr uint16_t GREEN = 0x05D1;
 constexpr uint16_t RED = 0xE8E4;
-constexpr uint16_t PIE_EMPTY = 0x39EF;
-constexpr uint16_t PIE_FILL = 0xFEC0;
-constexpr uint16_t PIE_LINE = 0x0843;
 constexpr uint16_t YELLOW = 0xFEC0;
 namespace FC = FractionsCourse;
 
@@ -250,39 +248,8 @@ void FractionGame::update(AppContext& host, const TouchPoint& touch) {
     }
 }
 
-void FractionGame::fillSlice(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, float startAngle, float endAngle, uint16_t color) const {
-    /* On the circle fillCircle() drew, whatever the panel's shape. */
-    const float rx = tft.rimX(radius);
-    const float ry = tft.rimY(radius);
-
-    const float step = PI / 24.0f;
-    float angle = startAngle;
-    while (angle < endAngle) {
-        const float next = min(endAngle, angle + step);
-        const int16_t x1 = cx + static_cast<int16_t>(cosf(angle) * rx);
-        const int16_t y1 = cy + static_cast<int16_t>(sinf(angle) * ry);
-        const int16_t x2 = cx + static_cast<int16_t>(cosf(next) * rx);
-        const int16_t y2 = cy + static_cast<int16_t>(sinf(next) * ry);
-        tft.fillTriangle(cx, cy, x1, y1, x2, y2, color);
-        angle = next;
-    }
-}
-
 void FractionGame::drawPie(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, const Frac& fraction, bool selected) const {
-    tft.fillCircle(cx, cy, radius + 3, selected ? Ui::warning() : Ui::surface());
-    tft.fillCircle(cx, cy, radius, PIE_EMPTY);
-    for (uint8_t i = 0; i < fraction.n; ++i) {
-        const float start = -PI / 2.0f + i * TWO_PI / fraction.d;
-        const float end = -PI / 2.0f + (i + 1) * TWO_PI / fraction.d;
-        fillSlice(tft, cx, cy, radius, start, end, PIE_FILL);
-    }
-    tft.drawCircle(cx, cy, radius, PIE_LINE);
-    for (uint8_t i = 0; i < fraction.d; ++i) {
-        const float angle = -PI / 2.0f + i * TWO_PI / fraction.d;
-        const int16_t x = cx + static_cast<int16_t>(cosf(angle) * tft.rimX(radius));
-        const int16_t y = cy + static_cast<int16_t>(sinf(angle) * tft.rimY(radius));
-        tft.drawLine(cx, cy, x, y, PIE_LINE);
-    }
+    PieArt::pie(tft, cx, cy, radius, fraction.n, fraction.d, selected ? Ui::warning() : Ui::surface());
 }
 
 void FractionGame::drawTextOptions(Ui::Renderer& tft) const {

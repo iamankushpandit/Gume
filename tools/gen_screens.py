@@ -2448,6 +2448,35 @@ def launcher_icon(d, icon, cx, cy, fill):
         _idisc(d, cx - 8, cy - 6, 10, ICON_CORAL)
         _idisc(d, cx + 8, cy - 6, 10, ICON_SKY)
         _idisc(d, cx, cy + 7, 10, ICON_AMBER)
+    elif icon == "Space":
+        # A ringed planet and one star.
+        _idisc(d, cx, cy, 12, ICON_SNOW)
+        ct, st = math.cos(math.radians(-20)), math.sin(math.radians(-20))
+        ringed = [(int(cx + 18 * math.cos(a) * ct - 6 * math.sin(a) * st),
+                   int(cy + 18 * math.cos(a) * st + 6 * math.sin(a) * ct))
+                  for a in (k * math.pi / 12 for k in range(25))]
+        for down in (0, 1):
+            d.line([(x, y + down) for x, y in ringed], fill=ICON_STEEL)
+        star = [(cx - 13 + r * math.sin(k * math.pi / 5), cy - 13 - r * math.cos(k * math.pi / 5))
+                for k in range(10) for r in ((4, 1.7)[k % 2],)]
+        d.polygon(star, fill=ICON_AMBER)
+    elif icon == "Math":
+        # Plus over minus.
+        _iplate(d, cx, cy, 34, 32, ICON_SNOW)
+        _ih(d, cx - 12, cy - 9, 12, ICON_INK)
+        _iv(d, cx - 7, cy - 14, 12, ICON_INK)
+        _ih(d, cx, cy + 7, 12, ICON_INK)
+    elif icon == "MixBag":
+        # A drawstring bag, one of everything coming out of it.
+        d.polygon([(cx - 11, cy - 2), (cx + 11, cy - 2), (cx + 16, cy + 12), (cx - 16, cy + 12)], fill=ICON_SNOW)
+        _irr(d, cx - 16, cy + 4, 33, 14, 6, ICON_SNOW)
+        _irr(d, cx - 12, cy - 4, 25, 5, 2, ICON_STEEL)
+        _idisc(d, cx - 9, cy - 12, 5, ICON_CORAL)
+        _irr(d, cx - 1, cy - 18, 9, 11, 2, ICON_AMBER)
+        d.polygon([(cx + 9, cy - 7), (cx + 17, cy - 7), (cx + 13, cy - 15)], fill=ICON_SKY)
+        for x, y in ((-5, 6), (-4, 5), (-3, 4), (-2, 4), (-1, 4), (0, 4), (1, 4), (2, 5), (3, 6),
+                     (3, 7), (2, 8), (1, 9), (0, 10), (0, 11), (0, 14)):
+            d.rectangle([cx + x, cy + y, cx + x + 1, cy + y + 1], fill=ICON_INK)
     elif icon == "Animals":
         # A paw print: four toes over a pad, all snow (LauncherIcons.cpp).
         for dx, dy, r in ((-14, -2, 4), (-6, -12, 5), (6, -12, 5), (14, -2, 4)):
@@ -4785,6 +4814,291 @@ def humanbody_steps(answered=True):
 ANIMALS_ANSWERS = ["Fish", "Mammal", "Bird", "Reptile"]
 
 
+def mixbag(kind="space", answered=None, score=7, misses=2, clock="1:24", level=1, goal=3):
+    """Mix Bag: MixBagDraw.cpp's layoutFor() on the landscape canvas, one
+    question of each kind of picture. `answered` is the button pressed,
+    `level` Mix Bag's own and `goal` its dots."""
+    import math
+    ask, icon, _, text, subject, answers, right, fact = MIXBAG_ASKED[kind]
+    im, d = blank(); topbar(d, "Mix Bag")
+    title = ask
+    d.text((10, 34), title, font=F2, fill=TEXT)
+    dots = 10 + d.textlength(title, font=F2) + 8
+    d.text((dots, 32), "Level %d" % level, font=F1, fill=MUTED)
+    level_dots(d, dots, 47, goal)
+    # Right: the score over the five misses, and in Timed the clock beside them.
+    line = "Correct %d" % score
+    d.text((310 - d.textlength(line, font=F1), 33), line, font=F1, fill=TEXT)
+    _mixbag_misses(d, 253, 43, misses)
+    if clock:
+        d.text((242 - d.textlength(clock, font=F2), 34), clock, font=F2, fill=TEXT)
+    px, py, pw, ph = 8, 54, 304, 86
+    d.rounded_rectangle([px - 1, py - 1, px + pw, py + ph], 9, fill=PANEL, outline=OUTLINE)
+    wide = kind in ("counting", "colormix")
+    beside = kind in ("flags", "time", "fractions")
+    tx, tw = (px + 6, pw - 12) if wide else (px + 98, pw - 104) if beside else (px + 64, pw - 70)
+    if beside:
+        cx, cy = px + 48, py + ph // 2
+        if kind == "flags":
+            d.rectangle([cx - 42, cy - 32, cx + 41, cy + 31], outline=OUTLINE)
+            f = art("mnf_flag_br")
+            if f: im.paste(f, (cx - 40, cy - 30), f)
+        elif kind == "time":
+            _mixbag_clock(d, cx, cy, 38, 4 * 60 + 30)
+        else:
+            _idisc(d, cx, cy, 38, WHITE)
+            d.pieslice([cx - 38, cy - 38, cx + 38, cy + 38], -90, 180, fill=ACCENT)
+            d.ellipse([cx - 38, cy - 38, cx + 38, cy + 38], outline=(0, 0, 0))
+            for k in range(4):
+                a = -math.pi / 2 + k * math.pi / 2
+                d.line([(cx, cy), (cx + 38 * math.cos(a), cy + 38 * math.sin(a))], fill=(0, 0, 0))
+    elif not wide:
+        ix, iy = px + 8, py + (ph - 48) // 2
+        d.rounded_rectangle([ix, iy, ix + 47, iy + 47], 6, fill=BLUE)
+        launcher_icon(d, icon, ix + 24, iy + 24, BLUE)
+    lines = _quiz_wrap(d, text, tw, F2)
+    sub_f = F4 if subject and d.textlength(subject, font=F4) <= tw else F2
+    sub_h = (26 if sub_f is F4 else 16) if subject else 0
+    top = py + 3 if wide else py + 3 + max(0, (64 - 16 * len(lines) - sub_h) // 2)
+    for i, line in enumerate(lines):
+        d.text((tx + (tw - d.textlength(line, font=F2)) / 2, top + i * 16 - 1), line, font=F2, fill=TEXT)
+    if subject:
+        d.text((tx + (tw - d.textlength(subject, font=sub_f)) / 2, top + 16 * len(lines)), subject,
+               font=sub_f, fill=TEXT)
+    if kind == "counting":
+        # Four full blocks of ten and three over: MixBagDraw's Blocks.
+        step, pitch = 27, 9
+        n, left = 5, 43
+        x0 = px + (pw - n * step) // 2
+        for b in range(n):
+            here = min(10, left); left -= here
+            d.rounded_rectangle([x0 + b * step + 1, py + 21, x0 + b * step + step - 4, py + 66], 4,
+                                fill=SURFACE)
+            for k in range(here):
+                _idisc(d, x0 + b * step + 8 + (k % 2) * pitch, py + 26 + (k // 2) * pitch, 3, ACCENT)
+    if kind == "colormix":
+        for x, c, name in ((px + 70, (225, 30, 30), "red"), (px + 164, (250, 220, 30), "yellow")):
+            d.rounded_rectangle([x, py + 24, x + 65, py + 53], 6, fill=c, outline=OUTLINE)
+            d.text((x + 33 - d.textlength(name, font=F1) / 2, py + 56), name, font=F1, fill=TEXT)
+        d.text((px + 146, py + 26), "+", font=F4, fill=TEXT)
+    if answered is None:
+        note, ink = ["Tap the answer"], MUTED
+    elif fact:
+        note, ink = _quiz_wrap(d, fact, tw, F1)[:2], TEXT
+    elif answered == right:
+        note, ink = ["Correct!"], TEXT
+    else:
+        note, ink = ["It was %s" % right], TEXT
+    ny = py + ph - 21 + (0 if len(note) == 2 else 8)
+    for i, line in enumerate(note):
+        d.text((tx + (tw - d.textlength(line, font=F1)) / 2, ny + i * 10 - 1), line, font=F1, fill=ink)
+    for i, a in enumerate(answers):
+        r = (8 + (i % 2) * 155, 144 + (i // 2) * 46, 149, 38)
+        fill = ACCENT
+        if answered is not None:
+            fill = SUCCESS if a == right else ERROR if a == answered else SURFACE
+        ink = on_fill(fill) if fill != SURFACE else MUTED
+        button(d, r, "", fill, ink, F2)
+        left = 11 if fill in (SUCCESS, ERROR) else 0
+        d.text((r[0] + left + (r[2] - left - d.textlength(a, font=F2)) / 2, r[1] + 10), a, font=F2, fill=ink)
+        if fill == SUCCESS:
+            _mixbag_tick(d, r[0] + 9, r[1] + 19, ink)
+        elif fill == ERROR:
+            _mixbag_cross(d, r[0] + 9, r[1] + 19, 9, ink)
+    return im
+
+
+def _mixbag_cross(d, cx, cy, size, ink):
+    """MixBagLayout::drawCross()."""
+    for dy in range(-(size // 2), size // 2 + 1):
+        for dx in (abs(dy), abs(dy) - 1 if dy else 1):
+            d.point([(cx - dx, cy + dy), (cx + dx, cy + dy)], fill=ink)
+
+
+def _mixbag_tick(d, cx, cy, ink):
+    """Ui::drawTick()."""
+    for k in range(2):
+        d.line([(cx - 3, cy + k), (cx - 1, cy + 2 + k), (cx + 3, cy - 2 + k)], fill=ink)
+
+
+def _mixbag_misses(d, x, y, used, step=12):
+    """The five wrong answers a game has: a used one is a solid square with a
+    cross cut in it, one still left an empty square."""
+    for i in range(5):
+        x0 = x + i * step
+        if i < used:
+            d.rectangle([x0, y, x0 + 8, y + 8], fill=ERROR)
+            _mixbag_cross(d, x0 + 4, y + 4, 5, on_fill(ERROR))
+        else:
+            d.rectangle([x0, y, x0 + 8, y + 8], outline=MUTED)
+
+
+def _mixbag_way(d, x, y, timed):
+    """MixBagDraw.cpp's drawWay(), 74 by 66: a question over four answers, the
+    right one ticked, and Timed's stopwatch."""
+    d.rounded_rectangle([x, y, x + 73, y + 31], 5, fill=SURFACE)
+    d.text((x + (18 if timed else 37), y + 16), "?", font=F4, fill=TEXT, anchor="mm")
+    for i in range(4):
+        x0, y0 = x + (i % 2) * 39, y + 36 + (i // 2) * 16
+        fill = SUCCESS if i == 1 else ACCENT
+        d.rounded_rectangle([x0, y0, x0 + 34, y0 + 12], 3, fill=fill)
+        if i == 1:
+            _mixbag_tick(d, x0 + 17, y0 + 6, on_fill(fill))
+    if timed:
+        wx, wy, rim = x + 53, y + 17, read_on(WARN, SURFACE)
+        d.rectangle([wx - 2, wy - 17, wx + 2, wy - 13], fill=rim)
+        _idisc(d, wx, wy, 13, rim)
+        _idisc(d, wx, wy, 10, (236, 243, 250))
+        d.rectangle([wx - 1, wy - 8, wx, wy], fill=(0, 0, 0))
+        d.rectangle([wx, wy - 1, wx + 6, wy], fill=(0, 0, 0))
+
+
+def mixbag_modes(level=4, last=0):
+    """Mix Bag opens on the two ways to play, each a Ui::ModeCard."""
+    im, d = blank(); topbar(d, "Mix Bag")
+    head = "How do you want to play?"
+    d.text((W / 2, 47), head, font=F2, fill=TEXT, anchor="mm")
+    for i, (name, line) in enumerate((("Practice", "No clock"), ("Timed", "Two minutes"))):
+        x, y, w, h = 14 + i * 150, 64, 142, 152
+        edge = ACCENT if i == last else OUTLINE
+        if i == last:
+            d.rounded_rectangle([x - 2, y - 2, x + w + 1, y + h + 1], 10, fill=edge)
+        else:
+            d.rounded_rectangle([x + 2, y + 3, x + w + 1, y + h + 2], 8, fill=shade(BG, 45))
+        d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 8, fill=PANEL, outline=edge)
+        _mixbag_way(d, x + 34, y + 9, i == 1)
+        cx = x + w / 2
+        d.text((cx, 159), name, font=F4, fill=TEXT, anchor="mm")
+        d.text((cx, 183), line, font=F2, fill=on_fill_soft(PANEL), anchor="mm")
+        d.text((cx, 206), "Level %d" % level, font=F1, fill=TEXT, anchor="mm")
+    d.text((W / 2, 228), "Five wrong answers end the game", font=F1, fill=MUTED, anchor="mm")
+    return im
+
+
+MIXBAG_RESULT = (("Numbers", 4, 4), ("Fractions", 1, 3), ("Time", 3, 3), ("Words", 2, 3),
+                 ("Places", 1, 2), ("Living things", 2, 2), ("Science", 1, 2))
+
+
+def mixbag_result(rows=MIXBAG_RESULT, why="Five wrong answers", best="Best 18"):
+    """How it ended: right out of asked in each subject. A right answer is a
+    solid cell with a tick, a wrong one an empty cell with a cross."""
+    im, d = blank(); topbar(d, "Mix Bag")
+    right = sum(r for _, r, _ in rows)
+    d.text((10, 33), "%d right" % right, font=F4, fill=TEXT)
+    d.text((310 - d.textlength(why, font=F1), 36), why, font=F1, fill=MUTED)
+    d.text((310 - d.textlength(best, font=F2), 45), best, font=F2, fill=TEXT)
+    bx, bw, pitch = 106, 142, 18
+    most = max(a for _, _, a in rows)
+    unit = min(28, bw // max(1, most))
+    for i, (name, r, a) in enumerate(rows):
+        y = 66 + i * pitch
+        d.text((10, y - 1), name, font=F2, fill=TEXT if a else MUTED)
+        if not a:
+            d.text((bx, y + 3), "not asked", font=F1, fill=MUTED)
+            continue
+        for k in range(a):
+            x0, x1, y1 = bx + k * unit, bx + (k + 1) * unit - 3, y + 14
+            cx, cy = (x0 + x1) // 2, y + 7
+            if unit < 14:       # too narrow for a mark: solid or empty says it
+                d.rectangle([x0, y, x1, y1], fill=SUCCESS if k < r else None, outline=SUCCESS if k < r else ERROR)
+                continue
+            if k < r:
+                d.rectangle([x0, y, x1, y1], fill=SUCCESS)
+                for j in range(2):
+                    d.line([(cx - 4, cy + j), (cx - 1, cy + 3 + j), (cx + 4, cy - 3 + j)], fill=on_fill(SUCCESS))
+            else:
+                d.rectangle([x0, y, x1, y1], outline=ERROR)
+                _mixbag_cross(d, cx, cy, 7, ERROR)
+        s = "%d of %d" % (r, a)
+        d.text((310 - d.textlength(s, font=F2), y - 1), s, font=F2, fill=TEXT)
+    _mixbag_foot(d, "Over time")
+    return im
+
+
+def _mixbag_foot(d, middle):
+    """MixBagLayout::footRect(): three buttons in a row."""
+    for i, name in enumerate(("Play again", middle, "Home")):
+        button(d, (8 + i * 104, 199, 96, 36), name, SURFACE if i else ACCENT, TEXT if i else on_fill(ACCENT), F2)
+
+
+MIXBAG_DAYS = (40, 55, 50, 62, 60, 71, 68, 75, 72, 80, 78, 84)
+
+
+def mixbag_days():
+    """The page behind the chart: a bar a day, its height the share right."""
+    im, d = blank(); topbar(d, "Mix Bag")
+    button(d, (8, 34, 44, 28), "<", SURFACE, TEXT, F2)
+    button(d, (268, 34, 44, 28), ">", SURFACE, TEXT, F2)
+    head, line = "All subjects", "69% right, 212 questions"
+    d.text((160 - d.textlength(head, font=F4) / 2, 35), head, font=F4, fill=TEXT)
+    d.text((160 - d.textlength(line, font=F2) / 2, 66), line, font=F2, fill=TEXT)
+    x0, y0, w, h = 34, 88, 276, 93
+    for pct in (0, 50, 100):
+        y = y0 + h - h * pct // 100
+        d.line([(x0, y), (x0 + w - 1, y)], fill=OUTLINE)
+        d.text((x0 - 4 - d.textlength(str(pct), font=F1), y - 6), str(pct), font=F1, fill=MUTED)
+    slot = w // len(MIXBAG_DAYS)
+    for i, pct in enumerate(MIXBAG_DAYS):
+        d.rectangle([x0 + i * slot + 1, y0 + h - h * pct // 100, x0 + i * slot + slot - 3, y0 + h - 1], fill=ACCENT)
+    d.text((x0, y0 + h + 3), "Dec 9", font=F1, fill=MUTED)
+    last = "Dec 22"
+    d.text((x0 + slot * len(MIXBAG_DAYS) - d.textlength(last, font=F1), y0 + h + 3), last, font=F1, fill=MUTED)
+    _mixbag_foot(d, "Results")
+    return im
+
+
+def _mixbag_clock(d, cx, cy, r, minutes):
+    """MixBagDraw.cpp's clock: TimeGame's face, its proportions at this size."""
+    import math
+    _idisc(d, cx, cy, r + 3, SURFACE)
+    _idisc(d, cx, cy, r, (248, 248, 240))
+    ink = (24, 28, 32)
+    for k in range(12):
+        a = -math.pi / 2 + k * math.pi / 6
+        d.line([(cx + math.cos(a) * (r - 6), cy + math.sin(a) * (r - 6)),
+                (cx + math.cos(a) * (r - 2), cy + math.sin(a) * (r - 2))], fill=ink)
+    inset = r * 30 // 43
+    for dx, dy, s in ((0, -inset, "12"), (inset, 0, "3"), (0, inset, "6"), (-inset, 0, "9")):
+        d.text((cx + dx - d.textlength(s, font=F1) / 2, cy + dy - 6), s, font=F1, fill=ink)
+    h, m = divmod(minutes, 60)
+    for a, n, c in ((-math.pi / 2 + (h + m / 60) * math.pi / 6, r * 20 // 43, ink),
+                    (-math.pi / 2 + m * math.pi / 30, r * 32 // 43, (200, 40, 40))):
+        for k in range(2):
+            d.line([(cx + k, cy), (cx + k + math.cos(a) * n, cy + math.sin(a) * n)], fill=c)
+    _idisc(d, cx, cy, 3, ink)
+
+
+# quiz, launcher icon, level, question, large line, answers, the right one,
+# the fact said after. The questions are the courses' own.
+MIXBAG_ASKED = {
+    "space": ("Space", "Space", 2, "Where is the ozone layer?", "",
+              ["Stratosphere", "Troposphere", "Mesosphere", "Exosphere"], "Stratosphere",
+              "Ozone up there soaks up the Sun's ultraviolet light before it reaches us."),
+    "flags": ("Flags", "Flag", 1, "Which country's flag is this?", "",
+              ["Argentina", "Brazil", "Italy", "Canada"], "Brazil", ""),
+    "time": ("Time", "Time", 2, "Which time is shown?", "",
+             ["5:30", "4:30", "6:20", "4:06"], "4:30", ""),
+    "fractions": ("Fractions", "Fractions", 2, "What part is shaded?", "",
+                  ["1/4", "3/4", "3/1", "2/4"], "3/4", ""),
+    "counting": ("Counting", "Counting", 6, "How many dots?", "",
+                 ["34", "43", "53", "42"], "43", ""),
+    "colormix": ("Color Mix", "ColorMix", 1, "What do you get?", "",
+                 ["green", "orange", "purple", "pink"], "orange", ""),
+    "math": ("Math", "Math", 4, "Work it out", "8 + 7 = ?",
+             ["14", "15", "16", "5"], "15", ""),
+}
+
+
+def mixbag_answered():
+    """Mix Bag: the fact, after a right answer."""
+    return mixbag("space", answered="Stratosphere", score=8, goal=4)
+
+
+def mixbag_flag():
+    """Mix Bag: a picture question."""
+    return mixbag("flags")
+
+
 def animals(answered=False):
     """Animals: AnimalsGame.cpp's rects, which are Space's. The still is level
     1's whale, with the mistake players make -- Fish -- offered first among
@@ -7098,7 +7412,7 @@ def about_cards():
     from the shelf on the device; this one is illustrative, and as the
     administrator sees it (anybody else is told how many were given to
     players, since only those are read for them). The counter is
-    the E32R28T-1's: 53 games make eight game pages, the BOOT key a controls
+    the E32R28T-1's: 54 games make eight game pages, the BOOT key a controls
     page, and the phones page is stepped over. On a board a card game stops
     the Wi-Fi station while it is open (SleepPower::stationRestsForCardGames()),
     so the paragraph on what it cannot reach says so in its own two lines."""
@@ -9859,7 +10173,7 @@ def _tour_on_launcher(w, h, what, words, first=False):
 
 
 def setup_tour_tiles(w=W, h=H):
-    """What a board says: State Flags and State Maps are dimmed there. A
+    """What a board says: the games its image leaves out are dimmed there. A
     console that plays every game says the first two sentences only."""
     return _tour_on_launcher(w, h, "tile", "Every game has a tile. Press one to play it. A dimmed one "
                                            "cannot be played here: press it to see why.")
@@ -10191,6 +10505,12 @@ EXTRA_SCREENS = [
 
     ("animals", animals, "Animals: what kind of animal is it?"),
     ("animals-answered", animals_answered, "Animals: the fact after an answer"),
+    ("mixbag", mixbag, "Mix Bag: a question from the Space quiz"),
+    ("mixbag-answered", mixbag_answered, "Mix Bag: the fact after an answer"),
+    ("mixbag-flag", mixbag_flag, "Mix Bag: a question with a picture"),
+    ("mixbag-modes", mixbag_modes, "Mix Bag: Practice or Timed"),
+    ("mixbag-result", mixbag_result, "Mix Bag: right out of asked in each subject"),
+    ("mixbag-days", mixbag_days, "Mix Bag: the last thirty days"),
     ("piano", piano, "Piano: one octave"),
     ("chess", chess, "Chess: legal moves ringed, captures beside the board"),
     ("seabattle", sea_battle, "Sea Battle: hunting the fleet, your sea beside it"),

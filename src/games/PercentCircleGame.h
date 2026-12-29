@@ -58,7 +58,6 @@ private:
     Rect plusRect(int16_t w, int16_t h) const;
     Rect okRect(int16_t w, int16_t h) const;
 
-    void fillSlice(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, float startAngle, float endAngle, uint16_t color) const;
     void drawCircle(Ui::Renderer& tft, uint8_t percent, bool highlight) const;
     void drawOptions(Ui::Renderer& tft) const;
     void drawShadeControls(Ui::Renderer& tft) const;

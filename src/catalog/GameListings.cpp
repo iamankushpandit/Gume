@@ -950,6 +950,25 @@ constexpr AppMetadata ANIMALS_METADATA = {
     1,
 };
 
+/* 53: MixBagGame */
+constexpr AppScoreInfo MIXBAG_SCORE = {
+    "mixbag", "Mix Bag", "mixTimeBest", "right", false
+};
+
+constexpr AppMetadata MIXBAG_METADATA = {
+    "mixbag",
+    "Mix Bag",
+    nullptr,
+    "Every quiz, mixed.",
+    "Mix Bag",
+    "Questions from every quiz, mixed together.",
+    &MIXBAG_SCORE,
+    LauncherIcon::MixBag,
+    53,
+    true,
+    1,
+};
+
 }   // namespace
 
 const AppMetadata& memoryAppMetadata() {
@@ -1110,4 +1129,7 @@ const AppMetadata& humanBodyAppMetadata() {
 }
 const AppMetadata& animalsAppMetadata() {
     return ANIMALS_METADATA;
+}
+const AppMetadata& mixBagAppMetadata() {
+    return MIXBAG_METADATA;
 }

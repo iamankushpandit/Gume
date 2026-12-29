@@ -303,7 +303,7 @@ void AboutApp::renderIntro(Flow& f) {
     f.value(tft.textWidth(line, Ui::Type::Text) <= f.widthAt(PARA_GAP, Ui::Type::Text) ? line : FIRMWARE_VERSION,
             Ui::text(), PARA_GAP, Ui::Type::Text);
     /* How many of the games play HERE, and of how many. One program serves
-     * consoles that differ in what they can do, and the ESP32 images leave two
+     * consoles that differ in what they can do, and the ESP32 images leave some
      * games out, so the home screen can hold more tiles than this console
      * plays; a bare "48 games built in" left the other five unexplained.
      * Both numbers are the registry's. Where all of them play, nothing is
