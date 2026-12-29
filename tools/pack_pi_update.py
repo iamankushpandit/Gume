@@ -23,7 +23,7 @@ it. The zip holds three files:
                       starts, how long it is and its SHA-256, and where
                       the data partition starts
 
-host/rpizero2w/update-card.ps1 writes the two partitions over the same two
+host/card-update/Update-Braino-Card.cmd writes the two partitions over the same two
 on a card that already has Braino, and never touches the third, BRAINODATA,
 which holds the players, their scores and levels, the settings and the
 Wi-Fi network. It refuses a card whose partitions do not start and end where
@@ -49,7 +49,7 @@ SECTOR = 512
 CHUNK = 4 << 20
 
 # What each board's boot partition carries that the other's does not: the
-# kernel. genimage.cfg names it; update-card.ps1 tells the boards apart the
+# kernel. genimage.cfg names it; the updater tells the boards apart the
 # same way.
 KERNEL = {"rpizero2w": "IMAGE", "rpizerow": "ZIMAGE"}
 BOOT_FILES = ("BOOTCODE.BIN", "START.ELF")

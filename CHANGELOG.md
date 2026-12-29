@@ -33,6 +33,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
   a time from before.
 - **An arrow pressed the moment a screen comes up is kept.** With a remote or a
   gamepad, the selector could jump back to the button the screen starts on.
+- **Updating a card on Windows is a double-click.** One file,
+  `Update-Braino-Card.cmd`, updates a Raspberry Pi's card or an RG40XX V's and
+  keeps the players: it asks for administrator rights, shows the cards with
+  their numbers, and stays open until you have read the result.
 
 ## 5.16.0 — 2026-12-25
 

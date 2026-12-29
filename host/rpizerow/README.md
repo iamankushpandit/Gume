@@ -24,7 +24,7 @@ phones, on your Wi-Fi or on the network the console makes when it has none --
 controls, the network, group games, games from a card, writing a card and
 [updating one while keeping the players](../rpizero2w/README.md#updating-a-card-keeping-the-players)
 holds here unchanged. Its update is `braino-rpizerow-update.zip`, written by
-the same `update-card.ps1`, which tells the boards apart by the kernel on
+the same `Update-Braino-Card.cmd`, which tells the boards apart by the kernel on
 `BRAINO` (`zImage` here) and refuses the other board's. What differs:
 
 ## Its own processor family, so its own Braino program
