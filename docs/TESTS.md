@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**201 promises: 162 proved by a test, 19 only by hand, 20 open.**
+**202 promises: 163 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -22,8 +22,8 @@ words, and the count below is the count of the rows.
 |---|---|---|
 | plan | `ci.yml` | every `tools/check_*.py`, on every pull request |
 | host | `ci.yml` | `run_host_tests.py`: every `test/host/*_test.cpp`, built with the line it states; `test_switches_test.py` on the PC build |
-| walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then short starts as a Raspberry Pi, as a console in use and as a computer already on Wi-Fi with `walk_consoles_test.py`, then `about_fit_test.py`, `phone_guard_test.py` and `test_switches_test.py` |
-| walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, then `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
+| walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then short starts as a Raspberry Pi, as a console in use and as a computer already on Wi-Fi with `walk_consoles_test.py`, `phone_guard_test.py` and `test_switches_test.py`, side by side (`pc_tests.py`), as much of it as the change reaches (`choose_tests.py`) |
+| walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, `about_fit_test.py`, `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
 | build | `ci.yml` | every ESP32 image, and `check_platforms.py --elf` and `check_credits.py --map` on each |
 | esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py`; then the setup and Word Search played by `walk_test.py --on esp32`, the PC's own test; card games that go too deep sent to `env:qemu_cards`, by `wasm/stuck/on_chip.py` |
 | android | `android.yml` | the Android build, compiled for both processors |
@@ -31,6 +31,7 @@ words, and the count below is the count of the rows.
 | card-update | `card-update.yml` | `pi_update_test.py`: the card updater, started as a double-click starts it, run on made-up card images, on Windows |
 | pi-image | `pi-image.yml` | both Raspberry Pi card images, each booted in QEMU by `pi_qemu_smoke.sh` |
 | card-image | `card-image.yml` | the RG40XX V card image |
+| nightly | `nightly.yml` | everything above on `dev`, once a night if it changed (`ready_to_release.py`); on Saturdays the walks three times over on a busy runner |
 | pages | `pages.yml` | the website, generated from the firmware |
 
 The platforms column says where a test proves the promise: *source* is a rule
@@ -404,6 +405,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 201 | The check mark beside the clock means a time server has answered since the console was started: a console that kept its time through a restart, or that nobody answered, shows the exclamation mark | README | `internet_requests_test.cpp` (`markWaitsForAnAnswer`): the firmware's own network code with a date already set, asked for two days with no answer, then answered | source | host | test |
 
+## Which tests a change runs
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 202 | A change leaves out only the tests it cannot reach, the run says which and why, and a release leaves out none | README, CONTRIBUTING | `check_choose_tests.py`, `check_release_gate.py` | CI | plan | test |
+
 ## Checks and tests that guard how it works
 
 These hold no promise of their own; they keep the pieces above from going
@@ -470,6 +477,10 @@ wrong underneath. Named here so this page lists every one.
 - `check_ci_inputs.py`: a change to what a job runs -- a script, what it uses,
   the workflow itself -- starts that job, so no check is skipped over a change
   to itself; and every action the workflows use runs on Node.js 24.
+- `check_choose_tests.py`: shared code and any unknown file walk everything, each
+  game's own files walk that game, documents walk nothing; a result counts a
+  second time only from a pull request of this repository that passed with
+  exactly the same files.
 - `check_walk_parts.py`: every part of the walk names the game, app or shared
   screen it covers and what it needs, and is run by the runner that leaves a
   part out, with the reason, where a platform cannot do it; every driver does

@@ -39,6 +39,7 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  actions: read     # which runs have passed already (tools/choose_tests.py)
 
 # A new push to a pull request makes the run for the old one worthless, so it
 # is cancelled. Pushes to main and dev are not: each is a commit that reached
@@ -93,6 +94,7 @@ jobs:
     outputs:
       envs: ${{ steps.scope.outputs.envs }}
       host: ${{ steps.scope.outputs.host }}
+      walk: ${{ steps.scope.outputs.walk }}
       qemu: ${{ steps.scope.outputs.qemu }}
       gamemaker: ${{ steps.scope.outputs.gamemaker }}
     steps:
@@ -115,6 +117,14 @@ jobs:
       #         board job runs).
       #   host  whether the PC build of host/ is reached. The host TESTS run
       #         regardless; see the host job.
+      #
+      #   walk  how much of the PC build is walked: `all`, the ids of some
+      #         games when nothing else changed, or `none`. It comes from
+      #         tools/choose_tests.py, which also says at the top of the run
+      #         what runs, what is left out and why. A push to dev that
+      #         brings exactly the files its pull request passed with is not
+      #         walked a second time; a run started by hand or in the night
+      #         (nightly.yml) walks everything, and so does a release.
       #
       # A change to what a job below runs -- a script its steps name, what
       # that uses, the workflow it is in -- reaches that job as well, and
@@ -176,6 +186,12 @@ jobs:
           QEMU="$(printf '%s' "$ENVS" | python -c 'import json, sys; print(json.dumps([t for t in json.load(sys.stdin) if t["kind"] in ("product", "experimental")]))')"
           echo "Images to start in QEMU: $QEMU"
           echo "qemu=$QEMU" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python tools/choose_tests.py --event workflow_dispatch --everything < "$RUNNER_TEMP/changed.txt"
+          else
+            python tools/choose_tests.py --event "${{ github.event_name }}" --branch "$GITHUB_REF_NAME" \
+              --tree "$(git rev-parse 'HEAD^{tree}')" --repo "$GITHUB_REPOSITORY" < "$RUNNER_TEMP/changed.txt"
+          fi
           echo "args=$(python tools/envs.py --for-changes $WITH_PRODUCT --pio-args < "$RUNNER_TEMP/changed.txt")" >> "$GITHUB_OUTPUT"
 
       # The toolchains, ONCE. This job installs every package the chosen
@@ -566,17 +582,20 @@ jobs:
   # anything.
   walk:
     needs: plan
-    if: needs.plan.outputs.host == 'true'
+    if: needs.plan.outputs.walk != 'none'
     uses: ./.github/workflows/walk.yml
+    with:
+      games: ${{ needs.plan.outputs.walk }}
 
   # The same walk with card games compiled in, which every Linux card image
   # ships and the plain walk never builds. Its own job, beside `walk`, so the
   # two run at once.
   walk-cards:
     needs: plan
-    if: needs.plan.outputs.host == 'true'
+    if: needs.plan.outputs.walk != 'none'
     uses: ./.github/workflows/walk.yml
     with:
+      games: ${{ needs.plan.outputs.walk }}
       card-games: true
 
   # Every ESP32 image `build` just packed, started in Espressif's QEMU until
@@ -658,11 +677,14 @@ jobs:
           echo "card-update: ${{ needs.card-update.result }}"
           # plan must succeed. build may be skipped (nothing needed
           # building), and esp32-qemu with it; host runs on every pull request, and is skipped only
-          # if plan failed; walk and walk-cards are skipped when the diff
-          # does not reach the PC build, and so is android. cardgames and
+          # if plan failed; android is skipped when the diff does not reach
+          # the PC build. walk and walk-cards may be skipped only when plan
+          # said that there is nothing to walk. cardgames and
           # card-update run on every pull request. gamemaker is skipped when the change does
           # not reach the game maker. None may fail or be cancelled.
           [ "${{ needs.plan.result }}" = "success" ] || exit 1
+          [ "${{ needs.walk.result }}" = "success" ] || [ "${{ needs.plan.outputs.walk }}" = "none" ] || exit 1
+          [ "${{ needs.walk-cards.result }}" = "success" ] || [ "${{ needs.plan.outputs.walk }}" = "none" ] || exit 1
           for result in "${{ needs.build.result }}" "${{ needs.esp32-qemu.result }}" "${{ needs.host.result }}" "${{ needs.walk.result }}" "${{ needs.walk-cards.result }}" "${{ needs.android.result }}" "${{ needs.cardgames.result }}" "${{ needs.gamemaker.result }}" "${{ needs.card-update.result }}"; do
             case "$result" in
               success|skipped) ;;
