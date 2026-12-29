@@ -613,7 +613,7 @@ void SystemInfoApp::buildBleRows(GameHost& host) {
         rows_.addRow("BLE Beacon", board.bleBeaconEnabled() ? tr("On (radio down)") : tr("Off"),
                board.bleBeaconEnabled() ? Ui::warning() : Ui::muted());
         rows_.addRow("Broadcasting", tr("Nothing"), Ui::success());
-        rows_.addRow("Turn on in", tr("Settings > Beacon"), Ui::muted());
+        rows_.addRow("Turn on in", tr("Settings > Nearby"), Ui::muted());
     }
 
     /* Section title doubles as the configured/broadcast label, so no row below

@@ -14,6 +14,12 @@ In development on `dev`. Nothing here has shipped; the version carries the
   install click after 5.16.0 was still counted as 5.14.0, because the counter
   keeps the first label it sees; the version is now part of each click's name.
 
+- **Settings has a page for other consoles.** Beacon, Nearby play and Find
+  alert stand together on a tab named Nearby, with a button that opens the list
+  of who is here, what the beacon does in two lines, and the four characters
+  this console goes by. The Device page has fewer buttons for it, and Reset
+  device has a row of its own.
+
 ## 5.16.0 — 2026-12-25
 
 ### A new console: Braino on your television

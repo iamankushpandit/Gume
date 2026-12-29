@@ -194,6 +194,7 @@ public:
     void showCompatibilityFrom(const AppDefinition& app) override;
     const char* headerNotice() override { return headerNotice_; }
     void openWifi() override;
+    void openNearby() override;
     void openProfiles() override;
     void openSetup(bool tourOnly) override;
     void applyOrientation() override;

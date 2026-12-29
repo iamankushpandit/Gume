@@ -1000,7 +1000,7 @@ msgstr "О Braino"
 msgid "What Braino! is."
 msgstr "Что такое Braino!"
 
-#: src/engine/AppRegistry.cpp src/games/LudoPanel.cpp src/games/MancalaDraw.cpp src/games/NearbyApp.cpp
+#: src/engine/AppRegistry.cpp src/games/LudoPanel.cpp src/games/MancalaDraw.cpp src/games/NearbyApp.cpp src/games/SettingsApp.cpp
 #, fuzzy
 msgid "Nearby"
 msgstr "Рядом"
@@ -30338,16 +30338,6 @@ msgstr "Включи в"
 
 #: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
-msgid "Settings > Beacon"
-msgstr "Настройки > Маяк"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
-msgid "Then"
-msgstr "Потом"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
 msgid "Settings > Nearby"
 msgstr "Настройки > Рядом"
 
@@ -31952,11 +31942,6 @@ msgstr "Админ"
 msgid "Light: %s"
 msgstr "Лампа: %s"
 
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Beacon: %s"
-msgstr "Маяк: %s"
-
 #: src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Network"
@@ -31971,16 +31956,6 @@ msgstr "Время: %u ч"
 #, fuzzy
 msgid "Letters: %s"
 msgstr "Буквы: %s"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Nearby: %s"
-msgstr "Рядом: %s"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "needs Beacon"
-msgstr "нужен Маяк"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
@@ -32006,6 +31981,51 @@ msgstr "Сотрёт очки, имена, Wi-Fi и настройки"
 #, fuzzy
 msgid "Brightness"
 msgstr "Яркость"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Beacon: %s"
+msgstr "Маяк: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Nearby play: %s"
+msgstr "Игра рядом: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Find alert: %s"
+msgstr "Если ищут: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Ring"
+msgstr "Звенит"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Quiet"
+msgstr "Тихо"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Who is here"
+msgstr "Кто здесь"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Beacon lets consoles in the room see this one."
+msgstr "С маяком консоли в комнате видят эту."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Turn it off and everything on this page is off."
+msgstr "Без него на этой странице выключено всё."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "This console is %s."
+msgstr "Эта консоль: %s."
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
@@ -32146,21 +32166,6 @@ msgstr "Проверить"
 #, fuzzy
 msgid "Say hello"
 msgstr "Поздоровайся"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Find alert: %s"
-msgstr "Если ищут: %s"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Ring"
-msgstr "Звенит"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Quiet"
-msgstr "Тихо"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy

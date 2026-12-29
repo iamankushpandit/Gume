@@ -295,6 +295,7 @@ public:
      * it in the top bar, and this is nullptr. */
     virtual const char* headerNotice() = 0;
     virtual void openWifi() = 0;
+    virtual void openNearby() = 0;
     virtual void openProfiles() = 0;
     /* The administrator's setup again, or only its tour
      * (engine/SetupScreen.h). Both end on the player picker. */
