@@ -1393,7 +1393,7 @@ the home screen, screen brightness, and a factory reset on a row of its own,
 behind a two-tap confirm and the admin PIN.
 
 **Nearby** holds everything about other consoles: the [Beacon](#the-ble-beacon)
-switch, *Nearby play*, *Find alert*, and *Who is here*, which opens the
+switch, *Nearby play*, *Who is playing what*, *Find alert*, and *Who is here*, which opens the
 [Nearby](#nearby) screen. Under them it says what the beacon does and which
 four characters this console goes by. All of it rides on the beacon, so with
 that off the other switches are greyed and refuse a press. **Find alert**
@@ -1634,6 +1634,22 @@ adversary.
 and shows who is there, which game they have open, and their best score for it.
 When somebody's score beats the record on this device, a
 [notice](#notices) says so for a few seconds.
+
+**The notices leave a game alone.** The console says who is nearby once, a few
+seconds after it starts. After that:
+
+| What happens | What a player sees |
+|---|---|
+| A console turns up that has not been heard for an hour or more | A notice within seconds |
+| One already known drops out and comes back | Nothing |
+| Somebody changes game, or beats a score | Kept for one notice, at most every fifteen minutes, and only if it is still so |
+| An invitation, a poke, a *Find* | A notice at once |
+
+An administrator who would rather nobody is told what others play switches
+**Settings → Nearby → Who is playing what** off (`set nearby_news off` on the
+serial console). It changes what this console says, not what it sends, and the
+list on the Nearby screen stays. Which consoles were heard, and when, is kept
+in memory only and is gone when the console is switched off.
 
 It is anonymous by construction. A peer is **four hex digits of its own
 Bluetooth MAC** — the same id already used to name the device — and the only
@@ -1900,7 +1916,7 @@ every square of every board too, so the board games play from the keys.
 
 A notice is a line or two that comes up by itself and goes again after a few
 seconds: the battery is low, there is a newer Braino, another console nearby
-has done something -- arrived, beaten a record, poked this one, asked it to a
+has done something -- arrived, changed game, beaten a record, poked this one, asked it to a
 game -- or a card of games has been put in or taken out. The offer of a tour,
 made once to the administrator of a console that was in use before there was
 a [first-time setup](#the-first-time-it-is-switched-on), is one too.

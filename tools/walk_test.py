@@ -3359,7 +3359,7 @@ def check_apps_given(walk: "Walk"):
 def check_nearby_tab(walk: "Walk"):
     """Settings' Nearby tab (issue 325), worked with the remote's keys and
     read back over the cable: each switch does what it says with the beacon
-    on, the two that ride on it refuse with it off, Who is here opens Nearby,
+    on, the three that ride on it refuse with it off, Who is here opens Nearby,
     and none of it is left on the tabs it came from."""
     walk.at("Settings, the Nearby tab")
     c = walk.c
@@ -3392,9 +3392,12 @@ def check_nearby_tab(walk: "Walk"):
     if is_on("beacon"):
         press("Beacon", "beacon", True)
     press("Nearby play", "nearby", False)
+    press("Who is playing what", "nearby_news", False)
     press("Find alert", "find_alert", False)
     press("Beacon", "beacon", True)
     press("Nearby play", "nearby", True)
+    press("Who is playing what", "nearby_news", True)
+    press("Who is playing what", "nearby_news", True)
     press("Find alert", "find_alert", True)
     press("Find alert", "find_alert", True)
     walk.check("Settings, the Nearby tab", walk.bar)
