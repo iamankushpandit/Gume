@@ -25,6 +25,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
   were built whenever `platformio.ini` changed. The README lists each one and
   how to build it yourself.
+- **The remote is under the answers in a group game.** Nobody goes from one page
+  of the phone to the other and back for an arrow or OK: a small remote stands
+  below the game, folds with a tap, and makes room by itself for drawing, the
+  map, spelling and typing.
 - **The drawing pad on a phone keeps its picture.** On one phone a red line in
   Draw and guess filled the whole pad. The phone now keeps the strokes and paints
   them again, also when it is turned, a second finger draws nothing, and a thumb

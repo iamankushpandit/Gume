@@ -141,7 +141,17 @@ h2{margin:6px 0;font-size:22px}
 .num{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
 .num button{aspect-ratio:1.5;border:0;border-radius:var(--r);background:var(--surface);color:var(--text);font:600 28px system-ui,sans-serif}
 .num button:active{background:var(--warn);color:var(--onWarn)}.num .acc{background:var(--acc);color:var(--onAcc)}
-#note{position:fixed;left:12px;right:12px;bottom:16px;padding:14px;border-radius:var(--r);background:var(--warn);color:var(--onWarn);text-align:center;font-weight:700}
+body{padding-bottom:var(--under,0px)}
+#under{position:fixed;left:0;right:0;bottom:0;z-index:2;background:var(--surface);border-top:1px solid var(--line);padding:0 14px env(safe-area-inset-bottom)}
+#underBar{display:flex;align-items:center;justify-content:space-between;max-width:420px;margin:0 auto;gap:8px;width:100%;height:44px;border:0;background:none;color:var(--text);font:600 16px system-ui,sans-serif}
+#underKeys{display:grid;grid-template-columns:1fr 1.2fr 1fr 14px 1.5fr;grid-template-rows:58px 58px;gap:8px;max-width:420px;margin:0 auto;padding-bottom:12px;touch-action:none}
+#underKeys.hide{display:none}#underKeys .k{min-height:0;font-size:20px}#underKeys i{display:block;width:0;height:0;margin:auto;border:10px solid transparent}
+.uL{grid-area:1/1/3/2}.uU{grid-area:1/2}.uD{grid-area:2/2}.uR{grid-area:1/3/3/4}.uO{grid-area:1/5}.uB{grid-area:2/5}
+.uL i{border-right:13px solid currentColor!important;border-left:0!important}.uR i{border-left:13px solid currentColor!important;border-right:0!important}
+.uU i{border-bottom:13px solid currentColor!important;border-top:0!important}.uD i{border-top:13px solid currentColor!important;border-bottom:0!important}
+#underKeys .uO.down{background:var(--warn);color:var(--onWarn)}
+@media(max-height:480px){#underKeys{grid-template-rows:44px 44px;gap:6px;padding-bottom:8px}#underBar{height:36px}}
+#note{position:fixed;z-index:3;left:12px;right:12px;bottom:calc(16px + var(--under,0px));padding:14px;border-radius:var(--r);background:var(--warn);color:var(--onWarn);text-align:center;font-weight:700}
 .lead{display:flex;gap:10px;margin-top:14px}.lead .k{flex:1;min-height:52px;font-size:16px}
 #msg{font-size:22px;color:var(--text);text-align:center;min-height:30px}
 #full{color:var(--text);text-align:center}.small{font-size:14px}
@@ -197,6 +207,14 @@ ol{padding-left:22px}
  <p data-t="GROUP_HELP">Group games: Pin drop, Draw and guess, Bluff quiz, Spelling bee, Number race, Which is more?, Name one and Quiz time. Or open a quiz on the TV: when the answers are up, the first to buzz answers.</p>
  </div>
 </section>
+<div id="under" class="hide">
+ <button id="underBar" aria-expanded="false"><span data-t="Remote">Remote</span><b id="underSign">&#9650;</b></button>
+ <div id="underKeys" class="hide">
+  <button class="k uL" data-k="left" aria-label="Left" data-ta="Left"><i></i></button><button class="k uU" data-k="up" aria-label="Up" data-ta="Up"><i></i></button>
+  <button class="k uD" data-k="down" aria-label="Down" data-ta="Down"><i></i></button><button class="k uR" data-k="right" aria-label="Right" data-ta="Right"><i></i></button>
+  <button class="k ok uO" data-k="ok" data-t="OK">OK</button><button class="k uB" data-k="back" data-t="Back">Back</button>
+ </div>
+</div>
 <div id="note" class="hide"></div>
 </main>
 <script>
@@ -247,12 +265,42 @@ function connect(){
    pairUntil=m.pairWait?Date.now()+m.pairWait*1000:0;pinUntil=m.pinWait?Date.now()+m.pinWait*1000:0}
   draw()};
 }
-function tab(p){$("remote").classList.toggle("hide",p);$("party").classList.toggle("hide",!p);$("tabR").classList.toggle("sel",!p);$("tabP").classList.toggle("sel",p)}
+function tab(p){letGo();$("remote").classList.toggle("hide",p);$("party").classList.toggle("hide",!p);$("tabR").classList.toggle("sel",!p);$("tabP").classList.toggle("sel",p);under()}
 $("tabR").onclick=()=>tab(false);$("tabP").onclick=()=>tab(true);
 document.querySelectorAll("[data-k]").forEach(b=>{const k=b.dataset.k;
  const dn=e=>{e.preventDefault();b.classList.add("down");send("key "+k+" 1");if(navigator.vibrate)navigator.vibrate(15)};
  const up=e=>{e.preventDefault();if(!b.classList.contains("down"))return;b.classList.remove("down");send("key "+k+" 0")};
  b.addEventListener("pointerdown",dn);b.addEventListener("pointerup",up);b.addEventListener("pointercancel",up);b.addEventListener("pointerleave",up)});
+/* Whatever key is held, let go: its page, or the question it was pressed
+ * over, has gone from under the finger. */
+function letGo(){document.querySelectorAll("[data-k]").forEach(b=>{if(b.classList.contains("down")){b.classList.remove("down");send("key "+b.dataset.k+" 0")}})}
+/* The small remote under a group game, so nobody goes to the other tab for
+ * an arrow. It stands at the foot of the window and the page ends above it,
+ * so it covers nothing and nothing moves as a question changes. Where the
+ * phone is needed whole (drawing, the map, the letters, the keyboard) it is
+ * one line, and a tap opens it for that moment only; elsewhere the player's
+ * last choice holds, and with none it is open where there is room. Whether
+ * there is, a question says: the page before the first one is short, and a
+ * remote open there folded under the thumb as the question came. */
+const UNDER_TALL=190;
+let underWant=localStorage.getItem("brainoUnder"),underNow=null,underTight=false,underFor="",underRoom=true,underSeen=false,typing=false;
+function under(){const sg=st.stage||{mode:"off"},on=paired&&joined&&!$("party").classList.contains("hide")&&(sg.mode!=="off"||!!st.party);
+ const tight=typing||sg.phase==="draw"||sg.phase==="aim"||sg.phase==="spell";
+ if(tight!==underTight){underTight=tight;underNow=null}
+ /* Room is asked of each screen, and one without any settles it for the game. */
+ const what=sg.mode+"|"+(sg.game||"")+"|"+window.innerHeight;if(what!==underFor){underFor=what;underRoom=true;underSeen=false}
+ if(sg.phase!=="ready")underSeen=true;
+ const P=$("party");if(P.offsetTop+P.offsetHeight+UNDER_TALL>window.innerHeight)underRoom=false;
+ const open=on&&(underNow!==null?underNow:tight?false:underWant?underWant==="open":underRoom&&underSeen);
+ if(!open&&!$("underKeys").classList.contains("hide"))letGo();
+ $("under").classList.toggle("hide",!on);$("underKeys").classList.toggle("hide",!open);
+ $("underSign").textContent=open?"\u25bc":"\u25b2";$("underBar").setAttribute("aria-expanded",String(open));
+ document.documentElement.style.setProperty("--under",(on?$("under").offsetHeight:0)+"px")}
+$("underBar").onclick=()=>{const open=$("underKeys").classList.contains("hide");
+ if(underTight)underNow=open;else{underWant=open?"open":"shut";localStorage.setItem("brainoUnder",underWant)}under()};
+$("stage").addEventListener("focusin",e=>{if(e.target&&e.target.tagName==="INPUT"){typing=true;under()}});
+$("stage").addEventListener("focusout",()=>{typing=false;under()});
+window.addEventListener("resize",()=>under());
 const ty=$("typed");let tyLast="",modeNow="pad",modeAuto="pad";
 function setMode(m){modeNow=m;[["pad","mPad"],["touch","mTouch"],["text","mText"],["digits","mDigits"]].forEach(([k,id])=>$(id).classList.toggle("hide",k!==m));
  document.querySelectorAll("#modes button").forEach(b=>b.classList.toggle("sel",b.dataset.m===m));
@@ -315,12 +363,13 @@ function draw(){
  if(ph==="answering")m=st.mine?t("Your answer"):tf("{name} is answering",{name:st.winner});
  if(ph==="answered")m=tf("{name} answered",{name:st.winner});
  $("msg").textContent=st.party?m:"";
- const sg=st.stage||{mode:"off"},up=sg.mode!=="off";
+ const sg=st.stage||{mode:"off"},up=sg.mode!=="off";$("msg").classList.toggle("hide",up);
  $("stage").classList.toggle("hide",!up||!joined);$("party0").classList.toggle("hide",up&&joined);
  if(up){$("buzz").classList.add("hide");$("ans").classList.add("hide");$("msg").textContent="";$("order").textContent=""}
  if(up&&joined)stage(sg);
  const ol=$("order");ol.textContent="";
  (st.order||[]).forEach(o=>{const li=document.createElement("li");li.textContent=o[1]?tf("{name}  +{seconds} s",{name:o[0],seconds:(o[1]/1000).toFixed(2)}):o[0];ol.appendChild(li)});
+ under();
 }
 let noteT=0;function note(text){const n=$("note");n.textContent=text;n.classList.remove("hide");clearTimeout(noteT);noteT=setTimeout(()=>n.classList.add("hide"),2200)}
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
@@ -330,7 +379,7 @@ function stage(sg){
  const S=$("stage"),key=[sg.mode,sg.game,sg.phase,sg.ready||"",sg.prompt||sg.q||sg.word||"",sg.n||0,sg.done,sg.placed,sg.got,sg.myTurn,sg.typed,sg.leader,(sg.answers||[]).length,sg.ask||"",lang].join("|");
  if(sg.sec!==undefined)tick(sg);
  if(sg.mode==="play"&&sg.game==="names")namesPatch(sg);
- if(key===shownKey)return;shownKey=key;
+ if(key===shownKey)return;shownKey=key;letGo();typing=false;
  if(!(sg.mode==="play"&&sg.game==="draw"&&sg.phase==="draw")){drawing=null;ink=[]}
  S.textContent="";
  const lead=sg.leader,who=sg.leaderName||t("The first player");
