@@ -51,7 +51,11 @@ Five checks.
    states below, so a new game cannot arrive without being drawn here. Then
    a phone is turned away from a full group: it must say "The group is
    full." in its language for as long as the console's states say so, and
-   stop, with the form to join still up, once a seat comes free.
+   stop, with the form to join still up, once a seat comes free. And a red
+   line is drawn on Draw and guess's pad with a second finger down: only that
+   line is painted and sent, and it is painted again when the pad changes
+   size or the page is drawn afresh. The same line drawn with a thumb resting
+   on the pad first is painted and sent as well, and nothing of the thumb.
 
 `--states <file>` draws a list of recorded states as well, each
 {"label", "joined", "state"} with "state" the console's message less its "t":
@@ -480,7 +484,16 @@ const __errors=[];
 class ClassList{constructor(){this.s=new Set()}add(...c){c.forEach(x=>this.s.add(x))}remove(...c){c.forEach(x=>this.s.delete(x))}
  contains(c){return this.s.has(c)}toggle(c,on){if(on===undefined)on=!this.s.has(c);if(on)this.s.add(c);else this.s.delete(c);return on}}
 const __noop=()=>{};
-const __ctx=new Proxy({},{get:()=>__noop,set:()=>true});
+/* What the page paints: each fill's colour and corners, and any call that paints without them. */
+const __paint={ops:[],path:[],style:""};
+const __ctx=new Proxy({},{get:(o,k)=>(...a)=>{
+  if(k==="beginPath")__paint.path=[];
+  else if(k==="arc")__paint.path.push([a[0]-a[2],a[1]-a[2]],[a[0]+a[2],a[1]+a[2]]);
+  else if(k==="moveTo"||k==="lineTo")__paint.path.push([a[0],a[1]]);
+  else if(k==="fill")__paint.ops.push({c:__paint.style,p:__paint.path});
+  else if(k==="fillRect")__paint.ops.push({paper:true,c:__paint.style,w:a[2]});
+  else if(k!=="closePath")__paint.ops.push({other:k})},
+ set:(o,k,v)=>{if(k==="fillStyle")__paint.style=v;return true}});
 class Elem{
  constructor(tag){this.tagName=String(tag).toUpperCase();this.children=[];this.parentNode=null;this.classList=new ClassList();
   this.dataset={};this.style={setProperty:__noop};this._text="";this.value="";this.width=300;this.height=300;this.clientWidth=300;
@@ -512,7 +525,9 @@ function __grow([tag,attrs,kids]){const e=new Elem(tag);
 /* The page's own elements: an id nothing has is null, as in a browser. */
 const __root=__grow(__TREE__);
 globalThis.window=globalThis;
-globalThis.document={documentElement:__root,
+const __heard={};globalThis.addEventListener=(t,f)=>{(__heard[t]=__heard[t]||[]).push(f)};
+globalThis.document={addEventListener:globalThis.addEventListener,
+documentElement:__root,
  getElementById(id){return __find(__root,e=>e.id===id)[0]||null},
  createElement(t){return new Elem(t)},
  querySelector:q=>__root.querySelector(q),
@@ -534,7 +549,7 @@ DRIVER = r"""
  const ev={clientX:40,clientY:30,pointerId:1,key:"Enter",preventDefault(){}};
  function walk(e,f){const kids=[...e.children];f(e);kids.forEach(c=>walk(c,f))}
  function fire(e){if(e.tagName==="INPUT")e.value="1234";
-  for(const k of["onclick","onpointerdown","onpointermove","onpointerup","onkeydown"])
+  for(const k of["onclick","onpointerdown","onpointermove","onpointerup","onlostpointercapture","onkeydown"])
    if(typeof e[k]==="function")e[k](ev);
   for(const k in e.listeners)e.listeners[k].forEach(f=>f(ev))}
  function bad(e){const s=e.textContent;return/undefined|NaN|\[object/.test(s)?s:""}
@@ -575,6 +590,51 @@ DRIVER = r"""
   say({t:"you",token:9,seat:3,name:"Zoe"});
   say({t:"state",look,party:true,phase:"wait",full:true,stage:{mode:"pick",leader:false,leaderName:"Ana",games:[]}});
   if(!$("full").classList.contains("hide"))throw new Error("seated, and still told the group is full");
+ });
+ /* The drawing pad (issue 336): a red line is painted as small filled shapes
+  * and nothing else, a second finger draws nothing, and the picture comes
+  * back whole when the pad changes size or the page is drawn again. */
+ run("the drawing pad",()=>{
+  const PENS=["#1B1F27","#D8433A","#FFFFFF"],sg={mode:"play",game:"draw",title:"Draw and guess",phase:"draw",drawer:"Ana",word:"cat",pens:PENS,got:false,letters:3,sec:60,leader:false,leaderName:"Ben",points:0,games:[]};
+  const state=over=>say({t:"state",party:false,phase:"wait",stage:Object.assign({},sg,over)});
+  const need=(ok,what)=>{if(!ok)throw new Error(what)};
+  __ws.onopen();shownKey="";say({t:"you",token:7,seat:0,name:"Ana"});state({phase:"guess"});state({});
+  let c=$("pad");const at=(id,x,y,more)=>Object.assign({pointerId:id,clientX:x,clientY:y,isPrimary:id===1,preventDefault(){}},more);
+  need(c.width===300,"the pad is "+c.width+" pixels wide, not the phone's 300");
+  __find(__root,e=>e.className==="pens")[0].children[1].onclick();
+  __ws.sent=[];__paint.ops=[];
+  c.onpointerdown(at(1,60,60));for(let x=70;x<=240;x+=10)c.onpointermove(at(1,x,60));
+  c.onpointerdown(at(2,150,290));c.onpointermove(at(2,20,280));c.onpointermove(at(1,240,120));
+  const drawn=()=>{need(__paint.ops.length>0,"nothing was painted");need(!__paint.ops.some(o=>o.other),"the pad paints with "+(__paint.ops.find(o=>o.other)||{}).other);
+   const f=__paint.ops.filter(o=>!o.paper);need(f.every(o=>o.c==="#D8433A"),"a red line is painted in another colour");
+   const k=c.width/300,ys=f.flatMap(o=>o.p.map(p=>p[1])),xs=f.flatMap(o=>o.p.map(p=>p[0]));
+   need(Math.min(...ys)>=55*k&&Math.max(...ys)<=125*k&&Math.min(...xs)>=55*k&&Math.max(...xs)<=245*k,"red is painted away from the line drawn");return f.length};
+  drawn();c.onpointerup(at(2,20,280));c.onpointermove(at(1,240,122));
+  c.onpointerup(at(1,240,122));
+  const sent=__ws.sent.filter(m=>m.startsWith("g d "));
+  need(sent.length&&sent.every(m=>m.split(" ")[3]==="1"),"the line went to the console in another colour");
+  need(!sent.some(m=>m.split(" ").slice(4).some((v,j)=>j%2&&v>500)),"the second finger drew on the television");
+  __paint.ops=[];c.onpointerdown(at(1,60,60));c.onpointerup(at(1,60,60));
+  c.clientWidth=200;__paint.ops=[];__heard.resize.forEach(f=>f());c.clientWidth=300;
+  need(c.width===200&&__paint.ops[0]&&__paint.ops[0].paper&&__paint.ops[0].w===200,"a pad of another size is not painted again");
+  need(drawn()>10,"the drawing is lost when the pad changes size");
+  __paint.ops=[];state({leader:true});c=$("pad");
+  need(drawn()>10,"the drawing is lost when the page is drawn again");
+  __paint.ops=[];state({phase:"reveal"});state({word:"dog"});
+  need(!__paint.ops.some(o=>!o.paper),"the last drawing is on the next one's pad");
+  /* A thumb holding the phone lies on the pad first, and stirs a little. */
+  const timer=globalThis.setTimeout;let beat=null;globalThis.setTimeout=(f,ms)=>ms===60?(beat=f,0):timer(f,ms);
+  try{state({word:"sun"});c=$("pad");__ws.sent=[];
+   const strokes=()=>__ws.sent.filter(m=>m.startsWith("g d "));
+   c.onpointerdown(at(1,20,290));c.onpointermove(at(1,22,289));beat();
+   need(!strokes().length,"a resting thumb is sent to the television");
+   __paint.ops=[];c.onpointerdown(at(2,60,60));for(let x=70;x<=240;x+=10)c.onpointermove(at(2,x,60));
+   c.onpointermove(at(1,40,280));beat();c.onpointerup(at(2,240,60));
+   need(drawn()>10,"with a thumb on the pad the finger draws nothing");
+   need(strokes().length&&!strokes().some(m=>m.split(" ").slice(4).some((v,j)=>j%2&&v>500)),"with a thumb on the pad the line is not what is sent");
+   c.onpointerup(at(1,40,280));__ws.sent=[];
+   c.onpointerdown(at(1,60,60));c.onpointerup(at(1,60,60));need(strokes().length===1,"a dot by itself is not sent");
+  }finally{globalThis.setTimeout=timer}
  });
  if(__errors.length){console.log(__errors.join("\n"));process.exit(1)}
  console.log("ok "+STATES.length+" states");process.exit(0);
