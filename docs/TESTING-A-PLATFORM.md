@@ -64,7 +64,9 @@ new ability in `tools/driver.py`, answered by every driver.
    and the methods under "what each platform does" in `tools/driver.py`. Give
    every line the program says to `hear()`; the waiting and the asking are
    already written. The class is `Console`, and beside it a `start(program)`
-   gives what its constructor takes from what `--on` was given.
+   gives what its constructor takes from what `--on` was given. Stopped with
+   `stop()` and made again from the same, a `Console` has what the last one
+   stored: that is how a test switches a console off and on.
 3. **Say what it cannot do.** `cannot` is a dictionary, the ability and the
    reason in words: `{"phones": "the emulator has no network a phone could
    join"}`. A test that needs one of them is left out, and the run prints it
@@ -72,8 +74,12 @@ new ability in `tools/driver.py`, answered by every driver.
    never counted as passed.
 4. **Run `python tools/check_walk_parts.py`.** It fails on a driver with
    something missing and no reason, and prints which tests each one leaves
-   out. Then run the walk, read the time each part took, and look at the
-   pictures.
+   out. It also fails on a test the platform could do and no walk of it ever
+   asks for. Then run the walk, read the time each part took, and look at the
+   pictures. `--play` names games, and `--only` a section: `guest`, `admin`,
+   `small` (the ring on what plays a game) or `splash` (every game started from
+   its opening card). A section or a game that was asked for and ran nothing
+   fails the run.
 
 Before a platform's first release a person plays it by hand as well. No
 emulator shows the real panel and its colours, how the touch feels, the
