@@ -1224,7 +1224,8 @@ def counter_page_requests():
 #            the 64-bit (arm64) one -- so per board is per architecture. Were
 #            one board ever offered both, the architecture goes after the
 #            board (rpizero2w-armhf), never instead of it.
-#   file     what the link fetches: img, sha256, update, writecard, release,
+#   file     what the link fetches: img, sha256, update, updater (the file
+#            that puts an update on a card), writecard, release,
 #            zip, pdf, exe, sh, or a firmware part's file name.
 #
 # The version follows the name after an `@`: install-firmware-e32r28t1-app@5.16.0.
@@ -1281,6 +1282,8 @@ def download_links(repo, release):
         "card-rg40xxv-img": (asset(card, "braino-rg40xxv.img.gz"), card),
         "card-rg40xxv-sha256": (asset(card, "braino-rg40xxv.sha256"), card),
         "card-rg40xxv-writecard": (asset(card, "write-card.ps1"), card),
+        "card-rg40xxv-updater": (asset(card, "Update-Braino-Card.cmd"), card),
+        "card-rpi-updater": (asset(pi, "Update-Braino-Card.cmd"), pi),
         "card-rg40xxv-release": ("%s/releases/tag/%s" % (repo, card), card),
         "card-rpi-release": ("%s/releases/tag/%s" % (repo, pi), pi),
         "cardgames-all-zip": (asset(tag, "braino-%s-card-games.zip" % release), tag),
@@ -1345,7 +1348,7 @@ def validate_download_keys(templates, links):
 # release, it carries the `download` attribute, or it names a file of a kind
 # a visitor takes away. An install link is esp-web-tools' activate button.
 DOWNLOAD_HREF = re.compile(r"/releases/(download|tag)/|/releases/latest\b")
-DOWNLOAD_SUFFIXES = (".bin", ".gz", ".zip", ".sha256", ".ps1", ".pdf",
+DOWNLOAD_SUFFIXES = (".bin", ".gz", ".zip", ".sha256", ".ps1", ".cmd", ".pdf",
                      ".img", ".wasm", ".xz", ".tar", ".elf", ".exe", ".sh")
 
 

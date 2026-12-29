@@ -16,9 +16,30 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The 4-inch E32R40T and the Freenove FNK0104B take games from a card.**
   Both have a microSD slot that Braino did not read. Expansions, the card in
   the header and the tour's page about card games are there on them now.
+- **A release now ends with a look at the live website**, which asks whether
+  every install button and download is there and is the new version.
+- **Release notes keep their pictures.** They are written in this file with the
+  words, and each release shows them as they were on its day.
+- **The checks no longer lean on a part GitHub is retiring.** Every action the
+  workflows use runs on Node.js 24, and a check refuses an older one.
 - **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
   were built whenever `platformio.ini` changed. The README lists each one and
   how to build it yourself.
+- **Drawing a line in Trace no longer turns the page.** On tablets and on a PC,
+  a quick stroke to the side, such as the bar of an A, was taken for a swipe
+  and opened another letter. Swipes turn pages outside the games only.
+- **A low battery reads "7!" and no longer "!7".** The exclamation mark stands
+  behind the number.
+- **The check mark beside the clock means what it says.** It is there once the
+  time has been checked with a time server since the console was started. It
+  used to come up on a new console with no Wi-Fi, because the clock already had
+  a time from before.
+- **An arrow pressed the moment a screen comes up is kept.** With a remote or a
+  gamepad, the selector could jump back to the button the screen starts on.
+- **Updating a card on Windows is a double-click.** One file,
+  `Update-Braino-Card.cmd`, updates a Raspberry Pi's card or an RG40XX V's and
+  keeps the players: it asks for administrator rights, shows the cards with
+  their numbers, and stays open until you have read the result.
 
 ## 5.16.0 — 2026-12-25
 

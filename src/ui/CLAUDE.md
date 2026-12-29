@@ -322,7 +322,7 @@ ground, and the badge with this console's tag, beside the Bluetooth sign, is
 as tall and in the same ink. A state is a shape and never a colour: arcs lit or
 not, a tick or an exclamation mark, a full card or an empty one, one slash for
 whatever is off. The one colour is the battery's red when it is low, and that
-is a shape too: an exclamation mark beside the number, and no gauge. They were
+is a shape too: an exclamation mark behind the number, and no gauge. They were
 13, 15, 18 and 20 rows in green, amber, red, grey and two inks, each chosen on
 its own: a row of signs that do not share a height reads as a mistake however
 good each one is alone.

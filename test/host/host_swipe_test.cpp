@@ -219,6 +219,23 @@ int main() {
         CHECK(r.turns() == 1);
         CHECK(s.firstX == 250);
     }
+    /* In a game there are no pages, whatever its buttons are called: the bar
+     * of an A in Trace is drawn from the finger's landing on, with nothing
+     * held back, and opens no other letter. */
+    {
+        Recogniser r;
+        r.setFrame(W, H);
+        const Pager game = outsideGames(true, pager());
+        CHECK(!game.shown);
+        const Point first = r.update(0, at(110, 150), game);
+        CHECK(first.down && first.x == 110 && first.y == 150);
+        const Seen s = run(r, 100, 110, 150, 210, 150, 150, game, 110, 150);
+        CHECK(r.turns() == 0);
+        CHECK(s.firstX == 110);
+        CHECK(outsideGames(false, pager()).shown);
+        run(r, 1000, 110, 150, 210, 150, 150, outsideGames(false, pager()), 40, 220);
+        CHECK(r.turns() == 1 && r.lastTurn() == -1);
+    }
     std::printf("host swipe: ok\n");
     return 0;
 }
