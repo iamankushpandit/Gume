@@ -209,8 +209,9 @@ three things, and it is worth knowing which of them your change triggers:
   `tools/envs.py` lists them, and `check_ci_inputs.py` fails when one is
   missing.
 - **When it does build, a pull request builds selectively** -- `app` always,
-  plus whatever `tools/envs.py --for-changes` says the diff reaches: a
-  diagnostic environment only when its own source or `platformio.ini` moved.
+  plus whatever `tools/envs.py --for-changes` says the diff reaches. The bench
+  probes are never built there; if you change one, build it yourself
+  ([README, Diagnostics](README.md#diagnostics)).
   Every product and experimental environment is built on a push to `main` or
   `dev`, which is the safety net rather than the first line of defence. If your change touches something every board shares, build
   the full derived set locally before opening the PR.

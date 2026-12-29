@@ -860,7 +860,8 @@ addresses, as some campuses' do, no phone can join, and the card says there
 is no network for phones. Everything stays in the room: the phones talk to
 the console and the console asks the internet for nothing. A name given to
 join a group game is kept in memory only and gone about a minute after its
-phone leaves, and the code for the remote is kept in memory only: never
+phone leaves the page, or ten minutes after a phone that fell asleep or went
+out of range was last heard from, and the code for the remote is kept in memory only: never
 stored and never written to a log. The console
 says the same in About, on a **Phones in the room** page after the radios,
 with whether the page is up, how many phones have it open, and the code. The ESP32 boards and the
@@ -2132,7 +2133,8 @@ and Quiz time, played on the television with phones as the controllers --
 answer phones in the room and add no request: the phones open a
 page Braino serves, which turns away any connection from outside a private
 network, a name given to join one is kept in memory only and gone about a
-minute after its phone leaves, and
+minute after its phone leaves the page, or ten minutes after a phone that fell
+asleep or went out of range was last heard from, and
 nothing leaves the room. It is not a fifth outbound flow, because
 Braino makes no request for it. The page listens only once somebody presses
 the phone button in a game, and stops again after ten minutes with no phone;
@@ -2625,11 +2627,33 @@ one for the Zero 2 W. [host/rpizerow/README.md](host/rpizerow/README.md) and
 ### Diagnostics
 
 Some environments in `platformio.ini` are for the bench and not for players:
-hardware probes -- `bringup`, `batdiag`, `audiodiag`, `wifidiag`, `s3diag`,
-`diag4`, `diag32p` and their per-board copies -- and two builds of the whole
-console: `wasmspike`, which measures [games from a card](#games-from-a-card),
-and `qemu`, which runs in the emulator. Each environment declares which it is
-with `custom_env_kind`, and `tools/envs.py` is what every workflow asks:
+
+| Environment | Board | What it is for |
+|---|---|---|
+| `bringup`, `bringup_e32r32p` | E32R28T-1, E32R32P | Does the display, the touch and the SD card answer? |
+| `batdiag`, `batdiag_e32r32p` | E32R28T-1, E32R32P | Measuring the battery and its gauge against a meter |
+| `audiodiag`, `audiodiag_e32r32p` | E32R28T-1, E32R32P | The speaker: a sine, a sweep and every sound of the console |
+| `wifidiag` | any ESP32 | The Wi-Fi radio alone, with nothing else running |
+| `s3diag` | Freenove FNK0104B | Panel, touch and sound of that board |
+| `diag4` | E32R40T | Which bus, driver and backlight pin a 4-inch panel uses |
+| `diag32p` | E32R32P | The same probe on the 3.2-inch board's pins |
+| `wasmspike`, `wasmspike_e32r40t` | E32R28T-1, E32R40T | Measuring [games from a card](#games-from-a-card) |
+| `qemu` | none | Braino in the emulator, for the automatic tests |
+
+Build one yourself, with the board on USB:
+
+```bash
+pio run -e batdiag -t upload
+pio device monitor
+```
+
+To put Braino back, upload the board's own environment (`pio run -e app -t
+upload` for the E32R28T-1). GitHub builds none of these and no release
+carries one, except that the tests build `qemu` for themselves. So a probe
+that nobody has built for a while may need a small repair first.
+
+Each environment declares which kind it is with `custom_env_kind`, and
+`tools/envs.py` is what every workflow asks:
 
 ```bash
 python tools/envs.py --product        # Braino!, one environment a board
@@ -2637,15 +2661,7 @@ python tools/envs.py --experimental   # Braino! for a board not offered yet
 python tools/envs.py --diagnostic     # the ones for the bench
 ```
 
-CI builds one of these when its own source or `platformio.ini` changes, and
-`qemu` whenever it has built a board's image to start in the emulator; nothing
-publishes one. Build the one you need by name:
-
-```bash
-pio run -e batdiag -t upload
-```
-
-An isolated Wi-Fi radio test, built with **no** display, touch or game code:
+The Wi-Fi probe is built with **no** display, touch or game code:
 
 ```bash
 pio run -e wifidiag -t upload

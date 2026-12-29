@@ -55,6 +55,7 @@ public:
         drawer_ = -1;
         used_.clear();
         phase_ = Phase::Done;
+        alone_ = false;
         nextTurn(ctx);
     }
 
@@ -99,7 +100,12 @@ public:
         else if (phase_ == Phase::Reveal) nextTurn(ctx);
     }
 
+    void ended(Ctx& ctx) override {
+        if (phase_ == Phase::Draw) payDrawer(ctx);
+    }
+
     std::string status(const Ctx& ctx) const override {
+        if (alone_) return Lang::tr("Waiting for 1 more player");
         if (phase_ == Phase::Reveal) return fmt(Lang::tr("It was %s"), word_);
         return fmt(Lang::tr("%s is drawing"), ctx.name(drawer_)) + "   " +
                fmt(Lang::tr("%d s"), secondsLeft(ctx.now, until_));
@@ -233,8 +239,12 @@ private:
         return true;
     }
 
-    void reveal(Ctx& ctx) {
+    void payDrawer(Ctx& ctx) {
         if (ctx.room.valid(drawer_)) ctx.points[drawer_] += PartyRules::drawerPoints(rightGuesses_);
+    }
+
+    void reveal(Ctx& ctx) {
+        payDrawer(ctx);
         phase_ = Phase::Reveal;
         until_ = ctx.now + REVEAL_MS;
         ctx.changed();
@@ -242,7 +252,17 @@ private:
 
     void nextTurn(Ctx& ctx) {
         /* Round and round the seats until the player who leads ends the game:
-         * with two players it used to be over after two drawings. */
+         * with two players it used to be over after two drawings. With one
+         * left there is nobody to guess, so the last word stays up, and it is
+         * looked at again every second whether somebody is back. */
+        if (ctx.room.connected() == 1) {
+            if (!alone_) ctx.changed();
+            alone_ = true;
+            phase_ = Phase::Reveal;
+            until_ = ctx.now + 1000;
+            return;
+        }
+        alone_ = false;
         drawer_ = PartyRules::nextTurn(drawer_, [&](int s) { return ctx.connected(s); });
         if (drawer_ < 0) {   // nobody is left
             phase_ = Phase::Done;
@@ -269,6 +289,7 @@ private:
 
     Phase phase_ = Phase::Done;
     int drawer_ = -1;
+    bool alone_ = false;   // one player left: waiting for another
     const char* word_ = "";
     std::vector<const char*> used_;
     int got_[PartyRules::MAX] = {};

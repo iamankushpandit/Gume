@@ -386,8 +386,14 @@ void tick(uint32_t now, TFT_eSPI* panel) {
     watchScreen(panel);
     HostPhoneServer::Event e;
     while (HostPhoneServer::next(e)) handle(e, now);
-    if (room.expire(now) > 0) sendState();
+    const int freed = room.expire(now);
     lastNow = now;
+    /* A seat whose phone has been gone for a minute can go to somebody new,
+     * and a phone turned away is told so when that minute is up. */
+    static bool fullShown = false;
+    const bool full = room.full(now);
+    if (freed > 0 || full != fullShown) sendState();
+    fullShown = full;
     if (!phones.empty()) phonesSeenMs = now ? now : 1;
     HostHotspot::notePhones(phoneCount());
     /* A wait starting or ending is news to every phone, and so is a PIN pad

@@ -40,7 +40,7 @@ struct Event {
     enum Kind : uint8_t { Open, Text, Close } kind = Text;
     int conn = -1;          // stable for the life of the connection
     uint32_t atMs = 0;      // nowMs() when the server read it
-    std::string text;
+    std::string text;       // of a Close: "left" when the phone said goodbye, else it only went quiet
 };
 
 /* Whether a phone at IPv4 address `a` (host byte order) may be answered:

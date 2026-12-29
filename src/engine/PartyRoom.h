@@ -24,7 +24,10 @@
  *    token its first join was given, and a phone that comes back with it --
  *    a reload, a locked screen, Wi-Fi that dropped for a moment -- takes the
  *    same seat, name and points. A seat is held RECONNECT_GRACE_MS after
- *    its phone went; after that it is free for somebody new.
+ *    its phone left, and ASLEEP_GRACE_MS after one that only went quiet -- it
+ *    fell asleep, or is out of range -- because that one comes back; after
+ *    that it is free for somebody new. In a full room somebody new need not
+ *    wait so long: makeRoom() gives up the seat longest empty.
  *  - **The console's clock decides who was first**, never the phone's. A
  *    buzz is timestamped by whoever receives it, as it arrives, and the
  *    order is the order of those stamps. A phone cannot claim an earlier
@@ -43,11 +46,13 @@ namespace Party {
 
 constexpr int MAX_PLAYERS = 8;
 constexpr int NAME_CHARS = 12;                       // characters, without the NUL
-constexpr uint32_t RECONNECT_GRACE_MS = 60000;     // a dropped phone's seat is kept
+constexpr uint32_t RECONNECT_GRACE_MS = 60000;     // the seat of a phone that left is kept
+constexpr uint32_t ASLEEP_GRACE_MS = 600000;       // and of one that only went quiet
 
 struct Player {
     bool used = false;
     bool connected = false;
+    bool asleep = false;                             // gone without leaving
     uint32_t token = 0;
     uint32_t goneSinceMs = 0;
     uint16_t points = 0;
@@ -62,9 +67,9 @@ public:
 
     /* A phone asks for a seat. `token` is what it was given before, or 0;
      * `newToken` is what a phone without one is given (the caller makes it
-     * random). On Joined or Rejoined, `seat` says which. */
+     * random). On Joined or Rejoined, `seat` says which. In a full room
+     * somebody new, with a name, gets the seat makeRoom() gives up. */
     Join join(uint32_t token, uint32_t newToken, const char* name, uint32_t now, int& seat) {
-        (void)now;
         if (token != 0) {
             for (int i = 0; i < MAX_PLAYERS; ++i) {
                 if (players_[i].used && players_[i].token == token) {
@@ -77,6 +82,7 @@ public:
         }
         char clean[NAME_CHARS + 1];
         if (!cleanName(name, clean)) return Join::NoName;
+        makeRoom(now);   // only now: a name that is none takes nobody's seat
         int free = -1;
         for (int i = 0; i < MAX_PLAYERS && free < 0; ++i) {
             if (!players_[i].used) free = i;
@@ -92,10 +98,12 @@ public:
         return Join::Joined;
     }
 
-    /* The seat's phone went. Its seat is kept for RECONNECT_GRACE_MS. */
-    void drop(int seat, uint32_t now) {
+    /* The seat's phone went: it left (its page was closed), or it is only not
+     * heard any more, and then its seat is kept for longer. */
+    void drop(int seat, uint32_t now, bool asleep = false) {
         if (!valid(seat) || !players_[seat].connected) return;
         players_[seat].connected = false;
+        players_[seat].asleep = asleep;
         players_[seat].goneSinceMs = now == 0 ? 1 : now;
     }
 
@@ -112,13 +120,24 @@ public:
         int freed = 0;
         for (int i = 0; i < MAX_PLAYERS; ++i) {
             Player& p = players_[i];
-            if (p.used && !p.connected && now - p.goneSinceMs >= RECONNECT_GRACE_MS) {
+            if (p.used && !p.connected && now - p.goneSinceMs >= (p.asleep ? ASLEEP_GRACE_MS : RECONNECT_GRACE_MS)) {
                 leave(i);
                 ++freed;
             }
         }
         return freed;
     }
+
+    /* Somebody new is here and every seat is taken: the one whose phone has
+     * been gone longest is free, if that is RECONNECT_GRACE_MS or more. */
+    bool makeRoom(uint32_t now) {
+        const int seat = spare(now);
+        if (seated() < MAX_PLAYERS || seat < 0) return false;
+        leave(seat);
+        return true;
+    }
+    /* Whether a new phone would be turned away. */
+    bool full(uint32_t now) const { return seated() >= MAX_PLAYERS && spare(now) < 0; }
 
     /* -- Buzzer rounds ------------------------------------------------------ */
 
@@ -208,6 +227,16 @@ public:
     }
 
 private:
+    int spare(uint32_t now) const {
+        int seat = -1;
+        for (int i = 0; i < MAX_PLAYERS; ++i) {
+            const Player& p = players_[i];
+            if (!p.used || p.connected || now - p.goneSinceMs < RECONNECT_GRACE_MS) continue;
+            if (seat < 0 || now - p.goneSinceMs > now - players_[seat].goneSinceMs) seat = i;
+        }
+        return seat;
+    }
+
     void removeBuzz(int seat) {
         int w = 0;
         for (int i = 0; i < buzzes_; ++i) {

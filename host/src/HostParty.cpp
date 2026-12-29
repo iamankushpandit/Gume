@@ -149,6 +149,17 @@ void startGame(uint32_t now) {
     setMode(Mode::Play);
 }
 
+/* A game ended in the middle, by End or by Back, shows who won first; from
+ * there both leave it. Draw and guess has no other way to its scores. */
+void endPlay(uint32_t now) {
+    if (game) {
+        Ctx c = makeCtx(now);
+        game->ended(c);
+        absorb(c);
+    }
+    setMode(Mode::Scores);
+}
+
 void act(Stop::Kind kind, int arg, uint32_t now) {
     switch (kind) {
         case Stop::Start:
@@ -161,10 +172,8 @@ void act(Stop::Kind kind, int arg, uint32_t now) {
             }
             break;
         case Stop::End:
-            /* A game ended in the middle shows who won first; from there, End
-             * leaves. Draw and guess has no other way to its scores. */
             if (mode == Mode::Play) {
-                setMode(Mode::Scores);
+                endPlay(now);
                 break;
             }
             game = nullptr;
@@ -226,12 +235,18 @@ void close() {
 void back() {
     if (mode == Mode::Lobby && game && game->unchoose()) {
         repaint = tell = true;
+    } else if (mode == Mode::Play) {
+        endPlay(lastNow);
     } else if (mode != Mode::Pick) {
         game = nullptr;
         setMode(Mode::Pick);
     } else {
         close();
     }
+}
+
+void newPlayer(int seat) {
+    if (seat >= 0 && seat < Party::MAX_PLAYERS) points[seat] = 0;
 }
 
 bool message(int seat, const std::string& text, uint32_t now) {

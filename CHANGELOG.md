@@ -12,11 +12,23 @@ In development on `dev`. Nothing here has shipped; the version carries the
   player's phone had nothing to tap while the television's map looked right.
 - **Draw and guess goes on until you end it.** The players draw in turn, again and
   again, and no word comes twice while there are others. With two players it used
-  to be over after two drawings. Ending any group game now shows the scores
-  first; it used to close without them.
+  to be over after two drawings. Left with one player, it waits for another.
+  Ending any group game now shows the scores first, by End or by Back; it used
+  to close without them.
 - **The website's visit counter says which version was installed.** Every
   install click after 5.16.0 was still counted as 5.14.0, because the counter
   keeps the first label it sees; the version is now part of each click's name.
+- **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
+  were built whenever `platformio.ini` changed. The README lists each one and
+  how to build it yourself.
+- **The drawing pad on a phone keeps its picture.** On one phone a red line in
+  Draw and guess filled the whole pad. The phone now keeps the strokes and paints
+  them again, also when it is turned, a second finger draws nothing, and a thumb
+  resting on the pad no longer stops the finger that draws.
+- **When the leading phone is gone, another player leads.** With its battery empty
+  or out of range it kept the lead of the group games for a quarter of an hour;
+  now the next player has it within half a minute. A phone that only fell asleep
+  gets its seat, its points and the lead back when it returns.
 
 ## 5.16.0 — 2026-12-25
 
