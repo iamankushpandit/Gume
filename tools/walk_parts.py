@@ -101,6 +101,14 @@ class Runner:
             self.left_out.append((name, why))
             print(f"  LEFT OUT {name}: {why}", flush=True)
 
+    def never_asked(self):
+        """Say which parts this run was not given: a shorter walk is not a
+        walk that passed them."""
+        seen = {name.split()[0] for name, _ in self.took + self.left_out}
+        for name, one in PARTS.items():
+            if name not in seen:
+                self.leave_out(name, lacks(self.driver, one.needs) or "not asked for in this run")
+
     def report(self):
         print(f"\n{len(self.took)} parts run on {self.driver.platform}:")
         for name, seconds in self.took:

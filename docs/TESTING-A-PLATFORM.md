@@ -11,8 +11,14 @@ there are.
 | The words between | `tools/driver.py` | press, touch, what is on the screen, a picture, the console's cable |
 | The driver | `tools/driver_<platform>.py` | how this emulator is started, pressed and read |
 
-There is one driver so far, `driver_pc.py`: the PC build, through the phones'
-remote page.
+| Driver | What it plays | How |
+|---|---|---|
+| `driver_pc.py` | the PC build | the phones' remote page |
+| `driver_esp32.py` | `env:qemu`, in Espressif's QEMU | the emulator's second serial port: keys, taps, and the screen in words |
+
+`python tools/walk_test.py <program> --on esp32` walks another platform than
+the PC; `--play wordsearch` plays one game there, `--only guest` or `--only
+admin` that part of the walk.
 
 ## Writing a test
 
@@ -33,7 +39,10 @@ do(check_something, walk)
   start only the tests it reaches.
 - **`needs`** is what the platform must be able to do, by the names in
   `ABILITIES` in `tools/driver.py`: `keys`, `touch`, `controls`, `picture`,
-  `cable`, `restart`, `stored`, `phones`, `panels`, `second`.
+  `cable`, `restart`, `stored`, `phones`, `theme`, `panels`, `second`, `radios`,
+  `sound`, `unlock`. `tools/check_walk_parts.py` reads what the test calls
+  and fails when one is missing. Every platform has the cable: `turn()` and
+  `settle()` wait by it.
 - A game's own play has `@plays("<id>", "keys")` alone on the line above its
   `@part`, and the walk runs it when it opens the game.
 
@@ -54,7 +63,8 @@ new ability in `tools/driver.py`, answered by every driver.
    `platform` (its name in the log), a constructor that returns once Braino can be pressed,
    and the methods under "what each platform does" in `tools/driver.py`. Give
    every line the program says to `hear()`; the waiting and the asking are
-   already written.
+   already written. The class is `Console`, and beside it a `start(program)`
+   gives what its constructor takes from what `--on` was given.
 3. **Say what it cannot do.** `cannot` is a dictionary, the ability and the
    reason in words: `{"phones": "the emulator has no network a phone could
    join"}`. A test that needs one of them is left out, and the run prints it

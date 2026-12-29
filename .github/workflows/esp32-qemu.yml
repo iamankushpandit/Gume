@@ -204,6 +204,16 @@ jobs:
           --expect-commit "$(git rev-parse --short=7 HEAD)"
           --shots "$RUNNER_TEMP/esp32-qemu-walk"
 
+      # The tests every platform is given (docs/TESTING-A-PLATFORM.md), through
+      # tools/driver_esp32.py: the same Word Search the PC build is played.
+      - name: Play the shared tests on env:qemu
+        if: success() || failure()
+        run: >-
+          python tools/walk_test.py .pio/build/qemu --on esp32
+          --play wordsearch
+          --shots "$RUNNER_TEMP/esp32-qemu-walk/played"
+          --program-log "$RUNNER_TEMP/esp32-qemu-walk/played.log"
+
       - name: Keep the walk's pictures
         if: always()
         uses: actions/upload-artifact@v7

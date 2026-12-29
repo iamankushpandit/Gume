@@ -42,6 +42,9 @@ struct Mark {
     int16_t radius = 0;
     uint16_t fill = 0;
     uint16_t outline = 0;
+#if GUME_SAYS_CONTROLS
+    char said[24] = {0};          // the first words drawn inside it
+#endif
 };
 
 struct Fill {
@@ -106,6 +109,10 @@ void forgetUnder(int32_t x, int32_t y, int32_t w, int32_t h) {
         if (!m.valid) continue;
         const Rect r{m.x, m.y, m.w, m.h};
         if (centreUnder(r, x, y, w, h) && !inside(x, y, w, h, r)) m.valid = false;
+#if GUME_SAYS_CONTROLS
+        /* Repainted whole: what it says comes next. */
+        else if (centreUnder(r, x, y, w, h) && 2 * w * h >= static_cast<int32_t>(m.w) * m.h) m.said[0] = 0;
+#endif
     }
     for (TabMark& t : s_tabs) {
         /* A tab's left edge near its foot: its own label never reaches it,
@@ -216,6 +223,32 @@ void noteOutline(int32_t x, int32_t y, int32_t w, int32_t h, int32_t radius, uin
     *slot = m;
 }
 
+#if GUME_SAYS_CONTROLS
+/* The PC build's rule (host/src/HostTftFocus.cpp, noteFocusLabel()), so that
+ * one test reads the same names on both: the first words inside a control,
+ * and under a round one -- a player's bubble, which holds one letter -- the
+ * words below it. */
+void noteText(const char* text, int32_t cx, int32_t cy) {
+    constexpr int32_t ROUND_NAME_REACH = 24;
+    if (!s_recording || text == nullptr) return;
+    toAbsolute(cx, cy);
+    for (Mark& m : s_marks) {
+        if (!m.valid || m.w != m.h || 2 * m.radius + 1 < m.w) continue;
+        const int32_t below = cy - (m.y + m.h);
+        const int32_t aside = cx - (m.x + m.w / 2);
+        if (below <= 0 || below > ROUND_NAME_REACH || aside > 2 || aside < -2) continue;
+        strlcpy(m.said, text, sizeof(m.said));
+        return;
+    }
+    Mark* in = nullptr;
+    for (Mark& m : s_marks) {
+        if (!m.valid || cx < m.x || cx >= m.x + m.w || cy < m.y || cy >= m.y + m.h) continue;
+        if (in == nullptr || static_cast<int32_t>(m.w) * m.h < static_cast<int32_t>(in->w) * in->h) in = &m;
+    }
+    if (in != nullptr && in->said[0] == 0) strlcpy(in->said, text, sizeof(in->said));
+}
+#endif
+
 void noteTab(const Rect& r, bool active, uint16_t fill) {
     if (!s_recording) return;
     TabMark* slot = nullptr;
@@ -292,6 +325,9 @@ int targets(Target* out, int max) {
          * since a clipped one's bevel rows may be outside the clip. */
         t.bevel = m.button && m.w > 10 && m.h > 8 && m.vx0 == m.x && m.vy0 == m.y &&
                   m.vx1 == m.x + m.w - 1 && m.vy1 == m.y + m.h - 1;
+#if GUME_SAYS_CONTROLS
+        t.said = m.said;
+#endif
         out[count++] = t;
     }
     /* Tabs are not drawn as a fill and an outline of one rectangle (a rounded
@@ -308,6 +344,9 @@ int targets(Target* out, int max) {
         t.ink = Ui::text();   // the label the bar sits under
         t.tab = true;
         t.ring = Ring::TabBar;
+#if GUME_SAYS_CONTROLS
+        t.said = "tab";
+#endif
         out[count++] = t;
     }
     return count;
