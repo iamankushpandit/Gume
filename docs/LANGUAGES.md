@@ -167,7 +167,7 @@ the app runs out of room, the same 448 KB of data partition can be handed to
 | Set | Files | Strings | All four languages |
 |---|---|---:|---:|
 | The boards | `src/ui/LangStrings.cpp`, `src/ui/LangGlyphs.cpp` | 1,134 | 105,911 bytes |
-| Linux and Android | `host/src/HostLangStrings.cpp`, `HostLangGlyphs.cpp` | 7,865 | 899,354 bytes |
+| Linux and Android | `host/src/HostLangStrings.cpp`, `HostLangGlyphs.cpp` | 7,874 | 899,695 bytes |
 
 A string belongs to the boards' set if anything but a game draws it
 (`device_keys()` in `tools/lang_catalog.py`); the rest is the games'. The

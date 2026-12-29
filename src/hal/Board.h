@@ -22,6 +22,7 @@
 #include "hal/PlayerLook.h"
 #include "hal/ScreenPin.h"
 #include "hal/Sound.h"
+#include "hal/SoundSets.h"
 #include "hal/StartLevels.h"
 #include "hal/TouchTypes.h"
 #include "hal/TrafficLog.h"
@@ -295,6 +296,15 @@ public:
      * number a control shows is the number the backend is set to. */
     bool soundEnabled();
     void setSoundEnabled(bool on);
+#if GUME_SOUND_SETS
+    /* Which set of sounds was chosen (hal/SoundSets.h), or that it follows
+     * the theme, in a build that carries more than one; and the set that
+     * plays, which is the one to ask for a sound. The console's, never a
+     * player's: only a theme of the player's own changes what they hear. */
+    uint8_t soundSet();
+    void setSoundSet(uint8_t choice);
+    uint8_t soundSetPlaying();
+#endif
     uint8_t volume();
     void setVolume(uint8_t percent);
     /* A press of the minus or the plus beside the volume or the brightness,
@@ -1093,6 +1103,10 @@ private:
     void loadPeerNames();
     bool soundCached_ = false;
     bool cachedSound_ = true;
+#if GUME_SOUND_SETS
+    bool soundSetCached_ = false;
+    uint8_t cachedSoundSet_ = SoundSets::DEFAULT_SET;
+#endif
     /* The volume and the brightness, as applied, with what a step of their
      * minus and plus still owes storage. The brightness was an NVS read on
      * every call. */

@@ -690,7 +690,7 @@ msgstr "Окружай и бери. 9x9, пять правил."
 msgid "wins"
 msgstr "победы"
 
-#: src/games/SpaceGame.cpp host/src/PartyQuizzes.cpp
+#: src/games/SpaceGame.cpp host/src/HostSoundSetWords.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Space"
 msgstr "Космос"
@@ -37720,7 +37720,7 @@ msgstr "Другая игра"
 msgid "Waiting for players to join"
 msgstr "Ждём игроков"
 
-#: host/src/HostParty.cpp
+#: host/src/HostParty.cpp host/src/HostPartyDraw.cpp
 #, fuzzy
 msgid "Waiting for 1 more player"
 msgstr "Ждём ещё одного игрока"
@@ -38569,6 +38569,51 @@ msgstr "Радио BT"
 #, fuzzy
 msgid "Blocked"
 msgstr "Заблокировано"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Sound set: %s"
+msgstr "Звуки: %s"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "As the theme"
+msgstr "Как тема"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Smooth"
+msgstr "Мягкие"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Wooden"
+msgstr "Деревянные"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Arcade"
+msgstr "Аркада"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Bells"
+msgstr "Колокольчики"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Bubbles"
+msgstr "Пузыри"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Strings"
+msgstr "Струны"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Drums"
+msgstr "Барабаны"
 
 #: host/src/HostSuspend.cpp
 #, fuzzy

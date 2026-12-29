@@ -1559,6 +1559,95 @@ class Walk:
         self.home()
 
 
+    @part(covers="app:settings", needs="keys controls cable")
+    def sound_sets(self):
+        """The set of sounds, on Settings' Sound tab: on goes round all of them
+        and back to the first, back undoes it, the name plays a sample and
+        changes nothing, and the console agrees. What a set sounds like is
+        test/host/sound_sets_test.cpp's."""
+        self.home()
+        self.at("Settings, the sets of sounds")
+        first = self.sound_set()
+        self.choose("gear", True)
+        if not self.wait_screen("Settings"):
+            self.fail("the gear does not open Settings")
+            return
+        for _ in range(sum(n == "tab" for n in self.names())):
+            if self.find("Say hello") >= 0:
+                break
+            self.c.press("tab")
+        seen = []
+        for _ in range(40):                     # more than there will be sets
+            now = self.sound_set()
+            self.check(f"Settings, sound set {now}", self.bar)
+            if self.find(f"Sound set: {now}") < 0:
+                self.fail(f"the tab does not name the set in use, {now}: {self.names()}")
+                return
+            seen.append(now)
+            if not self.choose(">"):
+                return                          # said by choose()
+            if self.sound_set() == first:
+                break
+        if first != "Smooth" or "As the theme" not in seen or len(set(seen)) != len(seen) or self.sound_set() != first:
+            self.fail(f"> does not go round the sets once ({first} first, then {seen})")
+        self.choose("<")
+        if self.sound_set() != seen[-1]:
+            self.fail(f"< from {first} is {self.sound_set()}, not {seen[-1]}")
+        self.choose(f"Sound set: {seen[-1]}")
+        if self.sound_set() != seen[-1]:
+            self.fail("playing a sample changed the set")
+        for line in ("unlock 0000", 'set sound_set "as the theme"', f"set sound_set {seen[1].lower()}"):
+            if not self.c.ask(line).startswith("ok"):
+                self.fail(f"the console refused {line!r}: {self.c.reply!r}")
+        if self.sound_set() != seen[1]:
+            self.fail(f"the console did not take the set it was given: {self.c.reply!r}")
+        if self.c.ask("set sound_set bagpipes").startswith("ok"):
+            self.fail("the console took a set that is not there")
+        self.c.ask(f"set sound_set {first}")
+        self.c.ask("lock")
+        self.home()
+
+    @part(covers="app:settings", needs="keys touch controls cable")
+    def sound_edges(self):
+        """By touch: the volume's minus and plus and the set's < and > under
+        them are nearer each other than a finger's slop, and a press inside
+        one is that one's alone, down to its edge."""
+        self.at("Settings, the volume beside the sets of sounds")
+        if not self.admin_tab("Say hello"):
+            return
+        w, h = self.c.size
+
+        def state() -> tuple:
+            found = re.search(r'value="([^"]*)"', self.c.ask("get volume"))
+            return found.group(1) if found else "", self.sound_set()
+
+        first = state()
+        for above, below in (("-", "<"), ("+", ">")):
+            for name, foot in ((above, True), (below, False)):
+                at = self.find(name)
+                if at < 0:
+                    self.fail(f"no {name!r} on the Sound tab ({self.names()})")
+                    return
+                x0, y0, x1, y1 = self.boxes[at]["b"]
+                edge = (y1 - y0) / 16               # two of the firmware's 32 rows
+                was = state()
+                self.c.touch((x0 + x1) / 2 / w, (y1 - edge if foot else y0 + edge) / h)
+                self.c.settle(0.25)
+                now = state()
+                if (was[0] != now[0], was[1] != now[1]) != (foot, not foot):
+                    self.fail(f"a press on the {'foot' if foot else 'head'} of {name} made volume and set {was} into {now}")
+        if state()[1] != first[1]:
+            self.fail(f"> does not undo <: {first[1]} is now {state()[1]}")
+        for line in ("unlock 0000", f"set volume {first[0]}"):    # a step is on the tens, 42 is not
+            if not self.c.ask(line).startswith("ok"):
+                self.fail(f"the console refused {line!r}: {self.c.reply!r}")
+        self.c.ask("lock")
+        self.home()
+
+    def sound_set(self) -> str:
+        found = re.search(r'value="([^"]*)"', self.c.ask("get sound_set"))
+        return found.group(1) if found else ""
+
     @part(covers="app:profiles players", needs="keys controls")
     def players(self):
         """The administrator's screens in the player picker, and back out of each."""
@@ -3187,7 +3276,7 @@ def check_nearby_tab(walk: "Walk"):
     walk.check("Settings, the Nearby tab", walk.bar)
     if not (walk.choose("Who is here") and walk.wait_screen("Nearby")):
         walk.fail("Who is here does not open Nearby")
-    for beside, gone in (("Reset device", "Beacon"), ("Test sound", "Find alert")):
+    for beside, gone in (("Reset device", "Beacon"), ("Say hello", "Find alert")):
         if not walk.admin_tab(beside):
             walk.fail(f"no tab of Settings has {beside}")
         elif full(gone):
@@ -3372,6 +3461,8 @@ def main() -> int:
                 if args.only in (None, "admin"):
                     walk.be("Admin", admin=True)
                     do(walk.settings)
+                    do(walk.sound_sets)
+                    do(walk.sound_edges)
                     do(walk.admin_doors)
                     do(walk.pin_every_time)
                     do(walk.players)

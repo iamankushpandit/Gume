@@ -1152,6 +1152,21 @@ Attaky Core — plus two buttons to hear the
 level while you set it, because setting a volume you cannot hear while you set
 it is guesswork.
 
+**On a Raspberry Pi, the RG40XX V, a PC and an Android tablet there are eight
+sets of sounds**, chosen on the same tab: **Smooth**, the console's own;
+**Wooden**, a warm marimba; **Arcade**, a small handheld game of long ago;
+**Bells**, a music box; **Bubbles**, drops falling into water; **Strings**, a
+small harp; **Space**, slow glides far away at night; and **Drums**, little
+hand drums. `<` and `>` step through them and play a few notes of each, and a
+press on the name plays a longer sample. A sound means the same in every set,
+and is about as long and as loud.
+
+After them comes **As the theme**, which plays the set that fits the theme that
+is on: Bubbles with Ocean, Wooden with Forest, Space with Midnight. A player
+with a theme of their own hears that theme's. A console starts with Smooth, and
+an update changes nothing. The ESP32 boards have Smooth alone, because their
+memory for programs is nearly full.
+
 Sound is in addition to the case LED, not instead of it: on a board with an
 RGB LED, right still flashes green and wrong still flashes red, muted or not.
 
@@ -1399,6 +1414,7 @@ medium with them.
   <img src="docs/screens/settings-nearby.png" width="360" alt="Settings: other consoles nearby">
   <img src="docs/screens/settings-power.png" width="360" alt="Settings: power and sleep">
   <img src="docs/screens/settings-sound.png" width="360" alt="Settings: sound and volume">
+  <img src="docs/screens/settings-sound-sets.png" width="360" alt="Settings: the set of sounds, on Linux and Android">
   <img src="docs/screens/settings-admin.png" width="360" alt="Settings: the admin PIN">
 </p>
 
@@ -1455,7 +1471,8 @@ by ear on the 2.8-inch boards, above which the speaker distorts without
 getting meaningfully louder. Two test buttons sit under it, because setting a
 volume you cannot hear while you set it is guesswork: one plays a cue, the
 other says "Let's play Braino!". Each press of the minus or the plus beside it
-plays a note at the new level. On a board with no audio path at all the tab says so plainly
+plays a note at the new level. Under the volume, on every console but the
+ESP32 boards, *Sound set* chooses what all of it sounds like. On a board with no audio path at all the tab says so plainly
 rather than offering controls that do nothing — "this board cannot" and "you
 have muted it" are different things to tell an owner — though every supported
 board has one today. See [Sound](#sound).
@@ -2748,7 +2765,7 @@ PIN: after `unlock <PIN>`,
 
 | What | Commands |
 |---|---|
-| Settings | `set <key> <value>` for every setting the Settings and Wi-Fi screens offer: theme, language, brightness, layout, flip, sound, volume, saver, saver_style, sleep, idle, wakelock, deep_sleep (only where the device can suspend), kiosk (only on Android), light, beacon, nearby, ntp, ntp_hours, timezone |
+| Settings | `set <key> <value>` for every setting the Settings and Wi-Fi screens offer: theme, language, brightness, layout, flip, sound, volume, sound_set (not on the ESP32 boards), saver, saver_style, sleep, idle, wakelock, deep_sleep (only where the device can suspend), kiosk (only on Android), light, beacon, nearby, ntp, ntp_hours, timezone |
 | Wi-Fi | `wifi "<network>" "<password>"`, `wifi clear` |
 | Players | `profiles` (list), `profile-add "<name>"`, `profile-rename <slot> "<name>"`, `profile-remove <slot>`. `err limit`: the storage did not take the change, and the players are who they were |
 | Games per player | `games` (every game id), `games <slot>` (which are switched off), `game <slot\|all> <game-id> on\|off`. A game from a card is given only as Profiles gives one. `err refused`: the console refuses the game, cannot tell its id from another's, or finds it new while the administrator is not the player using the console. `err limit`: 32 games from cards are given already, or the storage has no room to keep its approval, and nothing is ticked; or, for the profile it names, the storage did not take the change |
@@ -3175,6 +3192,7 @@ src/
     PanelLamp.h         whether the light behind the screen is ours to set (a television's is not)
     PanelLampEsp32.cpp  a board's: yes, with a backlight pin in its profile
     LevelReach.h        whether Settings' brightness and volume reach the whole device
+    SoundSets.h         the sets of sounds beside the console's own, on Linux and Android
     LevelReachEsp32.cpp a board's: they do
     StartLevels.h       the sound and brightness a new console starts with (pure)
     SecretStore.h       how the Wi-Fi password is kept, for About's page on it

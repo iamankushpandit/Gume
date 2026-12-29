@@ -61,6 +61,26 @@ enum Timbre : uint16_t {
     TIMBRE_COUNT
 };
 
+/* What a timbre is. The console's own are a table in AudioSynth.cpp, and the
+ * sets a Linux or Android build adds are in host/src/HostSoundSets.cpp. */
+struct TimbreSpec {
+    uint16_t decayMs;          // the fall from the strike, as a time constant
+    uint16_t releaseMs;        // the fall once let go, if the note sustains
+    uint16_t overtoneRatio;    // its one overtone, as a multiple of the note x100
+    uint16_t overtoneDecayMs;  // how fast that overtone dies
+    uint16_t glideMs;          // a glide's length; 0 = the whole segment
+    uint8_t  attackMs;         // the rise to full level
+    uint8_t  sustain;          // % a held note levels out at; 0 rings out
+    uint8_t  overtone;         // the overtone at the strike, % of the note
+#if GUME_SOUND_SETS
+    /* A second overtone, which only the sets added to a build use: metal,
+     * a string and a skin each need two to be told from the others. */
+    uint16_t secondRatio = 100;
+    uint16_t secondDecayMs = 1;
+    uint8_t  second = 0;
+#endif
+};
+
 /* One step of a sound. What `a`, `b` and `c` mean depends on the wave, which
  * is the only way to keep a segment at ten bytes; a union with named members
  * would read better and would double the size of the const tables it exists

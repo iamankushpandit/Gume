@@ -2381,6 +2381,7 @@ computes a sample, it has stopped being a stand-in.
 
 ```bash
 build/host/braino-sounds out/codec        # one WAV per cue, plus sequences
+build/host/braino-sounds out/wooden 1     # the same of another set of sounds
 build/host/braino-sounds-dac out/dac      # as the 8-bit built-in DAC plays them
 build/host/braino-sounds --check          # the same renders, judged
 build/host/braino-sounds --bench          # time per generated sample
@@ -2393,7 +2394,19 @@ hears. The sequences (a held piano key, a key pressed twice, a Ludo walk,
 the find alert) are played on the device's own timeline, the generator a
 DMA ahead of the speaker, because that is where a held note is decided.
 This is how the sound set chosen on 2026-11-15 was auditioned; a cue is
-changed by ear here first, then on a board.
+changed by ear here first, then on a board. The column `loud dB` is what a
+sound level meter would say, and is what to compare two sounds by: a square
+and a sine of one peak are far apart.
+
+**The sets beside the default are in `src/soundsets/`, listed in
+`src/HostSoundSets.cpp`**
+(`src/hal/SoundSets.h` is the interface; `src/hal/CLAUDE.md`, "Sound", has the
+rules). `braino-sounds` carries them all and `--check` judges every one, in `ci.yml` too;
+`braino-sounds-dac` has the default alone, like the board it stands for. Their
+names and the control's words are in `src/HostSoundSetWords.h`, which
+`tools/lang_catalog.py` keeps out of the boards' language tables.
+`sound/SoundMeasure.h` is what plays and measures a cue, for these programs and
+for `test/host/sound_sets_test.cpp`.
 
 ## Known differences from a board
 

@@ -545,6 +545,12 @@ jobs:
         if: needs.plan.outputs.host == 'true'
         run: python3 tools/test_switches_test.py build/host/braino --expect ignored
 
+      # Every sound of every set, a piano key held down among them: none
+      # clicks, clips or is missing (host/CLAUDE.md, "Hearing the sounds").
+      - name: Every sound of every set
+        if: needs.plan.outputs.host == 'true'
+        run: build/host/braino-sounds --check
+
       # Every test/host/*_test.cpp, each built with the g++ line its own
       # header gives a reader -- there is no list of tests here or in the
       # script, so a new test is run from the commit that adds it, and one

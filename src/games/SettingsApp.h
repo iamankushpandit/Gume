@@ -150,6 +150,14 @@ private:
      * buttons exist because a volume control you cannot hear while you set it
      * is guesswork -- one plays a cue, the other says the boot phrase. */
     Rect muteRect() const;
+#if GUME_SOUND_SETS
+    /* The set of sounds: back, its name, which plays a sample, and on. */
+    Rect soundSetRow() const;
+    Rect soundSetBackRect() const;
+    Rect soundSetRect() const;
+    Rect soundSetOnRect() const;
+    void stepSoundSet(Board& board, bool back);
+#endif
     Rect volumeRect() const;
     Rect testCueRect() const;
     Rect testVoiceRect() const;

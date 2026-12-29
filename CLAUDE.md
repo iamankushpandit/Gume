@@ -175,7 +175,7 @@ rule; the last group is the part only reading catches.
 | Every script run directly is 100755 in git: a `#!` file under `host/`, `tools/` or `wasm/`, a workflow's command, a Buildroot post-build or post-image script, a program in an image overlay; none starts with a byte-order mark, which hides the `#!` from Linux | `check_scripts.py` |
 | Only the four outbound flows; the update request is anonymous; Linux adds nothing underneath; no card image's packages, init scripts or overlay reach out (no time client, downloader, server, forwarding or upstream DNS; IPv6 compiled out); every call a card game can make is in `wasm/braino.h` and none reaches the network; the phone page answers a private network only and makes no request; the router is told one fixed name; no rulebook miscounts the flows; the beacon reaches no name; no log or console reply carries the Wi-Fi network's name or password but as a length; the phones' pairing code is never printed or stored, and it and the random seed are fixed by an environment variable only in a test build, which no image is or passes one on to; a call a card game makes reaches no player's name, setting, Wi-Fi detail or other game's file; System Info draws the beacon from the bytes that are sent; every image makes the update check, card games or not; every variable a test sets is read in a test build alone, and one a product build reads is on a list; nothing reads a location; no OTA or Bluetooth connection service anywhere, and no web server, ESP-NOW, mDNS or access point on a board; the time-zone lookup asks for the offset only | `check_privacy.py` |
 | No platform `#if` or SDL include under `src/` or `include/`; every platform interface has a host implementation and `host/cmake/BrainoSources.cmake` leaves out exactly the ESP32 ones; Attaky macros only in its header | `check_platforms.py` |
-| No image but the Attaky Core's carries an Attaky-only symbol | `check_platforms.py --elf .pio/build`, after a build |
+| No image but the Attaky Core's carries an Attaky-only symbol, and no board's a sound set beside the default | `check_platforms.py --elf .pio/build`, after a build |
 | The emulator walk tells a dimmed tile from a game whatever the console's clock does meanwhile, waits for the answers the firmware gives, judges every line said while it waits, and reads a panic to its end, with each core's backtrace | `check_emulator_walk.py` |
 | A game sent to the emulated ESP32 arrives whole or the run fails: a `wasm-put` with no reply is asked again, never a command that changes anything else, each time is in the log, and more than three in a run fail it | `check_on_chip_send.py` |
 | The QEMU panel, touch and flash guard are `env:qemu`'s alone: only it names `include/emulator/esp32-qemu/` or wraps a call, nothing under `src/` includes it, and no product image carries its symbols | `check_platforms.py`, and `--elf` after a build |
@@ -1638,7 +1638,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
 - **Ordinary games should not receive the full board anymore.** Use `AppGame` + `AppContext` for catalog games; that surface is limited to `Ui::Renderer` drawing, content, scoped persistence, feedback and basic navigation. The only screens still on `GameHost&` are Launcher, Settings, Wi-Fi, Profiles, Scores, About, System Info, Nearby and Expansions, and the runtime's own Carry on?, splash, setup, search and Compatibility screens, and system screens must guard privileged actions with `requireCapability()`.
 - **Profile scoping is automatic and invisible to games.** `Board::scopedKey()` is **private**; it prefixes `p{N}_` and translates plain game keys into compact app-scoped leaves inside `getScore` / `setScore` / `saveBestScore` / `worstScore` / `loadBlob` / `saveBlob`. `BoardStorage.cpp` owns the schema-versioned migrator from the older key format; `BoardStorageMaintenance.cpp` owns NVS usage telemetry and profile deletion: removing a player clears that slot's `pN_` keys, shifts later slots down with their own persisted data, and clears the old last slot; where the storage takes no change it removes nobody and answers false, before any player's file has gone. Just call the storage API with a plain key and per-profile behaviour comes for free. Guest (`GUEST_INDEX == 5`) silently **drops all writes** — that is what makes it a guest rather than a sixth player. The one exception is the state of a game being played against another console, which is the console's and not a player's (`saveConsoleBlob()`, see below); the card games the administrator approved, with their files' hashes, are kept there too.
 - **Device settings are global, not per-profile**: theme, language, layout, screen flip, brightness,
-  sound on/off, volume, Wi-Fi credentials, NTP, NTP resync interval, timezone,
+  sound on/off, volume, the set of sounds (not on the ESP32 boards), Wi-Fi credentials, NTP, NTP resync interval, timezone,
   deep sleep, keeping a tablet on Braino, the launcher's letters.
   Sound belongs on that list for a reason worth stating: the speaker belongs to
   whoever is in the room, and a console that came back loud because a different
@@ -2259,6 +2259,15 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   The spoken phrase is a phoneme table, not text-to-speech -- there is no
   dictionary and there is no second phrase; adding one means writing its
   phonemes out by hand, which is the intended cost.
+- **A set of sounds changes what the words sound like, never what they mean,
+  and no board carries one.** Linux and Android have others beside the
+  default, one file each in `host/src/soundsets/`, behind `GUME_SOUND_SETS`
+  (`src/hal/SoundSets.h`); `host/src/HostSoundSets.cpp` has the one list of
+  them and the one table of which set each theme plays under *As the theme*,
+  so **a new theme needs a line there** or the build stops. The default's samples are held as they are by
+  `test/host/sound_sets_test.cpp`, which also holds each set to its meaning,
+  length and loudness, and `check_platforms.py --elf` keeps every symbol of it
+  off the boards. A new cue needs a script in each set.
 - **Mute is gated in exactly one place, `Board::playSound()`.** Every sound in
   the firmware goes through that door -- both beeps and the boot phrase
   included -- so a switch labelled Mute cannot leave something still audible.
@@ -2780,7 +2789,9 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           pure and host-tested) + BoardAudio (its task) +
                           BoardAudioBackend (codec, I2S, amp) + BoardAudioCues
                           (every cue and the spoken phrase),
-                          Sound.h (the cue vocabulary), BoardButton (the BOOT
+                          Sound.h (the cue vocabulary), SoundSets.h (the
+                          sets beside the default, on Linux and Android;
+                          constants on a board), BoardButton (the BOOT
                           key), GameVisibility (which games a player sees,
                           keyed by id; pure, host-tested), PixelLed (the
                           status LED where it is one WS2812 pixel) +
