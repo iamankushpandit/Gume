@@ -37585,6 +37585,21 @@ msgstr "आवाज़: केवल Braino की आवाज़। इस �
 msgid "The words in this game are in English."
 msgstr "इस खेल के शब्द अंग्रेज़ी में हैं।"
 
+#: host/src/HostParty.cpp
+#, fuzzy
+msgid "Get ready"
+msgstr "तैयार हो जाओ"
+
+#: host/src/HostParty.cpp
+#, fuzzy
+msgid "Scores in %d"
+msgstr "अंक %d में"
+
+#: host/src/HostParty.cpp
+#, fuzzy
+msgid "%d of %d answered"
+msgstr "%d / %d ने जवाब दिया"
+
 #: host/src/HostParty.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Group games"
@@ -37670,11 +37685,6 @@ msgstr "नकली जवाब लिखो"
 msgid "Vote for the real one"
 msgstr "असली जवाब को वोट दो"
 
-#: host/src/HostPartyBluff.cpp host/src/HostPartyDraw.cpp host/src/HostPartyMap.cpp host/src/HostPartyMore.cpp host/src/HostPartyNames.cpp host/src/HostPartyQuiz.cpp host/src/HostPartyRace.cpp host/src/HostPartySpell.cpp
-#, fuzzy
-msgid "%d s"
-msgstr "%d सेकंड"
-
 #: host/src/HostPartyBluff.cpp
 #, fuzzy
 msgid "+%d this round"
@@ -37742,6 +37752,11 @@ msgstr "%s नहीं"
 
 #: host/src/HostPartyDraw.cpp
 #, fuzzy
+msgid "Next drawing in %d"
+msgstr "अगला चित्र %d में"
+
+#: host/src/HostPartyDraw.cpp
+#, fuzzy
 msgid "%s is drawing"
 msgstr "%s चित्र बना रहे हैं"
 
@@ -37769,6 +37784,11 @@ msgstr "पहचान लिया:"
 #, fuzzy
 msgid "Nobody has it yet"
 msgstr "अभी किसी ने नहीं पहचाना"
+
+#: host/src/HostPartyGame.h
+#, fuzzy
+msgid "Next round in %d"
+msgstr "अगला दौर %d में"
 
 #: host/src/HostPartyMap.cpp
 #, fuzzy
@@ -38087,13 +38107,13 @@ msgstr "%s, स्तर %d-%d"
 
 #: host/src/HostPartyQuiz.cpp
 #, fuzzy
+msgid "Next question in %d"
+msgstr "अगला सवाल %d में"
+
+#: host/src/HostPartyQuiz.cpp
+#, fuzzy
 msgid "Question %d of %d"
 msgstr "सवाल %d / %d"
-
-#: host/src/HostPartyQuiz.cpp host/src/HostPartyRace.cpp
-#, fuzzy
-msgid "%d of %d answered"
-msgstr "%d / %d ने जवाब दिया"
 
 #: host/src/HostPartyQuiz.cpp host/src/HostPartyRace.cpp
 #, fuzzy
@@ -38117,6 +38137,11 @@ msgstr "टीवी पर एक सवाल, तुम्हारे फ़
 
 #: host/src/HostPartyRace.cpp
 #, fuzzy
+msgid "Next sum in %d"
+msgstr "अगला सवाल %d में"
+
+#: host/src/HostPartyRace.cpp
+#, fuzzy
 msgid "Sum %d of %d"
 msgstr "सवाल %d / %d"
 
@@ -38129,6 +38154,11 @@ msgstr "वर्तनी प्रतियोगिता"
 #, fuzzy
 msgid "Two teams. Listen to the word on your phone, then spell it together, one letter each in turn. One wrong letter ends the word."
 msgstr "दो टीमें। अपने फ़ोन पर शब्द सुनो, फिर मिलकर उसकी वर्तनी बताओ, बारी-बारी से एक-एक अक्षर। एक गलत अक्षर पर शब्द खत्म।"
+
+#: host/src/HostPartySpell.cpp
+#, fuzzy
+msgid "Next word in %d"
+msgstr "अगला शब्द %d में"
 
 #: host/src/HostPartySpell.cpp
 #, fuzzy

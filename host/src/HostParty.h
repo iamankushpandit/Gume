@@ -42,6 +42,11 @@ using SendFn = void (*)(int seat, const std::string& json);
 
 void attach(Party::Room* room, SendFn sendTo);
 
+/* Before each question, sum, word or drawing the television says which it
+ * is, for this long, with the clock full; what phones send meanwhile is
+ * nothing. */
+constexpr uint32_t READY_MS = 1800;
+
 /* A game owns the screen. */
 bool up();
 /* The leader's seat, or -1. */

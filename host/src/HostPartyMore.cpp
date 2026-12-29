@@ -33,7 +33,7 @@ using PartyContent::Measure;
 
 constexpr int ROUNDS = 8;
 constexpr uint32_t PICK_MS = 15000;
-constexpr uint32_t REVEAL_MS = 7000;
+constexpr uint32_t REVEAL_MS = 10000;
 
 /* The question, in English: Lang::tr() it where it is shown. */
 const char* question(Measure m) {
@@ -121,13 +121,6 @@ public:
         if (side != 0 && side != 1) return;
         pick_[seat] = static_cast<int8_t>(side);
         ctx.changed();
-        bool any = false;
-        for (int s = 0; s < PartyRules::MAX; ++s) {
-            if (!ctx.connected(s)) continue;
-            any = true;
-            if (pick_[s] < 0) return;
-        }
-        if (any) reveal(ctx);
     }
 
     void tick(Ctx& ctx) override {
@@ -139,17 +132,20 @@ public:
         else if (phase_ == Phase::Reveal) next(ctx);
     }
 
-    std::string status(const Ctx& ctx) const override {
+    bool reveals() const override { return phase_ == Phase::Reveal; }
+    bool last(const Ctx&) const override { return round_ >= ROUNDS; }
+    bool counts() const override { return phase_ == Phase::Pick; }
+    bool has(int seat) const override { return pick_[seat] >= 0; }
+
+    std::string status(const Ctx&) const override {
         std::string s = fmt(Lang::tr("Round %d of %d"), round_, ROUNDS);
-        if (phase_ == Phase::Pick) s += "   " + fmt(Lang::tr("%d s"), secondsLeft(ctx.now, until_));
         return s;
     }
 
-    void phone(const Ctx& ctx, int seat, std::string& j) const override {
+    void phone(const Ctx&, int seat, std::string& j) const override {
         const bool mine = seat >= 0 && seat < PartyRules::MAX;
         j += ",\"phase\":\"" + std::string(phase_ == Phase::Pick ? "pick" : "reveal") + "\"";
         j += ",\"q\":" + jsonText(Lang::tr(question(fact(0).measure))) + ",\"n\":" + std::to_string(round_);
-        j += ",\"sec\":" + std::to_string(secondsLeft(ctx.now, until_));
         j += ",\"sides\":[" + jsonText(capital(Lang::tr(fact(0).name))) + "," +
              jsonText(capital(Lang::tr(fact(1).name))) + "]";
         j += ",\"choice\":" + std::to_string(mine ? pick_[seat] : -1);
@@ -252,7 +248,7 @@ private:
         std::fill(pick_, pick_ + PartyRules::MAX, static_cast<int8_t>(-1));
         std::fill(got_, got_ + PartyRules::MAX, 0);
         phase_ = Phase::Pick;
-        until_ = ctx.now + PICK_MS;
+        lasts(ctx, PICK_MS);
         ctx.changed();
     }
 
@@ -267,14 +263,13 @@ private:
             }
         }
         phase_ = Phase::Reveal;
-        until_ = ctx.now + REVEAL_MS;
+        lasts(ctx, REVEAL_MS);
         ctx.changed();
     }
 
     Phase phase_ = Phase::Done;
     int round_ = 0;
     int a_ = 0, b_ = 1;
-    uint32_t until_ = 0;
     std::vector<int> used_;
     int8_t pick_[PartyRules::MAX] = {-1, -1, -1, -1, -1, -1, -1, -1};
     int run_[PartyRules::MAX] = {};

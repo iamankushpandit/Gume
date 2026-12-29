@@ -192,7 +192,9 @@ def says_13(phones: list) -> bool:
     television: the phones are told the question, its answers and the
     points, and Which is more?'s foot is worked out from its two figures.
     Such a round is played but not taken; the next one is."""
-    return any("13" in json.dumps(p.stage, ensure_ascii=False) or "13" in times_as_much(p.stage) for p in phones)
+    def told(stage):       # but not the clock's milliseconds, which nobody is shown
+        return {k: v for k, v in stage.items() if k not in ("left", "len")}
+    return any("13" in json.dumps(told(p.stage), ensure_ascii=False) or "13" in times_as_much(p.stage) for p in phones)
 
 
 def times_as_much(told: dict) -> str:

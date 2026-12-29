@@ -94,6 +94,11 @@ input{width:100%;padding:14px;font:inherit;border-radius:var(--r);border:2px sol
 .wide{width:100%;margin-top:12px;min-height:56px}
 p{color:var(--muted);margin:8px 0}
 h2{margin:6px 0;font-size:22px}
+#clock{margin:4px 0 12px}#clock b{display:block;min-height:26px;font-size:18px;font-variant-numeric:tabular-nums}
+#clock i{display:block;height:12px;border-radius:var(--pill);background:var(--panel);overflow:hidden}
+#clock u{display:block;height:100%;width:100%;border-radius:var(--pill);background:var(--warn);transition:width .25s linear}
+#clock.low b{font-size:22px}#clock.low u{background:var(--err)}#clock.next u{background:var(--acc)}
+.ready{font-size:34px;font-weight:700;color:var(--text);margin:26px 0 6px}
 .list .k{width:100%;margin-top:10px;min-height:64px}
 .k:disabled{opacity:.4}
 .k.mine{outline:3px solid var(--warn)}.k.true{background:var(--ok);color:var(--bg)}.k.pick{background:var(--acc);color:var(--onAcc)}
@@ -316,8 +321,8 @@ function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className
 function btn(text,msg,cls){const b=el("button","k "+(cls||""),text);b.onclick=()=>{send(msg);if(navigator.vibrate)navigator.vibrate(15)};return b}
 let shownKey="",pin=null,pen=0,said="";
 function stage(sg){
- const S=$("stage"),key=[sg.mode,sg.game,sg.phase,sg.prompt||sg.q||sg.word||"",sg.n||0,sg.done,sg.placed,sg.got,sg.myTurn,sg.typed,sg.leader,(sg.answers||[]).length,sg.ask||"",lang].join("|");
- if(sg.sec!==undefined)tick(sg.sec);
+ const S=$("stage"),key=[sg.mode,sg.game,sg.phase,sg.ready||"",sg.prompt||sg.q||sg.word||"",sg.n||0,sg.done,sg.placed,sg.got,sg.myTurn,sg.typed,sg.leader,(sg.answers||[]).length,sg.ask||"",lang].join("|");
+ if(sg.sec!==undefined)tick(sg);
  if(sg.mode==="play"&&sg.game==="names")namesPatch(sg);
  if(key===shownKey)return;shownKey=key;
  if(!(sg.mode==="play"&&sg.game==="draw"&&sg.phase==="draw"))drawing=null;
@@ -336,12 +341,23 @@ function stage(sg){
   else S.appendChild(el("p","",tf("{name} starts the game.",{name:who})));return}
  if(sg.mode==="scores"){S.appendChild(el("h2","",t("Game over")));S.appendChild(el("p","",tf("You scored {points}. The scores are on the TV.",{points:sg.points})));
   if(lead){S.appendChild(btn(t("Play again"),"start","wide pick"));S.appendChild(btn(t("Other game"),"pick list","wide"));S.appendChild(btn(t("End"),"end","wide"))}return}
- S.appendChild(el("h2","",sg.title));const clock=el("p","");clock.id="clock";S.appendChild(clock);
- ({map:mapUi,draw:drawUi,bluff:bluffUi,spell:spellUi,race:raceUi,more:moreUi,names:namesUi,quiz:quizUi})[sg.game](S,sg);
- if(lead){const r=el("div","lead");r.appendChild(btn(t("Next"),"next"));r.appendChild(btn(t("End game"),"end"));S.appendChild(r)}
+ S.appendChild(el("h2","",sg.title));const clock=el("div");clock.id="clock";clock.appendChild(el("b"));
+ const bar=el("i");bar.appendChild(el("u"));clock.appendChild(bar);S.appendChild(clock);clockShow();
+ /* The moment before a question: which one it is, and nothing to press. */
+ if(sg.phase==="ready"){S.appendChild(el("p","ready",sg.ready));if(sg.more)S.appendChild(el("p","",sg.more))}
+ else ({map:mapUi,draw:drawUi,bluff:bluffUi,spell:spellUi,race:raceUi,more:moreUi,names:namesUi,quiz:quizUi})[sg.game](S,sg);
+ if(lead){const r=el("div","lead");const n=btn(t("Next"),"next");n.disabled=sg.phase==="ready";r.appendChild(n);r.appendChild(btn(t("End game"),"end"));S.appendChild(r)}
 }
-let clockAt=0,clockSec=0;function tick(s){clockSec=s;clockAt=Date.now()}
-setInterval(()=>{const c=$("clock");if(!c)return;const left=Math.max(0,clockSec-Math.floor((Date.now()-clockAt)/1000));c.textContent=left?tf("{n} s left",{n:left}):""},250);
+/* The television's clock: how many milliseconds this part had left as the
+ * console said so, and how long it is. After the answer, "next" is what it
+ * runs to, with %d for the seconds; before a question it stands still, full. */
+let clockEnd=0,clockSg={};function tick(sg){clockSg=sg;clockEnd=Date.now()+(sg.left===undefined?sg.sec*1000:sg.left)}
+function clockShow(){const c=$("clock");if(!c)return;const sg=clockSg,still=sg.phase==="ready";
+ const left=still?sg.left:Math.max(0,clockEnd-Date.now()),n=Math.ceil(left/1000),len=sg.len||sg.sec*1000||1;
+ c.className=still?"":sg.next?"next":n<=5?"low":"";
+ c.children[0].textContent=still?sg.get||"":!n?"":sg.next?sg.next.replace("%d",n):tf("{n} s left",{n:n});
+ c.children[1].children[0].style.width=Math.min(100,100*left/len)+"%"}
+setInterval(clockShow,250);
 function mapUi(S,sg){S.appendChild(el("p","",sg.prompt));
  const box=el("div");box.id="mapBox";const inn=el("div");inn.id="mapIn";const img=el("img");img.src="/map.svg";img.alt=t("World map");inn.appendChild(img);box.appendChild(inn);S.appendChild(box);
  const z=el("div","lead");let zoom=1;[[t("Zoom in"),2],[t("Zoom out"),.5]].forEach(a=>{const b=el("button","k",a[0]);b.onclick=()=>{zoom=Math.min(6,Math.max(1,zoom*a[1]));inn.style.width=(zoom*100)+"%"};z.appendChild(b)});S.appendChild(z);

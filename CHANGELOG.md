@@ -13,6 +13,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The website's visit counter says which version was installed.** Every
   install click after 5.16.0 was still counted as 5.14.0, because the counter
   keeps the first label it sees; the version is now part of each click's name.
+- **A group game's clock can be seen from the sofa.** The seconds left are in a ring
+  that empties, and it grows and turns red for the last five. After the answer it
+  counts down to the next question, the television says which question comes before
+  it asks it, and the phones show the same clock. The answers stay up longer.
 
 ## 5.16.0 — 2026-12-25
 

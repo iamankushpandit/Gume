@@ -37,6 +37,7 @@ constexpr uint32_t DIM = 0xFF9AA6B8;
 constexpr uint32_t ACCENT = 0xFFF5B82E;
 constexpr uint32_t GOOD = 0xFF3CC46A;
 constexpr uint32_t BAD = 0xFFD8433A;
+constexpr uint32_t NEXT = 0xFF4A9BF0;   // the clock while it runs to what comes next
 constexpr uint32_t SEA = 0xFF173A5E;
 constexpr uint32_t LAND = 0xFF4E8A4A;
 constexpr uint32_t COAST = 0xFF2F5C2E;
@@ -72,6 +73,9 @@ public:
     void roundRect(float x, float y, float w, float h, float r, uint32_t c);
     void disc(float cx, float cy, float r, uint32_t c);
     void ring(float cx, float cy, float r, float thick, uint32_t c);
+    /* The part of that ring from twelve o'clock on, clockwise, `share` of it
+     * (0..1), with round ends. */
+    void arc(float cx, float cy, float r, float thick, float share, uint32_t c);
     /* A line `thick` logical pixels wide, with round ends. */
     void line(float x0, float y0, float x1, float y1, float thick, uint32_t c);
     /* A filled polygon, even-odd, from points in logical pixels. */

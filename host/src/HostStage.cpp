@@ -101,6 +101,26 @@ void Canvas::ring(float cx, float cy, float r, float thick, uint32_t c) {
     }
 }
 
+void Canvas::arc(float cx, float cy, float r, float thick, float share, uint32_t c) {
+    if (share <= 0) return;
+    const float PI2 = 6.2831853f, sweep = std::min(share, 1.f) * PI2;
+    const float X = cx * unit_, Y = cy * unit_, R = r * unit_, T = thick * unit_ / 2;
+    const float ex = X + R * std::sin(sweep), ey = Y - R * std::cos(sweep);
+    const int y0 = std::max(0, static_cast<int>(Y - R - T - 1)), y1 = std::min(h_, static_cast<int>(Y + R + T + 2));
+    const int x0 = std::max(0, static_cast<int>(X - R - T - 1)), x1 = std::min(w_, static_cast<int>(X + R + T + 2));
+    for (int j = y0; j < y1; ++j) {
+        for (int i = x0; i < x1; ++i) {
+            const float dx = i + 0.5f - X, dy = j + 0.5f - Y;
+            float d = std::fabs(std::hypot(dx, dy) - R);
+            if (d > T + 1) continue;
+            float a = std::atan2(dx, -dy);
+            if (a < 0) a += PI2;
+            if (a > sweep) d = std::min(std::hypot(dx, dy + R), std::hypot(i + 0.5f - ex, j + 0.5f - ey));
+            blend(i, j, c, static_cast<int>(std::clamp(T - d + 0.5f, 0.f, 1.f) * 255));
+        }
+    }
+}
+
 void Canvas::line(float ax, float ay, float bx, float by, float thick, uint32_t c) {
     const float X0 = ax * unit_, Y0 = ay * unit_, X1 = bx * unit_, Y1 = by * unit_, T = thick * unit_ / 2;
     const int y0 = std::max(0, static_cast<int>(std::min(Y0, Y1) - T - 1));

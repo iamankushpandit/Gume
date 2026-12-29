@@ -18,6 +18,11 @@
 //  - No two lines of them touch, in any language: Hindi's marks stand above
 //    a capital and hang below the line, so its lines keep their distance.
 //  - Name one shows every answer given; it used to stop at twelve.
+//  - The clock (issue 338) fits its band in every game, language and size,
+//    and the piece painted again each second is the whole of what changed:
+//    painted alone it leaves the very picture painting everything does.
+//  - A question is announced first, everybody answering lets the clock run
+//    out rather than jump, and Next pressed twice skips no question.
 //  - The games take their questions from BRAINO_SEED's generator: the same
 //    seed asks the same, another seed something else. A game that seeds
 //    itself from the system fails here.
@@ -85,6 +90,7 @@ const PartyQuiz::Source* PartyQuiz::pictureSources(int& count) {
     return nullptr;
 }
 
+static bool alone = false;       // the next picture is only what has changed
 static Party::Room room;
 static uint32_t now = 1000;
 static const char* folder = nullptr;
@@ -93,8 +99,13 @@ struct Size {
     int w, h, unit;
     const char* name;
 };
+static void play(const char* id);
+static void asked();
+static const char* const GAME_IDS[] = {"map", "draw", "bluff", "spell", "race", "more", "names", "quiz"};
 /* A 720p and a 1080p television, and the RG40XX V's own 4:3 panel. */
 static const Size SIZES[] = {{1280, 720, 3, "720p"}, {1920, 1080, 4, "1080p"}, {640, 480, 2, "640x480"}};
+
+static std::vector<uint32_t> shot;
 
 static void paint(const Size& s, const std::string& name) {
     drawn.clear();
@@ -103,7 +114,9 @@ static void paint(const Size& s, const std::string& name) {
     HostQr::Code none;
     /* A url of its own each time, so that it is always painted. */
     static int n = 0;
-    CHECK(HostParty::overlay(out, s.w, s.h, s.unit, std::string(static_cast<size_t>(1 + ++n % 2), ' '), none));
+    if (!alone) ++n;
+    CHECK(HostParty::overlay(out, s.w, s.h, s.unit, std::string(static_cast<size_t>(1 + n % 2), ' '), none));
+    shot.assign(out.argb, out.argb + static_cast<size_t>(s.w) * s.h);
     if (!folder || !out.argb) return;
     const std::string path = std::string(folder) + "/" + name + "-" + s.name + ".ppm";
     if (FILE* f = std::fopen(path.c_str(), "wb")) {
@@ -284,9 +297,8 @@ static void answers() {
         std::vector<std::string> given;
         const PartyContent::NameList* list = nullptr;
         for (int tries = 0; tries < 4000 && static_cast<int>(given.size()) < want; ++tries) {
-            HostParty::close();
-            HostParty::message(0, "pick names", now);
-            HostParty::message(0, "start", now);
+            play("names");
+            asked();
             const std::string told = HostParty::phoneJson(0);
             for (int i = 0; i < PartyContent::NAME_LIST_COUNT; ++i) {
                 if (field(told, "list") == PartyContent::NAME_LISTS[i].id) list = &PartyContent::NAME_LISTS[i];
@@ -302,7 +314,7 @@ static void answers() {
         for (size_t i = 0; i < given.size(); ++i) {
             HostParty::message(static_cast<int>(i % 8), "g name " + given[i], now);
         }
-        if (want < 24) HostParty::message(0, "next", now);   // the round over with some unsaid
+        HostParty::message(0, "next", now);   // the round over, with some unsaid
         for (const Size& s : SIZES) {
             paint(s, "names-" + std::to_string(want));
             for (const std::string& g : given) {
@@ -321,17 +333,109 @@ static void answers() {
     }
 }
 
+/* A game picked, its choices made and started, at its first question. */
+static void play(const char* id) {
+    HostParty::close();
+    HostParty::message(0, std::string("pick ") + id, now);
+    for (int i = 0; i < 2 && std::strcmp(id, "quiz") == 0; ++i) HostParty::message(0, "choose 0", now);
+    HostParty::message(0, "start", now);
+}
+static void asked() {
+    now += HostParty::READY_MS;
+    HostParty::tick(now);
+}
+static long number(const std::string& json, const char* name) {
+    const size_t at = json.find(std::string("\"") + name + "\":");
+    return at == std::string::npos ? -1 : std::atol(json.c_str() + at + std::strlen(name) + 3);
+}
+
+static void clocks() {
+    for (uint8_t l = 0; l < Lang::COUNT; ++l) {
+        Lang::setCurrent(static_cast<Lang::Id>(l));
+        const std::string lang = Lang::englishName(Lang::current());
+        for (const char* id : GAME_IDS) {
+            for (const Size& s : SIZES) {
+                play(id);
+                const auto moment = [&](const char* what) {
+                    paint(s, std::string("clock-") + id + "-" + what + "-" + lang);
+                    CHECK(!drawn.empty());
+                    if (Lang::current() != Lang::Id::English) return;   // the pixels are any language's
+                    paint(s, "");   // the map is drawn on its first picture and copied after it
+                    now += 1000;
+                    alone = true;
+                    paint(s, "");
+                    alone = false;
+                    const std::vector<uint32_t> piece = shot;
+                    const size_t texts = drawn.size();
+                    paint(s, "");
+                    CHECK(piece == shot);
+                    if (piece != shot) std::printf("  ... %s, %s, %s at %s\n", id, what, lang.c_str(), s.name);
+                    CHECK(texts <= 3);          // the seconds and the words beside them, no more
+                };
+                paint(s, std::string("clock-") + id + "-ready-" + lang);
+                CHECK(saidAt(Lang::tr("Get ready")) >= s.h * 14 / 1000);
+                asked();
+                moment("ask");
+                now += static_cast<uint32_t>(number(HostParty::phoneJson(0), "left")) - 4400;
+                moment("low");
+                HostParty::message(0, "next", now);
+                if (std::strcmp(id, "bluff") == 0) HostParty::message(0, "next", now);
+                CHECK(field(HostParty::phoneJson(0), "phase") == "reveal");
+                moment("reveal");
+            }
+        }
+    }
+    Lang::setCurrent(Lang::Id::English);
+}
+
+/* From question to question, by the clock and by the leader's thumb. */
+static void turns() {
+    const auto phase = [] { return field(HostParty::phoneJson(0), "phase"); };
+    play("race");
+    CHECK(phase() == "ready" && number(HostParty::phoneJson(0), "left") == number(HostParty::phoneJson(0), "len"));
+    HostParty::message(0, "g opt 0", now);          // nothing to answer yet
+    HostParty::message(0, "next", now);             // and nothing to skip
+    now += HostParty::READY_MS - 1;
+    HostParty::tick(now);
+    CHECK(phase() == "ready");
+    ++now;
+    HostParty::tick(now);
+    CHECK(phase() == "answer" && HostParty::phoneJson(0).find("\"done\":false") != std::string::npos);
+    CHECK(number(HostParty::phoneJson(0), "left") == number(HostParty::phoneJson(0), "len"));
+    for (int s = 0; s < 7; ++s) HostParty::message(s, "g opt 0", now);
+    CHECK(number(HostParty::phoneJson(0), "left") > 10000);
+    HostParty::message(7, "g opt 1", now);
+    CHECK(phase() == "answer" && number(HostParty::phoneJson(0), "left") == HostParty::RUN_OUT_MS);
+    now += HostParty::RUN_OUT_MS;
+    HostParty::tick(now);
+    CHECK(phase() == "reveal" && field(HostParty::phoneJson(0), "next") == "Next sum in %d");
+    HostParty::message(0, "next", now);
+    HostParty::message(0, "next", now);
+    CHECK(phase() == "ready" && field(HostParty::phoneJson(0), "ready") == "Sum 2 of 8");
+    /* The one who had not answered is gone: the rest wait for nobody. */
+    asked();
+    for (int s = 0; s < 7; ++s) HostParty::message(s, "g opt 0", now);
+    room.drop(7, now);
+    HostParty::tick(now);
+    CHECK(number(HostParty::phoneJson(0), "left") == HostParty::RUN_OUT_MS);
+    int seat = -1;
+    room.join(100u + 'H', 0, "", now, seat);
+    CHECK(seat == 7);
+    for (int i = 0; i < 40 && phase() != "reveal"; ++i) HostParty::message(0, "next", now);
+    for (int n = 3; n <= 8; ++n) {
+        HostParty::message(0, "next", now);
+        asked();
+        HostParty::message(0, "next", now);
+    }
+    CHECK(field(HostParty::phoneJson(0), "next") == "Scores in %d");
+}
+
 /* What each game asks a phone first, on one seed. */
 static std::string questions() {
     std::string all;
-    for (const char* id : {"map", "draw", "bluff", "spell", "race", "more", "names", "quiz"}) {
-        HostParty::close();
-        HostParty::message(0, std::string("pick ") + id, now);
-        if (std::strcmp(id, "quiz") == 0) {
-            HostParty::message(0, "choose 0", now);
-            HostParty::message(0, "choose 0", now);
-        }
-        HostParty::message(0, "start", now);
+    for (const char* id : GAME_IDS) {
+        play(id);
+        asked();
         /* Both teams' phones, so that Spelling bee's word is among them. */
         all += "@" + HostParty::phoneJson(0) + HostParty::phoneJson(1);
     }
@@ -385,6 +489,8 @@ int main(int argc, char** argv) {
     instructions();
     lineGaps();
     answers();
+    clocks();
+    turns();
     seeded(argv[0]);
     std::printf("party_stage_test: %d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;

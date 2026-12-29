@@ -26,6 +26,11 @@
  *  - **A phone that drops keeps its seat** (engine/PartyRoom.h), so a game
  *    asks the room who is connected each round rather than remembering a
  *    list, and a player who joins late plays from the next round.
+ *  - **A game says how long a part of it lasts, and draws no clock.** It
+ *    calls lasts() where a part begins and reads until_ in tick(); the
+ *    controller draws the ring on the television and the bar on the phones,
+ *    gives the room a moment before a new question (later()), and runs the
+ *    clock out quickly once everybody has answered (hurry()).
  *  - **Words are the console's language.** Every word a game shows or
  *    sends goes through Lang::tr() as it is composed, never stored
  *    translated: title() and howTo() return the English, marked with
@@ -40,6 +45,7 @@
 
 #include "HostStage.h"
 #include "engine/PartyRoom.h"
+#include "ui/Lang.h"
 
 #include <cstdint>
 #include <random>
@@ -47,6 +53,9 @@
 #include <vector>
 
 namespace HostParty {
+
+/* How fast the clock runs out once everybody has answered. */
+constexpr uint32_t RUN_OUT_MS = 900;
 
 struct Ctx {
     Party::Room& room;
@@ -100,7 +109,8 @@ public:
     virtual void skip(Ctx& ctx) { (void)ctx; }
     virtual bool canSkip() const { return true; }
 
-    /* One line under the title: the round, and the seconds left. */
+    /* Under the title: the round, and after three spaces, on a line of its
+     * own, whatever else there is to say. Never the seconds left. */
     virtual std::string status(const Ctx& ctx) const = 0;
     /* This seat's controls, as JSON fields appended after a comma: the page
      * reads "phase" and whatever that phase needs. */
@@ -114,6 +124,47 @@ public:
         (void)c;
         return false;
     }
+
+    /* ---- The clock, for the controller ---- */
+
+    /* What is up is the answer, and the clock runs to what comes next... */
+    virtual bool reveals() const = 0;
+    /* ...which is the scores, after the last of them, */
+    virtual bool last(const Ctx& ctx) const = 0;
+    /* or this, in English and marked with Lang::key(), "%d" the seconds. */
+    virtual const char* nextWords() const { return Lang::key("Next round in %d"); }
+    /* Whether this part ends once everybody has answered, and who has. */
+    virtual bool counts() const { return false; }
+    virtual bool has(int seat) const {
+        (void)seat;
+        return false;
+    }
+    uint32_t until() const { return until_; }
+    uint32_t length() const { return length_; }
+    /* Another number for every part begun. */
+    uint32_t part() const { return part_; }
+    bool hurried() const { return hurried_; }
+    void later(uint32_t ms) { until_ += ms; }
+    /* Nothing is left to wait for: the last of the time goes at once. */
+    void hurry(uint32_t now) {
+        if (hurried_ || until_ <= now + RUN_OUT_MS) return;
+        until_ = now + RUN_OUT_MS;
+        hurried_ = true;
+    }
+
+protected:
+    /* A part begins, and ends by itself after `ms`. */
+    void lasts(const Ctx& ctx, uint32_t ms) {
+        until_ = ctx.now + ms;
+        length_ = ms;
+        hurried_ = false;
+        ++part_;
+    }
+    uint32_t until_ = 0;
+
+private:
+    uint32_t length_ = 1, part_ = 0;
+    bool hurried_ = false;
 };
 
 Game& mapGame();

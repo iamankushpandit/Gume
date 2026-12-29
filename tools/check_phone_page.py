@@ -349,7 +349,9 @@ def stage(**kw):
 
 
 def play(game, title, **kw):
-    base = {"mode": "play", "game": game, "title": title, "how": "How to play.", "points": 3, "sec": 20}
+    base = {"mode": "play", "game": game, "title": title, "how": "How to play.", "points": 3, "sec": 12, "left": 12000, "len": 20000}
+    if kw.get("phase") == "reveal":
+        base.update(sec=4, left=3400, len=8000, next="Next round in %d")
     if game in ("spell", "race", "more", "names", "quiz"):
         base["n"] = 1                     # the round, which only these send
     return stage(**dict(base, **kw))
@@ -443,6 +445,11 @@ GAMES = {
              opts=["40", "41", "42", "43"], answer=2, got=0),
     ],
 }
+
+# The moment before a question, the same for every game.
+for _game in GAMES:
+    GAMES[_game].append(play(_game, "A game", phase="ready", ready="Round 2 of 6", more="Level 1: Animals", get="Get ready",
+                             sec=20, left=20000))
 
 OTHER = [
     ("pick, leader", stage(mode="pick")),
@@ -576,6 +583,24 @@ DRIVER = r"""
   say({t:"state",look,party:true,phase:"wait",full:true,stage:{mode:"pick",leader:false,leaderName:"Ana",games:[]}});
   if(!$("full").classList.contains("hide"))throw new Error("seated, and still told the group is full");
  });
+ /* The clock is the console's: how full, the seconds, what comes next. */
+ for(const lang of __LANGS__)run(lang+", the clock",()=>{
+  let at=1e6;const real=Date.now;Date.now=()=>at;
+  try{
+   __ws.onopen();st={party:false};shownKey="";
+   const look=Object.assign({},__LOOK__,{lang}),base=__CLOCK__;
+   say({t:"you",token:7,seat:0,name:"Ana"});
+   const shows=(m,wait,cls,says,width)=>{say({t:"state",look,party:true,phase:"wait",stage:Object.assign({},base,m)});at+=wait;clockShow();
+    const c=$("clock"),w=parseFloat(c.children[1].children[0].style.width);
+    if(c.className!==cls||!c.children[0].textContent.includes(says)||Math.abs(w-width)>.6)
+     throw new Error("wanted "+[cls,says,width]+" and it shows "+[c.className,c.children[0].textContent,w])};
+   shows({phase:"ready",ready:"Sum 1 of 8",more:"",get:"Get ready",left:20000,len:20000},900,"","Get ready",100);
+   if(!$("stage").textContent.includes("Sum 1 of 8"))throw new Error("it does not say which sum comes");
+   shows({left:20000,len:20000},8000,"","12",60);
+   shows({left:4000,len:20000},1000,"low","3",15);
+   shows({phase:"reveal",answer:1,got:0,next:"Next sum in %d",left:8000,len:8000},4500,"next","Next sum in 4",43.75);
+  }finally{Date.now=real}
+ });
  if(__errors.length){console.log(__errors.join("\n"));process.exit(1)}
  console.log("ok "+STATES.length+" states");process.exit(0);
 })();
@@ -616,7 +641,8 @@ def run_node(js, node, extra):
         full = {lang: table.get(lang, {}).get(FULL, FULL) for lang in langs}
         driver = (DRIVER.replace("__STATES__", json.dumps(states(langs) + extra))
                   .replace("__LANGS__", json.dumps(langs)).replace("__LOOK__", json.dumps(LOOK))
-                  .replace("__FULL__", json.dumps(full)))
+                  .replace("__FULL__", json.dumps(full))
+                  .replace("__CLOCK__", json.dumps(GAMES["race"][0])))
         with open(test, "w", encoding="utf-8") as f:
             f.write(HARNESS.replace("__TREE__", json.dumps(Tree(page_html()).root)) + "\n" + js.replace('"use strict";', "", 1) + "\n" + driver)
         r = subprocess.run([node, test], capture_output=True, text=True, timeout=120)
