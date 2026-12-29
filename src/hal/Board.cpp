@@ -240,6 +240,9 @@ void Board::begin() {
     } else {
         applyBrightness();
     }
+    if (StartLevels::lettersStartOff(isNew, prefs_.isKey("letters"), BOARD.hasKeyboard())) {
+        setLettersShown(false);
+    }
     loadTouchCalibration();
     /* What is clipped on: the profile says where each module could be, and
      * this decides whether it is there (hal/modules/Modules.h). Before audio

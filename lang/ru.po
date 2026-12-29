@@ -31999,8 +31999,8 @@ msgstr "Время: %u ч"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
-msgid "Letters: %s"
-msgstr "Буквы: %s"
+msgid "Letter search: %s"
+msgstr "Поиск по буквам: %s"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
