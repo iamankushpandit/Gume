@@ -137,20 +137,17 @@ inline constexpr BoardProfile BOARD = {
         /* faceShapes       */ nullptr,
     },
 
-    /* No SD, deliberately, for now.
-     *
-     * The slot exists, but it is SDMMC 4-bit (CLK 38, CMD 40, D0 39, D1 41,
-     * D2 48, D3 47) and SdProfile describes an SPI card: cs/mosi/miso/sclk.
-     * Half-wiring it would be a lie in the profile. PIN_NONE is a supported
-     * configuration -- sdReady() is false and optional SD content simply is
-     * not loaded, which everything already has defaults for. An SDMMC backend
-     * is its own change. */
+    /* The slot is wired for SDMMC 4-bit: CLK 38, CMD 40, D0 39, D1 41, D2 48,
+     * D3 47. Every microSD card also speaks SPI on the same contacts, with
+     * CMD as MOSI, D0 as MISO and D3 as CS, which is how the Attaky Core's
+     * Media I/O module is read on this same ESP32-S3. D1 and D2 are not used
+     * in SPI mode. */
     SdProfile{
-        /* cs    */ PIN_NONE,
-        /* mosi  */ PIN_NONE,
-        /* miso  */ PIN_NONE,
-        /* sclk  */ PIN_NONE,
-        /* spiHz */ 0,
+        /* cs    */ 47,
+        /* mosi  */ 40,
+        /* miso  */ 39,
+        /* sclk  */ 38,
+        /* spiHz */ 16000000,
     },
 
     /* No Expand modules share this board's SD lines; nothing to look for. */

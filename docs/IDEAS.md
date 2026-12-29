@@ -702,7 +702,7 @@ is optional, and the table is about those.
 | Board | Best for | What you give up |
 |---|---|---|
 | Freenove FNK0104B (ESP32-S3) | Arrives complete: codec and speaker fitted, the clearest boot phrase, capacitive touch with nothing to calibrate or carry, a microphone, 16 MB of flash. | Tracing is less precise with a fingertip than a stylus. No case. 12 MB of its flash unused (2.8). |
-| E32R40T (4-inch) | The biggest screen, and the best for a player who struggles to read: 320x480, with larger launcher text. Sound. | No SD slot. No case. Needs a battery-drain check (3.7). |
+| E32R40T (4-inch) | The biggest screen, and the best for a player who struggles to read: 320x480, with larger launcher text. Sound. | No case. Needs a battery-drain check (3.7). |
 | E32R32P (3.2-inch) | The same 240x320 as the 2.8-inch on a bigger panel: every letter physically larger. Sound. | No case. Volume ceiling inherited rather than tuned by ear. |
 | E32R28T-1 (2.8-inch, reference) | The board everything is tested on, with the only printable case, an SD slot and sound since 5.10.0. | Smallest panel of the resistive boards. |
 | ESP32-2432S028, dual-USB | Only if you already have one. | No battery hardware: run it from USB power. No case. |

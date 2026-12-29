@@ -185,14 +185,14 @@ VARIANTS = (
         "note": "The full console on a 4 inch screen: {games}, profiles, scores, settings, "
                 "Wi-Fi clock and the BLE beacon. The bigger panel is the point -- games are "
                 "scaled up with larger text, for players who want a plainer, easier screen to "
-                "read. This board has no SD, status LED, sound or battery gauge yet.",
+                "read. Sound works, and the card slot takes games from a card.",
     },
     {
         "env": "app_fnk0104b",
         "label": "Braino! (the games) -- Freenove FNK0104B (ESP32-S3, capacitive touch)",
         "name": "Braino!",
         "note": "The full console for the Freenove 2.8 inch ESP32-S3 display: {games}, profiles, scores, settings, "
-                "Wi-Fi clock and the BLE beacon. Sound works; the SD slot and the status LED do not yet -- "
+                "Wi-Fi clock and the BLE beacon. Sound and the card slot work; the status LED does not yet -- "
                 "everything else works. See the README for what is missing and why.",
     },
     {

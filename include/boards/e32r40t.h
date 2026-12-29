@@ -59,8 +59,8 @@
  * wrong battery pin reports a percentage that is pure fiction and looks
  * entirely plausible.
  *
- * Still PIN_NONE: the SD slot, which nothing has needed yet and which shares a
- * bus with the peripheral header.
+ * The SD slot is on the 2.8-inch board's pins, as the maker's table gives
+ * them, and shares its bus with the peripheral header.
  *
  * The display's own SPI pins are NOT here: TFT_eSPI is configured through -D
  * flags in platformio.ini, and BoardConfig.h cross-checks the two descriptions
@@ -154,13 +154,14 @@ inline constexpr BoardProfile BOARD = {
         /* faceShapes       */ nullptr,
     },
 
-    /* Not characterised on this board. See the header comment. */
+    /* The 2.8-inch board's slot, pin for pin: a card mounted here in 61 ms and
+     * its games played (docs/WASM_SPIKE.md, "On the board: E32R40T"). */
     SdProfile{
-        /* cs    */ PIN_NONE,
-        /* mosi  */ PIN_NONE,
-        /* miso  */ PIN_NONE,
-        /* sclk  */ PIN_NONE,
-        /* spiHz */ 0,
+        /* cs    */ 5,
+        /* mosi  */ 23,
+        /* miso  */ 19,
+        /* sclk  */ 18,
+        /* spiHz */ 16000000,
     },
 
     /* No Expand modules share this board's SD lines; nothing to look for. */

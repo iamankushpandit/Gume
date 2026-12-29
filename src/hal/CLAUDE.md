@@ -321,9 +321,9 @@ what the last look found, not a mount.
 - **Balance every hold**, on every return. `drawBmp()` and
   `ContentLoader` do it with a small struct whose destructor lets go.
 - **`SD.begin()` and `SD.end()` appear in `Board.cpp` and nowhere else.**
-- The pins are the profile's `SdProfile`. The two `wasmspike*` bench
-  images alone may name others (`WASM_SPIKE_SD_*`), for the 4-inch board
-  whose slot is not in its profile.
+- The pins are the profile's `SdProfile`, and it is always SPI. A slot wired
+  for SDMMC (the FNK0104B's) is read over SPI on the same contacts: CMD is
+  MOSI, D0 is MISO, D3 is CS, and D1 and D2 are left alone.
 
 ### RGB LED
 

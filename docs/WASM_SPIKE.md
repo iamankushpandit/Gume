@@ -63,7 +63,7 @@ Every line is behind `GUME_CARD_GAMES`.
 | The stress app | `wasm/stress/stress.c`, `build.sh` (clang `--target=wasm32 -Os`, no libc) |
 | A game across two consoles, as an app | `wasm/duel/duel.c`, `build.sh` |
 | Bench driver: sends the app, runs it, reads the log back | `tools/wasm_bench.py` |
-| Two environments, never products | `env:wasmspike` (E32R28T-1) and `env:wasmspike_e32r40t` (E32R40T), both on `partitions_wasm_spike.csv`. The E32R40T's profile declares no SD slot, so its environment names the slot's pins (`-D WASM_SPIKE_SD_*`: CS 5, MOSI 23, MISO 19, SCK 18, as the maker's pin table gives them) and the spike mounts the card itself |
+| Two environments, never products | `env:wasmspike` (E32R28T-1) and `env:wasmspike_e32r40t` (E32R40T), both on `partitions_wasm_spike.csv`. The E32R40T's profile declared no SD slot until 5.17, so its environment named the slot's pins (`-D WASM_SPIKE_SD_*`: CS 5, MOSI 23, MISO 19, SCK 18, as the maker's pin table gives them) and the spike mounts the card itself |
 
 ### Why wasm3
 
