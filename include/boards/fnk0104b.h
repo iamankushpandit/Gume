@@ -142,10 +142,9 @@ inline constexpr BoardProfile BOARD = {
     },
 
     /* The slot is wired for SDMMC 4-bit: CLK 38, CMD 40, D0 39, D1 41, D2 48,
-     * D3 47. Every microSD card also speaks SPI on the same contacts, with
-     * CMD as MOSI, D0 as MISO and D3 as CS, which is how the Attaky Core's
-     * Media I/O module is read on this same ESP32-S3. D1 and D2 are not used
-     * in SPI mode. */
+     * D3 47. A microSD card also speaks SPI on the same contacts, with CMD as
+     * MOSI, D0 as MISO and D3 as CS; D1 and D2 are not used then. No card has
+     * been read on this board yet, nor on any other ESP32-S3 here. */
     SdProfile{
         /* cs    */ 47,
         /* mosi  */ 40,
