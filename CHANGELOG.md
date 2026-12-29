@@ -40,6 +40,15 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The Freenove FNK0104B's status light works.** It flashes green and red with
   the beeps and follows the ball in the Pong screen saver, as on the other
   boards.
+- **A command for a card game that is refused leaves the open game as it
+  was**, and one that is allowed wakes a console that sleeps or shows its
+  screen saver first. It never opens a game over the lock screen.
+- **A game from a card that the console has no room to remember is refused as
+  it is ticked, with the reason**: because 32 are given already, or because
+  its storage is full. A full storage no longer lets a changed file through.
+- **On an Anbernic, a Raspberry Pi or a tablet whose storage is full, adding a
+  player or giving a game is refused**, instead of being forgotten at the next
+  start.
 
 ## 5.16.0 — 2026-12-25
 

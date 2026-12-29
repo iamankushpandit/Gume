@@ -1112,6 +1112,26 @@ msgstr "Нажми здесь: обзор."
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
+msgid "Max %u"
+msgstr "Макс. %u"
+
+#: src/engine/AppRuntimeWasm.cpp src/games/AboutApp.cpp
+#, fuzzy
+msgid "Games from a card"
+msgstr "Игры с карты"
+
+#: src/engine/AppRuntimeWasm.cpp src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Not kept"
+msgstr "Не хранится"
+
+#: src/engine/AppRuntimeWasm.cpp host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Storage"
+msgstr "Хранилище"
+
+#: src/engine/AppRuntimeWasm.cpp
+#, fuzzy
 msgid "The game stopped answering."
 msgstr "Игра перестала отвечать."
 
@@ -2080,11 +2100,6 @@ msgstr "До 5 игроков и Гость."
 #, fuzzy
 msgid "v%u"
 msgstr "v%u"
-
-#: src/games/AboutApp.cpp
-#, fuzzy
-msgid "Games from a card"
-msgstr "Игры с карты"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -36466,11 +36481,6 @@ msgstr "Отправлено"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
-msgid "Not kept"
-msgstr "Не хранится"
-
-#: src/games/SystemInfoTraffic.cpp
-#, fuzzy
 msgid "Any IP address, network name,"
 msgstr "IP-адрес, имя сети,"
 
@@ -38419,11 +38429,6 @@ msgstr "Процессор"
 #, fuzzy
 msgid "%ld cores"
 msgstr "ядер: %ld"
-
-#: host/src/HostSystemFacts.cpp
-#, fuzzy
-msgid "Storage"
-msgstr "Хранилище"
 
 #: host/src/HostSystemFacts.cpp
 #, fuzzy

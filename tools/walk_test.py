@@ -2753,7 +2753,10 @@ def notice_here(walk: "Walk", folder: Path, words: str = NOTICE, rows: int | Non
             lines = lines[:rows * scale]
         return w, h, lines
 
-    for _ in range(2):               # it is up for six seconds, which a busy machine can miss
+    # Twice where the first says nothing: it is up for six seconds, which a
+    # busy machine can miss, and the header's clock may turn between two
+    # pictures, which is a change that is not the notice's.
+    for last in (False, True):
         stops = [tuple(b["b"]) for b in walk.boxes]
         before = shot()
         if not walk.c.ask(f'notice "{words}"').startswith("ok"):
@@ -2763,7 +2766,7 @@ def notice_here(walk: "Walk", folder: Path, words: str = NOTICE, rows: int | Non
         walk.c.ask('notice ""')
         after = shot()
         box = differ(before, during)
-        if box is not None:
+        if box is not None and (last or differ(before, after) is None):
             break
     else:
         walk.fail("a notice is not shown")

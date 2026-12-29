@@ -9,14 +9,14 @@
 
 /* WHERE THE WI-FI STATION IS ON DEMAND, IT IS UP ONLY FOR ITS WORK.
  *
- * RadioDuty.h says where (the Raspberry Pi Zero 2 W, on a television, with
- * no clock of its own) and why. This is when. The work is exactly what the
- * station was always for -- the time at start-up, the resync on the owner's
- * cadence, the daily update check -- plus any screen holding it up for
- * itself (Wi-Fi's scan and join). With none of that due and the station up
- * for RadioDuty::MIN_UP_MS, it is stopped; when any of it falls due, it is
- * started again, and the time-sync state machine joins as it does after a
- * wake.
+ * RadioDuty.h says where (the Raspberry Pi Zero W and Zero 2 W, on a
+ * television, with no clock of their own) and why. This is when. The work is
+ * exactly what the station was always for -- the time at start-up, the resync
+ * on the owner's cadence, the daily update check -- plus any screen holding
+ * it up for itself (Wi-Fi's scan and join). With none of that due and the
+ * station up for RadioDuty::MIN_UP_MS, it is stopped; when any of it falls
+ * due, it is started again, and the time-sync state machine joins as it does
+ * after a wake.
  *
  * It reuses the station rest the panel's sleep already has
  * (restWifiForSleep() / wakeWifiFromSleep()): one flag, wifiResting_, one

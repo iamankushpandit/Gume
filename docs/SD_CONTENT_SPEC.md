@@ -51,6 +51,12 @@ hash when the game is given. Games given before approvals covered the file
 keep working, and take their file's hash once, at the administrator's next
 look.
 
+A console keeps what it approved for 32 games at most, from every card it
+has seen. One more is refused as the administrator ticks it, in Profiles, in
+the first-time setup or over the cable, with the reason, and so is a game
+whose approval the console's storage has no room for. Taking a game back from
+every player who has it makes room; its card has to be in for that.
+
 A file is approved as the administrator gives the game, and in no other way.
 A game a player is found to have been given with no approval kept for it --
 the power went between the two -- is taken back, to be given again. A game

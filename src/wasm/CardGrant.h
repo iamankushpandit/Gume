@@ -23,7 +23,9 @@
  * differently. Before any of that, mayRead() and Readable decide which
  * folders a look at the card opens at all. */
 
+#include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "hal/GameVisibility.h"
 #include "wasm/CardGame.h"
@@ -165,7 +167,9 @@ struct Given {
  *
  * Bounded: one approval per game given to some player, at most MAX, kept
  * as one console blob (Board::saveConsoleBlob()) -- the administrator's,
- * not a player's, so a change of player or Guest leaves it alone. */
+ * not a player's, so a change of player or Guest leaves it alone. One more
+ * than that, or one the storage has no room for, is refused before it is
+ * ticked (roomFor()). */
 constexpr uint8_t HASH_BYTES = 32;
 
 enum class Seal : uint8_t {
@@ -198,6 +202,16 @@ constexpr Act settle(Who who, bool given, bool seenUngiven, bool approvable, Sea
     if (seal == Seal::None) return approvable && seenUngiven ? Act::Pin : Act::Revoke;
     if (seal == Seal::Before && approvable) return Act::Pin;
     return Act::Nothing;
+}
+
+/* WHETHER ANOTHER GAME CAN BE GIVEN: asked by everything that ticks one,
+ * before it does (WasmShelf::roomFor()), because a tick whose approval cannot
+ * be kept is only taken back a moment later. `approved`: its file is approved
+ * already, so a tick for another player needs no approval of its own. `kept`
+ * and `places` are the last settling's (Settled). */
+enum class Room : uint8_t { Yes, Full, NoStorage };
+constexpr Room roomFor(bool approved, bool kept, uint8_t places) {
+    return approved ? Room::Yes : !kept ? Room::NoStorage : places == 0 ? Room::Full : Room::Yes;
 }
 
 /* Whether 64 lower-case hex digits (a listing's sha256) name `hash`. */
@@ -246,6 +260,23 @@ struct Approvals {
     uint8_t format = 0;    // 0: never stored on this console
     uint8_t spare = 0;
     Entry entries[MAX] = {};
+
+    /* As on a console that never stored one. Emptied where it stands, so
+     * that no second table is needed, on the loop's stack, to copy it from. */
+    void clear() {
+        format = 0;
+        spare = 0;
+        for (uint8_t i = 0; i < MAX; ++i) entries[i] = Entry{};
+    }
+
+    /* How many more games can be approved. */
+    uint8_t places() const {
+        uint8_t n = 0;
+        for (uint8_t i = 0; i < MAX; ++i) {
+            if (entries[i].key == 0) ++n;
+        }
+        return n;
+    }
 
     int indexOf(uint16_t key) const {
         key &= GameVisibility::ID_MASK;
@@ -331,7 +362,8 @@ struct Approvals {
      * stays its players' (Seal::Before) until the administrator's next look
      * reads its file, which takes that file's hash once (settle(): Act::Pin)
      * -- from then on a changed file is a new game. True when there was
-     * anything to do, and the table is to be stored. */
+     * anything to do, and the table is to be stored: they count as old only
+     * once it is (settleShelf()). */
     bool upgrade(const Given& given) {
         if (format != 0) return false;
         format = FORMAT;
@@ -345,16 +377,25 @@ struct Approvals {
     }
 
     /* And one that stored them by key alone keeps each with its file's hash;
-     * the name joins it when that file is next seen. */
-    void takeOver(const ApprovalsByKey& was) {
-        if (format != 0 || was.format != ApprovalsByKey::FORMAT) return;
-        format = FORMAT;
-        for (uint8_t i = 0; i < MAX; ++i) {
-            entries[i] = Entry{};
-            entries[i].key = static_cast<uint16_t>(was.entries[i].key & GameVisibility::ID_MASK);
-            if ((was.entries[i].key & ApprovalsByKey::PINNED) == 0) continue;
-            for (uint8_t k = 0; k < HASH_BYTES; ++k) entries[i].hash[k] = was.entries[i].hash[k];
+     * the name joins it when that file is next seen. The older table has been
+     * read into the front of this one, so that no second one is needed, and is
+     * spread out where it lies: from the last entry, because an entry is
+     * longer now and would cover the ones after it before they are read. False
+     * when it is not one. */
+    bool takeOver() {
+        if (format != ApprovalsByKey::FORMAT) return false;
+        const uint8_t* stored = reinterpret_cast<const uint8_t*>(this) + offsetof(ApprovalsByKey, entries);
+        for (uint8_t i = MAX; i-- > 0;) {
+            ApprovalsByKey::Entry was;
+            memcpy(&was, stored + i * sizeof(was), sizeof(was));
+            Entry now{};
+            now.key = static_cast<uint16_t>(was.key & GameVisibility::ID_MASK);
+            if ((was.key & ApprovalsByKey::PINNED) != 0) memcpy(now.hash, was.hash, HASH_BYTES);
+            entries[i] = now;
         }
+        format = FORMAT;
+        spare = 0;
+        return true;
     }
 
 private:
@@ -379,6 +420,25 @@ static_assert(sizeof(ApprovalsByKey) == 2 + APPROVED_MAX * (2 + HASH_BYTES),
               "the older blob is read back at the size it was stored");
 static_assert((ApprovalsByKey::PINNED & (GameVisibility::ID_MASK | GameVisibility::SHOWN_BIT)) == 0,
               "the older blob's bit is not part of a key");
+static_assert(offsetof(ApprovalsByKey, entries) == offsetof(Approvals, entries) &&
+                  sizeof(ApprovalsByKey::Entry) <= sizeof(Approvals::Entry),
+              "takeOver() spreads the older entries out where they lie");
+
+/* The approvals, read back, into a table that may hold what was read last
+ * time. `stored` answers has(), whether anything is kept, and read(to, bytes),
+ * true when what is kept is exactly that long and was read. Only a console
+ * that never kept any is one from before approvals (format 0). A table that is
+ * there and cannot be read is lost: nothing is approved, and what the players
+ * had is to be given again. */
+template <class Stored>
+void readApprovals(Stored& stored, Approvals& out) {
+    out.clear();
+    if (!stored.has()) return;
+    if (stored.read(&out, sizeof(Approvals)) && out.format == Approvals::FORMAT) return;
+    if (stored.read(&out, sizeof(ApprovalsByKey)) && out.takeOver()) return;
+    out.clear();
+    out.format = Approvals::FORMAT;
+}
 
 /* What the next look at the card may read: the runtime works it out on the
  * loop, from who is playing and the approvals kept, and hands it to
@@ -457,7 +517,8 @@ struct Card {
     bool seenUngiven = false;        // handed in as it was left last time for this same file
     bool taken = false;              // its key is another game's: it is refused, and nobody's
     bool holds = false;              // a player given it may have it
-    bool noRoom = false;             // it was given, and its approval could not be kept
+    bool noRoom = false;             // it was given, and the table had no place for its approval
+    bool notKept = false;            // it was given, and the storage did not take its approval
     Seal seal = Seal::None;          // how its file stood before anything was done
     Act act = Act::Nothing;          // what was done
 };
@@ -483,11 +544,14 @@ inline bool keyTaken(const Card* cards, uint8_t count, uint8_t i, const Approval
 struct Settled {
     uint8_t upgraded = 0;     // approvals kept from before they covered the file
     bool tookBack = false;    // some game was taken out of the players' lists
+    bool kept = false;        // the console's storage holds a table of approvals
+    uint8_t places = 0;       // how many more games can be approved
 };
 
 /* `console` reads and writes: given(Given&) reads the players' lists,
  * load(Approvals&) and store(const Approvals&) the approvals, takeBack(key)
- * takes a game out of every player's list.
+ * takes a game out of every player's list. store() answers whether the
+ * storage took the table.
  *
  * A POWER CUT BETWEEN TWO WRITES. A tick is written by the screen or the
  * command that makes it, and its approval after it, here; a game is taken back
@@ -495,19 +559,29 @@ struct Settled {
  * cut leaves half done is a tick with no approval or with one for another
  * file, or an approval with no tick. None of them approves a file: the ticks
  * are taken back at the administrator's next look, the approval forgotten.
- * The host test cuts the power after every single write. */
+ * The host test cuts the power after every single write.
+ *
+ * A STORAGE THAT DOES NOT TAKE THE TABLE, because it is full. A console with
+ * no table stored takes its ticks for ones from before approvals, whatever
+ * the file is now, so it may do that only once a table is really there. Until
+ * then no game is approved, none is any player's, the administrator's look
+ * takes every tick back, and no new tick is made (roomFor()), so that a tick
+ * found with no table is always an old one. And where an older table stays
+ * because a newer was not taken, a game approved only in the newer is taken
+ * back at once: the older is what the next start will read. */
 template <class Console>
 Settled settleShelf(Who who, Card* cards, uint8_t count, Approvals& approvals, Console& console) {
     Settled done;
     Given given;
     console.given(given);
     console.load(approvals);
-    bool store = false;
+    done.kept = true;
     if (approvals.upgrade(given)) {
-        store = true;
-        done.upgraded = given.count;
+        done.kept = console.store(approvals);
+        if (done.kept) done.upgraded = given.count;
+        else approvals.clear();
     }
-    if (approvals.keepOnly(given)) store = true;   // given to nobody now: forgotten
+    bool store = approvals.keepOnly(given);   // given to nobody now: forgotten
 
     for (uint8_t i = 0; i < count; ++i) {
         Card& c = cards[i];
@@ -516,34 +590,48 @@ Settled settleShelf(Who who, Card* cards, uint8_t count, Approvals& approvals, C
         c.seal = c.taken ? Seal::Another : approvals.seal(c.id, c.hash);
         c.act = settle(who, given.holds(GameVisibility::keyOf(c.id)), c.seenUngiven, c.approvable, c.seal);
         if (c.act == Act::Pin) {
-            if (approvals.pin(c.id, c.hash)) {
+            if (done.kept && approvals.pin(c.id, c.hash)) {
                 store = true;
             } else {
                 c.act = Act::Revoke;
-                c.noRoom = true;
+                c.noRoom = done.kept;
             }
         } else if (who == Who::Administrator && c.seal == Seal::Same && approvals.name(c.id)) {
             store = true;
         }
+        c.notKept = c.act == Act::Revoke && !done.kept;
     }
 
+    const auto takeBack = [&console, &done](const Card& c) {
+        console.takeBack(GameVisibility::keyOf(c.id));
+        done.tookBack = true;
+    };
     for (uint8_t i = 0; i < count; ++i) {
         if (cards[i].act != Act::Revoke) continue;
-        const uint16_t key = GameVisibility::keyOf(cards[i].id);
-        console.takeBack(key);
-        if (approvals.forget(key)) store = true;
-        done.tookBack = true;
+        takeBack(cards[i]);
+        if (approvals.forget(GameVisibility::keyOf(cards[i].id))) store = true;
+    }
+    const bool lost = store && !console.store(approvals);
+    if (lost) {                // what is stored is still the table from before
+        for (uint8_t i = 0; i < count; ++i) {
+            if (cards[i].act != Act::Pin) continue;
+            cards[i].act = Act::Revoke;
+            cards[i].notKept = true;
+            takeBack(cards[i]);
+        }
+        console.load(approvals);
     }
     if (done.tookBack) {       // as the lists say now, not as they were meant to
         given = Given{};
         console.given(given);
     }
+    if (lost) approvals.keepOnly(given);   // for the answers below: what no tick stands for opens nothing
     for (uint8_t i = 0; i < count; ++i) {
         Card& c = cards[i];
-        c.holds = !c.taken && CardGrant::holds(approvals.seal(c.id, c.hash));
+        c.holds = c.act != Act::Revoke && !c.taken && CardGrant::holds(approvals.seal(c.id, c.hash));
         c.seenUngiven = c.approvable && !c.taken && !given.full && !given.holds(GameVisibility::keyOf(c.id));
     }
-    if (store) console.store(approvals);
+    done.places = approvals.places();
     return done;
 }
 
