@@ -1227,14 +1227,15 @@ diskutil eject /dev/diskN</code></pre></details>
 
     installer.setAttribute('manifest', chosen.manifest);
     /* What GoatCounter counts a click as, when the site has a counter: which
-     * board and firmware, with the version as the event's title. */
+     * board, firmware and version (see count_click() in gen_site.py). */
     activate.setAttribute('data-goatcounter-click',
-                          'install-firmware-' + build.board + '-' + build.env);
+                          'install-firmware-' + build.board + '-' + build.env
+                          + '@' + chosen.version);
     activate.setAttribute('data-goatcounter-title', chosen.version);
     links.innerHTML = 'Files for this build: ' + build.parts.map(function (part) {
       return '<a href="' + dir + '/' + part + '" download'
         + ' data-count="download-firmware-' + build.board + '-'
-        + build.env + '-' + part + '"'
+        + build.env + '-' + part + '@' + chosen.version + '"'
         + ' data-count-title="' + chosen.version + '">' + part + '</a>';
     }).join(' &middot; ');
 
