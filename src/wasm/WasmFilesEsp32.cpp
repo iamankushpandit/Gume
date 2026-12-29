@@ -20,11 +20,9 @@
  * the log goes to the data partition. That is also what finds a card put in
  * or taken out with no reboot: each look mounts afresh.
  *
- * The slot is the board profile's. A product whose profile has none (the
- * 4-inch E32R40T, the FNK0104B) takes no card games: takesCards() is false
- * and nothing is looked for. A bench has the data partition; the 4-inch
- * bench image passes WASM_SPIKE_SD_* to try the 2.8-inch board's pins, which
- * Board::sdHold() reads. A probe, not a claim of support. */
+ * The slot is the board profile's. A product whose profile has none takes no
+ * card games: takesCards() is false and nothing is looked for. A bench has
+ * the data partition as well. */
 
 #if GUME_CARD_GAMES
 

@@ -272,21 +272,11 @@ void Board::begin() {
 }
 
 namespace {
-/* The slot's pins: the profile's, or on a bench image for a board whose slot
- * is not in its profile yet, the pins that image was built to try. */
-#if defined(WASM_SPIKE_SD_CS)
-constexpr int8_t SD_CS = WASM_SPIKE_SD_CS;
-constexpr int8_t SD_MOSI = WASM_SPIKE_SD_MOSI;
-constexpr int8_t SD_MISO = WASM_SPIKE_SD_MISO;
-constexpr int8_t SD_SCLK = WASM_SPIKE_SD_SCLK;
-constexpr uint32_t SD_HZ = 16000000;
-#else
 constexpr int8_t SD_CS = BOARD.sd.cs;
 constexpr int8_t SD_MOSI = BOARD.sd.mosi;
 constexpr int8_t SD_MISO = BOARD.sd.miso;
 constexpr int8_t SD_SCLK = BOARD.sd.sclk;
 constexpr uint32_t SD_HZ = BOARD.sd.spiHz;
-#endif
 
 std::recursive_mutex& sdLock() {
     static std::recursive_mutex lock;
