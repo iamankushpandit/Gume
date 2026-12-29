@@ -153,6 +153,12 @@ def main():
     arrives("%d newlines lost" % most, {2 * i: "newline" for i in range(most)}, most)
     fails("%d newlines lost" % (most + 1), {2 * i: "newline" for i in range(most + 1)})
 
+    # A game's name of 16 characters, a megabyte in: the port keeps the end of
+    # a line of 120 bytes or more now and then (CHUNK in on_chip.py).
+    line = len("wasm-put %s %d %s\n" % ("n" * 16, 999999, "00" * on_chip.CHUNK))
+    if line > on_chip.LONGEST_LINE or on_chip.LONGEST_LINE >= 120:
+        wrong.append("a piece makes a line of %d bytes, and the port keeps the end of one of 120" % line)
+
     if wrong:
         print("check_on_chip_send: %d wrong" % len(wrong))
         for line in wrong[:12]:

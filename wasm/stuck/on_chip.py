@@ -50,7 +50,14 @@ import esp32_qemu as emu   # noqa: E402  (path set just above)
 import make                # noqa: E402
 import wasm_depth          # noqa: E402
 
-CHUNK = 48                 # bytes a `wasm-put`: the console's line is 128 characters
+# Bytes a `wasm-put`, and the longest line that may make, its newline included.
+# With -nographic QEMU gives the serial port one byte at a time, and the
+# chip's driver reads the port when 120 have come. A longer line's last bytes
+# can arrive while it reads, and wait there until something more is sent: of
+# 300 lines of 125 bytes 9 got no reply, and an empty line brought all 9; of
+# 300 of 119, and of 300 of 125 with `-serial stdio` instead, none was lost.
+CHUNK = 40
+LONGEST_LINE = 119
 SILENT_S = 5               # a reply to a piece takes a tenth of a second
 SENDS = 3                  # how often one piece is sent at the most
 MOST_LOST = 3              # pieces with no reply in one run, before it fails
@@ -98,6 +105,9 @@ def put(run, name, at, piece, lost):
     piece reached. Each silence is added to `lost`, and too many of them are
     a fault on the port, not bad luck."""
     line = "wasm-put %s %d %s" % (name, at, piece.hex())
+    if len(line) + 1 > LONGEST_LINE:
+        emu.fail("`wasm-put %s` makes a line of %d bytes; past %d the serial port can keep the end"
+                 % (name, len(line) + 1, LONGEST_LINE))
     wanted = 'ok put="%s" size="%d"' % (name, at + len(piece))
     refused = "err put could not write at %d " % at
     for sent in range(1, SENDS + 1):
