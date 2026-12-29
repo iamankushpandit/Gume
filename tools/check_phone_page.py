@@ -54,7 +54,8 @@ Five checks.
    stop, with the form to join still up, once a seat comes free. And a red
    line is drawn on Draw and guess's pad with a second finger down: only that
    line is painted and sent, and it is painted again when the pad changes
-   size or the page is drawn afresh.
+   size or the page is drawn afresh. The same line drawn with a thumb resting
+   on the pad first is painted and sent as well, and nothing of the thumb.
 
 `--states <file>` draws a list of recorded states as well, each
 {"label", "joined", "state"} with "state" the console's message less its "t":
@@ -621,6 +622,19 @@ DRIVER = r"""
   need(drawn()>10,"the drawing is lost when the page is drawn again");
   __paint.ops=[];state({phase:"reveal"});state({word:"dog"});
   need(!__paint.ops.some(o=>!o.paper),"the last drawing is on the next one's pad");
+  /* A thumb holding the phone lies on the pad first, and stirs a little. */
+  const timer=globalThis.setTimeout;let beat=null;globalThis.setTimeout=(f,ms)=>ms===60?(beat=f,0):timer(f,ms);
+  try{state({word:"sun"});c=$("pad");__ws.sent=[];
+   const strokes=()=>__ws.sent.filter(m=>m.startsWith("g d "));
+   c.onpointerdown(at(1,20,290));c.onpointermove(at(1,22,289));beat();
+   need(!strokes().length,"a resting thumb is sent to the television");
+   __paint.ops=[];c.onpointerdown(at(2,60,60));for(let x=70;x<=240;x+=10)c.onpointermove(at(2,x,60));
+   c.onpointermove(at(1,40,280));beat();c.onpointerup(at(2,240,60));
+   need(drawn()>10,"with a thumb on the pad the finger draws nothing");
+   need(strokes().length&&!strokes().some(m=>m.split(" ").slice(4).some((v,j)=>j%2&&v>500)),"with a thumb on the pad the line is not what is sent");
+   c.onpointerup(at(1,40,280));__ws.sent=[];
+   c.onpointerdown(at(1,60,60));c.onpointerup(at(1,60,60));need(strokes().length===1,"a dot by itself is not sent");
+  }finally{globalThis.setTimeout=timer}
  });
  if(__errors.length){console.log(__errors.join("\n"));process.exit(1)}
  console.log("ok "+STATES.length+" states");process.exit(0);

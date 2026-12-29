@@ -374,9 +374,11 @@ function drawUi(S,sg){
  const cl=el("button","k wide",t("Clear"));cl.onclick=()=>{send("g clear");cur=null;buf=[];ink=[];paint()};S.appendChild(cl);
  const ctx=c.getContext("2d",{willReadFrequently:true}),pens=sg.pens||["#000"];
  /* cur is the stroke being drawn and hand the finger drawing it: another
-  * finger, or the hand holding the phone, draws nothing. */
- let cur=null,hand=null,buf=[],first=0;
- const flush=()=>{if(!buf.length||!cur)return;send("g d "+first+" "+cur[0]+" "+buf.join(" "));buf=[];first=0};
+  * finger draws nothing. But one that has hardly moved (far) may be the
+  * thumb holding the phone, so nothing of it is sent before it lifts, and
+  * the next finger takes its place, its dot gone. */
+ let cur=null,hand=null,buf=[],first=0,far=false;
+ const flush=all=>{if(!buf.length||!cur||!(far||all))return;send("g d "+first+" "+cur[0]+" "+buf.join(" "));buf=[];first=0};
  setTimeout(function loop(){if(drawing!==c)return;flush();setTimeout(loop,60)},60);
  const at=e=>{const b=c.getBoundingClientRect(),m=v=>Math.max(0,Math.min(1000,Math.round(v*1000)));return[m((e.clientX-b.left)/b.width),m((e.clientY-b.top)/b.height)]};
  const sc=v=>v*c.width/1000,wid=k=>c.width*(pens[k].toLowerCase()==="#ffffff"?.04:.012);
@@ -389,12 +391,12 @@ function drawUi(S,sg){
  /* As many pixels as the phone has; none while the other tab is up. */
  c.fit=()=>{const n=Math.round(c.clientWidth*Math.min(3,window.devicePixelRatio||1));if(!n)return;if(c.width!==n||c.height!==n)c.width=c.height=n;paint()};
  drawing=c;requestAnimationFrame(c.fit);
- const lift=e=>{if(e&&e.pointerId!==hand)return;flush();cur=null;hand=null;c.fit()};
- c.onpointerdown=e=>{if(cur&&!e.isPrimary)return;if(cur)flush();e.preventDefault();hand=e.pointerId;try{c.setPointerCapture(hand)}catch(x){}
+ const lift=e=>{if(e&&e.pointerId!==hand)return;flush(1);cur=null;hand=null;c.fit()};
+ c.onpointerdown=e=>{if(cur&&!e.isPrimary){if(far)return;ink.pop();cur=null;buf=[];paint()}flush(1);e.preventDefault();hand=e.pointerId;far=false;try{c.setPointerCapture(hand)}catch(x){}
   if(c.width<2||Math.abs(c.width-c.clientWidth*Math.min(3,window.devicePixelRatio||1))>1)c.fit();
   const p=at(e);cur=[pen<pens.length?pen:0,p[0],p[1]];ink.push(cur);first=1;buf=[p[0],p[1]];dot(cur[0],p[0],p[1])};
  c.onpointermove=e=>{if(!cur||e.pointerId!==hand)return;const p=at(e),n=cur.length,x=cur[n-2],y=cur[n-1];if(Math.abs(p[0]-x)+Math.abs(p[1]-y)<6)return;
-  line(cur[0],x,y,p[0],p[1]);cur.push(p[0],p[1]);buf.push(p[0],p[1]);if(buf.length>=80)flush()};
+  line(cur[0],x,y,p[0],p[1]);cur.push(p[0],p[1]);if(Math.abs(p[0]-cur[1])+Math.abs(p[1]-cur[2])>=20)far=true;buf.push(p[0],p[1]);if(buf.length>=80)flush()};
  c.onpointerup=c.onpointercancel=c.onlostpointercapture=lift;
 }
 function bluffUi(S,sg){S.appendChild(el("p","",sg.q));

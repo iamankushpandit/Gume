@@ -18,7 +18,8 @@ In development on `dev`. Nothing here has shipped; the version carries the
   how to build it yourself.
 - **The drawing pad on a phone keeps its picture.** On one phone a red line in
   Draw and guess filled the whole pad. The phone now keeps the strokes and paints
-  them again, also when it is turned, and a second finger draws nothing.
+  them again, also when it is turned, a second finger draws nothing, and a thumb
+  resting on the pad no longer stops the finger that draws.
 
 ## 5.16.0 — 2026-12-25
 
