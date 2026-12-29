@@ -746,7 +746,7 @@ class Walk:
         self.choose("Cancel")
         named("a name, and then left alone,")
 
-    @part(covers="setup app:nearby idle", needs="keys controls cable second")
+    @part(covers="setup app:nearby idle", needs="keys controls cable second picture")
     def setup_names(self):
         """The second console comes into range: only then does Name them open
         Nearby's own screen, where the console is given a name, and Home comes
@@ -3563,6 +3563,10 @@ def one_console(args) -> int:
         if section != "setup" and section not in ran:
             walk.fail(f"--only {section} ran nothing here")
     do.leave_out("check_cards", "this walk is given no card with games on it")
+    untried = "newer than the last trial on this platform: to be tried here before it counts"
+    do.leave_out("check_answers_with_a_remote", untried)
+    do.leave_out("check_nearby_tab", untried)
+    do.leave_out("check_ring_after_changes", untried)
     tail = stop(console, walk)
     do.never_asked()
     return finish(walk, tail)
