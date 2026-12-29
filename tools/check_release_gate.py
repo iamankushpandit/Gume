@@ -93,6 +93,9 @@ It reads the YAML as text (the checks run without PyYAML) and checks:
       the console to identify itself, and the walk photographs the panel with
       screendump and fails on a stall; ci.yml calls the same workflow.
   walk.yml / android.yml / card-games.yml / ci.yml
+    - every test of the two PC builds is on tools/pc_tests.py's list, which
+      walk.yml runs whole: each test taken out in turn is noticed, and the
+      script fails when one of its tests does;
     - the walk uses the sanitizers and runs the host tests when asked, and
       with card-games builds with BRAINO_CARD_GAMES and walks with a card
       game in its apps folder (--apps); the card games are built from
@@ -122,12 +125,15 @@ It reads the YAML as text (the checks run without PyYAML) and checks:
     python tools/check_release_gate.py
 """
 
+import contextlib
 import functools
+import io
 import os
 import re
 import sys
 
 import live_site
+import pc_tests
 import release_ready  # the one switch for the game maker
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -148,6 +154,7 @@ NOT_HELD_BACK = "!inputs.held-back"
 MAKER_ON = "needs.checks.outputs.game-maker == 'true'"
 NOT_A_DRAFT = "github.event.inputs.draft != 'true'"
 REACHES_PC = "needs.plan.outputs.host == 'true'"
+WALKED = "needs.plan.outputs.walk != 'none'"
 
 # Every job a release or a pull request rests on, and the condition it may
 # have. ci.yml's own are skipped when a change does not reach them, and
@@ -166,7 +173,7 @@ HELD_JOBS = {
     "release.yml": dict.fromkeys(GATES + ("publish",)),
     "ci.yml": {"plan": None, "host": None, "cardgames": None,
                "build": "needs.plan.outputs.envs != '[]'",
-               "walk": REACHES_PC, "walk-cards": REACHES_PC, "android": REACHES_PC,
+               "walk": WALKED, "walk-cards": WALKED, "android": REACHES_PC,
                "gamemaker": "needs.plan.outputs.gamemaker == 'true'",
                "esp32-qemu": "needs.plan.outputs.qemu != '[]' && "
                              "needs.plan.outputs.qemu != ''",
@@ -183,15 +190,7 @@ NOT_A_CHECK = (("pi-image.yml", "publish"), ("card-image.yml", "publish"))
 HELD_STEPS = (
     ("walk.yml", "walk", "cmake --build build/walk", None),
     ("walk.yml", "walk", "wasm/tapsquare/build.sh", "inputs.card-games"),
-    ("walk.yml", "walk", "tools/walk_test.py", None),
-    ("walk.yml", "walk", "tools/walk_consoles_test.py", "!cancelled()"),
-    ("walk.yml", "walk", "tools/about_fit_test.py", CARDS),
-    ("walk.yml", "walk", "tools/phone_guard_test.py", "!inputs.card-games && !cancelled()"),
-    ("walk.yml", "walk", "tools/test_switches_test.py", "!inputs.card-games && !cancelled()"),
-    ("walk.yml", "walk", "wasm/sandbox/check.py", CARDS),
-    ("walk.yml", "walk", "wasm/sandbox/two_folders.py", CARDS),
-    ("walk.yml", "walk", "wasm/sandbox/wake.py", CARDS),
-    ("walk.yml", "walk", "wasm/stuck/check.py", CARDS),
+    ("walk.yml", "walk", "tools/pc_tests.py", None),
     ("walk.yml", "walk", "tools/run_host_tests.py", "inputs.host-tests && !cancelled()"),
     ("android.yml", "build", "cmake --build", None),
     ("android.yml", "build", "javac", None),
@@ -651,6 +650,66 @@ def check_esp32_qemu(problems):
             problems.append("tools/esp32_qemu.py does not %s" % why)
 
 
+# The tests of the two PC builds a release rests on, which tools/pc_tests.py
+# runs side by side for walk.yml's one step: the build, the script, and what
+# it must be given.
+HELD_TESTS = (
+    ("plain", "tools/walk_test.py", "--pose"),
+    ("plain", "tools/walk_consoles_test.py", ""),
+    ("plain", "tools/test_switches_test.py", "--expect honoured"),
+    ("plain", "tools/phone_guard_test.py", ""),
+    ("cards", "tools/walk_test.py", "--apps {apps}"),
+    ("cards", "tools/walk_consoles_test.py", "--apps {apps}"),
+    ("cards", "tools/about_fit_test.py", ""),
+    ("cards", "wasm/sandbox/check.py", ""),
+    ("cards", "wasm/sandbox/two_folders.py", ""),
+    ("cards", "wasm/sandbox/wake.py", "{apps}/tapsquare"),
+    ("cards", "wasm/stuck/check.py", ""),
+)
+
+
+def held_tests(tests):
+    """What a list of the PC builds' tests lacks of HELD_TESTS."""
+    out = []
+    for build, script, given in HELD_TESTS:
+        runs = [test for test in tests if test[1] == build and test[3] == script]
+        if not runs or any(given not in test[4] for test in runs):
+            out.append("the %s build no longer runs `%s`%s"
+                       % (build, script, " with " + given if given else ""))
+    return out
+
+
+def tried_tests(tests):
+    """The exit status of tools/pc_tests.py with these tests in its list."""
+    kept, argv = pc_tests.TESTS, sys.argv
+    pc_tests.TESTS, sys.argv = tests, ["pc_tests.py", "braino", "--at-once", "2"]
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            return pc_tests.main()
+    finally:
+        pc_tests.TESTS, sys.argv = kept, argv
+
+
+def check_pc_tests(problems):
+    found = held_tests(pc_tests.TESTS) + pc_tests.problems()
+    for i, test in enumerate(pc_tests.TESTS):
+        without = pc_tests.TESTS[:i] + pc_tests.TESTS[i + 1:]
+        kept, pc_tests.TESTS = pc_tests.TESTS, without
+        if not held_tests(without) and not pc_tests.problems():
+            found.append("%s taken out of the %s build's list is not noticed" % (test[0], test[1]))
+        pc_tests.TESTS = kept
+    for build in ("plain", "cards"):
+        some = " ".join(given for _, of, _, script, given in pc_tests.GAME_TESTS
+                        if of == build and script == "tools/walk_test.py")
+        for needed in ("setup", "guest", "admin-games", "splash", "small"):
+            if not re.search(r"--only %s\b" % needed, some) or some.count("--games {games}") != 2:
+                found.append("a change to one game walks no %r in the %s build" % (needed, build))
+    good, bad = [("%s" % n, "plain", 1, "-c", what) for n, what in (("good", "pass"), ("bad", "raise(SystemExit(3))"))]
+    if tried_tests([good]) != 0 or tried_tests([bad, good]) == 0 or tried_tests([good, bad]) == 0:
+        found.append("it does not fail when, and only when, one of its tests fails")
+    problems.extend("tools/pc_tests.py: " + p for p in found)
+
+
 def check_called(problems):
     # How the walk is built and called; what it runs is HELD_STEPS.
     walk = strip_comments(read(".github", "workflows", "walk.yml"))
@@ -658,6 +717,14 @@ def check_called(problems):
                    "card-games:", "-DBRAINO_CARD_GAMES=", "--apps"):
         if needle not in walk:
             problems.append("walk.yml: no `%s`" % needle)
+    if re.search(r"(pc_tests\.py|set --).*--(test|list)\b", walk):
+        problems.append("walk.yml: it runs some of tools/pc_tests.py's tests, not all")
+    # Only ci.yml's plan may ask for fewer games, and a walk may be missing
+    # only when it said so: a release walks every screen.
+    if 'if [ "$GAMES" != all ]' not in walk or not re.search(r"games:\n.*\n.*\n\s+default: all\n", walk):
+        problems.append("walk.yml: it does not walk every game unless it is told which")
+    if re.search(r"^\s+games:", strip_comments(read(".github", "workflows", "release.yml")), re.M):
+        problems.append("release.yml: it names games to walk; a release walks them all")
     android = strip_comments(read(".github", "workflows", "android.yml"))
     if "workflow_call" not in android:
         problems.append("android.yml: not callable (no workflow_call)")
@@ -698,6 +765,11 @@ def check_called(problems):
             problems.append("ci.yml: %s does not call %s, so a pull request "
                             "and a release would not run the same check"
                             % (job, flow))
+    for job in ("walk", "walk-cards"):
+        if ('[ "${{ needs.%s.result }}" = "success" ] || [ "${{ needs.plan.outputs.walk }}" '
+                '= "none" ] || exit 1' % job) not in ci.get("verify", ""):
+            problems.append("ci.yml: verify takes a skipped %s for a pass though plan "
+                            "did not say that there is nothing to walk" % job)
     if not CARD_GAMES_ON.search(ci.get("walk-cards", "")):
         problems.append("ci.yml: walk-cards does not walk with card games on "
                         "(card-games: true)")
@@ -873,6 +945,7 @@ def notices():
 
 def main():
     problems = flow_problems()
+    check_pc_tests(problems)
     check_maker_words(problems)
     tried = 0
     if not problems:

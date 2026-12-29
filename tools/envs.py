@@ -136,7 +136,12 @@ NOT_FIRMWARE = re.compile(r"^(docs/|cases/|site/|tools/|host/|test/|\.github/|LI
 # Not the card image's Buildroot tree, not the muOS packer, not Markdown.
 HOST_BUILD = ("src/", "include/", "lib/", "host/", "tools/braino-badge.svg",
               "tools/wasm3_patch.py", "platformio.ini")
-NOT_HOST_BUILD = ("host/rg40xxv/", "host/muos/", "host/card-update/")
+NOT_HOST_BUILD = ("host/rg40xxv/", "host/muos/", "host/rpizero2w/", "host/rpizerow/",
+                  "host/buildroot/", "host/web/", "host/card-update/")
+# What is known to be no part of the PC build, beside those and what only an
+# ESP32 compiles. A path nobody has said anything about reaches it.
+NOT_PC = re.compile(r"^(docs|site|cases|data|test|lang|tools|wasm|\.github|\.vscode|\.claude)/"
+                    r"|^partitions\w*\.csv$|^\.git(attributes|ignore)$|^LICENSE$")
 # What the walks (walk.yml) run with besides the PC build itself: the two
 # that walk, the three that turn About's pages, try what a phone may do and
 # set every variable a test sets, the workflow that runs them, and the card
@@ -145,7 +150,7 @@ NOT_HOST_BUILD = ("host/rg40xxv/", "host/muos/", "host/card-update/")
 # made for them, wasm/sandbox/, which try the bench tool and the mask it puts
 # over its logs as well. A change to any of them walks again: otherwise a
 # broken walk is first seen on a release tag.
-WALK_INPUTS = ("tools/walk_test.py", "tools/walk_consoles_test.py",
+WALK_INPUTS = ("tools/pc_tests.py", "tools/walk_test.py", "tools/walk_consoles_test.py",
                "tools/driver.py", "tools/driver_pc.py", "tools/walk_parts.py",
                "tools/about_fit_test.py",
                "tools/phone_guard_test.py", "tools/test_switches_test.py",
@@ -380,7 +385,7 @@ def reaches_host(paths, with_product=False):
         if (path.endswith(".md") or path.startswith(NOT_HOST_BUILD)
                 or card_inputs.esp32_only(path)):
             continue
-        if path == "platformio.ini" or path.startswith(HOST_BUILD + WALK_INPUTS + HOST_JOBS):
+        if path.startswith(HOST_BUILD + WALK_INPUTS + HOST_JOBS) or not NOT_PC.match(path):
             return True
     return False
 

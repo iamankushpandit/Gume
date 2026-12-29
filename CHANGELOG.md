@@ -27,6 +27,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
   words, and each release shows them as they were on its day.
 - **The checks no longer lean on a part GitHub is retiring.** Every action the
   workflows use runs on Node.js 24, and a check refuses an older one.
+- **A change is tested sooner.** The screen tests run side by side, a change to
+  one game plays that game and the shared screens, and each run says at the top
+  what it left out and why. Everything runs every night and before a release.
 - **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
   were built whenever `platformio.ini` changed. The README lists each one and
   how to build it yourself.

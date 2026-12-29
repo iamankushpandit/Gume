@@ -2876,8 +2876,21 @@ request that changes only documents builds no board.
   apps folder: Tap Square, the game maker's starting game, compiled from
   `wasm/tapsquare/`. It fails unless the administrator's launcher offers
   the game and it opens and is left like any other, and unless Guest's and
-  a player's launcher do not offer it. Both walks run when a change reaches
-  the PC build or the walk itself.
+  a player's launcher do not offer it.
+- **Only what the change can reach.** Both walks run when a change reaches
+  the PC build or the walk itself. A change to shared code, or to a file the
+  checks do not know, walks every screen. A change to one game walks that
+  game and the screens every game shares. A change to documents walks
+  nothing. The top of each run says in plain words what runs, what is left
+  out and why (`tools/choose_tests.py`), and a push to `dev` does not walk
+  again what its pull request has just passed with. **Everything runs
+  together every night** on `dev`, if it has changed, and always before a
+  release.
+- **Side by side.** The tests of the PC build share one runner, four at a
+  time (`tools/pc_tests.py`), because most of their time is waiting for the
+  console. Once a week each runs three times on a computer kept busier than
+  usual, and any that does not pass every time is named, so that it is
+  mended rather than run again.
 - **Started as the consoles that lack something.** After each walk
   `tools/walk_consoles_test.py` starts the same program as a Raspberry Pi,
   whose only screen is a television, and with card games on as a Meta

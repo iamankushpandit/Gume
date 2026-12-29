@@ -775,7 +775,7 @@ judged were still waiting their turn for a frame after it. So:
 
 `tools/phone_guard_test.py` tries all of it on the PC build, from a phone
 that never types the code and from one that has, and fails on the program
-as it was before (`walk.yml`, after the walk). Two of its scenarios are the
+as it was before (`walk.yml`, through `tools/pc_tests.py`). Two of its scenarios are the
 join card's: `card`, how long the one at start stays, with the console kept
 awake for it, and the console's own keys on one asked for, and `moved`, the
 network phones use going while the console is on, over a radio that only
@@ -1682,6 +1682,11 @@ cmake -S host -B build/walk -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBRAINO_TEST_HOOK
 cmake --build build/walk --target braino -j
 python3 tools/walk_test.py build/walk/braino --shots out/
 ```
+
+The walk is in sections (`--only guest`, and so on; `SECTIONS`), each from a
+new console and each complete by itself, and `--games chess,ludo` opens those
+games' tiles alone. `python3 tools/pc_tests.py build/walk/braino` runs every
+section and every other test of the PC build side by side, as CI does.
 
 `--pose landscape` gives the program a motion sensor (`BRAINO_POSE`), so every
 header must also offer the rotation lock, and pressing it must turn Auto off
