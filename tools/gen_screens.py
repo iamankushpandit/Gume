@@ -3066,11 +3066,11 @@ def tabs(d, active_device):
     ui_tab_baseline(d, 60, 4, 316, rects[0 if active_device else 1])
 
 
-SETTINGS_TABS = ("Device", "Power", "Sound", "Admin")
+SETTINGS_TABS = ("Device", "Nearby", "Power", "Sound", "Admin")
 
 
 def settings_tabs(d, active_index):
-    """Four tabs, each SCREEN_WIDTH/4 wide, the last taking the remainder --
+    """Five tabs, each SCREEN_WIDTH/5 wide, the last taking the remainder --
     SettingsApp::tabRect() -- drawn by Ui::drawTab, baseline at 52."""
     each = 320 // len(SETTINGS_TABS)
     rects = []
@@ -3088,24 +3088,19 @@ def settings_device(position="Landscape"):
     would show the same pixels and say nothing the label does not."""
     im, d = blank(); topbar(d, "Settings")
     settings_tabs(d, 0)
-    # Four rows of 30px from y=58, under the tab baseline. The second row is
-    # three to a row (gridThird()), which is what made room for Language.
-    # Both are split buttons -- left half back, right half forward -- and say
-    # so with chevrons. The second is the four screen positions; see
-    # Ui::orientationName() for the other three labels. The language is a
-    # third, and shows each language's name in itself.
+    # Four rows of 30px from y=58, under the tab baseline; the second is three
+    # to a row (gridThird()), and in the third the letter search has two.
+    # The theme, the screen position and the language are split buttons --
+    # left half back, right half forward -- and say so with chevrons. See
+    # Ui::orientationName() for the other three positions.
     button(d, (8, 58, 144, 30), "< Dark >")
     button(d, (164, 58, 144, 30), "< %s >" % position)
-    button(d, (8, 92, 96, 30), "Light: On")
-    button(d, (112, 92, 96, 30), "Beacon: On")
-    button(d, (216, 92, 96, 30), "Sync: 6h")
-    # The third row is in thirds as well since issue 207: Network, the
-    # language, and Letters -- the launcher's A to Z rail.
-    button(d, (8, 126, 96, 30), "Network", ACCENT, on_fill(ACCENT))
-    button(d, (112, 126, 96, 30), "< English >")
-    button(d, (216, 126, 96, 30), "Letters: On")
-    button(d, (8, 160, 144, 30), "Nearby: On")
-    button(d, (164, 160, 144, 30), "Reset device", shade(ERROR, 70), on_fill(shade(ERROR, 70)))
+    button(d, (8, 92, 96, 30), "Network", ACCENT, on_fill(ACCENT))
+    button(d, (112, 92, 96, 30), "< English >")
+    button(d, (216, 92, 96, 30), "Light: On")
+    button(d, (8, 126, 96, 30), "Sync: 6h")
+    button(d, (112, 126, 200, 30), "Letters: On")
+    button(d, (8, 160, 304, 30), "Reset device", shade(ERROR, 70), on_fill(shade(ERROR, 70)))
     d.text((8, 194), "Brightness", font=F1, fill=MUTED)
     d.text((312 - d.textlength("80%", font=F1), 194), "80%", font=F1, fill=MUTED)
     settings_level(d, (8, 204, 304, 32), (80 - 25) / 75)
@@ -3157,13 +3152,29 @@ def settings_device_180():
     return settings_device("Landscape 180")
 
 
+def settings_nearby():
+    """Settings, the Nearby tab: SettingsApp::renderNearbyTab(), on the same
+    grid as Device."""
+    im, d = blank(); topbar(d, "Settings")
+    settings_tabs(d, 1)
+    button(d, (8, 58, 144, 30), "Beacon: On")
+    button(d, (164, 58, 144, 30), "Nearby play: On")
+    button(d, (8, 92, 144, 30), "Find alert: Ring")
+    button(d, (164, 92, 144, 30), "Who is here", ACCENT, on_fill(ACCENT))
+    for i, line in enumerate(("Beacon lets consoles in the room see this one.",
+                              "Turn it off and everything on this page is off.",
+                              "This console is 7E09.")):
+        d.text((8, 130 + i * 16), line, font=F1, fill=MUTED)
+    return im
+
+
 def settings_power():
     """Settings tab: what happens when nobody is touching the device. The left
     column is the delays and the lock; the right column, rows 1-3, is the
     chosen saver playing in a box with its name along the foot
     (saverStyleRect() / saverPreviewArea() / saverNameRect())."""
     im, d = blank(); topbar(d, "Settings")
-    settings_tabs(d, 1)
+    settings_tabs(d, 2)
     button(d, (8, 58, 304, 30), "When idle: Saver then sleep")
     button(d, (8, 92, 144, 30), "Idle after: 5m")
     button(d, (8, 126, 144, 30), "Sleep after: 1m")
@@ -3419,9 +3430,8 @@ def wakelock_tall():
 def settings_sound():
     """Settings tab: the mute switch and the volume, with the two test buttons.
 
-    Geometry from muteRect() / volumeRect() / testCueRect() / testVoiceRect() /
-    findAlertRect(). This tab does NOT use the shared four-row grid -- it has
-    the same four controls plus a caption line and two footnotes, which does
+    Geometry from muteRect() / volumeRect() / testCueRect() / testVoiceRect(). This tab does NOT use the shared four-row grid -- it has
+    a caption line and two footnotes, which does
     not fit a 34px pitch -- so it measures its own bands, each from the one
     above, and this reproduces that arithmetic rather than restating its
     output:
@@ -3430,8 +3440,7 @@ def settings_sound():
         mute  = 58, rowH
         track = mute.bottom + 4 + 12 (the caption), 32
         tests = track.bottom + 4, rowH
-        find  = tests.bottom + 4, rowH
-        foot  = find.bottom + 8, then +16
+        foot  = tests.bottom + 8, then +16
 
     The literals that were here once -- 58 / 104 / 148 -- came from a comment
     describing a pitch of ~45 and had drifted. Because this file had copied
@@ -3440,12 +3449,11 @@ def settings_sound():
     on every console without anything noticing.
     """
     im, d = blank(); topbar(d, "Settings")
-    settings_tabs(d, 2)
+    settings_tabs(d, 3)
     h = (240 - 36 - 8 - 58) // 4 - 4          # gridRowHeight()
     mute_y = 58
     track_y = mute_y + h + 4 + 12              # SOUND_GAP + SOUND_CAPTION_H
     tests_y = track_y + 32 + 4
-    find_y = tests_y + h + 4
     button(d, (8, mute_y, 304, h), "Sound: On")
     d.text((8, track_y - 12), "Volume", font=F1, fill=MUTED)
     d.text((312 - d.textlength("70%", font=F1), track_y - 12), "70%",
@@ -3453,10 +3461,7 @@ def settings_sound():
     settings_level(d, (8, track_y, 304, 32), 70 / 85)   # value / AUDIO_VOLUME_MAX
     button(d, (8, tests_y, 144, h), "Test sound", ACCENT, on_fill(ACCENT))
     button(d, (164, tests_y, 144, h), "Say hello", ACCENT, on_fill(ACCENT))
-    # An ordinary panel button because it stays live while the console is
-    # muted, unlike everything above it.
-    button(d, (8, find_y, 304, h), "Find alert: Ring")
-    foot = find_y + h + 8
+    foot = tests_y + h + 8
     d.text((8, foot), "Volume is capped for young ears.", font=F1, fill=MUTED)
     d.text((8, foot + 16), "Every sound is made by the device, not a file.",
            font=F1, fill=MUTED)
@@ -3472,7 +3477,7 @@ def settings_admin():
     capacitive panel has nothing to fit and the firmware puts a line of text
     there instead."""
     im, d = blank(); topbar(d, "Settings")
-    settings_tabs(d, 3)
+    settings_tabs(d, 4)
     button(d, (8, 58, 304, 30), "Change admin PIN")
     d.text((8, 93), "The PIN guards the admin profile. It", font=F1, fill=MUTED)
     d.text((8, 105), "is still 0000 -- change it.", font=F1, fill=MUTED)
@@ -3903,6 +3908,7 @@ SCREENS = [
     ("cinnamon", cinnamon, "Cinnamon Says"),
     ("settings-device", settings_device, "Settings: device"),
     ("settings-device-180", settings_device_180, "Settings: the screen turned half a turn"),
+    ("settings-nearby", settings_nearby, "Settings: other consoles nearby"),
     ("settings-power", settings_power, "Settings: power and sleep"),
     ("settings-sound", settings_sound, "Settings: sound and volume"),
     ("settings-admin", settings_admin, "Settings: the admin PIN"),
@@ -8713,60 +8719,6 @@ def wifi_password_typing_tall():
     return _wifi_password_typing(True)
 
 
-def settings_tall():
-    """Settings (Device tab) in portrait. Mirrors SettingsApp's shared grid:
-    pitch = (panelH - 36 - 8 - 58) / 4 floored at 34, row height capped at 44,
-    columns (panelW - 8 - 12 - 12) / 2. At 240x320 that is a 54px pitch and
-    104px columns, so the controls spread down the taller panel rather than
-    staying in a landscape-sized block at the top."""
-    im, d = blank_tall()
-    topbar(d, "Settings", w=PW)
-    each = PW // len(SETTINGS_TABS)
-    for i, lab in enumerate(SETTINGS_TABS):
-        x = i * each
-        bw = (PW - x) if i == len(SETTINGS_TABS) - 1 else each
-        active = (i == 0)
-        top, h = (30, 22) if active else (34, 18)
-        d.rounded_rectangle([x, top, x + bw - 1, top + h], 4,
-                            fill=SURFACE if active else PANEL, outline=OUTLINE)
-        # Four tabs across 240px give each 60px, so the labels are fitted the
-        # way Ui::drawTab fits them instead of overrunning their neighbours.
-        s = lab
-        while s and d.textlength(s, font=F2) > bw - 8:
-            s = s[:-1]
-        d.text((x + bw / 2 - d.textlength(s, font=F2) / 2, top + h / 2 - 6), s,
-               font=F2, fill=TEXT if active else MUTED)
-    d.line([(0, 52), (PW - 1, 52)], fill=OUTLINE)
-
-    pitch = max(34, (PH - 36 - 8 - 58) // 4)
-    row_h = min(44, pitch - 4)
-    col_w = (PW - 8 - 12 - 12) // 2
-    cols = (8, 8 + col_w + 12)
-    grid = [("< Dark >", PANEL, TEXT), ("< Portrait >", PANEL, TEXT),
-            ("Light: On", PANEL, TEXT), ("Beacon: On", PANEL, TEXT),
-            ("Network", BLUE, WHITE), ("Sync: 6h", PANEL, TEXT),
-            ("Nearby: On", PANEL, TEXT), ("Reset device", (120, 58, 58), WHITE)]
-    for i, (label, fill, tc) in enumerate(grid):
-        x = cols[i % 2]
-        y = 58 + (i // 2) * pitch
-        button(d, (x, y, col_w, row_h), label, fill, tc)
-
-    # brightRect(): the bar is pinned SETTINGS_BOTTOM_RESERVE off the bottom.
-    br = (8, PH - 36, PW - 16, 32)
-    d.text((8, br[1] - 12), "Brightness", font=F1, fill=MUTED)
-    d.text((PW - 8 - d.textlength("80%", font=F1), br[1] - 12), "80%", font=F1, fill=MUTED)
-    cy = br[1] + br[3] // 2
-    pad, span = 11, br[2] - 22
-    fill_w = int((80 - 25) / 75 * span)
-    d.rounded_rectangle([br[0] + pad, cy - 4, br[0] + pad + span, cy + 4], 4,
-                        fill=PANEL, outline=OUTLINE)
-    d.rounded_rectangle([br[0] + pad, cy - 4, br[0] + pad + fill_w, cy + 4], 4, fill=BLUE)
-    hx = br[0] + pad + fill_w
-    d.ellipse([hx - 10, cy - 10, hx + 10, cy + 10], fill=SURFACE, outline=OUTLINE)
-    d.ellipse([hx - 6, cy - 6, hx + 6, cy + 6], fill=BLUE)
-    return im
-
-
 def scores_tall():
     """Scores, Mine, upright on a 2.8-inch board. The second column is
     dropped: a row 224px wide has no room for two numbers beside a name, so
@@ -8886,7 +8838,6 @@ def profiles_tall():
 
 PORTRAIT_SCREENS = [
     ("wifi-tall", wifi_tall, "Network & Time, Tall layout"),
-    ("settings-tall", settings_tall, "Settings: device, Tall layout"),
     ("scores-tall", scores_tall, "Scores: this player, Tall layout"),
     ("about-tall", about_tall, "About: the intro page, Tall layout"),
     ("systeminfo-tall", systeminfo_tall, "System Info: board, Tall layout"),

@@ -208,15 +208,17 @@ named("the last line of an About page", 1, WIDE,
       "Scores and progress live in this\ndevice's own memory.",
       "The check sends nothing about\nthis device -- not even its version.")
 named("the Scores footer", 1, 76, "Profiles", "Back")
-named("a Settings tab", 1, 70, "Device", "Power", "Sound", "Admin")
+named("a Settings tab", 1, 54, "Device", "Nearby", "Power", "Sound", "Admin")
 named("a Settings button", 1, HALF, "Network", "Reset device", "Tap to ERASE", "Test sound",
-      "Say hello", "Auto")
+      "Say hello", "Auto", "Who is here")
 named("the Settings footnotes", 1, 304, "Settings locked. Only Admin can change.",
       "Erases scores, names, Wi-Fi and settings", "Volume is capped for young ears.",
       "Every sound is made by the device, not a file.",
       "Muted: no beeps, no cues, no startup voice.",
       "This board has no speaker or audio codec.",
-      "The case LED still flashes for right and wrong.")
+      "The case LED still flashes for right and wrong.",
+      "Beacon lets consoles in the room see this one.",
+      "Turn it off and everything on this page is off.")
 named("a line of Scores", 1, UPRIGHT, "Start a number game and pick Practice",
       "Switch to a player to keep it")
 named("a line of Scores", 2, UPRIGHT, "No games played yet", "No practice yet",
@@ -272,15 +274,15 @@ named("a notice", 1, 114, "Battery empty - plug in the charger", "Battery low - 
 # A label made of two strings: (where, font, room, the format, what goes in).
 COMPOSED = [
     ("a Settings button", 1, THIRD, "Light: %s", ("On", "Off")),
-    ("a Settings button", 1, THIRD, "Beacon: %s", ("On", "Off")),
-    ("a Settings button", 1, HALF, "Nearby: %s", ("On", "Off", "needs Beacon")),
+    ("a Settings button", 1, HALF, "Beacon: %s", ("On", "Off")),
+    ("a Settings button", 1, HALF, "Nearby play: %s", ("On", "Off")),
     ("a Settings button", 1, WIDE, "When idle: %s",
      ("Saver then sleep", "Sleep only", "Saver only")),
     ("a Settings button", 1, HALF, "Sleep: %s", ("at idle", "never")),
     ("a Settings button", 1, HALF, "Hold unlock: %s", ("On", "Off")),
     ("a Settings button", 1, HALF, "Deep sleep: %s", ("On", "Off")),
     ("a Settings button", 1, WIDE, "Sound: %s", ("On", "Muted")),
-    ("a Settings button", 1, WIDE, "Find alert: %s", ("Ring", "Quiet")),
+    ("a Settings button", 1, HALF, "Find alert: %s", ("Ring", "Quiet")),
 ]
 
 # Tabs, or buttons, that share a row out by what each needs: (where, font,

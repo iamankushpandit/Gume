@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**196 promises: 157 proved by a test, 19 only by hand, 20 open.**
+**197 promises: 158 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -392,6 +392,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 194 | Settings' Letters switch takes the A to Z letters off the home screen: the tiles take their width, the search is the first control of the header, the same size as the padlock, every player's whole name still fits beside it, and the d-pad reaches it; switched on again, all is as it was | README, CHANGELOG (issue 207) | `launcher_header_test.cpp` (the header with and without the letters at every width and set of controls; no rail and tiles to the edge on every panel); `setup_flow_test.cpp` (the tour's letters page only with them on); `walk_test.py` `check_letters_off()` (switched off from the cable, a page by keys and by touch, the search from the header by both, switched on again) | source, PC | host, walk, walk-cards | test |
 | 196 | A game that a remote can play can be answered with one, pictures included: Fractions' pies, every pad of Cinnamon while one is lit, and Mirabble's Level and Show tiles | README, CHANGELOG (issue 322) | `walk_test.py` `check_answers_with_a_remote()`: ten Fractions questions answered with arrows and OK, at least two of them pies | PC | walk, walk-cards | test |
+| 197 | Settings' Nearby tab holds everything about other consoles, each control reached with a remote: Beacon, Nearby play, Find alert and Who is here, which opens Nearby; with the beacon off the switches that ride on it refuse a press; the Sound tab has no Find alert and the Device tab no Beacon | README, CHANGELOG (issue 325) | `walk_test.py` `check_nearby_tab()` (each switch pressed by keys and read back over the cable, with the beacon on and off); `check_lang.py` (the five tabs and every label whole at 320 wide in five languages) | PC | walk, walk-cards, plan | test |
 
 ## The check mark beside the clock
 

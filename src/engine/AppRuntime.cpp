@@ -899,6 +899,10 @@ void BrainoApp::openWifi() {
     launch(appById("wifi"));
 }
 
+void BrainoApp::openNearby() {
+    launch(appById("nearby"));
+}
+
 void BrainoApp::openProfiles() {
     launch(appById("profiles"));
 }

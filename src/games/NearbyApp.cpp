@@ -122,8 +122,7 @@ void NearbyApp::rebuildRows(GameHost& host) {
     if (!board.bleBeaconEnabled()) {
         rows_.addSection("Radio");
         rows_.addRow("Beacon", tr("Off"), Ui::muted());
-        rows_.addRow("Turn on in", tr("Settings > Beacon"), Ui::muted());
-        rows_.addRow("Then", tr("Settings > Nearby"), Ui::muted());
+        rows_.addRow("Turn on in", tr("Settings > Nearby"), Ui::muted());
         rowsStale_ = false;
         return;
     }
