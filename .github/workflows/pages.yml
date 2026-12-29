@@ -217,9 +217,7 @@ jobs:
       # earlier and appeared in neither this list nor ci.yml's. Eleven
       # diagnostic builds ran on every push to main to publish a page that
       # offers none of them, and the three that needed watching were the three
-      # nobody watched. ci.yml builds a probe when its own source or
-      # platformio.ini moves, which is the change that can break it; the page
-      # deploy has no business compiling a bench tool at all.
+      # nobody watched. No workflow builds a bench probe now.
       - name: Build the firmware the installer offers
         # --product only: an `experimental` environment is not on the page,
         # so it is not built for it (tools/envs.py).
