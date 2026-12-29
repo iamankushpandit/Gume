@@ -467,7 +467,8 @@ wrong underneath. Named here so this page lists every one.
   built only on a system this repository's own `dev` or `main` stored.
 - `check_ci_inputs.py`: a change to what a job runs -- a script, what it uses,
   the workflow itself -- starts that job, so no check is skipped over a change
-  to itself; and every action the workflows use runs on Node.js 24.
+  to itself; every action the workflows use runs on Node.js 24; and only a push
+  to `main` or `dev` saves the toolchains or the compiled objects.
 - `check_choose_tests.py`: shared code and any unknown file walk everything, each
   game's own files walk that game, documents walk nothing; a result counts a
   second time only from a pull request of this repository that passed with

@@ -194,14 +194,21 @@ jobs:
           fi
           echo "args=$(python tools/envs.py --for-changes $WITH_PRODUCT --pio-args < "$RUNNER_TEMP/changed.txt")" >> "$GITHUB_OUTPUT"
 
-      # The toolchains, ONCE. This job installs every package the chosen
-      # environments need and is the only job that saves this cache; the
-      # build jobs restore it read-only. Seven jobs each caching their own
-      # ~/.platformio would be seven copies of roughly a gigabyte against the
-      # repository's 10 GB cache, and eviction would quietly make runs slow
-      # again. The ESP32-S3 toolchain lives in the same cache as the ESP32 one.
+      # The toolchains, ONCE, and only on a push to main or dev. This job
+      # installs every package the chosen environments need and is the only
+      # job that saves this cache; the build jobs restore it read-only. Seven
+      # jobs each caching their own ~/.platformio would be seven copies of
+      # roughly a gigabyte against the repository's 10 GB cache, and eviction
+      # would quietly make runs slow again. The ESP32-S3 toolchain lives in
+      # the same cache as the ESP32 one.
+      #
+      # A pull request saves none, because only that pull request could read
+      # it: on 2026-12-29 three that had changed platformio.ini held 3.5 GB of
+      # the 10. Its build jobs restore dev's or main's, and pio fetches
+      # whatever the changed file asks for that is not in it.
+      # check_ci_inputs.py holds every workflow to this.
       - name: Cache PlatformIO
-        if: steps.scope.outputs.envs != '[]'
+        if: steps.scope.outputs.envs != '[]' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
         uses: actions/cache@v6
         with:
           path: |
@@ -211,7 +218,7 @@ jobs:
           restore-keys: pio-${{ runner.os }}-
 
       - name: Install PlatformIO
-        if: steps.scope.outputs.envs != '[]'
+        if: steps.scope.outputs.envs != '[]' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
         run: pip install --upgrade platformio
 
       - name: Validate Python tools for syntax errors
@@ -351,8 +358,9 @@ jobs:
 
       # Download every toolchain and library the chosen environments need, so
       # the cache above holds all of them and no build job downloads anything.
+      # For that cache alone, so where it is not saved this does not run.
       - name: Install the toolchains the builds will need
-        if: steps.scope.outputs.envs != '[]'
+        if: steps.scope.outputs.envs != '[]' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
         run: pio pkg install ${{ steps.scope.outputs.args }}
 
   build:
@@ -377,8 +385,9 @@ jobs:
         with:
           python-version: "3.11"
 
-      # Read-only: `plan` installed and saved it. Restoring the exact key
-      # first means a hit is the complete set, not a partial older one.
+      # Read-only: `plan` saved it on a push to main or dev. The exact key is
+      # the complete set. A pull request that changed platformio.ini has no
+      # such key and starts from the newest older one.
       - name: Restore PlatformIO
         uses: actions/cache/restore@v6
         with:
