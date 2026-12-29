@@ -128,6 +128,7 @@ It reads the YAML as text (the checks run without PyYAML) and checks:
 import contextlib
 import functools
 import io
+import json
 import os
 import re
 import sys
@@ -735,6 +736,27 @@ def check_called(problems):
     if "upload-artifact" in android or "gh release" in android:
         problems.append("android.yml: Android is in CI, not CD -- it uploads "
                         "or publishes nothing")
+    # Android's long sections: every one that walk_test.py can play there, at
+    # night and before a release, and a change is not made to wait for them.
+    part = re.search(r"part: \$\{\{ fromJSON\(inputs\.everything && '(\[[^']*\])' \|\| '(\[[^']*\])'\) \}\}", android)
+    walk = read("tools", "walk_test.py")
+    body = walk[walk.index("def one_console("):]
+    sections = set(re.findall(r'\bwant\("([\w-]+)"\)', body[:body.index("\ndef ", 1)]))
+    if not part:
+        problems.append("android.yml: play does not say which parts it plays with `everything` and without")
+    else:
+        long, short = (json.loads(one) for one in part.groups())
+        if short != ["--play wordsearch"]:
+            problems.append("android.yml: a change plays %s, not Word Search alone" % short)
+        if len(sections) < 5 or set(long) != set(short) | {"--only " + one for one in sections}:
+            problems.append("android.yml: with `everything` it plays %s, and one_console() has the "
+                            "sections %s" % (long, ", ".join(sorted(sections))))
+    if "--on android ${{ matrix.part }}" not in android:
+        problems.append("android.yml: play does not walk the part its job is for")
+    for flow, says in (("ci.yml", "${{ github.event_name == 'workflow_dispatch' }}"), ("release.yml", "true")):
+        called = jobs(strip_comments(read(".github", "workflows", flow))).get("android", "")
+        if not re.search(r"^\s+everything: %s\s*$" % re.escape(says), called, re.M):
+            problems.append("%s: android is not called with `everything: %s`" % (flow, says))
     games = strip_comments(read(".github", "workflows", "card-games.yml"))
     for needle in ("workflow_call", "ref: ${{ inputs.ref }}",
                    "tools/pack_card_games.py", "sha256sum -c", "name: card-games"):
@@ -936,6 +958,15 @@ def switched_off():
         yield ("ci.yml: verify no longer judges " + job, "ci.yml",
                re.sub(r' "\$\{\{ needs\.%s\.result \}\}"(?! = )|^.*"\$\{\{ needs\.%s\.result \}\}" = .*$'
                       % (job, job), "", text, flags=re.M))
+    for what, flow, was, now in (
+            ("android.yml: a section left out", "android.yml", ', "--only party"', ""),
+            ("android.yml: every job plays the same", "android.yml", "--on android ${{ matrix.part }}",
+             "--on android --play wordsearch"),
+            ("release.yml: Android's long sections not asked for", "release.yml", "everything: true",
+             "everything: false"),
+            ("ci.yml: Android's long sections not asked for at night", "ci.yml",
+             "everything: ${{ github.event_name == 'workflow_dispatch' }}", "everything: false")):
+        yield what, flow, strip_comments(read(".github", "workflows", flow)).replace(was, now)
 
 
 def notices():

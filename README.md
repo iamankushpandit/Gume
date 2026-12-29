@@ -2946,7 +2946,11 @@ request that changes only documents builds no board.
   more for the processor of Google's Android emulator, and Word Search is
   played there by the test that plays it on the PC, with a finger's touch
   going through Android itself. That app is thrown away with the machine it
-  ran on. Nothing is published: the APK for a tablet is built by hand.
+  ran on. At night and before a release the rest of the walk is played there
+  too, in five parts side by side: every game as Guest, the administrator's
+  screens, the group games, the opening cards and the ring. The longest takes
+  about half an hour, so a change does not wait for them.
+  Nothing is published: the APK for a tablet is built by hand.
 - **Every game from a card.** Each game under `wasm/` is compiled from its C
   source, and the ones a release ships are packed as they go on a card
   (`tools/pack_card_games.py`). One that no longer builds fails the pull

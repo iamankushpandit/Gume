@@ -277,6 +277,7 @@ jobs:
     uses: ./.github/workflows/android.yml
     with:
       ref: ${{ needs.checks.outputs.tag }}
+      everything: true
 
   pi:
     needs: checks

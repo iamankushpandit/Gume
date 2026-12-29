@@ -634,6 +634,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.host == 'true'
     uses: ./.github/workflows/android.yml
+    with:
+      # Started by hand, or by the night (tools/ready_to_release.py).
+      everything: ${{ github.event_name == 'workflow_dispatch' }}
 
   # The card games, built from source and packed (card-games.yml), on every
   # pull request: a minute's work, and the one thing that notices a change

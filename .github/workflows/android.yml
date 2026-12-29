@@ -33,6 +33,10 @@ on:
         description: "The commit to build; empty for the caller's own"
         type: string
         default: ""
+      everything:
+        description: "Play the long sections too: at night and before a release"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -73,10 +77,19 @@ jobs:
             xargs -0 javac --release 8 -nowarn -Xlint:-options -cp "$JAR" -d build/android/classes
 
   # The setup and Word Search, by the PC's own tests, in Google's emulator
-  # (tools/driver_android.py, docs/TESTING-A-PLATFORM.md).
+  # (tools/driver_android.py, docs/TESTING-A-PLATFORM.md). With `everything`,
+  # each long section of the walk as well, a job for each: guest takes about
+  # 26 minutes, admin and splash 16, small 14, party 12, and a change does not
+  # wait for them. check_release_gate.py holds the list to the sections that
+  # walk_test.py's one_console() has.
   play:
+    name: play (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.everything && '["--play wordsearch", "--only guest", "--only admin", "--only splash", "--only small", "--only party"]' || '["--play wordsearch"]') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v7
         with:
@@ -104,4 +117,4 @@ jobs:
       - name: Play the shared tests on Android
         run: |
           PATH="$ANDROID_HOME/platform-tools:$PATH"
-          python tools/walk_test.py build/android-test/braino-test.apk --on android --play wordsearch
+          python tools/walk_test.py build/android-test/braino-test.apk --on android ${{ matrix.part }}
