@@ -9,7 +9,9 @@
 
 #include "AppRuntime.h"
 
+#include "GameBuild.h"
 #include "engine/NearbyPlay.h"
+#include "engine/QuizProviders.h"
 
 /* The calls every screen makes on the runtime -- storage, sound, feedback,
  * capabilities -- most of them a straight hand-off to Board. Kept apart from
@@ -39,6 +41,19 @@ bool BrainoApp::requireCapability(uint32_t capability, const char* action) {
 
 ContentLoader& BrainoApp::content() {
     return content_;
+}
+
+bool BrainoApp::quizAt(uint8_t index, Quiz::Source& out) {
+    /* Only Mix Bag asks. An image without it names no provider, so none is
+     * linked and the quizzes cost it nothing twice. */
+    if constexpr (!GameBuild::has("mixbag")) return false;
+    if (index >= playableAppCount()) return false;
+    const AppDefinition& app = playableAppAt(index);
+    out.provider = Quiz::of(app.id());
+    out.title = app.title();
+    out.icon = app.icon();
+    out.offered = out.provider != nullptr && app.built() && app.playableHere() && app.visible(board_);
+    return true;
 }
 
 uint32_t BrainoApp::getScore(const char* key, uint32_t fallback) {

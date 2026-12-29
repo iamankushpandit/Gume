@@ -10,6 +10,7 @@
 #include "FlagGame.h"
 #include "map_n_flag.h"
 #include "engine/AppRegistry.h"
+#include "games/FlagQuiz.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
 
@@ -166,51 +167,9 @@ void FlagGame::startLevel() {
     deck_.reset(poolSize_);
 }
 
-bool FlagGame::canOffer(const CountryFact* cand) const {
-    if (cand == nullptr || cand == current_) return false;
-    if (!FC::offers(ladder_.level(), current_->continent, cand->tier, cand->continent)) {
-        return false;
-    }
-    if (FC::lookalike(cand->iso2, current_->iso2)) return false;
-    // Capitals must be distinct too, since the bonus round reuses these.
-    if (strcmp(cand->capital, current_->capital) == 0) return false;
-    for (uint8_t j = 0; j < OPTION_COUNT; ++j) {
-        if (options_[j] == cand) return false;
-        if (options_[j] != current_ && options_[j] != nullptr &&
-            FC::lookalike(cand->iso2, options_[j]->iso2)) {
-            return false;
-        }
-    }
-    return true;
-}
-
 void FlagGame::makeOptions() {
     correctBtn_ = static_cast<uint8_t>(random(OPTION_COUNT));
-    for (uint8_t i = 0; i < OPTION_COUNT; ++i) options_[i] = current_;
-
-    for (uint8_t i = 0; i < OPTION_COUNT; ++i) {
-        if (i == correctBtn_) continue;
-        for (uint8_t attempt = 0; attempt < 80; ++attempt) {
-            const CountryFact* cand =
-                &COUNTRY_FACTS[static_cast<uint16_t>(random(COUNTRY_FACT_COUNT))];
-            if (!canOffer(cand)) continue;
-            options_[i] = cand;
-            break;
-        }
-        /* Deterministic fallback: random sampling can in principle exhaust its
-         * attempts, and leaving the slot as current_ would show the same
-         * country on two buttons. host test flag_course_test proves every
-         * question of every level has three to find. */
-        if (options_[i] == current_) {
-            const uint16_t start = static_cast<uint16_t>(random(COUNTRY_FACT_COUNT));
-            for (uint16_t k = 0; k < COUNTRY_FACT_COUNT; ++k) {
-                const CountryFact* cand = &COUNTRY_FACTS[(start + k) % COUNTRY_FACT_COUNT];
-                if (!canOffer(cand)) continue;
-                options_[i] = cand;
-                break;
-            }
-        }
-    }
+    FlagQuiz::choose(ladder_.level(), current_, correctBtn_, options_, [](uint16_t n) { return random(n); });
 }
 
 /* A plain shuffle. It used to force the capital onto a different button from

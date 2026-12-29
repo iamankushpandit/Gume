@@ -101,7 +101,7 @@ struct Level {
 };
 
 /* Pools: 8, 12, 32, 56, 154, 68, 24, drawn, drawn, 114, 154, 88. */
-constexpr Level LEVELS[LEVEL_COUNT] = {
+inline constexpr Level LEVELS[LEVEL_COUNT] = {
     {Lang::key("Halves and quarters"), 8},
     {Lang::key("Thirds"), 12},
     {Lang::key("Fifths, sixths, eighths"), 32},

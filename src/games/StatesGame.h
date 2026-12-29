@@ -48,7 +48,6 @@ private:
     Rect answerRect(uint8_t i, int16_t w, int16_t h) const;
     Rect tierRect(int16_t w) const;
     void startLevel();
-    bool canOffer(const StateFact* cand, bool close) const;
     void newQuestion();
 
     Course::Ladder ladder_;

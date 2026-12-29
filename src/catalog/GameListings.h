@@ -79,3 +79,4 @@ const AppMetadata& crosswordAppMetadata();
 const AppMetadata& botanyAppMetadata();
 const AppMetadata& humanBodyAppMetadata();
 const AppMetadata& animalsAppMetadata();
+const AppMetadata& mixBagAppMetadata();

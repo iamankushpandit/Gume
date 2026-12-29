@@ -36,6 +36,12 @@ public:
     void begin(GameHost&) override {}
     void update(GameHost&, const TouchPoint&) override {}
 };
+/* One for all of them: a static inside Seat<> is one for each game left out,
+ * sixteen bytes of RAM apiece on a board. */
+inline Game& absentGame() {
+    static AbsentGame absent;
+    return absent;
+}
 
 /* A game's place in the arena -- or, for a game this image leaves out, none:
  * the second form never names the game's constructor, so nothing of the game
@@ -44,10 +50,7 @@ template <class T, bool Built> struct Seat {
     static Game& in(GameInstances& games) { return games.playable.use<T>(); }
 };
 template <class T> struct Seat<T, false> {
-    static Game& in(GameInstances&) {
-        static AbsentGame absent;
-        return absent;
-    }
+    static Game& in(GameInstances&) { return absentGame(); }
 };
 
 Game& ticTacToe(GameInstances& games) { return Seat<TicTacToeGame, GameBuild::has("tictactoe")>::in(games); }
@@ -103,6 +106,7 @@ Game& crossword(GameInstances& games) { return Seat<CrosswordGame, GameBuild::ha
 Game& botany(GameInstances& games) { return Seat<BotanyGame, GameBuild::has("botany")>::in(games); }
 Game& humanBody(GameInstances& games) { return Seat<HumanBodyGame, GameBuild::has("humanbody")>::in(games); }
 Game& animals(GameInstances& games) { return Seat<AnimalsGame, GameBuild::has("animals")>::in(games); }
+Game& mixBag(GameInstances& games) { return Seat<MixBagGame, GameBuild::has("mixbag")>::in(games); }
 /* These six are built in the arena as they are opened (engine/ScreenArena.h),
  * so for them game() constructs a fresh screen: it is called once per visit,
  * by BrainoApp::enterApp(), and leaveActiveGame() destroys it. */
@@ -126,12 +130,15 @@ AppDefinition metadataCatalogApp(const AppMetadata& metadata, Game& (*instance)(
 
 AppDefinition systemApp(const char* id, const char* title, const char* subtitle,
                         LauncherIcon icon, Game& (*instance)(GameInstances&),
-                        uint32_t capabilities, bool followsLayout = false) {
+                        uint16_t capabilities, bool followsLayout = false) {
     return AppDefinition{nullptr, id, title, subtitle,
                          true, followsLayout, icon, capabilities, instance};
 }
 
 }
+
+static_assert(sizeof(AppDefinition) == 5 * sizeof(void*) + (sizeof(void*) == 8 ? 8 : 4),
+              "a row of the table has grown, and every row is static RAM on a board");
 
 const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
     metadataCatalogApp(memoryAppMetadata(), memory),
@@ -202,6 +209,7 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
     metadataCatalogApp(botanyAppMetadata(), botany),
     metadataCatalogApp(humanBodyAppMetadata(), humanBody),
     metadataCatalogApp(animalsAppMetadata(), animals),
+    metadataCatalogApp(mixBagAppMetadata(), mixBag),
     /* Follows layout: every rect is measured against the live panel, and the
      * practice chart is the one screen here that is better tall. */
     systemApp("scores", "Scores", "Best & worst.", LauncherIcon::Scores, scores,

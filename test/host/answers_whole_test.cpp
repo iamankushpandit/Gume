@@ -40,6 +40,11 @@
 // and line it comes from. Not covered, and why: Spanish and Money draw their
 // own text over an empty drawButton(); GRE Words, Elements, Odd One Out,
 // Shapes, Colour Mix, Memory and Cinnamon draw no answers with drawButton().
+//
+// Mix Bag asks these quizzes' questions in buttons of its own, so every answer
+// is laid into those as well, in the part beside a tick or a cross
+// (MixBagLayout.h: 149 x 38 and 216 x 28, each less MARK_ROOM). Its answers
+// from the quizzes above that are not covered here are mix_bag_test.cpp's.
 #include "ui/ButtonText.h"
 #include "ui/LangText.h"
 
@@ -671,6 +676,13 @@ static void testChoose() {
     const char* noSpace = "\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96";
     const ButtonText::Fit ns = ButtonText::choose(noSpace, 60, 60, 2, widthOf, lineEnglish);
     CHECK(ns.lines == 1 && ns.breakAt == 0, "a word with no space was split at %zu", ns.breakAt);
+    /* A label with none of Hindi's letters does without its taller lines, but
+     * only where it would be cut. */
+    const char* english = "accept reluctantly, without protest";
+    const ButtonText::Fit low = ButtonText::choose(english, 205, 28, 2, widthOf, lineHindi);
+    CHECK(low.whole && low.plain && low.lines == 2 && low.font == 1, "\"%s\" is cut on a Hindi screen", english);
+    const ButtonText::Fit roomy = ButtonText::choose(english, 205, 50, 2, widthOf, lineHindi);
+    CHECK(roomy.whole && !roomy.plain, "\"%s\" lost Hindi's lines where there was room", english);
     /* Hindi's taller line: two lines of Text need 2 * 20 + 4 rows. */
     CHECK(ButtonText::lineStep(2, lineHindi) == 20, "Hindi's line of Text steps %d", ButtonText::lineStep(2, lineHindi));
 }
@@ -698,6 +710,12 @@ int main() {
     collectNumberQuizzes();
     collectComposedQuizzes();
     collectPlaces();
+
+    for (Quiz& q : s_quizzes) {
+        if (strcmp(q.id, "sort") == 0 || strcmp(q.buttons[0].where, "landscape") != 0) continue;
+        q.buttons.push_back(Button{"in Mix Bag, landscape", 138, 38, 2});
+        q.buttons.push_back(Button{"in Mix Bag, upright", 205, 28, 2});
+    }
 
     std::vector<Miss> misses;
     std::map<std::string, Tally> tallies[2];   // [0] English, [1] translations

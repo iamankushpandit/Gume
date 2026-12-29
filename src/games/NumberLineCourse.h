@@ -54,7 +54,7 @@ struct Level {
 
 /* Pools: 15 + 40 + 40 + 80 + 72 + 110 + 72 + 30 + 80. The test checks each
  * one is exactly the number of different questions. */
-constexpr Level LEVELS[LEVEL_COUNT] = {
+inline constexpr Level LEVELS[LEVEL_COUNT] = {
     {Lang::key("First hops"), 15},         // watch, then read: within five
     {Lang::key("Hop right"), 40},          // add within ten, answer first
     {Lang::key("Hop left"), 40},           // take away within ten

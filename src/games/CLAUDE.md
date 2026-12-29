@@ -1332,6 +1332,68 @@ Practice's strip.
 - **The game is on the fixed 320x240 landscape canvas** (no `followsLayout`),
   so there is no portrait layout to keep.
 
+## Mix Bag
+
+Questions from every quiz, one after another. `MixBagDeal.h` (whose turn it
+is) and `MixBagRun.h` (levels, misses, clock, score, tally) are pure and proved by
+`test/host/mix_bag_test.cpp`; `MixBagGame.cpp` is the flow, `MixBagDraw.cpp`
+the choice of mode and a question, `MixBagResult.cpp` the chart and the last
+thirty days, all over `MixBagLayout.h`.
+
+- **No ESP32 image carries it** (`[esp32_games_out]` in `platformio.ini`), and
+  it runs on a board all the same: keep its memory, its repaints and its
+  320x240 layout as if it were there, so that taking its name off that list
+  brings it back. While it is out, `BrainoApp::quizAt()` names no provider, so
+  none is linked, and `check_platforms.py --elf` fails on an image with one.
+- **Mix Bag knows no quiz.** It asks `AppContext::quizAt()` for whatever
+  provider each game has (`engine/QuizProviders.cpp`); `check_catalog.py`
+  fails a Mix Bag file that names a quiz's header or id. A quiz changes what
+  it asks here by changing its provider, never here.
+- **A provider makes the question from the quiz's own course**, whole, from
+  (track, level, seed), so the same seed is the same question: that is how a
+  missed one comes back and how a change of language says it again. Option 0
+  is the answer; Mix Bag shuffles. It must not need its game's screen, which
+  is not built while Mix Bag is up. A long table in the course's header is
+  `inline constexpr`, or the image carries one for the quiz and one for the
+  provider (`check_catalog.py`). A course question that is not four
+  written answers is refused (`make()` returns false) and another is drawn.
+- **A picture is drawn once.** The quiz's screen and its provider call the
+  same function (`CountingQuiz::drawThings()`, `PieArt`,
+  `TimeQuiz::drawClock()`, `ShapeArithQuiz::drawShape()`,
+  `NumberLineQuiz::drawLine()`, `FingersQuiz::drawHand()`). `Question::wide`
+  is a picture that wants a strip; any other gets a square.
+- **An answer never moves a quiz's level; Mix Bag has levels of its own.**
+  `MixBag::questionLevel()`: at level 1 each question comes at
+  `courseLevelOf()` that quiz, and each of the ten levels asks every quiz one
+  harder, up to that quiz's top. Mixed questions are harder than ten of a
+  kind, and a player who slips on them has not lost the quiz's level. The
+  ladder, the six dots (`LevelGoal`) and the store are every course's.
+- **How to play is two `Ui::ModeCard`s**, with the level on Practice's and
+  Timed's alike; `drawWay()` draws their pictures.
+- **An answer is whole in its button in every language.** The four are
+  `Ui::drawButtonLabel()` in the room beside the tick or the cross
+  (`MARK_ROOM`), which `answers_whole_test.cpp` and `mix_bag_test.cpp` measure
+  for every quiz that is asked here.
+- **An explanation is never cut.** It takes the rows it needs from the
+  panel's foot up (`MixBagLayout::noteGrows()`); then the panel is drawn
+  again with the question in what is left over it, the quiz's icon gives way
+  first, and where both do not fit the question does, because it has been
+  read. `mix_bag_play_test.cpp` plays this screen with every explanation of
+  every quiz, in five languages and both ways up.
+- **The best score is stored in `answer()`**, through `keepScore()`, never on
+  the last screen: Home comes before it. The worst waits for a game's end.
+- **A question Timed brought by itself takes no press for `DEAF_MS`**: the
+  press was meant for the answer that was still up.
+- **Subjects take turns, then quizzes inside one**, so five number quizzes
+  do not crowd out the one about time. A quiz hidden from the player, dimmed
+  here or left out of the image is not asked.
+- **`MixBag::RULES` is both modes**: misses allowed, the clock, and whether
+  the clock is each question's or the game's. The clock stops while an answer
+  is shown and for time away (`resume()`).
+- **The practice record's levels are subjects here** (`PracticeGames.cpp`,
+  `subjects`), stored as the subject plus one, so `Quiz::Subject` is
+  appended to and never reordered. Scores shows them by name.
+
 ## Elements
 
 `ElementsGame.cpp` (flow, the table, the tabs), `ElementsGroups.cpp` (the

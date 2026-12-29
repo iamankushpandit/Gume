@@ -10,18 +10,11 @@
 #include "FingerCountGame.h"
 #include <esp_system.h>   // esp_random(), for the deck and the options
 #include "engine/AppRegistry.h"
+#include "games/FingersQuiz.h"
 #include "games/PracticeGames.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
-using Lang::trc;
-
-namespace {
-constexpr uint16_t SKIN_UP   = 0xFDB6;   // warm skin tone, raised
-constexpr uint16_t SKIN_DOWN = 0x9CD3;   // dimmed, folded down
-constexpr uint16_t NAIL      = 0xFEDA;
-
-}
 
 const char* FingerCountGame::title() const {
     return fingerCountAppMetadata().screenTitle != nullptr
@@ -49,45 +42,29 @@ constexpr int16_t HINT_H = 20;
  * shorter, the thumbs still mirrored, over a row of four taller answers.
  * Every draw and hit test asks layoutFor() with the canvas it has now, so a
  * device pivoted mid-question redraws the same fingers the other way up. */
-struct Layout {
-    int16_t handX[2];               // each hand's first finger column, from the left
-    int16_t palmTop[2];             // each hand's palm, under its fingers
-    int16_t palmH;
-    int16_t fingerW, fingerPitch;
-    /* Finger lengths, thumb -> little. The middle finger is tallest, which
-     * makes the hand read as a hand and separates the tips much further
-     * apart than the old flat row of circles ever did. */
-    int16_t len[5];
-    int16_t stub;                   // a folded-down finger
-    int16_t labelDy;                // the hand's name, down from its palm top
+struct Layout : FingersQuiz::Sizes {
     int16_t buttonY, buttonH;
     int16_t answerX, answerW, answerStep;
     int16_t doneX, doneW;
 
-    constexpr int16_t tallest() const { return len[2]; }
     constexpr int16_t palmBottom(uint8_t hand) const {
         return static_cast<int16_t>(palmTop[hand] + palmH);
-    }
-    constexpr int16_t palmW() const { return static_cast<int16_t>(4 * fingerPitch + fingerW + 8); }
-    /* What drawHand() clears above a palm before painting the fingers. */
-    constexpr int16_t clearTop(uint8_t hand) const {
-        return static_cast<int16_t>(palmTop[hand] - tallest() - 1);
     }
 };
 
 constexpr Layout layoutFor(int16_t w, int16_t h) {
     return h > w
-        ? Layout{{static_cast<int16_t>((w - (4 * 34 + 28 + 8)) / 2 + 4),
+        ? Layout{{{static_cast<int16_t>((w - (4 * 34 + 28 + 8)) / 2 + 4),
                   static_cast<int16_t>((w - (4 * 34 + 28 + 8)) / 2 + 4)},
                  {145, 229}, 30,
                  28, 34,
-                 {30, 40, 46, 40, 32}, 10, 17,
+                 {30, 40, 46, 40, 32}, 10, 17},
                  266, 44,
                  12, 48, 56,
                  static_cast<int16_t>((w - 160) / 2), 160}
-        : Layout{{22, 172}, {152, 152}, 30,
+        : Layout{{{22, 172}, {152, 152}, 30,
                  22, 26,
-                 {34, 46, 52, 46, 36}, 12, 17,
+                 {34, 46, 52, 46, 36}, 12, 17},
                  196, 34,
                  12, 68, 76,
                  88, 144};
@@ -115,25 +92,12 @@ static_assert(fits(PORT, GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH), "the portrait h
 static_assert(LAND.handX[0] - 4 + LAND.palmW() < LAND.handX[1] - 4, "the hands overlap");
 static_assert(PORT.clearTop(1) >= PORT.palmBottom(0), "clearing the right hand erases the left");
 
-/* Course finger i: 0..4 the left hand from the thumb, 5..9 the right hand
- * from the thumb. The left thumb is drawn at the left end of its hand and
- * the right thumb at the right end of its, so the two hands mirror. */
-int16_t fingerX(const Layout& l, uint8_t idx) {
-    if (idx < 5) return static_cast<int16_t>(l.handX[0] + idx * l.fingerPitch);
-    return static_cast<int16_t>(l.handX[1] + (4 - (idx - 5)) * l.fingerPitch);
-}
-
-int16_t fingerTop(const Layout& l, uint8_t idx, bool up) {
-    const int16_t len = up ? l.len[idx % 5] : l.stub;
-    return static_cast<int16_t>(l.palmTop[idx / 5] - len);
-}
-
 Rect fingerRect(const Layout& l, uint8_t idx) {
     // The touch target always spans the full possible finger height, so a
     // folded-down finger is just as easy to tap back up as a raised one.
     const uint8_t hand = idx / 5;
     const int16_t top = static_cast<int16_t>(l.palmTop[hand] - l.tallest());
-    return Rect{fingerX(l, idx), top, l.fingerW, static_cast<int16_t>(l.palmBottom(hand) - top)};
+    return Rect{FingersQuiz::fingerX(l, idx), top, l.fingerW, static_cast<int16_t>(l.palmBottom(hand) - top)};
 }
 }   // namespace
 
@@ -282,38 +246,7 @@ void FingerCountGame::update(AppContext& host, const TouchPoint& touch) {
  * fingers and its label. Idempotent, so a finger tapped repaints its hand
  * and nothing else. */
 void FingerCountGame::drawHand(Ui::Renderer& tft, uint8_t hand) const {
-    const Layout l = layoutFor(tft.width(), tft.height());
-    const int16_t palmTop = l.palmTop[hand];
-    const int16_t x0 = l.handX[hand];
-    const int16_t palmX = static_cast<int16_t>(x0 - 4);
-    const int16_t palmW = l.palmW();
-    const int16_t palmH = static_cast<int16_t>(l.palmH + 6);
-    tft.fillRect(palmX, l.clearTop(hand), palmW, static_cast<int16_t>(l.tallest() - 5), Ui::bg());
-    tft.fillRoundRect(palmX, static_cast<int16_t>(palmTop - 6), palmW, palmH, 8, SKIN_UP);
-    tft.drawRoundRect(palmX, static_cast<int16_t>(palmTop - 6), palmW, palmH, 8, Ui::outline());
-
-    for (uint8_t d = 0; d < 5; ++d) {
-        const uint8_t idx = static_cast<uint8_t>(hand * 5 + d);
-        const int16_t x = fingerX(l, idx);
-        const int16_t top = fingerTop(l, idx, isUp(idx));
-        const int16_t h = static_cast<int16_t>(palmTop + 4 - top);
-        const uint16_t col = isUp(idx) ? SKIN_UP : SKIN_DOWN;
-        tft.fillRoundRect(x, top, l.fingerW, h, 9, col);
-        tft.drawRoundRect(x, top, l.fingerW, h, 9, Ui::outline());
-        if (isUp(idx)) {
-            // A nail on the tip reads as "up" at a glance.
-            tft.fillRoundRect(static_cast<int16_t>(x + 5), static_cast<int16_t>(top + 5),
-                              static_cast<int16_t>(l.fingerW - 10), 8, 3, NAIL);
-        }
-    }
-    /* Labels sit ON the palms. Above the hands they collided with the middle
-     * fingertip. */
-    tft.setTextDatum(MC_DATUM);
-    tft.setTextColor(Ui::rgb(150, 90, 88), SKIN_UP);
-    tft.drawString(hand == 0 ? trc("a hand", "Left") : trc("a hand", "Right"),
-                   static_cast<int16_t>(x0 + 2 * l.fingerPitch + l.fingerW / 2),
-                   static_cast<int16_t>(palmTop + l.labelDy), 2);
-    tft.setTextDatum(TL_DATUM);
+    FingersQuiz::drawHand(tft, layoutFor(tft.width(), tft.height()), hand, raised_, Ui::bg());
 }
 
 void FingerCountGame::drawPrompt(Ui::Renderer& tft) const {

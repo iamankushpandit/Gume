@@ -840,7 +840,7 @@ runtime.
 
 Not built yet: a game that held the console being refused the next time,
 and a signature being checked. The runtime is in every ESP32 product image:
-the images leave State Flags and State Maps out to make room for it
+the images leave games out, State Flags and State Maps first, to make room for it
 (`[esp32_games_out]` in `platformio.ini`). The card images are built with it
 on in CI, and the Raspberry Pi images are started in QEMU there.
 
