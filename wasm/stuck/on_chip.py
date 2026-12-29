@@ -26,9 +26,10 @@ administrator with the stack a small board gives, and:
     the console goes home, still answers, and has not restarted;
   * the longest function that tools/wasm_depth.py lets a game have, each .wasm
     in released/ -- the games of past releases, which are on people's cards --
-    and each .wasm named on the command line plays for a while and is not ended, and the stack it
-    really used is no more than tools/wasm_depth.py says with what a host
-    function may add, which is printed beside it.
+    the duel and the keeper beside this folder, and each .wasm named on the
+    command line plays for a while and is not ended, and the stack it really
+    used is no more than tools/wasm_depth.py says with what a host function
+    may add, which is printed beside it.
 
 QEMU's time is not a board's, so nothing here is about speed.
 """
@@ -155,7 +156,8 @@ def main():
         data = longest()
         send(run, "longest", data)
         plays(run, "longest", data)
-        games = sorted(glob.glob(os.path.join(HERE, "released", "*.wasm"))) + args.games
+        games = sorted(glob.glob(os.path.join(HERE, "released", "*.wasm")))
+        games += [os.path.join(ROOT, "wasm", n, n + ".wasm") for n in ("duel", "keeper")] + args.games
         for path in games:
             name = re.sub(r"[^a-z0-9]", "", os.path.splitext(os.path.basename(path))[0])
             with open(path, "rb") as f:

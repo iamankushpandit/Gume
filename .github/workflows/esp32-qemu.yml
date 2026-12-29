@@ -193,7 +193,6 @@ jobs:
         run: >-
           python wasm/stuck/on_chip.py --dir ~/esp-qemu
           --build .pio/build/qemu_cards wasm/stress/stress.wasm
-          wasm/duel/duel.wasm wasm/keeper/keeper.wasm
 
       # The same image again, this time with its panel and its touch: every
       # game tile and every system app pressed and photographed. The pictures

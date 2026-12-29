@@ -25,7 +25,7 @@ words, and the count below is the count of the rows.
 | walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then short starts as a Raspberry Pi, as a console in use and as a computer already on Wi-Fi with `walk_consoles_test.py`, then `about_fit_test.py`, `phone_guard_test.py` and `test_switches_test.py` |
 | walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, then `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
 | build | `ci.yml` | every ESP32 image, and `check_platforms.py --elf` and `check_credits.py --map` on each |
-| esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py` |
+| esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py`; card games that go too deep sent to `env:qemu_cards`, by `wasm/stuck/on_chip.py` |
 | android | `android.yml` | the Android build, compiled for both processors |
 | cardgames | `card-games.yml` | the card games built from source and packed |
 | card-update | `card-update.yml` | `pi_update_test.py`: the Raspberry Pi card update run on made-up card images, on Windows |

@@ -17,6 +17,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
   on.** It used to restart an ESP32 board. The console goes home and says the
   game is too big for it. A game may use as much as before, and more on a board
   with memory to spare; Tap Square needs a fifth less.
+- **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
+  were built whenever `platformio.ini` changed. The README lists each one and
+  how to build it yourself.
 
 ## 5.16.0 — 2026-12-25
 

@@ -72,6 +72,7 @@ BOARDLESS_ENVS = ("wifidiag", "s3diag", "diag4", "diag32p", "audiodiag")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pack_release            # noqa: E402  (path set immediately above)
 import envs as env_kinds       # noqa: E402
+import repo_files               # noqa: E402
 
 
 def read(*parts):
@@ -222,6 +223,54 @@ def check_ini(problems, headers):
     check_workflow_envs(problems, text)
 
 
+# The diagnostic environments a workflow builds, the emulator's own two.
+BUILT_DIAGNOSTIC = (("esp32-qemu.yml", "qemu"), ("esp32-qemu.yml", "qemu_cards"))
+
+
+def check_no_diagnostics(problems, ini):
+    """No workflow builds a diagnostic environment but the emulator's own, and
+    the README lists every one of them for whoever wants to build it.
+
+    Asked of envs.for_changes() with every file of the repository at once, so
+    whatever change CI is given, none is in its answer; and read out of every
+    workflow, so none is named by hand.
+    """
+    try:
+        bench = env_kinds.of_kind(env_kinds.DIAGNOSTIC, ini)
+    except SystemExit:
+        return                           # said by the caller
+    everything = repo_files.tracked(ROOT)
+    for env in env_kinds.for_changes(everything, ini, with_product=True):
+        if env in bench:
+            problems.append(
+                "tools/envs.py --for-changes answers `%s`, a diagnostic "
+                "environment: CI builds none (README, Diagnostics)" % env)
+
+    folder = os.path.join(ROOT, ".github", "workflows")
+    for name in sorted(os.listdir(folder)):
+        text = "\n".join(line.split("#", 1)[0]
+                         for line in read(".github", "workflows", name).splitlines())
+        if re.search(r"envs\.py[^\n]*--(diagnostic|all)\b", text):
+            problems.append(".github/workflows/%s asks tools/envs.py for the "
+                            "diagnostic environments, which no workflow "
+                            "builds" % name)
+        for env in re.findall(r"(?:-e|--environment)[ =]([\w-]+)", text):
+            if env in bench and (name, env) not in BUILT_DIAGNOSTIC:
+                problems.append(".github/workflows/%s builds `%s`, a "
+                                "diagnostic environment" % (name, env))
+
+    part = re.search(r"^### Diagnostics\n(.*?)(?=^#)", read("README.md"), re.M | re.S)
+    listed = set()
+    for row in re.findall(r"^\| (`[^|]*) \|", part.group(1) if part else "", re.M):
+        listed.update(re.findall(r"`([\w-]+)`", row))
+    for env in sorted(set(bench) - listed):
+        problems.append("README.md's Diagnostics table does not list `%s`, a "
+                        "diagnostic environment in platformio.ini" % env)
+    for env in sorted(listed - set(bench)):
+        problems.append("README.md's Diagnostics table lists `%s`, which is "
+                        "not a diagnostic environment in platformio.ini" % env)
+
+
 def check_workflow_envs(problems, ini):
     """Every environment a workflow names has to exist, and every workflow that
     builds firmware has to ask tools/envs.py which environments those are.
@@ -263,6 +312,8 @@ def check_workflow_envs(problems, ini):
         problems.append(
             "platformio.ini has an [env:*] with no `custom_env_kind` -- see "
             "tools/envs.py. Run `python tools/envs.py --all` for the detail.")
+
+    check_no_diagnostics(problems, ini)
 
     for name in ("ci.yml", "pages.yml", "release.yml"):
         try:

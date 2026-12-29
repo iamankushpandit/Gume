@@ -41,7 +41,9 @@ There are three kinds:
   `-D GUME_EXPERIMENTAL=1` and nothing else may: that is what the firmware
   knows of it, and classify() refuses the one without the other. Publishing
   it is changing the word to `product` and dropping the flag.
-- `diagnostic` -- a bench probe, built when its own source moves.
+- `diagnostic` -- for the bench: a hardware probe, or the console for the
+  emulator. No workflow builds one, except that esp32-qemu.yml builds `qemu`
+  and `qemu_cards` for itself. Whoever needs a probe builds it (README, "Diagnostics").
 
     python tools/envs.py --product              app app_e32r32p ...
     python tools/envs.py --product --pio-args   -e app -e app_e32r32p ...
@@ -58,9 +60,10 @@ conservatively -- `app` for any firmware source, every board for
 platformio.ini, the shared board contract or src/hal/ -- except that one
 board's own header, include/boards/<id>.h, builds only the environments whose
 board section names it. host/ and test/ build no board at all: nothing under
-them is in a board's image. The diagnostic side answers from each
-environment's own `build_src_filter`, so touching `src/battery_diag.cpp`
-builds the four batdiag environments and nothing else.
+them is in a board's image. It never answers with a diagnostic environment
+(the owner's decision of 25 December 2026): a change to platformio.ini built
+twelve probes nobody downloaded. A probe's own source, which its
+`build_src_filter` names, builds nothing, because no image CI makes has it.
 
 `--for-changes --reaches-host` answers the same question for the PC build of
 host/: true or false. `--reaches-game-maker` answers it for the game maker's
@@ -106,14 +109,6 @@ PRODUCT_WIDE = (
     "include/BoardConfig.h",
     "src/hal/",
 )
-
-# The diagnostics sweep on a narrower trigger, and deliberately so. Their build
-# flags live in platformio.ini and nowhere else, so that file moving is the one
-# change that can break all of them at once. A board header is NOT here: a
-# probe that composes a board section compiles the same header the product
-# environment for that board already compiles, so the product build is the test
-# and building the probe again would only be slower at saying so.
-DIAGNOSTIC_WIDE = ("platformio.ini",)
 
 # The reference product environment. A change under src/ or include/ that is
 # not board-wide still has to compile, and compiling it once is what a pull
@@ -295,13 +290,13 @@ def diagnostic_sources(ini=None):
 
 
 def for_changes(paths, ini=None, with_product=False):
-    """Which environments a set of changed paths makes it worth building.
+    """Which environments a set of changed paths makes it worth building:
+    product and experimental ones, never a diagnostic one.
 
     `with_product` unions in every product environment regardless of the diff.
     That is what a push to main or dev asks for: those are the branches the
     installer and the release are cut from, so every product board is proven
-    there whatever the diff looked like. The diagnostic half is still selected
-    by the change, which is the whole saving.
+    there whatever the diff looked like.
     """
     ini = read_ini() if ini is None else ini
     kinds = classify(ini)
@@ -340,13 +335,6 @@ def for_changes(paths, ini=None, with_product=False):
         for env in owners.get(path, ()):
             if kinds[env] in FIRMWARE_KINDS:
                 add(env)
-
-    # A probe is built when its own source moves, or when the file its flags
-    # live in does. Not otherwise: that is the whole point.
-    diagnostic_wide = touched(DIAGNOSTIC_WIDE)
-    for env, files in sources.items():
-        if diagnostic_wide or any(path in files for path in paths):
-            add(env)
 
     return [env for env in kinds if env in wanted]
 
@@ -469,8 +457,7 @@ def main():
         # "E32R28T-1 (app)": the board first, because that is what a person
         # reading a red job needs; the environment beside it, because that is
         # what they type to reproduce it. A boardless probe is its env alone.
-        # `kind` rides along so a job can tell a product build, worth
-        # attaching to the run for a tester, from a probe nobody downloads.
+        # `kind` says whether it is published or for testers alone.
         kinds = dict(classify(ini))
         rows = []
         for env in envs:
