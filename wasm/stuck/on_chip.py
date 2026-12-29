@@ -51,6 +51,9 @@ import make                # noqa: E402
 import wasm_depth          # noqa: E402
 
 CHUNK = 48                 # bytes a `wasm-put`: the console's line is 128 characters
+SILENT_S = 5               # a reply to a piece takes a tenth of a second
+SENDS = 3                  # how often one piece is sent at the most
+MOST_LOST = 3              # pieces with no reply in one run, before it fails
 PLAY_S = 25                # how long a game that must live is left to play
 STACK_KB = (wasm_depth.GAME_DEPTH + wasm_depth.KEEP_BACK) // 1024
 BLOCKS = 1000              # deepblocks as big as a board has the memory for
@@ -70,11 +73,60 @@ def must(run, line):
     return said
 
 
-def send(run, name, data):
+def answer(run, seconds):
+    """The console's next reply, or None if it says none in that time."""
+    until = time.time() + seconds
+    bad = run.judge or emu.TROUBLE
+    while time.time() < until:
+        line = run.next_line(until)
+        if line is None:
+            emu.fail("QEMU stopped while a game was being sent")
+        if line and bad.search(line):
+            emu.trouble(run, line, "%r while a game was being sent" % line)
+        if line and OK_OR_ERR.search(line):
+            return line
+    return None
+
+
+def put(run, name, at, piece, lost):
+    """One piece of a game's file, sent until the console has it.
+
+    Only this command may be said twice: the console adds a piece only where
+    the file ends (WasmFiles::writeChunk), and begins the file again at 0, so
+    the same piece again changes nothing. A piece that arrived damaged is no
+    line lost, and fails at once: the reply says the name and how far the
+    piece reached. Each silence is added to `lost`, and too many of them are
+    a fault on the port, not bad luck."""
+    line = "wasm-put %s %d %s" % (name, at, piece.hex())
+    wanted = 'ok put="%s" size="%d"' % (name, at + len(piece))
+    refused = "err put could not write at %d " % at
+    for sent in range(1, SENDS + 1):
+        run.type(line)
+        said = answer(run, SILENT_S)
+        if said is None:
+            lost.append((name, at))
+            emu.say("LOST: no reply to %s at %d within %d s, %d so far; an empty line next"
+                    % (name, at, SILENT_S, len(lost)))
+            if len(lost) > MOST_LOST:
+                emu.fail("%d pieces had no reply: more than bad luck on the serial port" % len(lost))
+            run.type("")            # ends the line if only its newline is missing
+            said = answer(run, SILENT_S)
+            emu.say("LOST: the empty line brought %s" % (repr(said) if said else "nothing; the piece goes again"))
+        if said is None:
+            continue
+        if said == wanted:
+            return
+        if sent > 1 and said.startswith(refused):
+            return                  # it had arrived, and its reply was lost
+        emu.fail("`wasm-put %s %d` was answered %r, not %r" % (name, at, said, wanted))
+    emu.no_answer("no reply to `wasm-put %s %d`, sent %d times" % (name, at, SENDS))
+
+
+def send(run, name, data, lost):
     for at in range(0, len(data), CHUNK):
         if at % (CHUNK * 100) == 0:
             must(run, "unlock 0000")          # it lasts two minutes
-        must(run, "wasm-put %s %d %s" % (name, at, data[at:at + CHUNK].hex()))
+        put(run, name, at, data[at:at + CHUNK], lost)
 
 
 def longest():
@@ -148,13 +200,14 @@ def main():
         # A new console is left in its first-time setup: that session is the
         # administrator's, and Guest, who has the console after it, is given
         # no game from a card.
+        lost = []
         deep = {name: make.GAMES[name][1] for name in sorted(make.DEEP | make.DEEP_ON_A_BOARD)}
         deep["deepblocks"] = make.nested(BLOCKS)
         for name, data in deep.items():
-            send(run, name, data)
+            send(run, name, data, lost)
             too_deep(run, name)
         data = longest()
-        send(run, "longest", data)
+        send(run, "longest", data, lost)
         plays(run, "longest", data)
         games = sorted(glob.glob(os.path.join(HERE, "released", "*.wasm")))
         games += [os.path.join(ROOT, "wasm", n, n + ".wasm") for n in ("duel", "keeper")] + args.games
@@ -162,9 +215,10 @@ def main():
             name = re.sub(r"[^a-z0-9]", "", os.path.splitext(os.path.basename(path))[0])
             with open(path, "rb") as f:
                 data = f.read()
-            send(run, name, data)
+            send(run, name, data, lost)
             plays(run, name, data)
-        emu.say("PASS: %d games ended for their depth, %d played" % (len(deep), len(games) + 1))
+        emu.say("PASS: %d games ended for their depth, %d played; %d pieces had no reply at first"
+                % (len(deep), len(games) + 1, len(lost)))
         return 0
     except emu.Failed as why:
         emu.say("FAIL: %s" % why)
