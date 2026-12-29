@@ -112,6 +112,7 @@ void sendState() {
         int sw = 0, sh = 0;
         panelSize(sw, sh);
         m += ",\"sw\":" + std::to_string(sw) + ",\"sh\":" + std::to_string(sh);
+        m += askJson(p);
         m += ",\"stage\":" + HostParty::phoneJson(p.seat) + "}";
         HostPhoneServer::send(p.conn, m);
     }
@@ -154,6 +155,7 @@ static void remote(Phone& p, const PhoneGuard::Message& m) {
         case Kind::Enter: typeText("\n"); return;
         case Kind::TouchDown: touch(true, m.x, m.y); return;
         case Kind::TouchUp: touch(false, 0, 0); return;
+        case Kind::Say: sayAnswer(m.down); return;
         default: return;
     }
 }
@@ -266,6 +268,10 @@ void handle(const HostPhoneServer::Event& e, uint32_t now) {
         }
         sendYou(*p);
         sendState();
+    } else if (t.rfind("pick ", 0) == 0 && !HostParty::up() && !mayOpenGames(now)) {
+        /* It would cover the question, or lose its players a moment later. */
+        std::printf("[phones] no group game: the console is changing its network\n");
+        std::fflush(stdout);
     } else if (t.rfind("pick ", 0) == 0 || t.rfind("choose ", 0) == 0 || t == "start" || t == "next" || t == "end" ||
                t.rfind("g ", 0) == 0) {
         if (!HostParty::up() && t.rfind("pick ", 0) == 0) {

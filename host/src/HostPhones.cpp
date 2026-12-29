@@ -263,8 +263,10 @@ HostParty::Door wayIn() {
     d.phones = static_cast<unsigned>(phones.size());
     d.looking = !netAnnounced;
     if (d.looking) return d;     // the thread that looks may be writing
+    const std::string first = joinFirst();
     std::lock_guard<std::mutex> g(netLock);
     if (url.empty()) return d;
+    if (!first.empty()) d.first = HostParty::fmt(Lang::tr("Join this phone to %s."), first.c_str());
     if (net.own) d.how.push_back(HostParty::fmt(Lang::tr("Wi-Fi %s, password %s"), net.ssid.c_str(), net.password.c_str()));
     d.how.push_back(net.own ? HostParty::fmt(Lang::tr("then %s"), url.c_str()) : url);
     return d;
@@ -446,6 +448,7 @@ void tick(uint32_t now, TFT_eSPI* panel) {
     }
     if (HostParty::inviting()) HostParty::door(wayIn());
     HostParty::tick(now);
+    tickMove(now);
     /* The tile was looked at and left with nobody in the room: no quiz is
      * asked to a group there is not. */
     if (byTile && !HostParty::up()) {
@@ -524,8 +527,10 @@ bool claims(uint32_t now, bool down, int16_t x, int16_t y) {
             y >= cardStops[0].y0 && y <= cardStops[0].y1) {
             std::printf("[phones] party games from the join card\n");
             std::fflush(stdout);
-            setParty(true);
-            HostParty::open();
+            if (mayOpenGames(now)) {
+                setParty(true);
+                HostParty::open();
+            }
         }
         joinCard.hide();
         buttonHeld = true;

@@ -304,6 +304,12 @@ void join(int line) {
     drop("hold");
 }
 
+/* The join somebody said yes to on the Wi-Fi screen. */
+void ownersJoin(int line) {
+    HostWifiOs::ownerSaysYes();
+    join(line);
+}
+
 bool joined() {
     const HostWifiOs::Link l = HostWifiOs::link();
     return !HostHotspot::up() && !HostWifiOs::hotspotUp() && l.associated && l.ssid == "home" &&
@@ -359,6 +365,7 @@ void restedThenJoined(bool saved, bool scanned) {
     if (scanned) {
         EXPECT(scan() == 2, "the networks seen before the console's own went up are listed");
         EXPECT(HostHotspot::up(), "a scan leaves the phones their network");
+        HostWifiOs::ownerSaysYes();
     }
     join(__LINE__);
     expectJoined(__LINE__);
@@ -417,12 +424,14 @@ void restedWhileMade() {
     HostHotspot::notePhones(1);
     wake();
     EXPECT(scan() == 2, "the networks seen before it went up are listed");
-    join(__LINE__);
+    ownersJoin(__LINE__);
     expectJoined(__LINE__);
 }
 
 /* Phones are playing on the console's own network: the firmware's own retry
- * waits and says so, and the owner's join, after a scan, does not. */
+ * waits and says so. So does one in the Wi-Fi screen that nobody was asked
+ * about, its Back to the saved network (issue 413); the one somebody said yes
+ * to does not. */
 void retryWithPhones() {
     ownNetwork(__LINE__);
     HostHotspot::notePhones(3);
@@ -434,7 +443,35 @@ void retryWithPhones() {
     EXPECT(HostHotspot::up() && count("script", "stopping") == 0, "and leaves them their network");
     EXPECT(scan() == 2, "the owner sees what is around");
     join(__LINE__);
+    EXPECT(until([] { return count("log", "a join waits: phones are on the console's own network") == 2; }),
+           "a join nobody said yes to waits, scan or no scan");
+    EXPECT(HostHotspot::up() && count("script", "stopping") == 0, "and leaves them their network still");
+    ownersJoin(__LINE__);
     expectJoined(__LINE__);
+}
+
+/* The phones were just told what to do: the network stays until they have
+ * had the time to read it. */
+void toldFirst() {
+    ownNetwork(__LINE__);
+    HostHotspot::notePhones(2);
+    HostWifiOs::tellFirst(1500);
+    ownersJoin(__LINE__);
+    std::this_thread::sleep_for(std::chrono::milliseconds(900));
+    EXPECT(HostHotspot::up() && count("script", "stopping") == 0, "the network is still there to read it on");
+    expectJoined(__LINE__);
+}
+
+/* Forgetting from the Wi-Fi screen, which had scanned: phones are not kept
+ * waiting two minutes for the console's own network. */
+void forgottenAfterAScan() {
+    networkSaved = true;
+    join(__LINE__);
+    expectJoined(__LINE__);
+    EXPECT(scan() == 2 && HostWifiOs::stationBusy(), "the Wi-Fi screen holds the station");
+    forget();
+    HostWifiOs::waitForgotten();
+    EXPECT(!HostWifiOs::stationBusy(), "forgotten, nothing holds it");
 }
 
 /* A join asked for while the script is starting the console's own network, too
@@ -485,7 +522,7 @@ void ownerWhileMadeWithPhones() {
         Starter s;
         EXPECT(scriptStarts(), "the script starts");
         HostHotspot::notePhones(1);
-        join(__LINE__);   // and lets the script go on
+        ownersJoin(__LINE__);   // and lets the script go on
         EXPECT(until([&] { return s.done.load(); }), "the starter comes back");
     }
     expectJoined(__LINE__);
@@ -773,6 +810,8 @@ const Case CASES[] = {
     {"saved network retried, rested, own network, join", savedAndRetried},
     {"rested while the own network is made, join", restedWhileMade},
     {"a retry with phones playing, then the owner's join", retryWithPhones},
+    {"phones told first, then the owner's join", toldFirst},
+    {"forgotten from the Wi-Fi screen", forgottenAfterAScan},
     {"a join while the own network is made", joinWhileMade},
     {"a retry while the own network is made, with a phone on the page", retryWhileMadeWithPhones},
     {"the owner's join while the own network is made, with a phone on the page", ownerWhileMadeWithPhones},

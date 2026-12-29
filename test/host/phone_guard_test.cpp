@@ -55,6 +55,10 @@ static void whatThePageSendsIsRead() {
     CHECK(read("text  two words ").text == " two words ");
     CHECK(read("del").kind == Kind::Delete);
     CHECK(read("enter").kind == Kind::Enter);
+    CHECK(read("say yes").kind == Kind::Say && read("say yes").down);
+    CHECK(read("say no").kind == Kind::Say && !read("say no").down);
+    CHECK(read("say yes").remote());   // only from a phone that typed the code
+    for (const char* bad : {"say", "say ", "say YES", "say yes ", "say yes no", "say 1"}) CHECK(read(bad).kind == Kind::Bad);
     CHECK(read("t u").kind == Kind::TouchUp);
     const PhoneGuard::Message finger = read("t d 0 1000");
     CHECK(finger.kind == Kind::TouchDown && finger.x == 0 && finger.y == 1000);

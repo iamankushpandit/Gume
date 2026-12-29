@@ -61,6 +61,12 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **A button half under the edge of a list can be pressed.** With a remote the
   selector stood on it and OK did nothing; it was *Rename* in Nearby, as soon as
   a console had a name.
+- **Joining a Wi-Fi network no longer throws the phones out unasked.** With
+  phones on the console's own network, picking another one or pressing Forget
+  asks first, on the television and on the phone that is the remote. The
+  phones are told how to come back, and the code on the television afterwards
+  has the two steps. The serial console's `wifi` is refused while a group game
+  is up.
 - **The remote is under the answers in a group game.** Nobody goes from one page
   of the phone to the other and back for an arrow or OK: a small remote stands
   below the game, folds with a tap, and makes room by itself for drawing, the

@@ -1030,12 +1030,12 @@ msgstr "%s хочет играть с тобой."
 msgid "Play %s?"
 msgstr "Сыграем: %s?"
 
-#: src/engine/AppRuntimeKeep.cpp host/src/HostParty.cpp
+#: src/engine/AppRuntimeKeep.cpp src/games/WifiConnect.cpp host/src/HostParty.cpp host/src/HostPhonesMove.cpp
 #, fuzzy
 msgid "Join"
 msgstr "Играть"
 
-#: src/engine/AppRuntimeKeep.cpp
+#: src/engine/AppRuntimeKeep.cpp src/games/WifiConnect.cpp host/src/HostPhonesMove.cpp
 #, fuzzy
 msgid "Not now"
 msgstr "Не сейчас"
@@ -36784,7 +36784,7 @@ msgstr "Сети в памяти нет"
 msgid "Scan Wi-Fi"
 msgstr "Искать Wi-Fi"
 
-#: src/games/WifiApp.cpp
+#: src/games/WifiApp.cpp src/games/WifiConnect.cpp host/src/HostPhonesMove.cpp
 #, fuzzy
 msgid "Forget"
 msgstr "Забыть"
@@ -36888,6 +36888,16 @@ msgstr "Не получилось"
 #, fuzzy
 msgid "NOT saved - empty SSID"
 msgstr "НЕ сохранено: имя пустое"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "That network was not found."
+msgstr "Такая сеть не найдена."
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Check the password, then try again."
+msgstr "Проверь пароль и попробуй ещё раз."
 
 #: src/games/WifiApp.cpp
 #, fuzzy
@@ -37720,7 +37730,7 @@ msgstr "Другая игра"
 msgid "Waiting for players to join"
 msgstr "Ждём игроков"
 
-#: host/src/HostParty.cpp
+#: host/src/HostParty.cpp host/src/HostPartyDraw.cpp
 #, fuzzy
 msgid "Waiting for 1 more player"
 msgstr "Ждём ещё одного игрока"
@@ -38400,6 +38410,11 @@ msgstr "Пчёлы справились!"
 msgid "The Wasps spelt it!"
 msgstr "Осы справились!"
 
+#: host/src/HostPhones.cpp host/src/HostPhonesMove.cpp host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Join this phone to %s."
+msgstr "Подключи этот телефон к сети %s."
+
 #: host/src/HostPhones.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Wi-Fi %s, password %s"
@@ -38465,6 +38480,56 @@ msgstr "1. Подключись к Wi-Fi"
 msgid "2. Open Braino"
 msgstr "2. Открой Braino"
 
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Phones will disconnect"
+msgstr "Телефоны отключатся"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Phones connected now: %u."
+msgstr "Сейчас подключено телефонов: %u."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "They are on the console's own Wi-Fi, which stops when the console joins another."
+msgstr "Они в собственной сети Wi-Fi консоли, а она выключится, когда консоль подключится к другой."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "They are on the network that the console is about to leave."
+msgstr "Они в сети, из которой консоль сейчас выйдет."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "The console then makes a Wi-Fi of its own. Each phone comes back by scanning the code on this screen."
+msgstr "Потом консоль создаст свою сеть Wi-Fi. Чтобы вернуться, на каждом телефоне отсканируй код с этого экрана."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Each phone comes back by joining %s too and then scanning the new code on this screen."
+msgstr "Чтобы вернуться, подключи каждый телефон к сети %s и отсканируй новый код с этого экрана."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "The console is changing its Wi-Fi"
+msgstr "Консоль меняет сеть Wi-Fi"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Scan the new code on the TV."
+msgstr "Отсканируй новый код на телевизоре."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "If the TV shows another Wi-Fi by then, join that one."
+msgstr "Если на телевизоре будет другая сеть Wi-Fi, подключись к ней."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "The phones can come back in a moment."
+msgstr "Телефоны скоро смогут вернуться."
+
 #: host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Join the group games"
@@ -38494,6 +38559,16 @@ msgstr "Наведи камеру или подключись к Wi-Fi %s"
 #, fuzzy
 msgid "Password %s, then open %s"
 msgstr "Пароль %s, потом открой %s"
+
+#: host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Bring the phones back"
+msgstr "Верни телефоны"
+
+#: host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Scan this code, or open %s"
+msgstr "Отсканируй этот код или открой %s"
 
 #: host/src/HostPhonesOverlay.cpp
 #, fuzzy

@@ -52,7 +52,8 @@
 namespace {
 
 /* When the Wi-Fi screen last scanned: a join soon after is the owner's. */
-std::atomic<int64_t> lastScanMs{-100000000};
+std::atomic<bool> saidYes{false};       // ownerSaysYes()
+std::atomic<int64_t> tellUntilMs{0};    // tellFirst()
 int64_t nowMs() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(
                std::chrono::steady_clock::now().time_since_epoch())
@@ -480,7 +481,7 @@ void join(const std::string& ssid, const std::string& password) {
      * is closed on the join's own thread: the caller is the frame loop. The
      * rule is asked there again, because Android may only have been asked
      * for the hotspot when the join was. */
-    const bool owner = nowMs() - lastScanMs.load() < static_cast<int64_t>(HotspotPolicy::OWNER_WINDOW_MS);
+    const bool owner = saidYes.exchange(false);
     if (HostHotspot::up()) {
         if (!HotspotPolicy::joinTakesRadio(owner, HostHotspot::phonesOnPage())) {
             sayJoinWaits();
@@ -497,6 +498,7 @@ void join(const std::string& ssid, const std::string& password) {
         joining = JoinState::Joining;
     }
     std::thread([ssid, password, owner] {
+        while (owner && nowMs() < tellUntilMs.load()) std::this_thread::sleep_for(std::chrono::milliseconds(50));
         if (HostHotspot::yieldRadio(owner ? "a network is being joined" : "the saved network is being tried",
                                     owner) == HostHotspot::Yield::Kept) {
             sayJoinWaits();
@@ -508,7 +510,6 @@ void join(const std::string& ssid, const std::string& password) {
 }
 
 int scan(ScanEntry* out, int capacity) {
-    lastScanMs = nowMs();
     JNIEnv* e = env();
     jobject wm = e ? wifiManager(e) : nullptr;
     if (!wm || capacity <= 0) return 0;
@@ -600,6 +601,12 @@ void sleepRadio(bool) {}
 /* The network the device is on is Android's, and stays. A join still under way
  * is given up on: runJoin() sees that within half a second, takes out what it
  * gave Android and goes back to the network before it. */
+bool leavesWhenForgotten() { return false; }   // the network is Android's
+
+void ownerSaysYes() { saidYes = true; }
+
+void tellFirst(uint32_t ms) { tellUntilMs = nowMs() + static_cast<int64_t>(ms); }
+
 void forget() {
     std::lock_guard<std::mutex> lock(stateMutex);
     target.clear();

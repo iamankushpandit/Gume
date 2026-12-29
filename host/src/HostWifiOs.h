@@ -135,6 +135,17 @@ void keepStationUp(bool on);
  * and a tablet's, is the system's: there a join under way is given up on, and
  * the network the system is on stays, one Braino had it join included. */
 void forget();
+/* Whether forget() takes the console off a network it is on: not where the
+ * network is the operating system's. */
+bool leavesWhenForgotten();
+
+/* The next join() was asked for by somebody at the console, who has been told
+ * of the phones on the console's own network if there are any (issue 413). It
+ * alone takes the radio from them: every other join waits. */
+void ownerSaysYes();
+/* The next join() or forget() leaves the network phones are on, and gives them
+ * this long first, to read what they were just sent. */
+void tellFirst(uint32_t ms);
 /* Waits until that is done, five seconds at the most: for the restart behind
  * Reset device, and never on the frame loop but there. */
 void waitForgotten();

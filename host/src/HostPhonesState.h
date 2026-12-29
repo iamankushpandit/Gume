@@ -13,6 +13,7 @@
  * public calls), HostPhonesMessages.cpp (what each message does),
  * HostPhonesGuard.cpp (what a phone's press may do as it lands),
  * HostPhonesPress.cpp (the presses: typed keys, answers and the touch pad),
+ * HostPhonesMove.cpp (the console changing its network under the phones),
  * HostPhonesType.cpp (which key a typed character is), HostPhonesBuzz.cpp
  * (buzzer rounds over a quiz on screen) and HostPhonesOverlay.cpp (what is
  * drawn over the picture).
@@ -103,6 +104,12 @@ void setParty(bool want);           // group mode on or off
 void changed();
 std::string jsonText(const char* s);
 void sendState();
+/* HostPhonesMove.cpp: the console changes its network under the phones. */
+std::string askJson(const Phone& p);   // the question, for a phone that may answer it
+void sayAnswer(bool yes);
+bool mayOpenGames(uint32_t now);       // not while it asks, nor while phones are told
+std::string joinFirst();               // the network a phone has to join before the code is any use to it
+void tickMove(uint32_t now);
 bool coveredAt(uint32_t now);       // a group game or the join card has the screen
 
 /* HostPhonesGuard.cpp: what a phone's press may do as it lands. */

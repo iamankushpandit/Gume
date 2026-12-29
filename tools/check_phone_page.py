@@ -477,6 +477,8 @@ REMOTE = [
     (False, "wait", "touch", {"sw": 320, "sh": 240}),
     (False, "wait", "text", {}),
     (False, "wait", "digits", {}),
+    (False, "wait", "pad", {"paired": True, "ask": {"title": "Phones will disconnect", "text": "Phones connected now: 3.", "yes": "Join",
+                                                    "no": "Not now"}}),
     (True, "wait", "pad", {}),
     (True, "buzz", "pad", {"buzzed": False}),
     (True, "buzz", "pad", {"buzzed": True}),
@@ -542,6 +544,7 @@ documentElement:__root,
  querySelectorAll:q=>__root.querySelectorAll(q)};
 globalThis.localStorage={kept:{},getItem(k){return this.kept[k]===undefined?null:this.kept[k]},setItem(k,v){this.kept[k]=String(v)}};
 globalThis.innerHeight=900;
+globalThis.scrollTo=__noop;
 try{Object.defineProperty(globalThis,"navigator",{value:{vibrate:__noop},configurable:true})}catch(x){}
 globalThis.location={host:"192.168.4.1"};
 globalThis.requestAnimationFrame=f=>f();
@@ -631,6 +634,24 @@ DRIVER = r"""
    document.hidden=false;wake();if(__ws===was||!was.closed||was.onclose)throw new Error("a page that woke stayed on a dead line");
    __ws.onopen();if(!__ws.sent.some(m=>m.startsWith("hello 7 ")))throw new Error("a page that woke did not ask for its seat");
   }finally{Date.now=clock}
+ });
+ /* The console changes its network (issue 413): the question is the remote's
+  * alone and its buttons answer it, and what to do next outlives the
+  * connection. */
+ for(const lang of __LANGS__)run(lang+", the console changing networks",()=>{
+  const look=Object.assign({},__LOOK__,{lang}),need=(ok,what)=>{if(!ok)throw new Error(what)},hid=i=>$(i).classList.contains("hide");
+  const to=over=>say(Object.assign({t:"state",look,paired:true,party:false,phase:"wait",stage:{mode:"off"}},over));
+  const q={title:"Phones will disconnect",text:"Phones connected now: 3.",yes:"Join",no:"Not now"};
+  __ws.onopen();say({t:"you",token:7,seat:0,name:"Ana"});__ws.sent=[];
+  to({ask:q});need(!hid("ask")&&$("ask").textContent.includes(q.text),"the question is not shown");
+  const b=__find($("ask"),e=>e.tagName==="BUTTON");b[0].onclick();b[1].onclick();
+  need(__ws.sent.join()==="say no,say yes","its buttons send "+__ws.sent.join());
+  to({ask:q,paired:false});need(hid("ask"),"a phone that never typed the code is asked");
+  to({});need(hid("ask"),"the question stays when it is over");
+  say({t:"moving",title:"The console is changing its Wi-Fi",steps:["Join this phone to attic.","Scan the new code on the TV."]});
+  need(!hid("lost")&&$("lost").textContent.includes("1. Join this phone to attic."),"it does not say what to do");
+  to({});__ws.onclose();need(!hid("lost")&&$("lost").textContent.includes("attic"),"what to do went with the connection");
+  __ws.onopen();need(hid("lost"),"connected again, and it still says how to come back");
  });
  /* The drawing pad (issue 336): a red line is painted as small filled shapes
   * and nothing else, a second finger draws nothing, and the picture comes
@@ -738,7 +759,7 @@ def states(langs):
 
 def run_node(js, node, extra):
     faults = []
-    langs = ["en"] + sorted(re.findall(r'"(\w\w)":\{"LOST"', js))
+    langs = ["en"] + sorted(page_table(js)[0])
     with tempfile.TemporaryDirectory() as tmp:
         page = os.path.join(tmp, "page.js")
         with open(page, "w", encoding="utf-8") as f:

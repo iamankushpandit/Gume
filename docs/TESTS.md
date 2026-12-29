@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**203 promises: 164 proved by a test, 19 only by hand, 20 open.**
+**205 promises: 166 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -416,6 +416,13 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 203 | A changed board header builds every source file again, on a developer's machine and from the objects CI keeps | PORTING | `check_boards.py` (the hash moves for the boards that read the header and no other) | ESP32 | plan | test |
+
+## Changing the console's network with phones on it
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 204 | The console asks before it takes a network from the phones on it, on its screen and on a phone that typed the code, and on no other; Not now changes nothing; every phone is told what to do before the network goes, with the name of the one to join and never its password; a join that fails says why | README, PRIVACY, DATA-FLOWS | `phone_guard_test.py` (`asked`: a join refused, one that fails, one that works and Forget, answered on the screen and on the remote; `forgotten`: Forget with a phone on the network), `own_network_join_test.cpp` (only a join somebody said yes to takes the phones' network, and it stays until they have had time to read), `phone_guard_test.cpp` (whose the answer is), `check_phone_page.py` (the question and the steps on the page) | source, PC | host, plan, walk | test |
+| 205 | No group game opens while the console asks that or while phones are being told, and no network changes under one: the serial console refuses `wifi` while a group game is up | README | `phone_guard_test.py` (`asked`: a phone picks a game with the question up, and the cable changes the network with a game up) | source, PC | walk | test |
 
 ## Checks and tests that guard how it works
 

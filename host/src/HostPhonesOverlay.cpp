@@ -54,6 +54,7 @@ bool overlay(Overlay& out, int physW, int physH, int uiScale) {
             std::vector<std::string> lines;
             std::string title;
             bool reachable = false;
+            const std::string first = joinFirst();
             {
                 std::lock_guard<std::mutex> g(netLock);
                 /* Every line is one sentence in the console's language,
@@ -74,6 +75,10 @@ bool overlay(Overlay& out, int physW, int physH, int uiScale) {
                 } else if (net.own) {
                     lines.push_back(fmt(Lang::tr("Scan with the camera, or join Wi-Fi %s"), net.ssid.c_str()));
                     lines.push_back(fmt(Lang::tr("Password %s, then open %s"), net.password.c_str(), url.c_str()));
+                } else if (!first.empty()) {   // it has changed networks under the phones
+                    title = Lang::tr("Bring the phones back");
+                    lines.push_back("1. " + fmt(Lang::tr("Join this phone to %s."), first.c_str()));
+                    lines.push_back("2. " + fmt(Lang::tr("Scan this code, or open %s"), url.c_str()));
                 } else {
                     lines.push_back(Lang::tr("Scan with the camera, or open"));
                     lines.push_back(url);

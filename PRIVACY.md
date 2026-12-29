@@ -192,7 +192,11 @@ four-digit code the screen shows.
   on the television and in its code, and written nowhere else -- not to the
   settings, not to a log. It reaches nothing: the console forwards nothing
   through it, and its DNS answers every name with the console's own
-  address. A console without HDMI never makes one.
+  address. A console without HDMI never makes one. Before the console
+  leaves a network that phones are on, it asks, and it tells the phones.
+  The phones are given the name of the network it is joining, never its
+  password: whoever wants to play on needs to be on that network already or
+  to be told its password by somebody in the room.
 
 This adds no request to the internet: the console answers phones that ask
 it, on the local network, and asks nothing itself. An ESP32 console has no

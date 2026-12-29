@@ -13,6 +13,7 @@
 #include "engine/ConsoleReply.h"
 #include "engine/ConsoleText.h"
 #include "engine/PinTries.h"
+#include "hal/PhoneLink.h"
 #include "hal/PowerMonitor.h"
 
 using namespace ConsoleText;
@@ -319,11 +320,16 @@ void BrainoApp::cmdLock(int, char**, Print& out) {
 }
 
 void BrainoApp::cmdWifi(int argc, char** argv, Print& out) {
+    if (PhoneLink::groupGameUp()) {
+        out.println("err refused a group game is being played: end it first");
+        return;
+    }
     if (argc == 1) {
         if (strcmp(argv[0], "clear") != 0) {
             out.println("err usage wifi \"<name>\" \"<password>\" | wifi clear");
             return;
         }
+        (void)PhoneLink::leaving("");   // phones on it are told first
         board_.clearWifiCredentials();
         repaintAfterConsoleChange();
         out.println("ok wifi=\"0\"");

@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-97.9%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-98.0%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -101,7 +101,7 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 53 |
-| Flash | 3,593,973 / 3,670,016 bytes of the app partition (**97.9%**) |
+| Flash | 3,596,177 / 3,670,016 bytes of the app partition (**98.0%**) |
 | RAM | 103,612 / 327,680 bytes (**31.6%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
@@ -571,7 +571,7 @@ needs a small program of its own on the board, about 81 KB, and the only way
 to find that room is for the board's image to carry fewer built-in games. So
 the ESP32 images leave out two: **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
-and the card-game program in, the image is 97.9% of its space. Both are still listed on those boards:
+and the card-game program in, the image is 98.0% of its space. Both are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
 says the game is not on this console, that it was removed to optimize it, and
 which consoles it is now available on. Neither game is gone. Both are in the image of every console
@@ -873,8 +873,16 @@ The console joins the network you already have. With none saved, or the
 saved one out of reach for a minute and a half, it makes a Wi-Fi network of
 its own for the phones and gives it up once it is on Wi-Fi again: WPA2, with
 a name and a password drawn afresh each time it starts, shown on the join
-card and in its code, and kept nowhere else. It does the same when the
-network goes while it is on -- a router switched off -- and the card comes
+card and in its code, and kept nowhere else. If phones are on that network
+when the administrator picks another one, or forgets the one they share, the
+console asks first: how many phones will disconnect, how they come back, and
+**Join** or **Not now**, on the screen and on the phone that is the remote.
+The phones are told what to do before the network goes, and the card
+afterwards has the two steps: join this phone to the network, by its name,
+then scan the code. It never shows that network's password. While a group game
+is up nothing asks this: Settings is not reachable from inside one, and the
+serial console's `wifi` is refused. The console also makes its own network when the
+one it is on goes while it is on -- a router switched off -- and the card comes
 back with the new code if a phone was in use. That network reaches nothing:
 the console routes nothing through it and its DNS answers every name with
 the console's own address. On a network that gives its devices public

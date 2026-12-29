@@ -57,7 +57,7 @@ enum class Kind {
     Page,     // hello, show, party 0 / party 1: the page, nothing more
     Pair,     // pair <digits>
     Join,     // name <name>
-    Remote,   // key, text, del, enter, t: the remote
+    Remote,   // key, text, del, enter, t, say: the remote
     Move,     // g, pick, choose, start, next, end: a group game
     Buzz,     // buzz, answer: a quiz played in groups
     Other,
@@ -78,7 +78,7 @@ inline bool startsWith(const char* s, const char* prefix) {
 inline Kind kindOf(const char* m) {
     if (!m) return Kind::Other;
     if (startsWith(m, "key ") || startsWith(m, "text ") || startsWith(m, "t ") || std::strcmp(m, "del") == 0 ||
-        std::strcmp(m, "enter") == 0)
+        std::strcmp(m, "enter") == 0 || startsWith(m, "say "))
         return Kind::Remote;
     if (startsWith(m, "g ") || startsWith(m, "pick ") || startsWith(m, "choose ") || std::strcmp(m, "start") == 0 ||
         std::strcmp(m, "next") == 0 || std::strcmp(m, "end") == 0)

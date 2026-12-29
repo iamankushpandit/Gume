@@ -89,6 +89,9 @@ TESTS = [test for build, extra in ((PLAIN, POSE), (CARDS, APPS)) for test in (
     # code is the same with card games on, so it runs once.
     ("phones-code", PLAIN, 8, PHONES, only("unpaired", "three", "batch", "early", "gate", "queued", "late")),
     ("phones-slow", PLAIN, 8, PHONES, only("slow", "codes", "seat", "gone", "editing")),
+    # The console's network taken from the phones on it: it asks first, and
+    # they are told (issue 413).
+    ("phones-asked", PLAIN, 3, PHONES, only("asked")),
     ("phones-idle", PLAIN, 9, PHONES, only("card", "moved", "forgotten", "session", "dark")),
     # About in every language at the 2.8-inch and the 4-inch board's sizes,
     # with the boards' fonts (issue 58). In the card build alone: it has the

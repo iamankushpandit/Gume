@@ -14,6 +14,7 @@
 #include <esp_sntp.h>
 #include "hal/Board.h"
 #include "hal/Clock.h"
+#include "hal/PhoneLink.h"
 #include "hal/Watchdog.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
@@ -122,6 +123,7 @@ void WifiApp::update(GameHost& host, const TouchPoint& touch) {
         return;
     }
     if (phase_ == Phase::Connecting) { checkConnect(host); return; }
+    if (phase_ == Phase::Ask) { updateAsk(host, touch); return; }
 
     /* The keyboard came off with the keys left off: put them back. */
     if (phase_ == Phase::Keyboard && keypad_.lost()) {
@@ -151,7 +153,9 @@ void WifiApp::update(GameHost& host, const TouchPoint& touch) {
         // --- Wi-Fi section ---
         if (baseRect(14, 64, 140, 30).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) { startScan(host); return; }
         if (baseRect(166, 64, 140, 30).contains(touch.x, touch.y, TOUCH_HIT_SLOP) && board.hasWifiCredentials()) {
-            board.clearWifiCredentials(); markFullDirty(); return;
+            askForget_ = true;
+            if (!askFirst("")) forget(host);
+            return;
         }
         // --- Time section ---
         if (baseRect(14, 132, 140, 30).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
@@ -233,9 +237,9 @@ void WifiApp::update(GameHost& host, const TouchPoint& touch) {
 
 /* WI-FI IS A FULL-REPAINT SCREEN, ON PURPOSE.
  *
- * Seven phases, each a different layout -- an idle summary, a scan, a network
- * list, a full on-screen keyboard, a connecting spinner, a result and a
- * timezone picker -- and thirty places that ask for a repaint between them.
+ * Eight phases, each a different layout -- an idle summary, a scan, a network
+ * list, a full on-screen keyboard, a connecting spinner, a result, a
+ * timezone picker and a question -- and thirty places that ask for a repaint between them.
  * Almost every one of those is a phase change, where everything on the panel
  * is replaced anyway.
  *
@@ -487,7 +491,13 @@ void WifiApp::renderDynamic(GameHost& host) {
         String prog;
         for (uint32_t i = 0; i < dots + 1; ++i) prog += "...";
         tft.drawString(prog, baseX(WIFI_BASE_W / 2), baseY(152), Ui::Type::Text);
+        tft.setTextDatum(TL_DATUM);   // wrapped text is placed from its left, whatever the lines above left behind
+        Ui::drawWrappedText(tft, PhoneLink::leavingNote(), baseRect(20, 172, 280, 48), Ui::muted(), Ui::Type::Text,
+                            Align::Center);
         markFullDirty();
+
+    } else if (phase_ == Phase::Ask) {
+        renderAsk(host);
 
     } else if (phase_ == Phase::Done) {
         tft.setTextColor(Ui::readOn(connectOk_ ? Ui::success() : Ui::error(), Ui::bg()), Ui::bg());
@@ -495,9 +505,11 @@ void WifiApp::renderDynamic(GameHost& host) {
         tft.drawString(connectOk_ ? tr("Connected!") : tr("Connection failed"), baseX(WIFI_BASE_W / 2), baseY(96), Ui::Type::Display);
         /* A stack buffer rather than String concatenation: this is a render
          * path, and the memory rule counts every allocation made on one. */
-        const bool saved = saveReadback_.length() > 0;
+        const bool saved = connectOk_ && saveReadback_.length() > 0;
         char line[96];
-        const char* msg = tr("NOT saved - empty SSID");
+        const char* msg = connectOk_  ? tr("NOT saved - empty SSID")
+                          : notFound_ ? tr("That network was not found.")
+                                      : tr("Check the password, then try again.");
         if (saved) {
             snprintf(line, sizeof(line), tr("Saved: %s"), saveReadback_.c_str());
             msg = line;
@@ -555,6 +567,9 @@ void WifiApp::nameNextStop(Board& board) {
             break;
         case Phase::Done:
             to = returnRect();
+            break;
+        case Phase::Ask:
+            to = baseRect(14, 200, 140, 30);         // Not now
             break;
         case Phase::TimeZone: {
             const uint8_t current = board.tzZoneChosen() ? board.tzZoneIndex() : 0;
