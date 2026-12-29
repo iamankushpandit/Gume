@@ -6,6 +6,8 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+- **State Maps shows its Level button whole.** Lying down, the frame round the
+  map covered the bottom of it, and on a tablet half of the words.
 - **Fractions' pies can be chosen with a remote.** The arrows had nothing to stop
   on when the answers were pictures, so a player on a television was stuck.
   Every game a remote can play was checked for the same mistake: Mirabble's
