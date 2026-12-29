@@ -47,6 +47,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **A change is tested sooner.** The screen tests run side by side, a change to
   one game plays that game and the shared screens, and each run says at the top
   what it left out and why. Everything runs every night and before a release.
+- **A changed board header rebuilds the firmware.** The build did not notice
+  one by itself, so an image could have kept a board's old pins. No published
+  image was touched by this.
 - **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
   were built whenever `platformio.ini` changed. The README lists each one and
   how to build it yourself.

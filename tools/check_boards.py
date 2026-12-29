@@ -28,6 +28,9 @@ no section pointing at it, a board-specific macro that has drifted up into
 
 Exit 0 = consistent, 1 = something needs fixing.
 
+It also tries tools/board_signature.py on changed copies: a changed board
+header has to build every source file again.
+
 Why the fields are checked by comment
 -------------------------------------
 `BOARD` is aggregate-initialised, so the initialisers are positional and carry
@@ -40,7 +43,11 @@ otherwise compile, and the board would boot with a zero for it.
 
 import os
 import re
+import shutil
 import sys
+import tempfile
+
+import board_signature
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BOARDS_DIR = os.path.join(ROOT, "include", "boards")
@@ -499,6 +506,79 @@ def check_agreement(problems, section, body, relative):
                 % (section, macro, found.group(1), relative, field, stated))
 
 
+def check_signature(problems):
+    """A changed board header builds every source file again (issue 410).
+
+    SCons does not see a header that comes in through a macro, so
+    tools/board_signature.py puts a hash of it on the sources' command line.
+    Tried on a copy of include/: each header that is changed has to move the
+    hash of every board that reads it, and of no other.
+    """
+    text = read("platformio.ini")
+    sections = ini_sections(text)
+    step = "pre:tools/board_signature.py"
+    for name, body in sorted(sections.items()):
+        if re.search(r"^extra_scripts\s*=", body, re.M) and step not in body:
+            problems.append("platformio.ini [%s] sets extra_scripts without %s, so a changed "
+                            "board header would build nothing again" % (name, step))
+    for name in ("esp32_common", "esp32s3_common"):
+        if step not in sections.get(name, ""):
+            problems.append("platformio.ini [%s] does not run %s" % (name, step))
+
+    # The one include the hash is for. Another behind a macro has no hash.
+    for top in ("src", "include"):
+        for folder, _, files in os.walk(os.path.join(ROOT, top)):
+            for name in files:
+                if not name.endswith((".h", ".cpp", ".c")):
+                    continue
+                path = os.path.relpath(os.path.join(folder, name), ROOT).replace(os.sep, "/")
+                for macro in re.findall(r"^\s*#\s*include\s+([A-Za-z_]\w*)", read(*path.split("/")), re.M):
+                    if macro != "GUME_BOARD_HEADER":
+                        problems.append("%s includes %s, a macro: SCons does not follow it, and "
+                                        "tools/board_signature.py does not know it" % (path, macro))
+
+    # What the build is told, as platformio.ini and PlatformIO spell it.
+    named = board_signature.named_in
+    if (named(['-D GUME_BOARD_HEADER=\\"boards/a.h\\"'], None) != "boards/a.h"
+            or named('-D GUME_BOARD_HEADER=\\"boards/a.h\\"',
+                     ['-D GUME_BOARD_HEADER=\\"emulator/b.h\\"']) != "emulator/b.h"
+            or named("-D GUME_S3_DIAG", "") is not None):
+        problems.append("tools/board_signature.py: does not find the header a build names")
+    used = sorted(set(re.findall(r'^\s*-D GUME_BOARD_HEADER=\\"([^\\"]+)\\"', text, re.M)))
+    if not used:
+        problems.append("platformio.ini names no board header")
+
+    room = tempfile.mkdtemp(prefix="braino-boards-")
+    try:
+        copy = os.path.join(room, "include")
+        shutil.copytree(os.path.join(ROOT, "include"), copy)
+        before = {one: board_signature.signature(one, copy) for one in used}
+        reads = {one: [os.path.relpath(path, copy).replace(os.sep, "/")
+                       for path in board_signature.files_of(one, copy)] for one in used}
+        for one in used:
+            if one not in reads[one] or "BoardProfile.h" not in reads[one]:
+                problems.append("tools/board_signature.py: %s is hashed without itself or "
+                                "BoardProfile.h" % one)
+        for changed in sorted(set(sum(reads.values(), [])) | {"AppVersion.h"}):
+            path = os.path.join(copy, *changed.split("/"))
+            with open(path, "rb") as f:
+                was = f.read()
+            for what, now, moves in (("changed", was + b"/* one more line */\n", True),
+                                     ("given the other line ends",
+                                      was.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"), False)):
+                with open(path, "wb") as f:
+                    f.write(now)
+                for one in used:
+                    if (board_signature.signature(one, copy) != before[one]) != (
+                            moves and changed in reads[one]):
+                        problems.append("tools/board_signature.py: with include/%s %s, the hash of "
+                                        "%s is wrong" % (changed, what, one))
+            with open(path, "wb") as f:
+                f.write(was)
+    finally:
+        shutil.rmtree(room, ignore_errors=True)
+
+
 def main():
     problems = []
     fields, groups = profile_contract()
@@ -506,6 +586,7 @@ def main():
         problems.append("parsed no fields out of include/BoardProfile.h")
     headers = check_headers(problems, fields, groups)
     check_ini(problems, headers)
+    check_signature(problems)
 
     if problems:
         print("Board descriptions have drifted:\n")
