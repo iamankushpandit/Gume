@@ -1203,7 +1203,9 @@ the Pi Zero W's one core a pixel at a time took longer than the drawing.
 **The file is checked as it is read** (`HostFlagArt::find()`,
 `HostInflate.h`): nothing in it is taken for a size or a place that is not
 inside it. Hawaii's outline leaves out the reefs past Kauai (`WEST_END` in the
-script), or its islands are a quarter of the box. `tools/gen_sharp_art.py`
+script), or its islands are a quarter of the box. The large drawings are the
+newer ones, so some shades differ from a board's: Honduras is navy blue again
+since January 2026, and turquoise in `map-n-flag`. `tools/gen_sharp_art.py`
 writes `art/flags.bin`, which the assembler copies into the program
 (`src/HostFlagFile.cpp`), and `src/HostStateMapArt.cpp`; run it when
 `map-n-flag` gains a flag, and `sharp_art_test` fails until it has one. The
