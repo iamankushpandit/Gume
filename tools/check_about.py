@@ -33,7 +33,8 @@ Every platform that exists must be named in:
   - .github/about.json, the repository's About box as data: its description,
     website and topics.
 
-Topics also follow the wording rule: no word for an age group.
+Topics also follow the wording rule: no word for an age group. There are at
+most twenty, which is all GitHub takes.
 
 The live About box is a GitHub setting, not a file, so it drifts silently.
 With a token in GH_TOKEN or GITHUB_TOKEN, or a logged-in `gh`, this check reads
@@ -156,6 +157,7 @@ def live_about():
             "topics": sorted(data.get("topics") or [])}
 
 
+TOPICS_MAX = 20
 LIVE_KEYS = ("description", "homepage", "topics")
 
 
@@ -211,6 +213,15 @@ def live_differences(live, about):
     return out
 
 
+def too_many_topics(topics):
+    """GitHub takes twenty, and refuses the whole change over that, which was
+    first found while 5.16.0 was being released."""
+    if len(topics) <= TOPICS_MAX:
+        return []
+    return [".github/about.json has %d topics; GitHub takes at most %d"
+            % (len(topics), TOPICS_MAX)]
+
+
 def own_problems():
     """What this check would get wrong about a live difference, tried on boxes
     made up here."""
@@ -220,6 +231,8 @@ def own_problems():
             out.append("a live difference must %s on event %r, ref %r%s"
                        % ("fail" if fails else "be a notice", event, ref,
                           " with --release" if release else ""))
+    if too_many_topics(["t"] * TOPICS_MAX) or not too_many_topics(["t"] * (TOPICS_MAX + 1)):
+        out.append("too_many_topics() must take %d topics and refuse one more" % TOPICS_MAX)
     about = {"description": "new words", "homepage": "https://a/", "topics": ["b", "c"]}
     live = {"description": "old words", "homepage": "https://a/", "topics": ["a", "b"]}
     if live_differences(about, about):
@@ -312,6 +325,7 @@ def main():
                         "GitHub takes at most %d"
                         % (len(about["description"]), DESCRIPTION_MAX))
 
+    problems += too_many_topics(about["topics"])
     for t in about["topics"]:
         if t.lower() in AGE_WORDS:
             problems.append(".github/about.json topic %r names an age group; "

@@ -167,6 +167,8 @@ rule; the last group is the part only reading catches.
 | No MAC address, public IP or home folder anywhere in the repository; no device id and no console's on-air tag in a log | `check_identifiers.py`, and `wasm/sandbox/check.py` for the logs `wasm_bench.py` writes (the `walk-cards` job) |
 | Every platform the tree supports -- the ESP32 boards, the Attaky Cyber Deck Plus, the RG40XX V, the Raspberry Pi Zero and Android (experimental: built in CI, in no release), each found from the tree -- is named in the README's opening, the site and the repository's About box, whose description stays within GitHub's 350 characters; the live About box matches `.github/about.json` (a difference fails on a push to `main` or a `v*` tag; on a pull request, a push to `dev`, a manual run or locally it is a notice with the `gh repo edit` command that fixes it); no topic names an age group; every published release has its cards (the RG40XX V's, and from 5.16.0 the Raspberry Pi's) | `check_about.py` |
 | Every Linux image of one processor family builds the same Braino program: the marked block of each defconfig is identical, and every image's `build.sh` builds with `host/buildroot/` | `check_linux_images.py` |
+| The live website gives the version just released: every Install button, download and update answer names it, answers, and is counted under it | `live_site.py`, the last job of `pages.yml`; `check_release_gate.py` holds that job there and tries the script on a site broken seventeen ways |
+| The repository's About box has at most twenty topics, all GitHub takes | `check_about.py` |
 | `main` takes pull requests from `dev`, `release/<version>` or `hotfix/<topic>` only | `ci.yml`, step "main takes pull requests from..." |
 | Every file carries its licence notice | `check_licenses.py` |
 | Every library a build compiles in -- `lib_deps`, Braino's Buildroot packages, FetchContent, `host/third_party/` -- is in `tools/third_party.py` at the pinned version, and README and NOTICE.md name it and its holders; so are the Arduino core and ESP-IDF under the ESP32 images and every part they bring (`ESP32_PARTS`); each has its licence texts in `tools/third_party/licences/` at the SHA-256 recorded, and each text is whole in the licence file a release carries or the game maker's installer does; and nothing is in a board's image that the list does not have | `check_credits.py`, and `check_credits.py --map .pio/build` after a build |
@@ -3007,6 +3009,8 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           which host/rpizero2w/update-card.ps1 writes),
                           pi_update_test.py (runs that script on made-up
                           card images, on Windows, never on a disk),
+                          live_site.py (does the live website give the
+                          version just released, and count it),
                           release_ready.py (a version's releases -- the
                           only list -- whether all are out, and the one
                           switch for the game maker in a release),
@@ -3262,6 +3266,13 @@ match: run it, then merge.
 
 Before tagging, on `main`:
 
+**First say whether the release needs a person to try the hardware**, in the
+pull request that brings it to `main`: which console, what to try, and who has
+one, or "nothing here needs it" with the reason. No emulator has a board's
+panel, touch, sound, radios, card slot or battery, nor a television, and none
+starts the RG40XX V's card, so a change to any of those needs it. The tag
+waits for the answer.
+
 0. **Everything the release is meant to carry is in it, including work that
    was never committed.** List every linked session and every worktree
    (`git worktree list`), and read each one's last report and `git status`.
@@ -3377,8 +3388,33 @@ firmware store, so it is released, offered by the installer and answered by
 the update manifest like every other board. Which board starts experimental
 and when it is published is the maintainer's call.
 
-Afterwards, open the next version on `dev` as a `-SNAPSHOT`, so a board
-flashed from `dev` cannot be mistaken for the release it is ahead of.
+### After a release
+
+It is finished when the website gives it to people and it is on the maintainer's
+own devices, not when the tag's run is green.
+
+1. **See the Pages run that `release.yml` started end green.** Its last job,
+   `live`, runs `tools/live_site.py` on the live site: `latest.txt` names the
+   version for every board, every Install button offers it first, every
+   firmware part and every download answers, and each is counted under this
+   version. It can be run again at any time, on any machine. It also says so
+   when no run of `release.yml` used the tag's own workflow files: started by
+   hand, choose the tag under *Use workflow from*, unless the workflow is what
+   had to be mended. **A cancelled check has not passed**: a newer push to
+   `main` cancels the Pages run it was in, and then the newer run's `live`
+   job is the one to see green.
+2. **Press one Install and one card download on the live site, and see both in
+   the visit counter under the new version.** The script cannot: a press by a
+   machine would count as a visitor's.
+3. **Read the release's notes once more on its page**, against the CHANGELOG:
+   short, nothing important missing, and its links and pictures work.
+4. **The same day, put the published files on every connected device** -- the
+   files from the release, not a build of this tree -- and list each device
+   that could not be updated, and why. A board is updated with its four parts,
+   which keep its players, and a card with its update; the board lock and the
+   rule about saying so first hold as ever.
+5. Open the next version on `dev` as a `-SNAPSHOT`, so a board flashed from
+   `dev` cannot be mistaken for the release it is ahead of.
 
 ## The web installer is part of the deliverable
 

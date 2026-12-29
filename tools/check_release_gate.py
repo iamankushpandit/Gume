@@ -112,7 +112,10 @@ It reads the YAML as text (the checks run without PyYAML) and checks:
       verifies and attaches both when the switch is on.
   pages.yml
     - the site is built and deployed only once tools/release_ready.py says
-      every release of the version on main is out.
+      every release of the version on main is out;
+    - after the deploy, tools/live_site.py asks the live site itself whether
+      it gives that version and counts it, and live_site.py notices each way
+      its trials() break a site made up there.
   every other workflow
     - none creates a release.
 
@@ -124,6 +127,7 @@ import os
 import re
 import sys
 
+import live_site
 import release_ready  # the one switch for the game maker
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -758,6 +762,13 @@ def check_pages(problems):
         problems.append("pages.yml: build does not wait for every release of "
                         "the version on main to be out "
                         "(needs: ready, if: needs.ready.outputs.ready == 'true')")
+    live = found.get("live", "")
+    if (needs(live) != ["deploy"] or job_if(live) or "continue-on-error" in live
+            or not re.search(r"^        run: python3 tools/live_site\.py --wait \d+$", live, re.M)
+            or re.search(r"^        if:", live, re.M)):
+        problems.append("pages.yml: the last job, `live`, must run tools/live_site.py --wait "
+                        "after every deploy (needs: deploy), with nothing to skip it")
+    problems.extend("tools/live_site.py " + wrong for wrong in live_site.trials())
 
 
 def check_others(problems):
