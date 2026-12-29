@@ -33,6 +33,9 @@ Markdown, because no job runs it.
 
 It also holds every workflow to actions that run on a Node.js GitHub still
 has (ACTIONS): one that GitHub stops running stops every job that uses it.
+And no run but a push to main or dev may save the toolchains or the compiled
+objects: a pull request's copy is one only it can read, and at a gigabyte each
+they push out the ones every run reads.
 
     python tools/check_ci_inputs.py
     python tools/check_ci_inputs.py --list     # what each job runs, and why
@@ -300,10 +303,47 @@ def old_actions():
     return problems
 
 
+# What only a push to main or dev may save: the paths, and the condition that
+# says so. pages.yml runs on main and nowhere else, which its triggers say.
+BIG_CACHES = ("~/.platformio", ".pio/build_cache")
+PUSHED = ("github.event_name == 'push' && "
+          "(github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')")
+MAIN_ONLY = ".github/workflows/pages.yml"
+
+
+def saved_caches(texts):
+    """The steps that could save a large cache from a pull request.
+
+    texts is {path: the workflow}. actions/cache saves as its job ends, and
+    actions/cache/save where it stands; actions/cache/restore never does.
+    """
+    problems = []
+    for path, text in sorted(texts.items()):
+        if path == MAIN_ONLY:
+            if not re.search(r"^on:\n  push:\n    branches: \[main\]\n  workflow_dispatch:\n\n",
+                             strip_comments(text), re.M):
+                problems.append("%s saves the toolchains, and no longer runs on main alone" % path)
+            continue
+        for step in re.split(r"^(?=      - )", strip_comments(text), flags=re.M):
+            if not re.search(r"uses:\s*actions/cache(?:/save)?@", step):
+                continue
+            big = [each for each in BIG_CACHES if each in step]
+            when = re.search(r"^        if: (.*)$", step, re.M)
+            when = when.group(1).strip() if when else ""
+            only = when == PUSHED or when.endswith(" && " + PUSHED)
+            if big and (not only or "||" in when[:-len(PUSHED)]):
+                name = re.search(r"name: (.*)", step)
+                problems.append("%s, step '%s', may save %s from a pull request: only a push to main "
+                                "or dev may" % (path, name.group(1) if name else "?", " and ".join(big)))
+    return problems
+
+
 def main():
     used, count = set(), 0
     table, problems = skippable()
     problems += old_actions()
+    problems += saved_caches({path: read(path) for path in FILES
+                              if path.startswith(".github/workflows/")})
     for job, switch, files in table:
         starts = SWITCHES.get(switch) or CARDS.get(switch)
         if starts is None:
