@@ -2919,10 +2919,11 @@ request that changes only documents builds no board.
 - The Raspberry Pi's two images, 32- and 64-bit, are built from source with
   Buildroot on every pull request that reaches what they are made of --
   `src/`, `include/` or the Pi's trees under `host/` -- and on a push to
-  `dev` or `main`. That adds about an hour to such a pull request, the two
-  images side by side, though nothing waits on it: it is not part of
-  `verify`. A compiler cache kept from `dev` and `main` should shorten it;
-  by how much has not been measured on GitHub yet.
+  `dev` or `main`. Usually only Braino is built, on a system an earlier run
+  on `dev` or `main` stored, which takes three to five minutes; when the system
+  itself changed, and every Monday, everything is, in 70 to 100 minutes.
+  The two run side by side, and nothing waits on them: they are not part of
+  `verify`.
 - Each Raspberry Pi image is then **booted in QEMU until Braino answers**:
   the kernel starts, the read-only system mounts, the image's own scripts
   run, Braino starts with no screen, and it replies to `identify` on its

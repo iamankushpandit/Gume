@@ -456,7 +456,8 @@ wrong underneath. Named here so this page lists every one.
   said, and says where each core was. The stand-in's answers are the
   firmware's own printf lines, so the two cannot be wrong together.
 - `check_scripts.py` and `check_card_inputs.py`: every script a card image or
-  a workflow runs can run, and the card image is rebuilt when its inputs move.
+  a workflow runs can run; a card image is rebuilt when its inputs move, and
+  built only on a system this repository's own `dev` or `main` stored.
 - `check_ci_inputs.py`: a change to what a job runs -- a script, what it uses,
   the workflow itself -- starts that job, so no check is skipped over a change
   to itself; and every action the workflows use runs on Node.js 24.

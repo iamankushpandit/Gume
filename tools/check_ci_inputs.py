@@ -217,18 +217,6 @@ def runs(text, switch):
     return follow(start, switch)
 
 
-def matches(patterns, path):
-    """GitHub's `paths:`: the last pattern that matches decides, `!` is no."""
-    verdict = False
-    for pattern in patterns:
-        wanted = not pattern.startswith("!")
-        parts = re.split(r"(\*\*/|\*\*|\*)", pattern.lstrip("!"))
-        glob_re = "".join({"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*"}.get(p, re.escape(p)) for p in parts)
-        if re.fullmatch(glob_re, path):
-            verdict = wanted
-    return verdict
-
-
 @functools.lru_cache(maxsize=None)
 def environments(path):
     return tuple(envs.for_changes([path]))
@@ -243,8 +231,8 @@ SWITCHES = {
     "gamemaker": lambda path: envs.reaches_game_maker([path]),
 }
 CARDS = {
-    "card-image": lambda path: matches(card_inputs.TRIGGER_PATHS, path),
-    "pi-image": lambda path: matches(card_inputs.PI_TRIGGER_PATHS, path),
+    "card-image": lambda path: card_inputs.matches(card_inputs.TRIGGER_PATHS, path),
+    "pi-image": lambda path: card_inputs.matches(card_inputs.PI_TRIGGER_PATHS, path),
 }
 
 

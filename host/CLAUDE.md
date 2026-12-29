@@ -34,6 +34,9 @@ so a new test states that line or fails. The card image is
 every release, where `release.yml` calls it and publishes nothing until it
 and every other image has passed. The Raspberry Pi images are
 `pi-image.yml`, the same way, on every pull request that reaches them too.
+Both build only Braino, on a stored OS base, unless a file of the OS moved
+(`tools/card_inputs.py`), and neither starts for a file only an ESP32
+compiles (`ESP32_ONLY` there).
 
 A mouse click is a finger on the glass, and a quick swipe of it left or right
 turns the page (see "A swipe turns the page" below). With a gamepad, the left stick moves a

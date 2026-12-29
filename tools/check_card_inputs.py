@@ -7,29 +7,32 @@
 # author, and stay under the same licence with corresponding source
 # offered. See LICENSE and NOTICE.md.
 
-"""Hold card-image.yml to tools/card_inputs.py, the one definition of what the
-RG40XX V card image is built from.
+"""Hold card-image.yml and pi-image.yml to tools/card_inputs.py, the one
+definition of what each Linux card image is built from.
 
-The workflow cannot compute its own `paths:` filters, so they are the one
-list that has to be written out in YAML. This check is what keeps that copy
-from drifting, and keeps a second list from growing anywhere else:
+A workflow cannot compute its own `paths:` filters, so they are the one list
+that has to be written out in YAML. This check keeps those copies from
+drifting, and keeps a second list from growing anywhere else. For both:
 
-- both `paths:` filters (pull_request and push) are exactly TRIGGER_PATHS;
-- the workflow's BUILDROOT is the release build.sh builds with, or a
-  stored base would be unpacked beside a Buildroot build.sh cannot find;
-- the base is looked up and stored by the key os-base.sh prints, and the
-  download cache is keyed on it too, never on a hashFiles() list of
-  host/rg40xxv paths, which would be a second definition of the OS;
-- os-base.sh's key and settle ask card_inputs.py rather than listing files;
-- every rule in card_inputs.RULES still matches a file, so the table cannot
-  keep a rule for a file that has gone and look as if it covered something;
-- pi-image.yml's two `paths:` filters are exactly PI_TRIGGER_PATHS, the
-  changes that build and boot both Raspberry Pi images on a pull request,
-  and it fetches the Buildroot both Pi build.sh scripts build with.
+- its two `paths:` filters (pull_request and push) are exactly the list in
+  card_inputs.py, and what they leave out as the ESP32's alone (ESP32_ONLY)
+  is exactly what host/cmake/BrainoSources.cmake does not compile;
+- its BUILDROOT is the release each build.sh builds with, or a stored base
+  would be unpacked beside a Buildroot build.sh cannot find;
+- it finds its base with tools/find_os_base.py, which takes only one that dev
+  or main of this repository stored, and names the base and the download
+  cache after the key that gives, never after a hashFiles() list of its own;
+- it stores a base only on a push to dev or main or in the weekly build, and
+  the Raspberry Pi's only after the image has answered in QEMU;
+- it has a weekly build, and that takes neither a base nor the kept sources;
+- its os-base.sh asks card_inputs.py rather than listing files;
+- every rule still matches a file, so the table cannot keep a rule for a file
+  that has gone and look as if it covered something.
 
     python tools/check_card_inputs.py
 """
 
+import datetime
 import fnmatch
 import os
 import re
@@ -37,16 +40,28 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import card_inputs  # noqa: E402
+import find_os_base  # noqa: E402
+import repo_files  # noqa: E402
 
 ROOT = card_inputs.ROOT
-WORKFLOW = os.path.join(ROOT, ".github", "workflows", "card-image.yml")
-OS_BASE = os.path.join(card_inputs.CARD, "os-base.sh")
-PI_WORKFLOW = os.path.join(ROOT, ".github", "workflows", "pi-image.yml")
-PI_BOARDS = ("rpizero2w", "rpizerow")
+# workflow: (its paths, the boards it builds, its os-base.sh, the name of a base)
+WORKFLOWS = {
+    "card-image.yml": (card_inputs.TRIGGER_PATHS, ("rg40xxv",),
+                       "host/rg40xxv/os-base.sh", "rg40xxv-os-"),
+    "pi-image.yml": (card_inputs.PI_TRIGGER_PATHS, ("rpizero2w", "rpizerow"),
+                     "host/rpizero2w/os-base.sh", "${{ matrix.board }}-os-"),
+}
+KEY = "${{ steps.base.outputs.key }}"
+NO_BASE = "steps.base.outputs.run == ''"
+KEPT_FROM = ("(github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')")
+STORES = "%s && (github.event_name == 'push' || github.event_name == 'schedule') && %s" % (
+    NO_BASE, KEPT_FROM)
+RESTORES = ("steps.base.outputs.run != '' && steps.base.outputs.age >= 60 && "
+            "github.event_name == 'push' && " + KEPT_FROM)
 
 
-def read(path):
-    with open(path, encoding="utf-8") as handle:
+def read(*path):
+    with open(os.path.join(ROOT, *path), encoding="utf-8") as handle:
         return handle.read()
 
 
@@ -75,84 +90,164 @@ def paths_filters(text):
     return found
 
 
-def main():
-    problems = []
-    text = read(WORKFLOW)
+def steps(text):
+    """[(the step's `if:` or "", its lines without comments)], in order."""
+    text = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+    found = []
+    for block in re.split(r"^      - ", text.split("\njobs:\n")[1], flags=re.M)[1:]:
+        condition = re.search(r"^        if: (.*)$", block, re.M)
+        found.append((condition.group(1).strip() if condition else "", block))
+    return found
+
+
+def check_workflow(name, problems):
+    paths, boards, os_base, artifact = WORKFLOWS[name]
+    text = read(".github", "workflows", name)
 
     filters = paths_filters(text)
     for event in ("pull_request", "push"):
         got = filters.get(event)
         if got is None:
-            problems.append("card-image.yml has no `paths:` filter on %s" % event)
-        elif tuple(got) != card_inputs.TRIGGER_PATHS:
+            problems.append("%s has no `paths:` filter on %s" % (name, event))
+        elif tuple(got) != paths:
             problems.append(
-                "card-image.yml's %s paths are not tools/card_inputs.py's "
-                "TRIGGER_PATHS.\n      workflow:  %s\n      expected:  %s"
-                % (event, ", ".join(got), ", ".join(card_inputs.TRIGGER_PATHS)))
+                "%s's %s paths are not the ones in tools/card_inputs.py.\n"
+                "      workflow:  %s\n      expected:  %s"
+                % (name, event, ", ".join(got), ", ".join(paths)))
 
     match = re.search(r"^\s+BUILDROOT:\s*(\S+)\s*$", text, re.M)
-    wanted = card_inputs.buildroot_version()
-    if not match:
-        problems.append("card-image.yml sets no BUILDROOT")
-    elif match.group(1) != wanted:
-        problems.append("card-image.yml fetches %s but build.sh builds with %s"
-                        % (match.group(1), wanted))
+    for board in boards:
+        wanted = card_inputs.buildroot_version(board)
+        if not match or match.group(1) != wanted:
+            problems.append("%s fetches %s but host/%s/build.sh builds with %s"
+                            % (name, match.group(1) if match else "no BUILDROOT", board, wanted))
 
-    if "os-base.sh key" not in text:
-        problems.append("card-image.yml does not name the base by "
-                        "`os-base.sh key`")
+    if not re.search(r'^  schedule:\n    - cron: "', text, re.M):
+        problems.append("%s has no weekly build, the one that proves the system still "
+                        "builds from source" % name)
     for call in re.findall(r"hashFiles\(([^)]*)\)", text):
-        if "host/rg40xxv" in call:
-            problems.append("card-image.yml hashes host/rg40xxv paths itself "
-                            "(hashFiles(%s)); key on `os-base.sh key`, which "
-                            "is the one definition" % call)
+        problems.append("%s names something by hashFiles(%s); use the key from "
+                        "tools/find_os_base.py, which is the one definition" % (name, call))
 
-    base = read(OS_BASE)
-    if base.count('python3 "$CARD_INPUTS"') < 2 or "find . -type f" in base:
-        problems.append("host/rg40xxv/os-base.sh must take its key and its "
-                        "list of OS inputs from tools/card_inputs.py")
+    found = steps(text)
+    commands = [step for _, step in found]
 
-    pi = read(PI_WORKFLOW)
-    filters = paths_filters(pi)
-    for event in ("pull_request", "push"):
-        got = filters.get(event)
-        if got is None:
-            problems.append("pi-image.yml has no `paths:` filter on %s" % event)
-        elif tuple(got) != card_inputs.PI_TRIGGER_PATHS:
-            problems.append(
-                "pi-image.yml's %s paths are not tools/card_inputs.py's "
-                "PI_TRIGGER_PATHS.\n      workflow:  %s\n      expected:  %s"
-                % (event, ", ".join(got), ", ".join(card_inputs.PI_TRIGGER_PATHS)))
-    match = re.search(r"^\s+BUILDROOT:\s*(\S+)\s*$", pi, re.M)
-    if not match:
-        problems.append("pi-image.yml sets no BUILDROOT")
-    elif match.group(1) != wanted:
-        problems.append("pi-image.yml fetches %s but build.sh builds with %s"
-                        % (match.group(1), wanted))
-    for board in PI_BOARDS:
-        script = read(os.path.join(ROOT, "host", board, "build.sh"))
-        found = re.search(r"/(buildroot-[0-9.]+)\}", script)
-        if not found or found.group(1) != wanted:
-            problems.append("host/%s/build.sh does not build with %s, the "
-                            "Buildroot pi-image.yml fetches" % (board, wanted))
+    def where(needle):
+        return [i for i, step in enumerate(commands) if needle in step]
 
-    names = card_inputs.files()
-    for pattern, kind in card_inputs.RULES:
-        if not any(fnmatch.fnmatchcase(rel, pattern) for rel in names):
-            problems.append("tools/card_inputs.py rule %r (%s) matches no file "
-                            "under host/rg40xxv/" % (pattern, kind))
+    if len(where("tools/find_os_base.py")) != 1:
+        problems.append("%s must find its base with one step of tools/find_os_base.py" % name)
+    if "gh api" in text:
+        problems.append("%s looks for artifacts itself; which base may be used is "
+                        "tools/find_os_base.py's to say" % name)
 
+    base = "name: " + artifact
+    if len(where(base + KEY)) != len(where(base)) or not where(base):
+        problems.append("%s must name every base %s%s" % (name, artifact, KEY))
+    stored = 0
+    for i in where(base):
+        condition, step = found[i]
+        if "actions/upload-artifact@" not in step:
+            continue
+        fresh = "/base/" not in step
+        stored += fresh
+        if condition != (STORES if fresh else RESTORES):
+            problems.append("%s stores an OS base `if: %s`; a base goes into published "
+                            "images, so it may come only from `%s`"
+                            % (name, condition, STORES if fresh else RESTORES))
+        if fresh and name == "pi-image.yml" and i < max(where("tools/pi_qemu_smoke.sh") or [len(found)]):
+            problems.append("pi-image.yml stores a base before its image has answered in QEMU")
+    if stored != 1:
+        problems.append("%s must store the OS base of a full build in one step" % name)
+
+    for i in where("actions/cache"):
+        condition, step = found[i]
+        wanted = STORES if "cache/save@" in step else NO_BASE + " && github.event_name != 'schedule'"
+        if "-dl-" not in step or KEY not in step or condition != wanted:
+            problems.append("%s: a cache must be the downloaded sources, named by %s, "
+                            "`if: %s`" % (name, KEY, wanted))
+
+    script = read(*os_base.split("/"))
+    if script.count('python3 "$CARD_INPUTS"') < 2:
+        problems.append("%s must take its key and its list of OS inputs from "
+                        "tools/card_inputs.py" % os_base)
+
+
+def check_rules(problems):
+    for board, (rules, _) in card_inputs.BOARDS.items():
+        names = card_inputs.files(board)
+        for pattern, kind in rules:
+            if not any(fnmatch.fnmatchcase(rel, pattern) for rel in names):
+                problems.append("tools/card_inputs.py's rule %r (%s) matches no file %s is "
+                                "built from" % (pattern, kind, board))
+
+
+def check_esp32_only(problems):
+    """ESP32_ONLY against the two CMake files, a file at a time."""
+    cmake = read("host", "cmake", "BrainoSources.cmake")
+    out = [re.compile(rule.replace("\\\\", "\\")) for rule in re.findall(
+        r'list\(FILTER FIRMWARE_SOURCES EXCLUDE REGEX\s+"([^"]+)"\)', cmake)]
+    globs = re.findall(r'"\$\{REPO_ROOT\}/(src/[\w/]*\*\.cpp)"', cmake)
+    named = set(re.findall(r'"\$\{REPO_ROOT\}/(src/[\w/]+\.cpp)"', cmake))
+    if not out or not globs or not named:
+        problems.append("host/cmake/BrainoSources.cmake no longer says what it compiles in "
+                        "the words this check reads")
+        return
+    boards = set(re.findall(r"include/boards/\w+\.h|boards/\w+\.h",
+                            read("host", "CMakeLists.txt")))
+    for path in repo_files.tracked(ROOT):
+        if path.startswith("src/") and path.endswith(".cpp"):
+            compiled = path in named or (
+                card_inputs.matches(globs, path) and not any(rule.search("/" + path) for rule in out))
+        elif path.startswith("include/boards/"):
+            compiled = path[len("include/"):] in boards or path in boards
+        elif path.startswith("include/emulator/"):
+            compiled = False
+        else:
+            compiled = True
+        if compiled == card_inputs.esp32_only(path):
+            problems.append("%s: the PC build %s, and ESP32_ONLY in tools/card_inputs.py "
+                            "says otherwise" % (path, "compiles it" if compiled else "leaves it out"))
+
+
+def check_base_choice(problems):
+    """What find_os_base.py takes from a list of artifacts, and what not."""
+    now = datetime.datetime(2026, 1, 31)
+
+    def base(run, day, branch="dev", repo=1, expired=False):
+        return {"expired": expired, "created_at": "2026-01-%02dT00:00:00Z" % day,
+                "workflow_run": {"id": run, "head_branch": branch, "head_repository_id": repo}}
+
+    for what, artifacts, wanted in (
+            ("no base at all", [], None),
+            ("a base from a fork's dev", [base(1, 30, repo=2)], None),
+            ("a base from another branch", [base(1, 30, "fix/something")], None),
+            ("an expired base", [base(1, 30, expired=True)], None),
+            ("two bases to trust among others",
+             [base(1, 11), base(2, 21, "main"), base(3, 30, repo=2), base(4, 30, "x")], (2, 10))):
+        got = find_os_base.choose(artifacts, 1, now)
+        if got != wanted:
+            problems.append("tools/find_os_base.py: given %s it chose %r, not %r"
+                            % (what, got, wanted))
+
+
+def main():
+    problems = []
+    for name in WORKFLOWS:
+        check_workflow(name, problems)
+    check_rules(problems)
+    check_esp32_only(problems)
+    check_base_choice(problems)
     if problems:
         print("check_card_inputs: %d problem(s)" % len(problems))
         for problem in problems:
             print("  - " + problem)
         return 1
-    counts = {}
-    for rel in names:
-        counts[card_inputs.kind_of(rel)] = counts.get(card_inputs.kind_of(rel), 0) + 1
-    print("check_card_inputs: OK -- key %s; %s"
-          % (card_inputs.key(), ", ".join("%d %s" % (counts.get(k, 0), k)
-                                         for k in card_inputs.KINDS)))
+    print("check_card_inputs: OK")
+    for board in card_inputs.BOARDS:
+        kinds = [card_inputs.kind_of(rel, board) for rel in card_inputs.files(board)]
+        print("  %s: key %s; %s" % (board, card_inputs.key(board), ", ".join(
+            "%d %s" % (kinds.count(kind), kind) for kind in card_inputs.KINDS)))
     return 0
 
 

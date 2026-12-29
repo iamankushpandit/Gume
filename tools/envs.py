@@ -88,6 +88,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import card_inputs  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 PRODUCT = "product"
@@ -165,7 +168,7 @@ BOARD_JOBS = ("tools/build_stamp.py", "tools/games_out.py", "tools/game_libs.py"
               "tools/app_registry_parser.py", "tools/wasm3_patch.py",
               "tools/check_platforms.py", "tools/check_credits.py",
               "tools/pack_release.py", "tools/third_party.py",
-              "tools/envs.py", "tools/esp32_qemu.py",
+              "tools/envs.py", "tools/card_inputs.py", "tools/esp32_qemu.py",
               "tools/wasm_depth.py", "wasm/stuck/", "wasm/stress/stress.wasm",
               ".github/workflows/esp32-qemu.yml", ".github/workflows/ci.yml")
 
@@ -364,7 +367,8 @@ def board_header_envs(ini=None):
 
 def reaches_host(paths, with_product=False):
     """Whether these changed paths reach the PC build of host/, or what the
-    jobs that build and walk it run it with (WALK_INPUTS, HOST_JOBS).
+    jobs that build and walk it run it with (WALK_INPUTS, HOST_JOBS). What
+    only an ESP32 compiles (card_inputs.ESP32_ONLY) does not.
 
     `with_product` says yes regardless, as a push to main or dev does for the
     boards. The host TESTS are not decided here: they run on every pull
@@ -373,7 +377,8 @@ def reaches_host(paths, with_product=False):
     if with_product:
         return True
     for path in (path.replace("\\", "/") for path in paths):
-        if path.endswith(".md") or path.startswith(NOT_HOST_BUILD):
+        if (path.endswith(".md") or path.startswith(NOT_HOST_BUILD)
+                or card_inputs.esp32_only(path)):
             continue
         if path == "platformio.ini" or path.startswith(HOST_BUILD + WALK_INPUTS + HOST_JOBS):
             return True
@@ -388,7 +393,7 @@ def reaches_host(paths, with_product=False):
 GAME_MAKER = ("tools/game_maker/", "tools/repo_files.py", "tools/check_licenses.py",
               "tools/check_identifiers.py", "include/AppVersion.h", "tools/braino-badge.svg",
               "tools/third_party.py", "tools/third_party/licences/", "tools/wasm_depth.py",
-              "tools/app_registry_parser.py", "tools/envs.py", "tools/gen_board_docs.py",
+              "tools/app_registry_parser.py", "tools/envs.py", "tools/card_inputs.py", "tools/gen_board_docs.py",
               "src/hal/PlayAbilities.h", "src/engine/Compatibility.h", "src/wasm/CardGame.h",
               "src/wasm/WasmApp.cpp", "src/wasm/WasmGuard.h", "src/wasm/WasmDepth.h", "wasm/braino.h",
               "host/consoles/", "host/src/HostPlatform.cpp", "include/boards/", "platformio.ini",

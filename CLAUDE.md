@@ -179,7 +179,7 @@ rule; the last group is the part only reading catches.
 | The emulator walk tells a dimmed tile from a game whatever the console's clock does meanwhile, waits for the answers the firmware gives, judges every line said while it waits, and reads a panic to its end, with each core's backtrace | `check_emulator_walk.py` |
 | The QEMU panel, touch and flash guard are `env:qemu`'s alone: only it names `include/emulator/esp32-qemu/` or wraps a call, nothing under `src/` includes it, and no product image carries its symbols | `check_platforms.py`, and `--elf` after a build |
 | Nothing is published until every image is built and every emulator test has passed: `release.yml`'s one publishing job needs the checks, both walks (as built, and with card games on), Android, the ESP32 builds, the ESP32 images started in QEMU, both card workflows, the card games, the game maker's installers and the Pi card update run on made-up cards; the Pi images must answer `identify` in QEMU; every ESP32 image must start as far as its app in QEMU and `env:qemu` answer `identify` and walk every screen, in a pull request (`verify` judges it) and a release; the site waits for every release; the card workflows refuse a versioned card; the checks run every checker, `check_game_tests.py` among them, and skip none but `check_about.py` | `check_release_gate.py` |
-| The card workflows' trigger paths and Buildroot version match `card_inputs.py` and `build.sh` | `check_card_inputs.py` |
+| The card workflows' trigger paths and Buildroot version match `card_inputs.py` and `build.sh`; what they leave out as the ESP32's alone is exactly what the PC build does not compile; an OS base is taken only from a run of `dev` or `main` of this repository and stored only by one, the Raspberry Pi's only after its image answered in QEMU; a weekly build uses none | `check_card_inputs.py` |
 | A change to what a job of CI runs starts that job: each script its steps name, what that script uses, the headers a build takes from outside `src/` and the job's own workflow, for every job a pull request may skip (the board builds, the emulator's walk, the PC build, both walks, Android, the game maker's installers) and both card workflows | `check_ci_inputs.py` |
 | Every action a workflow uses runs on Node.js 24 | `check_ci_inputs.py` |
 | No check a pull request or a release waits for is switched off: no step or job of one has a condition it may not have, lets a failure through or has lost its command, and `verify` needs and judges every job of `ci.yml`. A release carries the game maker's installers when `PUBLISH_GAME_MAKER` says so and not otherwise, and the documents agree | `check_release_gate.py` |
@@ -824,8 +824,8 @@ What follows from the classification:
   A new check in that file gets a case there, and the test never names a
   real disk. `pi-image.yml` runs on every pull request that reaches `src/`, `include/` or
   the Pi trees (`card_inputs.PI_TRIGGER_PATHS`, held by
-  `check_card_inputs.py`), about an hour per image, the two in parallel and
-  outside `verify`. **Every ESP32 image is started in QEMU** too
+  `check_card_inputs.py`), 3 to 5 minutes per image on a stored OS base and
+  70 to 100 minutes when the OS changed, the two in parallel and outside `verify`. **Every ESP32 image is started in QEMU** too
   (Espressif's fork, the release pinned with its SHA-256 in
   `tools/esp32_qemu.py`; the owner's decision of 2026-12-22 on issue 34),
   by `esp32-qemu.yml`, which `ci.yml` calls after its builds -- `verify`
@@ -914,20 +914,30 @@ What follows from the classification:
   tarball is found on a Monday rather than on the day an OS change needs it.
   It is not part of `verify`: it takes an hour when the OS changed, and it
   protects a download rather than the firmware.
-- **The card image rebuilds the OS only when an OS input changed.** A full
-  build is 50-80 minutes; Braino on a stored OS base is about two and a half.
+- **A card image rebuilds the OS only when an OS input changed**, the
+  RG40XX V's and both Raspberry Pi's alike. A full build of the RG40XX V's is
+  50-80 minutes and of a Pi's 70 to 100; Braino on a stored OS base is about two
+  and a half, and three to five on a Pi's.
   **`tools/card_inputs.py` is the one definition of which files are the OS**
-  -- every file in `host/rg40xxv/` but Braino's package, the boot menu, the
+  -- every file in the board's tree but Braino's package, the boot menu, the
   card layout, `post-image.sh` and the overlay's contents (its file names
-  count) -- and of the workflow's trigger paths. The base is named after the
-  hash it prints, the download cache is keyed on the same hash, and
-  `tools/check_card_inputs.py` fails if the workflow's paths or Buildroot
+  count) -- and of the workflows' trigger paths. A base is named after the
+  hash it prints, the download cache is keyed on the same hash,
+  `tools/find_os_base.py` says which stored base may be used (only one a run
+  of `dev` or `main` here stored), and
+  `tools/check_card_inputs.py` fails if a workflow's paths or Buildroot
   version drift from it or if anything else starts keeping a list. Never key
   the base on `src/`, `host/src/` or a date. A push to `main` or `dev` is
   never cancelled, because the full build after an OS change is the run that
   stores the next base, and a push that finds a base over 60 days old stores
   it again so it does not expire. `host/rg40xxv/README.md` ("In CI") has the
   detail.
+- **A file only an ESP32 compiles starts no Linux build.** `ESP32_ONLY` in
+  `tools/card_inputs.py` is that list -- the ESP32 implementations, the bench
+  probes, the boards' own translations, the Attaky Core's modules and the
+  board headers -- and both card workflows, the PC build, the two walks and
+  Android leave it out. `check_card_inputs.py` holds it to
+  `host/cmake/BrainoSources.cmake`, file by file.
 - **GitHub builds no diagnostic** (the owner's decision of 25 December
   2026), except that `esp32-qemu.yml` builds `qemu` and
   `qemu_cards` for the emulator's tests itself. A change to `platformio.ini` built twelve probes nobody downloaded.
@@ -2980,8 +2990,10 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           build_stamp.py,
                           envs.py (which environments are the product and
                           which are bench probes -- the only list),
-                          card_inputs.py (which files of the card image
-                          are the OS -- the only list) +
+                          card_inputs.py (which files of each card image
+                          are the OS, and which only an ESP32 compiles --
+                          the only lists) + find_os_base.py (which stored
+                          base a run may build on) +
                           check_card_inputs.py,
                           check_ci_inputs.py (a change to what a CI job
                           runs starts that job),
