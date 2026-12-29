@@ -457,6 +457,9 @@ void BrainoApp::selectorMove(int dx, int dy) {
         return;
     }
 
+    /* From here a move is the player's own, and stands: a control the screen
+     * named, and selectorPlace() is still waiting for, does not take the ring
+     * back (issue 368). */
     int at = -1;
     for (int i = 0; i < n; ++i) {
         if (sameBox(targets[i].box, sel_.sel.box)) at = i;
@@ -474,6 +477,7 @@ void BrainoApp::selectorMove(int dx, int dy) {
         selectorErase();
         sel_.sel = targets[next];
         sel_.dirty = true;
+        sel_.placeDue = false;
         return;
     }
     if (dy != 0 && scrolls && (dy > 0 ? area.moreBelow : area.moreAbove)) {
@@ -487,6 +491,7 @@ void BrainoApp::selectorMove(int dx, int dy) {
         selectorErase();
         sel_.sel = targets[next];
         sel_.dirty = true;
+        sel_.placeDue = false;
         return;
     }
     /* Nothing further along the row: the page after, arriving at the near end
@@ -500,6 +505,7 @@ void BrainoApp::selectorMove(int dx, int dy) {
             selectorErase();
             sel_.sel = targets[end];
             sel_.dirty = true;
+            sel_.placeDue = false;
         }
     }
 }

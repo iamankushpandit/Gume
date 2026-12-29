@@ -362,7 +362,8 @@ is:
 12. Ship its automated tests in the same pull request, or it is not
     released: a host test in `test/host/` whose header says
     `// Covers: <id>`, and a play of the game in `tools/walk_test.py` by keys
-    and by touch (`@plays("<id>", "keys")`, `@plays("<id>", "touch")`).
+    and by touch (`@plays("<id>", "keys")`, `@plays("<id>", "touch")`,
+    each with the `@part(covers=, needs=)` line that says what it tests).
     `tools/check_game_tests.py` checks both.
 
 Keep game code on the app-facing API: `AppContext`, `Ui::Renderer`, scoped
@@ -425,8 +426,8 @@ release carrying, per environment, all four flash parts and a single
 `-merged.bin` to write at `0x0`, and the games from a card in one zip --
 plus `SHA256SUMS.txt`, `FLASHING.txt` and `THIRD-PARTY-LICENSES.txt`, the
 libraries the images contain and their licences.
-Release notes are lifted from the `CHANGELOG.md` section for that version, so
-there is no second set to keep in step. Nothing is published until, in the
+Release notes are lifted from the `CHANGELOG.md` section for that version,
+pictures included, so there is no second set to keep in step. Nothing is published until, in the
 same run, every repository check and every host test has passed; the PC
 build has been walked with the sanitizers, as it is and with card games on;
 Android has compiled; every ESP32 image has started in QEMU, and every
@@ -448,6 +449,10 @@ Check three things before tagging:
    branch being released. `tools/build_stamp.py` compiles the branch name into
    the image, so a figure measured on a topic branch is a few bytes out on
    `main` -- measure with `GITHUB_REF_NAME=main pio run -e app`.
+
+Say too whether the release needs a person to try the hardware, and what. After
+the tag, the last job of the Pages run checks the live website, and
+`CLAUDE.md`'s "After a release" lists what is left for a person.
 
 The tag and `BRAINO_VERSION` must agree, and the workflow fails if they do
 not. A published release cannot be quietly corrected, because people have

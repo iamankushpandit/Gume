@@ -9,10 +9,11 @@
 
 name: Card update
 
-# Runs the Raspberry Pi card update on made-up card images, on Windows, where
-# its script runs: tools/pi_update_test.py. One update for each board, with
-# the players' partition compared byte for byte, and every wrong update and
-# wrong card refused with nothing written. It builds no image and touches no
+# Runs the card updater (host/card-update/Update-Braino-Card.cmd) on made-up card
+# images, on Windows, where it is double-clicked: tools/pi_update_test.py. One
+# update for each Raspberry Pi board and the RG40XX V's, with
+# the players' partition compared byte for byte, and every wrong update,
+# wrong card and disk of the computer's own refused with nothing written. It builds no image and touches no
 # disk: the cards are files the test makes.
 #
 # Called, never started on its own (except by hand, to try it): by ci.yml on
@@ -35,11 +36,11 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 

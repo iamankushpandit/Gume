@@ -137,6 +137,7 @@ STYLES = {
     ".iss": SEMI,
     # PowerShell: the RG40XX V's card writer for Windows.
     ".ps1": HASH,
+    ".cmd": (":: ", None, None),
     # gettext's translations (lang/).
     ".po": HASH,
 }
@@ -210,6 +211,11 @@ def prologue_len(lines, ext):
     n = 0
     if lines and lines[0].startswith("#!"):
         n = 1
+    if ext == ".cmd":
+        # A batch file that is PowerShell too opens with "<# :", and nothing
+        # may be echoed before "@echo off".
+        while n < len(lines) and lines[n].lstrip().lower().startswith(("<#", "@echo off")):
+            n += 1
     if ext in (".html", ".svg", ".xml"):
         # A declaration is not a line. An SVG saved by Inkscape wraps its
         # DOCTYPE across two, so counting lines put the notice INSIDE the

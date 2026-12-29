@@ -113,6 +113,15 @@ inline int turnFor(int dx, int dy, int shortSide, int axisX = 1, int axisY = 0) 
     return m.along < 0 ? 1 : -1;
 }
 
+/* A game's Prev and Next are its own buttons, not pages of a screen: in Trace
+ * they are the letter before and after, and the bar of an A, drawn quickly,
+ * was a swipe that opened the Z (issue 398). So a game has no pager, and its
+ * finger is never held back either. Every caller asks through this. */
+inline Pager outsideGames(bool gameUp, Pager p) {
+    if (gameUp) p.shown = false;
+    return p;
+}
+
 class Recogniser {
 public:
     void setFrame(int frameW, int frameH) {

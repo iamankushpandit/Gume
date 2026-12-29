@@ -492,12 +492,16 @@ instead, from the same release: `braino-rpizerow-update.zip` or
 `braino-rpizero2w-update.zip`, with its `.sha256`. It holds the card's boot
 partition and its system partition, byte for byte, and replaces only those;
 the third partition, `BRAINODATA`, where everything the players have is
-kept, is not written. On Windows, `update-card.ps1` from the same release
-does it: it shows the cards in the PC with a number beside yours, downloads
-the update for that board and asks before it writes. It checks the update
-against its checksum, refuses a card that is not a Braino Pi card or is the
-other board's, and reads `BRAINODATA` before and after to show it did not
-change. On Linux and macOS the two parts are written to the card's first and
+kept, is not written. On Windows, download `Update-Braino-Card.cmd` from the
+same release and double-click it: it asks for administrator rights, shows the
+cards in the PC with a number beside yours, downloads the update for that
+board and asks before it writes. The PC's own disks are never listed. It
+checks the update against its checksum, refuses a card that is not a Braino Pi
+card or is the other board's, and reads `BRAINODATA` before and after to show
+it did not change. The same file updates an RG40XX V's card. If Windows blocks
+it, press *More info*, then *Run anyway*; or right-click the file, choose
+*Properties*, tick *Unblock* and press OK. On Linux and macOS the two parts
+are written to the card's first and
 second partitions with `dd`. Changes made by hand to `config.txt` on the
 boot partition are replaced too.
 
@@ -1732,7 +1736,8 @@ The list scrolls, with a scroll bar, once there are more peers than fit.
   <img src="docs/screens/timezone.png" width="360" alt="Time zone picker">
 </p>
 
-Wi-Fi exists **only** to set the clock. The time zone is detected from the
+Wi-Fi exists **only** to set the clock, and the check mark beside the time says
+that it has been checked since the console was started. The time zone is detected from the
 public IP at each start-up and Sync until a zone is picked; the picker overrides it with named zones carrying
 POSIX rules (`CST6CDT,M3.2.0,M11.1.0`), so daylight saving is handled without
 anyone touching it in March and November.
@@ -2058,7 +2063,7 @@ number centred inside it, so it does not shrink as the battery drops from 10%
 to 9%. The status rows around it are still laid out from its measured width,
 because a board with no battery sense shows no icon at all.
 
-At **15% or less** it turns red, and an exclamation mark stands beside the
+At **15% or less** it turns red, and an exclamation mark stands behind the
 number in place of the gauge, unless the console knows it is on the charger
 and shows its bolt there. A [notice](#notices) says so too, on whatever
 screen is open: *Battery low - time to charge*, and *Battery empty - plug in
@@ -2565,7 +2570,7 @@ cmake --build build/host -j
 On the test bench, all 53 games, the launcher and every system screen run
 from the same code as on a board. The mouse is a finger on the glass, and a
 quick swipe left or right with it turns the page wherever there are Prev and
-Next buttons, as on an Android tablet. With a gamepad or the arrow
+Next buttons, as on an Android tablet, but never inside a game. With a gamepad or the arrow
 keys, a cursor moves and A or Enter presses. B or Escape goes Home, and L1 and
 R1 (PageUp, PageDown) turn the launcher's pages; R1 also goes on from a step
 of the first-time setup. Settings
@@ -2838,7 +2843,11 @@ request that changes only documents builds no board.
   that cannot be reached, a screen that cannot be left, a crash or a
   sanitizer's report fails the pull request. Each walk uses a port and a
   folder of its own, so two on one machine cannot press each other's
-  keys, and it waits for the program rather than for the clock.
+  keys, and it waits for the program rather than for the clock. The tests
+  themselves say only "press this, expect that": what starts Braino and
+  presses is a driver, one for each kind of machine, so a test is written
+  once ([docs/TESTING-A-PLATFORM.md](docs/TESTING-A-PLATFORM.md)). Today the
+  PC build has one.
 - **Every screen walked again, with card games on.** Every Linux card image
   runs games from a card, which the desktop program leaves out, so a second
   walk builds it the way the card images do and puts a card game in its
@@ -2871,14 +2880,15 @@ request that changes only documents builds no board.
   stopped from its launcher entries, and uninstalled twice -- keeping the
   model and the games, then deleting them -- until the home folder is as it
   was.
-- **The Raspberry Pi card update, run on made-up cards.** On a Windows
-  runner, `tools/pi_update_test.py` makes small card images with a players'
-  partition on them and updates them with the script a release ships. The
+- **The card updater, run on made-up cards.** On a Windows runner,
+  `tools/pi_update_test.py` makes small card images with a players'
+  partition on them and updates them with the file a release ships, started
+  as a double-click starts it. The
   players' partition must be the same byte for byte afterwards, and an
   update with a wrong checksum, the other board's update, a card that is not
-  Braino's and a card laid out another way must each be refused with nothing
-  written. It uses no real card, so finding one in a reader and locking it
-  are tried by hand.
+  Braino's, a card laid out another way and a disk of the computer's own must
+  each be refused with nothing written. It uses no real card, so finding one
+  in a reader, locking it and Windows' own questions are tried by hand.
 - **One required check, `verify`,** judges all of it, so a documentation-only
   change and a change to every board wait on the same name.
 
@@ -3251,6 +3261,7 @@ docs/
   STANDARDS-ALIGNMENT.md  self-assessed, intended alignment to standards
   CERTIFICATION.md      what certification programs ask for, and what is missing
   PORTING.md            adding a board: the two files, and the bring-up order
+  TESTING-A-PLATFORM.md giving a platform the tests there are: its driver
   LANGUAGES.md          the languages: correcting one, adding one, and putting
                         a game's words through them
   ANDROID-KIOSK.md      keeping an Android tablet on Braino: three levels, set up and undone

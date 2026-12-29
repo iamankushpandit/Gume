@@ -143,7 +143,7 @@ rule; the last group is the part only reading catches.
 | Rule | Checked by |
 |---|---|
 | Version, game count (README, CONTRIBUTING and every rulebook), system-app count, source listing, build figures, About derives its facts, screenshots, the site, an experimental build's age (warn at 25 days, fail at 30), the badges, which games each console plays (the README's table, and no "every game on every device"), LANGUAGES.md's string counts and free flash, the number of group games wherever prose counts them, no claim that the product images lack games from a card, the number of themes wherever a document counts them, the README's list of how many levels each course has, and the platform table's `custom_env_kind` for each board | `check_docs.py` |
-| This version's CHANGELOG section, which is the text of its release, is no longer than `NOTES_LIMIT` in `tools/pack_release.py`, and its wrapped lines are joined rightly | `check_docs.py` |
+| This version's CHANGELOG section, which is the text of its release, is no longer than `NOTES_LIMIT` in `tools/pack_release.py`, its wrapped lines are joined rightly, and each picture in it is a file of the repository, has words for who cannot see it, and gets the address at the release's own tag | `check_docs.py` |
 | Players are players, young players or the administrator: no word for an age group in a rulebook, the README, `docs/`, the site templates or any string under `src/` | `check_docs.py` |
 | `AGENTS.md` links every rulebook in the tree | `check_docs.py` |
 | The site header is styled once, in `site/nav.css`; no template styles `.nav`; nothing in it is fixed wider than 320px; the mark and Star cannot shrink; its links are written once, in `gen_site.NAV_LINKS`, and no template types its own; every page carries the visit counter in its head | `check_docs.py` (and `gen_site.py`) |
@@ -167,6 +167,8 @@ rule; the last group is the part only reading catches.
 | No MAC address, public IP or home folder anywhere in the repository; no device id and no console's on-air tag in a log | `check_identifiers.py`, and `wasm/sandbox/check.py` for the logs `wasm_bench.py` writes (the `walk-cards` job) |
 | Every platform the tree supports -- the ESP32 boards, the Attaky Cyber Deck Plus, the RG40XX V, the Raspberry Pi Zero and Android (experimental: built in CI, in no release), each found from the tree -- is named in the README's opening, the site and the repository's About box, whose description stays within GitHub's 350 characters; the live About box matches `.github/about.json` (a difference fails on a push to `main` or a `v*` tag; on a pull request, a push to `dev`, a manual run or locally it is a notice with the `gh repo edit` command that fixes it); no topic names an age group; every published release has its cards (the RG40XX V's, and from 5.16.0 the Raspberry Pi's) | `check_about.py` |
 | Every Linux image of one processor family builds the same Braino program: the marked block of each defconfig is identical, and every image's `build.sh` builds with `host/buildroot/` | `check_linux_images.py` |
+| The live website gives the version just released: every Install button, download and update answer names it, answers, and is counted under it | `live_site.py`, the last job of `pages.yml`; `check_release_gate.py` holds that job there and tries the script on a site broken seventeen ways |
+| The repository's About box has at most twenty topics, all GitHub takes | `check_about.py` |
 | `main` takes pull requests from `dev`, `release/<version>` or `hotfix/<topic>` only | `ci.yml`, step "main takes pull requests from..." |
 | Every file carries its licence notice | `check_licenses.py` |
 | Every library a build compiles in -- `lib_deps`, Braino's Buildroot packages, FetchContent, `host/third_party/` -- is in `tools/third_party.py` at the pinned version, and README and NOTICE.md name it and its holders; so are the Arduino core and ESP-IDF under the ESP32 images and every part they bring (`ESP32_PARTS`); each has its licence texts in `tools/third_party/licences/` at the SHA-256 recorded, and each text is whole in the licence file a release carries or the game maker's installer does; and nothing is in a board's image that the list does not have | `check_credits.py`, and `check_credits.py --map .pio/build` after a build |
@@ -179,6 +181,7 @@ rule; the last group is the part only reading catches.
 | Nothing is published until every image is built and every emulator test has passed: `release.yml`'s one publishing job needs the checks, both walks (as built, and with card games on), Android, the ESP32 builds, the ESP32 images started in QEMU, both card workflows, the card games, the game maker's installers and the Pi card update run on made-up cards; the Pi images must answer `identify` in QEMU; every ESP32 image must start as far as its app in QEMU and `env:qemu` answer `identify` and walk every screen, in a pull request (`verify` judges it) and a release; the site waits for every release; the card workflows refuse a versioned card; the checks run every checker, `check_game_tests.py` among them, and skip none but `check_about.py` | `check_release_gate.py` |
 | The card workflows' trigger paths and Buildroot version match `card_inputs.py` and `build.sh` | `check_card_inputs.py` |
 | A change to what a job of CI runs starts that job: each script its steps name, what that script uses, the headers a build takes from outside `src/` and the job's own workflow, for every job a pull request may skip (the board builds, the emulator's walk, the PC build, both walks, Android, the game maker's installers) and both card workflows | `check_ci_inputs.py` |
+| Every action a workflow uses runs on Node.js 24 | `check_ci_inputs.py` |
 | No check a pull request or a release waits for is switched off: no step or job of one has a condition it may not have, lets a failure through or has lost its command, and `verify` needs and judges every job of `ci.yml`. A release carries the game maker's installers when `PUBLISH_GAME_MAKER` says so and not otherwise, and the documents agree | `check_release_gate.py` |
 | A release that stopped part-way is finished whole by starting it again, a draft of it becomes the release, a card never becomes the newest release, and nothing is made while GitHub does not answer or a file does not match its checksum: `publish`'s own steps, taken from `release.yml` and run against a stand-in for GitHub | `check_release_run.py` (in Linux or WSL; on Windows it says it did not run) |
 | Every host test states its build line, builds and passes | `run_host_tests.py` |
@@ -193,6 +196,7 @@ rule; the last group is the part only reading catches.
 
 | A card game's screen is there again after the lock screen and the saver, whether it exports `redraw()`, draws everything every frame or neither; one slow save does not end a game, and a game that does nothing but save is stopped | `wasm/sandbox/wake.py` (the `walk-cards` job), `wasm_picture_test.cpp`, `wasm_guard_test.cpp` |
 | Every game and app in `APP_REGISTRY` has a host test naming it (`// Covers: <id>`), counted only if `docs/TESTS.md`, where it exists, names it in a `test` row, and a play in `walk_test.py` by keys and by touch (`@plays`); the ones from before the rule are a list that may only shrink, checked against the list as git first saw it | `check_game_tests.py` |
+| Every part of the walk says which game, app or shared screen it covers and what it needs of a platform, and is run by the runner that leaves out, by name and with the reason, what a platform cannot do; every platform's driver does all that a test may ask, or says why not | `check_walk_parts.py` |
 | The pin tables and diagrams in `docs/boards/` match the profiles | `gen_board_docs.py --check` |
 | `gen_screens.py` rewrites no picture that did not change, and takes map-n-flag at the pinned commit and Windows' fonts or stops (that a mock-up is up to date is still for whoever changed the screen to see) | `check_screen_art.py` |
 | Every environment says whether it is product, experimental or diagnostic | `envs.py` |
@@ -809,15 +813,15 @@ What follows from the classification:
   `identify` on its serial console with the commit it was built from
   (`tools/pi_qemu_smoke.sh`, see `host/CLAUDE.md`), and keeps nothing that
   fails; then it packs each board's update that keeps the players out of
-  that same image (`tools/pack_pi_update.py`). **The script that writes that
-  update is run before anybody is given it**: `card-update.yml`, on Windows,
+  that same image (`tools/pack_pi_update.py`). **The updater that writes it
+  is run before anybody is given it**: `card-update.yml`, on Windows,
   runs `tools/pi_update_test.py`, which updates made-up card images with
-  `update-card.ps1 -CardImage`, compares the players' partition byte for
+  `host/card-update/Update-Braino-Card.cmd`, compares the players' partition byte for
   byte and tries every refusal; `ci.yml`'s `card-update` calls it on every
   pull request, `verify` judges it, and `release.yml`'s `publish` needs it, as
   does `pi-image.yml`'s for a `card-rpi-*` test tag.
-  A new check in that script gets a case there, and the test never names a
-  disk. `pi-image.yml` runs on every pull request that reaches `src/`, `include/` or
+  A new check in that file gets a case there, and the test never names a
+  real disk. `pi-image.yml` runs on every pull request that reaches `src/`, `include/` or
   the Pi trees (`card_inputs.PI_TRIGGER_PATHS`, held by
   `check_card_inputs.py`), about an hour per image, the two in parallel and
   outside `verify`. **Every ESP32 image is started in QEMU** too
@@ -1521,7 +1525,8 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     (Remove, Reset device, End game, Leave setup); name the safe
     answer. A change of the named control is a new
     placement, so a step of the setup moves the ring to the next step's
-    Next; OK held down is never carried into it, because the ring is placed
+    Next; one still waited for never takes back an arrow the player has
+    pressed (issue 368); OK held down is never carried into it, because the ring is placed
     only once the key is let go.
   - **Its colour is measured against what it sits on and beside**, by
     WCAG contrast, never one fixed accent (`src/ui/RingColour.h`): on a
@@ -2425,7 +2430,9 @@ Work through all four groups. Nothing here is optional for a screen that ships.
       proves nothing;
     - a play of its own in `tools/walk_test.py`, one by the remote's keys
       and one by the phone's touch pad: functions under
-      `@plays("<id>", "keys")` and `@plays("<id>", "touch")`, which the walk
+      `@plays("<id>", "keys")` and `@plays("<id>", "touch")`, each with
+      `@part(covers="game:<id>", needs="keys controls")` under it (or
+      `touch`: `tools/walk_parts.py`), which the walk
       runs when it opens the app's tile, so CI plays it on every pull
       request and the release gate before every tag. Opening the tile is
       not a play: every app gets that already.
@@ -2979,7 +2986,11 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           on a control or under the outline),
                           walk_test.py (every screen of the PC build walked
                           with a remote's keys; run before handing anybody a
-                          Linux image),
+                          Linux image) over driver.py (what a test may ask
+                          of a platform) + driver_pc.py (the PC build's) +
+                          walk_parts.py (what each part covers and needs,
+                          and the runner that leaves out and says so) +
+                          check_walk_parts.py,
                           walk_consoles_test.py (short starts of it as a
                           Raspberry Pi and as a console that takes no
                           cards, checking what each must not show),
@@ -3002,9 +3013,11 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           stand-in for the console with its clock turning),
                           pack_pi_update.py (a Pi card's update that keeps
                           the players: its boot and system partitions,
-                          which host/rpizero2w/update-card.ps1 writes),
-                          pi_update_test.py (runs that script on made-up
+                          which host/card-update/ writes),
+                          pi_update_test.py (runs that updater on made-up
                           card images, on Windows, never on a disk),
+                          live_site.py (does the live website give the
+                          version just released, and count it),
                           release_ready.py (a version's releases -- the
                           only list -- whether all are out, and the one
                           switch for the game maker in a release),
@@ -3100,7 +3113,7 @@ site/                     index.template.html — the GitHub Pages landing page;
                           packed) and game-maker-installer.yml (the game
                           maker's Windows and FydeOS installers built,
                           installed, started and uninstalled) and card-update.yml
-                          (the Pi card update run on made-up cards, on
+                          (the card updater run on made-up cards, on
                           Windows) are called by ci.yml
                           and release.yml alike; pi-image.yml builds both
                           Raspberry Pi images and boots each in QEMU
@@ -3121,6 +3134,8 @@ docs/                     SD_CONTENT_SPEC.md, PORTING.md, screens/,
                           TESTS.md (every promise the documents and the
                           site make, and the check or test that proves
                           it -- check_docs.py holds it to the tree),
+                          TESTING-A-PLATFORM.md (the tests are written once:
+                          a platform's driver, and what it leaves out),
                           RESEARCH.md, STANDARDS-ALIGNMENT.md and
                           CERTIFICATION.md (for educators and reviewers;
                           no claim of certification or proven effect),
@@ -3157,7 +3172,9 @@ host/                     src/ built unchanged as an SDL desktop program:
                           ROCKNIX's H700 patches and device trees,
                           verbatim), rpizero2w/ (the Raspberry Pi Zero 2
                           W's, on a television), rpizerow/ (the Zero W's
-                          and WH's: 32-bit, its own boot layer)
+                          and WH's: 32-bit, its own boot layer),
+                          card-update/ (the one file people double-click in
+                          Windows to update either card and keep the players)
 ```
 
 ## Cutting a release
@@ -3184,7 +3201,7 @@ is one run, from the tag's commit, of jobs that one `publish` job needs:
 | `card` | `card-image.yml`: the RG40XX V's card built (not booted: QEMU has no such machine) |
 | `gamemaker` | `game-maker-installer.yml`: the game maker's Windows installer built with Inno Setup from the tag, installed, started until its page answers, and uninstalled; and its FydeOS installer built from the tag and tried the same way in Debian 12 and 13 containers; `publish` attaches both with their `.sha256` files and adds them to `SHA256SUMS.txt`. **Held back from the release** (below): while it is, this job builds nothing and passes, and `publish` attaches nothing of it |
 | `cardgames` | `card-games.yml`: every game under `wasm/` compiled from its C source, and the ones with a `game.txt` (Tap Square) packed by `tools/pack_card_games.py` into `braino-<version>-card-games.zip`, its checksum verified |
-| `card-update` | `card-update.yml`: `update-card.ps1` run on made-up Raspberry Pi card images on Windows (`tools/pi_update_test.py`): an update for each board with the players' partition the same byte for byte, and every wrong update and wrong card refused with nothing written. No real card or reader is tested |
+| `card-update` | `card-update.yml`: `Update-Braino-Card.cmd` run on made-up card images on Windows, started as a double-click starts it (`tools/pi_update_test.py`): an update for each Raspberry Pi board with the players' partition the same byte for byte, the RG40XX V's, and every wrong update, wrong card and disk of the computer's own refused with nothing written. No real card or reader is tested |
 
 `publish` then makes the cards first -- `card-rg40xxv-v<version>` and
 `card-rpi-v<version>`, each its own release on a tag at the same commit,
@@ -3224,12 +3241,12 @@ names the game maker.
 
 **The release is not done until both cards are published beside it.** The
 RG40XX V's card carries the image, `write-card.ps1`, the update for a card
-that has Braino (`braino-rg40xxv-update.zip` and `update-card.ps1`, which
+that has Braino (`braino-rg40xxv-update.zip` and `Update-Braino-Card.cmd`, which
 keep the players' `BRAINODATA`), the checksums and the corresponding source;
 the Raspberry Pi's carries both boards' images (`braino-rpizerow.img.gz`,
 `braino-rpizero2w.img.gz`), each board's update that keeps the players
 (`braino-rpizerow-update.zip`, `braino-rpizero2w-update.zip`, and
-`update-card.ps1` for both), their checksums and corresponding source. The
+the same `Update-Braino-Card.cmd`), their checksums and corresponding source. The
 site's Install tab links to each by name (`gen_site.py`'s `card_tag()` and
 `pi_card_tag()`), and `tools/release_ready.py` is the one list of a
 version's releases: `pages.yml` deploys nothing while one is missing, and
@@ -3260,6 +3277,13 @@ match: run it, then merge.
 
 Before tagging, on `main`:
 
+**First say whether the release needs a person to try the hardware**, in the
+pull request that brings it to `main`: which console, what to try, and who has
+one, or "nothing here needs it" with the reason. No emulator has a board's
+panel, touch, sound, radios, card slot or battery, nor a television, and none
+starts the RG40XX V's card, so a change to any of those needs it. The tag
+waits for the answer.
+
 0. **Everything the release is meant to carry is in it, including work that
    was never committed.** List every linked session and every worktree
    (`git worktree list`), and read each one's last report and `git status`.
@@ -3283,6 +3307,11 @@ Before tagging, on `main`:
    the day it is written. `check_docs.py` refuses a section longer than
    `NOTES_LIMIT` in `tools/pack_release.py`: 5.16's had grown to 171,000
    characters, which nobody would have read and GitHub would have refused.
+   **The section carries its own pictures**, by their path in the repository
+   (`![Mancala](docs/gameplay/mancala.gif)`, or an `<img>` with a width and
+   words for who cannot see it); the release shows each at its own tag, and a
+   picture is not counted as words. Never add one to the release's page by
+   hand: publishing it again drops it, as it would have for 5.16.0.
 3. The build figures in `README.md` and `CLAUDE.md` are from a build of the
    branch being released. **`tools/build_stamp.py` compiles the branch name
    into the image**, so a figure measured on a feature branch is a few bytes
@@ -3370,8 +3399,33 @@ firmware store, so it is released, offered by the installer and answered by
 the update manifest like every other board. Which board starts experimental
 and when it is published is the maintainer's call.
 
-Afterwards, open the next version on `dev` as a `-SNAPSHOT`, so a board
-flashed from `dev` cannot be mistaken for the release it is ahead of.
+### After a release
+
+It is finished when the website gives it to people and it is on the maintainer's
+own devices, not when the tag's run is green.
+
+1. **See the Pages run that `release.yml` started end green.** Its last job,
+   `live`, runs `tools/live_site.py` on the live site: `latest.txt` names the
+   version for every board, every Install button offers it first, every
+   firmware part and every download answers, and each is counted under this
+   version. It can be run again at any time, on any machine. It also says so
+   when no run of `release.yml` used the tag's own workflow files: started by
+   hand, choose the tag under *Use workflow from*, unless the workflow is what
+   had to be mended. **A cancelled check has not passed**: a newer push to
+   `main` cancels the Pages run it was in, and then the newer run's `live`
+   job is the one to see green.
+2. **Press one Install and one card download on the live site, and see both in
+   the visit counter under the new version.** The script cannot: a press by a
+   machine would count as a visitor's.
+3. **Read the release's notes once more on its page**, against the CHANGELOG:
+   short, nothing important missing, and its links and pictures work.
+4. **The same day, put the published files on every connected device** -- the
+   files from the release, not a build of this tree -- and list each device
+   that could not be updated, and why. A board is updated with its four parts,
+   which keep its players, and a card with its update; the board lock and the
+   rule about saying so first hold as ever.
+5. Open the next version on `dev` as a `-SNAPSHOT`, so a board flashed from
+   `dev` cannot be mistaken for the release it is ahead of.
 
 ## The web installer is part of the deliverable
 

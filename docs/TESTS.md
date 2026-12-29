@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**194 promises: 155 proved by a test, 19 only by hand, 20 open.**
+**195 promises: 156 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -28,7 +28,7 @@ words, and the count below is the count of the rows.
 | esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py`; card games that go too deep sent to `env:qemu_cards`, by `wasm/stuck/on_chip.py` |
 | android | `android.yml` | the Android build, compiled for both processors |
 | cardgames | `card-games.yml` | the card games built from source and packed |
-| card-update | `card-update.yml` | `pi_update_test.py`: the Raspberry Pi card update run on made-up card images, on Windows |
+| card-update | `card-update.yml` | `pi_update_test.py`: the card updater, started as a double-click starts it, run on made-up card images, on Windows |
 | pi-image | `pi-image.yml` | both Raspberry Pi card images, each booted in QEMU by `pi_qemu_smoke.sh` |
 | card-image | `card-image.yml` | the RG40XX V card image |
 | pages | `pages.yml` | the website, generated from the firmware |
@@ -210,7 +210,7 @@ the board images.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 123 | On a console with keys, or a phone's remote, every control on every screen can be reached and pressed | README | `walk_test.py`, `focus_math_test.cpp`, `mode_cards_test.cpp` (every card that asks how to play, whichever way was played last), `stops_test.cpp` (a board's squares follow their game's own rule at every panel width), `letter_rail_test.cpp` (every letter beside the launcher's tiles, for any number of them on any panel), `host_controls_test.cpp`, `host_frame_taps_test.cpp` and `host_input_keys_test.cpp` (in a slow frame, no arrow steps twice, and OK, Home and a page key are each one press in the order they were made, OK among the arrows too), `phone_press_test.cpp` (nor is a letter, a tap or an answer from a phone lost or joined to the next), `phone_guard_test.py` (a PIN, a name, quick taps and answers sent to a slow console all at once) | PC, source | walk, host | test |
-| 124 | Swiping turns the launcher's pages on a touch screen | README | `host_swipe_test.cpp` | source | host | test |
+| 124 | Swiping turns the launcher's pages on a touch screen, and never presses a game's own Prev or Next | README | `host_swipe_test.cpp`, `host_input_keys_test.cpp` | source | host | test |
 | 125 | A game a console does not play well keeps a dimmed tile, in black, white and grey, that says why | README, site | `game_needs_test.cpp`, `compatibility_test.cpp`, `grey_tile_test.cpp`, `check_contrast.py`, `check_game_libs.py`; `walk_consoles_test.py` (Maze on the Raspberry Pi: no pixel of its tile has a colour, the selector leaves nothing on it, and the table, its two headings and the answers) | source | host, plan, walk, walk-cards | test |
 | 126 | A notice covers no button on any screen, and leaves the screen as it was when it goes | README | `notice_place_test.cpp`: the home screen, each page of Profiles and the setup, on every panel size, both ways up. `walk_test.py` raises one on each screen with no top bar at 320x240 and compares the pictures before and after, and a player's Back works after one was left in a top bar. By hand, `notice "<words>"` over the cable in a game | source, PC | host, walk, walk-cards | test |
 | 127 | Nothing becomes reachable only through the BOOT key | README, About | By hand: every screen on a board, by touch alone | ESP32 | — | hand |
@@ -259,7 +259,7 @@ tested under "Games from a card".
 | 152 | What a game stored is on the card when the card is pulled, or a Pi is unplugged, a moment later | README | By hand: beat a best, pull the RG40XX V's second card or the Pi's power at once, and read the card in another console. `card_writes_test.cpp` holds the order of the writes | RG40XX V, Pi | — | hand |
 | 153 | A Raspberry Pi reads a FAT32 or exFAT card in a USB reader, or a stick, as it starts | README, site | By hand: start a Pi with the card in a reader, and with a stick. QEMU's Pi has no USB storage in `pi_qemu_smoke.sh` | Pi | — | hand |
 | 154 | On an ESP32 board Wi-Fi is off while a game from a card is open, and on again once it closes, whatever covered the game meanwhile | README, About | `wifi_rest_test.cpp`: every order of screen saver, sleep and a game that failed, up to six | source | host | test |
-| 155 | A Raspberry Pi card update leaves the players' partition as it was, byte for byte, and refuses a wrong checksum, the other board's update, a card that is not Braino's and a card laid out another way, writing nothing; the card written is the one chosen from the list by its number, only a Braino card for that updater has a number, and nothing is written without a yes | README | `pi_update_test.py` (made-up card images; not a card in a reader) | Pi | card-update | test |
+| 155 | The card updater people double-click in Windows leaves a Raspberry Pi card's players' partition as it was, byte for byte, and refuses a wrong checksum, the other board's update, a card that is not Braino's and a card laid out another way, writing nothing; the card written is the one chosen from the list by its number, only a Braino card has a number (a card with another Linux for the RG40XX V has none), and nothing is written without a yes, asked after the version is named; the PC's own disks are never listed and are refused when named, and without administrator rights no Raspberry Pi card is written | README | `pi_update_test.py` (made-up card images; not a card in a reader) | Pi | card-update | test |
 
 ## Finishing a release
 
@@ -292,7 +292,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | 162 | Word Search, two players: a word marked exactly is its finder's point, one with extra letters goes to the other player, a line with no word scores nobody, two each is a draw, and four words fit at every level | README | `word_search_turns_test.cpp` | source | host | test |
 | 163 | Word Search scratches a picture of its own free in each box of a found word: all 159 are drawn, no two alike in the smallest box, each pixel is uncovered once, nothing else of the grid is painted over, a frame never costs more than one stroke, and a press on another letter brings the letters back and marks that letter | README | `word_search_pictures_test.cpp`, `walk_test.py` | source, PC | host, walk, walk-cards | test |
 | 164 | Word Search with no list counts any real word of three letters or more a player marks, whichever way it reads, and each only once, and shows from the start how many are hidden: an empty line for each, which a found one fills and a word nobody hid does not | README | `word_search_no_list_test.cpp`, `walk_test.py` | source, PC | host, walk, walk-cards | test |
-| 165 | With a remote, each screen comes up with the selector on the button that goes on, and the setup takes no more than a few presses over what it took when this was written | README | `host_input_keys_test.cpp` (after a key the ring is on the control a screen names as it comes up, OK held is not carried into the next screen, and after a finger nothing comes up by itself), `walk_consoles_test.py` (the setup, gone through by its own button on each start, within `SETUP_PRESSES`), `walk_test.py` (`check_named_tile()`: after a game opened from the search, OK on the launcher's Next turns page after page and never opens that game) | source, PC | host, walk | test |
+| 165 | With a remote, each screen comes up with the selector on the button that goes on, and the setup takes no more than a few presses over what it took when this was written | README | `host_input_keys_test.cpp` (after a key the ring is on the control a screen names as it comes up, OK held is not carried into the next screen, an arrow pressed as the control is named is kept, and after a finger nothing comes up by itself), `walk_consoles_test.py` (the setup, gone through by its own button on each start, within `SETUP_PRESSES`), `walk_test.py` (`check_named_tile()`: after a game opened from the search, OK on the launcher's Next turns page after page and never opens that game) | source, PC | host, walk | test |
 | 166 | A search that finds one game opens it by the remote's keys, and one that finds nothing leaves only the keypad | README | `walk_test.py` (`check_search_by_keys()`: Vepoly typed and opened by keys, then QXZ, with no stop beside the keypad) | PC | walk | test |
 | 167 | With a remote, a game comes up with the ring on what plays it, never on a control that changes what is kept: an OK too many after the splash leaves a quiz's level as it was | README | `walk_test.py` (`check_ring_on_answers()`: Flags, State Flags, State Maps, US States, Calendar, Tic-Tac-Toe, Mancala and Cursive opened by keys) | PC | walk | test |
 | 168 | With a remote, OK on a game's opening card starts the game, and does not press the game as well | README | `walk_test.py` (`check_splash_by_keys()`: every game opened by keys, OK on its card; Tic-Tac-Toe has no square played) | PC | walk | test |
@@ -392,6 +392,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 194 | Settings' Letters switch takes the A to Z letters off the home screen: the tiles take their width, the search is the first control of the header, the same size as the padlock, every player's whole name still fits beside it, and the d-pad reaches it; switched on again, all is as it was | README, CHANGELOG (issue 207) | `launcher_header_test.cpp` (the header with and without the letters at every width and set of controls; no rail and tiles to the edge on every panel); `setup_flow_test.cpp` (the tour's letters page only with them on); `walk_test.py` `check_letters_off()` (switched off from the cable, a page by keys and by touch, the search from the header by both, switched on again) | source, PC | host, walk, walk-cards | test |
 
+## The check mark beside the clock
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 195 | The check mark beside the clock means a time server has answered since the console was started: a console that kept its time through a restart, or that nobody answered, shows the exclamation mark | README | `internet_requests_test.cpp` (`markWaitsForAnAnswer`): the firmware's own network code with a date already set, asked for two days with no answer, then answered | source | host | test |
+
 ## Checks and tests that guard how it works
 
 These hold no promise of their own; they keep the pieces above from going
@@ -438,6 +444,8 @@ wrong underneath. Named here so this page lists every one.
 - `check_animations.py`: no animation on the site shows the number 13, the
   maintainer's rule.
 - `check_type.py`: one type scale on every screen.
+- `live_site.py`, after every deploy of the website: the live site gives the
+  version just released, and counts it under that version.
 - `check_emulator_walk.py`: the walk of every screen in QEMU counts the dimmed
   tiles as they are, tried on a stand-in for the console with its clock's
   minute turning at any moment; it fails on a stall or a panic whenever one is
@@ -447,7 +455,11 @@ wrong underneath. Named here so this page lists every one.
   a workflow runs can run, and the card image is rebuilt when its inputs move.
 - `check_ci_inputs.py`: a change to what a job runs -- a script, what it uses,
   the workflow itself -- starts that job, so no check is skipped over a change
-  to itself.
+  to itself; and every action the workflows use runs on Node.js 24.
+- `check_walk_parts.py`: every part of the walk names the game, app or shared
+  screen it covers and what it needs, and is run by the runner that leaves a
+  part out, with the reason, where a platform cannot do it; every driver does
+  all a test may ask, or says why not. No emulator is started for it.
 - `check_screen_art.py`: a run of the mock-up generator on an unchanged tree
   changes no picture: the same pixels are not written again, and artwork or a
   font that is not the right one is refused.
