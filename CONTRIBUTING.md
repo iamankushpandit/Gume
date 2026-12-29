@@ -212,6 +212,9 @@ three things, and it is worth knowing which of them your change triggers:
   plus whatever `tools/envs.py --for-changes` says the diff reaches. The bench
   probes are never built there; if you change one, build it yourself
   ([README, Diagnostics](README.md#diagnostics)).
+  The screen tests are chosen the same way: one game's files play that game
+  and the shared screens, anything shared plays everything, and the top of the
+  run says what was left out and why (`tools/choose_tests.py`).
   Every product and experimental environment is built on a push to `main` or
   `dev`, which is the safety net rather than the first line of defence. If your change touches something every board shares, build
   the full derived set locally before opening the PR.

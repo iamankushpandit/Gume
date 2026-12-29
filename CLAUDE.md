@@ -183,6 +183,7 @@ rule; the last group is the part only reading catches.
 | The card workflows' trigger paths and Buildroot version match `card_inputs.py` and `build.sh`; what they leave out as the ESP32's alone is exactly what the PC build does not compile; an OS base is taken only from a run of `dev` or `main` of this repository and stored only by one, the Raspberry Pi's only after its image answered in QEMU; a weekly build uses none | `check_card_inputs.py` |
 | A change to what a job of CI runs starts that job: each script its steps name, what that script uses, the headers a build takes from outside `src/` and the job's own workflow, for every job a pull request may skip (the board builds, the emulator's walk, the PC build, both walks, Android, the game maker's installers) and both card workflows | `check_ci_inputs.py` |
 | Every action a workflow uses runs on Node.js 24 | `check_ci_inputs.py` |
+| A change leaves out only the screen tests it cannot reach: shared code, and any file nobody has said anything about, walks everything; one game's files walk that game; a result counts a second time only from a pull request of this repository that passed with exactly the same files | `check_choose_tests.py` |
 | No check a pull request or a release waits for is switched off: no step or job of one has a condition it may not have, lets a failure through or has lost its command, and `verify` needs and judges every job of `ci.yml`. A release carries the game maker's installers when `PUBLISH_GAME_MAKER` says so and not otherwise, and the documents agree | `check_release_gate.py` |
 | A release that stopped part-way is finished whole by starting it again, a draft of it becomes the release, a card never becomes the newest release, and nothing is made while GitHub does not answer or a file does not match its checksum: `publish`'s own steps, taken from `release.yml` and run against a stand-in for GitHub | `check_release_run.py` (in Linux or WSL; on Windows it says it did not run) |
 | Every host test states its build line, builds and passes | `run_host_tests.py` |
@@ -754,6 +755,31 @@ What follows from the classification:
   break nobody sees before the merge. `check_ci_inputs.py` follows the steps
   of every job that may be skipped and fails on such a file; it cannot see
   one a script finds by listing a folder.
+- **A change runs the screen tests it can reach, and everything runs in the
+  night and before a release** (the owner's rules on issue 307).
+  `tools/choose_tests.py` decides in `plan` and says at the top of the run,
+  in plain words, what runs, what is left out and why. Shared code, and a
+  path nobody has said anything about, walks everything. A change to files
+  that `tools/game_libs.py` gives to some games alone walks those games and
+  the screens every game shares (`GAME_TESTS` in `tools/pc_tests.py`). A push
+  to `dev` with exactly the files its pull request passed with is not walked
+  again; when GitHub cannot be asked, it is. `verify` takes a missing walk
+  only when `plan` said there was nothing to walk. `nightly.yml` runs
+  `tools/ready_to_release.py --start`, which starts every board, every screen
+  and both kinds of card image on `dev`'s newest commit unless they have run
+  on it; started by hand from the Actions page it answers whether `dev` is
+  ready to release. **`release.yml` never asks what to leave out.** GitHub
+  runs a schedule from `main` alone.
+- **The PC build's tests run side by side on one runner.** `tools/pc_tests.py`
+  is the one list of them, for the build as it is and with card games on: the
+  sections of `walk_test.py` (`SECTIONS`, each from a new console, so none
+  needs another), the scenarios of `phone_guard_test.py` in three parts, and
+  the rest. A new test of the PC build is a line there, not a step in
+  `walk.yml`; `check_release_gate.py` fails when a section, a scenario or a
+  test a release rests on is not on it. On Saturdays every one runs three
+  times, eight at once on four processors, and those that did not pass each
+  time are listed (issue 368): such a test is mended, never run again until
+  it passes.
 - **The PC build is walked on every pull request that reaches it, and on
   every release tag before anything is published** (the owner's rule of
   2026-12-21: every image built and run in an emulator before a release).
@@ -3042,6 +3068,13 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           check_card_inputs.py,
                           check_ci_inputs.py (a change to what a CI job
                           runs starts that job),
+                          choose_tests.py (how much of the PC build a change
+                          walks, and why, in plain words) +
+                          check_choose_tests.py,
+                          pc_tests.py (every test of the PC build, run side
+                          by side -- the only list),
+                          ready_to_release.py (has everything run on dev's
+                          newest commit; the night starts what has not),
                           build_pi_images.sh (both Raspberry Pi card images
                           from one commit, never one without the other),
                           about_fit_test.py (every About screen of the PC
@@ -3187,7 +3220,9 @@ site/                     index.template.html — the GitHub Pages landing page;
                           builds the RG40XX V's card image and its source
                           bundle -- Braino alone, on an OS base a full build
                           on dev or main stored, unless the OS changed --
-                          and also runs in full once a week
+                          and also runs in full once a week;
+                          nightly.yml runs everything on dev once a night
+                          if it changed, and the timing tests on Saturdays
 docs/                     SD_CONTENT_SPEC.md, PORTING.md, screens/,
                           LANGUAGES.md (correcting a language, adding one,
                           converting a game, and what it costs in flash),
