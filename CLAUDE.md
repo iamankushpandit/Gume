@@ -2186,6 +2186,12 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   what the console that invites says with a number it already sends. Each
   console used to play its own chips, so two consoles could play different
   games at each other.
+- **A ready-made name is stored in English and translated as it is drawn.**
+  `engine/PeerNames.h` holds the twelve, in one table: change a line there and
+  in `lang/`. Wherever a console is called something -- a notice, a seat, a
+  lobby row, an opponent -- that is `PeerNames::of(name, tag)`, never the
+  stored name itself, or it reads English in the other languages. A game
+  keeps the stored name in its save, not the drawn one.
 - **Local peer names never reach the radio, and that is structural.**
   `Board::peerName()` / `setPeerName()` hold up to 8 labels of 10 characters in
   one NVS blob with a RAM mirror. `BleBeacon` does not read them and must never
@@ -2836,7 +2842,9 @@ src/ui/                   Renderer, TftRenderer, Type (the type scale:
                           each size of text grows on a stretched game
                           canvas: less for the larger on Android), Ui,
                           HeaderSigns (every sign of a header, drawn by one
-                          rule; host-tested), Keypad,
+                          rule; host-tested), Keypad, NamePad (naming a console
+                          nearby: the ready-made names and a keyboard for
+                          a d-pad; pure, host-tested),
                           TypingPanel (a text field with the keyboard
                           typing: no keypad, and the button that brings it
                           back), ModeCards (the ways to play a game, a

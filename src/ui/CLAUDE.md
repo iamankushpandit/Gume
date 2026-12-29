@@ -379,7 +379,16 @@ wants space up here has to say what it is taking it from.**
 
 ## Keypad
 
-`Ui::Keypad` is the on-screen QWERTY keyboard, and it is the ONLY one. There
+`Ui::Keypad` is the on-screen QWERTY keyboard every text field uses but one:
+a console nearby is named on `NamePad.h`'s, laid out for a d-pad (issue 283).
+That one's rows are all the full width, because the arrows go round its edges:
+the screen says so with `Ui::setWrapStops(true)` (`Stops.h`), and both
+selectors then move by `FocusMath::stepOrRound()`. Say it only where a whole
+screen is one block of keys -- never where a page turns at the end of a row or
+a list scrolls -- and keep every row the full width, or round the edge is not
+in line. A change of its layer draws the keys over themselves
+(`NearbyApp::drawKeys()`) and clears nothing. `test/host/name_pad_test.cpp`
+walks it on every panel. `Ui::Keypad` before that was the only one: there
 were two hand-rolled copies before it -- ProfileApp's rename and WifiApp's
 password entry -- each with its own grid maths, and a third was about to be
 written for naming a Nearby peer.
@@ -396,8 +405,7 @@ and centred, because that is what QWERTY is. **It types small letters too**:
 the table is the capitals and `lower` turns a letter small, in `keyAt()`,
 `hit()` and `draw()` alike. The layer is the caller's, like its draft, and a
 name field behaves like a phone -- a capital while the draft is empty, small
-letters after the first letter, `SHIFT` turns it over (ProfileRename.cpp,
-NearbyApp.cpp). It was capitals only, so the firmware could name a player
+letters after the first letter, `SHIFT` turns it over (ProfileRename.cpp). It was capitals only, so the firmware could name a player
 "admin" and a person could not. **It is anchored to the BOTTOM of the panel**, above a
 `bottomReserve` the caller names -- `FOOTER_BUTTON` for a Cancel at
 `screenH-30`, `FOOTER_NONE` otherwise. It used to be placed from the top with a

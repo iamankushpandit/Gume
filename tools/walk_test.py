@@ -618,6 +618,53 @@ class Walk:
             if 'value="off"' not in self.c.ask("get " + key):
                 self.fail(f"Off leaves {key} on: {self.c.reply!r}")
 
+    def name_a_console(self, chip: str):
+        """The two pages a console is named on (issue 283), by keys: one press
+        picks a ready-made name; the keyboard goes round its edges and has its
+        digits behind 123; Cancel goes one step back, then to the list."""
+        def named(what: str) -> str | None:
+            again = next((n for n in self.names(False) if n.startswith("Rename ")), None)
+            if again is None:
+                self.fail(f"the console was given {what} and is not offered a new name ({self.names(False)})")
+            return again
+
+        def on() -> str:
+            return self.boxes[self.s["sel"]]["n"] if self.s["sel"] >= 0 else ""
+
+        self.check("Naming a console nearby, the ready-made names")
+        if self.find("Fox") < 0 or self.find("School") < 0:
+            self.fail(f"no ready-made names to pick ({self.names(False)})")
+            return
+        if on() != "Fox":
+            self.fail(f"the ready-made names come up on {on()!r}, not on the first")
+        self.c.press("ok")
+        self.wait(lambda: self.find("Fox") < 0, 3)
+        again = named("a ready-made name")
+        if again is None or not self.choose(again):
+            return
+        self.choose("Type a name")
+        self.check("Naming a console nearby, the keyboard")
+        if on() != "Q":
+            self.fail(f"the keyboard comes up on {on()!r}, not on its first key")
+        for key, expect in (("left", "P"), ("right", "Q"), ("up", "123"), ("down", "Q")):
+            self.c.press(key)
+            if not self.wait(lambda: on() == expect, 2):
+                self.fail(f"{key} on the keyboard leads to {on()!r}, not {expect!r}")
+        self.choose("B")
+        for key in ("o", "123", "7", "qwe"):       # small letters after the first
+            if not self.wait(lambda: self.find(key) >= 0, 2) or not self.choose(key):
+                self.fail(f"no {key!r} on the keyboard ({self.names(False)})")
+        self.choose("OK")
+        again = named("a typed name")
+        if again is None or not self.choose(again):
+            return
+        self.choose("Type a name")
+        self.choose("Cancel")
+        if self.find("Type a name") < 0:
+            self.fail("Cancel on the keyboard does not lead back to the ready-made names")
+        self.choose("Cancel")
+        named("a name, and then left alone,")
+
     def setup_names(self):
         """The second console comes into range: only then does Name them open
         Nearby's own screen, where the console is given a name, and Home comes
@@ -639,12 +686,7 @@ class Walk:
             self.c.press("down")
         if chip:
             self.choose(chip)
-            self.check("Naming a console nearby, the keyboard")
-            for letter in "Bo":
-                self.choose(letter)
-            self.choose("OK")
-            if not any(n.startswith("Rename ") for n in self.names(False)):
-                self.fail(f"the console was given a name and is not offered a new one ({self.names(False)})")
+            self.name_a_console(chip)
             self.looked_for()
         else:
             self.fail(f"Nearby offers no Name for the console it hears ({self.names(False)})")

@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "ChessGame.h"
+#include "engine/PeerNames.h"
 
 #include <string.h>
 
@@ -130,9 +131,8 @@ void ChessGame::renderLobby(AppContext& host) {
          * it has to change what every screen calls it, not just the Nearby
          * app's list. */
         const NearbySeat& seat = seats_[i];
-        const char* who = seat.name[0] != 0 ? seat.name : seat.deviceId;
-        const char* partner = seat.partnerName[0] != 0 ? seat.partnerName
-                                                       : seat.partner;
+        const char* who = PeerNames::of(seat.name, seat.deviceId);
+        const char* partner = PeerNames::of(seat.partnerName, seat.partner);
         const RowKind kind = rowKind(seat);
         switch (kind) {
             case RowKind::Invites:

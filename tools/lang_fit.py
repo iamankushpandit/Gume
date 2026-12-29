@@ -204,6 +204,10 @@ named("a Prev or Next button", 1, 64, "Prev", "Next")
 named("a PIN pad key", 1, 50, "DEL", "OK")
 named("a Back button", 1, 58, "Back")
 named("the Cancel under the keyboard", 1, 38, "Cancel")
+# ui/NamePad.h: three to a row on a panel 240 wide, and the button under them.
+named("a ready-made name for a console nearby", 1, 68, "Fox", "Owl", "Bear", "Panda", "Tiger", "Otter",
+      "Robin", "Whale", "Zebra", "Kitchen", "Bedroom", "School")
+named("the button under the ready-made names", 1, 126, "Type a name")
 named("the last line of an About page", 1, WIDE,
       "Scores and progress live in this\ndevice's own memory.",
       "The check sends nothing about\nthis device -- not even its version.")

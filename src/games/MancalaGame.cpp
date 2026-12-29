@@ -10,6 +10,7 @@
 #include "MancalaGame.h"
 
 #include "engine/AppRegistry.h"
+#include "engine/PeerNames.h"
 #include "engine/Entropy.h"
 #include "games/MancalaLayout.h"
 #include "ui/Lang.h"
@@ -132,7 +133,7 @@ const char* MancalaGame::sideName(uint8_t player) const {
         return tr("You");
     }
     if (mode_ == Mode::Remote || mode_ == Mode::Waiting) {
-        return opponentName_[0] != 0 ? opponentName_ : opponent_;
+        return PeerNames::of(opponentName_, opponent_);
     }
     return tr("Computer");
 }

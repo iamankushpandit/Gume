@@ -10,6 +10,7 @@
 #pragma once
 
 #include "engine/Game.h"
+#include "engine/PeerNames.h"
 #include "games/NearbyWatch.h"
 #include "ui/Ui.h"
 #include "catalog/GameListings.h"
@@ -230,7 +231,7 @@ private:
     void startRemote(const NearbySeat& seat, uint8_t session, bool weFireFirst);
     bool ourTurn() const;
     const char* opponentLabel() const {
-        return opponentName_[0] != 0 ? opponentName_ : opponent_;
+        return PeerNames::of(opponentName_, opponent_);
     }
 
     void newGame();

@@ -11,6 +11,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
   Every game a remote can play was checked for the same mistake: Mirabble's
   *Show tiles* between two players and its *Level*, and the lit pad in Cinnamon,
   can be reached now too.
+- **Naming a console nearby takes a few presses, not forty.** Pick one of twelve
+  ready-made names, or type one on a keyboard laid out for a remote: the arrows
+  go round its edges, and Delete and OK are always near. The digits are behind
+  a key that says 123.
 - **On a phone the website shows its whole menu.** The links wrap onto as many
   lines as they need instead of standing in one row that had to be swiped.
 - **Pin drop shows its map on the phones again.** The map was sent damaged, so a

@@ -1210,7 +1210,7 @@ msgstr "टीवी से जुड़ा Raspberry Pi, फ़ोन से �
 msgid "An Anbernic RG40XX V"
 msgstr "Anbernic RG40XX V"
 
-#: src/engine/CompatibilityScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/PercentCircleGame.cpp src/games/ProfileDraw.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
+#: src/engine/CompatibilityScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyNaming.cpp src/games/PercentCircleGame.cpp src/games/ProfileDraw.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
 #, fuzzy
 msgid "OK"
 msgstr "ठीक"
@@ -1365,6 +1365,66 @@ msgstr "%s तुम्हें ढूँढ रहा है"
 msgid "%s poked you!"
 msgstr "%s ने तुम्हें हाय कहा!"
 
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h
+#, fuzzy
+msgid "Fox"
+msgstr "लोमड़ी"
+
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h src/games/BotanyCourse.h
+#, fuzzy
+msgid "Owl"
+msgstr "उल्लू"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "Bear"
+msgstr "भालू"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "Panda"
+msgstr "पांडा"
+
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h
+#, fuzzy
+msgid "Tiger"
+msgstr "बाघ"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "Otter"
+msgstr "ऊदबिलाव"
+
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h src/games/MicroPolyRules.cpp
+#, fuzzy
+msgid "Robin"
+msgstr "रॉबिन"
+
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h
+#, fuzzy
+msgid "Whale"
+msgstr "व्हेल"
+
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h
+#, fuzzy
+msgid "Zebra"
+msgstr "ज़ेबरा"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "Kitchen"
+msgstr "रसोई"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "Bedroom"
+msgstr "बेडरूम"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "School"
+msgstr "स्कूल"
+
 #: src/engine/Savers.cpp
 #, fuzzy
 msgid "Pong + clock"
@@ -1410,7 +1470,7 @@ msgstr "खोजें"
 msgid "Keyboard"
 msgstr "कीबोर्ड"
 
-#: src/engine/SearchScreen.cpp src/engine/SetupEntry.cpp
+#: src/engine/SearchScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyNaming.cpp
 #, fuzzy
 msgid "Type a name"
 msgstr "नाम लिखो"
@@ -1586,7 +1646,7 @@ msgstr "0000 रखो"
 msgid "Choose a PIN"
 msgstr "PIN चुनो"
 
-#: src/engine/SetupEntry.cpp src/games/ProfilePin.cpp src/games/SettingsPin.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
+#: src/engine/SetupEntry.cpp src/games/NearbyNaming.cpp src/games/ProfilePin.cpp src/games/SettingsPin.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
 #, fuzzy
 msgid "DEL"
 msgstr "मिटा"
@@ -2646,11 +2706,6 @@ msgstr "स्तर %u: %s"
 msgid "Which of these is a mammal?"
 msgstr "इनमें से स्तनधारी कौन है?"
 
-#: src/games/AnimalsCourse.h
-#, fuzzy
-msgid "Whale"
-msgstr "व्हेल"
-
 #: src/games/AnimalsCourse.h src/games/BotanyCourse.h
 #, fuzzy
 msgid "Shark"
@@ -2940,11 +2995,6 @@ msgstr "मुर्गी"
 #, fuzzy
 msgid "Duck"
 msgstr "बत्तख"
-
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h
-#, fuzzy
-msgid "Owl"
-msgstr "उल्लू"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -3830,11 +3880,6 @@ msgstr "कौन-सा पक्षी उड़ नहीं सकता?"
 #, fuzzy
 msgid "Ostrich"
 msgstr "शुतुरमुर्ग"
-
-#: src/games/AnimalsCourse.h src/games/MicroPolyRules.cpp
-#, fuzzy
-msgid "Robin"
-msgstr "रॉबिन"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -5973,11 +6018,6 @@ msgstr "किस जानवर की धारियाँ उसे ऊँ�
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
-msgid "Tiger"
-msgstr "बाघ"
-
-#: src/games/AnimalsCourse.h
-#, fuzzy
 msgid "Flamingo"
 msgstr "राजहंस"
 
@@ -6070,11 +6110,6 @@ msgstr "पत्ती कीट"
 #, fuzzy
 msgid "Lion"
 msgstr "शेर"
-
-#: src/games/AnimalsCourse.h
-#, fuzzy
-msgid "Zebra"
-msgstr "ज़ेबरा"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -9008,11 +9043,6 @@ msgstr "रैकून"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
-msgid "Fox"
-msgstr "लोमड़ी"
-
-#: src/games/AnimalsCourse.h
-#, fuzzy
 msgid "Chimpanzee"
 msgstr "चिंपैंज़ी"
 
@@ -9211,7 +9241,7 @@ msgstr "फेंको"
 msgid "Undo"
 msgstr "वापस लो"
 
-#: src/games/BackgammonDraw.cpp src/games/GoPanel.cpp src/games/MancalaDraw.cpp src/games/MicroPolyDraw.cpp src/games/MirabbleDraw.cpp src/games/NearbyApp.cpp src/games/ProfileDraw.cpp src/games/ProfileRename.cpp src/games/SeaBattleDraw.cpp src/games/WifiApp.cpp
+#: src/games/BackgammonDraw.cpp src/games/GoPanel.cpp src/games/MancalaDraw.cpp src/games/MicroPolyDraw.cpp src/games/MirabbleDraw.cpp src/games/NearbyNaming.cpp src/games/ProfileDraw.cpp src/games/ProfileRename.cpp src/games/SeaBattleDraw.cpp src/games/WifiApp.cpp
 #, fuzzy
 msgid "Cancel"
 msgstr "रद्द"
@@ -30508,16 +30538,6 @@ msgstr "%s को नाम दो"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
-msgid "Name for %s"
-msgstr "%s का नाम"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
-msgid "(no name)"
-msgstr "(नाम नहीं)"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
 msgid "Needs Beacon in Settings"
 msgstr "सेटिंग में बीकन चालू करो"
 
@@ -30525,6 +30545,21 @@ msgstr "सेटिंग में बीकन चालू करो"
 #, fuzzy
 msgid "Sharing: %s"
 msgstr "साझा: %s"
+
+#: src/games/NearbyNaming.cpp
+#, fuzzy
+msgid "Name for %s"
+msgstr "%s का नाम"
+
+#: src/games/NearbyNaming.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
+#, fuzzy
+msgid "SPACE"
+msgstr "खाली"
+
+#: src/games/NearbyNaming.cpp
+#, fuzzy
+msgid "(no name)"
+msgstr "(नाम नहीं)"
 
 #: src/games/NearbyWatch.cpp
 #, fuzzy
@@ -36873,11 +36908,6 @@ msgstr "जुड़ो"
 #, fuzzy
 msgid "CAPS"
 msgstr "ABC"
-
-#: src/games/WifiPassword.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
-#, fuzzy
-msgid "SPACE"
-msgstr "खाली"
 
 #: src/games/WordSearchCourse.h
 #, fuzzy

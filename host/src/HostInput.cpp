@@ -411,10 +411,10 @@ void logWalk(const HostFocus::Box* boxes, const char* const* labels, int count, 
     for (int i = 0; i < count; ++i) {
         const HostFocus::Box& b = boxes[i];
         auto vertical = [&](int dy) {
-            const int n = HostFocus::step(boxes, count, b, 0, dy);
+            const int n = HostFocus::stepOrRound(boxes, count, b, 0, dy, Ui::wrapStops());
             return n >= 0 ? n : HostFocus::stepBeyond(boxes, count, b, dy);
         };
-        auto across = [&](int dx) { return HostFocus::step(boxes, count, b, dx, 0); };
+        auto across = [&](int dx) { return HostFocus::stepOrRound(boxes, count, b, dx, 0, Ui::wrapStops()); };
         if (i) line += ',';
         line += "{\"b\":[" + std::to_string(b.x0) + "," + std::to_string(b.y0) + "," +
                 std::to_string(b.x1) + "," + std::to_string(b.y1) + "],\"h\":" + std::to_string(b.header) +
@@ -782,7 +782,7 @@ int stepFocus(uint32_t now) {
 
     int scroll = 0;
     if (!arriving && (dx != 0 || dy != 0)) {
-        int next = HostFocus::step(boxes, count, focusBox, dx, dy);
+        int next = HostFocus::stepOrRound(boxes, count, focusBox, dx, dy, Ui::wrapStops());
         /* Up from the top of a list that has more above is the list, not the
          * header over it: the header is there when the list has run out. */
         TFT_eSPI::ScrollArea area;

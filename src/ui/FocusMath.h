@@ -145,6 +145,44 @@ inline int step(const Box* boxes, int count, const Box& from, int dx, int dy) {
     return best;
 }
 
+/* Past the edge of a screen that goes round (Ui::setWrapStops()): the other
+ * end of the row, or the key most nearly in line in the row at the other side.
+ * -1 where there is nowhere else. The header is no part of it. */
+inline int wrapRound(const Box* boxes, int count, const Box& from, int dx, int dy) {
+    if (from.header) return -1;
+    int best = -1;
+    for (int i = 0; i < count; ++i) {
+        const Box& b = boxes[i];
+        if (b.header || b.same(from)) continue;
+        if (dx != 0) {
+            if (b.y0 > from.y1 || b.y1 < from.y0) continue;
+            if (best < 0 || (b.cx() - boxes[best].cx()) * dx < 0) best = i;
+        } else if (best < 0 || (b.cy() - boxes[best].cy()) * dy < 0) {
+            best = i;
+        }
+    }
+    if (best < 0 || dx != 0) return best;
+    const Box row = boxes[best];
+    if (row.y0 <= from.y1 && row.y1 >= from.y0) return -1;   // the only row
+    int32_t least = -1;
+    for (int i = 0; i < count; ++i) {
+        const Box& b = boxes[i];
+        if (b.header || b.y0 > row.y1 || b.y1 < row.y0) continue;
+        const int32_t off = b.x0 <= from.cx() && b.x1 >= from.cx() ? 0 : std::abs(b.cx() - from.cx());
+        if (least < 0 || off < least) {
+            least = off;
+            best = i;
+        }
+    }
+    return best;
+}
+
+/* step(), and round the edge where the screen goes round. */
+inline int stepOrRound(const Box* boxes, int count, const Box& from, int dx, int dy, bool round) {
+    const int next = step(boxes, count, from, dx, dy);
+    return next >= 0 || !round ? next : wrapRound(boxes, count, from, dx, dy);
+}
+
 /* Up or down when step() found nothing: the nearest box lying wholly above
  * or below `from`, however far to the side, or -1 when there is none. Never
  * for left and right, where nothing in the cone means the next page.

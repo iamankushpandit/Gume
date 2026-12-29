@@ -450,7 +450,7 @@ void BrainoApp::selectorMove(int dx, int dy) {
     if (at < 0) at = FocusMath::follow(boxes, n, toBox(sel_.sel));
     const FocusMath::Box& from = boxes[at];
 
-    int next = FocusMath::step(boxes, n, from, dx, dy);
+    int next = FocusMath::stepOrRound(boxes, n, from, dx, dy, Ui::wrapStops());
     /* Up from the top of a list that has more above is the list, not the
      * header over it: the header is there when the list has run out. */
     if (next >= 0 && dy < 0 && boxes[next].header && !from.header && scrolls && area.moreAbove) {
