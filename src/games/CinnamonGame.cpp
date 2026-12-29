@@ -324,6 +324,10 @@ void CinnamonGame::drawPad(Ui::Renderer& tft, uint8_t index, bool lit) const {
     tft.fillRoundRect(r.x + 2, r.y + 3, r.w, r.h, 8, Ui::surface());
     tft.fillRoundRect(r.x, r.y, r.w, r.h, 8, padColor(index, lit));
     if (lit) {
+        /* Its own edge first, straight after its fill: a lit pad is still a
+         * stop for the d-pad's selector, which otherwise left the pad just
+         * pressed for the one beside it. */
+        tft.drawRoundRect(r.x, r.y, r.w, r.h, 8, Ui::outline());
         /* A bold ring so the active pad is obvious without the rest of the
          * screen changing. Ui::text() is the ink of the ground it is drawn
          * on, so it is black on a light theme and white on a dark one; it

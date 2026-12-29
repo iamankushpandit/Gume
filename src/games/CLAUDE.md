@@ -103,7 +103,12 @@ Inside `render()`, guard static chrome behind `if (needsFullRender())` and draw 
   is not pressed from being a pair (Maze's walls, Odd One Out's squares), and
   the stops under 160 and at least 12px a side. A screen that waits for a tap
   anywhere still needs one stop that is not the header (Sea Battle's
-  hand-over). Check with the host: `BRAINO_FOCUS_LOG=1` logs every stop.
+  hand-over). An answer that is a picture needs its box like any other
+  (Fractions' pies were bare circles, issue 322), a question drawn as a box
+  is told to the selector as nothing to press (`Ui::setBoardStops(rect,
+  false)`), and one to three controls beside buttons need a shadow, as
+  `Ui::drawButton()` and `drawChip()` draw, or they are taken for cards.
+  `check_answers_with_a_remote()` in `tools/walk_test.py` holds this. Check with the host: `BRAINO_FOCUS_LOG=1` logs every stop.
 - Never block `update()` for more than a second or two. The loop is watchdogged (`Watchdog::TIMEOUT_SECONDS = 12`) and a long busy-wait reboots the device. Games do not feed or touch the watchdog themselves; if you genuinely must block, ask `Board` to do it behind a `Watchdog::Pause`.
 
 ## The four-button quiz screens

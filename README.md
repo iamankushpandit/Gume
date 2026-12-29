@@ -1156,6 +1156,7 @@ One screen per game, in launcher order.
 </p>
 <p align="center">
   <img src="docs/screens/fractions.png" width="300" alt="Fractions">
+  <img src="docs/screens/fractions-pies.png" width="300" alt="Fractions: which pie is 2/4, each pie in a box of its own">
   <img src="docs/screens/money.png" width="300" alt="Money: a five and a one dollar note over a quarter and two dimes">
   <img src="docs/screens/money-picker.png" width="300" alt="Money: which money do you use? Six currencies to choose from">
   <img src="docs/screens/money-rupee.png" width="300" alt="Money: rupee notes and coins">
