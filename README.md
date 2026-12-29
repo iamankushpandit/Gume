@@ -789,6 +789,9 @@ them:
 - **The phone is a remote.** It has the arrows, OK, Back and Home, a number
   pad when the screen asks for a PIN, the phone's own keyboard when the
   screen asks for a name, and a touch pad that draws for Trace and Cursive.
+  In a group game the arrows, OK and Back are under the answers, on the same
+  page; a tap folds them into one line, and they fold by themselves where the
+  game needs the whole phone.
   A Raspberry Pi has no controls of its own, so it listens from the moment
   it starts.
 - **A phone types a code before it is the remote.** The join card and
