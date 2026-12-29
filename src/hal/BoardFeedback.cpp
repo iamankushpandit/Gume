@@ -180,6 +180,17 @@ const char* Board::peerName(const char* deviceId) {
     return nullptr;
 }
 
+bool Board::peerNameTaken(const char* name, const char* exceptId) {
+    loadPeerNames();
+    for (uint8_t i = 0; i < PEER_NAME_SLOTS; ++i) {
+        if (peerLabels_[i].name[0] != '\0' && strcmp(peerLabels_[i].name, name) == 0 &&
+            strncmp(peerLabels_[i].id, exceptId, sizeof(peerLabels_[i].id)) != 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool Board::setPeerName(const char* deviceId, const char* name) {
     if (deviceId == nullptr || strlen(deviceId) != 4) {
         return false;

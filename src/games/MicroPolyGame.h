@@ -343,7 +343,7 @@ private:
     MpSaid message_;   // the news, as English and its pieces
     uint32_t confirmUntilMs_ = 0;
     const char* lobbyNote_ = nullptr;   // English; its %s is lobbyNoteWho_
-    char lobbyNoteWho_[11] = {0};
+    char lobbyNoteWho_[24] = {0};
     bool savedBehind_ = false;   // the player's own game waits behind the lobby
 
     // ---- a nearby game ------------------------------------------------------------

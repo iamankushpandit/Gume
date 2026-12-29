@@ -118,6 +118,13 @@ bool screenAway();
  * selectors move to it when this changes. */
 uint32_t nextStopEpoch();
 
+/* The screen up is one block of keys, and an arrow past its edge comes in at
+ * the other side (FocusMath::wrapRound()): the keyboard a console nearby is
+ * named with. Never where a page turns at the end of a row. The runtime
+ * clears it on every screen change. */
+void setWrapStops(bool round);
+bool wrapStops();
+
 /* Which coordinates the board's and the overlay's rectangles are in: the
  * canvas of the game that gives them, or, with none, the panel's own. The
  * runtime says it before every update(); a game never does. Without it a

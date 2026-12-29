@@ -9,6 +9,7 @@
 
 #include "BackgammonGame.h"
 #include "engine/AppRegistry.h"
+#include "engine/PeerNames.h"
 #include "engine/Entropy.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
@@ -150,7 +151,7 @@ const char* BackgammonGame::sideName(uint8_t side) const {
     }
     if (mode_ == Mode::Remote || mode_ == Mode::Waiting) {
         if (side == (ourWhite_ ? Bg::WHITE : Bg::BLACK)) return tr("You");
-        return opponentName_[0] != 0 ? opponentName_ : opponent_;
+        return PeerNames::of(opponentName_, opponent_);
     }
     return side == Bg::WHITE ? tr("White") : tr("Black");
 }

@@ -7879,24 +7879,68 @@ def profiles_rename():
     return im
 
 
-def nearby_name():
-    """Naming a nearby device, reached from the Name chip in the Nearby list.
+NEARBY_NAMES = ("Fox", "Owl", "Bear", "Panda", "Tiger", "Otter", "Robin", "Whale", "Zebra",
+                "Kitchen", "Bedroom", "School")   # engine/PeerNames.h
 
-    Admin-only, and local: the label never reaches the radio. Geometry follows
-    NearbyApp::renderName -- heading at y=8, the field at ((W - fieldW) / 2,
-    28, fieldW, 30), Ui::Keypad below it and Cancel from nameCancelRect()."""
-    im, d = blank()
+
+def nearby_pick(w=W, h=H, taken=("Owl",)):
+    """The first page a nearby console is named on: the ready-made names
+    (NearbyApp::renderPick(), over src/ui/NamePad.h). One that another console
+    has is an outline and no button."""
+    im, d = blank(w, h)
     lab = "Name for A4F2"
-    d.text((W / 2 - d.textlength(lab, font=F2) / 2, 8), lab, font=F2, fill=MUTED)
-    field_w = min(240, W - 40)
-    fx = (W - field_w) // 2
-    d.rounded_rectangle([fx, 28, fx + field_w, 58], 4, fill=SURFACE, outline=OUTLINE)
-    draft = "Ravi"
-    d.text((W / 2 - d.textlength(draft, font=F4) / 2, 34), draft, font=F4, fill=TEXT)
-    btn_w = 52
-    button(d, ((W - btn_w) // 2, H - 30, btn_w, 22), "Cancel", f=F1)
-    _keypad(d, lower=True)
+    d.text((w / 2 - d.textlength(lab, font=F2) / 2, 6), lab, font=F2, fill=MUTED)
+    foot = h - 36
+    cw, ch = (w - 28) // 3, min(40, (foot - 8 - 32 - 18) // 4)
+    for i, name in enumerate(NEARBY_NAMES):
+        r = (8 + i % 3 * (cw + 6), 32 + i // 3 * (ch + 6), cw, ch)
+        if name not in taken:
+            button(d, r, name)
+            continue
+        d.rounded_rectangle([r[0], r[1], r[0] + cw - 1, r[1] + ch - 1], 6, outline=OUTLINE)
+        d.text((r[0] + cw / 2 - d.textlength(name, font=F2) / 2, r[1] + ch / 2 - 9), name, font=F2, fill=MUTED)
+    button(d, (8, foot, w - 102, 28), "Type a name", ACCENT, on_fill(ACCENT))
+    button(d, (w - 88, foot, 80, 28), "Cancel")
     return im
+
+
+def nearby_pick_tall():
+    return nearby_pick(PW, PH)
+
+
+def nearby_name(w=W, h=H, draft="Ravi", digits=False):
+    """The second page: the keyboard laid out for a d-pad
+    (NearbyApp::renderType()). Geometry is src/ui/NamePad.h's keyBox(). The
+    label never reaches the radio."""
+    im, d = blank(w, h)
+    lab = "Name for A4F2"
+    d.text((w / 2 - d.textlength(lab, font=F2) / 2, 6), lab, font=F2, fill=MUTED)
+    field_w = min(240, w - 40)
+    fx = (w - field_w) // 2
+    d.rounded_rectangle([fx, 28, fx + field_w - 1, 57], 4, fill=SURFACE, outline=OUTLINE)
+    d.text((w / 2 - d.textlength(draft, font=F4) / 2, 34), draft, font=F4, fill=TEXT)
+    gap = 2 if h > w else 4
+    down = gap + 2 if h > w else gap
+    unit = (w - 16 + gap) // 10
+    kh = min(44, (h - 6 - 66 - 3 * down) // 4)
+    x0 = (w - (10 * unit - gap)) // 2
+    rows = (list("1234567890" if digits else "qwertyuiop"), list("asdfghjkl") + ["DEL"],
+            ["ABC"] + list("zxcvbnm") + ["OK"], ["qwe" if digits else "123", "SPACE", "Cancel"])
+    for r, row in enumerate(rows):
+        halves = [2] * 10 if r < 2 else [3] + [2] * 7 + [3] if r == 2 else [4, 11, 5]
+        y, at = h - 6 - (4 - r) * kh - (3 - r) * down, 0
+        for label, wide in zip(row, halves):
+            x, right = x0 + at * unit // 2, x0 + (at + wide) * unit // 2 - gap
+            at += wide
+            fill = key_fill(ERROR) if label == "DEL" else key_fill(SUCCESS) if label == "OK" else PANEL
+            f = F1 if label in ("DEL", "ABC") else F2
+            button(d, (x, y, right - x, kh), "", fill)
+            d.text((x + (right - x) / 2, y + kh / 2), label, font=f, fill=ink_for(fill), anchor="mm")
+    return im
+
+
+def nearby_name_tall():
+    return nearby_name(PW, PH)
 
 
 # ------------------------------------------------- keyboard attached
@@ -10046,7 +10090,10 @@ EXTRA_SCREENS = [
     ("profiles-guest", profiles_guest, "Profiles: what playing as Guest means"),
     ("profiles-rename", profiles_rename, "Profiles: the name entry for Add / Rename"),
     ("nearby", nearby, "Nearby: who else is playing"),
-    ("nearby-name", nearby_name, "Nearby: naming a device, locally"),
+    ("nearby-pick", nearby_pick, "Nearby: a ready-made name for a console, in one press"),
+    ("nearby-pick-tall", nearby_pick_tall, "Nearby: a ready-made name, Tall layout"),
+    ("nearby-name", nearby_name, "Nearby: typing a name, on a keyboard made for a d-pad"),
+    ("nearby-name-tall", nearby_name_tall, "Nearby: typing a name, Tall layout"),
     ("profiles-rename-typing", profiles_rename_typing, "Profiles: the name entry with a keyboard attached"),
     ("profiles-pin-typing", profiles_pin_typing, "Profiles: the admin PIN with a keyboard attached"),
     ("wifi-password-typing", wifi_password_typing, "Wi-Fi: the password with a keyboard attached"),

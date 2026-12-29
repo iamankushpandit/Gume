@@ -416,7 +416,7 @@ private:
      * would draw the old language's bytes. With messageWho_ set, message_ is
      * a format whose %s is that console's own name (never translated). */
     const char* message_ = "";
-    char messageWho_[12] = {0};
+    char messageWho_[24] = {0};
     /* A seat whose token follows the message, or NO_SEAT. See setWaiting(). */
     uint8_t messageSeat_ = Ludo::NO_SEAT;
     uint32_t confirmUntilMs_ = 0;
@@ -428,7 +428,7 @@ private:
     /* Said in the lobby after a table ended -- "A4F2 ended the game" -- until
      * the next tap, so a young player whose game vanished is told why. */
     const char* lobbyNote_ = nullptr;   // English; its %s is lobbyNoteWho_
-    char lobbyNoteWho_[12] = {0};
+    char lobbyNoteWho_[24] = {0};
     bool lastBlink_ = false;
     /* A press to roll that had to be refused because another console had not
      * caught up: "One moment..." is up, and the prompt it replaced comes back

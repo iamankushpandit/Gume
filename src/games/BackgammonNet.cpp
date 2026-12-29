@@ -10,6 +10,7 @@
 #include "BackgammonGame.h"
 
 #include "engine/NearbyPlay.h"
+#include "engine/PeerNames.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
@@ -285,7 +286,7 @@ void BackgammonGame::leaveRemote(AppContext& host, const char* note) {
 void BackgammonGame::pollRemote(AppContext& host, uint32_t now) {
     NearbyTurn t;
     const bool heard = host.nearbyTurnFrom(opponent_, session_, t);
-    const char* who = opponentName_[0] != 0 ? opponentName_ : opponent_;
+    const char* who = PeerNames::of(opponentName_, opponent_);
 
     /* They stopped -- only an ending numbered past everything applied here,
      * so an old game's ending left under this session number is not this

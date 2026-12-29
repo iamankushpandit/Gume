@@ -450,8 +450,9 @@ it drew one (`Ui::topBarDraws()`).
 
 **A screen with no top bar says where a notice goes**
 (`Game::noticeRect()`) **and paints that place alone** (`drawNotice()`): the
-notice, or what stands there without one. There are three: the launcher,
-Profiles and the first-time setup. The places are in `src/ui/NoticePlace.h`,
+notice, or what stands there without one. There are four: the launcher,
+Profiles, the first-time setup and the two pages Nearby names a console on,
+where it is the heading's place. The places are in `src/ui/NoticePlace.h`,
 arithmetic over the rects `LauncherLayout` lays the controls out in, and none
 of them holds a control on any panel, either way up
 (`test/host/notice_place_test.cpp`; `check_notices()` in `tools/walk_test.py`
@@ -1272,11 +1273,11 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (3,580,165 / 3,670,016 bytes,
-**97.6%**, with the card-game runtime and without State Flags and State Maps, which no ESP32 image carries; NimBLE plus the BT controller account for ~192 KB of that, four
+Flash is global and nearly the binding constraint (3,594,033 / 3,670,016 bytes,
+**97.9%**, with the card-game runtime and without State Flags and State Maps, which no ESP32 image carries; NimBLE plus the BT controller account for ~192 KB of that, four
 languages of the system screens for 87 KB, and the games' `Lang::tr()` calls
 for about 19 KB although the boards draw the games in English). RAM sits
-at 103,324 / 327,680 (31.5%) -- higher than it was, deliberately: RowList holds
+at 103,612 / 327,680 (31.6%) -- higher than it was, deliberately: RowList holds
 its rows in fixed buffers, wide enough for Hindi at two bytes a letter, for zero
 heap traffic, storage diagnostics keep their
 profile-move buffers static, and the console's reply and the `[power]` line
@@ -2192,6 +2193,12 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   what the console that invites says with a number it already sends. Each
   console used to play its own chips, so two consoles could play different
   games at each other.
+- **A ready-made name is stored in English and translated as it is drawn.**
+  `engine/PeerNames.h` holds the twelve, in one table: change a line there and
+  in `lang/`. Wherever a console is called something -- a notice, a seat, a
+  lobby row, an opponent -- that is `PeerNames::of(name, tag)`, never the
+  stored name itself, or it reads English in the other languages. A game
+  keeps the stored name in its save, not the drawn one.
 - **Local peer names never reach the radio, and that is structural.**
   `Board::peerName()` / `setPeerName()` hold up to 8 labels of 10 characters in
   one NVS blob with a RAM mirror. `BleBeacon` does not read them and must never
@@ -2847,7 +2854,9 @@ src/ui/                   Renderer, TftRenderer, Type (the type scale:
                           each size of text grows on a stretched game
                           canvas: less for the larger on Android), Ui,
                           HeaderSigns (every sign of a header, drawn by one
-                          rule; host-tested), Keypad,
+                          rule; host-tested), Keypad, NamePad (naming a console
+                          nearby: the ready-made names and a keyboard for
+                          a d-pad; pure, host-tested),
                           TypingPanel (a text field with the keyboard
                           typing: no keypad, and the button that brings it
                           back), ModeCards (the ways to play a game, a

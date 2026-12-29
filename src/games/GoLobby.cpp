@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "GoGame.h"
+#include "engine/PeerNames.h"
 
 #include <string.h>
 
@@ -70,8 +71,8 @@ GoGame::Row GoGame::rowFor(const NearbySeat& seat) {
 }
 
 void GoGame::rowLabel(const NearbySeat& seat, Row row, char* out, size_t len) {
-    const char* who = seat.name[0] != 0 ? seat.name : seat.deviceId;
-    const char* partner = seat.partnerName[0] != 0 ? seat.partnerName : seat.partner;
+    const char* who = PeerNames::of(seat.name, seat.deviceId);
+    const char* partner = PeerNames::of(seat.partnerName, seat.partner);
     switch (row) {
         case Row::Invites:
             /* With the game it would be: the answer plays their rules. */

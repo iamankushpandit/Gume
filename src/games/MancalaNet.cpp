@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "MancalaGame.h"
+#include "engine/PeerNames.h"
 
 #include <string.h>
 
@@ -344,7 +345,7 @@ void MancalaGame::noticeInvitation(AppContext& host, uint32_t now) {
     if (!invitationHere(host, nullptr, seat)) return;
     Line note;
     setNamed(note, Lang::key("%s invites you: switch to Nearby."),
-             seat.name[0] != 0 ? seat.name : seat.deviceId);
+             seat.name[0] != '\0' ? seat.name : seat.deviceId);
     if (note != event_) {
         event_ = note;
         markDirty();

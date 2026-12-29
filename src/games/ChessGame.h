@@ -12,6 +12,7 @@
 #include "ChessRules.h"
 
 #include "engine/Game.h"
+#include "engine/PeerNames.h"
 #include "games/NearbyWatch.h"
 #include "ui/Ui.h"
 #include "catalog/GameListings.h"
@@ -379,7 +380,7 @@ private:
     }
     /** What to call the opponent on screen: their name, else their tag. */
     const char* opponentLabel() const {
-        return opponentName_[0] != 0 ? opponentName_ : opponent_;
+        return PeerNames::of(opponentName_, opponent_);
     }
 
     Position pos_{};

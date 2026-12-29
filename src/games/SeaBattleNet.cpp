@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "engine/NearbyPlay.h"
+#include "engine/PeerNames.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
 
@@ -78,9 +79,8 @@ void SeaBattleGame::renderLobby(AppContext& host) {
     for (uint8_t i = 0; i < seatCount_ && row <= LOBBY_PEER_ROWS; ++i, ++row) {
         const NearbySeat& seat = seats_[i];
         const Rect r = lobbyRowRect(row, w, h);
-        const char* who = seat.name[0] != 0 ? seat.name : seat.deviceId;
-        const char* partner = seat.partnerName[0] != 0 ? seat.partnerName
-                                                       : seat.partner;
+        const char* who = PeerNames::of(seat.name, seat.deviceId);
+        const char* partner = PeerNames::of(seat.partnerName, seat.partner);
         const Row kind = rowFor(seat);
         label[0] = 0;
         switch (kind) {

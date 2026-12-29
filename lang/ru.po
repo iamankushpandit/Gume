@@ -1235,7 +1235,7 @@ msgstr "Raspberry Pi с телевизором, управление с теле
 msgid "An Anbernic RG40XX V"
 msgstr "Anbernic RG40XX V"
 
-#: src/engine/CompatibilityScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/PercentCircleGame.cpp src/games/ProfileDraw.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
+#: src/engine/CompatibilityScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyNaming.cpp src/games/PercentCircleGame.cpp src/games/ProfileDraw.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
 #, fuzzy
 msgid "OK"
 msgstr "OK"
@@ -1390,6 +1390,66 @@ msgstr "%s ищет тебя"
 msgid "%s poked you!"
 msgstr "%s передаёт привет!"
 
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h
+#, fuzzy
+msgid "Fox"
+msgstr "Лиса"
+
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h src/games/BotanyCourse.h
+#, fuzzy
+msgid "Owl"
+msgstr "Сова"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "Bear"
+msgstr "Медведь"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "Panda"
+msgstr "Панда"
+
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h
+#, fuzzy
+msgid "Tiger"
+msgstr "Тигр"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "Otter"
+msgstr "Выдра"
+
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h src/games/MicroPolyRules.cpp
+#, fuzzy
+msgid "Robin"
+msgstr "Малиновка"
+
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h
+#, fuzzy
+msgid "Whale"
+msgstr "Кит"
+
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h
+#, fuzzy
+msgid "Zebra"
+msgstr "Зебра"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "Kitchen"
+msgstr "Кухня"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "Bedroom"
+msgstr "Спальня"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "School"
+msgstr "Школа"
+
 #: src/engine/Savers.cpp
 #, fuzzy
 msgid "Pong + clock"
@@ -1435,7 +1495,7 @@ msgstr "Поиск"
 msgid "Keyboard"
 msgstr "Клавиатура"
 
-#: src/engine/SearchScreen.cpp src/engine/SetupEntry.cpp
+#: src/engine/SearchScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyNaming.cpp
 #, fuzzy
 msgid "Type a name"
 msgstr "Введи имя"
@@ -1611,7 +1671,7 @@ msgstr "Оставить 0000"
 msgid "Choose a PIN"
 msgstr "Выбрать PIN"
 
-#: src/engine/SetupEntry.cpp src/games/ProfilePin.cpp src/games/SettingsPin.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
+#: src/engine/SetupEntry.cpp src/games/NearbyNaming.cpp src/games/ProfilePin.cpp src/games/SettingsPin.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
 #, fuzzy
 msgid "DEL"
 msgstr "СТЕР"
@@ -2671,11 +2731,6 @@ msgstr "Уровень %u: %s"
 msgid "Which of these is a mammal?"
 msgstr "Кто из них млекопитающее?"
 
-#: src/games/AnimalsCourse.h
-#, fuzzy
-msgid "Whale"
-msgstr "Кит"
-
 #: src/games/AnimalsCourse.h src/games/BotanyCourse.h
 #, fuzzy
 msgid "Shark"
@@ -2965,11 +3020,6 @@ msgstr "Курица"
 #, fuzzy
 msgid "Duck"
 msgstr "Утка"
-
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h
-#, fuzzy
-msgid "Owl"
-msgstr "Сова"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -3855,11 +3905,6 @@ msgstr "Какая птица не умеет летать?"
 #, fuzzy
 msgid "Ostrich"
 msgstr "Страус"
-
-#: src/games/AnimalsCourse.h src/games/MicroPolyRules.cpp
-#, fuzzy
-msgid "Robin"
-msgstr "Малиновка"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -5998,11 +6043,6 @@ msgstr "Чьи полосы прячут его в высокой траве?"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
-msgid "Tiger"
-msgstr "Тигр"
-
-#: src/games/AnimalsCourse.h
-#, fuzzy
 msgid "Flamingo"
 msgstr "Фламинго"
 
@@ -6095,11 +6135,6 @@ msgstr "Листотел"
 #, fuzzy
 msgid "Lion"
 msgstr "Лев"
-
-#: src/games/AnimalsCourse.h
-#, fuzzy
-msgid "Zebra"
-msgstr "Зебра"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -9033,11 +9068,6 @@ msgstr "Енот"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
-msgid "Fox"
-msgstr "Лиса"
-
-#: src/games/AnimalsCourse.h
-#, fuzzy
 msgid "Chimpanzee"
 msgstr "Шимпанзе"
 
@@ -9236,7 +9266,7 @@ msgstr "Бросок"
 msgid "Undo"
 msgstr "Ход назад"
 
-#: src/games/BackgammonDraw.cpp src/games/GoPanel.cpp src/games/MancalaDraw.cpp src/games/MicroPolyDraw.cpp src/games/MirabbleDraw.cpp src/games/NearbyApp.cpp src/games/ProfileDraw.cpp src/games/ProfileRename.cpp src/games/SeaBattleDraw.cpp src/games/WifiApp.cpp
+#: src/games/BackgammonDraw.cpp src/games/GoPanel.cpp src/games/MancalaDraw.cpp src/games/MicroPolyDraw.cpp src/games/MirabbleDraw.cpp src/games/NearbyNaming.cpp src/games/ProfileDraw.cpp src/games/ProfileRename.cpp src/games/SeaBattleDraw.cpp src/games/WifiApp.cpp
 #, fuzzy
 msgid "Cancel"
 msgstr "Отмена"
@@ -30533,16 +30563,6 @@ msgstr "Имя для %s"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
-msgid "Name for %s"
-msgstr "Имя для %s"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
-msgid "(no name)"
-msgstr "(без имени)"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
 msgid "Needs Beacon in Settings"
 msgstr "Включи Маяк в Настройках"
 
@@ -30550,6 +30570,21 @@ msgstr "Включи Маяк в Настройках"
 #, fuzzy
 msgid "Sharing: %s"
 msgstr "Обмен: %s"
+
+#: src/games/NearbyNaming.cpp
+#, fuzzy
+msgid "Name for %s"
+msgstr "Имя для %s"
+
+#: src/games/NearbyNaming.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
+#, fuzzy
+msgid "SPACE"
+msgstr "ПРОБЕЛ"
+
+#: src/games/NearbyNaming.cpp
+#, fuzzy
+msgid "(no name)"
+msgstr "(без имени)"
 
 #: src/games/NearbyWatch.cpp
 #, fuzzy
@@ -36893,11 +36928,6 @@ msgstr "ВОЙТИ"
 #, fuzzy
 msgid "CAPS"
 msgstr "ABC"
-
-#: src/games/WifiPassword.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
-#, fuzzy
-msgid "SPACE"
-msgstr "ПРОБЕЛ"
 
 #: src/games/WordSearchCourse.h
 #, fuzzy

@@ -9,6 +9,7 @@
 
 #include "MirabbleGame.h"
 #include "engine/AppRegistry.h"
+#include "engine/PeerNames.h"
 #include "engine/Entropy.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
@@ -134,7 +135,7 @@ const char* MirabbleGame::seatName(uint8_t seat) const {
         case Mode::Remote:
         case Mode::Waiting:
             if (seat == ourSeat_) return tr("You");
-            return opponentName_[0] != 0 ? opponentName_ : opponent_;
+            return PeerNames::of(opponentName_, opponent_);
         default: return seat == 0 ? tr("Player 1") : tr("Player 2");
     }
 }

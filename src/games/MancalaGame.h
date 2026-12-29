@@ -155,7 +155,7 @@ private:
         uint8_t who = NOBODY;
         uint16_t a = 0;
         uint16_t b = 0;
-        char name[11] = {};
+        char name[11] = {};   // as stored; compose() translates a ready-made one
         bool operator==(const Line& o) const;
         bool operator!=(const Line& o) const { return !(*this == o); }
     };
