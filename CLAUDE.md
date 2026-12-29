@@ -935,7 +935,7 @@ What follows from the classification:
   -- every file in the board's tree but Braino's package, the boot menu, the
   card layout, `post-image.sh` and the overlay's contents (its file names
   count) -- and of the workflows' trigger paths. A base is named after the
-  hash it prints, the download cache is keyed on the same hash,
+  hash it prints, the RG40XX V's download cache is keyed on the same hash,
   `tools/find_os_base.py` says which stored base may be used (only one a run
   of `dev` or `main` here stored), and
   `tools/check_card_inputs.py` fails if a workflow's paths or Buildroot

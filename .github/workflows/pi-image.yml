@@ -229,16 +229,9 @@ jobs:
             /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup
           df -h /
 
-      # Every source tarball a full build downloads, named after the OS like
-      # the base. The weekly build takes none, so that it finds a source that
-      # can no longer be downloaded.
-      - name: Restore the downloaded sources
-        if: steps.base.outputs.run == '' && github.event_name != 'schedule'
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/braino-${{ matrix.board }}/dl
-          key: pi-dl-${{ matrix.board }}-${{ steps.base.outputs.key }}
-          restore-keys: pi-dl-${{ matrix.board }}-
+      # The downloaded sources are not kept: 1.2 GB for each board and branch,
+      # where everything this repository keeps between runs has 10 GB, and
+      # only the rare full build reads them.
 
       # Buildroot's whole output goes to the log as it runs, and to a file
       # uploaded if the build fails (as card-image.yml).
@@ -257,13 +250,6 @@ jobs:
           name: pi-image-build-log-${{ matrix.board }}
           path: ${{ runner.temp }}/build.log
           retention-days: 7
-
-      - name: Save the downloaded sources
-        if: steps.base.outputs.run == '' && (github.event_name == 'push' || github.event_name == 'schedule') && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
-        uses: actions/cache/save@v6
-        with:
-          path: ~/braino-${{ matrix.board }}/dl
-          key: pi-dl-${{ matrix.board }}-${{ steps.base.outputs.key }}
 
       # The emulator test, and a gate: QEMU's raspi3b and raspi0 are the
       # boards' processors, but they have no HDMI, no Wi-Fi and no GPU
