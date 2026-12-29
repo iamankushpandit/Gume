@@ -29,7 +29,10 @@ as Windows runs a file that is double-clicked:
     line added spoils the byte, between its writing and its reading back;
   - the list of cards, with the answers typed for it: only Braino's cards
     have a number, the card chosen is the one written, and a wrong number,
-    "no" or nobody there writes nothing;
+    "no" or nobody there writes nothing. A card with another Linux for the
+    RG40XX V has none, though its files have the same names;
+  - a download that fails: it says so, uses the update beside it, and names
+    the version before it asks;
   - the computer's own disks: never listed, and refused when named, though
     they hold every file of a Braino card. What Windows says of the computer
     the test runs on is read too, and its own disk must not be among the
@@ -319,7 +322,7 @@ class Test:
         return code, printed, after
 
     def pretend(self, updates, drives, answers, options=(), rights="asks",
-                place=("Down loads & more", "Update-Braino-Card (1).cmd")):
+                place=("Down loads & more", "Update-Braino-Card (1).cmd"), download="works"):
         """Runs the updater with a list of made-up drives and the answers
         typed for it: (exit code, what it printed). The updates lie beside
         it, as they do once it has downloaded them, in a folder and under a
@@ -337,7 +340,7 @@ class Test:
                     sys.exit("pi_update_test: %s is not something this test made" % path)
         listed = os.path.join(folder, "drives.json")
         with open(listed, "w", encoding="ascii") as handle:
-            json.dump({"Rights": rights, "Drives": drives}, handle)
+            json.dump({"Rights": rights, "Download": download, "Drives": drives}, handle)
         return self.begin(script, ["-PretendDrives", listed] + list(options), answers)
 
     def drive(self, name, files, image=None, size=32 * 10 ** 9, disk=None, **windows):
@@ -353,7 +356,7 @@ class Test:
             self.disks += 1
             number = self.disks
         made = {"Disk": disk or number, "Name": name, "Size": size, "Bus": "USB",
-                "Removable": True, "Own": False, "Roots": [root]}
+                "Removable": True, "Own": False, "Roots": [root], "Label": "BRAINO"}
         made.update(windows)
         if image is not None:
             made["Image"] = os.path.join(self.new_folder(), "card.img")
@@ -393,7 +396,8 @@ class Test:
             expected = dict(before[i])
             if i == updated:
                 with zipfile.ZipFile(update) as archive:
-                    expected.update((n, archive.read(n)) for n in archive.namelist())
+                    expected.update((n, archive.read(n)) for n in archive.namelist()
+                                    if n != "braino-update.txt")
             if folder_files(d["Roots"][0]) != expected:
                 wrong.append("drive %d is not what it should be" % (i + 1))
         flat = "".join(printed.split())
@@ -566,6 +570,9 @@ def lists(t):
     old32, new32 = card("rpizerow", fat32=True), card("rpizerow", "new", fat32=True)
     both = [t.packed(new, "rpizero2w"), t.packed(new32, "rpizerow")]
     end = BOOT_AT + BOOT + SYSTEM
+    with zipfile.ZipFile(both[0]) as archive:
+        version = dict(line.split("=", 1) for line in
+                       archive.read("braino-update.txt").decode().splitlines())["version"]
 
     def with_players(image, release):
         return bytes(image[:BOOT_AT]) + bytes(release[BOOT_AT:end]) + bytes(image[end:])
@@ -664,6 +671,14 @@ def lists(t):
               ["'-Force 1' is not something this updater knows."], options=("-Force", "1"))
     t.chooses("no update beside it, and none to download", [], [same(zero2)], ["1", "y"], 1,
               ["No braino-rpizero2w-update.zip beside the script."])
+    t.chooses("the download fails: the update beside it, and its version before the Y", both,
+              [same(zero2)], ["1", "n"], 1,
+              ["The newest update could not be downloaded (a made-up failure).", "which may be older",
+               "The update: Braino %s for" % version, "Put Braino %s on this card?" % version,
+               "Nothing written."], download="fails")
+    t.chooses("the download fails, and no update beside it", [], [same(zero2)], ["1", "y"], 1,
+              ["The update could not be downloaded (a made-up failure). Nothing written."],
+              download="fails")
     t.chooses("a plain folder and name", both, [zero2], ["1", "y"], 0, ["Done:"],
               place=("Downloads", os.path.basename(SCRIPT)))
     t.chooses("a folder with every sign Windows allows", both, [zero2], ["1", "y"], 0, ["Done:"],
@@ -673,6 +688,7 @@ def lists(t):
     with zipfile.ZipFile(update, "w") as archive:
         for f in HANDHELD_FILES:
             archive.writestr(f, b"new " + f.encode())
+        archive.writestr("braino-update.txt", "board=rg40xxv\nversion=5.98.7\n")
     with open(update, "rb") as handle:
         t.checksum(update, sha(handle.read()))
 
@@ -681,7 +697,20 @@ def lists(t):
         return [stick, t.drive("First", dict(files, **{"mine.txt": b"kept"})),
                 t.drive("Second", files)]
     t.handheld("RG40XX V: the second of two cards", update, drives(), ["2", "y"], 0,
-               ["Braino, Anbernic RG40XX V", "Second", "Done."], 2)
+               ["Braino, Anbernic RG40XX V", "Second", "Put Braino 5.98.7 on this card?", "Done."], 2)
+    # Another Linux for the same console has every file of a Braino card.
+    other = t.drive("Another Linux", {f: b"theirs" for f in HANDHELD_FILES}, disk=31, Label="ROCKNIX")
+    t.handheld("RG40XX V: another Linux's card has no number", update, [other], ["1", "q"], 1,
+               ["Another Linux", "not a Braino card", "None of them is a card that can be updated."],
+               None)
+    t.handheld("RG40XX V: another Linux's card, named with -Disk", update, [other], ["y"], 1,
+               ["Disk 31 (Another Linux) is not a Braino card. Nothing written."], None,
+               options=("-Disk", "31"))
+    t.handheld("RG40XX V: the download fails, and the version is said before the Y", update,
+               drives(), ["1", "n"], 1,
+               ["The newest update could not be downloaded (a made-up failure).", "which may be older",
+                "The update: Braino 5.98.7 for the Anbernic RG40XX V.",
+                "Put Braino 5.98.7 on this card?", "Nothing written."], None, download="fails")
     t.handheld("RG40XX V: a file of the owner's stays", update, drives(), ["1", "y"], 0, ["Done."], 1)
     t.handheld("RG40XX V: updated though the rights are refused", update, drives(), ["1", "y"], 0,
                [said, "Done."], 1, rights="refused")
@@ -704,6 +733,13 @@ def lists(t):
     t.handheld("RG40XX V: something more in the update",
                handheld_update(lambda p: p.update({"players.txt": b"x"})), drives(), ["1", "y"], 1,
                [not_ours], None)
+    t.handheld("RG40XX V: an update from before 5.17, which names no version",
+               handheld_update(lambda p: p.pop("braino-update.txt")), drives(), ["1", "y"], 0,
+               ["it was made before Braino 5.17", "Put this older Braino on this card?", "Done."], 1)
+    for wrong_list in ("board=rpizerow\nversion=5.98.7\n", "board=rg40xxv\n"):
+        t.handheld("RG40XX V: a list saying %s" % wrong_list.split("\n")[0],
+                   handheld_update(lambda p: p.update({"braino-update.txt": wrong_list})), drives(),
+                   ["1", "y"], 1, ["names another console, or no version"], None)
     t.handheld("RG40XX V: a file missing from the update", handheld_update(lambda p: p.pop("Image")),
                drives(), ["1", "y"], 1, [not_ours], None)
     spoiled = os.path.join(t.new_folder(), os.path.basename(update))

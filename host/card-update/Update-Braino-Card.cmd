@@ -51,7 +51,9 @@ https://github.com/iamankushpandit/Gume/. Then:
 It shows every card and USB disk in the computer, with a number beside each
 card that has Braino. The computer's own disks are never listed and cannot be
 chosen. It downloads the newest update for the card chosen, unless that is
-beside this file already, and asks once more before it writes.
+beside this file already. If it cannot, it says so and uses the one beside
+this file, which may be older. It names the version it would write, and asks
+once more before it writes.
 
 From a command prompt it takes an update and a disk:
 
@@ -87,8 +89,8 @@ pulled out half-way still has its players: run the update again.
 
 AN RG40XX V CARD has two (host/rg40xxv/board/genimage.cfg): BRAINO, a FAT
 partition holding the whole system, and BRAINODATA with the players. The
-update is the files on BRAINO, and this copies them onto it as Windows
-mounts it, each beside the old one and then renamed over it, so a card
+update is the files on BRAINO and a list saying which version they are, and
+this copies the files onto it as Windows mounts it, each beside the old one and then renamed over it, so a card
 pulled out half-way still has a whole kernel. That needs no administrator:
 if the rights are refused, it goes on for these cards alone. The loader
 before the partitions (U-Boot) is not part of the update. A release whose
@@ -139,14 +141,23 @@ function Leave($code) {
     exit $code
 }
 
+# The name of a drive, as File Explorer shows it.
+function Get-DriveLabel($root) {
+    if ($PretendDrives) { return [string]@((Get-Pretend).Drives | Where-Object { $_.Roots -contains $root })[0].Label }
+    try { return ([IO.DriveInfo][string]$root).VolumeLabel } catch { return '' }
+}
+
 # Which console a card is for, by the files on the drives it shows; $null for
-# a card that is not Braino's.
+# a card that is not Braino's. Another Linux for the RG40XX V has the same
+# files, so its drive must be called BRAINO as well. For a Raspberry Pi card,
+# Read-Card reads the names of all three partitions from the card itself.
 function Get-CardKind($roots) {
     foreach ($r in $roots) {
         if (Test-Path -LiteralPath (Join-Path $r 'bcm2710-rpi-zero-2-w.dtb')) { return 'rpizero2w' }
         if (Test-Path -LiteralPath (Join-Path $r 'bcm2708-rpi-zero-w.dtb')) { return 'rpizerow' }
         if ((Test-Path -LiteralPath (Join-Path $r 'sun50i-h700-anbernic-rg40xx-v.dtb')) -and
-            (Test-Path -LiteralPath (Join-Path $r 'extlinux\extlinux.conf'))) { return 'rg40xxv' }
+            (Test-Path -LiteralPath (Join-Path $r 'extlinux\extlinux.conf')) -and
+            (Get-DriveLabel $r) -eq 'BRAINO') { return 'rg40xxv' }
     }
     return $null
 }
@@ -246,7 +257,8 @@ function Assert-SameCard {
 }
 
 # The newest release's update for this console: the one beside this file if
-# it is that one, or downloaded beside it. With no internet, the one there.
+# it is that one, or downloaded beside it. When that fails, whatever the
+# reason, the one there, saying that it may be older.
 function Get-NewestUpdate($kind) {
     $series = 'card-rpi'
     if ($kind -eq 'rg40xxv') { $series = 'card-rg40xxv' }
@@ -254,12 +266,13 @@ function Get-NewestUpdate($kind) {
     $zipHere = Join-Path $Here "$name.zip"
     $shaHere = Join-Path $Here "$name.sha256"
     $have = (Test-Path -LiteralPath $zipHere) -and (Test-Path -LiteralPath $shaHere)
-    if ($PretendDrives) {
+    if ($PretendDrives -and (Get-Pretend).Download -ne 'fails') {
         if (-not $have) { throw "No $name.zip beside the script." }
         return $zipHere
     }
     $ProgressPreference = 'SilentlyContinue'
     try {
+        if ($PretendDrives) { throw 'a made-up failure' }
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         $all = Invoke-RestMethod -UseBasicParsing 'https://api.github.com/repos/iamankushpandit/Gume/releases?per_page=100'
         $newest = @($all | Where-Object { -not $_.draft -and -not $_.prerelease -and $_.tag_name -match "^$series-v\d" })[0]
@@ -277,7 +290,8 @@ function Get-NewestUpdate($kind) {
     } catch {
         if ($new) { Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath "$new.zip", "$new.sha256" }
         if (-not $have) { throw "The update could not be downloaded ($($_.Exception.Message)). Nothing written. Check the internet and run this again." }
-        Write-Host 'The internet did not answer, so this uses the update beside this file.'
+        Write-Host "The newest update could not be downloaded ($($_.Exception.Message))." -ForegroundColor Yellow
+        Write-Host 'This uses the one beside this file, which may be older. Look at its version below before you type Y.' -ForegroundColor Yellow
     }
     return $zipHere
 }
@@ -299,25 +313,44 @@ function Get-CheckedUpdate {
     return $updatePath
 }
 
+# An update's own list, braino-update.txt: a name, "=" and a value a line.
+function Read-List($text) {
+    $list = @{}
+    foreach ($l in ($text -split "`n")) { if ($l -match '^(\w+)=(.*)$') { $list[$Matches[1]] = $Matches[2].Trim() } }
+    $list
+}
+
 # ---- An RG40XX V card: files copied onto BRAINO.
 function Update-Handheld {
     $root = @($chosen.Card.Roots | Where-Object { (Get-CardKind @($_)) -eq 'rg40xxv' })[0]
     $updatePath = Get-CheckedUpdate
-    # The update holds exactly the boot partition's files, and nothing else.
+    # The update holds exactly the boot partition's files, and its list.
     $work = Join-Path ([IO.Path]::GetTempPath()) ('braino-update-' + [guid]::NewGuid().ToString('N'))
     try {
         [IO.Compression.ZipFile]::ExtractToDirectory($updatePath, $work)
         $inside = @(Get-ChildItem -LiteralPath $work -Recurse -File | ForEach-Object {
             $_.FullName.Substring($work.Length + 1).Replace('\', '/')
         } | Sort-Object)
+        # Its list came with 5.17; an update from before has the files alone.
+        $listed = $inside -contains 'braino-update.txt'
+        $inside = @($inside | Where-Object { $_ -ne 'braino-update.txt' })
         $expected = @($HandheldFiles | Sort-Object)
         if (($inside -join '|') -ne ($expected -join '|')) {
             throw ('This is not a Braino update for the RG40XX V. Expected: ' + ($expected -join ', ') + '; found: ' + ($inside -join ', '))
         }
+        $which = 'this older Braino'
+        if ($listed) {
+            $m = Read-List ([IO.File]::ReadAllText((Join-Path $work 'braino-update.txt')))
+            if ($m.board -ne 'rg40xxv' -or -not $m.version) { throw 'This is not a Braino update for the RG40XX V: braino-update.txt names another console, or no version.' }
+            $which = "Braino $($m.version)"
+            Write-Host "The update: $which for the $($CardNames['rg40xxv'])."
+        } else {
+            Write-Host 'The update does not say which version of Braino it is: it was made before Braino 5.17.' -ForegroundColor Yellow
+        }
         Write-Host ''
         Write-Host "The card: $($chosen.Card.Name), $(([string]$root).Substring(0, 2)), a $($CardNames['rg40xxv'])'s."
         Write-Host 'Braino on it is replaced. The players, their scores and levels, the settings and the Wi-Fi network stay.'
-        if (-not (Confirm-Update 'Put the update on this card?')) { Write-Host 'Nothing written.'; return 1 }
+        if (-not (Confirm-Update "Put $which on this card?")) { Write-Host 'Nothing written.'; return 1 }
         Assert-SameCard
         foreach ($f in $HandheldFiles) {
             $from = Join-Path $work $f
@@ -502,8 +535,7 @@ function Read-PiUpdate($updatePath) {
         throw ('This is not a Braino Pi update. Expected: ' + ($PiParts -join ', ') + '; found: ' + ($inside -join ', '))
     }
     $reader = New-Object IO.StreamReader($script:zip.GetEntry('braino-update.txt').Open())
-    $m = @{}
-    foreach ($l in ($reader.ReadToEnd() -split "`n")) { if ($l -match '^(\w+)=(.*)$') { $m[$Matches[1]] = $Matches[2].Trim() } }
+    $m = Read-List $reader.ReadToEnd()
     $reader.Close()
     foreach ($k in 'board', 'version', 'boot_offset', 'boot_size', 'boot_sha256', 'system_offset', 'system_size', 'system_sha256', 'data_offset') {
         if (-not $m.ContainsKey($k)) { throw "This is not a Braino Pi update: braino-update.txt has no $k." }

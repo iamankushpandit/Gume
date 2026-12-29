@@ -314,7 +314,8 @@ scores and levels, the Wi-Fi network and every setting with it. A card that
 already has Braino takes the **update** instead: `braino-rg40xxv-update.zip`,
 published beside the image, holds exactly the files on the `BRAINO` partition
 -- `Image` (which carries the whole system), the two device trees and
-`extlinux/extlinux.conf` -- and putting them over the old ones leaves
+`extlinux/extlinux.conf` -- with a small list, `braino-update.txt`, saying
+which version they are, and putting them over the old ones leaves
 `BRAINODATA` alone.
 
 **Windows.** Double-click `Update-Braino-Card.cmd`
@@ -325,8 +326,11 @@ cards alone, because Windows mounts `BRAINO` as an ordinary drive. It shows
 every card and USB disk in the PC with a number beside each Braino card, asks
 which one, downloads the newest update if it is not beside the file, checks
 it against its `.sha256` and asks for a yes. The PC's own disks are never
-listed. It knows a card by its files, refuses a zip holding anything but
-those four, writes each beside the old one and renames it over, so a card
+listed. If the newest update cannot be downloaded, it says so and uses the
+one beside it; either way it names the version before it asks. It knows a
+card by its files and by the drive's name, `BRAINO`, because another Linux
+for this console has the same files. It refuses a zip holding anything but
+those four and the list, writes each beside the old one and renames it over, so a card
 pulled half-way still has a whole kernel, and flushes the drive. Eject the
 card afterwards. If Windows blocks the file, see
 [When Windows blocks the updater](../rpizero2w/README.md#when-windows-blocks-the-updater).

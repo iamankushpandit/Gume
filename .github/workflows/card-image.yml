@@ -358,7 +358,7 @@ jobs:
       # partitions, the players' BRAINODATA included. The update is a card
       # that already has Braino: only the files on the BRAINO partition
       # (genimage.cfg's boot.vfat), so the players, scores and settings on
-      # BRAINODATA stay. Update-Braino-Card.cmd refuses a zip holding anything else,
+      # BRAINODATA stay. Update-Braino-Card.cmd refuses a zip holding anything but these and braino-update.txt,
       # so the two lists must agree.
       - name: Gather the download
         run: |
@@ -369,8 +369,12 @@ jobs:
           cp Image sun50i-h700-anbernic-rg40xx-v.dtb sun50i-h700-anbernic-rg40xx-v-v2-panel.dtb \
             "$RUNNER_TEMP/update/"
           cp extlinux.conf "$RUNNER_TEMP/update/extlinux/"
+          # Which version it is: the updater says it before it asks.
+          version=$(sed -n 's/^#define BRAINO_VERSION  *"\(.*\)".*/\1/p' "$GITHUB_WORKSPACE/include/AppVersion.h")
+          test -n "$version"
+          printf 'board=rg40xxv\nversion=%s\n' "$version" >"$RUNNER_TEMP/update/braino-update.txt"
           (cd "$RUNNER_TEMP/update" && zip -X -r "$RUNNER_TEMP/image/braino-rg40xxv-update.zip" \
-            Image sun50i-h700-anbernic-rg40xx-v.dtb sun50i-h700-anbernic-rg40xx-v-v2-panel.dtb extlinux)
+            braino-update.txt Image sun50i-h700-anbernic-rg40xx-v.dtb sun50i-h700-anbernic-rg40xx-v-v2-panel.dtb extlinux)
           (cd "$RUNNER_TEMP/image" && sha256sum braino-rg40xxv-update.zip >braino-rg40xxv-update.sha256)
           cp "$GITHUB_WORKSPACE/host/rg40xxv/write-card.ps1" "$GITHUB_WORKSPACE/host/card-update/Update-Braino-Card.cmd" \
             "$RUNNER_TEMP/image/"
