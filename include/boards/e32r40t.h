@@ -198,6 +198,7 @@ inline constexpr BoardProfile BOARD = {
         /* b           */ 17,
         /* commonAnode */ true,
         /* expander    */ 0,
+        /* pixel       */ PIN_NONE,
     },
 
     /* Vendor-documented, not inferred. The LCDWIKI schematic for this board

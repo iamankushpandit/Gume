@@ -192,7 +192,7 @@ VARIANTS = (
         "label": "Braino! (the games) -- Freenove FNK0104B (ESP32-S3, capacitive touch)",
         "name": "Braino!",
         "note": "The full console for the Freenove 2.8 inch ESP32-S3 display: {games}, profiles, scores, settings, "
-                "Wi-Fi clock and the BLE beacon. Sound works; the SD slot and the status LED do not yet -- "
+                "Wi-Fi clock and the BLE beacon. Sound and the status LED work; the SD slot does not yet -- "
                 "everything else works. See the README for what is missing and why.",
     },
     {
