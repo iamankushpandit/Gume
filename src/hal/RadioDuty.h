@@ -14,12 +14,14 @@
  *
  * The ESP32 boards and the handheld keep the station joined while the panel
  * is awake (RadioDutyEsp32.cpp answers no). A device that is plugged into a
- * television and has no clock of its own -- the Raspberry Pi Zero 2 W -- is
- * offline by default instead: the station is started to set the clock at
- * start-up, for the resync on the owner's cadence (six hours unless changed
- * in Settings), and for the daily update check, and stopped again once that
- * work is done. Board::tickRadioDuty() decides when; SleepPower's
- * stopStation()/startStation() do it, as they do while the panel sleeps.
+ * television and has no clock of its own -- the Raspberry Pi Zero W and Zero
+ * 2 W -- is offline by default instead: the station is started to set the
+ * clock at start-up, for the resync on the owner's cadence (six hours unless
+ * changed in Settings), and for the daily update check, and stopped again
+ * once that work is done. Board::tickRadioDuty() decides when; SleepPower's
+ * stopStation()/startStation() do it, as they do while the panel sleeps. On
+ * those two the platform leaves up a station that phones reach the console
+ * over, whatever is decided here (HostWifiOs::keepStationUp()).
  *
  * Nothing new is sent. The station is up for exactly the work it was up for
  * before -- the same four outbound flows -- and for less of the day.

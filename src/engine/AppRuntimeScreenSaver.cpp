@@ -191,12 +191,45 @@ void BrainoApp::exitScreenSaver() {
     resumeUnderlyingScreen();
 }
 
+/* A COMMAND THAT OPENS A SCREEN WAKES THE CONSOLE FIRST, AS A TOUCH DOES.
+ *
+ * `wasm <name>` is the one command on the serial console that puts a screen
+ * up. It used to open its game under whatever was covering the screens. On a
+ * console asleep the game ran behind a dark panel, at the lowered clock, and
+ * where the sleep had already stopped the Wi-Fi station nothing started it
+ * again: a card game puts back only a station it stopped itself, and the wake
+ * that would have started this one never came. Over the saver and the lock
+ * screen it was a way round the hold.
+ *
+ * So the way out of each is the one a touch takes, with all that goes with
+ * it: the clock, the station, the panel, and the lock screen where one is
+ * asked for. A cable gets no further than that screen. False says it is up,
+ * and that nothing may be opened until somebody has held its button.
+ *
+ * Opening a screen counts as the press on a tile would, on a console that was
+ * awake too: a game opened a second before the saver was due would otherwise
+ * be covered a second later. */
+bool BrainoApp::wakeForCommand() {
+    if (view_ == View::Asleep) {
+        wakeFromSleep();
+    } else if (view_ == View::ScreenSaver) {
+        exitScreenSaver();
+    }
+    if (view_ != View::Game) return false;
+    idle_.start(millis());
+    return true;
+}
+
 /* One place that decides what you come back to. It was two, and they agreed
  * only by accident; the lock screen would have made it three. */
 void BrainoApp::resumeUnderlyingScreen() {
     /* One place decides what you come back to, so it is also the one place
      * that can say the deliberate lock is over. */
     lockOnWake_ = false;
+    /* And that the d-pad's selector may stop at more than the lock screen's
+     * button. Not left to the screens: goHome() takes it off with the screen
+     * it leaves, and there may be none to leave (endCoveredCardGame()). */
+    Ui::setLockStops(Rect{0, 0, 0, 0});
     /* A screen that was up for an admin is started over rather than resumed;
      * see adminEndedByIdle_. relaunchActiveGame() calls begin() again, which
      * is where each screen clears whatever it was part way through. */
@@ -218,7 +251,6 @@ void BrainoApp::resumeUnderlyingScreen() {
         applyRotation(rotationForActiveScreen());
         Watchdog::setContext(activeAppTitle());
         view_ = View::Game;
-        Ui::setLockStops(Rect{0, 0, 0, 0});
         if (restart) {
             relaunchActiveGame();   // requests its own full repaint
         } else {

@@ -267,12 +267,13 @@ esp_err_t copyNvsEntry(nvs_handle_t handle, const char* sourceKey, const char* d
     }
 }
 
-void eraseProfilePrefixEntries(nvs_handle_t handle, uint8_t profileIndex) {
+/* False where some stay, because the storage does not take the change. */
+bool eraseProfilePrefixEntries(nvs_handle_t handle, uint8_t profileIndex) {
     while (true) {
         const size_t count = collectProfileEntries(profileIndex, profileMoveBatch,
                                                    PROFILE_MOVE_BATCH_CAP);
         if (count == 0) {
-            return;
+            return true;
         }
         bool removedAny = false;
         for (size_t i = 0; i < count; ++i) {
@@ -286,7 +287,7 @@ void eraseProfilePrefixEntries(nvs_handle_t handle, uint8_t profileIndex) {
         }
         nvs_commit(handle);
         if (!removedAny) {
-            return;
+            return false;
         }
     }
 }
@@ -397,9 +398,11 @@ void Board::logStorageUsage(const char* context) {
     }
 }
 
-void Board::clearProfileSlot(uint8_t slot) {
+/* A player's keys, and then their files. False where a key stays, because the
+ * storage does not take the change: then their files stay as well. */
+bool Board::clearProfileSlot(uint8_t slot) {
     if (slot >= MAX_PLAYERS) {
-        return;
+        return false;
     }
 
     nvs_handle_t handle = 0;
@@ -407,23 +410,25 @@ void Board::clearProfileSlot(uint8_t slot) {
     if (openErr != ESP_OK) {
         Serial.printf("[storage] cannot clear profile %u (%d)\n",
                       slot, static_cast<int>(openErr));
-        return;
+        return false;
     }
 
-    eraseProfilePrefixEntries(handle, slot);
+    bool cleared = eraseProfilePrefixEntries(handle, slot);
     char nameKey[STORAGE_KEY_CAP];
     if (buildProfileNameKey(nameKey, sizeof(nameKey), slot)) {
         const esp_err_t err = nvs_erase_key(handle, nameKey);
         if (err != ESP_OK && err != ESP_ERR_NVS_NOT_FOUND) {
             Serial.printf("[storage] failed to erase profile name %s (%d)\n",
                           nameKey, static_cast<int>(err));
+            cleared = false;
         }
     }
     nvs_commit(handle);
     nvs_close(handle);
-    clearPlayerFiles(slot);
+    if (cleared) clearPlayerFiles(slot);
     visibilityCached_ = false;
     lookProfile_ = 0xFF;
+    return cleared;
 }
 
 void Board::moveProfileSlot(uint8_t fromSlot, uint8_t toSlot) {

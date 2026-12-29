@@ -905,7 +905,14 @@ Opening the port can restart the board, so `--settle` waits for Wi-Fi and
 the clock before the run. `wasm_bench.py` asks for the admin PIN (or reads
 `BRAINO_ADMIN_PIN`) and sends `unlock` before each step. By hand: type
 `unlock <admin PIN>`, then `wasm stress` on the serial console (`wasm` lists
-what it finds, `wasm stop` ends it, `wasm log stress` reads the log back). On the PC build:
+what it finds, `wasm stop` ends it, `wasm log stress` reads the log back).
+It opens the app for whoever is playing, so pick the administrator on the
+board first. Going to sleep, or to the screen saver, ends the administrator's
+session and leaves the board to Guest: the answer is then `err hidden` and
+nothing lights, with the lock screen switched off (`set wakelock off`) or not.
+Wake the board, pick the administrator again, then type it again.
+`err lockscreen` is only for a player who was given the game: hold the button
+on the lock screen, then type it again. On the PC build:
 `cmake -S host -B build/host -DBRAINO_CARD_GAMES=ON -DBRAINO_CARD_BENCH=ON`, put the file in
 `<data dir>/apps/` or `$BRAINO_APPS`, and type the same commands on standard
 input.

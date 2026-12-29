@@ -386,21 +386,26 @@ void Board::copyProfileName(uint8_t index, char* out, size_t cap) {
     if (out[0] == '\0') snprintf(out, cap, "Player %u", (unsigned)(index + 1));
 }
 
-void Board::setProfileName(uint8_t index, const char* name) {
-    if (index >= MAX_PLAYERS) return;
+bool Board::setProfileName(uint8_t index, const char* name) {
+    if (index >= MAX_PLAYERS) return false;
     char key[10];
     snprintf(key, sizeof(key), "pname%u", index);
     // Same PROFILE_NAME_MAX truncation substring() applied, without a temporary.
     char stored[PROFILE_NAME_MAX + 1];
     strncpy(stored, name ? name : "", PROFILE_NAME_MAX);
     stored[PROFILE_NAME_MAX] = '\0';
-    prefs_.putString(key, stored);
+    return prefs_.putString(key, stored) > 0;
 }
 
 uint8_t Board::addPlayer(const char* name) {
     const uint8_t n = playerCount();
     if (n >= MAX_PLAYERS) return 0xFF;
-    prefs_.putUChar("kids", static_cast<uint8_t>(n + 1));
+    if (prefs_.putUChar("kids", static_cast<uint8_t>(n + 1)) == 0) return 0xFF;
+    /* The first player is the administrator, whoever adds them. The runtime
+     * adds one as a new console starts, but a storage that took nothing then
+     * can take somebody later, and a console with players and nobody the
+     * administrator would stay one for good. */
+    if (n == 0 && adminProfileIndex() == GUEST_INDEX) setAdminProfileIndex(0);
 
     /* Truncation is the same PROFILE_NAME_MAX the String path applied via
      * substring(); doing it in a stack buffer just means no temporary. */
@@ -416,14 +421,19 @@ uint8_t Board::addPlayer(const char* name) {
     return n;
 }
 
-void Board::removePlayer(uint8_t index) {
+bool Board::removePlayer(uint8_t index) {
     const uint8_t n = playerCount();
-    if (index >= n) return;
-    ++playersEpoch_;
+    if (index >= n) return false;
 
     const uint8_t oldActive = activeProfile();
     const uint8_t oldAdmin = adminProfileIndex();
 
+    /* Their own keys first, which says whether the storage takes a change at
+     * all. Where it does not -- a full card, on Linux and Android -- nobody
+     * may move up: the files would go and the keys stay, and one player's
+     * records end up in another's slot. */
+    if (!clearProfileSlot(index)) return false;
+    ++playersEpoch_;
     for (uint8_t i = index; i + 1 < n; ++i) {
         moveProfileSlot(static_cast<uint8_t>(i + 1), i);
     }
@@ -449,6 +459,7 @@ void Board::removePlayer(uint8_t index) {
     }
 
     logStorageUsage("profile delete");
+    return true;
 }
 
 Board::ThemeMode Board::themeMode() {
@@ -691,8 +702,9 @@ uint16_t Board::playerCardId(uint8_t profileIndex) {
         }
     }
     if (drawn == 0) drawn = static_cast<uint16_t>(0x8000u | (profileIndex + 1u));
-    prefs_.putUShort(key, drawn);
-    return drawn;
+    /* One that is not kept would be another each time it is asked for, and the
+     * card would fill with saves nobody finds again. */
+    return prefs_.putUShort(key, drawn) == sizeof(drawn) ? drawn : 0;
 }
 
 bool Board::setPlayerLook(uint8_t profileIndex, PlayerLook::Look look) {
@@ -813,8 +825,7 @@ bool Board::setGameVisibleFor(GameVisibility::Key game, uint8_t profileIndex, bo
                       profileIndex, game.value);
         return false;
     }
-    storeVisibility(profileIndex, visibility_);
-    return true;
+    return storeVisibility(profileIndex, visibility_);
 }
 
 GameVisibility::Table Board::visibilityOf(uint8_t profileIndex) {
@@ -825,8 +836,8 @@ GameVisibility::Table Board::visibilityOf(uint8_t profileIndex) {
     return visibility_;
 }
 
-void Board::storeVisibility(uint8_t profileIndex, const GameVisibility::Table& table) {
-    if (profileIndex == GUEST_INDEX) return;
+bool Board::storeVisibility(uint8_t profileIndex, const GameVisibility::Table& table) {
+    if (profileIndex == GUEST_INDEX) return false;
     ++visibilityEpoch_;
     if (&table != &visibility_) visibility_ = table;
     visibilityProfile_ = profileIndex;
@@ -835,5 +846,11 @@ void Board::storeVisibility(uint8_t profileIndex, const GameVisibility::Table& t
     visibilityKey(key, sizeof(key), profileIndex);
     uint8_t blob[GameVisibility::BLOB_BYTES];
     visibility_.store(blob);
-    prefs_.putBytes(key, blob, sizeof(blob));
+    if (prefs_.putBytes(key, blob, sizeof(blob)) == sizeof(blob)) return true;
+    /* What is stored is still the list from before, so it is read again. The
+     * one here would hide a tick that was not cleared from the card games'
+     * approvals (CardGrant::settleShelf()), until the next start found it. */
+    visibilityCached_ = false;
+    Serial.printf("[storage] p%u games list not stored\n", profileIndex);
+    return false;
 }

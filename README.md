@@ -898,6 +898,10 @@ else made, from a microSD card, with nothing installed and no restart:
   was given to lose it, and the administrator sees it as *Waiting* in
   Expansions and gives it again. A listing that names its file's SHA-256
   must name this file, or the game is not played at all.
+- **A console remembers 32 games given from cards.** One more is refused as
+  the administrator ticks it, and a notice says why, until one of them is
+  taken back from the players who have it, with its card in the console. A
+  game whose SHA-256 the console's storage has no room for is refused too.
 - **Expansions** is the list of what the card brought: each game, what it
   needs, and whether this console plays it; for the administrator, which
   games wait to be given. A player sees only the games given to them; with
@@ -2692,12 +2696,12 @@ PIN: after `unlock <PIN>`,
 |---|---|
 | Settings | `set <key> <value>` for every setting the Settings and Wi-Fi screens offer: theme, language, brightness, layout, flip, sound, volume, saver, saver_style, sleep, idle, wakelock, deep_sleep (only where the device can suspend), kiosk (only on Android), light, beacon, nearby, ntp, ntp_hours, timezone |
 | Wi-Fi | `wifi "<network>" "<password>"`, `wifi clear` |
-| Players | `profiles` (list), `profile-add "<name>"`, `profile-rename <slot> "<name>"`, `profile-remove <slot>` |
-| Games per player | `games` (every game id), `games <slot>` (which are switched off), `game <slot|all> <game-id> on|off` |
+| Players | `profiles` (list), `profile-add "<name>"`, `profile-rename <slot> "<name>"`, `profile-remove <slot>`. `err limit`: the storage did not take the change, and the players are who they were |
+| Games per player | `games` (every game id), `games <slot>` (which are switched off), `game <slot\|all> <game-id> on\|off`. A game from a card is given only as Profiles gives one. `err refused`: the console refuses the game, cannot tell its id from another's, or finds it new while the administrator is not the player using the console. `err limit`: 32 games from cards are given already, or the storage has no room to keep its approval, and nothing is ticked; or, for the profile it names, the storage did not take the change |
 | A player's look | `look <slot>` (their theme and saver, or `console`), `look <slot> theme <name>`, `look <slot> saver <key>`, `look <slot> console` (back to the console's). Not for the administrator or Guest, who see the console's |
 | A notice | `notice "<words>"` shows the words as a [notice](#notices) for six seconds, to look at one on a panel; `notice ""` takes it down |
 | Levels | `level <game-id>` (the level the player in use has reached in that game; 0 if never set), `level <game-id> <1-63>` (put them on that level), `level <game-id>:<track> [<level>]` for a game that keeps more than one, tracks 0-3 |
-| Games from a card | In an image with card games: `wasm <name>` opens one for the player using the console -- only a game the launcher would give that player, anything for the administrator, nothing for Guest; a refusal leaves the game that is open as it was, and a game this console does not play opens the page that says why -- `wasm stop` goes Home. On a bench image only (`env:wasmspike*`, or a PC build with `-DBRAINO_CARD_BENCH=ON`), `wasm log <name>` and `wasm clear <name>` read and delete its measurements and `wasm-put <name> <offset> <hex>` writes part of a game over the cable (`tools/wasm_bench.py` sends a whole one); every other image keeps no log and answers `wasm-put` with `err bench`. `wasm` alone lists the apps folder and needs no PIN |
+| Games from a card | In an image with card games: `wasm <name>` opens one for the player using the console -- only a game the launcher would give that player, anything for the administrator, nothing for Guest; a refusal leaves the game that is open as it was, and a game this console does not play opens the page that says why. For a game that player may open, a console that is asleep or shows its saver is woken first, as by a touch, and nothing opens over the lock screen: hold its button, then send it again. Going idle ends the administrator's session, so a console that was the administrator's is Guest's by then: it answers `err hidden` and stays dark until somebody wakes it and picks the administrator again. `wasm stop` goes Home, or ends the game without lighting a console that is asleep or locked. On a bench image only (`env:wasmspike*`, or a PC build with `-DBRAINO_CARD_BENCH=ON`), `wasm log <name>` and `wasm clear <name>` read and delete its measurements and `wasm-put <name> <offset> <hex>` writes part of a game over the cable (`tools/wasm_bench.py` sends a whole one); every other image keeps no log and answers `wasm-put` with `err bench`. `wasm` alone lists the apps folder and needs no PIN |
 | Lights | `lights` blinks every light the firmware drives, one at a time and each for four seconds: the status LED's red, green and blue, then the lights of any module clipped on, and last of all every light at rest. The serial log names each step as it starts. `lights <step>` holds one step for twelve seconds, `lights off` stops |
 
 then `lock`. Every change goes through the same code the screens use, with the
@@ -2706,9 +2710,10 @@ removed, and Nearby needs the beacon. The password is never echoed, and three
 wrong PINs lock the console for 30 seconds. `game all <id> off` switches one
 game off for every player at once. A level set while that game is open, or
 kept to carry on, is where the next game of it starts (the reply says
-`applies="next visit"`); the one in progress keeps its own. Every game can be
-switched off, and the setting follows the game rather than its place in the
-launcher.
+`applies="next visit"`); the one in progress keeps its own. `saved="0"` is a
+level that lasts only until another player takes over, because it is Guest's
+or the storage did not take it. Every game can be switched off, and the
+setting follows the game rather than its place in the launcher.
 
 `python tools/ESP32_boardUtil.py` uses `identify` to say which board is on
 which port. To set up several boards at once, copy

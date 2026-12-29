@@ -43,6 +43,8 @@ struct Shelf {
     bool holds[WasmShelf::MAX];
     bool taken[WasmShelf::MAX];
     bool seenUngiven[WasmShelf::MAX];
+    bool kept;         // and for the console: CardGrant::Settled
+    uint8_t places;
     uint8_t count;
     uint8_t onCard;
 };
@@ -265,25 +267,24 @@ bool givenTo(Board& board, const AppDefinition& entry) {
     return CardGrant::mayPlay(who, known, given);
 }
 
-/* The approvals in the form that knew a game by its key alone, if that is
- * what is stored. A function of its own, never inlined, so that its 1 KB of
- * the loop's stack is taken only on a console that has no newer ones. */
-static __attribute__((noinline)) void takeOverOlder(Board& board, CardGrant::Approvals& out) {
-    CardGrant::ApprovalsByKey was;
-    board.loadConsoleBlob(APPROVALS_KEY, &was, sizeof(was));
-    out.takeOver(was);
-}
+namespace {
+
+/* What the board keeps, as CardGrant::readApprovals() asks for it. */
+struct StoredApprovals {
+    Board& board;
+    bool has() const { return board.hasConsoleBlob(APPROVALS_KEY); }
+    bool read(void* to, size_t bytes) const { return board.loadConsoleBlob(APPROVALS_KEY, to, bytes); }
+};
+
+}  // namespace
 
 void loadApprovals(Board& board, CardGrant::Approvals& out) {
-    out = CardGrant::Approvals{};
-    /* Nothing stored, or a blob of another size, leaves format 0: the
-     * console is upgrading (CardGrant::Approvals::upgrade()). */
-    board.loadConsoleBlob(APPROVALS_KEY, &out, sizeof(out));
-    if (out.format == 0) takeOverOlder(board, out);
+    StoredApprovals stored{board};
+    CardGrant::readApprovals(stored, out);
 }
 
-void storeApprovals(Board& board, const CardGrant::Approvals& approvals) {
-    board.saveConsoleBlob(APPROVALS_KEY, &approvals, sizeof(approvals));
+bool storeApprovals(Board& board, const CardGrant::Approvals& approvals) {
+    return board.saveConsoleBlob(APPROVALS_KEY, &approvals, sizeof(approvals));
 }
 
 namespace {
@@ -309,10 +310,12 @@ uint8_t toSettle(CardGrant::Card* cards) {
     return s->count;
 }
 
-Changed settled(const CardGrant::Card* cards, uint8_t n) {
+Changed settled(const CardGrant::Card* cards, uint8_t n, const CardGrant::Settled& done) {
     Shelf* s = made();
     Changed changed = Changed::Nothing;
     if (s == nullptr) return changed;
+    s->kept = done.kept;
+    s->places = done.places;
     for (uint8_t i = 0; i < n && i < s->count; ++i) {
         if (s->taken[i] != cards[i].taken) changed = Changed::Rows;
         if (s->holds[i] != cards[i].holds && changed == Changed::Nothing) changed = Changed::Waiting;
@@ -343,6 +346,17 @@ const AppDefinition& givableAt(uint8_t i) {
         --i;
     }
     return at(0);
+}
+
+CardGrant::Room roomFor(const AppDefinition& app) {
+    const int i = indexOf(app);
+    return i < 0 ? CardGrant::Room::Yes : CardGrant::roomFor(made()->holds[i], made()->kept, made()->places);
+}
+
+const char* whyNoRoom(CardGrant::Room room) {
+    static_assert(CardGrant::APPROVED_MAX == 32, "the words below say how many");
+    return room == CardGrant::Room::Full ? "32 games from cards are given already; take one back first, with its card in"
+                                         : "the console's storage has no room to keep its approval";
 }
 
 bool waiting(const AppDefinition& app) {

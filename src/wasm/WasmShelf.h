@@ -110,7 +110,8 @@ bool givenTo(Board& board, const AppDefinition& entry);
  * file here: whether a player given it may have it. */
 constexpr const char* APPROVALS_KEY = "cardok";
 void loadApprovals(Board& board, CardGrant::Approvals& out);
-void storeApprovals(Board& board, const CardGrant::Approvals& approvals);
+/* Whether the storage took them; if not, it still holds the ones before. */
+bool storeApprovals(Board& board, const CardGrant::Approvals& approvals);
 /* The shelf as CardGrant::settleShelf() takes it, `cards` having room for
  * MAX; how many there are. And its answers, kept with each game. sync()
  * keeps them for a game whose file is the same as before; a new game, or a
@@ -120,13 +121,19 @@ uint8_t toSettle(CardGrant::Card* cards);
 /* What that changed on a screen that is up: which games wait for the
  * administrator (Expansions says so), or what a row of a list stands for. */
 enum class Changed : uint8_t { Nothing, Waiting, Rows };
-Changed settled(const CardGrant::Card* cards, uint8_t n);
+Changed settled(const CardGrant::Card* cards, uint8_t n, const CardGrant::Settled& done);
 /* Whether the administrator may give it: its listing was taken, its file
  * hashed and its name its own. A game that only needs what this console
  * lacks may be given. A player's games list offers no other. */
 bool givable(const AppDefinition& app);
 uint8_t givableCount();
 const AppDefinition& givableAt(uint8_t i);
+/* Whether there is room to give it, as the shelf was last settled
+ * (CardGrant::roomFor()): Yes for anything that is no game from a card. Asked
+ * before a tick is made: by a screen through GameHost::mayGive(), and by the
+ * console's `game`. And why not, in English, for the log and that console. */
+CardGrant::Room roomFor(const AppDefinition& app);
+const char* whyNoRoom(CardGrant::Room room);
 /* For the administrator's Expansions: a game with no approval that holds
  * -- one nobody was given, or whose file changed since -- waits for the
  * administrator. */

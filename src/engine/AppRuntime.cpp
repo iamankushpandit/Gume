@@ -158,7 +158,8 @@ void BrainoApp::begin() {
         uint8_t adminIdx = board_.addPlayer("Admin");
         board_.setAdminProfileIndex(adminIdx);
         board_.setAdminPin(0);
-        Serial.println("[boot] Created default Admin profile with PIN 0000");
+        Serial.println(adminIdx == 0xFF ? "[boot] No Admin profile: the storage did not take it"
+                                        : "[boot] Created default Admin profile with PIN 0000");
     }
 
     /* Never boot straight into the admin profile. The picker's Done button
@@ -275,11 +276,12 @@ void BrainoApp::loop() {
     }
 
     /* The time again, for everything below that asks how long ago something
-     * was. The wake above takes 120ms and more and notes when it ended, which
-     * is later than this frame's own time. Counted from that, the lock screen
-     * had been up for 49 days: it timed out in the frame that showed it, the
-     * panel went dark, and the next frame woke it again, three times a second
-     * for as long as it rang. */
+     * was. A wake above -- this one, or a command's (wakeForCommand()) --
+     * takes 120ms and more and notes when it ended, which is later than this
+     * frame's own time. Counted from that, the lock screen had been up for 49
+     * days: it timed out in the frame that showed it, the panel went dark, and
+     * while a console rang the next frame woke it again, three times a
+     * second. */
     const uint32_t idleNowMs = millis();
     /* The lock screen's own twelve seconds count from the end of the ringing,
      * or it would go dark in the middle of it and be woken once more. The idle
