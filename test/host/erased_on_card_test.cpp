@@ -357,8 +357,8 @@ void leftByAPowerCut() {
     EXPECT(gone(__LINE__) == 2, "both were looked at");
 }
 
-/* A card that is full: what was stored stays, and the next change that fits
- * takes the one that did not with it. */
+/* A card that is full: what was stored stays, the change that did not fit is
+ * undone and said to be, and the next one that fits is stored without it. */
 void cardIsFull() {
     Preferences prefs;
     SETTINGS(prefs.begin("cydkids"));
@@ -368,7 +368,7 @@ void cardIsFull() {
     EXPECT(stored("pname1") && !stored("p1_math") && !there("nvs.txt.tmp"), "the old settings stay");
     refused.clear();
     SETTINGS(prefs.putUInt("p1_time", 7));
-    EXPECT(stored("p1_math") && stored("p1_time"), "both are stored then");
+    EXPECT(!stored("p1_math") && !prefs.isKey("p1_math") && stored("p1_time"), "the one that fits is stored, and the refused one is not");
 
     PRACTICE("p1-math", write("p1-math", "monday"));
     refused = data + "/files/p1-math.tmp";

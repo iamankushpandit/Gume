@@ -79,6 +79,8 @@ using namespace ConsoleText;
  *   - NOT ACTIVITY. Nothing here is told to idle_ (IdleClock.h), so setting up a
  *     bench does not keep screens awake or disturb what another agent is
  *     testing, and a sleeping board stays asleep (Board::setBrightness()).
+ *     The one exception opens a screen: `wasm <name>` wakes the console first,
+ *     as a touch does, and stops at the lock screen (wakeForCommand()).
  *
  * Serial only. A console over Wi-Fi or BLE would be a new outbound flow under
  * the closed privacy list, not an extension of this one.

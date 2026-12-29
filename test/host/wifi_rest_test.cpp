@@ -14,6 +14,8 @@
 //   * closed again at once, after the screen saver, after a short sleep and
 //     after a long one: the station runs, and was started once;
 //   * back in the game after any of those: it is stopped;
+//   * opened over the cable on a console that had been asleep for a while:
+//     the command wakes it first, so the station runs once the game closes;
 //   * a station that was stopped before the game opened is left stopped, and
 //     with no station to stop nothing is started;
 //   * every order of saver, short sleep, long sleep and a game that failed,
@@ -111,9 +113,29 @@ int main() {
         CHECK(!c.station.stopped);
     }
 
-    /* Stopped before the game opened -- a console asleep, a game started over
-     * the cable: somebody else's to start, and not stopped again for this
-     * game either once somebody has. */
+    /* Opened over the cable on a console asleep for more than five minutes,
+     * its station stopped by the sleep. The command wakes the console before
+     * it opens anything (BrainoApp::wakeForCommand()), and that wake is what
+     * starts the station; the game then stops it as any game does. Opened
+     * with no wake it was the case below: nothing started the station again
+     * until the console next slept and woke. That the command keeps to this
+     * order is held by the `covered` run of wasm/sandbox/check.py. */
+    {
+        Console c;
+        c.station.rest();
+        c.station.wake();
+        c.open();
+        CHECK(c.station.stopped);
+        const int before = c.station.starts;
+        c.close();
+        CHECK(!c.station.stopped);
+        CHECK(c.station.starts == before + 1);
+    }
+
+    /* Stopped before the game opened, by something that starts it again
+     * itself: a console whose station is on demand (hal/RadioDuty.h), where
+     * Board::tickRadioDuty() starts it when it has work. The game closing
+     * does not start it. */
     {
         Console c;
         c.station.stopped = true;

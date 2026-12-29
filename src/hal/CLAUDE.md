@@ -29,12 +29,15 @@ A peripheral the board does not wire is `PIN_NONE`, and the caller guards: `BOAR
   What a record may hold is stated at the top of `TrafficLog.h`: a summary,
   never a body, and nothing that identifies the network or the person
 - `BoardUpdate.cpp` - the update-availability check: fetch, parse, version
-  compare, and the once-a-day gate. A notice, never an update -- nothing here
-  downloads or installs firmware. See `include/UpdateChannel.h`. It compares
-  `BRAINO_VERSION`, the one place under `src/` that reads it: everything that
-  shows a version shows `FIRMWARE_VERSION`, which adds `+<device>`. An
-  experimental image (`GUME_EXPERIMENTAL`) takes only its own board's line of
-  the manifest, never the `*` fallback
+  compare, and the once-a-day gate. What the notice last said, and when, is in
+  RAM as well as stored: the runtime asks every frame, and a storage that does
+  not take it would otherwise have the notice back the moment it went. A
+  notice, never an update -- nothing here downloads or installs firmware. See
+  `include/UpdateChannel.h`. It compares `BRAINO_VERSION`, the one place under
+  `src/` that reads it: everything that shows a version shows
+  `FIRMWARE_VERSION`, which adds `+<device>`. An experimental image
+  (`GUME_EXPERIMENTAL`) takes only its own board's line of the manifest, never
+  the `*` fallback
 - `UpdateGate.h` - when that check may run, pure and host-tested
   (`test/host/update_gate_test.cpp`): once a day, half an hour after a try,
   never while a game from a card is open (and then no radio is wanted for
@@ -64,17 +67,23 @@ NVS via `Preferences`, in the legacy application namespace.
 
 Five player slots plus a permanent Guest (`MAX_PLAYERS = 5`, `GUEST_INDEX = 5`, names capped at `PROFILE_NAME_MAX = 9` — `NAME_MAX` is a POSIX macro, hence the odd name). **Guest drops every write** through the scoped setters; that is deliberate, not a bug to fix.
 
-Per-profile: scores, best/worst, mastery blobs, game visibility (`gameVisibleFor`). Visibility is one `p<N>_gvis` blob keyed by each game's id, never its launcher index -- `GameVisibility.h` is the table, pure and host-tested, and `Board` keeps the active player's in RAM because the launcher asks it for every tile. Schema 3 (`migrateGameVisibility()`, called by the runtime after `begin()` because only it knows which game is at which index) folds the old per-index `p<N>_gv<I>` bools in. A player's own theme and saver (`p<N>_look`, `PlayerLook.h`; never the administrator's or Guest's) is per-profile too, and absent unless the administrator gave one; `playerLook()` / `setPlayerLook()` refuse the administrator's slot and Guest, and `activeThemeMode()` / `activeSaverStyle()` fall back to the console's. Global: theme, saver, language, layout, screen flip, brightness, Wi-Fi credentials, NTP, NTP resync interval, timezone.
+Per-profile: scores, best/worst, mastery blobs, game visibility (`gameVisibleFor`). Visibility is one `p<N>_gvis` blob keyed by each game's id, never its launcher index -- `GameVisibility.h` is the table, pure and host-tested, and `Board` keeps the active player's in RAM because the launcher asks it for every tile. `setGameVisibleFor()` and `storeVisibility()` answer whether the storage took the list, and one it did not take is read again: left in RAM it would show a change that is not there. Schema 3 (`migrateGameVisibility()`, called by the runtime after `begin()` because only it knows which game is at which index) folds the old per-index `p<N>_gv<I>` bools in. A player's own theme and saver (`p<N>_look`, `PlayerLook.h`; never the administrator's or Guest's) is per-profile too, and absent unless the administrator gave one; `playerLook()` / `setPlayerLook()` refuse the administrator's slot and Guest, and `activeThemeMode()` / `activeSaverStyle()` fall back to the console's. Global: theme, saver, language, layout, screen flip, brightness, Wi-Fi credentials, NTP, NTP resync interval, timezone.
 
 **One slot is the console's own.** `loadConsoleBlob()` / `saveConsoleBlob()` /
 `clearConsoleBlob()` keep a blob under `CONSOLE_SLOT` (9), outside the players'
-slots: the state of a game being played against another console. It is not a
+slots: the state of a game being played against another console, and which
+games from a card the administrator approved. It is not a
 player's data -- the other console is playing this console, whoever is holding
 it -- so a change of player does not touch it, removing a player does not move
 or clear it, and Guest's rule that nothing is written does not apply to it.
-Scores and progress never go there, and nothing in it is transmitted.
+Scores and progress never go there, and nothing in it is transmitted. Load
+answers whether one of that length was there and read, and save whether the
+storage took it: a full one keeps what was there before and says so only here,
+on Linux and Android as on a board, and the card games' approvals depend on
+knowing (`CardGrant::settleShelf()`).
+`hasConsoleBlob()` tells one never kept from one that cannot be read.
 
-Deleting a player is a storage operation, not a name-list edit. `removePlayer()` clears the deleted slot's `pN_` keys, moves every later slot down by enumerating NVS entries in the application namespace, copies supported NVS types with fixed static scratch buffers, and clears the old last slot. Deleting the active player switches to Guest; deleting a lower slot shifts the active index down so the same real player stays active.
+The first player added is the administrator: the runtime adds one as a new console starts, and `addPlayer()` sees to it for a console whose storage took nobody then and does later, which would otherwise have players and no administrator for good. Deleting a player is a storage operation, not a name-list edit. `removePlayer()` clears the deleted slot's `pN_` keys first, and where the storage does not take that -- a full card, on Linux and Android -- answers false with nobody moved and no player's file gone; then it moves every later slot down by enumerating NVS entries in the application namespace, copies supported NVS types with fixed static scratch buffers, and clears the old last slot. Deleting the active player switches to Guest; deleting a lower slot shifts the active index down so the same real player stays active.
 
 `storageTelemetry()` reports default-partition NVS entries plus the application and watchdog namespace entry counts. System Info -> Memory shows that data with 80% warning and 92% critical soft quota thresholds. Do not call it from per-frame render paths; it enumerates flash-backed metadata.
 

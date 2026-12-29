@@ -1112,6 +1112,26 @@ msgstr "Pulsa aquí para un recorrido."
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
+msgid "Max %u"
+msgstr "Máx. %u"
+
+#: src/engine/AppRuntimeWasm.cpp src/games/AboutApp.cpp
+#, fuzzy
+msgid "Games from a card"
+msgstr "Juegos de una tarjeta"
+
+#: src/engine/AppRuntimeWasm.cpp src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Not kept"
+msgstr "No se guarda"
+
+#: src/engine/AppRuntimeWasm.cpp host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Storage"
+msgstr "Almacenamiento"
+
+#: src/engine/AppRuntimeWasm.cpp
+#, fuzzy
 msgid "The game stopped answering."
 msgstr "El juego dejó de responder."
 
@@ -2080,11 +2100,6 @@ msgstr "Hasta 5 jugadores y un invitado."
 #, fuzzy
 msgid "v%u"
 msgstr "v%u"
-
-#: src/games/AboutApp.cpp
-#, fuzzy
-msgid "Games from a card"
-msgstr "Juegos de una tarjeta"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -36466,11 +36481,6 @@ msgstr "Se envía"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
-msgid "Not kept"
-msgstr "No se guarda"
-
-#: src/games/SystemInfoTraffic.cpp
-#, fuzzy
 msgid "Any IP address, network name,"
 msgstr "Ni dirección IP, ni red,"
 
@@ -38419,11 +38429,6 @@ msgstr "Procesador"
 #, fuzzy
 msgid "%ld cores"
 msgstr "%ld núcleos"
-
-#: host/src/HostSystemFacts.cpp
-#, fuzzy
-msgid "Storage"
-msgstr "Almacenamiento"
 
 #: host/src/HostSystemFacts.cpp
 #, fuzzy
