@@ -330,7 +330,9 @@ jobs:
             mkdir -p "$L/sources/braino-$new" "$L/licenses/braino-$new"
             git archive --format=tar.gz --prefix="braino-$new/" \
               -o "$L/sources/braino-$new/braino-$new.tar.gz" HEAD
-            cp LICENSE NOTICE.md "$L/licenses/braino-$new/"
+            # Every licence of what is compiled into Braino, by the package's own list.
+            sed -n 's/^BRAINO_LICENSE_FILES = //p' host/buildroot/package/braino/braino.mk | tr ' ' '\n' \
+              | while read -r file; do install -D -m 644 "$file" "$L/licenses/braino-$new/$file"; done
             sed -i "/^\"braino\",/s/$old/$new/g" "$L/manifest.csv"
             (cd "$L" && find . -type f ! -name legal-info.sha256 | sed 's|^\./||' | LC_ALL=C sort \
               | xargs sha256sum >legal-info.sha256)
