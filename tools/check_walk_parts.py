@@ -25,6 +25,9 @@ tools/walk_test.py is a list of parts, each under `@part(covers=, needs=)`
       not an ability, or does not do something every driver must;
     - a walk that ends well with nothing run: an --only section, or a game
       named by --play that is opened and not played (tried on stand-ins);
+    - a platform with images and neither a driver nor a reason: PLATFORMS below
+      is held to the folders of host/ that build an image and to the product
+      environments in platformio.ini;
     - a runner that would run a part its platform cannot, or keep quiet
       about one it left out: tried here on a stand-in for a platform.
 """
@@ -36,6 +39,7 @@ import ast
 import contextlib
 import importlib
 import io
+import re
 import sys
 import types
 from pathlib import Path
@@ -46,6 +50,20 @@ from app_registry_parser import playable_apps, system_apps
 from driver import ABILITIES, Driver
 
 TOOLS = Path(__file__).resolve().parent
+ROOT = TOOLS.parent
+# What plays each platform that has images: a driver, tools/driver_<name>.py,
+# or a reason there is none, with the test that stands in for it and what that
+# test has to name. A folder of host/ with a build script is a platform, and
+# the ESP32 boards are one together.
+PLATFORMS: dict[str, str | tuple[str, str, str]] = {
+    "platformio.ini": "esp32",
+    "host/android": "android",
+    "host/rpizerow": "pi",
+    "host/rpizero2w": "pi",
+    "host/rg40xxv": ("no emulator has the Allwinner H700; the card's program is the PC build's, "
+                     "started there with this console's profile",
+                     "tools/walk_consoles_test.py", "anbernic-rg40xx-v.conf"),
+}
 EVERY_DRIVER = ("press", "touch", "tap", "command", "snap", "stopped", "restarts", "kill", "stop",
                 "phone", "ground")
 # Which ability each of those is for: a driver that lacks it need not do it.
@@ -162,12 +180,20 @@ def check_all_run(problems: list[str], source: str):
 def check_one_console(problems: list[str], source: str, found: list[type[Driver]]):
     """What an --on walk never runs it says by name, with why: "not asked for
     in this run" is only for what another of its sections asks for."""
-    walk = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == "one_console")
-    named = set()
-    for node in ast.walk(walk):
-        if isinstance(node, ast.Call) and node.args and ast.unparse(node.func) in ("do", "do.leave_out"):
-            first = node.args[0]
-            named.add(first.value if isinstance(first, ast.Constant) else ast.unparse(first).rpartition(".")[2])
+    bodies = {n.name: n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.FunctionDef)}
+    named, seen, look = set(), set(), ["one_console"]
+    while look:                      # and what those hand to the runner themselves
+        name = look.pop()
+        if name in seen or name not in bodies:
+            continue
+        seen.add(name)
+        for node in ast.walk(bodies[name]):
+            if isinstance(node, ast.Attribute) and ast.unparse(node.value) in ("self", "walk"):
+                look.append(node.attr)
+            if isinstance(node, ast.Call) and node.args and \
+                    ast.unparse(node.func).removeprefix("self.").removeprefix("walk.") in ("do", "do.leave_out"):
+                first = node.args[0]
+                named.add(first.value if isinstance(first, ast.Constant) else ast.unparse(first).rpartition(".")[2])
     named |= {fn.__name__ for ways in walk_test.PLAYS.values() for fn in ways.values()}
     for d in found:
         if d.__module__ == "driver_pc":
@@ -179,9 +205,16 @@ def check_one_console(problems: list[str], source: str, found: list[type[Driver]
 
 
 def drivers(problems: list[str]) -> list[type[Driver]]:
+    found = []
     for file in sorted(TOOLS.glob("driver_*.py")):
-        importlib.import_module(file.stem)
-    found = [d for d in Driver.__subclasses__() if d.__module__.startswith("driver_")]
+        module = importlib.import_module(file.stem)
+        d = getattr(module, "Console", None)
+        if not (isinstance(d, type) and issubclass(d, Driver) and d.__module__ == file.stem):
+            problems.append(f"tools/{file.name} has no Console of its own, a Driver")
+            continue
+        if file.stem != "driver_pc" and not callable(getattr(module, "start", None)):
+            problems.append(f"tools/{file.name} has no start(), which walk_test.py --on calls")
+        found.append(d)
     for d in found:
         if not d.platform:
             problems.append(f"{d.__module__}: the driver does not name its platform")
@@ -196,6 +229,33 @@ def drivers(problems: list[str]) -> list[type[Driver]]:
             if FOR.get(name) not in d.cannot and getattr(d, name) is getattr(Driver, name):
                 problems.append(f"{d.platform}: the driver has no {name}()")
     return found
+
+
+def with_images() -> set[str]:
+    """Every platform the tree builds an image for."""
+    found = {f"host/{f.parent.name}" for name in ("build.sh", "build.ps1") for f in ROOT.glob(f"host/*/{name}")}
+    if re.search(r"^\s*custom_env_kind\s*=\s*product\b", (ROOT / "platformio.ini").read_text(encoding="utf-8"), re.M):
+        found.add("platformio.ini")
+    return found
+
+
+def check_platforms(problems: list[str], images: set[str], table: dict):
+    for name in sorted(images - set(table)):
+        problems.append(f"{name} builds an image, and check_walk_parts.PLATFORMS names neither its driver nor "
+                        f"the reason it has none (docs/TESTING-A-PLATFORM.md)")
+    for name in sorted(set(table) - images):
+        problems.append(f"check_walk_parts.PLATFORMS has {name}, which builds no image")
+    for name, plays in table.items():
+        if isinstance(plays, str):
+            if not (TOOLS / f"driver_{plays}.py").exists():
+                problems.append(f"{name}: there is no tools/driver_{plays}.py")
+            continue
+        why, test, names = plays
+        if not why.strip():
+            problems.append(f"{name} has no driver, and no reason is given")
+        file = ROOT / test
+        if not file.exists() or names not in file.read_text(encoding="utf-8"):
+            problems.append(f"{name}: {test}, which stands in for its driver, does not name {names}")
 
 
 class Lame(Driver):
@@ -280,6 +340,13 @@ def main() -> int:
     check_one_console(problems, source, found)
     check_runner(problems)
     check_empty_runs(problems)
+    images = with_images()
+    check_platforms(problems, images, PLATFORMS)
+    # The rule itself, on a platform nobody has: it has to be refused.
+    refused: list[str] = []
+    check_platforms(refused, images | {"host/new"}, PLATFORMS)
+    if not any(p.startswith("host/new ") for p in refused):
+        problems.append("a platform with images and neither a driver nor a reason was let through")
     if problems:
         print("The walk's parts and drivers:")
         for p in problems:
@@ -290,6 +357,9 @@ def main() -> int:
     for d in sorted(found, key=lambda d: d.platform):
         out = [p.name for p in walk_parts.PARTS.values() if walk_parts.lacks(d, p.needs)]
         print(f"  {d.platform}: leaves out {', '.join(out) if out else 'nothing'}")
+    for name, plays in sorted(PLATFORMS.items()):
+        if not isinstance(plays, str):
+            print(f"  {name}: no driver, because {plays[0]} ({plays[1]})")
     return 0
 
 

@@ -28,7 +28,8 @@ name: Release
 #            card image is built, and a card game in the apps folder for the
 #            administrator to open (walk.yml with card-games: true, ci.yml's
 #            walk-cards)
-#   android  Android compiles for both processors (android.yml). Nothing of
+#   android  Android compiles for both processors (android.yml). Then
+#            the shared tests play it in Google's emulator. Nothing of
 #            it is published: Android is in CI and not in CD
 #   esp32    every product environment (tools/envs.py --product), packed by
 #            tools/pack_release.py and its checksums verified

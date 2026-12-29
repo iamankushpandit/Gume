@@ -2935,14 +2935,18 @@ request that changes only documents builds no board.
   mended rather than run again.
 - **Started as the consoles that lack something.** After each walk
   `tools/walk_consoles_test.py` starts the same program as a Raspberry Pi,
-  whose only screen is a television, and with card games on as a Meta
-  Portal+, which takes no cards. It fails if the first is asked or offered
+  whose only screen is a television, as an Anbernic RG40XX V on a panel of
+  its size, and with card games on as a Meta Portal+, which takes no cards.
+  No emulator has the RG40XX V, so this start is its test. It fails if the first is asked or offered
   which way up its screen is, or if the second shows Expansions, a card's
   game or About's page about them.
 - **The Android build.** The same `src/` is compiled for both Android
   processors with the NDK, and the Java beside it against the SDK. Its
-  compiler refuses things the others let through. Nothing is packed or
-  published from it: the APK is built by hand.
+  compiler refuses things the others let through. Then it is compiled once
+  more for the processor of Google's Android emulator, and Word Search is
+  played there by the test that plays it on the PC, with a finger's touch
+  going through Android itself. That app is thrown away with the machine it
+  ran on. Nothing is published: the APK for a tablet is built by hand.
 - **Every game from a card.** Each game under `wasm/` is compiled from its C
   source, and the ones a release ships are packed as they go on a card
   (`tools/pack_card_games.py`). One that no longer builds fails the pull
@@ -3027,8 +3031,10 @@ request that changes only documents builds no board.
 virtual screen that takes taps, and nothing else a player sees, touches or
 hears: not the board's own panel or touch, no sound, no Wi-Fi or
 Bluetooth, no battery, no SD card. The RG40XX V's card is built and not
-started. Android is compiled and never published: the APK is built by
-hand. All of them are checked on the devices before a release.
+started. A Raspberry Pi card is started, and its console tried over the
+serial port, but the emulator has no television, Wi-Fi or sound for it.
+Android's emulator is not the Portal+ or the Tab A: no Bluetooth, no sound,
+no turning. All of them are checked on the devices before a release.
 
 ## Layout of the code
 

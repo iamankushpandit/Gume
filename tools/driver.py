@@ -152,6 +152,8 @@ class Driver:
     platform = ""                    # its name in a run's log and in docs/TESTS.md
     cannot: dict[str, str] = {}      # an ability it lacks: why
     patience = 1                     # how many times longer than on a PC a play may take
+    tilts = False                    # it knows which way up it is held, so its header has the rotation lock
+    tablet = False                   # the setup asks whether to keep it on Braino (ScreenPin::available())
 
     dimmed: frozenset[str] = frozenset()   # the games its launcher shows and does not play, by id
 

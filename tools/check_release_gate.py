@@ -161,7 +161,7 @@ WALKED = "needs.plan.outputs.walk != 'none'"
 # `verify` lets a skipped job pass, so an `if: false` there is a check gone.
 HELD_JOBS = {
     "walk.yml": {"walk": None},
-    "android.yml": {"build": None},
+    "android.yml": {"build": None, "play": None},
     "card-games.yml": {"build": None},
     "esp32-qemu.yml": {"load": None, "console": None},
     "pi-image.yml": {"image": None,
@@ -194,6 +194,9 @@ HELD_STEPS = (
     ("walk.yml", "walk", "tools/run_host_tests.py", "inputs.host-tests && !cancelled()"),
     ("android.yml", "build", "cmake --build", None),
     ("android.yml", "build", "javac", None),
+    ("android.yml", "play", "tools/android_emulator.sh build", None),
+    ("android.yml", "play", "tools/android_emulator.sh boot", None),
+    ("android.yml", "play", "tools/walk_test.py", None),
     ("card-games.yml", "build", "tools/pack_card_games.py", None),
     ("card-games.yml", "build", "sha256sum -c", None),
     ("esp32-qemu.yml", "load", "tools/esp32_qemu.py version", None),

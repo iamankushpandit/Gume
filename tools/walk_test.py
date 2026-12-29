@@ -496,16 +496,17 @@ class Walk:
         if self.s["screen"] == "Setup":
             self.fail(f"the setup does not end (controls {self.names()})")
         # The time zone is asked only with a network, so setup_network() is what
-        # meets it, and setup_nearby() the step that names the consoles. A PC
-        # has no screen to pin, so there the question of a tablet is a fault.
+        # meets it, and setup_nearby() the step that names the consoles. Only a
+        # tablet has a screen to pin, so anywhere else that question is a fault.
         for step, what in sorted((SETUP_ASKS | SETUP_MUST | SETUP_TELLS).items()):
             if step == 8 and not self.c.can("sound"):
                 self.do.leave_out("setup_sound", self.c.cannot["sound"])
                 continue
             if step not in met and step not in (7, 16, KIOSK_STEP):
                 self.fail(f"never came to {what} (step {step})")
-        if KIOSK_STEP in met:
-            self.fail("asks about keeping a tablet on Braino, on a console that is not one")
+        if (KIOSK_STEP in met) != self.c.tablet:
+            self.fail("never asks whether to keep this tablet on Braino" if self.c.tablet
+                      else "asks about keeping a tablet on Braino, on a console that is not one")
         self.levels("after Next on both questions")
 
     def step(self) -> int:
@@ -2384,9 +2385,14 @@ class WordSearchPlay:
         ys = range(int(foot - 107 * unit), int(foot - 2 * unit))
         strips = [rows[y][3 * int(x + 4 * unit):3 * int(x + 48 * unit)] for y in ys]
         beyond = [rows[y][3 * int(x + 58 * unit):3 * int(x + 58 * unit) + 3] for y in ys]
-        lines = [len(set(s[i:i + 3] for i in range(0, len(s), 3))) == 1 for s in strips]
         ground = max(set(strips), key=strips.count)
-        lines = [one and s != ground and b == ground[:3] for one, s, b in zip(lines, strips, beyond)]
+
+        def near(one: bytes, other: bytes) -> bool:
+            # A shade apart is the same colour: Android's own picture rounds
+            # the pixels of one line differently.
+            return all(abs(a - b) <= 4 for a, b in zip(one, other))
+        lines = [near(s, s[:3] * (len(s) // 3)) and not near(s, ground) and near(b, ground[:3])
+                 for s, b in zip(strips, beyond)]
         return sum(now and not before for now, before in zip(lines, [False] + lines))
 
 
@@ -2406,6 +2412,7 @@ def word_search_ways(walk: "Walk", game: WordSearchPlay):
     hides = game.waiting() if dealt else 0
     wants = re.search(r"LEVELS\[\] = \{\s*\{[^,]*, *\d+, *\d+, *(\d+)", WORD_SEARCH.read_text(encoding="utf-8"))
     if dealt and (wants is None or hides != int(wants.group(1))):
+        walk.c.shot(f"Word Search by {game.way}, the empty lines miscounted", walk.shots)
         walk.fail(f"level 1 with no list shows {hides} empty lines, not one for each hidden word")
     if dealt and game.find(check=True):
         # A word of the game's that nobody hid here fills no line, so on to the next.
@@ -3329,7 +3336,7 @@ def check_apps_given(walk: "Walk"):
             walk.fail(f"Scores and other apps did not put {app} on Ann's launcher")
 
 
-@part(covers="app:settings app:nearby", needs="keys controls cable")
+@part(covers="app:settings app:nearby", needs="keys controls cable radios")
 def check_nearby_tab(walk: "Walk"):
     """Settings' Nearby tab (issue 325), worked with the remote's keys and
     read back over the cable: each switch does what it says with the beacon
@@ -3507,7 +3514,9 @@ def one_console(args) -> int:
     program = kind.start(args.binary)
     console = kind.Console(*program, log=args.program_log)
     print(f"  {console.platform}: started in {time.monotonic() - began:.0f} s", flush=True)
-    walk = Walk(console, args.shots)
+    walk = Walk(console, args.shots, console.tilts)
+    if getattr(args, "games", None):
+        walk.chosen = set(args.games.split(","))
     do, tail = walk.do, []
     # One word, or a list of them.
     asked = [args.only] if isinstance(args.only, str) else list(args.only or ())
@@ -3532,8 +3541,15 @@ def one_console(args) -> int:
             do(check_ring_on_answers, walk)
             do(check_ring_while_computer_plays, walk)
             do(check_elements_squares, walk)
+            do(check_answers_with_a_remote, walk)
+            do(check_nearby_tab, walk)
+            do(check_ring_after_changes, walk)
         if want("splash"):
             do(check_splash_by_keys, walk)
+        if want("party"):
+            do(walk.party)
+            do(walk.party_play)
+            do(walk.party_tile)
         if want("admin"):
             walk.be("Admin", admin=True)
             do(walk.settings)
@@ -3546,19 +3562,23 @@ def one_console(args) -> int:
             do(walk.header_controls)
             do.leave_out("check_apps_given", "Ann's launcher is not opened tile by tile in this walk; Guest's is")
             do(walk.practises, "Ann")
+            do(walk.own_theme, "Ann", 1)
             do(walk.no_edit, "Ann")
         begun.append(("", len(do.took)))
         do(walk.console_players)
+        if "admin" in asked:
+            walk.be("Admin", admin=True)   # before the wrong PINs, whose wait is the phones' too
         do(walk.console_gates, ("Ann",))   # last: it ends in the PIN's lockout
         if "admin" in asked:
             # Switched off as the administrator, and on again with what it has stored.
-            walk.be("Admin", admin=True)
             stop(console, walk)
             again = args.program_log and args.program_log.with_suffix(".again.log")
             console = walk.c = kind.Console(*program, log=again)
             do(walk.after_restart)
             walk.be("Admin", admin=True)
             do(walk.idle_ends_admin)
+            walk.be("Admin", admin=True)
+            do(walk.idle_ends_a_theme)
             do(walk.reset_device, None)     # last: it leaves nothing to walk
     except (RuntimeError, OSError) as e:
         walk.fail(str(e))
@@ -3567,10 +3587,6 @@ def one_console(args) -> int:
         if section != "setup" and section not in ran:
             walk.fail(f"--only {section} ran nothing here")
     do.leave_out("check_cards", "this walk is given no card with games on it")
-    untried = "newer than the last trial on this platform: to be tried here before it counts"
-    do.leave_out("check_answers_with_a_remote", untried)
-    do.leave_out("check_nearby_tab", untried)
-    do.leave_out("check_ring_after_changes", untried)
     tail = stop(console, walk)
     do.never_asked()
     return finish(walk, tail)
@@ -3628,6 +3644,8 @@ def main() -> int:
     if args.shots:
         args.shots.mkdir(parents=True, exist_ok=True)
     if args.on:
+        if args.games and (unknown := set(args.games.split(",")) - set(Walk(None, None, False).ids.values())):
+            ap.error(f"no game called {', '.join(sorted(unknown))}")
         return one_console(args)
     # Folders of this run's own, beside the pictures when there are any so each
     # is moved rather than copied, and gone afterwards: what each console

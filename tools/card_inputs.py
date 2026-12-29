@@ -210,6 +210,10 @@ TRIGGER_PATHS = (
 #   wasm/braino.h             the calls a card game may make, which src/wasm/
 #                             includes
 #   tools/pi_qemu_smoke.sh    the boot check every image must pass
+#   tools/driver_pi.py        and how the shared tests type at the console
+#                             then. Not tools/walk_test.py itself, which most
+#                             changes touch: the PC's walk tries its console
+#                             tests on every pull request, and this is hours
 #   LICENSE, NOTICE.md        packed into the image's legal-info
 # and not the Markdown under host/, nor the trees no Pi reads: the RG40XX V's,
 # muOS's packer, Android's and the web build's. A pull request that reaches
@@ -223,6 +227,7 @@ PI_TRIGGER_PATHS = (
     "tools/wasm3_patch.py",
     "wasm/braino.h",
     "tools/pi_qemu_smoke.sh",
+    "tools/driver_pi.py",
     "tools/pack_pi_update.py",
     "tools/card_inputs.py",
     "tools/find_os_base.py",
