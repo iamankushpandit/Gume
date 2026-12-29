@@ -101,7 +101,7 @@ void WifiApp::update(GameHost& host, const TouchPoint& touch) {
         // status line do not sit stale while the user watches them. And when
         // a join this screen was left in the middle of has been saved.
         const bool up = Ui::wifiUp();
-        const bool sy = host.board().timeSynced();
+        const bool sy = Clock::checked();
         const bool saved = host.board().hasWifiCredentials();
         if (up != lastUpShown_ || sy != lastSyncShown_ || saved != lastSavedShown_) {
             lastUpShown_ = up;
@@ -324,10 +324,11 @@ void WifiApp::renderDynamic(GameHost& host) {
         tft.drawFastHLine(timeRule, baseY(109), static_cast<int16_t>(baseX(48 + 258) - timeRule),
                           Ui::outline());
 
-        const bool synced = Clock::synced();
+        const bool synced = Clock::checked();
         // Date alongside the time: NTP delivers both, and seeing the date is
-        // the quickest way to spot a clock that has not actually synced.
-        const String stamp = synced ? (Clock::dateText() + "  " + Clock::timeText())
+        // the quickest way to spot a clock that is wrong. One kept through a
+        // restart has its date too; only the mark says it was checked.
+        const String stamp = Clock::synced() ? (Clock::dateText() + "  " + Clock::timeText())
                                     : Clock::timeText();
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.drawString(stamp, baseX(14), baseY(116), Ui::Type::Text);

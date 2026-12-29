@@ -608,6 +608,11 @@ OTA API, which no image carries (`check_privacy.py`).
 ## Clock.{h,cpp}
 
 Time/date formatting and sync-state helpers over `getLocalTime()` -- the ESP32's RTC on a board, the system clock through the shim on Linux.
+Two answers, not one: `synced()` is "there is a date", which a reset board and a
+Raspberry Pi have from before they started, and is for filing something under a
+day; `checked()` is "a time server has answered since this start", and is what
+every check mark draws. `Board::noteTimeSyncSuccess()` sets it, from the UDP
+probe's answer and from lwIP's (`drainSntpAnswers()`), and from nowhere else.
 
 ## Battery sensing
 

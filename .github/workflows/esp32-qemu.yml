@@ -74,17 +74,17 @@ jobs:
       matrix:
         target: ${{ fromJSON(inputs.envs) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
       # The images the caller built, never rebuilt here: what is started is
       # what is published.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: ${{ inputs.artifact || format('braino-{0}', matrix.target.env) }}
           path: dist
@@ -96,7 +96,7 @@ jobs:
       # Keyed by Espressif's release name, which tools/esp32_qemu.py states
       # once with the file's SHA-256. A new emulator is a new key.
       - name: Restore the emulator
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/esp-qemu/dl
           key: esp-qemu-${{ runner.os }}-${{ steps.qemu.outputs.release }}
@@ -112,17 +112,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0     # build_stamp.py wants real git history
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
       - name: Restore PlatformIO
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.platformio
@@ -134,7 +134,7 @@ jobs:
       # same tree for the same chip, but each environment has a cache key of
       # its own (platformio.ini says why), so this is a fallback, not a hit.
       - name: Restore compiled objects
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .pio/build_cache
           key: objects-${{ runner.os }}-qemu-${{ hashFiles('platformio.ini') }}-${{ github.sha }}
@@ -158,7 +158,7 @@ jobs:
 
       - name: Save compiled objects
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .pio/build_cache
           key: objects-${{ runner.os }}-qemu-${{ hashFiles('platformio.ini') }}-${{ github.sha }}
@@ -168,7 +168,7 @@ jobs:
         run: echo "release=$(python tools/esp32_qemu.py version)" >> "$GITHUB_OUTPUT"
 
       - name: Restore the emulator
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/esp-qemu/dl
           key: esp-qemu-${{ runner.os }}-${{ steps.qemu.outputs.release }}
@@ -194,7 +194,7 @@ jobs:
 
       - name: Keep the walk's pictures
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: esp32-qemu-walk
           path: ${{ runner.temp }}/esp32-qemu-walk
