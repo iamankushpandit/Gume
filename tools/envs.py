@@ -170,6 +170,7 @@ HOST_JOBS = ("tools/app_registry_parser.py", "wasm/stuck/",
 # .github/, so a change to one of these builds REFERENCE_ENV by name, and the
 # emulator starts on what was built.
 BOARD_JOBS = ("tools/build_stamp.py", "tools/games_out.py", "tools/game_libs.py",
+              "tools/board_signature.py",
               "tools/app_registry_parser.py", "tools/wasm3_patch.py",
               "tools/check_platforms.py", "tools/check_credits.py",
               "tools/pack_release.py", "tools/third_party.py",

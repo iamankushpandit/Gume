@@ -199,6 +199,12 @@ The panel is now described twice: once for TFT_eSPI, once for us.
 `include/BoardConfig.h` static_asserts `TFT_WIDTH`, `TFT_HEIGHT` and `TFT_BL`
 against the profile, so the two cannot disagree past the compiler.
 
+A change to the header builds every source file again. The build cannot see
+that by itself, because the header is included through a macro, so
+`tools/board_signature.py` puts a hash of it on their command line. In an
+image built without that step, or before it existed, a changed pin could be
+missing from files that were not compiled again.
+
 **`TFT_BL` deserves its own paragraph.** With the wrong backlight pin the panel
 is completely dark while Wi-Fi, BLE, NVS, the LED and the screen saver all run
 perfectly — the serial log looks healthy and it reads as a dead screen or a
