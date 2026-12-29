@@ -29,6 +29,7 @@ import threading
 import time
 from pathlib import Path
 
+import console_games
 import esp32_qemu as emulator
 from driver import ANSWER_WAIT, ARROWS, START_WAIT, Driver
 
@@ -49,16 +50,17 @@ def start(build: str) -> tuple[str, str]:
     binary = emulator.qemu_path(os.path.expanduser("~/esp-qemu"))
     if not os.path.isfile(binary):
         raise SystemExit(f"no emulator at {binary}: run `python3 tools/esp32_qemu.py fetch` first")
-    if os.path.isfile(build):
-        return binary, build
     folder = tempfile.mkdtemp(prefix="esp32-image-")
     atexit.register(shutil.rmtree, folder, True)
+    if os.path.isfile(build):        # a copy: what a console stores is written back to it
+        return binary, shutil.copy(build, os.path.join(folder, "qemu-merged.bin"))
     return binary, emulator.merged_from_build(build, os.path.join(folder, "qemu-merged.bin"))
 
 
 class Console(Driver):
     platform = "ESP32 (QEMU)"
     patience = 4
+    dimmed = frozenset(console_games.esp32_left_out())
     cannot = {
         "phones": "an ESP32 board serves no page for phones to join",
         "theme": "only a phone's page is told the theme, and there is none",
@@ -74,6 +76,7 @@ class Console(Driver):
         super().__init__()
         self.log = log.open("w", encoding="utf-8") if log else None
         self.pad_lock = threading.RLock()   # a test photographs while it presses
+        self.image = image
         self.work = tempfile.TemporaryDirectory(prefix="esp32-driver-")
         self.answers: "queue.Queue[str]" = queue.Queue()
         self.resets = 0
@@ -127,6 +130,9 @@ class Console(Driver):
                 continue
             if line == wanted:
                 return
+            if line == "ready":      # said once a start, and restarts() waits for it
+                self.answers.put(line)
+                raise RuntimeError("the program started again")
             if line.startswith("err"):
                 raise RuntimeError(f"the firmware would not: {line}")
 
@@ -218,5 +224,8 @@ class Console(Driver):
                 self.turn()
             except (RuntimeError, OSError) as why:
                 wrong = str(why)
+        self.run.stop()              # and what it stored is there for the next start
+        if not self.over:
+            shutil.copy(Path(self.work.name) / "flash.bin", self.image)
         self.kill()
         return wrong, list(self.lines)[-25:]

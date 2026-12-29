@@ -25,7 +25,8 @@ docs/TESTING-A-PLATFORM.md.
     ask(text)         a command to the serial console, and its answer
     turn(), settle()  wait for the program, by its own turns and never by a clock
     restarts(act)     do `act`, which makes the program start itself again
-    stop()            end it, and say what went wrong with it, if anything
+    stop()            end it, and say what went wrong with it, if anything; a
+                      Console made again from the same has what this one stored
 
 `state` is the last line the program said about its screen, one JSON object a
 change: {"screen": its name, "boxes": [{"n": words, "b": [x0, y0, x1, y1],
@@ -151,6 +152,8 @@ class Driver:
     platform = ""                    # its name in a run's log and in docs/TESTS.md
     cannot: dict[str, str] = {}      # an ability it lacks: why
     patience = 1                     # how many times longer than on a PC a play may take
+
+    dimmed: frozenset[str] = frozenset()   # the games its launcher shows and does not play, by id
 
     def __init__(self):
         self.state: dict = {"screen": "", "boxes": [], "sel": -1, "placing": 0, "stage": 0, "back": 0, "more": [0, 0]}
