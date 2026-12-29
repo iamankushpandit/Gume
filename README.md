@@ -1731,7 +1731,8 @@ The list scrolls, with a scroll bar, once there are more peers than fit.
   <img src="docs/screens/timezone.png" width="360" alt="Time zone picker">
 </p>
 
-Wi-Fi exists **only** to set the clock. The time zone is detected from the
+Wi-Fi exists **only** to set the clock, and the check mark beside the time says
+that it has been checked since the console was started. The time zone is detected from the
 public IP at each start-up and Sync until a zone is picked; the picker overrides it with named zones carrying
 POSIX rules (`CST6CDT,M3.2.0,M11.1.0`), so daylight saving is handled without
 anyone touching it in March and November.

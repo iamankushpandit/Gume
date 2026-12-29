@@ -32,7 +32,16 @@ uint32_t minuteKey();
  * the clocks drawn on the lock screen and the savers, which want the seconds
  * and lay the digits out themselves. */
 void now(uint8_t& hour24, uint8_t& minute, uint8_t& second);
-/** True when the displayed time came from NTP rather than the build clock. */
+/** True when the console has a date at all: from the internet, or kept through
+ * a restart -- a board's clock runs on through a reset, and a Raspberry Pi
+ * puts back the time it saved. For what needs a day to file something under,
+ * and never for the check mark. */
 bool synced();
+/** True once the time has been checked with a time server since this start:
+ * what the check mark beside the clock says. It came up on a new console
+ * with no Wi-Fi, because it asked synced(). */
+bool checked();
+/** A time server has answered. Board says it, where every answer comes in. */
+void noteChecked();
 }
 
