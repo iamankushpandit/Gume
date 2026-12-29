@@ -13,6 +13,7 @@
 
 #include "engine/NearbyPlay.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -67,6 +68,7 @@ void SeaBattleGame::renderLobby(AppContext& host) {
     Ui::drawButton(tft, lobbyRowRect(0, w, h),
                    keptLocal_ ? tr("Continue your game") : tr("Pass and play"), Ui::panel(),
                    Ui::outline(), Ui::text(), false, 2);
+    Ui::setNextStop(tft, lobbyRowRect(0, w, h));
 
     /* One row a console, saying what it is doing: a player can see who is
      * there, who is already in a game and with whom, and why a console they

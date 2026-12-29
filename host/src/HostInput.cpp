@@ -34,6 +34,7 @@
 #include "HostTestEnv.h"
 #include "hal/Watchdog.h"
 #include "ui/RingColour.h"
+#include "ui/StopPlacement.h"
 #include "ui/Stops.h"
 #include "ui/Ui.h"
 
@@ -431,41 +432,6 @@ void logWalk(const HostFocus::Box* boxes, const char* const* labels, int count, 
     std::printf("%s\n", line.c_str());
 }
 
-/* The first of the screen's own controls, reading as a page is read: the
- * topmost row, then its leftmost. -1 when it has none. */
-int firstOwn(const HostFocus::Box* boxes, int count) {
-    int best = -1;
-    for (int i = 0; i < count; ++i) {
-        if (boxes[i].header) continue;
-        if (best < 0) {
-            best = i;
-            continue;
-        }
-        const HostFocus::Box& a = boxes[i];
-        const HostFocus::Box& b = boxes[best];
-        const bool sameRow = a.y0 < b.y1 && b.y0 < a.y1;
-        if (sameRow ? a.x0 < b.x0 : a.y0 < b.y0) best = i;
-    }
-    return best;
-}
-
-/* Where a screen that names nothing to go on with is started: its first
- * control under the tabs, since a tab strip is what a person is already on
- * (Settings opens on its first setting), and the tabs where there is nothing
- * else. */
-int firstToGoOn(const HostFocus::Box* boxes, const TFT_eSPI::FocusBox* raw, int count) {
-    HostFocus::Box rest[TFT_eSPI::MAX_FOCUS];
-    int map[TFT_eSPI::MAX_FOCUS];
-    int n = 0;
-    for (int i = 0; i < count; ++i) {
-        if (raw[i].label && std::strcmp(raw[i].label, "tab") == 0) continue;
-        map[n] = i;
-        rest[n++] = boxes[i];
-    }
-    const int at = firstOwn(rest, n);
-    return at >= 0 ? map[at] : firstOwn(boxes, count);
-}
-
 /* The drawn control, not the header's, holding the centre of the one the
  * screen names to go on with (Ui::setNextStop()); -1 if it names none or
  * it is not drawn yet. `named` says whether it names one. */
@@ -497,6 +463,16 @@ uint32_t labelHash(const char* s) {
     uint32_t h = 2166136261u;
     for (; s && *s; ++s) h = (h ^ static_cast<uint8_t>(*s)) * 16777619u;
     return h;
+}
+
+/* The menus ask no questions: a language or a theme chosen in Settings changes
+ * every word and colour on it, and the selector stays on the control that did
+ * it, as on a board. */
+bool asksQuestions(const char* screen) {
+    for (const char* menu : {"Launcher", "Settings", "Wi-Fi", "Profiles", "Setup"}) {
+        if (std::strcmp(screen, menu) == 0) return false;
+    }
+    return true;
 }
 
 /* A new question on the same screen puts the selector away. The owner found
@@ -533,7 +509,7 @@ void noticeNewContent(const HostFocus::Box* boxes, const TFT_eSPI::FocusBox* raw
     bool selectedStays = false;
     for (int j = 0; j < isCount && !selectedStays; ++j) selectedStays = wasSelected != 0 && is[j] == wasSelected;
     if (sameScreen && focusOn && !focusBox.header && wasSelected != 0 && !selectedStays && wasCount >= 2 &&
-        gone >= 2 && gone * 2 >= wasCount && now - pagedAtMs > 1500 && std::strcmp(screen, "Launcher") != 0) {
+        gone >= 2 && gone * 2 >= wasCount && now - pagedAtMs > 1500 && asksQuestions(screen)) {
         focusOn = false;
         focusShown = false;
         freshContent = true;
@@ -597,7 +573,7 @@ void noticeAnswered(const HostFocus::Box* boxes, const TFT_eSPI::FocusBox* raw, 
     }
     if (!pressing && panel && (backToOwn || repainted)) {
         armed = false;
-        if (focusOn && std::strcmp(screen, "Launcher") != 0) {
+        if (focusOn && asksQuestions(screen)) {
             focusOn = false;
             focusShown = false;
             freshContent = true;
@@ -634,25 +610,39 @@ int stepFocus(uint32_t now) {
     const bool newPress = arrow.fresh;
     const bool repeat = arrow.repeat;
     if (newPress) keysInUse = true;
-    /* A new screen, or the screen naming another place to go on to. */
+    /* When it is put somewhere, by the rule every console shares
+     * (ui/StopPlacement.h). The saver and the lock screen are drawn over a
+     * screen that is still there: the selector is let go for them, placed on
+     * the lock's button, and put back where it was. */
+    static Ui::StopPlacement placement;
+    static std::string coveredBy;
+    static bool held = false, owed = false, putBack = false;
+    static HostFocus::Box heldBox;
     {
-        static std::string placedFor;
-        static uint32_t placedEpoch = 0, placedScreen = 0;
-        const char* ctx = Watchdog::context();
-        /* A screen left is a new screen, whatever its title: an opening card
-         * and its game share one. The selection was the card's, and goes with
-         * it, as on a board (AppRuntimeSelector.cpp, selectorFollowScreen()). */
-        const bool screenLeft = Ui::screenEpoch() != placedScreen;
-        if (screenLeft) {
-            placedScreen = Ui::screenEpoch();
+        using Do = Ui::StopPlacement::Do;
+        const bool away = Ui::screenAway();
+        const Do what = placement.frame(Ui::screenEpoch(), Ui::nextStopEpoch(), away);
+        bool want = what == Do::Fresh || what == Do::Move;
+        if (what == Do::Away) {
+            /* Not on the padlock that locked it, nor anywhere else in the
+             * header: the first OK would press that again. */
+            held = focusOn && !focusBox.header;
+            owed = placeWanted || (focusOn && focusBox.header);
+            heldBox = focusBox;
+            coveredBy.clear();
+        }
+        if (what == Do::Fresh || what == Do::Away || what == Do::Back) {
             focusOn = false;
             focusShown = false;
         }
-        const bool newScreen = screenLeft || placedFor != (ctx ? ctx : "");
-        const bool newStop = Ui::nextStopEpoch() != placedEpoch;
-        if (newScreen || newStop) {
-            placedFor = ctx ? ctx : "";
-            placedEpoch = Ui::nextStopEpoch();
+        const char* ctx = Watchdog::context();
+        if (away && coveredBy != (ctx ? ctx : "")) {
+            coveredBy = ctx ? ctx : "";
+            want = true;
+        }
+        if (what == Do::Back) want = held || owed;
+        if (what != Do::Nothing) putBack = what == Do::Back && held && !owed;
+        if (want) {
             placeWanted = true;
             placeWantedAtMs = now;
             placeWantedFrame = frameNo;
@@ -675,6 +665,7 @@ int stepFocus(uint32_t now) {
         boxes[i].x1 = owned ? sx1[i] : raw[i].x1;
         boxes[i].y1 = owned ? sy1[i] : raw[i].y1;
         boxes[i].header = owned ? false : raw[i].header;
+        boxes[i].tab = !owned && raw[i].label && std::strcmp(raw[i].label, "tab") == 0;
     }
     if (walkLog) {
         const char* labels[TFT_eSPI::MAX_FOCUS];
@@ -732,10 +723,19 @@ int stepFocus(uint32_t now) {
     if (placeWanted && (owned > 0 || now - placeWantedAtMs > PLACE_GIVE_UP_MS)) placeWanted = false;
     if (placeWanted && !newPress && !pressingNow() && screenUp() && frameNo > placeWantedFrame) {
         bool named = false;
-        int to = namedStop(boxes, count, named);
-        if (to < 0 && (!named || now - placeWantedAtMs > PLACE_WAIT_MS)) to = firstToGoOn(boxes, raw, count);
+        int to = -1;
+        if (putBack) {
+            for (int i = 0; i < count && to < 0; ++i) {
+                if (boxes[i].same(heldBox)) to = i;
+            }
+            if (to < 0) to = HostFocus::follow(boxes, count, heldBox);
+        } else {
+            to = namedStop(boxes, count, named);
+        }
+        if (to < 0 && (!named || now - placeWantedAtMs > PLACE_WAIT_MS)) to = HostFocus::firstToGoOn(boxes, count);
         if (to >= 0) {
             placeWanted = false;
+            putBack = false;
             focusOn = true;
             focusShown = true;
             freshContent = false;
@@ -756,7 +756,10 @@ int stepFocus(uint32_t now) {
     int at = -1;
     const bool arriving = !focusOn;
     if (arriving && freshContent) {
-        at = firstOwn(boxes, count);
+        /* What the screen names, as on a board, else its first control. */
+        bool named = false;
+        at = namedStop(boxes, count, named);
+        if (at < 0) at = HostFocus::firstToGoOn(boxes, count);
         if (at < 0) at = HostFocus::nearest(boxes, count, static_cast<int>(cursorX), static_cast<int>(cursorY));
     } else if (arriving) {
         /* What the screen names, if it is drawn: the first key on a screen

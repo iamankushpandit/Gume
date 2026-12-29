@@ -189,6 +189,7 @@ void NearbyWatch::draw(Ui::Renderer& tft, const Rect& area, const char* who,
     const uint8_t font = tft.textWidth(tr("Keep waiting"), Ui::Type::Text) <= wait.w - 12 ? 2 : 1;
     Ui::drawButton(tft, wait, tr("Keep waiting"), Ui::panel(), Ui::outline(), Ui::text(), false,
                    font);
+    Ui::setNextStop(tft, wait);   // never End game
     Ui::drawButton(tft, endRect(area, hasExtra), tr("End game"), Ui::panel(), Ui::outline(),
                    Ui::text(), false, font);
     if (hasExtra) {

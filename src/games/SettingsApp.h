@@ -40,6 +40,9 @@ public:
      * again closed at its PIN. Static, because this screen is built afresh
      * in the arena on every visit. */
     static void openOnAdminTab();
+    /* The app Settings is opened from: Wi-Fi and Nearby are opened from here,
+     * so the way back is to the tab and the button that open them. */
+    static void cameFrom(const char* appId);
     void update(GameHost& host, const TouchPoint& touch) override;
     /* While a new PIN is typed the pad has the whole panel, its Back where
      * Home would be: no header, and nothing for the runtime to take there. */
@@ -195,6 +198,12 @@ private:
     void deletePinDigit();
 
     Tab tab_ = Tab::Device;
+    /* Where a key's selector stands when the tab is next painted whole
+     * (issue 302): Stay on every repaint but the one that brings it up. Never
+     * on Reset device. */
+    enum class GoOn : uint8_t { Stay, First, Wifi, WhoIsHere, SetupAgain };
+    GoOn goOn_ = GoOn::First;
+    Rect goOnRect() const;
     /* The minus or the plus held down, which steps again on its own until
      * the finger lifts or leaves it (issue 185, LevelSlide::Repeat). */
     enum class Held : uint8_t { None, BrightLess, BrightMore, VolumeLess, VolumeMore };
@@ -211,6 +220,7 @@ private:
     /* Tracked separately from the value: "0000" and an empty field are the
      * same number, so the value alone cannot say how many digits are in. */
     uint8_t enteredPinDigits_ = 0;
+    bool pinTyped_ = false;   // a digit since the pad came up, Deleted or not
 
     PinTask pinTask_ = PinTask::None;
     /* Whether this visit's text field leaves its on-screen keypad off,

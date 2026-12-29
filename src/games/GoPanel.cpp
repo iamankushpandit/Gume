@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -278,6 +279,7 @@ void GoGame::drawButtons(Ui::Renderer& tft, bool sure) const {
         }
     }
     const bool over = phase_ == Phase::Over;
+    if (!over) Ui::setNextStop(Rect{0, 0, 0, 0});   // the result card names its own
     /* An invitation not yet answered is taken back, not ended: one press. */
     const char* action = over                      ? tr("New game")
                          : mode_ == Mode::Waiting ? tr("Cancel")

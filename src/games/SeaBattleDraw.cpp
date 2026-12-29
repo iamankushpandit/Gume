@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -427,6 +428,10 @@ void SeaBattleGame::drawTally(AppContext& host) const {
 void SeaBattleGame::drawButtons(AppContext& host) const {
     Ui::Renderer& tft = host.display();
     const int16_t w = tft.width(), h = tft.height();
+    const bool playing = mode_ != Mode::Waiting;
+    Ui::setNextStop(tft, playing && phase_ == Phase::Placing ? readyRect(w, h)
+                         : playing && gameOver()             ? actionRect(w, h)
+                                                             : Rect{0, 0, 0, 0});   // never End game
     if (mode_ == Mode::Waiting) {
         /* No Ready and no Shuffle until they answer: there is no game yet,
          * and a button drawn is a button a finger or the d-pad lands on. */

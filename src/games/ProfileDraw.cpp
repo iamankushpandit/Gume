@@ -262,7 +262,7 @@ void ProfileApp::drawPlayer(GameHost& host, uint8_t place, uint8_t profile, bool
     drawRound(tft, p.cx, p.cy, p.r, tones.fill, tones.fill);
     /* The d-pad starts on who played last (issue 157): the bubble's own
      * square, never its pencil. */
-    if (inUse && !picture_) {
+    if (inUse && !picture_ && !backToPencil_) {
         Ui::setNextStop(Rect{static_cast<int16_t>(p.cx - p.r), static_cast<int16_t>(p.cy - p.r),
                              static_cast<int16_t>(2 * p.r + 1), static_cast<int16_t>(2 * p.r + 1)});
     }
@@ -284,6 +284,7 @@ void ProfileApp::drawPlayer(GameHost& host, uint8_t place, uint8_t profile, bool
     tft.fillRoundRect(stop.x, stop.y, stop.w, stop.h, PlayerBubbles::STOP_CORNER, Ui::bg());
     tft.drawRoundRect(stop.x, stop.y, stop.w, stop.h, PlayerBubbles::STOP_CORNER, Ui::bg());
     Ui::drawEditSign(tft, signRect(p.px, p.py, p.lr), Ui::text(), Ui::bg());
+    if (backToPencil_ && !picture_ && profile == menuFor_) Ui::setNextStop(stop);
 }
 
 void ProfileApp::drawAddPlayer(Ui::Renderer& tft, uint8_t place) {
@@ -439,16 +440,48 @@ void ProfileApp::headerRotate(int16_t screenW, int16_t screenH, Rect& rotate) co
  * only recorded. */
 void ProfileApp::renderStatic(GameHost& host) {
     Ui::clear(host.display());
-    /* The picker and Guest's card name where a key's selector starts; the
-     * menu, the PIN pad, a rename and the games list name nothing, so the
-     * list's bubble is not taken for one of their controls (issue 157). */
-    if (phase_ != Phase::Pick && phase_ != Phase::GuestNote) Ui::setNextStop(Rect{});
+    nameNextStop(static_cast<int16_t>(host.display().width()),
+                 static_cast<int16_t>(host.display().height()));
     /* The pad's keys, heading and Back do not change while a PIN is typed, so
      * they are painted here, once. Every route into and out of PinEntry asks
      * for a full repaint, which is what makes that safe. */
     if (phase_ == Phase::PinEntry) {
         renderPinPadChrome(host);
     }
+}
+
+/* Where a key's selector stands as each phase comes up: on what goes on, or
+ * on the button that opened the page just closed (issue 302). Once a phase,
+ * so a name being typed leaves it on its key; never on Remove. The picker's
+ * bubbles, Guest's card and the PIN pad's dots name their own as they are
+ * drawn. */
+void ProfileApp::nameNextStop(int16_t W, int16_t H) {
+    if (phase_ == stopFor_) return;
+    const Phase from = stopFor_;
+    stopFor_ = phase_;
+    Rect to{0, 0, 0, 0};
+    switch (phase_) {
+        case Phase::Pick:
+            backToPencil_ = menuFor_ != 0xFF && (from == Phase::Menu ||
+                                                 (from == Phase::Rename && editing_ == menuFor_));
+            break;
+        case Phase::GuestNote:
+        case Phase::PinEntry:
+            break;
+        case Phase::Menu:
+            to = menuActionRect(from == Phase::Games ? 1 : from == Phase::Look ? 4 : 0, W, H);
+            break;
+        case Phase::Rename:
+            to = keypad_.hidden() ? Ui::Typing::acceptRect(W, H) : keyRect(0, 0, W, H);
+            break;
+        case Phase::Games:
+            to = gameCheckRect(0, W);
+            break;
+        case Phase::Look:
+            to = lookArrowRect(0, true, W, H);
+            break;
+    }
+    Ui::placeNextStop(to);
 }
 
 void ProfileApp::renderDynamic(GameHost& host) {

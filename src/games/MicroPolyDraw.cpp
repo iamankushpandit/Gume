@@ -9,6 +9,7 @@
 
 #include "MicroPolyGame.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -1037,6 +1038,7 @@ void MicroPolyGame::drawButtons(Ui::Renderer& tft, bool sure) const {
     } else {
         Ui::drawButton(tft, ACTION_RECT, tr("End game"), Ui::panel(), Ui::outline(), Ui::text());
     }
+    Ui::setNextStop(tft, state_.phase == Mp::Phase::Over ? ACTION_RECT : Rect{0, 0, 0, 0});   // never End game
 }
 
 // ---- the lobby -------------------------------------------------------------------------
@@ -1110,6 +1112,7 @@ void MicroPolyGame::renderLobby(AppContext& host) {
         Ui::drawButton(tft, startRect(), tr("Start Vepoly"), Ui::success(), Ui::outline(),
                        Ui::onFill(Ui::success()));
     }
+    Ui::setNextStop(tft, savedBehind_ ? carryOnRect() : startRect());
     for (uint8_t i = 0; i < seatCount_ && i < SEAT_ROWS; ++i) {
         drawSeatRow(tft, lobbyRowRect(i), seats_[i]);
     }
