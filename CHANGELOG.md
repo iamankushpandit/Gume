@@ -13,6 +13,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The website's visit counter says which version was installed.** Every
   install click after 5.16.0 was still counted as 5.14.0, because the counter
   keeps the first label it sees; the version is now part of each click's name.
+- **The drawing pad on a phone keeps its picture.** On one phone a red line in
+  Draw and guess filled the whole pad. The phone now keeps the strokes and paints
+  them again, also when it is turned, and a second finger draws nothing.
 
 ## 5.16.0 — 2026-12-25
 

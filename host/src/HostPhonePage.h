@@ -320,7 +320,7 @@ function stage(sg){
  if(sg.sec!==undefined)tick(sg.sec);
  if(sg.mode==="play"&&sg.game==="names")namesPatch(sg);
  if(key===shownKey)return;shownKey=key;
- if(!(sg.mode==="play"&&sg.game==="draw"&&sg.phase==="draw"))drawing=null;
+ if(!(sg.mode==="play"&&sg.game==="draw"&&sg.phase==="draw")){drawing=null;ink=[]}
  S.textContent="";
  const lead=sg.leader,who=sg.leaderName||t("The first player");
  if(sg.mode==="pick"){S.appendChild(el("h2","",t("Group games")));
@@ -353,7 +353,14 @@ function mapUi(S,sg){S.appendChild(el("p","",sg.prompt));
  if(sg.phase==="aim"){if(pin)put(pin[0],pin[1],"#f5b82e");S.appendChild(el("p","",t("Pinned. Waiting for the others.")));return}
  if(pin&&sg.km>=0)put(pin[0],pin[1],"#f5b82e");put(sg.lon,sg.lat,"#3cc46a");
  S.appendChild(el("p","",sg.result!=null?sg.result:sg.km<0?t("No pin this round."):(sg.km<10?t("Spot on!"):tf("{km} km away.",{km:sg.km}))+"  +"+sg.got));pin=null}
-let drawing=null;
+/* The drawing is kept as its strokes, [pen, x, y, x, y, ...] in thousandths of
+ * the pad, and painted from them: whole again after every stroke, when the
+ * pad changes size and when the page comes back, so nothing a browser does to
+ * the picture stays. Painted with filled shapes on a canvas the browser keeps
+ * in memory: one phone filled the whole pad for a line with round ends. */
+let drawing=null,ink=[];
+function padFit(){if(drawing)drawing.fit()}
+window.addEventListener("resize",padFit);document.addEventListener("visibilitychange",padFit);
 function drawUi(S,sg){
  if(sg.phase==="reveal"){S.appendChild(el("p","",tf("It was: {word}",{word:sg.word})));return}
  if(sg.phase==="guess"){S.appendChild(el("p","",sg.line!=null?sg.line:tf("{name} is drawing. {n} letters.",{name:sg.drawer,n:sg.letters})));
@@ -364,19 +371,31 @@ function drawUi(S,sg){
  S.appendChild(el("p","",tf("Draw: {word}. No letters or numbers!",{word:sg.word})));
  const c=el("canvas");c.id="pad";S.appendChild(c);const P=el("div","pens");
  (sg.pens||[]).forEach((col,k)=>{const b=el("button",k===pen?"sel":"");b.style.background=col;b.onclick=()=>{pen=k;P.querySelectorAll("button").forEach((x,j)=>x.className=j===k?"sel":"")};P.appendChild(b)});S.appendChild(P);
- const cl=el("button","k wide",t("Clear"));cl.onclick=()=>{send("g clear");ctx.clearRect(0,0,c.width,c.height)};S.appendChild(cl);
- const ctx=c.getContext("2d");requestAnimationFrame(()=>{c.width=c.clientWidth;c.height=c.clientWidth});
- let last=null,buf=[],first=0;drawing=c;
- const flush=()=>{if(!buf.length)return;send("g d "+first+" "+pen+" "+buf.join(" "));buf=[];first=0};
+ const cl=el("button","k wide",t("Clear"));cl.onclick=()=>{send("g clear");cur=null;buf=[];ink=[];paint()};S.appendChild(cl);
+ const ctx=c.getContext("2d",{willReadFrequently:true}),pens=sg.pens||["#000"];
+ /* cur is the stroke being drawn and hand the finger drawing it: another
+  * finger, or the hand holding the phone, draws nothing. */
+ let cur=null,hand=null,buf=[],first=0;
+ const flush=()=>{if(!buf.length||!cur)return;send("g d "+first+" "+cur[0]+" "+buf.join(" "));buf=[];first=0};
  setTimeout(function loop(){if(drawing!==c)return;flush();setTimeout(loop,60)},60);
- const at=e=>{const r=c.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*1000),Math.round((e.clientY-r.top)/r.height*1000)]};
- const col=()=>(sg.pens||["#000"])[pen];
- c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);flush();last=at(e);first=1;buf.push(last[0],last[1]);dot(last)};
- c.onpointermove=e=>{if(!last)return;const p=at(e);if(Math.abs(p[0]-last[0])+Math.abs(p[1]-last[1])<6)return;line(last,p);last=p;buf.push(p[0],p[1]);if(buf.length>=80)flush()};
- c.onpointerup=c.onpointercancel=()=>{last=null;flush()};
- const sc=v=>v*c.width/1000,wid=()=>col().toLowerCase()==="#ffffff"?c.width*.04:c.width*.012;
- function dot(p){ctx.fillStyle=col();ctx.beginPath();ctx.arc(sc(p[0]),sc(p[1]),wid()/2,0,7);ctx.fill()}
- function line(a,b){ctx.strokeStyle=col();ctx.lineWidth=wid();ctx.lineCap="round";ctx.beginPath();ctx.moveTo(sc(a[0]),sc(a[1]));ctx.lineTo(sc(b[0]),sc(b[1]));ctx.stroke()}
+ const at=e=>{const b=c.getBoundingClientRect(),m=v=>Math.max(0,Math.min(1000,Math.round(v*1000)));return[m((e.clientX-b.left)/b.width),m((e.clientY-b.top)/b.height)]};
+ const sc=v=>v*c.width/1000,wid=k=>c.width*(pens[k].toLowerCase()==="#ffffff"?.04:.012);
+ function dot(k,x,y){ctx.fillStyle=pens[k];ctx.beginPath();ctx.arc(sc(x),sc(y),wid(k)/2,0,Math.PI*2);ctx.closePath();ctx.fill()}
+ function line(k,x,y,u,v){const l=Math.hypot(u-x,v-y);if(l){const w=wid(k)/2/l,a=(y-v)*w,b=(u-x)*w;
+   ctx.fillStyle=pens[k];ctx.beginPath();ctx.moveTo(sc(x)+a,sc(y)+b);ctx.lineTo(sc(u)+a,sc(v)+b);ctx.lineTo(sc(u)-a,sc(v)-b);ctx.lineTo(sc(x)-a,sc(y)-b);ctx.closePath();ctx.fill()}
+  dot(k,u,v)}
+ function paint(){ctx.fillStyle="#ffffff";ctx.fillRect(0,0,c.width,c.height);
+  ink.forEach(q=>{dot(q[0],q[1],q[2]);for(let j=3;j<q.length;j+=2)line(q[0],q[j-2],q[j-1],q[j],q[j+1])})}
+ /* As many pixels as the phone has; none while the other tab is up. */
+ c.fit=()=>{const n=Math.round(c.clientWidth*Math.min(3,window.devicePixelRatio||1));if(!n)return;if(c.width!==n||c.height!==n)c.width=c.height=n;paint()};
+ drawing=c;requestAnimationFrame(c.fit);
+ const lift=e=>{if(e&&e.pointerId!==hand)return;flush();cur=null;hand=null;c.fit()};
+ c.onpointerdown=e=>{if(cur&&!e.isPrimary)return;if(cur)flush();e.preventDefault();hand=e.pointerId;try{c.setPointerCapture(hand)}catch(x){}
+  if(c.width<2||Math.abs(c.width-c.clientWidth*Math.min(3,window.devicePixelRatio||1))>1)c.fit();
+  const p=at(e);cur=[pen<pens.length?pen:0,p[0],p[1]];ink.push(cur);first=1;buf=[p[0],p[1]];dot(cur[0],p[0],p[1])};
+ c.onpointermove=e=>{if(!cur||e.pointerId!==hand)return;const p=at(e),n=cur.length,x=cur[n-2],y=cur[n-1];if(Math.abs(p[0]-x)+Math.abs(p[1]-y)<6)return;
+  line(cur[0],x,y,p[0],p[1]);cur.push(p[0],p[1]);buf.push(p[0],p[1]);if(buf.length>=80)flush()};
+ c.onpointerup=c.onpointercancel=c.onlostpointercapture=lift;
 }
 function bluffUi(S,sg){S.appendChild(el("p","",sg.q));
  if(sg.phase==="write"){if(sg.done){S.appendChild(el("p","",t("Sent. Waiting for the others.")));return}
