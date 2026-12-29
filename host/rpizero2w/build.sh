@@ -47,13 +47,4 @@ export BRAINO_GIT_COMMIT BRAINO_GIT_BRANCH
 # Two external trees: Braino itself, shared with every Linux image, and this
 # board's own. The defconfig is the whole configuration, read every time.
 make -C "$BR" O="$OUT" BR2_EXTERNAL="$HERE/../buildroot:$HERE" braino_rpizero2w_defconfig >/dev/null
-# A compiler cache, for CI (pi-image.yml keeps it between runs): BRAINO_CCACHE
-# names its folder. Not on a desk, where it would be gigabytes nobody asked
-# for; nothing it does changes what is on the card.
-if [ -n "${BRAINO_CCACHE:-}" ]; then
-    "$BR/utils/config" --file "$OUT/.config" --enable BR2_CCACHE \
-        --set-str BR2_CCACHE_DIR "$BRAINO_CCACHE" \
-        --set-str BR2_CCACHE_INITIAL_SETUP "--max-size=1G"
-    make -C "$OUT" olddefconfig >/dev/null
-fi
 make -C "$OUT" "$@"

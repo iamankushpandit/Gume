@@ -37,6 +37,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
   whatever the Light setting said.
 - **A release now ends with a look at the live website**, which asks whether
   every install button and download is there and is the new version.
+- **The Raspberry Pi images are checked in minutes.** A change to Braino is
+  built on a stored system instead of building the system again, and each image
+  is still started in an emulator before anybody can download it.
 - **Release notes keep their pictures.** They are written in this file with the
   words, and each release shows them as they were on its day.
 - **The checks no longer lean on a part GitHub is retiring.** Every action the
