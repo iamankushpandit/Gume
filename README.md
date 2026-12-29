@@ -860,7 +860,8 @@ addresses, as some campuses' do, no phone can join, and the card says there
 is no network for phones. Everything stays in the room: the phones talk to
 the console and the console asks the internet for nothing. A name given to
 join a group game is kept in memory only and gone about a minute after its
-phone leaves, and the code for the remote is kept in memory only: never
+phone leaves the page, or ten minutes after a phone that fell asleep or went
+out of range was last heard from, and the code for the remote is kept in memory only: never
 stored and never written to a log. The console
 says the same in About, on a **Phones in the room** page after the radios,
 with whether the page is up, how many phones have it open, and the code. The ESP32 boards and the

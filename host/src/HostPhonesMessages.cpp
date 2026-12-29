@@ -259,7 +259,6 @@ void handle(const HostPhoneServer::Event& e, uint32_t now) {
     } else if (t.rfind("name ", 0) == 0) {
         int seat = -1;
         const uint32_t fresh = (drawn() & 0x7fffffffu) | 1u;
-        if (p->seat < 0) room.makeRoom(now);
         if (room.join(p->seat >= 0 ? p->token : 0, fresh, t.c_str() + 5, now, seat) == Party::Join::Joined) {
             p->seat = seat;
             p->token = room.player(seat).token;

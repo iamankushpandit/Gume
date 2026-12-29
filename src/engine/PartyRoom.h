@@ -67,9 +67,9 @@ public:
 
     /* A phone asks for a seat. `token` is what it was given before, or 0;
      * `newToken` is what a phone without one is given (the caller makes it
-     * random). On Joined or Rejoined, `seat` says which. */
+     * random). On Joined or Rejoined, `seat` says which. In a full room
+     * somebody new, with a name, gets the seat makeRoom() gives up. */
     Join join(uint32_t token, uint32_t newToken, const char* name, uint32_t now, int& seat) {
-        (void)now;
         if (token != 0) {
             for (int i = 0; i < MAX_PLAYERS; ++i) {
                 if (players_[i].used && players_[i].token == token) {
@@ -82,6 +82,7 @@ public:
         }
         char clean[NAME_CHARS + 1];
         if (!cleanName(name, clean)) return Join::NoName;
+        makeRoom(now);   // only now: a name that is none takes nobody's seat
         int free = -1;
         for (int i = 0; i < MAX_PLAYERS && free < 0; ++i) {
             if (!players_[i].used) free = i;

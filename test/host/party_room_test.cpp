@@ -80,9 +80,10 @@ static void seats() {
     r.drop(4, 1002000, true);
     CHECK(r.full(1000000 + Party::RECONNECT_GRACE_MS - 1) && !r.makeRoom(1000000 + Party::RECONNECT_GRACE_MS - 1));
     CHECK(!r.full(1000000 + Party::RECONNECT_GRACE_MS));
-    CHECK(r.makeRoom(1002000 + Party::RECONNECT_GRACE_MS) && !r.valid(1) && r.valid(4));
-    CHECK(!r.makeRoom(1002000 + Party::RECONNECT_GRACE_MS));      // there is room now
+    /* A name typed wholly in Hindi or Russian is none here, and takes no seat. */
+    CHECK(r.join(0, 302, "\xD0\x90\xD0\xBD\xD1\x8F", 1070000, seat) == Party::Join::NoName && r.valid(1) && r.valid(4));
     CHECK(r.join(0, 301, "New", 1070000, seat) == Party::Join::Joined && seat == 1 && r.player(1).points == 0);
+    CHECK(r.valid(4) && !r.makeRoom(1002000));      // one seat for one newcomer
     CHECK(r.join(204, 0, "", 1070000, seat) == Party::Join::Rejoined && seat == 4);
 
     /* Leaving frees the seat at once. */

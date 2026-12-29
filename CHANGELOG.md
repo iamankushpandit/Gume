@@ -16,6 +16,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
   were built whenever `platformio.ini` changed. The README lists each one and
   how to build it yourself.
+- **The drawing pad on a phone keeps its picture.** On one phone a red line in
+  Draw and guess filled the whole pad. The phone now keeps the strokes and paints
+  them again, also when it is turned, a second finger draws nothing, and a thumb
+  resting on the pad no longer stops the finger that draws.
 - **When the leading phone is gone, another player leads.** With its battery empty
   or out of range it kept the lead of the group games for a quarter of an hour;
   now the next player has it within half a minute. A phone that only fell asleep
