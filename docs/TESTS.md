@@ -447,7 +447,7 @@ wrong underneath. Named here so this page lists every one.
   a workflow runs can run, and the card image is rebuilt when its inputs move.
 - `check_ci_inputs.py`: a change to what a job runs -- a script, what it uses,
   the workflow itself -- starts that job, so no check is skipped over a change
-  to itself.
+  to itself; and every action the workflows use runs on Node.js 24.
 - `check_walk_parts.py`: every part of the walk names the game, app or shared
   screen it covers and what it needs, and is run by the runner that leaves a
   part out, with the reason, where a platform cannot do it; every driver does
