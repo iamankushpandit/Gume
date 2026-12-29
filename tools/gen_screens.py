@@ -5591,6 +5591,34 @@ def fractions(goal=3):
     return im
 
 
+def fractions_pies(goal=3):
+    """Fractions, level 1: find the pie. FractionGame::drawPieOptions(): the
+    fraction in its label at (96, 74, 128, 30), and four pies of radius 17,
+    each in a box two pixels outside its place at (34 + col*152,
+    112 + row*48, 100, 42). The boxes are the d-pad's stops."""
+    im, d = blank(); topbar(d, "Fractions")
+    d.text((8, 35), "Level 1", font=F2, fill=TEXT)
+    level_dots(d, 8 + d.textlength("Level 1", font=F2) + 7, 43, goal)
+    d.text((8, 51), "Score 3", font=F1, fill=TEXT)
+    g = goal_words(goal, 1)
+    d.text((W / 2 - d.textlength(g, font=F1) / 2, 51), g, font=F1, fill=MUTED)
+    for txt, y, f in (("Streak 3", 35, F2), ("Best 5", 51, F1)):
+        d.text((W - 8 - d.textlength(txt, font=f), y), txt, font=f, fill=TEXT)
+    q = "Pick the matching pie"
+    d.text((W / 2 - d.textlength(q, font=F1) / 2, 66), q, font=F1, fill=MUTED)
+    d.rounded_rectangle([96, 74, 223, 103], radius=6, fill=PANEL, outline=OUTLINE)
+    d.text((W / 2 - d.textlength("2/4", font=F4) / 2, 89 - F4.size / 2 - 1), "2/4", font=F4, fill=TEXT)
+    for i, (n, parts) in enumerate(((1, 4), (2, 4), (3, 4), (2, 3))):
+        x, y, r = 34 + (i % 2) * 152, 112 + (i // 2) * 48, 17
+        d.rounded_rectangle([x - 2, y - 2, x + 101, y + 43], radius=6, fill=PANEL, outline=OUTLINE)
+        cx, cy = x + 50, y + 21
+        d.ellipse([cx - r - 3, cy - r - 3, cx + r + 3, cy + r + 3], fill=SURFACE)
+        for s in range(parts):
+            d.pieslice([cx - r, cy - r, cx + r, cy + r], -90 + s * 360 / parts, -90 + (s + 1) * 360 / parts,
+                       fill=(255, 216, 0) if s < n else (56, 60, 120), outline=(8, 8, 24))
+    return im
+
+
 def maze_levels():
     """The real maze grids, read from src/games/MazeData.cpp.
 
@@ -10107,6 +10135,7 @@ EXTRA_SCREENS = [
     ("money-picker", money_picker, "Money: which money the player uses, asked first"),
     ("money-rupee", money_rupee, "Money: rupee notes and coins"),
     ("fractions", fractions, "Fractions"),
+    ("fractions-pies", fractions_pies, "Fractions: find the pie, each in a box of its own"),
     ("maze", maze, "Maze"),
     ("sorting", sorting, "Sorting"),
     ("colormix", colormix, "Color Mix"),

@@ -645,6 +645,10 @@ void MirabbleGame::update(AppContext& host, const TouchPoint& touch) {
         /* The other side's turn: stops that take no press (issue 180). */
         const bool waits = (phase_ == Phase::Computer || phase_ == Phase::Remote) &&
                            mode_ != Mode::Waiting && !watch_.cardShown();
-        Ui::setBoardStops(boardArea(), Ui::boardNow(boardLive(), waits), rackArea());
+        /* Between two players on one console the rack is a button, Show
+         * tiles, and the only way on: it stands apart from the board's rule,
+         * or a remote could never press it. */
+        const bool handover = phase_ == Phase::Handover && !st_.over;
+        Ui::setBoardStops(boardArea(), Ui::boardNow(boardLive(), waits), handover ? Rect{0, 0, 0, 0} : rackArea());
     }
 }

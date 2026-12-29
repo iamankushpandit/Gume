@@ -1198,6 +1198,12 @@ void drawLevelButton(Ui::Renderer& tft, const Rect& r, bool more, uint16_t fill,
 }
 
 void drawChip(Ui::Renderer& tft, const Rect& r, const char* label, const char* value) {
+    /* A shadow in the ground's own colour, so nothing shows of it: it is what
+     * tells the d-pad's selector that this is a button and not a card to look
+     * at. A lobby has two or three chips beside its buttons, and without it
+     * none of them could be reached with a remote. */
+    tft.fillRoundRect(static_cast<int16_t>(r.x + BUTTON_SHADOW_DX), static_cast<int16_t>(r.y + BUTTON_SHADOW_DY),
+                      r.w, r.h, COLOR_RADIUS, COLOR_BG);
     tft.fillRoundRect(r.x, r.y, r.w, r.h, COLOR_RADIUS, COLOR_SURFACE);
     tft.drawRoundRect(r.x, r.y, r.w, r.h, COLOR_RADIUS, COLOR_OUTLINE);
 

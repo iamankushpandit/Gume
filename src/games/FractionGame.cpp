@@ -10,6 +10,7 @@
 #include "FractionGame.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -67,7 +68,7 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
                  18, 164, 132, 30, 152, 34,
                  74,
                  34, 112, 100, 42, 152, 48,
-                 18,
+                 17,
                  92, 228, 112, 38,
                  160, 118,
                  34, 182, 176, 104, 34,
@@ -75,6 +76,8 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
                  2};
 }
 
+/* How far a pie's drawn box stands out from its place, each way. */
+constexpr int16_t PIE_BOX = 2;
 constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
 constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
 /* Nothing off either canvas, nothing stacked over its neighbour, and every
@@ -90,8 +93,12 @@ static_assert(PORT.pOptTop + PORT.pOptRow + PORT.pOptH + 4 <= GAME_CANVAS_WIDTH,
 static_assert(2 * (PORT.pOptR + 3) <= PORT.pOptW && 2 * (PORT.pOptR + 3) <= PORT.pOptH &&
                   2 * (LAND.pOptR + 3) <= LAND.pOptH,
               "a pie to choose from is bigger than its box");
-static_assert(PORT.pOptX - 4 >= 0 && PORT.pOptX + PORT.pOptCol + PORT.pOptW + 4 <= GAME_CANVAS_HEIGHT,
-              "the portrait pies' red boxes would leave the canvas");
+static_assert(PORT.pOptX - PIE_BOX >= 0 &&
+                  PORT.pOptX + PORT.pOptCol + PORT.pOptW + PIE_BOX <= GAME_CANVAS_HEIGHT,
+              "the portrait pies' boxes would leave the canvas");
+static_assert(LAND.pOptRow >= LAND.pOptH + 2 * PIE_BOX && PORT.pOptRow >= PORT.pOptH + 2 * PIE_BOX &&
+                  LAND.labelY + 30 < LAND.pOptTop - PIE_BOX,
+              "the pies' boxes would touch each other or the fraction");
 static_assert(PORT.labelY + 30 < PORT.pOptTop - 4, "the fraction would touch the pies");
 static_assert(PORT.cmpLeftX + PORT.cmpR + 3 < PORT.cmpRightX - PORT.cmpR - 3 &&
                   PORT.cmpLeftX - PORT.cmpR - 3 >= 0 &&
@@ -307,11 +314,19 @@ void FractionGame::drawPieOptions(Ui::Renderer& tft) const {
     tft.setTextColor(Ui::text(), Ui::panel());
     tft.setTextDatum(MC_DATUM);
     tft.drawString(label, static_cast<int16_t>(w / 2), static_cast<int16_t>(l.labelY + 15), 4);
+    /* The fraction asked for is drawn as the pies' boxes are, and is nothing
+     * to press: without this it was the d-pad's first stop. */
+    Ui::setBoardStops(Rect{labelX, l.labelY, 128, 30}, false);
     for (uint8_t i = 0; i < 4; ++i) {
         const Rect r = pieOptionRect(i, w, h);
-        if (roundComplete_ && i == selected_ && i != q_.correct) {
-            tft.fillRoundRect(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 6, RED);
-        }
+        /* Every pie stands in a box of its own, a fill and an outline of one
+         * rectangle: that is what the d-pad's selector stops on. Bare circles
+         * left a player with a remote nothing to answer with. */
+        const bool wrong = roundComplete_ && i == selected_ && i != q_.correct;
+        const Rect box{static_cast<int16_t>(r.x - PIE_BOX), static_cast<int16_t>(r.y - PIE_BOX),
+                       static_cast<int16_t>(r.w + 2 * PIE_BOX), static_cast<int16_t>(r.h + 2 * PIE_BOX)};
+        tft.fillRoundRect(box.x, box.y, box.w, box.h, 6, wrong ? RED : Ui::panel());
+        tft.drawRoundRect(box.x, box.y, box.w, box.h, 6, Ui::outline());
         drawPie(tft, r.x + r.w / 2, r.y + r.h / 2, l.pOptR, q_.options[i], roundComplete_ && i == q_.correct);
     }
 }
@@ -444,6 +459,7 @@ void FractionGame::renderDynamic(AppContext& host) {
     Ui::fitInto(tft, line, fit, sizeof(fit), static_cast<int16_t>(w - 16), Ui::Type::Caption);
     tft.drawString(fit, static_cast<int16_t>(w / 2), l.lineY, Ui::Type::Caption);
 
+    Ui::clearBoardStops();
     switch (q_.mode) {
         case FC::Mode::NameThePie:
             drawPie(tft, static_cast<int16_t>(w / 2), l.pieY, l.pieR, q_.a);
