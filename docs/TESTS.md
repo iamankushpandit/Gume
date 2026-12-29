@@ -455,6 +455,9 @@ wrong underneath. Named here so this page lists every one.
   minute turning at any moment; it fails on a stall or a panic whenever one is
   said, and says where each core was. The stand-in's answers are the
   firmware's own printf lines, so the two cannot be wrong together.
+- `check_on_chip_send.py`: a game sent to the ESP32 in QEMU arrives whole though
+  the serial port loses a line or a reply, nothing but a piece of a file is ever
+  sent twice, and a port that loses more than three pieces fails the run.
 - `check_scripts.py` and `check_card_inputs.py`: every script a card image or
   a workflow runs can run, and the card image is rebuilt when its inputs move.
 - `check_ci_inputs.py`: a change to what a job runs -- a script, what it uses,

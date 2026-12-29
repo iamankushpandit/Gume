@@ -177,6 +177,7 @@ rule; the last group is the part only reading catches.
 | No platform `#if` or SDL include under `src/` or `include/`; every platform interface has a host implementation and `host/cmake/BrainoSources.cmake` leaves out exactly the ESP32 ones; Attaky macros only in its header | `check_platforms.py` |
 | No image but the Attaky Core's carries an Attaky-only symbol | `check_platforms.py --elf .pio/build`, after a build |
 | The emulator walk tells a dimmed tile from a game whatever the console's clock does meanwhile, waits for the answers the firmware gives, judges every line said while it waits, and reads a panic to its end, with each core's backtrace | `check_emulator_walk.py` |
+| A game sent to the emulated ESP32 arrives whole or the run fails: a `wasm-put` with no reply is asked again, never a command that changes anything else, each time is in the log, and more than three in a run fail it | `check_on_chip_send.py` |
 | The QEMU panel, touch and flash guard are `env:qemu`'s alone: only it names `include/emulator/esp32-qemu/` or wraps a call, nothing under `src/` includes it, and no product image carries its symbols | `check_platforms.py`, and `--elf` after a build |
 | Nothing is published until every image is built and every emulator test has passed: `release.yml`'s one publishing job needs the checks, both walks (as built, and with card games on), Android, the ESP32 builds, the ESP32 images started in QEMU, both card workflows, the card games, the game maker's installers and the Pi card update run on made-up cards; the Pi images must answer `identify` in QEMU; every ESP32 image must start as far as its app in QEMU and `env:qemu` answer `identify` and walk every screen, in a pull request (`verify` judges it) and a release; the site waits for every release; the card workflows refuse a versioned card; the checks run every checker, `check_game_tests.py` among them, and skip none but `check_about.py` | `check_release_gate.py` |
 | The card workflows' trigger paths and Buildroot version match `card_inputs.py` and `build.sh` | `check_card_inputs.py` |
@@ -3017,6 +3018,8 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           walks every screen of it with screendumps),
                           check_emulator_walk.py (that walk, run on a
                           stand-in for the console with its clock turning),
+                          check_on_chip_send.py (how on_chip.py sends a game
+                          over a serial port that loses a line),
                           pack_pi_update.py (a Pi card's update that keeps
                           the players: its boot and system partitions,
                           which host/card-update/ writes),
