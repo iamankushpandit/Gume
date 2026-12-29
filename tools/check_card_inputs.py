@@ -231,8 +231,21 @@ def check_base_choice(problems):
                             % (what, got, wanted))
 
 
+def check_licences(problems):
+    """A build on a stored system writes Braino's part of the source bundle
+    itself: every licence the package names, as Buildroot would. It copied
+    two of the four, and the bundle went out without the font's."""
+    for path in ("host/rpizero2w/os-base.sh", ".github/workflows/card-image.yml"):
+        with open(os.path.join(ROOT, path), encoding="utf-8") as handle:
+            text = handle.read()
+        if "^BRAINO_LICENSE_FILES = " not in text or "cp LICENSE NOTICE.md" in text:
+            problems.append("%s: the source bundle of a build on a stored system does not take "
+                            "its licences from BRAINO_LICENSE_FILES in braino.mk" % path)
+
+
 def main():
     problems = []
+    check_licences(problems)
     for name in WORKFLOWS:
         check_workflow(name, problems)
     check_rules(problems)

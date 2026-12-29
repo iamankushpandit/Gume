@@ -63,7 +63,9 @@ sources)
     mkdir -p "$3/sources/braino-$new" "$3/licenses/braino-$new"
     git archive --format=tar.gz --prefix="braino-$new/" \
         -o "$3/sources/braino-$new/braino-$new.tar.gz" HEAD
-    cp LICENSE NOTICE.md "$3/licenses/braino-$new/"
+    # Every licence of what is compiled into Braino, by the package's own list.
+    sed -n 's/^BRAINO_LICENSE_FILES = //p' host/buildroot/package/braino/braino.mk | tr ' ' '\n' \
+        | while read -r file; do install -D -m 644 "$file" "$3/licenses/braino-$new/$file"; done
     sed -i "/^\"braino\",/s/$old/$new/g" "$3/manifest.csv"
     cd "$3"
     find . -type f ! -name legal-info.sha256 | sed 's|^\./||' | LC_ALL=C sort \
