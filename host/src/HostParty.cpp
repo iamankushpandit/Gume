@@ -228,6 +228,10 @@ void back() {
     }
 }
 
+void newPlayer(int seat) {
+    if (seat >= 0 && seat < Party::MAX_PLAYERS) points[seat] = 0;
+}
+
 bool message(int seat, const std::string& text, uint32_t now) {
     if (!room || !room->valid(seat)) return false;
     const bool leads = seat == leader();

@@ -779,6 +779,15 @@ the touch pad and a group's answers, each all at once: all of it arrives.
 `seat` is a phone that slept: it is back on a new connection before the
 console finds the old one dead, and **a connection that closes empties a
 seat only when no other has it** (`handle()` in `HostPhonesMessages.cpp`).
+`gone` is one whose battery is empty: it closes nothing, so `HostPhoneServer`
+asks every open page for a sign of life each six seconds (a WebSocket ping,
+which a browser answers by itself) and closes one silent for 22; the next
+player then leads (issue 355). Such a phone keeps its seat and points for ten
+minutes (`Party::ASLEEP_GRACE_MS`), one that closed its page for one, and in a
+full room somebody new gets the seat empty longest after that one minute, in
+`Room::join()` and only once the name is known to be one. A page that comes
+back into view with nothing heard for 15 s opens a new connection itself. A
+scripted phone has to answer the ping (opcode 9 with 10), or it is gone.
 
 **No environment can fix the code on a console** (issue 57). A variable
 that fixes it in every build is one word away from every console having

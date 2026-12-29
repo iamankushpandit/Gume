@@ -221,11 +221,17 @@ let lostAt=0,ws=null,token=localStorage.getItem("brainoToken")||"0",st={party:fa
 let pairKey=localStorage.getItem("brainoKey")||"0",paired=false,pairUntil=0,pinUntil=0;
 const $=id=>document.getElementById(id);
 function send(s){if(ws&&ws.readyState===1)ws.send(s)}
+/* A phone that slept may have been closed by the console without hearing of
+ * it, and would sit on a dead line: back in view and told nothing for 15 s,
+ * the page asks for a new one. The seat comes with the token. */
+let heard=0;
+document.addEventListener("visibilitychange",()=>{if(document.hidden||!ws||ws.readyState!==1||Date.now()-heard<15000)return;
+ const old=ws;old.onclose=old.onmessage=null;connect();old.close()});
 function connect(){
- ws=new WebSocket("ws://"+location.host+"/ws");
+ ws=new WebSocket("ws://"+location.host+"/ws");heard=Date.now();
  ws.onopen=()=>{$("dot").className="on";clearTimeout(lostAt);lostAt=0;$("lost").classList.add("hide");send("hello "+token+" "+pairKey)};
  ws.onclose=()=>{$("dot").className="";if(!lostAt)lostAt=setTimeout(()=>$("lost").classList.remove("hide"),3000);setTimeout(connect,1000)};
- ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+ ws.onmessage=e=>{heard=Date.now();let m;try{m=JSON.parse(e.data)}catch(x){return}
   if(m.t==="you"){token=String(m.token);localStorage.setItem("brainoToken",token);joined=m.seat>=0;$("me").textContent=m.name||"";
    if(m.remote===false){document.querySelector("nav").classList.add("hide");tab(true)}
    paired=!!m.paired}

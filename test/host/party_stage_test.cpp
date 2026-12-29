@@ -321,6 +321,31 @@ static void answers() {
     }
 }
 
+/* Somebody new in a seat starts with none of its last player's points, and
+ * nobody else loses any. */
+static void newcomer() {
+    static Party::Room pair;
+    int seat = -1;
+    pair.join(0, 221u, "Ana", now, seat);
+    pair.join(0, 222u, "Bo", now, seat);
+    HostParty::attach(&pair, nullptr);
+    HostParty::close();
+    HostParty::message(0, "pick draw", now);
+    HostParty::message(0, "start", now);
+    const std::string word = field(HostParty::phoneJson(0), "word");
+    CHECK(!word.empty());
+    HostParty::message(1, "g guess " + word, now);
+    CHECK(HostParty::phoneJson(0).find("\"points\":2") != std::string::npos);
+    CHECK(HostParty::phoneJson(1).find("\"points\":5") != std::string::npos);
+    pair.leave(1);
+    CHECK(pair.join(0, 223u, "Cy", now, seat) == Party::Join::Joined && seat == 1);
+    HostParty::newPlayer(seat);
+    CHECK(HostParty::phoneJson(1).find("\"points\":0") != std::string::npos);
+    CHECK(HostParty::phoneJson(0).find("\"points\":2") != std::string::npos);
+    HostParty::close();
+    HostParty::attach(&room, nullptr);
+}
+
 /* What each game asks a phone first, on one seed. */
 static std::string questions() {
     std::string all;
@@ -385,6 +410,7 @@ int main(int argc, char** argv) {
     instructions();
     lineGaps();
     answers();
+    newcomer();
     seeded(argv[0]);
     std::printf("party_stage_test: %d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
