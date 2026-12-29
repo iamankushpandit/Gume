@@ -12,6 +12,7 @@
 #include "hal/PhoneLink.h"
 #include "ui/Lang.h"
 #include "ui/NoticePlace.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -299,4 +300,10 @@ void ProfileApp::renderPinDots(GameHost& host) {
         tft.fillCircle(x, dotY, dotR, fill);
         tft.drawCircle(x, dotY, dotR, Ui::outline());
     }
+    /* A key's selector starts on the first key, and is on OK once the PIN is
+     * whole, as on the setup's pad. */
+    const int16_t H = static_cast<int16_t>(tft.height());
+    Ui::setNextStop(big ? Ui::Typing::acceptRect(W, H)
+                    : adminPinDigitCount_ == PIN_LENGTH ? pinConfirmRect(W, H)
+                                                        : pinKeyRect(0, 0, W, H));
 }

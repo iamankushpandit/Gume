@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**199 promises: 160 proved by a test, 19 only by hand, 20 open.**
+**200 promises: 161 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -395,6 +395,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | 197 | Settings' Nearby tab holds everything about other consoles, each control reached with a remote: Beacon, Nearby play, Find alert and Who is here, which opens Nearby; with the beacon off the switches that ride on it refuse a press; the Sound tab has no Find alert and the Device tab no Beacon | README, CHANGELOG (issue 325) | `walk_test.py` `check_nearby_tab()` (each switch pressed by keys and read back over the cable, with the beacon on and off); `check_lang.py` (the five tabs and every label whole at 320 wide in five languages) | PC | walk, walk-cards, plan | test |
 | 198 | Another console is told as nearby once, and again only after an hour away; one that drops out and comes back raises nothing; what others play and score comes in one notice at most every fifteen minutes, only if it is still so, and never with Who is playing what off | README, CHANGELOG (issue 324) | `nearby_news_test.cpp`: the first message, forty drop-outs, an hour less a second and an hour, news inside and after fifteen minutes, a change taken back, a beaten score once, the switch off and on again, the clock wrapping; `walk_test.py` `check_nearby_tab()` (the switch, by keys) | source, PC | host, walk, walk-cards | test |
 | 199 | The letters beside the games are switched by a button named Letter search, whole at 320 wide in five languages; a new Attaky Core starts with them off, any other new console with them on, and a console in use or with a choice keeps what it has | README, CHANGELOG (issue 293) | `start_levels_test.cpp` (each of the four cases); `check_lang.py` (the button's width) | source | host, plan | test |
+| 200 | With a remote or keys the selector stands on what goes on after every change of screen: the first setting of each tab, the button that opened the screen just left, a PIN pad's first key and then OK, Carry on; and after the saver and the lock screen it is where it was, on every console | CHANGELOG (issue 302) | `stop_placement_test.cpp` (when it is placed, and on which control where a screen names none, for the boards' selector and the Linux one); `walk_test.py` `check_ring_after_changes()` (Settings and its tabs, the PIN pad, Wi-Fi and back, Carry on?, the saver and the lock screen, the padlock) | source, PC | host, walk, walk-cards | test |
 
 ## The check mark beside the clock
 

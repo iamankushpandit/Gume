@@ -181,6 +181,11 @@ private:
     bool picture_ = false;
 
     Phase phase_ = Phase::Pick;
+    /* The phase a key's selector was last placed for, and whether the picker
+     * starts on the pencil of the player just edited (issue 302). */
+    Phase stopFor_ = Phase::Pick;
+    bool backToPencil_ = false;
+    void nameNextStop(int16_t W, int16_t H);
     /* What the picker last drew in its chrome, so renderChrome() repaints
      * only what changed. */
     int8_t shownPct_ = -2;

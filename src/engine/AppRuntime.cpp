@@ -199,6 +199,7 @@ void BrainoApp::begin() {
 void BrainoApp::loop() {
     Watchdog::feed();
     followPose();   // auto-rotate: AppRuntimePose.cpp
+    Ui::setScreenAway(view_ != View::Game);   // before the touch: the host's selector runs in it
     const TouchPoint rawTouch = board_.pollTouch();
     const Board::ButtonEvent boot = board_.pollBootButton();
     const FrameKeys keys = pollKeys();
@@ -852,6 +853,9 @@ void BrainoApp::goHome() {
 
 void BrainoApp::relaunchActiveGame() {
     if (activeGame_ != nullptr) {
+        /* Begun again is another screen to the selector, too. */
+        Ui::setNextStop(Rect{0, 0, 0, 0});
+        Ui::screenChanged();
         activeGame_->begin(*this);
         pressedInGame_ = false;     // begun again: nothing in it yet
         applyPlayerLook();          // the picker may have been showing a player's
@@ -892,6 +896,8 @@ void BrainoApp::runDeferredMove() {
 
 void BrainoApp::openSettings() {
     if (setupTakesHome()) return;   // Wi-Fi's own way back, when the setup opened it
+    /* From a screen Settings opens, back on the button that opens it. */
+    SettingsApp::cameFrom(activeApp_ != nullptr ? activeApp_->id() : "");
     launch(appById("settings"));
 }
 

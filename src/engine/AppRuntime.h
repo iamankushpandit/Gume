@@ -28,6 +28,7 @@
 #include "hal/Board.h"
 #include "ui/Lang.h"
 #include "ui/ScaledRenderer.h"
+#include "ui/StopPlacement.h"
 #include "ui/FocusRecorder.h"
 #include "ui/TftRenderer.h"
 #include "ui/Ui.h"
@@ -678,7 +679,8 @@ private:
         bool on = false;                 // a control is selected
         bool drawn = false;              // and its ring is on the panel
         bool dirty = false;              // the ring has to be drawn again
-        const Game* screen = nullptr;    // the screen the selection belongs to
+        Ui::StopPlacement placement;     // when it is placed (ui/StopPlacement.h)
+        bool lockPressed = false;        // the padlock put the panel out: place it afresh
         Focus::Target sel;
         uint8_t moveDir = 0;             // the direction being repeated
         uint32_t repeatAtMs = 0;
@@ -696,7 +698,6 @@ private:
         bool keys = false;
         bool placeDue = false;
         uint32_t placeDueAtMs = 0;
-        uint32_t placedEpoch = 0;
     };
     SelectorState sel_;
     uint8_t selectorFrame(TouchPoint& touch, const FrameKeys& keys);

@@ -14,6 +14,7 @@
 
 #include "OddOneOutGame.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -115,6 +116,7 @@ void OddOneOutGame::renderChoose(AppContext& host) {
     host.drawTopBar(title());
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(Ui::text(), Ui::bg());
+    Ui::setNextStop(tft, chooseRect(static_cast<uint8_t>(mode_)));   // the one played last
     tft.drawString(tr("How do you want to play?"), GAME_CANVAS_WIDTH / 2, 56, 2);
     for (uint8_t i = 0; i < 2; ++i) {
         const Rect r = chooseRect(i);
@@ -225,6 +227,7 @@ void OddOneOutGame::renderPracticeStrip(Ui::Renderer& tft) const {
     tft.fillRect(STRIP.x, STRIP.y, STRIP.w, STRIP.h, Ui::bg());
     if (answered_) {
         Ui::drawButton(tft, NEXT, tr("Next"), Ui::success(), Ui::outline(), Ui::onFill(Ui::success()));
+        Ui::setNextStop(tft, NEXT);
         return;
     }
     tft.setTextColor(Ui::muted(), Ui::bg());
@@ -297,4 +300,5 @@ void OddOneOutGame::renderOver(AppContext& host) {
     Ui::drawButton(tft, againRect(), tr("Play again"), Ui::success(), Ui::outline(),
                    Ui::inkFor(Ui::success()));
     Ui::drawButton(tft, homeRect(), tr("Home"), Ui::panel(), Ui::outline(), Ui::text());
+    Ui::setNextStop(tft, againRect());
 }

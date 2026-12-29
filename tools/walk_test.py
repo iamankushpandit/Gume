@@ -3070,6 +3070,109 @@ def check_nearby_tab(walk: "Walk"):
     walk.home()
 
 
+
+@part(covers="selector idle app:settings app:profiles games", needs="keys controls cable")
+def check_ring_after_changes(walk: "Walk"):
+    """With a remote, the ring stands on what goes on after every change of
+    screen (issue 302): on the first setting of each tab of Settings, on the
+    button of a screen just left, on a PIN pad's first key and then its OK, on
+    Carry on; and after the saver and the lock screen it is where it was."""
+    walk.at("The ring after each change of screen")
+    c = walk.c
+
+    def ring() -> str:
+        sel = walk.s["sel"]
+        if sel < 0:
+            return "(none)"
+        return ("(header) " if walk.boxes[sel]["h"] else "") + walk.boxes[sel]["n"]
+
+    def on(words: str, after: str):
+        if not walk.wait(lambda: ring() == words or ring().startswith(words + ":"), 2.0):
+            walk.fail(f"{after}: the ring is on {ring()!r}, not on {words!r}")
+
+    walk.be("Admin", admin=True)
+    walk.home()
+    walk.choose("gear", True)
+    if not walk.wait_screen("Settings"):
+        walk.fail("the gear does not open Settings")
+        return
+    on("Theme", "Settings opened")
+    for first in ("Beacon", "When idle", "Sound", "Change admin PIN"):
+        c.press("tab")
+        on(first, f"the tab with {first}")
+    walk.choose("Change admin PIN")
+    on("1", "the PIN pad opened")
+    walk.go("5")
+    c.press("ok", 0.12)
+    on("5", "a digit of the PIN pressed")
+    for _ in range(3):
+        c.press("ok", 0.12)
+    on("OK", "four digits pressed")
+    walk.choose("Back")
+    on("Change admin PIN", "Back from the PIN pad")
+    walk.admin_tab("Network")
+    walk.choose("Network")
+    if walk.wait_screen("Wi-Fi"):
+        on("Scan Wi-Fi", "Wi-Fi opened")
+        zone = next((n for n in walk.names(False) if n not in ("Scan Wi-Fi", "Back", "Sync now", "---", "Forget")
+                     and not n.startswith("Auto time")), "")
+        if zone and walk.choose(zone):
+            walk.choose("Cancel")
+            on(zone, "Cancel in the time zones")
+        walk.choose("Back")
+        on("Network", "Back from Wi-Fi to Settings")
+    else:
+        walk.fail("Network does not open Wi-Fi")
+
+    walk.be("Guest")
+    was = re.search(r'value="(\d+)"', c.ask("get saver"))
+    for line in ("unlock 0000", "set idle saver", "set saver 30", "lock"):
+        c.ask(line)
+
+    def open_flags() -> bool:
+        walk.home()
+        for _, tiles in walk.pages():
+            box = next((b for n, b in tiles if n == "Flags"), None)
+            if box is not None:
+                walk.choose(box)
+                time.sleep(1.9)          # the splash, which goes on by itself
+                c.settle(0.4)
+                return walk.s["screen"] == "Flags"
+        return False
+
+    if open_flags():
+        first = walk.s["sel"]
+        c.press("ok", 0.12)              # the answer the ring came up on
+        c.settle(3.0)
+        if first < 0:
+            walk.fail("Flags opened by keys with no ring")
+        open_flags()
+        on("Carry on", "a game left in the middle opened again")
+        walk.choose("Carry on")
+        c.settle(0.6)
+        walk.wake()
+        c.press("down")
+        c.settle(0.3)
+        here = walk.boxes[walk.s["sel"]]["b"] if walk.s["sel"] >= 0 else None
+        if not walk.wait(lambda: walk.s["screen"] == "ScreenSaver", 60.0):
+            walk.fail("no screen saver after 30 seconds")
+        elif not walk.unlock():
+            walk.fail("the console does not come back from the saver")
+        elif not walk.wait(lambda: walk.s["sel"] >= 0 and walk.boxes[walk.s["sel"]]["b"] == here, 2.0):
+            walk.fail(f"after the saver and the lock the ring is on {ring()!r}, not where it was ({here})")
+        walk.home()
+        walk.choose("lock", True)
+        walk.wait_screen("Asleep")
+        time.sleep(0.5)
+        if walk.unlock() and not walk.wait(lambda: walk.s["sel"] >= 0 and not ring().startswith("(header)"), 2.0):
+            walk.fail(f"locked by the padlock, the ring comes back on {ring()!r}")
+    else:
+        walk.fail("no Flags tile to open")
+    for line in ("unlock 0000", f"set saver {was.group(1) if was else 120}", "set idle saver-then-sleep", "lock"):
+        c.ask(line)
+    walk.home()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("binary")
@@ -3193,6 +3296,7 @@ def main() -> int:
                 do(check_elements_squares, walk)
                 do(check_answers_with_a_remote, walk)
                 do(check_nearby_tab, walk)
+                do(check_ring_after_changes, walk)
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
             tail = stop(console, walk) or tail

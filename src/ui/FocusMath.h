@@ -25,6 +25,7 @@ namespace FocusMath {
 struct Box {
     int16_t x0 = 0, y0 = 0, x1 = 0, y1 = 0;   // inclusive
     bool header = false;                      // a header icon rather than part of the screen
+    bool tab = false;                         // one of a tab strip
     int cx() const { return (x0 + x1) / 2; }
     int cy() const { return (y0 + y1) / 2; }
     bool same(const Box& o) const { return x0 == o.x0 && y0 == o.y0 && x1 == o.x1 && y1 == o.y1; }
@@ -46,6 +47,32 @@ inline int nearestOwn(const Box* boxes, int count, int x, int y) {
         }
     }
     return best;
+}
+
+/* The first of the screen's own controls, reading as a page is read: the
+ * topmost row, then its leftmost. The tabs only when `tabs`. -1 for none. */
+inline int firstOwn(const Box* boxes, int count, bool tabs = true) {
+    int best = -1;
+    for (int i = 0; i < count; ++i) {
+        if (boxes[i].header || (boxes[i].tab && !tabs)) continue;
+        if (best < 0) {
+            best = i;
+            continue;
+        }
+        const Box& a = boxes[i];
+        const Box& b = boxes[best];
+        const bool sameRow = a.y0 < b.y1 && b.y0 < a.y1;
+        if (sameRow ? a.x0 < b.x0 : a.y0 < b.y0) best = i;
+    }
+    return best;
+}
+
+/* Where a screen that names nothing to go on with is started: its first
+ * control under the tabs, since a tab strip is what a person is already on,
+ * and the tabs where there is nothing else. */
+inline int firstToGoOn(const Box* boxes, int count) {
+    const int at = firstOwn(boxes, count, false);
+    return at >= 0 ? at : firstOwn(boxes, count);
 }
 
 /* The box nearest to the point, or -1 when there are none. */

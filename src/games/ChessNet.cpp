@@ -13,6 +13,7 @@
 
 #include "ChessInternal.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -116,6 +117,7 @@ void ChessGame::renderLobby(AppContext& host) {
                                                    : tr("Play the computer"),
                        Ui::panel(), Ui::outline(), Ui::text(), false, 2);
     }
+    Ui::setNextStop(tft, lobbyRowRect(host, heldMode_ == Mode::Computer && rows > 1 ? 1 : 0));
 
     uint8_t row = 2;
     for (uint8_t i = 0; i < seatCount_ && row < rows; ++i, ++row) {

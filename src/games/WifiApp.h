@@ -34,6 +34,12 @@ private:
     static const char KEYS_SYMBOL[4][11];
 
     Phase phase_ = Phase::Idle;
+    /* The phase a key's selector was last placed for (nameNextStop()).
+     * Scanning is never the first: nothing on it can be pressed. */
+    Phase stopFor_ = Phase::Scanning;
+    void nameNextStop(Board& board);
+    /* Done takes a tap anywhere; this is where a key's is. */
+    Rect returnRect() const;
     /* Whether this visit's text field leaves its on-screen keypad off,
      * because a keyboard is typing. See ui/TypingPanel.h. */
     Ui::KeypadChoice keypad_;

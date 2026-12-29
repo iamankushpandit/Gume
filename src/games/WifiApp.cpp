@@ -16,6 +16,7 @@
 #include "hal/Clock.h"
 #include "hal/Watchdog.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -48,6 +49,7 @@ void WifiApp::begin(GameHost& host) {
      * and joins, so it holds it up until end() (Board::holdWifi()). */
     host.board().holdWifi(true);
     phase_ = Phase::Idle;
+    stopFor_ = Phase::Scanning;
     password_ = "";
     capsLock_ = false;
     showPassword_ = false;
@@ -506,8 +508,59 @@ void WifiApp::renderDynamic(GameHost& host) {
             tft.setTextColor(Ui::text(), Ui::bg());
             tft.drawString(tr("Clock sync started"), baseX(WIFI_BASE_W / 2), baseY(136), Ui::Type::Text);
         }
+        /* A fill and an outline in the ground's own colour, under the words:
+         * nothing to see, and somewhere for a key to press that is not the
+         * header. */
+        const Rect stop = returnRect();
+        tft.fillRect(stop.x, stop.y, stop.w, stop.h, Ui::bg());
+        tft.drawRect(stop.x, stop.y, stop.w, stop.h, Ui::bg());
         tft.setTextColor(Ui::muted(), Ui::bg());
         tft.drawString(tr("Tap to return"), baseX(WIFI_BASE_W / 2), baseY(200), Ui::Type::Text);
     }
     tft.setTextDatum(TL_DATUM);
+    nameNextStop(board);
+}
+
+Rect WifiApp::returnRect() const { return baseRect(80, 188, 160, 24); }
+
+/* Where a key's selector stands as each phase comes up (issue 302): on what
+ * goes on, or on the button that opened the phase just closed. Once a phase,
+ * so turning a page of the list leaves it on Next. Never on Forget. */
+void WifiApp::nameNextStop(Board& board) {
+    if (phase_ == stopFor_) return;
+    const Phase from = stopFor_;
+    stopFor_ = phase_;
+    const Rect scan = baseRect(14, 64, 140, 30);
+    const Rect back = baseRect(166, 172, 140, 30);
+    Rect to{0, 0, 0, 0};
+    switch (phase_) {
+        case Phase::Scanning:
+        case Phase::Connecting:
+            break;                                   // nothing to press yet
+        case Phase::Idle:
+            to = from == Phase::TimeZone               ? baseRect(166, 132, 140, 30)
+                 : from == Phase::Done && connectOk_   ? back
+                                                       : scan;
+            break;
+        case Phase::List: {
+            to = netCount_ > 0 ? netRect(0) : baseRect(104, 206, 112, 26);
+            for (uint8_t slot = 0; from == Phase::Keyboard && slot < 5; ++slot) {
+                const uint8_t idx = static_cast<uint8_t>(listPage_ * 5 + slot);
+                if (idx < netCount_ && netIdx_[idx] == selectedNet_) to = netRect(slot);
+            }
+            break;
+        }
+        case Phase::Keyboard:
+            to = keypad_.hidden() ? baseRect(246, 208, 72, 24) : keyRect(0, 0);
+            break;
+        case Phase::Done:
+            to = returnRect();
+            break;
+        case Phase::TimeZone: {
+            const uint8_t current = board.tzZoneChosen() ? board.tzZoneIndex() : 0;
+            to = zoneRect(current / 5 == zonePage_ ? current % 5 : 0);
+            break;
+        }
+    }
+    Ui::placeNextStop(to);
 }

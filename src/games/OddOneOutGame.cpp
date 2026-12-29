@@ -11,6 +11,7 @@
 #include "engine/AppRegistry.h"
 #include "hal/PlayAbilities.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -372,6 +373,7 @@ void OddOneOutGame::renderStatic(AppContext& host) {
     Ui::Renderer& tft = host.display();
     Ui::clear(tft);
     host.drawTopBar(title());
+    Ui::setNextStop(Rect{0, 0, 0, 0});   // Next names itself once it is there
     /* The line under the header: what to do, or over the first grid of a new
      * level, its name. */
     if (banner_) {

@@ -116,6 +116,7 @@ bool TFT_eSPI::pageOnTarget(int16_t&, int16_t&) const { return false; }
 namespace {
 int namedC = -1, namedR = -1;
 uint32_t namedEpoch = 0;
+bool covered = false;   // the saver, sleep or the lock screen is over the screen
 const char* screenUp = "Test";
 }   // namespace
 bool TFT_eSPI::nextStopTarget(int16_t& fx, int16_t& fy) const {
@@ -164,11 +165,12 @@ const char* context() { return screenUp; }
 }
 namespace Ui {
 uint32_t nextStopEpoch() { return namedEpoch; }
+bool screenAway() { return covered; }
 // The runtime counts its changes of screen; here a screen changes with its name.
 uint32_t screenEpoch() {
     static const char* seen = screenUp;
     static uint32_t changes = 0;
-    if (screenUp != seen) {
+    if (!covered && screenUp != seen) {
         seen = screenUp;
         ++changes;
     }
@@ -625,6 +627,21 @@ void namedControl() {
     play({Event{1, [] { screenUp = "Another"; }}});
     CHECK(on(0, 0));
     CHECK(touches.empty());
+
+    /* Issue 302: the lock screen is not another screen, so the selector is
+     * where it was once it has gone, whatever the screen named before it. */
+    running = "after the lock screen it is where it was";
+    toMiddle();
+    const Box before = ring;
+    CHECK(!on(0, 0));
+    play({name(4, 2)});
+    toMiddle();
+    play({Event{1, [] { covered = true; screenUp = "Locked"; }}});
+    play({Event{1, [] { covered = false; screenUp = "Another"; }}});
+    CHECK(ring.same(before));
+    CHECK(HostInput::overlay(now).selector);
+    CHECK(touches.empty());
+    namedC = namedR = -1;
 
     running = "after a finger, nothing comes up by itself";
     toMiddle();

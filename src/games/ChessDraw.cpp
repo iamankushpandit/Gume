@@ -15,6 +15,7 @@
 #include "ChessSprites.h"
 #include "ui/Lang.h"
 #include "ui/PanelArt.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -554,6 +555,7 @@ void ChessGame::drawAction(AppContext& host) const {
     Ui::drawButton(tft, r, over ? tr("New game") : (confirming ? tr("Sure?") : tr("End game")),
                    confirming ? Ui::warning() : Ui::panel(), Ui::outline(),
                    confirming ? Ui::inkFor(Ui::warning()) : Ui::text(), false, 2);
+    Ui::setNextStop(tft, over ? r : Rect{0, 0, 0, 0});   // never End game
 }
 
 /* The "Waiting for" card over the board while the other console is quiet.
