@@ -178,7 +178,7 @@ rule; the last group is the part only reading catches.
 | No image but the Attaky Core's carries an Attaky-only symbol | `check_platforms.py --elf .pio/build`, after a build |
 | The emulator walk tells a dimmed tile from a game whatever the console's clock does meanwhile, waits for the answers the firmware gives, judges every line said while it waits, and reads a panic to its end, with each core's backtrace | `check_emulator_walk.py` |
 | A game sent to the emulated ESP32 arrives whole or the run fails: a `wasm-put` with no reply is asked again, never a command that changes anything else, each time is in the log, and more than three in a run fail it | `check_on_chip_send.py` |
-| The QEMU panel, touch and flash guard are `env:qemu`'s alone: only it names `include/emulator/esp32-qemu/` or wraps a call, nothing under `src/` includes it, and no product image carries its symbols | `check_platforms.py`, and `--elf` after a build |
+| The QEMU panel, touch, keys, fixed random numbers and flash guard, and the screen's controls said in words (`GUME_SAYS_CONTROLS`), are `env:qemu`'s alone: only it names `include/emulator/esp32-qemu/` or wraps a call, nothing under `src/` includes it, and no product image carries its symbols | `check_platforms.py`, and `--elf` after a build |
 | Nothing is published until every image is built and every emulator test has passed: `release.yml`'s one publishing job needs the checks, both walks (as built, and with card games on), Android, the ESP32 builds, the ESP32 images started in QEMU, both card workflows, the card games, the game maker's installers and the Pi card update run on made-up cards; the Pi images must answer `identify` in QEMU; every ESP32 image must start as far as its app in QEMU and `env:qemu` answer `identify` and walk every screen, in a pull request (`verify` judges it) and a release; the site waits for every release; the card workflows refuse a versioned card; the checks run every checker, `check_game_tests.py` among them, and skip none but `check_about.py` | `check_release_gate.py` |
 | The card workflows' trigger paths and Buildroot version match `card_inputs.py` and `build.sh`; what they leave out as the ESP32's alone is exactly what the PC build does not compile; an OS base is taken only from a run of `dev` or `main` of this repository and stored only by one, the Raspberry Pi's only after its image answered in QEMU; a weekly build uses none | `check_card_inputs.py` |
 | A change to what a job of CI runs starts that job: each script its steps name, what that script uses, the headers a build takes from outside `src/` and the job's own workflow, for every job a pull request may skip (the board builds, the emulator's walk, the PC build, both walks, Android, the game maker's installers) and both card workflows | `check_ci_inputs.py` |
@@ -1030,11 +1030,20 @@ need it:
   where `ESP.getSketchSize()` would hash all of it again with QEMU's
   register-at-a-time SHA peripheral (3.7 s, on System Info's first
   frame). The speaker is taken away because QEMU has no
-  I2S and every cue stalled the loop. Nothing under `src/` knows any of
-  it exists, and `check_platforms.py` holds that. `python
+  I2S and every cue stalled the loop. `QemuKeys.cpp` is what a test needs
+  and no board of this kind has: the Attaky Core's clip-on gamepad, answered
+  at its I2C addresses from `key a` on UART1, so the module's own driver, the
+  jobs and the selector run as they do there; and random numbers that are the
+  same every run. **`src/` knows one thing for it, `GUME_SAYS_CONTROLS`**
+  (`engine/AppRuntimeControlsLog.cpp`): the controls on the screen in words,
+  a player's name among them, so it is set in the emulator's profile alone,
+  and an image that set it would not link. Nothing else under `src/` knows
+  any of this exists. `check_platforms.py` holds all of it, `--elf` on every
+  board's image. `python
   tools/esp32_qemu.py console --build .pio/build/qemu` boots it until
-  Braino answers `identify`, and `walk` opens every screen; CI does both
-  in `esp32-qemu.yml`. Never flash it to a board.
+  Braino answers `identify`, and `walk` opens every screen;
+  `tools/walk_test.py .pio/build/qemu --on esp32 --play wordsearch` plays the
+  PC's own tests there. CI does all three in `esp32-qemu.yml`. Never flash it to a board.
 
 ### Every build is stamped, and nothing about the stamp is a `-D`
 
@@ -2600,7 +2609,8 @@ include/boards/           one header per supported board -- the ONLY place
                           in the tree that names a GPIO
 include/emulator/         esp32-qemu.h: env:qemu's profile, a board for
                           Espressif's QEMU rather than a real one;
-                          esp32-qemu/: its panel, touch and flash guard
+                          esp32-qemu/: its panel, touch, keys and flash
+                          guard
 include/AppVersion.h      the version and the product's name
 include/UpdateChannel.h   the update check's one compiled-in address
 src/main.cpp              bringup entrypoint + normal app setup/loop
@@ -2638,7 +2648,9 @@ src/engine/               Game, LauncherApp, GameCatalog, AppRegistry,
                           notice is up, and where it goes),
                           AppRuntimeIdentity,
                           AppRuntimeSelector (the d-pad's selector, on a
-                          board with keys), AppRuntimeLights (the
+                          board with keys), AppRuntimeControlsLog (the
+                          screen in words, for a test in the emulator
+                          alone), AppRuntimeLights (the
                           console's light test),
                           AppRuntimeConsole (+Settings, +Profiles),
                           AppRuntimeContext (the calls every screen makes,
@@ -3038,7 +3050,8 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           walk_test.py (every screen of the PC build walked
                           with a remote's keys; run before handing anybody a
                           Linux image) over driver.py (what a test may ask
-                          of a platform) + driver_pc.py (the PC build's) +
+                          of a platform) + driver_pc.py (the PC build's) and
+                          driver_esp32.py (env:qemu's) +
                           walk_parts.py (what each part covers and needs,
                           and the runner that leaves out and says so) +
                           check_walk_parts.py,
