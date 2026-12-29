@@ -11,6 +11,7 @@
 
 #include <string.h>
 #include "AppVersion.h"
+#include "engine/GroupGames.h"
 #include "engine/NearbyPlay.h"
 #include "hal/BleBeacon.h"
 #include "hal/Clock.h"
@@ -140,6 +141,14 @@ bool BrainoApp::openCardGameRefused() {
 }
 
 void BrainoApp::openApp(const AppDefinition& app) {
+    if (&app == GroupGames::tile()) {
+        /* The platform's, drawn over the launcher, so that is where leaving
+         * them leads, from the search as well. */
+        board_.playSound(Sound::Select);
+        if (activeGame_ != &launcher_) goHome();
+        GroupGames::open();
+        return;
+    }
     /* Asked before anything moves: the splash below does not pass through
      * launch(), so this door needs the card-game rule as much as that one. */
     if (cardGameRefused(app)) return;

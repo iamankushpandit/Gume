@@ -139,7 +139,7 @@ should start there: it shows where each string lands and how much room it has.
 
 The strings are tables in the app itself, built from the `.po` files. A 32-bit
 hash of the English finds the string, so the English is not stored twice, and
-the letters a language uses most take one byte each. Measured on the 1,115
+the letters a language uses most take one byte each. Measured on the 1,116
 strings of the system screens:
 
 | | Bytes | For each byte of English |
@@ -166,8 +166,8 @@ the app runs out of room, the same 448 KB of data partition can be handed to
 
 | Set | Files | Strings | All four languages |
 |---|---|---:|---:|
-| The boards | `src/ui/LangStrings.cpp`, `src/ui/LangGlyphs.cpp` | 1,115 | 104,070 bytes |
-| Linux and Android | `host/src/HostLangStrings.cpp`, `HostLangGlyphs.cpp` | 7,833 | 895,724 bytes |
+| The boards | `src/ui/LangStrings.cpp`, `src/ui/LangGlyphs.cpp` | 1,116 | 104,342 bytes |
+| Linux and Android | `host/src/HostLangStrings.cpp`, `HostLangGlyphs.cpp` | 7,853 | 898,015 bytes |
 
 A string belongs to the boards' set if anything but a game draws it
 (`device_keys()` in `tools/lang_catalog.py`); the rest is the games'. The

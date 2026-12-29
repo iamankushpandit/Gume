@@ -74,6 +74,7 @@ enum class LauncherIcon : uint8_t {
     SystemInfo,
     Nearby,
     Expansions,
+    GroupGames,     // the tile consoles with HDMI have (engine/GroupGames.h)
 };
 
 void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,

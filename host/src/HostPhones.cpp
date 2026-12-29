@@ -21,6 +21,7 @@
 #include "HostWifiOs.h"
 #include "HotspotPolicy.h"
 #include "PhoneActivity.h"
+#include "PhoneIdle.h"
 #include "PhoneMark.h"
 #include "PhonePairing.h"
 #include "ui/Lang.h"
@@ -57,6 +58,7 @@ std::string url;
 std::vector<Phone> phones;
 Party::Room room;
 bool party = false;
+bool byTile = false;                    // turned on by the launcher's tile
 Phase phase = Phase::Wait;
 int answerer = -1;
 uint32_t phaseUntilMs = 0;
@@ -94,7 +96,7 @@ std::atomic<bool> starterCancel{false};
 bool onDemand = false;
 bool listening = false;
 int listenPort = 0;
-uint32_t busyMs = 0;                // the last time a phone, a card or a game was there
+PhoneIdle idle(IDLE_MS);            // when a page nobody uses stops listening
 uint32_t gridReadMs = 0;
 
 /* The search for the network phones use, as the frame loop sees it. */
@@ -255,6 +257,19 @@ void networkFound(uint32_t now) {
     changed();
 }
 
+/* For the stage that says how to join: what is under the first step. */
+HostParty::Door wayIn() {
+    HostParty::Door d;
+    d.phones = static_cast<unsigned>(phones.size());
+    d.looking = !netAnnounced;
+    if (d.looking) return d;     // the thread that looks may be writing
+    std::lock_guard<std::mutex> g(netLock);
+    if (url.empty()) return d;
+    if (net.own) d.how.push_back(HostParty::fmt(Lang::tr("Wi-Fi %s, password %s"), net.ssid.c_str(), net.password.c_str()));
+    d.how.push_back(net.own ? HostParty::fmt(Lang::tr("then %s"), url.c_str()) : url);
+    return d;
+}
+
 }   // namespace
 
 /* Whether this device can put its picture on a television: the kernel
@@ -315,7 +330,7 @@ void begin(const Setup& setup) {
      * without a page: nothing could be done with it, and it would keep the
      * console awake. */
     if (on && !onDemand && setup.firstCard) joinCard.raise(true);
-    std::printf("[phones] %s\n", !on ? "the page could not listen" : onDemand ? "the page listens once the phone button is pressed" : "the page listens from start-up");
+    std::printf("[phones] %s\n", !on ? "the page could not listen" : onDemand ? "the page listens once the phone button or the Group games tile is pressed" : "the page listens from start-up");
     std::fflush(stdout);
 }
 
@@ -429,7 +444,14 @@ void tick(uint32_t now, TFT_eSPI* panel) {
         gridShown = quizNow();
         if (was != gridShown) changed();
     }
+    if (HostParty::inviting()) HostParty::door(wayIn());
     HostParty::tick(now);
+    /* The tile was looked at and left with nobody in the room: no quiz is
+     * asked to a group there is not. */
+    if (byTile && !HostParty::up()) {
+        byTile = false;
+        if (room.connected() == 0) setParty(false);
+    }
     if (HostParty::takeTell()) sendState();
     if (!HostParty::up()) tickTyping(now);
     if (party && !HostParty::up()) stepParty(now);
@@ -444,8 +466,7 @@ void tick(uint32_t now, TFT_eSPI* panel) {
             findNetwork();
         }
     }
-    if (listening && (!phones.empty() || joinCard.wanted() || HostParty::up() || busyMs == 0)) busyMs = now;
-    if (onDemand && listening && now - busyMs >= IDLE_MS) unlisten();
+    if (onDemand && listening && idle.over(now, static_cast<unsigned>(phones.size()), joinCard.wanted())) unlisten();
 }
 
 int stops(int16_t* x0, int16_t* y0, int16_t* x1, int16_t* y1, int max) {
@@ -535,10 +556,31 @@ void openCard() {
     std::fflush(stdout);
     if (!pageUp) return;            // so there is nothing for a card to say
     if (netAnnounced && !netReachable) findNetwork();   // none last time: there may be one now
-    busyMs = lastNow;
+    idle.asked(lastNow);
     joinCard.ask(lastNow, netReady);
     /* The press that asked is still down, and must not put it away again. */
     buttonHeld = true;
+    changed();
+}
+
+/* The group games' tile on the launcher. The same page and the same network
+ * as the card's, with nothing in front of the room but how to join. */
+void openGroupGames() {
+    if (!on) return;
+    std::printf("[phones] group games from their tile\n");
+    std::fflush(stdout);
+    if (!listen()) {
+        std::printf("[phones] the page could not listen\n");
+        std::fflush(stdout);
+        return;
+    }
+    if (netAnnounced && !netReachable) findNetwork();
+    idle.asked(lastNow);
+    joinCard.hide();
+    byTile = !party;
+    setParty(true);
+    HostParty::invite();
+    buttonHeld = true;   // the press that asked is still down
     changed();
 }
 

@@ -98,6 +98,9 @@ struct Facts {
      * page about them is not shown. Named for the exception so that a Facts
      * left at its defaults has the letters, as a console does. */
     bool noLetters = false;
+    /* The launcher has the group games' tile (engine/GroupGames.h): a console
+     * with HDMI. The tour has a page about it. */
+    bool groupGames = false;
     /* Nearby play is on: the beacon and the sharing, both stored. It is the
      * answer to the Nearby step, so the step after it comes and goes with
      * that answer, as the time zone does with the network, and a power cut
@@ -287,6 +290,7 @@ constexpr bool isStep(uint8_t stage) {
  * draws a real screen and rings the control it is about (SetupTour.cpp). */
 enum class TourPage : uint8_t {
     Tiles,     // a game's tile
+    Group,     // the group games' tile
     Pages,     // Prev, Next and the letters
     Name,      // who is playing
     Lock,      // the padlock, and the speaker beside it
@@ -303,6 +307,7 @@ constexpr uint8_t TOUR_PAGE_COUNT = static_cast<uint8_t>(TourPage::Apps) + 1;
 /* Games from a card are spoken of only where a card can bring any. */
 constexpr bool shown(TourPage page, const Facts& facts) {
     return page == TourPage::Cards ? facts.cards
+         : page == TourPage::Group ? facts.groupGames
          : page == TourPage::Pages ? !facts.noLetters
                                    : true;
 }

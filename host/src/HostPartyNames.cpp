@@ -40,6 +40,7 @@ class NamesGame : public Game {
 public:
     const char* id() const override { return "names"; }
     const char* title() const override { return Lang::key("Name one"); }
+    const char* inShort() const override { return Lang::key("Name one with that letter."); }
     const char* howTo() const override {
         return Lang::key("Name up to three things that fit, like an animal beginning with B. An answer nobody else "
                          "gave scores 3; one somebody else gave too scores 1.");

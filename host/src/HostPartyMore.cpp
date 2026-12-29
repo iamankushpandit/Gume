@@ -103,6 +103,7 @@ class MoreGame : public Game {
 public:
     const char* id() const override { return "more"; }
     const char* title() const override { return Lang::key("Which is more?"); }
+    const char* inShort() const override { return Lang::key("Pick the bigger of two."); }
     const char* howTo() const override {
         return Lang::key("Two real things on the TV. Pick the taller, heavier, faster or bigger one on your phone. "
                          "Right answers in a row score more.");

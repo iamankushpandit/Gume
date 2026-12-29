@@ -10,6 +10,7 @@
 #include "SetupScreen.h"
 
 #include "engine/AppRegistry.h"
+#include "engine/GroupGames.h"
 #include "engine/LauncherApp.h"
 #include "engine/TourCard.h"
 #include "games/ProfileApp.h"
@@ -71,6 +72,8 @@ const char* pageWords(TourPage page) {
             return playableHereCount() < playableAppCount()
                 ? Lang::key("Every game has a tile. Press one to play it. A dimmed one cannot be played here: press it to see why.")
                 : Lang::key("Every game has a tile. Press one to play it.");
+        case TourPage::Group:
+            return Lang::key("Group games: the whole room plays together, each on their own phone.");
         case TourPage::Pages:
             return Lang::key("Prev and Next turn the page. A letter on the right goes straight to the games that begin with it.");
         case TourPage::Name:
@@ -137,8 +140,10 @@ Rect SetupScreen::tourTarget(GameHost& host) const {
     switch (tourPage_) {
         case TourPage::Tiles: {
             const Rect rail = launcher_->railBox(host);
-            return LauncherLayout::tileRect(0, mode, w, h, rail.w);
+            /* The first game's, after the group games' where there is one. */
+            return LauncherLayout::tileRect(GroupGames::tile() != nullptr ? 1 : 0, mode, w, h, rail.w);
         }
+        case TourPage::Group:  return LauncherLayout::tileRect(0, mode, w, h, launcher_->railBox(host).w);
         case TourPage::Pages:  return launcher_->railBox(host);
         case TourPage::Name:   return launcher_->nameButton();
         case TourPage::Lock: {

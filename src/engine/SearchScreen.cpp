@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "BoardConfig.h"
+#include "engine/GroupGames.h"
 #include "engine/AppRegistry.h"
 #include "hal/Board.h"
 #include "ui/GreyRenderer.h"
@@ -81,7 +82,8 @@ void SearchScreen::find(GameHost& host, uint8_t room) {
             const bool described = GameSearch::describes(tr(app.subtitle()), query_) ||
                                    GameSearch::describes(app.subtitle(), query_) ||
                                    GameSearch::describes(tr(app.blurb()), query_) ||
-                                   GameSearch::describes(app.blurb(), query_);
+                                   GameSearch::describes(app.blurb(), query_) ||
+                                   (&app == GroupGames::tile() && GroupGames::holds(query_));
             if (GameSearch::rank(tr(app.title()), app.title(), query_, described) != want) continue;
             ++matches_;
             if (shownCount_ < room) shown_[shownCount_++] = i;

@@ -21,6 +21,10 @@
 //  - The clock (issue 338) fits its band in every game, language and size,
 //    and the piece painted again each second is the whole of what changed:
 //    painted alone it leaves the very picture painting everything does.
+//  - How to join (issue 326) says all of it in every language and size, ticks
+//    each step as it happens and goes on to the games by itself; opened with
+//    somebody in the room it starts there. The search finds the tile by each
+//    game's name.
 //  - A question is announced first, everybody answering lets the clock run
 //    out rather than jump, and Next pressed twice skips no question.
 //  - The games take their questions from BRAINO_SEED's generator: the same
@@ -30,7 +34,7 @@
 // Run by CI through tools/run_host_tests.py; by hand, from the repository's
 // root:
 //
-//   g++ -std=c++17 -O2 -Wall -Wextra -I test/host/stage -I host/src -I src -I src/games -I host/shim test/host/party_stage_test.cpp host/src/HostParty.cpp host/src/HostPartyMap.cpp host/src/HostPartyDraw.cpp host/src/HostPartyBluff.cpp host/src/HostPartySpell.cpp host/src/HostPartyRace.cpp host/src/HostPartyMore.cpp host/src/HostPartyNames.cpp host/src/HostPartyQuiz.cpp host/src/PartyContent.cpp host/src/PartyWorldMap.cpp host/src/PartyQuizzes.cpp host/src/HostText.cpp host/src/HostLangUtf8.cpp host/src/HostLangStrings.cpp host/src/HostLangGlyphs.cpp src/games/ElementData.cpp src/games/ElementDataTable.cpp src/games/GreWordTable.cpp src/ui/Lang.cpp src/ui/LangText.cpp -o party_stage_test && ./party_stage_test
+//   g++ -std=c++17 -O2 -Wall -Wextra -I test/host/stage -I host/src -I src -I src/games -I host/shim test/host/party_stage_test.cpp host/src/HostParty.cpp host/src/HostPartyMap.cpp host/src/HostPartyDraw.cpp host/src/HostPartyBluff.cpp host/src/HostPartySpell.cpp host/src/HostPartyRace.cpp host/src/HostPartyMore.cpp host/src/HostPartyNames.cpp host/src/HostPartyQuiz.cpp host/src/HostPartyJoin.cpp host/src/PartyContent.cpp host/src/PartyWorldMap.cpp host/src/PartyQuizzes.cpp host/src/HostText.cpp host/src/HostLangUtf8.cpp host/src/HostLangStrings.cpp host/src/HostLangGlyphs.cpp src/games/ElementData.cpp src/games/ElementDataTable.cpp src/games/GreWordTable.cpp src/ui/Lang.cpp src/ui/LangText.cpp -o party_stage_test && ./party_stage_test
 //
 // `./party_stage_test <folder>` also writes every one of those screens there
 // as a .ppm, to be looked at.
@@ -106,16 +110,16 @@ static const char* const GAME_IDS[] = {"map", "draw", "bluff", "spell", "race", 
 static const Size SIZES[] = {{1280, 720, 3, "720p"}, {1920, 1080, 4, "1080p"}, {640, 480, 2, "640x480"}};
 
 static std::vector<uint32_t> shot;
+static HostQr::Code code;        // none, until joining() has one
 
 static void paint(const Size& s, const std::string& name) {
     drawn.clear();
     HostParty::tick(now);
     HostPhones::Overlay out;
-    HostQr::Code none;
     /* A url of its own each time, so that it is always painted. */
     static int n = 0;
     if (!alone) ++n;
-    CHECK(HostParty::overlay(out, s.w, s.h, s.unit, std::string(static_cast<size_t>(1 + n % 2), ' '), none));
+    CHECK(HostParty::overlay(out, s.w, s.h, s.unit, std::string(static_cast<size_t>(1 + n % 2), ' '), code));
     shot.assign(out.argb, out.argb + static_cast<size_t>(s.w) * s.h);
     if (!folder || !out.argb) return;
     const std::string path = std::string(folder) + "/" + name + "-" + s.name + ".ppm";
@@ -190,6 +194,81 @@ static void instructions() {
         std::printf("smallest capital at %s: %d px on the list, %d px in the lobby\n", SIZES[s].name, least[0][s], least[1][s]);
     }
     Lang::setCurrent(Lang::Id::English);
+}
+
+/* The tile's own screen, in a room nobody has joined yet. */
+static void joining() {
+    HostParty::Game* const games[] = {&HostParty::mapGame(),  &HostParty::drawGame(), &HostParty::bluffGame(),
+                                      &HostParty::spellGame(), &HostParty::raceGame(), &HostParty::moreGame(),
+                                      &HostParty::namesGame(), &HostParty::quizGame()};
+    static const char* const STEPS[] = {"Scan this code with your phone's camera.", "Type your name.",
+                                        "The first to join picks a game."};
+    HostQr::Code square;
+    square.size = 29;
+    square.dark.assign(29 * 29, 0);
+    for (size_t i = 0; i < square.dark.size(); i += 2) square.dark[i] = 1;
+    HostParty::Door looking, none, open;
+    looking.looking = true;
+    open.how = {"Wi-Fi Braino-WXYZ, password abcd-efgh-jkmn", "http://192.168.1.20:8080"};
+    HostParty::invite();
+    CHECK(HostParty::up() && HostParty::inviting());
+    for (uint8_t l = 0; l < Lang::COUNT; ++l) {
+        Lang::setCurrent(static_cast<Lang::Id>(l));
+        const std::string lang = Lang::englishName(Lang::current());
+        for (const Size& s : SIZES) {
+            const auto said = [&](const char* what, int perMille) {
+                const int cap = saidAt(Lang::tr(what));
+                if (cap < s.h * perMille / 1000) std::printf("  ... join, %s at %s: %d for \"%s\"\n", lang.c_str(), s.name, cap, what);
+                CHECK(cap >= s.h * perMille / 1000);
+            };
+            code = HostQr::Code();
+            HostParty::door(looking);
+            paint(s, "join-looking-" + lang);
+            said("Looking for networks", 25);
+            HostParty::door(none);
+            paint(s, "join-none-" + lang);
+            said("Join a Wi-Fi network in Settings first.", 25);
+            code = square;
+            HostParty::door(open);
+            paint(s, "join-" + lang);
+            for (const char* step : STEPS) said(step, 25);
+            for (const std::string& how : open.how) CHECK(saidAt(how) >= s.h * 14 / 1000);
+            for (HostParty::Game* g : games) {
+                said(g->title(), 14);
+                said(g->inShort(), 14);
+            }
+            CHECK(saidAt("1") && saidAt("2") && saidAt("3"));
+        }
+    }
+    Lang::setCurrent(Lang::Id::English);
+    now += 60000;
+    HostParty::tick(now);
+    CHECK(HostParty::inviting());                   // nobody: it stays
+    HostParty::door(open);
+    open.phones = 1;
+    HostParty::door(open);
+    paint(SIZES[0], "join-scanned");
+    CHECK(!saidAt("1") && saidAt("2") && saidAt("3"));   // a tick has no number
+    int seat = -1;
+    room.join(0, 100u + 'A', "Ana", now, seat);
+    paint(SIZES[0], "join-joined");
+    CHECK(!saidAt("1") && !saidAt("2") && saidAt("3") && saidAt("Ana 0"));
+    now += HostParty::JOINED_MS - 1;
+    HostParty::tick(now);
+    CHECK(HostParty::inviting());
+    ++now;
+    HostParty::tick(now);
+    CHECK(HostParty::up() && !HostParty::inviting());    // on to the games, by itself
+    HostParty::back();
+    CHECK(!HostParty::up());
+    HostParty::invite();
+    CHECK(HostParty::up() && !HostParty::inviting());    // somebody is here: the games at once
+    HostParty::close();
+
+    for (HostParty::Game* g : games) CHECK(HostParty::called(g->title()));
+    CHECK(HostParty::called("pin") && !HostParty::called("") && !HostParty::called("zzz"));
+    code = HostQr::Code();
+    room.leave(seat);
 }
 
 /* What fit() promises any caller: every word, in the height asked for. */
@@ -632,18 +711,19 @@ static void seeded(const char* self) {
 }
 
 int main(int argc, char** argv) {
+    HostParty::attach(&room, nullptr);
+    if (argc > 1 && std::strcmp(argv[1], "--questions") != 0) folder = argv[1];
+    if (argc == 1 || folder) joining();
     for (const char* name : {"Ana", "Bo", "Cy", "Dee", "Eve", "Fin", "Gus", "Hal"}) {
         int seat = -1;
         room.join(0, 100u + static_cast<uint32_t>(name[0]), name, now, seat);
     }
-    HostParty::attach(&room, nullptr);
     if (argc > 1 && std::strcmp(argv[1], "--questions") == 0) {
         /* Alone on its line: the controller logs to standard output too. */
         const std::string q = questions();
         std::printf("%s", q.c_str());
         return 0;
     }
-    if (argc > 1) folder = argv[1];
     paragraphs();
     instructions();
     lineGaps();
