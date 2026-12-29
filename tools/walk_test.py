@@ -1170,14 +1170,18 @@ class Walk:
         if not self.picker():
             return
         self.check(f"Choose your profile, choosing {player}", self.controls)
-        if admin and not self.admin:
+        if admin:
+            if not self.admin:
+                self.choose(player)
+                self.check("Admin PIN pad", set())
+                self.c.press("back")
+                if self.s["screen"] != "Profiles" or self.find("Guest") < 0:
+                    self.fail("Back on the PIN pad does not lead to the player list")
+                    self.picker()
+            # The PIN is asked every time, of the administrator too.
             self.choose(player)
-            self.check("Admin PIN pad", set())
-            self.c.press("back")
-            if self.s["screen"] != "Profiles" or self.find("Guest") < 0:
-                self.fail("Back on the PIN pad does not lead to the player list")
-                self.picker()
-            self.choose(player)
+            if not self.pin_pad():
+                self.fail(f"choosing {player}, already the administrator: {self.admin}, asked no PIN")
             self.pin("0000")
         else:
             self.choose(player)
