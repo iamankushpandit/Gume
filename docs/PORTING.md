@@ -257,7 +257,7 @@ mode below has actually happened.
    the channels are crossed; LED permanently on means `commonAnode` is wrong.
    The serial console's `lights` command blinks every light the firmware
    drives, one at a time, and names each on the log.
-7. **The beacon is seen.** Switch Beacon on (*Settings → Device*) and check
+7. **The beacon is seen.** Switch Beacon on (*Settings → Nearby*) and check
    with a phone's BLE scanner that the name and the manufacturer data match
    `docs/BLE_BEACON_SPEC.md`.
 8. **Wi-Fi joins and the clock is right.** Join a network from the Wi-Fi

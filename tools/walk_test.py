@@ -3078,6 +3078,63 @@ def check_apps_given(walk: "Walk"):
             walk.fail(f"Scores and other apps did not put {app} on Ann's launcher")
 
 
+@part(covers="app:settings app:nearby", needs="keys controls cable")
+def check_nearby_tab(walk: "Walk"):
+    """Settings' Nearby tab (issue 325), worked with the remote's keys and
+    read back over the cable: each switch does what it says with the beacon
+    on, the two that ride on it refuse with it off, Who is here opens Nearby,
+    and none of it is left on the tabs it came from."""
+    walk.at("Settings, the Nearby tab")
+    c = walk.c
+    c.ask("unlock 0000")
+
+    def is_on(key: str) -> bool:
+        return 'value="on"' in c.ask("get " + key)
+
+    def full(label: str) -> str:
+        return next((n for n in walk.names(False) if n.startswith(label + ": ")), "")
+
+    def press(label: str, key: str, moves: bool):
+        before = is_on(key)
+        if not (full(label) and walk.choose(full(label))):
+            walk.fail(f"{label} on the Nearby tab is not reached with the keys")
+        elif not walk.wait(lambda: (is_on(key) != before) is moves, 3):
+            walk.fail(f"{label} pressed: {key} was {before} and is {is_on(key)}")
+        elif not moves:
+            time.sleep(0.5)
+            if is_on(key) != before:
+                walk.fail(f"{label} changed {key} with the beacon off")
+
+    walk.be("Admin", admin=True)
+    if not walk.admin_tab("Who is here"):
+        walk.fail("Settings has no Nearby tab")
+        return
+    tabs = sum(n == "tab" for n in walk.names())
+    if tabs != 5:
+        walk.fail(f"Settings has {tabs} tabs, not five")
+    if is_on("beacon"):
+        press("Beacon", "beacon", True)
+    press("Nearby play", "nearby", False)
+    press("Find alert", "find_alert", False)
+    press("Beacon", "beacon", True)
+    press("Nearby play", "nearby", True)
+    press("Find alert", "find_alert", True)
+    press("Find alert", "find_alert", True)
+    walk.check("Settings, the Nearby tab", walk.bar)
+    if not (walk.choose("Who is here") and walk.wait_screen("Nearby")):
+        walk.fail("Who is here does not open Nearby")
+    for beside, gone in (("Reset device", "Beacon"), ("Test sound", "Find alert")):
+        if not walk.admin_tab(beside):
+            walk.fail(f"no tab of Settings has {beside}")
+        elif full(gone):
+            walk.fail(f"{gone} is still beside {beside}")
+    walk.admin_tab("Who is here")
+    if is_on("beacon"):
+        press("Beacon", "beacon", True)
+    c.ask("lock")
+    walk.home()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("binary")
@@ -3201,6 +3258,7 @@ def main() -> int:
                 do(check_ring_while_computer_plays, walk)
                 do(check_elements_squares, walk)
                 do(check_answers_with_a_remote, walk)
+                do(check_nearby_tab, walk)
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
             tail = stop(console, walk) or tail

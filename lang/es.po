@@ -1000,7 +1000,7 @@ msgstr "Acerca de"
 msgid "What Braino! is."
 msgstr "Qué es Braino!"
 
-#: src/engine/AppRegistry.cpp src/games/LudoPanel.cpp src/games/MancalaDraw.cpp src/games/NearbyApp.cpp
+#: src/engine/AppRegistry.cpp src/games/LudoPanel.cpp src/games/MancalaDraw.cpp src/games/NearbyApp.cpp src/games/SettingsApp.cpp
 #, fuzzy
 msgid "Nearby"
 msgstr "Cerca"
@@ -30363,16 +30363,6 @@ msgstr "Enciéndela en"
 
 #: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
-msgid "Settings > Beacon"
-msgstr "Ajustes > Baliza"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
-msgid "Then"
-msgstr "Luego"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
 msgid "Settings > Nearby"
 msgstr "Ajustes > Cerca"
 
@@ -31977,11 +31967,6 @@ msgstr "Admin"
 msgid "Light: %s"
 msgstr "Luz: %s"
 
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Beacon: %s"
-msgstr "Baliza: %s"
-
 #: src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Network"
@@ -31996,16 +31981,6 @@ msgstr "Hora: %u h"
 #, fuzzy
 msgid "Letters: %s"
 msgstr "Letras: %s"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Nearby: %s"
-msgstr "Cerca: %s"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "needs Beacon"
-msgstr "pide Baliza"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
@@ -32031,6 +32006,51 @@ msgstr "Borra puntos, nombres, Wi-Fi y ajustes"
 #, fuzzy
 msgid "Brightness"
 msgstr "Brillo"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Beacon: %s"
+msgstr "Baliza: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Nearby play: %s"
+msgstr "Juego cercano: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Find alert: %s"
+msgstr "Al buscarla: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Ring"
+msgstr "Suena"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Quiet"
+msgstr "Callada"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Who is here"
+msgstr "Quién está aquí"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Beacon lets consoles in the room see this one."
+msgstr "Con la baliza, las consolas de la sala ven esta."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Turn it off and everything on this page is off."
+msgstr "Sin ella, nada de esta página funciona."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "This console is %s."
+msgstr "Esta consola es %s."
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
@@ -32171,21 +32191,6 @@ msgstr "Probar"
 #, fuzzy
 msgid "Say hello"
 msgstr "Saludar"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Find alert: %s"
-msgstr "Al buscarla: %s"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Ring"
-msgstr "Suena"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Quiet"
-msgstr "Callada"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy

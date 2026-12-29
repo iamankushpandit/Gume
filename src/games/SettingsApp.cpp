@@ -25,7 +25,7 @@ using Lang::tr;
  * have taken it well past 700:
  *
  *   SettingsApp.cpp    this file -- lifecycle, tabs, update(), render()
- *   SettingsPanels.cpp  the four tab bodies and the geometry of their rows
+ *   SettingsPanels.cpp  the tab bodies and the geometry of their rows
  *   SettingsPin.cpp     the PIN pad and the Admin tab it belongs to
  *
  * The split is by concern rather than by size: the pad is a self-contained
@@ -59,8 +59,7 @@ void SettingsApp::begin(GameHost& host) {
 /* Tab strip sits directly under the top bar; the rows start below its
  * baseline. The width divides evenly between the tabs, and the last one takes
  * whatever the division left over so the strip always reaches the right edge
- * -- 320 / 4 is exact, 320 / 3 was not, and the fudge belongs in one place
- * rather than in each tab's own accessor. */
+ * -- the fudge belongs in one place rather than in each tab's own accessor. */
 Rect SettingsApp::tabRect(uint8_t index) const {
     const int16_t w = static_cast<int16_t>(panelW_ / TAB_COUNT);
     const int16_t x = static_cast<int16_t>(index * w);
@@ -262,16 +261,11 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
             board.playSound(Sound::Boot);
             return;
         }
-        if (findAlertRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-            /* No soundEnabled() guard, unlike every control above. Muted is
-             * precisely when this matters: it decides whether a find may
-             * unmute the console to answer. */
-            const bool ring = !board.findAlertEnabled();
-            board.setFindAlertEnabled(ring);
-            if (ring && board.soundEnabled()) board.playSound(Sound::Bell);
-            markControl(findAlertRect());
-            return;
-        }
+        return;
+    }
+
+    if (tab_ == Tab::Nearby) {
+        updateNearbyTab(host, touch);
         return;
     }
 
@@ -396,24 +390,6 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
     if (lettersRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         board.setLettersShown(!board.lettersShown()); markControl(lettersRect()); return;
     }
-    if (bleRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-        board.setBleBeaconEnabled(!board.bleBeaconEnabled());
-        /* Nearby play rides on this radio. Turning the beacon off stands it
-         * down (NearbyPlay::tick watches for exactly that); turning the beacon
-         * back on re-arms whatever the owner had chosen here. */
-        markControl(bleRect());
-        markControl(nearbyRect());   // the beacon takes Nearby with it
-        return;
-    }
-    if (nearbyRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-        if (!board.bleBeaconEnabled()) {
-            /* Refusing out loud beats a switch that flips and does nothing. */
-            board.beepError();
-            markControl(nearbyRect()); return;
-        }
-        NearbyPlay::setEnabled(board, !NearbyPlay::enabled());
-        markControl(nearbyRect()); return;
-    }
     if (resetRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         if (confirmReset_) {
             /* The PIN before anything is erased, 0000 too: being the
@@ -462,6 +438,43 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
         stepLevel(host, held_, false);
         return;
     }
+}
+
+void SettingsApp::updateNearbyTab(GameHost& host, const TouchPoint& touch) {
+    Board& board = host.board();
+    if (bleRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        board.setBleBeaconEnabled(!board.bleBeaconEnabled());
+        /* Nearby play rides on this radio. Turning the beacon off stands it
+         * down (NearbyPlay::tick watches for exactly that); turning the beacon
+         * back on re-arms whatever the owner had chosen here. So the switches
+         * that ride on it change with it. */
+        markControl(bleRect());
+        markControl(nearbyRect());
+        markControl(findAlertRect());
+        return;
+    }
+    if (whoIsHereRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        host.openNearby();
+        return;
+    }
+    const bool play = nearbyRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP);
+    if (!play && !findAlertRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) return;
+    if (!board.bleBeaconEnabled() || (!play && !Board::hasSound())) {
+        /* Refusing out loud beats a switch that flips and does nothing. */
+        board.beepError();
+        return;
+    }
+    if (play) {
+        NearbyPlay::setEnabled(board, !NearbyPlay::enabled());
+        markControl(nearbyRect());
+        return;
+    }
+    /* No soundEnabled() guard: muted is precisely when this matters, because
+     * it decides whether a find may unmute the console to answer. */
+    const bool ring = !board.findAlertEnabled();
+    board.setFindAlertEnabled(ring);
+    if (ring && board.soundEnabled()) board.playSound(Sound::Bell);
+    markControl(findAlertRect());
 }
 
 Rect SettingsApp::heldRect() const {
@@ -518,11 +531,10 @@ void SettingsApp::renderStatic(GameHost& host) {
         return;
     }
 
-    /* Four tabs across 320px is 80px each, which at font 1 holds every one of
-     * these labels whole. Check a new one against the narrowest tab before
-     * adding it -- TFT_eSPI drops characters off the right edge without a mark
-     * rather than truncating visibly. */
-    static const char* const TAB_LABELS[TAB_COUNT] = {Lang::key("Device"), Lang::key("Power"), Lang::key("Sound"), Lang::key("Admin")};
+    /* Five tabs across 320px is 64px each, 54 of it for the label, and every
+     * one of these is whole there in every language: tools/lang_fit.py holds
+     * them to it. */
+    static const char* const TAB_LABELS[TAB_COUNT] = {Lang::key("Device"), Lang::key("Nearby"), Lang::key("Power"), Lang::key("Sound"), Lang::key("Admin")};
     for (uint8_t i = 0; i < TAB_COUNT; ++i) {
         Ui::drawTab(tft, tabRect(i), tr(TAB_LABELS[i]), static_cast<Tab>(i) == tab_);
     }
@@ -613,6 +625,7 @@ void SettingsApp::renderDynamic(GameHost& host) {
 
     switch (tab_) {
         case Tab::Device: renderDeviceTab(host); break;
+        case Tab::Nearby: renderNearbyTab(host); break;
         case Tab::Power:  renderPowerTab(host);  break;
         case Tab::Sound:  renderSoundTab(host);  break;
         case Tab::Admin:  renderAdminTab(host);  break;
