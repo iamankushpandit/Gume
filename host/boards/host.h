@@ -128,7 +128,7 @@ inline constexpr BoardProfile BOARD = {
     /* The handheld's light, as the firmware's status LED: see
      * host/src/HostLed.h. A device without one simply shows nothing. */
     RgbLedProfile{
-        HostPin::LED_R, HostPin::LED_G, HostPin::LED_B, false, 0,
+        HostPin::LED_R, HostPin::LED_G, HostPin::LED_B, false, 0, PIN_NONE,
     },
     AudioProfile{
         PIN_NONE,                 // speakerPin

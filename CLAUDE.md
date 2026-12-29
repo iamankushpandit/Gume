@@ -2743,7 +2743,10 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           (every cue and the spoken phrase),
                           Sound.h (the cue vocabulary), BoardButton (the BOOT
                           key), GameVisibility (which games a player sees,
-                          keyed by id; pure, host-tested), DataFiles (whole
+                          keyed by id; pure, host-tested), PixelLed (the
+                          status LED where it is one WS2812 pixel) +
+                          PixelCode (what it is sent; pure, host-tested),
+                          DataFiles (whole
                           files for what is too big for NVS: the practice
                           records), UpdateGate (when the update check may
                           run; pure, host-tested), BoardUpdate (is a newer
