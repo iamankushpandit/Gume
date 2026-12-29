@@ -649,7 +649,13 @@ the script runs as root and is handed the password (issue 57).
 modes, and the console says which one its screen wants
 (`HostPhonesType.cpp`, the `mode` in every state): the d-pad, a number
 pad where the screen's keyboard has only digits (a PIN), the phone's own
-keyboard where it has letters, and a touch pad in Trace and Cursive. A
+keyboard where it has letters, and a touch pad in Trace and Cursive. Under a
+group game there is a small remote too (`under()` in the page, issue 340):
+arrows, OK and Back, no Home, on a paired phone with a seat. It is fixed to
+the foot of the window and the page ends above it, so it never covers an
+answer; it starts open where there is room, folds by itself for drawing, the
+map, the letters and the keyboard, and otherwise keeps the player's last
+choice. A new question lets go of a held key (`letGo()`). A
 choice made by hand holds until the screen wants something else. Typing
 is presses of the screen's own keys, found by what is written on them,
 with the case and symbol keys pressed first where needed, so nothing in

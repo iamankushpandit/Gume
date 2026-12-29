@@ -13,6 +13,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The website's visit counter says which version was installed.** Every
   install click after 5.16.0 was still counted as 5.14.0, because the counter
   keeps the first label it sees; the version is now part of each click's name.
+- **The remote is under the answers in a group game.** Nobody goes from one page
+  of the phone to the other and back for an arrow or OK: a small remote stands
+  below the game, folds with a tap, and makes room by itself for drawing, the
+  map, spelling and typing.
 
 ## 5.16.0 — 2026-12-25
 

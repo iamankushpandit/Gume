@@ -517,7 +517,8 @@ globalThis.document={documentElement:__root,
  createElement(t){return new Elem(t)},
  querySelector:q=>__root.querySelector(q),
  querySelectorAll:q=>__root.querySelectorAll(q)};
-globalThis.localStorage={getItem:()=>null,setItem:__noop};
+globalThis.localStorage={kept:{},getItem(k){return this.kept[k]===undefined?null:this.kept[k]},setItem(k,v){this.kept[k]=String(v)}};
+globalThis.addEventListener=__noop;globalThis.innerHeight=900;
 try{Object.defineProperty(globalThis,"navigator",{value:{vibrate:__noop},configurable:true})}catch(x){}
 globalThis.location={host:"192.168.4.1"};
 globalThis.requestAnimationFrame=f=>f();
@@ -576,6 +577,33 @@ DRIVER = r"""
   say({t:"state",look,party:true,phase:"wait",full:true,stage:{mode:"pick",leader:false,leaderName:"Ana",games:[]}});
   if(!$("full").classList.contains("hide"))throw new Error("seated, and still told the group is full");
  });
+ /* The small remote under a game: whose it is, when it folds by itself,
+  * whose choice holds, and that no key stays down past its question. */
+ for(const lang of __LANGS__)run(lang+", the remote under a game",()=>{
+  localStorage.kept={};underWant=null;tab(true);__ws.onopen();st={party:false};shownKey="";
+  const look=Object.assign({},__LOOK__,{lang}),race=__RACE__,draw=__DRAW__;
+  const to=(paired,sg)=>say({t:"state",look,paired,party:true,phase:"wait",stage:sg});
+  const is=(when,on,open)=>{const a=!$("under").classList.contains("hide"),b=!$("underKeys").classList.contains("hide");
+   if(a!==on||b!==open)throw new Error(when+": the small remote is "+(a?b?"open":"one line":"not there"))};
+  const press=(k,ev2)=>__find($("underKeys"),e=>e.dataset.k===k)[0].listeners[ev2].forEach(f=>f(ev));
+  say({t:"you",token:7,seat:0,name:"Ana"});
+  to(false,race);is("a phone that never typed the code",false,false);
+  to(true,race);is("a sum, with room",true,true);
+  if(__find($("underKeys"),e=>e.dataset.k==="home").length)throw new Error("Home is on the small remote");
+  __ws.sent=[];press("up","pointerdown");to(true,Object.assign({},race,{q:"9 + 9 = ?"}));
+  if(__ws.sent.join()!=="key up 1,key up 0")throw new Error("a key held as the sum changed: "+__ws.sent.join());
+  press("up","pointerup");if(__ws.sent.length!==2)throw new Error("let go twice");
+  to(true,draw);is("drawing",true,false);
+  $("underBar").onclick();is("drawing, opened by hand",true,true);
+  to(true,race);is("a sum after that",true,true);
+  $("underBar").onclick();is("a sum, folded by hand",true,false);
+  if(localStorage.getItem("brainoUnder")!=="shut")throw new Error("the choice was not kept");
+  to(true,Object.assign({},race,{q:"8 + 8 = ?"}));is("the next sum",true,false);
+  tab(false);is("the Remote tab",false,false);
+  tab(true);say({t:"state",look,paired:true,party:false,phase:"wait",stage:{mode:"off"}});is("no game up",false,false);
+  underWant=null;innerHeight=300;to(true,race);$("party").offsetTop=0;$("party").offsetHeight=250;under();is("no room",true,false);
+  innerHeight=900;$("party").offsetHeight=0;
+ });
  if(__errors.length){console.log(__errors.join("\n"));process.exit(1)}
  console.log("ok "+STATES.length+" states");process.exit(0);
 })();
@@ -616,7 +644,9 @@ def run_node(js, node, extra):
         full = {lang: table.get(lang, {}).get(FULL, FULL) for lang in langs}
         driver = (DRIVER.replace("__STATES__", json.dumps(states(langs) + extra))
                   .replace("__LANGS__", json.dumps(langs)).replace("__LOOK__", json.dumps(LOOK))
-                  .replace("__FULL__", json.dumps(full)))
+                  .replace("__FULL__", json.dumps(full))
+                  .replace("__RACE__", json.dumps(GAMES["race"][0])).replace("__DRAW__", json.dumps(
+                      next(g for g in GAMES["draw"] if g["phase"] == "draw"))))
         with open(test, "w", encoding="utf-8") as f:
             f.write(HARNESS.replace("__TREE__", json.dumps(Tree(page_html()).root)) + "\n" + js.replace('"use strict";', "", 1) + "\n" + driver)
         r = subprocess.run([node, test], capture_output=True, text=True, timeout=120)
