@@ -428,6 +428,10 @@ wrong underneath. Named here so this page lists every one.
 - `host_i2s_exit_test.cpp`: the program's exit closes the sound device once,
   so it cannot hang there.
 - `power_ledger_test.cpp`: where the battery went.
+- `pixel_code_test.cpp`: what the FNK0104B's one-pixel status light is sent,
+  green first and never two colours too close together. That it lights in the
+  colour asked for is for somebody with the board to see: `lights` over the
+  cable names each colour as it shows it.
 - `app_image_test.cpp`: System Info's app size, read from the image's
   headers rather than by hashing the whole image; `check_frame_rules.py`
   refuses the calls that hash it.

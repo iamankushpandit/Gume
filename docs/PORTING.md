@@ -121,6 +121,9 @@ Things worth getting right the first time:
 - **`expander`** on the LED is 0 when `r`/`g`/`b` are GPIOs. A board whose
   LED hangs off an AW9523 I2C expander puts that expander's address here,
   and `r`/`g`/`b` become its ports (0..15); each channel is then on or off.
+- **`pixel`** on the LED is `PIN_NONE` unless it is one addressable pixel, a
+  WS2812: then it is that pixel's data line, `r`/`g`/`b` are `PIN_NONE`, and
+  the board header defines `GUME_HAS_PIXEL_LED` as 1.
 - **`parkedExpander`** is 0 unless the board carries an AW9523 I2C expander
   that the firmware drives no port of. That part still has to be named: an
   AW9523 does not power up as inputs (strapped to 0x58, all sixteen ports

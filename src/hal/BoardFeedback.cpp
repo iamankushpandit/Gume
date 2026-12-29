@@ -11,6 +11,7 @@
 
 #include "BleBeacon.h"
 #include "BoardExpander.h"
+#include "PixelLed.h"
 
 /* Feedback that is not sound: the RGB case LED, and the two radio switches
  * that sit beside it as device-wide settings.
@@ -60,6 +61,10 @@ void Board::setRgb(bool red, bool green, bool blue) {
         driveExpanderRgb(red, green, blue);
         return;
     }
+#endif
+#if GUME_HAS_PIXEL_LED
+    PixelLed::show(red ? 255 : 0, green ? 255 : 0, blue ? 255 : 0);
+    return;
 #endif
     const uint8_t on = BOARD.rgb.commonAnode ? LOW : HIGH;
     const uint8_t off = BOARD.rgb.commonAnode ? HIGH : LOW;
@@ -253,6 +258,13 @@ void Board::setRgbColor(uint8_t r, uint8_t g, uint8_t b) {
         return;
     }
 #endif
+#if GUME_HAS_PIXEL_LED
+    rgbR_ = r;
+    rgbG_ = g;
+    rgbB_ = b;
+    PixelLed::show(r, g, b);
+    return;
+#endif
     if (!rgbReady_) {
         attachRgbChannel(BOARD.rgb.r, RGB_CH_R);
         attachRgbChannel(BOARD.rgb.g, RGB_CH_G);
@@ -275,6 +287,9 @@ void Board::pulseRgb(uint8_t r, uint8_t g, uint8_t b, uint16_t ms) {
 
 void Board::tickRgb() {
     keepExpanderRgbDark(false);   // nothing, except on an expander while asleep
+#if GUME_HAS_PIXEL_LED
+    PixelLed::tick();
+#endif
     if (rgbHoldUntilMs_ == 0) return;
     if (millis() >= rgbHoldUntilMs_) {
         rgbHoldUntilMs_ = 0;

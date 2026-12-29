@@ -200,6 +200,7 @@ inline constexpr BoardProfile BOARD = {
         /* b           */ 17,
         /* commonAnode */ true,
         /* expander    */ 0,
+        /* pixel       */ PIN_NONE,
     },
 
     /* Vendor-documented: IO26 is "Audio signal DAC output" and IO4 is "Audio

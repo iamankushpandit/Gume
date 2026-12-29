@@ -273,12 +273,14 @@ the left.
 **Sound works**, and it is the whole of the [sound vocabulary](#sound) —
 including the spoken "Let's play Braino!" at boot. This is the one board that
 plays it through a codec, the ES8311, rather than the ESP32's built-in DAC,
-and its volume is capped at 85%. **Two things do not work yet, and they are
-switched off rather than broken:**
+and its volume is capped at 85%. **The status light works** too: one WS2812
+pixel on GPIO42, which every other board does with three pins. It flashes green
+and red with the beeps and follows the rally in the screen saver, a quarter as
+bright as the pixel can go. **One thing does not work yet, and it is switched
+off rather than broken:**
 
 | Not working | Why | Issue |
 |---|---|---|
-| Status LED | One **WS2812** addressable pixel on GPIO42; `RgbLedProfile` describes three PWM channels. The colour half of the feedback is a no-op — the sounds still play — and the screen saver loses its rally colour | [#72](https://github.com/iamankushpandit/Gume/issues/72) |
 | SD card | The slot is **SDMMC 4-bit**; `SdProfile` describes an SPI card. Optional SD content is simply not loaded, which everything has defaults for | [#73](https://github.com/iamankushpandit/Gume/issues/73) |
 
 The battery **percentage** is correct. The firmware no longer shows a
@@ -3110,6 +3112,8 @@ src/
     PlayAbilities.h     what this platform's controls do comfortably
     PlayAbilitiesEsp32.cpp  a board's: everything, it has a touchscreen
     BoardFeedback.cpp   RGB LED, BLE and Nearby toggles
+    PixelLed.cpp        the status LED where it is one WS2812 pixel (the
+                        FNK0104B); PixelCode.h is what it is sent
     AudioSynth.cpp      the synthesiser: script, oscillator, resonators (pure)
     BoardAudio.cpp      arming the synthesiser, and the task that runs it
     BoardAudioBackend.cpp  the hardware under it: codec, I2S, amp, DAC idle
