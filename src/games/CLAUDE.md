@@ -1447,6 +1447,36 @@ who has never held a pencil to joined writing would read it.
   strokes, and a screen clear between each was exactly the flashing the root
   rendering rule forbids. `tools/gen_screens.py` restates the placement
   candidate for candidate; change both or the stills lie.
+- **Where a letter begins and the order of its strokes are taught, so they come
+  from published school guides, never from what draws nicely** (issue 387).
+  Somebody who makes tracing sheets saw that A, M and N went up from the
+  bottom; players learn exactly the order the arrows show. An upright is
+  first, and from the top down. Every line of `TraceGlyphData.cpp` was
+  compared with the formation charts of **Learning Without Tears** (2018;
+  capitals, small letters and digits) and the letter formation page of the
+  **University of Utah Reading Clinic** (capitals and small letters), and
+  where those two differ or say nothing with **Zaner-Bloser**'s teacher
+  edition (a c d e f o A E F), the **Neuhaus** list of continuous strokes
+  (small letters), the New South Wales guide for the early years (T) and
+  **Oak National Academy**'s lessons (digits: which need the pencil lifted).
+  `test/host/trace_order_test.cpp` holds the whole list, and fails on a letter
+  moved. What the guides differ on, and what Trace does:
+
+  | | Guides | Here |
+  |---|---|---|
+  | T | down, then across: Learning Without Tears, New South Wales. Across first: Utah | down first, as J and small t |
+  | I | upright, top, bottom: Learning Without Tears. Top, upright, bottom: Utah | upright first |
+  | H | two uprights, then the bar: Learning Without Tears. Bar second: Utah | uprights first |
+  | 1 | a plain line: Learning Without Tears, and schools that mark a hook as wrong. A flag, often with a foot: common in Europe | flag and foot, as the console's type has them |
+  | 5 | two strokes, the hat last: Learning Without Tears. One stroke from the top right: Oak | two, the hat last |
+  | 8 | from the top centre: Learning Without Tears. From the right: others | top right, beginning like an S |
+  | a b d h m n p q r u | small letters without lifting, back up the same line: all | the same order, but the line that would be drawn twice is a stroke of its own, because two runs of dots on one line cannot be followed |
+
+  In the joined letters only K (its arm came before its upright) and I (it ran
+  backwards) were wrong; the font has them so, and `gen_cursive_glyphs.py`
+  turns both round. Its f, l, t and u begin part-way up the stroke that leads
+  into them, where Neuhaus begins on the line: that is the font's drawing and
+  is left as it is.
 - **A course stage takes help away; it never locks anything.** Trace and
   Cursive keep a stage (`TracingCourse.h`), moved on by glyphs finished and
   never back, which says which tab opens and how much is drawn:

@@ -53,7 +53,7 @@ constexpr uint8_t TRACE_LOWER_FIRST = 26;
  * wrong letter, and a count that is wrong is obviously wrong.
  *
  * Printed letters get an arrow at every sharp reversal as well as the numbered
- * one at each stroke's start: the apex of an A is where a young player lifts off in
+ * one at each stroke's start: the point of an M is where a young player sets off in
  * the wrong direction. Words do not -- a word is up to eight strokes, and the
  * numbered arrows are already a lot to read. */
 constexpr LetterTracer::Set TRACE_SETS[] = {

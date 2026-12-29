@@ -76,8 +76,8 @@ public:
          * because a young player who wants the word they had a moment ago has to be
          * able to get back to it. */
         bool randomStart;
-        /* Whether a sharp reversal inside a stroke -- the top of an A, the
-         * points of an M -- gets an arrow of its own, as well as the numbered
+        /* Whether a sharp reversal inside a stroke -- the points of an M,
+         * the waist of a 3 -- gets an arrow of its own, as well as the numbered
          * arrow every stroke gets at its start.
          *
          * On for printed letters, where a stroke really does change direction
@@ -128,7 +128,7 @@ public:
     /** Four tabs is what the left column holds; see LetterTracerLayout.h. */
     static constexpr uint8_t MAX_SETS = 4;
     /* One numbered arrow per stroke, plus one per sharp reversal in a set
-     * that asks for those. Print 'M' is the most: one stroke, three turns. */
+     * that asks for those. Print 'M' is the most: two strokes, two turns. */
     static constexpr uint8_t MAX_ARROWS = 12;
     /* Raw points in a word spelled out of an alphabet, x and y counted
      * separately: 96 points. The printed lowercase letters are sparse

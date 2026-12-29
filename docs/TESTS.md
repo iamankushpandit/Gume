@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**204 promises: 165 proved by a test, 19 only by hand, 20 open.**
+**205 promises: 166 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -421,6 +421,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 204 | On a Raspberry Pi, the RG40XX V, a PC and an Android tablet there are eight sets of sounds, and "As the theme" plays the one that fits the theme that is on; a sound means the same in every set and is about as long and as loud, the console's own set is as it always was, and the ESP32 boards have that one alone | README | `sound_sets_test.cpp`: a print of every sound of the console's own set, made before there were others; and each other set, sound by sound: it is there, it rises or falls as its meaning does, the piano's and Cinnamon's pitches are kept, and its length and its loudness to the ear are near the default's, with nothing clipped; right ends at least an octave above wrong in each; every theme has a set and plays it, and a set that has gone leaves the default. `walk_test.py`: the Sound tab's arrows go round the sets and back, the name plays a sample and changes nothing, a finger on the edge of the volume's buttons or of the arrows under them works that one alone, and the cable sets one and refuses one that is not there. `check_platforms.py`: no board is given the sets, and with `--elf` no board's image has a symbol of them | source, PC, ESP32 | host, plan, build, walk, walk-cards | test |
+
+## Trace and Cursive
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 205 | Every printed letter and digit in Trace begins where school handwriting guides begin it, with its strokes in their order, and so does every word made of them | README | `trace_order_test.cpp` (all 62, against the list written from the guides; every word's strokes fit) | source | host | test |
 
 ## Checks and tests that guard how it works
 

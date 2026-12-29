@@ -118,6 +118,13 @@ In development on `dev`. Nothing here has shipped; the version carries the
 
   ![The Sound tab with Bubbles chosen](docs/screens/settings-sound-sets.png)
 
+- **Trace's letters begin where they begin in school.** A, B, D, M, N, P, R, m, n,
+  r and 4 went up from the bottom, 8 was two rings and 9 began in the middle.
+  Every letter and digit now begins and goes on as published school handwriting
+  guides have it, also inside the words; b and d stand on the line. In Cursive the
+  capital K begins with its upright, and the capital I is no longer drawn
+  backwards.
+
 - **Settings has a page for other consoles.** Beacon, Nearby play and Find
   alert stand together on a tab named Nearby, with a button that opens the list
   of who is here, what the beacon does in two lines, and the four characters
