@@ -355,7 +355,43 @@ static void twoDraw() {
     HostParty::message(1, "end", now);   // not the one who leads
     CHECK(field(HostParty::phoneJson(0), "mode") == "play");
     HostParty::message(0, "end", now);
-    CHECK(field(HostParty::phoneJson(0), "mode") != "play");
+    CHECK(field(HostParty::phoneJson(0), "mode") == "scores");
+    HostParty::message(0, "end", now);
+    CHECK(field(HostParty::phoneJson(0), "mode") == "off");
+    HostParty::close();
+    HostParty::attach(&room, nullptr);
+}
+
+/* Every other game asks two players all its questions, by the clock alone and
+ * with nobody answering: none is over early because the room is small. */
+static void twoPlayAll() {
+    static Party::Room pair;
+    int seat = -1;
+    pair.join(0, 211u, "Ana", now, seat);
+    pair.join(0, 212u, "Bo", now, seat);
+    HostParty::attach(&pair, nullptr);
+    const struct { const char* id; int rounds; } GAMES[] = {{"map", 6},  {"bluff", 5}, {"spell", 8}, {"race", 8},
+                                                             {"more", 8}, {"names", 6}, {"quiz", 8}};
+    for (const auto& g : GAMES) {
+        HostParty::close();
+        HostParty::message(0, std::string("pick ") + g.id, now);
+        if (std::strcmp(g.id, "quiz") == 0) {
+            HostParty::message(0, "choose 0", now);
+            HostParty::message(0, "choose 0", now);
+        }
+        HostParty::message(0, "start", now);
+        int rounds = 0;
+        std::string was;
+        for (int s = 0; s < 1200 && field(HostParty::phoneJson(0), "mode") == "play"; ++s) {
+            const std::string phase = field(HostParty::phoneJson(0), "phase");
+            if (phase == "reveal" && was != "reveal") ++rounds;
+            was = phase;
+            HostParty::tick(now += 1000);
+        }
+        if (rounds != g.rounds) std::printf("  ... %s asked two players %d of %d\n", g.id, rounds, g.rounds);
+        CHECK(rounds == g.rounds);
+        CHECK(field(HostParty::phoneJson(0), "mode") == "scores");
+    }
     HostParty::close();
     HostParty::attach(&room, nullptr);
 }
@@ -425,6 +461,7 @@ int main(int argc, char** argv) {
     lineGaps();
     answers();
     twoDraw();
+    twoPlayAll();
     seeded(argv[0]);
     std::printf("party_stage_test: %d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;

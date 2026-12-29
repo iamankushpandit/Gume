@@ -161,6 +161,12 @@ void act(Stop::Kind kind, int arg, uint32_t now) {
             }
             break;
         case Stop::End:
+            /* A game ended in the middle shows who won first; from there, End
+             * leaves. Draw and guess has no other way to its scores. */
+            if (mode == Mode::Play) {
+                setMode(Mode::Scores);
+                break;
+            }
             game = nullptr;
             setMode(Mode::Off);
             break;
