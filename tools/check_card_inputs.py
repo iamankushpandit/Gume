@@ -231,6 +231,14 @@ def check_base_choice(problems):
                             % (what, got, wanted))
 
 
+def check_libraries(problems):
+    """What says which libraries Braino needs is the OS, on every board."""
+    for board in card_inputs.BOARDS:
+        if card_inputs.needs(["host/buildroot/package/braino/Config.in"], board) != "full":
+            problems.append("tools/card_inputs.py: a change to Braino's Config.in would build %s "
+                            "on a stored system without the library it asks for" % board)
+
+
 def check_licences(problems):
     """A build on a stored system writes Braino's part of the source bundle
     itself: every licence the package names, as Buildroot would. It copied
@@ -246,6 +254,7 @@ def check_licences(problems):
 def main():
     problems = []
     check_licences(problems)
+    check_libraries(problems)
     for name in WORKFLOWS:
         check_workflow(name, problems)
     check_rules(problems)
