@@ -193,6 +193,7 @@ rule; the last group is the part only reading catches.
 
 | A card game's screen is there again after the lock screen and the saver, whether it exports `redraw()`, draws everything every frame or neither; one slow save does not end a game, and a game that does nothing but save is stopped | `wasm/sandbox/wake.py` (the `walk-cards` job), `wasm_picture_test.cpp`, `wasm_guard_test.cpp` |
 | Every game and app in `APP_REGISTRY` has a host test naming it (`// Covers: <id>`), counted only if `docs/TESTS.md`, where it exists, names it in a `test` row, and a play in `walk_test.py` by keys and by touch (`@plays`); the ones from before the rule are a list that may only shrink, checked against the list as git first saw it | `check_game_tests.py` |
+| Every part of the walk says which game, app or shared screen it covers and what it needs of a platform, and is run by the runner that leaves out, by name and with the reason, what a platform cannot do; every platform's driver does all that a test may ask, or says why not | `check_walk_parts.py` |
 | The pin tables and diagrams in `docs/boards/` match the profiles | `gen_board_docs.py --check` |
 | `gen_screens.py` rewrites no picture that did not change, and takes map-n-flag at the pinned commit and Windows' fonts or stops (that a mock-up is up to date is still for whoever changed the screen to see) | `check_screen_art.py` |
 | Every environment says whether it is product, experimental or diagnostic | `envs.py` |
@@ -2421,7 +2422,9 @@ Work through all four groups. Nothing here is optional for a screen that ships.
       proves nothing;
     - a play of its own in `tools/walk_test.py`, one by the remote's keys
       and one by the phone's touch pad: functions under
-      `@plays("<id>", "keys")` and `@plays("<id>", "touch")`, which the walk
+      `@plays("<id>", "keys")` and `@plays("<id>", "touch")`, each with
+      `@part(covers="game:<id>", needs="keys controls")` under it (or
+      `touch`: `tools/walk_parts.py`), which the walk
       runs when it opens the app's tile, so CI plays it on every pull
       request and the release gate before every tag. Opening the tile is
       not a play: every app gets that already.
@@ -2973,7 +2976,11 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           on a control or under the outline),
                           walk_test.py (every screen of the PC build walked
                           with a remote's keys; run before handing anybody a
-                          Linux image),
+                          Linux image) over driver.py (what a test may ask
+                          of a platform) + driver_pc.py (the PC build's) +
+                          walk_parts.py (what each part covers and needs,
+                          and the runner that leaves out and says so) +
+                          check_walk_parts.py,
                           walk_consoles_test.py (short starts of it as a
                           Raspberry Pi and as a console that takes no
                           cards, checking what each must not show),
@@ -3113,6 +3120,8 @@ docs/                     SD_CONTENT_SPEC.md, PORTING.md, screens/,
                           TESTS.md (every promise the documents and the
                           site make, and the check or test that proves
                           it -- check_docs.py holds it to the tree),
+                          TESTING-A-PLATFORM.md (the tests are written once:
+                          a platform's driver, and what it leaves out),
                           RESEARCH.md, STANDARDS-ALIGNMENT.md and
                           CERTIFICATION.md (for educators and reviewers;
                           no claim of certification or proven effect),

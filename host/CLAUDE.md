@@ -1673,6 +1673,18 @@ only shrink.
 It reads the screen from `BRAINO_WALK_LOG=1`: one line of JSON whenever the
 screen, its controls or the selected one changes.
 
+**The tests know nothing of the remote page or of this program.** They ask a
+`Driver` (`tools/driver.py`) to press, touch, read the screen, take a picture
+and send the cable's console a line; `tools/driver_pc.py`'s `Console` is the
+driver for this build, and another platform has its own
+(`docs/TESTING-A-PLATFORM.md`). So a test never opens a socket, reads a
+signal's file or asks for `proc`. Each test is a part, with
+`@part(covers="app:settings", needs="keys controls")` above it, and runs
+through the walk's runner, `do(walk.settings)`, never by being called: the
+runner leaves out what the platform cannot do, says so with the reason, and
+prints how long each part took. `python tools/check_walk_parts.py` holds all
+of it and needs no build.
+
 **The walk takes none of the shell's `BRAINO_` variables**, so what it can
 vary is an option: `--panel`, `--pose`, `--language`, `--apps`, and `--fit`
 for `BRAINO_TEXT=board` with `BRAINO_FIT_LOG=1`, whose lines `--program-log`
