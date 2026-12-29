@@ -2821,7 +2821,11 @@ request that changes only documents builds no board.
   that cannot be reached, a screen that cannot be left, a crash or a
   sanitizer's report fails the pull request. Each walk uses a port and a
   folder of its own, so two on one machine cannot press each other's
-  keys, and it waits for the program rather than for the clock.
+  keys, and it waits for the program rather than for the clock. The tests
+  themselves say only "press this, expect that": what starts Braino and
+  presses is a driver, one for each kind of machine, so a test is written
+  once ([docs/TESTING-A-PLATFORM.md](docs/TESTING-A-PLATFORM.md)). Today the
+  PC build has one.
 - **Every screen walked again, with card games on.** Every Linux card image
   runs games from a card, which the desktop program leaves out, so a second
   walk builds it the way the card images do and puts a card game in its
@@ -3233,6 +3237,7 @@ docs/
   STANDARDS-ALIGNMENT.md  self-assessed, intended alignment to standards
   CERTIFICATION.md      what certification programs ask for, and what is missing
   PORTING.md            adding a board: the two files, and the bring-up order
+  TESTING-A-PLATFORM.md giving a platform the tests there are: its driver
   LANGUAGES.md          the languages: correcting one, adding one, and putting
                         a game's words through them
   ANDROID-KIOSK.md      keeping an Android tablet on Braino: three levels, set up and undone

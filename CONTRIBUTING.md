@@ -361,7 +361,8 @@ is:
 12. Ship its automated tests in the same pull request, or it is not
     released: a host test in `test/host/` whose header says
     `// Covers: <id>`, and a play of the game in `tools/walk_test.py` by keys
-    and by touch (`@plays("<id>", "keys")`, `@plays("<id>", "touch")`).
+    and by touch (`@plays("<id>", "keys")`, `@plays("<id>", "touch")`,
+    each with the `@part(covers=, needs=)` line that says what it tests).
     `tools/check_game_tests.py` checks both.
 
 Keep game code on the app-facing API: `AppContext`, `Ui::Renderer`, scoped
