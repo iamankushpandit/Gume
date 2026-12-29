@@ -22,6 +22,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **On an Anbernic, a Raspberry Pi or a tablet whose storage is full, adding a
   player or giving a game is refused**, instead of being forgotten at the next
   start.
+- **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
+  were built whenever `platformio.ini` changed. The README lists each one and
+  how to build it yourself.
 
 ## 5.16.0 — 2026-12-25
 
