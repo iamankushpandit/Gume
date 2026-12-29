@@ -349,3 +349,16 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # The site as people get it, once it is up: release.yml starts this workflow
+  # when a release is out, so this is the last thing a release does. The wait
+  # is for GitHub's copies of the pages, which can lag ten minutes behind.
+  live:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Does the live site give this version, and count it?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/live_site.py --wait 900

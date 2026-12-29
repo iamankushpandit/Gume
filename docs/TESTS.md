@@ -444,6 +444,8 @@ wrong underneath. Named here so this page lists every one.
 - `check_animations.py`: no animation on the site shows the number 13, the
   maintainer's rule.
 - `check_type.py`: one type scale on every screen.
+- `live_site.py`, after every deploy of the website: the live site gives the
+  version just released, and counts it under that version.
 - `check_emulator_walk.py`: the walk of every screen in QEMU counts the dimmed
   tiles as they are, tried on a stand-in for the console with its clock's
   minute turning at any moment; it fails on a stall or a panic whenever one is
