@@ -329,7 +329,8 @@ def battery_badge(d, cx, cy, pct=72, bg=None):
     shell = total - BATT_TERM_W
     bx, by = cx - total // 2, cy - BATT_H // 2
     bg = SURFACE if bg is None else bg
-    # Red when low, and only then: with an exclamation mark in place of the gauge.
+    # Red when low, and only then: with an exclamation mark behind the number
+    # in place of the gauge.
     low = pct is not None and 0 <= pct <= 15
     out = read_on(ERROR, bg) if low else ink_for(bg)
     d.rectangle([bx, by, bx + shell - 1, by + BATT_H - 1], outline=out)
@@ -342,13 +343,14 @@ def battery_badge(d, cx, cy, pct=72, bg=None):
     if pct > 0 and track_w > 2 and not low:
         gw = max(1, int(pct * (track_w - 2) / 100))
         d.rectangle([track_x + 1, track_y + 1, track_x + gw, track_y + BATT_TRACK_H - 2], fill=out)
-    before = 5 if low else 0
-    penx = bx + (shell - 6 * len(text) - before + 1) // 2
+    after = 4 if low else 0
+    penx = bx + (shell - 6 * len(text) - after + 1) // 2
     if low:
-        d.rectangle([penx, cy - 4, penx + 1, cy], fill=out)
-        d.rectangle([penx, cy + 3, penx + 1, cy + 4], fill=out)
+        mark_x = penx + 6 * len(text) + 2
+        d.rectangle([mark_x, cy - 4, mark_x + 1, cy], fill=out)
+        d.rectangle([mark_x, cy + 3, mark_x + 1, cy + 4], fill=out)
     if text:
-        d.text((penx + before, cy - 4 if low else cy - 6), text, font=F1, fill=out)
+        d.text((penx, cy - 4 if low else cy - 6), text, font=F1, fill=out)
 
 
 def ble_badge(d, cx, cy, bg=None):
