@@ -2132,7 +2132,8 @@ and Quiz time, played on the television with phones as the controllers --
 answer phones in the room and add no request: the phones open a
 page Braino serves, which turns away any connection from outside a private
 network, a name given to join one is kept in memory only and gone about a
-minute after its phone leaves, and
+minute after its phone leaves the page, or ten minutes after a phone that fell
+asleep or went out of range was last heard from, and
 nothing leaves the room. It is not a fifth outbound flow, because
 Braino makes no request for it. The page listens only once somebody presses
 the phone button in a game, and stops again after ten minutes with no phone;

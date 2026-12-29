@@ -142,7 +142,8 @@ four-digit code the screen shows.
 - **Where it goes:** to the console, across the local network, and no
   further. In a group game, names, answers, drawings and map pins are held
   in memory only: a name until about a minute after its phone leaves the
-  page, the rest until another round or game takes its place, and all of it
+  page (ten minutes after a phone that fell asleep or went out of range was
+  last heard from), the rest until another round or game takes its place, and all of it
   gone when the console is switched off. What a paired phone types into one
   of the console's own screens -- a player's name, the Wi-Fi password -- is
   kept exactly as if it had been typed on the console. None of it is sent

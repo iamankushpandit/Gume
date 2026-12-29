@@ -92,7 +92,17 @@ struct Conn {
     bool ws = false;
     std::string in, out;
     bool closeAfterWrite = false;
+    bool left = false;                // the phone closed it, and did not only fall silent
+    uint32_t heardMs = 0, askedMs = 0;
 };
+
+/* A phone that runs out of battery or range closes nothing, and TCP finds it
+ * out after a quarter of an hour, with the lead of the group games in its
+ * hands all that time (issue 355). So every open page is asked for a sign of
+ * life, which a browser gives by itself, and one that gave none for SILENT_MS
+ * is closed here. */
+constexpr uint32_t ASK_EVERY_MS = 6000;
+constexpr uint32_t SILENT_MS = 22000;
 
 std::mutex lock;                      // guards everything below
 std::deque<Event> events;
@@ -202,7 +212,10 @@ bool readFrames(Conn& c) {
         std::string payload(len, '\0');
         for (size_t i = 0; i < len; ++i) payload[i] = static_cast<char>(p[at + 4 + i] ^ mask[i % 4]);
         c.in.erase(0, at + 4 + len);
-        if (opcode == 0x8) return false;
+        if (opcode == 0x8) {
+            c.left = true;
+            return false;
+        }
         if (opcode == 0x9) {
             c.out += frame(payload, 0xA);
         } else if (opcode == 0x1) {
@@ -216,7 +229,7 @@ bool readFrames(Conn& c) {
 
 void closeConn(size_t i) {
     Conn& c = conns[i];
-    if (c.ws) push(Event::Close, c.id);
+    if (c.ws) push(Event::Close, c.id, c.left ? "left" : "");
     ::close(c.fd);
     conns.erase(conns.begin() + static_cast<long>(i));
 }
@@ -254,6 +267,7 @@ void serve() {
                     Conn c;
                     c.fd = fd;
                     c.id = nextId++;
+                    c.heardMs = c.askedMs = nowMs();
                     conns.push_back(std::move(c));
                 }
             }
@@ -271,6 +285,7 @@ void serve() {
                 if (n <= 0) {
                     keep = false;
                 } else {
+                    c.heardMs = nowMs();
                     c.in.append(buf, static_cast<size_t>(n));
                     if (c.ws) {
                         keep = readFrames(c);
@@ -289,10 +304,21 @@ void serve() {
             if (keep && !c.out.empty()) {
                 const ssize_t n = ::write(c.fd, c.out.data(), c.out.size());
                 if (n > 0) c.out.erase(0, static_cast<size_t>(n));
+                if (n > 0 && !c.ws) c.heardMs = nowMs();   // a page still being fetched
                 if (n < 0 && errno != EAGAIN) keep = false;
                 if (c.out.empty() && c.closeAfterWrite) keep = false;
             }
             if (!keep) closeConn(i);
+        }
+        const uint32_t t = nowMs();
+        for (size_t i = conns.size(); i-- > 0;) {
+            Conn& c = conns[i];
+            if (t - c.heardMs >= SILENT_MS) {
+                closeConn(i);
+            } else if (c.ws && t - c.askedMs >= ASK_EVERY_MS) {
+                c.askedMs = t;
+                c.out += frame(std::string(), 0x9);
+            }
         }
     }
 }

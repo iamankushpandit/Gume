@@ -99,7 +99,7 @@ void sendState() {
         m += ",\"buzzed\":";
         m += p.seat >= 0 && room.rankOf(p.seat) >= 0 ? "true" : "false";
         m += ",\"full\":";
-        m += room.seated() >= Party::MAX_PLAYERS ? "true" : "false";
+        m += room.full(lastNow) ? "true" : "false";
         m += ",\"order\":" + order;
         m += ",\"mode\":\"" + std::string(remoteMode()) + "\"";
         m += ",\"paired\":";
@@ -176,7 +176,7 @@ void handle(const HostPhoneServer::Event& e, uint32_t now) {
         /* Not where the phone is back already, on a connection made before
          * this one was found to be dead: its seat is not empty. */
         const bool back = std::any_of(phones.begin(), phones.end(), [seat](const Phone& q) { return q.seat == seat; });
-        if (seat >= 0 && !back) room.drop(seat, now);
+        if (seat >= 0 && !back) room.drop(seat, now, e.text != "left");
         sendState();
         return;
     }
@@ -259,9 +259,11 @@ void handle(const HostPhoneServer::Event& e, uint32_t now) {
     } else if (t.rfind("name ", 0) == 0) {
         int seat = -1;
         const uint32_t fresh = (drawn() & 0x7fffffffu) | 1u;
+        if (p->seat < 0) room.makeRoom(now);
         if (room.join(p->seat >= 0 ? p->token : 0, fresh, t.c_str() + 5, now, seat) == Party::Join::Joined) {
             p->seat = seat;
             p->token = room.player(seat).token;
+            HostParty::newPlayer(seat);
         }
         sendYou(*p);
         sendState();

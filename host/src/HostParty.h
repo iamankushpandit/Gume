@@ -47,6 +47,9 @@ bool up();
 /* The leader's seat, or -1. */
 int leader();
 
+/* Somebody new has sat down there: with no points of whoever had the seat. */
+void newPlayer(int seat);
+
 /* A party message from a seated phone ("pick map", "start", "next", "end",
  * "g <verb> <arg>"). False when it is not one of these. */
 bool message(int seat, const std::string& text, uint32_t now);
