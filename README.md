@@ -327,16 +327,18 @@ SCLK 18), so the board takes [games from a card](#games-from-a-card).
 into an onboard 8002-series amplifier whose shutdown input is IO4, active low.
 That pin is why the speaker was once silent with the DAC driving it correctly:
 an inherited profile declared IO4 as the green LED, so switching that "LED"
-off on every boot held the amplifier in shutdown. The green channel is
-therefore absent here. The volume ceiling of 75% is inherited from the
-2.8-inch board and has not yet been set by listening on this one.
+off on every boot held the amplifier in shutdown. The volume ceiling of 75% is
+inherited from the 2.8-inch board and has not yet been set by listening on this
+one.
 
-**The red and blue LED channels and battery sense on GPIO34 are inherited from
-the E32R28T-1 rather than measured here.** The display bus turning out
-identical pin for pin makes that evidence rather than hope — and "plausibly"
-is still exactly the reasoning that produced a backlight pin nobody had
-checked. They fail differently: a wrong LED pin is harmless and self-evident,
-while a wrong battery pin reports a percentage that is fiction and looks
+**The status light** is on the pins the maker's table gives, red 22, green 16
+and blue 17, since 5.17; no board has confirmed them with the console's
+`lights` command yet.
+
+**Battery sense on GPIO34 is inherited from the E32R28T-1 rather than measured
+here.** The display bus turning out identical pin for pin makes that evidence
+rather than hope — and "plausibly" is still exactly the reasoning that produced a backlight pin nobody had
+checked. A wrong battery pin reports a percentage that is fiction and looks
 entirely plausible. If you own one and can check the battery badge against a
 meter, that is the most useful thing you can send.
 
