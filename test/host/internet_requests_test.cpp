@@ -90,6 +90,7 @@ std::string openedInFlash;
 bool flashOpen = true;
 bool files = false;                                  // practice records
 struct Restarted {};
+bool storeTakes = true;                              // or its storage takes no change
 
 int failures = 0;
 
@@ -101,11 +102,16 @@ void check(bool ok, const char* what) {
                 sntpRunning ? ", client running" : "");
 }
 
+size_t put(const char* key, const void* value, size_t len) {
+    if (!storeTakes) return 0;
+    const auto* at = static_cast<const uint8_t*>(value);
+    store[key].assign(at, at + len);
+    return len;
+}
+
 template <typename T>
 size_t put(const char* key, T value) {
-    const auto* at = reinterpret_cast<const uint8_t*>(&value);
-    store[key].assign(at, at + sizeof(value));
-    return sizeof(value);
+    return put(key, &value, sizeof(value));
 }
 
 template <typename T>
@@ -210,21 +216,14 @@ int HardwareSerial::available() { return 0; }
 int HardwareSerial::read() { return -1; }
 int HardwareSerial::peek() { return -1; }
 
-bool Preferences::remove(const char* key) { return store.erase(key) > 0; }
+bool Preferences::remove(const char* key) { return storeTakes && store.erase(key) > 0; }
 bool Preferences::isKey(const char* key) { return store.count(key) > 0; }
 size_t Preferences::putUChar(const char* key, uint8_t v) { return put(key, v); }
 size_t Preferences::putShort(const char* key, int16_t v) { return put(key, v); }
 size_t Preferences::putULong(const char* key, uint32_t v) { return put(key, v); }
 size_t Preferences::putBool(const char* key, bool v) { return put(key, v); }
-size_t Preferences::putString(const char* key, const char* v) {
-    store[key].assign(v, v + std::strlen(v));
-    return std::strlen(v);
-}
-size_t Preferences::putBytes(const char* key, const void* v, size_t len) {
-    const auto* at = static_cast<const uint8_t*>(v);
-    store[key].assign(at, at + len);
-    return len;
-}
+size_t Preferences::putString(const char* key, const char* v) { return put(key, v, std::strlen(v)); }
+size_t Preferences::putBytes(const char* key, const void* v, size_t len) { return put(key, v, len); }
 uint8_t Preferences::getUChar(const char* key, uint8_t f) { return get(key, f); }
 int16_t Preferences::getShort(const char* key, int16_t f) { return get(key, f); }
 uint32_t Preferences::getULong(const char* key, uint32_t f) { return get(key, f); }
@@ -633,6 +632,24 @@ int main() {
 
     forgetAndReset();
     joinLeftUnderWay();
+    /* What an update check found is told once a day, and not again as soon as
+     * the notice has gone -- on a storage that takes no change either, which
+     * cannot keep that it was told. */
+    for (const bool takes : {true, false}) {
+        console(true, true, Automatic);
+        store["updLatest"] = {'9', '9', '.', '0', '.', '0'};
+        storeTakes = takes;
+        Board board;
+        check(board.updateNoticeDue(), "a newer release is known: the notice is due");
+        board.markUpdateNoticeShown();
+        check(!board.updateNoticeDue(), "it was shown: not due again, kept or not");
+        Board next;
+        check(next.updateNoticeDue() == !takes, "started again: only a storage that took it knows");
+        storeTakes = true;
+        put<uint32_t>("updNotAt", static_cast<uint32_t>(std::time(nullptr) - 25 * 3600));
+        Board later;
+        check(later.updateNoticeDue(), "a day later: due again");
+    }
 
     std::printf("internet_requests_test: %d failures\n", failures);
     return failures ? 1 : 0;

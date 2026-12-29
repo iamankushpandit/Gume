@@ -442,25 +442,31 @@ void Board::loadBlob(const char* key, void* dst, size_t len) {
     prefs_.getBytes(scoped, dst, len);
 }
 
-void Board::saveBlob(const char* key, const void* src, size_t len) {
-    if (isGuest()) return;
+bool Board::saveBlob(const char* key, const void* src, size_t len) {
+    if (isGuest()) return false;
     char scoped[STORAGE_KEY_CAP];
     scopedKey(scoped, sizeof(scoped), key);
-    prefs_.putBytes(scoped, src, len);
+    return prefs_.putBytes(scoped, src, len) == len;
 }
 
-void Board::loadConsoleBlob(const char* key, void* dst, size_t len) {
+bool Board::hasConsoleBlob(const char* key) {
     char scoped[STORAGE_KEY_CAP];
     scopedKeyForProfile(scoped, sizeof(scoped), CONSOLE_SLOT, key);
-    if (!prefs_.isKey(scoped)) return;
-    if (prefs_.getBytesLength(scoped) != len) return;
-    prefs_.getBytes(scoped, dst, len);
+    return prefs_.isKey(scoped);
 }
 
-void Board::saveConsoleBlob(const char* key, const void* src, size_t len) {
+bool Board::loadConsoleBlob(const char* key, void* dst, size_t len) {
     char scoped[STORAGE_KEY_CAP];
     scopedKeyForProfile(scoped, sizeof(scoped), CONSOLE_SLOT, key);
-    prefs_.putBytes(scoped, src, len);
+    if (!prefs_.isKey(scoped)) return false;
+    if (prefs_.getBytesLength(scoped) != len) return false;
+    return prefs_.getBytes(scoped, dst, len) == len;
+}
+
+bool Board::saveConsoleBlob(const char* key, const void* src, size_t len) {
+    char scoped[STORAGE_KEY_CAP];
+    scopedKeyForProfile(scoped, sizeof(scoped), CONSOLE_SLOT, key);
+    return prefs_.putBytes(scoped, src, len) == len;
 }
 
 void Board::clearConsoleBlob(const char* key) {

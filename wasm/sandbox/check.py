@@ -27,9 +27,9 @@ A product build (the first form) must
 and a bench build (--bench) must list and run sbxbare, still add no key to
 nvs.txt for it, and keep sbxlog's log under WasmLog::FILE_MAX (8 KB).
 
-WHO MAY OPEN ONE is two more runs of a product, each in a folder of its own
-with games that write the time into their own saves/ every frame, so the
-folder that is moving is the game that is running.
+WHO MAY OPEN ONE, AND WHEN, is six more runs of a product, each in a folder
+of its own with games that write the time into their own saves/ every frame,
+so the folder that is moving is the game that is running.
 
   player/   A player who was given some of the games, on a console whose
             controls play nothing that is drawn:
@@ -59,6 +59,41 @@ folder that is moving is the game that is running.
     * a folder named to share a given game's key cannot be given in its place,
       does not get it taken back, and is not read for players;
     * a given game whose file changed is taken back.
+  full/     The administrator, on a console that remembers as many given games
+            as it can, 32, most of them from cards that are not in:
+    * one more is refused with the reason, by the cable (`err limit`) and in
+      Profiles, and is never ticked;
+    * the cable does not refuse it in the administrator's own list, where a
+      tick gives nothing;
+    * one taken back makes room for it.
+  unkept/   A console whose storage takes no change for a while, as when its
+            card is full:
+    * a game given before approvals were kept is no player's while the storage
+      takes none, and what is stored is not touched;
+    * a game cannot be given, by the cable (`err limit`) or in Profiles, nor
+      taken back, and the player's list is what it was;
+    * a given game whose file changed is no player's, although its tick could
+      not be cleared; the others still open;
+    * a player whose number on the card could not be kept plays, and saves
+      nothing;
+    * nobody is added, renamed or removed (`err limit`), and the players'
+      practice records stay with them;
+    * once the storage takes changes again, the changed one is taken back and
+      a game can be given, and the next start reads what the cable was told;
+    * a new console that could keep nobody has no administrator, and the first
+      player it can keep is that.
+  covered/  The cable, while the console sleeps, shows its saver or is locked,
+            for a player on the same console as player/:
+    * asleep, `wasm <game>` for one they were not given lights nothing;
+    * for one they were given it wakes the console, as a touch would, to its
+      lock screen, which stays up; the answer is `err lockscreen`, from there
+      and from the saver too, and nothing is opened until the button is held;
+    * with the lock screen switched off the console wakes and the game opens
+      and stays open; and a game this console does not play opens its page;
+    * one the administrator left to sleep is Guest's by then: the answer is
+      `err hidden` for any game, and nothing is lit, lock screen or none;
+    * `wasm stop` ends the game that is open under any of it and lights
+      nothing, and the hold on the lock screen then leads Home.
 
 tools/wasm_bench.py is held to leaving the console locked however it ends,
 and to writing the log of an app the console would not run, and a log that
@@ -97,6 +132,7 @@ SHOWN_BIT = 0x8000
 visibility_key = make.visibility_key
 
 GUEST = 5              # Board::GUEST_INDEX
+APPROVED_MAX = 32      # CardGrant::APPROVED_MAX, the games given that a console remembers
 LOOK_SECONDS = 4.0     # the apps folder is looked at every two while watched
 ASKED_SECONDS = 12.0   # an open card game is asked about every ten
 
@@ -169,15 +205,19 @@ def seed(work, names, active, given, approvals=None):
             put("p9_cardok", "42", approvals.hex())
 
 
-def approved(apps, gids):
+def approved(apps, gids, elsewhere=()):
     """The approvals of these games with the files they have, in the form a
     console kept them by key alone (CardGrant::ApprovalsByKey), which one
-    that keeps their names takes over."""
+    that keeps their names takes over. Those `elsewhere` are on other cards:
+    no file here is theirs, so any hash is."""
     out = b"\x01\x00"
-    for gid in gids:
-        with open(os.path.join(apps, gid, "game.wasm"), "rb") as f:
-            out += struct.pack("<H", make.visibility_key(gid) | 0x4000) + hashlib.sha256(f.read()).digest()
-    return out.ljust(2 + 32 * 34, b"\0")
+    for gid in list(gids) + list(elsewhere):
+        code = gid.encode()
+        if gid in gids:
+            with open(os.path.join(apps, gid, "game.wasm"), "rb") as f:
+                code = f.read()
+        out += struct.pack("<H", make.visibility_key(gid) | 0x4000) + hashlib.sha256(code).digest()
+    return out.ljust(2 + APPROVED_MAX * 34, b"\0")
 
 
 class Console:
@@ -334,11 +374,19 @@ class Console:
             self.tap("0")
         self.tap("OK")
 
+    def padlock(self):
+        """Put to sleep by the padlock in the header."""
+        return self.tap("lock", header=True) and self.wait_screen("Asleep")
+
     def lock_and_wake(self):
         """The padlock, a press to wake it, and the hold that unlocks it."""
-        if not self.tap("lock", header=True) or not self.wait_screen("Asleep"):
-            return False
-        self.host("@key a 200")
+        return self.padlock() and self.hold_to_unlock()
+
+    def hold_to_unlock(self):
+        """The lock screen's hold, by keys. A console that is asleep, or went
+        back to sleep because nobody held the button, is woken first."""
+        if self.screen == "Asleep":
+            self.host("@key a 200")
         if not self.wait_screen("Locked"):
             return False
         time.sleep(0.5)
@@ -578,6 +626,15 @@ def locked_out(c, expect, gid, when):
     expect("%s, the bare list is open" % when, c.listed() is not None)
 
 
+def plays_nothing(work):
+    """The profile of a console whose own controls play nothing that is
+    drawn: `plays` with nothing after it."""
+    profile = os.path.join(work, "console.conf")
+    with open(profile, "w", encoding="utf-8") as f:
+        f.write("name = Sandbox\nmatch = sandbox\ncontrols = dpad a b l1 r1 l2 r2 select start menu\nplays =\n")
+    return profile
+
+
 def player_run(program, work):
     """A player at the console."""
     expect = Expect("player")
@@ -591,12 +648,8 @@ def player_run(program, work):
     # `spare` is given to both: taken from one and given back, it is still a
     # game the console may read while a player plays, and so still on its list.
     seed(work, ["Admin", "Tester", "Second"], 1, {1: [mine, spare, drawn], 2: [first, other, last, spare]})
-    # A console whose own controls play nothing: `plays` with nothing after it.
-    profile = os.path.join(work, "console.conf")
-    with open(profile, "w", encoding="utf-8") as f:
-        f.write("name = Sandbox\nmatch = sandbox\ncontrols = dpad a b l1 r1 l2 r2 select start menu\nplays =\n")
 
-    c = Console(program, work, BRAINO_WALK_LOG="1", BRAINO_CONSOLE_PROFILE=profile)
+    c = Console(program, work, BRAINO_WALK_LOG="1", BRAINO_CONSOLE_PROFILE=plays_nothing(work))
     expect("the PC build starts", c.ask("get sound", 90) is not None)
     c.wait_screen("Profiles")
     c.host("@open none")      # reads the apps folder; no such game
@@ -753,6 +806,45 @@ def guest_run(program, work):
     return expect.problems + c.quit(os.path.join(work, "run.log"))
 
 
+def given_to_tester(c):
+    """The card's games the console says its one player was given."""
+    said = re.search(r'given="([^"]*)"', c.ask("unlock 0000") and c.ask("games 1") or "")
+    return said.group(1).split(",") if said else []
+
+
+def press_last_in_profiles(c, expect):
+    """The administrator, at the launcher, opens that player's games list in
+    Profiles, turns to its last page and presses the last game's tick. Its row
+    is found in the picture: with fewer than four on the page, the d-pad's
+    selector stops on none and they are in no [walk] line."""
+    c.tap("name", header=True)
+    c.wait_screen("Profiles")
+    c.tap("", beside="Tester")
+    # One right PIN is good for this visit to Profiles (issue 188).
+    expect("the pencil beside a player asks for the PIN", c.box("OK") is not None, c.names())
+    c.type_pin()
+    c.tap("Games")
+    ticks = sorted((b["b"] for b in c.on_screen["boxes"] if b["n"] == "" and not b["h"] and b["b"][2] < 40),
+                   key=lambda b: b[1])
+
+    def edges():
+        """The colour half way down each tick's left edge."""
+        c.host("@shot list")
+        w, _, picture = pixels(os.path.join(c.work, "list.bmp"))
+        scale = w // 320
+        return [picture[(y0 + y1) // 2 * scale][x0 * scale] for x0, y0, x1, y1 in ticks]
+
+    full = edges()
+    for _ in range(16):
+        c.tap("Next", hold=120)
+    rows = [tick for tick, was, now in zip(ticks, full, edges()) if now == was]
+    if expect("the last page of the player's games list is up", bool(rows), c.names()):
+        x0, y0, x1, y1 = rows[-1]
+        c.host("@tap %d %d 300" % ((x0 + x1) // 2, (y0 + y1) // 2))
+        time.sleep(0.5)
+        c.turn()
+
+
 def giving_run(program, work):
     """The administrator gives, and takes back."""
     expect = Expect("giving")
@@ -773,9 +865,7 @@ def giving_run(program, work):
     c.turn()
 
     def given():
-        """What the console says the player was given from the card."""
-        said = re.search(r'given="([^"]*)"', c.ask("unlock 0000") and c.ask("games 1") or "")
-        return said.group(1).split(",") if said else []
+        return given_to_tester(c)
 
     # ---- a tick the power cut off from its approval ---------------------------
     mark = c.mark()
@@ -794,21 +884,7 @@ def giving_run(program, work):
     # ---- a game the console refuses ---------------------------------------------
     said = c.ask("game 1 %s on" % wrong)
     expect("a game whose file is not its listing's cannot be given by the cable", refused(said, "refused"), said)
-    c.tap("name", header=True)
-    c.wait_screen("Profiles")
-    c.tap("", beside="Tester")
-    # Changing a player asks for the PIN once a visit, the administrator too.
-    expect("the pencil beside a player asks for the PIN", c.box("OK") is not None, c.names())
-    c.type_pin()
-    c.tap("Games")
-    for _ in range(16):
-        c.tap("Next", hold=120)
-    rows = [b["b"] for b in c.on_screen["boxes"] if b["n"] == "" and not b["h"] and b["b"][2] < 40]
-    if expect("the last page of the player's games list is up", bool(rows), c.names()):
-        x0, y0, x1, y1 = max(rows, key=lambda b: b[1])
-        c.host("@tap %d %d 300" % ((x0 + x1) // 2, (y0 + y1) // 2))
-        time.sleep(0.5)
-        c.turn()
+    press_last_in_profiles(c, expect)
     there = given()
     expect("the last one offered in Profiles is the last that can be given", spare in there and wrong not in there,
            there)
@@ -858,6 +934,403 @@ def giving_run(program, work):
            sorted(listed) == sorted([real, cut, kept, spare, wrong]), listed)
     c.host("@open %s" % real)
     expect("and one of them opens", card.running(real, 15) and c.screen == "Real", c.screen)
+    return expect.problems + c.quit(os.path.join(work, "run.log"))
+
+
+def full_run(program, work):
+    """The administrator, with no place left to remember one more game."""
+    expect = Expect("full")
+    card = Card(work, 2)
+    # By place: the new one is last on the card, so the last row of a player's
+    # games list in Profiles.
+    old, new = card.order
+    for gid, title in ((old, "Old"), (new, "New")):
+        card.write(gid, title)
+    # Ids whose keys are nobody else's: the first line expected below says so.
+    away = ["given%d" % n for n in range(APPROVED_MAX - 1)]
+    seed(work, ["Admin", "Tester"], 1, {1: [old] + away}, approved(card.apps, [old], away))
+
+    c = Console(program, work, BRAINO_WALK_LOG="1")
+    expect("the PC build starts", c.ask("unlock 0000", 90) is not None)
+    c.wait_screen("Profiles")
+    c.host("@open none")
+    c.turn()
+    said = c.said("may be read; the rest are passed over", 0)
+    expect("as many games are given as it remembers",
+           bool(said) and "card: %d game(s) given" % APPROVED_MAX in said[-1], said)
+
+    mark = c.mark()
+    expect("Admin and the PIN make the administrator", c.administrator(), c.screen)
+    expect("whose look finds the new game",
+           c.wait(lambda l: "[wasm] discovery: 2 app(s)" in l, 15, mark) is not None, c.listed())
+
+    # ---- one more ---------------------------------------------------------------
+    c.ask("unlock 0000")
+    said = c.ask("game 1 %s on" % new)
+    expect("one more answers `err limit`, with how many there are",
+           refused(said, "limit") and "%d games" % APPROVED_MAX in said, said)
+    mark = c.mark()
+    press_last_in_profiles(c, expect)
+    expect("the same press in Profiles is refused as well",
+           bool(c.said("'%s' not given: %d games" % (new, APPROVED_MAX), mark)), c.said("[wasm]", mark))
+    c.host("@key home 100")
+    c.wait_screen("Launcher")
+    c.turn()
+    there = given_to_tester(c)
+    expect("and the player has what they had", there == [old], there)
+    expect("nothing having been ticked and taken back", not c.said("taken back", 0), c.said("taken back", 0))
+
+    # ---- in the administrator's own list, which only the cable can tick it in ---------
+    mark = c.mark()
+    said = c.ask("game 0 %s on" % new)
+    expect("the administrator's own list refuses it nothing",
+           said == 'ok game="%s" visible="1" profiles="1"' % new, said)
+    c.turn()
+    there = given_to_tester(c)
+    expect("which gives it to nobody, and approves nothing",
+           there == [old] and not c.said("approved with its file", mark), (there, c.said("[wasm] card:", mark)))
+
+    # ---- one taken back -----------------------------------------------------------
+    said = c.ask("game 1 %s off" % old)
+    expect("one is taken back", said is not None and said.startswith("ok"), said)
+    mark = c.mark()
+    said = c.ask("game 1 %s on" % new)
+    expect("which makes room for the new one, approved with the file it has",
+           said is not None and said.startswith("ok") and
+           c.wait(lambda l: "'%s' approved with its file" % new in l, 10, mark) is not None, said)
+    there = given_to_tester(c)
+    expect("and it is the player's", there == [new], there)
+    said = c.ask("game 1 %s on" % old)
+    expect("now the old one is the one too many", refused(said, "limit"), said)
+    return expect.problems + c.quit(os.path.join(work, "run.log"))
+
+
+@contextlib.contextmanager
+def shut(work):
+    """While this is open the console's storage takes no change: a folder
+    stands where the next nvs.txt is written before it takes the old one's
+    place. Tried again while the console is just writing one."""
+    at = os.path.join(work, "nvs.txt.tmp")
+    end = time.time() + 5
+    while True:
+        try:
+            os.mkdir(at)
+            break
+        except FileExistsError:
+            if time.time() > end:
+                raise
+            time.sleep(0.01)
+    try:
+        yield
+    finally:
+        os.rmdir(at)
+
+
+def unkept_run(program, work):
+    """The administrator, and players, while the storage takes no change."""
+    expect = Expect("unkept")
+    problems = []
+
+    # ---- shut since before the console started -----------------------------------
+    folder = os.path.join(work, "start")
+    os.makedirs(folder)
+    card = Card(folder, 1)
+    old = card.order[0]
+    card.write(old, "Old")
+    seed(folder, ["Admin", "Tester"], 1, {1: [old]})
+    nvs = os.path.join(folder, "nvs.txt")
+    with open(nvs, "rb") as f:
+        before = f.read()
+    with shut(folder):
+        c = Console(program, folder, BRAINO_WALK_LOG="1")
+        expect("the PC build starts on a storage that takes no change", c.ask("unlock 0000", 90) is not None)
+        c.wait_screen("Profiles")
+        c.host("@open none")
+        c.turn()
+        expect("and says that it does not", bool(c.said("[storage] nvs.txt did not take a change", 0)))
+        expect("so no player has a game from a card, one given long ago included",
+               bool(c.said("until it does, no player has a game from a card", 0)), c.said("[wasm] card:", 0))
+        said = c.ask("wasm %s" % old)
+        expect("`wasm <it>` answers the player `err hidden`", refused(said, "hidden"), said)
+        problems += c.quit(os.path.join(folder, "run.log"))
+    with open(nvs, "rb") as f:
+        expect("and what was stored is there byte for byte", f.read() == before)
+
+    # ---- shut while the administrator plays ----------------------------------------
+    folder = os.path.join(work, "later")
+    os.makedirs(folder)
+    card = Card(folder, 3)
+    # By place: the new one is last on the card, so the last row of a player's
+    # games list in Profiles.
+    kept, changing, new = card.order
+    for gid, title in ((kept, "Kept"), (changing, "Changing"), (new, "New")):
+        card.write(gid, title)
+    seed(folder, ["Admin", "Tester", "Second"], 1, {1: [kept, changing], 2: [kept]},
+         approved(card.apps, [kept, changing]))
+    # A practice record each, as src/hal/DataFiles.h names a player's files.
+    # They can still be deleted while the storage takes no change, as on a card
+    # that is full.
+    files = os.path.join(folder, "files")
+    os.makedirs(files)
+    for slot, whose in ((1, "Tester's"), (2, "Second's")):
+        with open(os.path.join(files, "p%d-record" % slot), "w", encoding="utf-8") as f:
+            f.write(whose)
+
+    def records():
+        found = {}
+        for name in sorted(os.listdir(files)):
+            if name.endswith("-record"):
+                with open(os.path.join(files, name), encoding="utf-8") as f:
+                    found[name[:2]] = f.read()
+        return found
+
+    c = Console(program, folder, BRAINO_WALK_LOG="1")
+    expect("the PC build starts", c.ask("unlock 0000", 90) is not None)
+    c.wait_screen("Profiles")
+    c.host("@open none")
+    c.turn()
+
+    def cable(line):
+        c.ask("unlock 0000")
+        said = c.ask(line)
+        c.turn()
+        return said
+
+    def play_as(who):
+        return (c.wait_screen("Launcher") and c.tap("name", header=True) and c.wait_screen("Profiles") and
+                c.tap(who) and c.wait_screen("Launcher"))
+
+    c.host("@key home 100")
+    c.wait_screen("Launcher")
+    opened = 'ok running="%s"' % kept
+    math = 'ok game="math" track="0" level="5" profile="2" saved="%d" applies="next start"'
+    said = cable("wasm %s" % kept)
+    expect("a player's game opens, and saves", said == opened and card.running(kept, 15), said)
+    cable("wasm stop")
+    c.wait_screen("Launcher")
+    mark = c.mark()
+    expect("Admin and the PIN make the administrator", c.administrator(), c.screen)
+    expect("whose look finds the new game",
+           c.wait(lambda l: "[wasm] discovery: 3 app(s)" in l, 15, mark) is not None, c.listed())
+    c.turn()
+
+    with shut(folder):
+        said = cable("game 1 %s on" % new)
+        expect("a game cannot be given: `err limit`", refused(said, "limit"), said)
+        there = given_to_tester(c)
+        expect("and the player has what they had", sorted(there) == sorted([kept, changing]), there)
+        press_last_in_profiles(c, expect)
+        there = given_to_tester(c)
+        expect("nor by the same press in Profiles", sorted(there) == sorted([kept, changing]), there)
+        c.host("@key home 100")
+        c.wait_screen("Launcher")
+        said = cable("game 1 %s off" % kept)
+        expect("nor taken back: `err limit`", refused(said, "limit"), said)
+        there = given_to_tester(c)
+        expect("and the player still has it", kept in there, there)
+        expect("no file having been approved", not c.said("approved with its file", mark),
+               c.said("approved with its file", mark))
+
+        mark = c.mark()
+        card.write(changing, "Changing", mark="another file")
+        expect("a given game's file changes, and the console finds it out",
+               c.wait(lambda l: "'%s' is not the file that was given" % changing in l, 15, mark) is not None)
+        c.turn()
+        there = given_to_tester(c)
+        expect("its tick could not be cleared, and the console knows", changing in there and
+               bool(c.said("[storage] p1 games list not stored", mark)), (there, c.said("[storage]", mark)))
+        expect("the player's turn", play_as("Tester"), c.screen)
+        said = cable("wasm %s" % changing)
+        expect("the changed one is no player's", refused(said, "hidden"), said)
+        said = cable("wasm %s" % kept)
+        expect("the other still opens, and saves", said == opened and card.running(kept, 15), said)
+        cable("wasm stop")
+        expect("another player's turn, who has not played it before", play_as("Second"), c.screen)
+        before = card.kept(kept)
+        said = cable("wasm %s" % kept)
+        time.sleep(2.0)
+        expect("it opens for them too, and saves nothing", said == opened and card.kept(kept) == before,
+               (said, sorted(card.kept(kept))))
+        cable("wasm stop")
+        said = cable("level math 5")
+        expect("their level is not said to be saved", said == math % 0, said)
+        for change in ('profile-add "Third"', 'profile-rename 1 "Other"', "profile-remove 1"):
+            said = cable(change)
+            expect("`%s` answers `err limit`" % change, refused(said, "limit"), said)
+        said = cable("profiles")
+        expect("everybody is who they were, whoever plays included",
+               said == 'ok count="3" active="2" admin="0" p0="Admin" p1="Tester" p2="Second"', said)
+        expect("and has their own practice record", records() == {"p1": "Tester's", "p2": "Second's"}, records())
+
+    # ---- and it takes them again -----------------------------------------------------
+    said = cable("level math 5")
+    expect("the same level again is saved, once the storage takes changes again", said == math % 1, said)
+    mark = c.mark()
+    expect("Admin and the PIN again", c.administrator(), c.screen)
+    expect("the changed one is taken back",
+           c.wait(lambda l: "'%s' is not the file that was given: taken back" % changing in l, 15, mark) is not None)
+    said = cable("game 1 %s on" % new)
+    expect("and the new one can be given, approved with the file it has",
+           said is not None and said.startswith("ok") and
+           c.wait(lambda l: "'%s' approved with its file" % new in l, 10, mark) is not None, said)
+    there = given_to_tester(c)
+    expect("which is what the player has now", sorted(there) == sorted([kept, new]), there)
+    problems += c.quit(os.path.join(folder, "run.log"))
+
+    c = Console(program, folder, BRAINO_WALK_LOG="1")
+    expect("the PC build starts again", c.ask("unlock 0000", 90) is not None)
+    c.wait_screen("Profiles")
+    c.host("@open none")
+    c.turn()
+    there = given_to_tester(c)
+    expect("and that is what it has stored", sorted(there) == sorted([kept, new]), there)
+    c.tap("Second")
+    c.wait_screen("Launcher")
+    said = cable("level math")
+    expect("and the level", said == 'ok game="math" track="0" level="5" profile="2"', said)
+    said = cable("profile-remove 1")
+    expect("the player before them can be removed again", said == 'ok removed="1" count="2"', said)
+    expect("and the one after moves up with their own record", records() == {"p1": "Second's"}, records())
+    problems += c.quit(os.path.join(folder, "again.log"))
+
+    # ---- a new console, shut from the start ------------------------------------------
+    folder = os.path.join(work, "new")
+    os.makedirs(folder)
+
+    def add_player():
+        """In the setup, at its step for the players."""
+        for press in ("Add a player", "A", "OK"):
+            c.tap(press)
+        c.turn()
+        return c.names()
+
+    with shut(folder):
+        c = Console(program, folder, BRAINO_WALK_LOG="1")
+        said = c.ask("unlock 0000", 90)
+        expect("a new console starts too, with nobody the administrator", refused(said, "noadmin"), said)
+        for _ in range(15):
+            c.turn()
+            way = next((w for w in ("Add a player", "Start", "Keep 0000", "Skip", "Next") if w in c.names()), None)
+            if way is None or way == "Add a player":
+                break
+            c.tap(way)
+        expect("its setup goes on to the players, and has none", way == "Add a player" and
+               "Administrator" not in c.names(), c.names())
+        there = add_player()
+        expect("nor one that it could not keep", "Add a player" in there and "Administrator" not in there, there)
+    there = add_player()
+    expect("the first it can keep is the administrator", "Administrator" in there, there)
+    problems += c.quit(os.path.join(folder, "run.log"))
+
+    c = Console(program, folder, BRAINO_WALK_LOG="1")
+    expect("the PC build starts again", c.ask("get sound", 90) is not None)
+    said = cable("profiles")
+    expect("and they still are", said == 'ok count="1" active="guest" admin="0" p0="A"', said)
+    return expect.problems + problems + c.quit(os.path.join(folder, "again.log"))
+
+
+def covered_run(program, work):
+    """The cable, while something covers the screens."""
+    expect = Expect("covered")
+    card = Card(work, 3)
+    mine, other, drawn = card.order
+    for gid, title in ((mine, "Mine"), (other, "Other"), (drawn, "Drawn")):
+        card.write(gid, title, needs="drawing" if gid == drawn else None)
+    seed(work, ["Admin", "Tester", "Second"], 1, {1: [mine, drawn], 2: [other]})
+
+    c = Console(program, work, BRAINO_WALK_LOG="1", BRAINO_CONSOLE_PROFILE=plays_nothing(work))
+    expect("the PC build starts", c.ask("unlock 0000", 90) is not None)
+    c.wait_screen("Profiles")
+    c.host("@open none")
+    c.turn()
+    c.host("@key home 100")
+    expect("the player is at the launcher", c.wait_screen("Launcher"), c.screen)
+
+    def cable(line):
+        """A command, with the PIN before it: an unlock lasts two minutes, and
+        some of the waits here are long."""
+        c.ask("unlock 0000")
+        said = c.ask(line)
+        c.turn()
+        return said
+
+    opened, stopped = 'ok running="%s"' % mine, 'ok stopped="yes"'
+
+    # ---- asleep by the padlock, so the way back is the lock screen -----------------
+    expect("the padlock puts the console to sleep", c.padlock(), c.screen)
+    mark = c.mark()
+    said = cable("wasm %s" % other)
+    expect("asleep, `wasm <not given>` answers `err hidden`", refused(said, "hidden"), said)
+    expect("and lights nothing", c.screen == "Asleep" and not c.said("[display] wake", mark), c.screen)
+    said = cable("wasm %s" % mine)
+    expect("asleep, `wasm <given>` answers `err lockscreen`", refused(said, "lockscreen"), said)
+    expect("and wakes the console to its lock screen",
+           c.wait_screen("Locked", 5) and bool(c.said("[display] wake", mark)), c.screen)
+    time.sleep(2.0)
+    expect("which is still up two seconds later", c.screen == "Locked", c.screen)
+    said = cable("wasm %s" % mine)
+    expect("locked, `wasm <given>` answers `err lockscreen`", refused(said, "lockscreen"), said)
+    said = cable("wasm %s" % drawn)
+    expect("locked, `wasm <not played here>` answers `err dimmed`", refused(said, "dimmed"), said)
+    expect("and the lock screen is all that is up", c.screen == "Locked" and not card.running(mine), c.screen)
+    expect("the hold unlocks it", c.hold_to_unlock() and c.screen == "Launcher", c.screen)
+    said = cable("wasm %s" % mine)
+    expect("and then `wasm <given>` opens it", said == opened and card.running(mine, 15), said)
+
+    # ---- `wasm stop` under the dark panel, and under the lock screen ----------------
+    expect("the padlock, with the game open", c.padlock(), c.screen)
+    mark = c.mark()
+    said = cable("wasm stop")
+    expect("asleep, `wasm stop` ends the game", said == stopped and bool(c.said("[wasm] ran ", mark)), said)
+    expect("and lights nothing", c.screen == "Asleep" and not c.said("[display] wake", mark), c.screen)
+    expect("the hold leads Home", c.hold_to_unlock() and c.screen == "Launcher", c.screen)
+    expect("where the tiles are in the selector's reach", bool(c.names()), c.screen)
+
+    said = cable("wasm %s" % mine)
+    expect("the game again, and the padlock", said == opened and card.running(mine, 15) and c.padlock(), c.screen)
+    c.host("@key a 200")
+    c.wait_screen("Locked")
+    mark = c.mark()
+    said = cable("wasm stop")
+    expect("locked, `wasm stop` ends the game", said == stopped and bool(c.said("[wasm] ran ", mark)), said)
+    expect("and the lock screen stays up", c.screen == "Locked", c.screen)
+    expect("the hold leads Home again", c.hold_to_unlock() and c.screen == "Launcher", c.screen)
+    expect("and the tiles are in reach again", bool(c.names()), c.screen)
+
+    # ---- the saver, and then no lock screen --------------------------------------------
+    cable("set idle saver")
+    cable("set saver 30")
+    expect("left alone, the console shows its saver", c.wait_screen("ScreenSaver", 60), c.screen)
+    said = cable("wasm %s" % mine)
+    expect("from the saver, `wasm <given>` answers `err lockscreen`",
+           refused(said, "lockscreen") and c.wait_screen("Locked", 5), (said, c.screen))
+    cable("set wakelock off")
+    cable("set idle sleep")
+    expect("nobody holds the button, and the console goes to sleep", c.wait_screen("Asleep", 30), c.screen)
+    mark = c.mark()
+    said = cable("wasm %s" % mine)
+    expect("asleep with the lock screen switched off, `wasm <given>` wakes it and opens the game",
+           said == opened and bool(c.said("[display] wake", mark)), said)
+    time.sleep(3.0)
+    # Opened by its name, a game is on the console's own `wasm` entry.
+    expect("which is still open three seconds later", c.screen == "Wasm" and card.running(mine), c.screen)
+    cable("set idle saver")
+    expect("left alone with the game open, the saver again", c.wait_screen("ScreenSaver", 60), c.screen)
+    said = cable("wasm %s" % drawn)
+    expect("from there, `wasm <not played here>` answers `err dimmed`", refused(said, "dimmed"), said)
+    time.sleep(1.0)
+    expect("and opens the Compatibility screen", c.screen == "Drawn" and "OK" in c.names(), (c.screen, c.names()))
+
+    # ---- left to sleep by the administrator, still with no lock screen ------------------
+    c.host("@key home 100")
+    c.wait_screen("Launcher")
+    expect("Admin and the PIN make the administrator", c.administrator(), c.screen)
+    cable("set idle sleep")
+    expect("left alone, the console goes to sleep", c.wait_screen("Asleep", 60), c.screen)
+    mark = c.mark()
+    said = cable("wasm %s" % mine)
+    expect("and is Guest's by then: `wasm <any>` answers `err hidden`", refused(said, "hidden"), said)
+    expect("and lights nothing", c.screen == "Asleep" and not c.said("[display] wake", mark), c.screen)
     return expect.problems + c.quit(os.path.join(work, "run.log"))
 
 
@@ -917,6 +1390,7 @@ def bench_tool():
     endings = {
         "a put that is refused": [("wasm-put", "err put could not write")],
         "a game that is refused": [("wasm app", "err hidden app was not opened")],
+        "a game that waits for the lock screen": [("wasm app", "err lockscreen app was not opened")],
         "a game that fails to start": [("wasm app", "err failed app did not start: load: out of memory")],
         "a refused PIN": [("unlock", "err pin wrong")],
         "Ctrl+C while it runs": [("wasm app", KeyboardInterrupt())],
@@ -984,7 +1458,8 @@ def main():
     os.makedirs(work)
     problems = edges(program, work, bench)
     if not bench:
-        for name, run in (("player", player_run), ("guest", guest_run), ("giving", giving_run)):
+        for name, run in (("player", player_run), ("guest", guest_run), ("giving", giving_run),
+                          ("full", full_run), ("unkept", unkept_run), ("covered", covered_run)):
             print("-- %s" % name, flush=True)
             folder = os.path.join(work, name)
             os.makedirs(folder)

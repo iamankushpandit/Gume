@@ -1112,6 +1112,26 @@ msgstr "सैर के लिए यहाँ छुओ।"
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
+msgid "Max %u"
+msgstr "अधिकतम %u"
+
+#: src/engine/AppRuntimeWasm.cpp src/games/AboutApp.cpp
+#, fuzzy
+msgid "Games from a card"
+msgstr "कार्ड से खेल"
+
+#: src/engine/AppRuntimeWasm.cpp src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Not kept"
+msgstr "नहीं रखते"
+
+#: src/engine/AppRuntimeWasm.cpp host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Storage"
+msgstr "स्टोरेज"
+
+#: src/engine/AppRuntimeWasm.cpp
+#, fuzzy
 msgid "The game stopped answering."
 msgstr "खेल ने जवाब देना बंद कर दिया।"
 
@@ -2080,11 +2100,6 @@ msgstr "5 खिलाड़ी तक, और एक मेहमान।"
 #, fuzzy
 msgid "v%u"
 msgstr "v%u"
-
-#: src/games/AboutApp.cpp
-#, fuzzy
-msgid "Games from a card"
-msgstr "कार्ड से खेल"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -36466,11 +36481,6 @@ msgstr "भेजते हैं"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
-msgid "Not kept"
-msgstr "नहीं रखते"
-
-#: src/games/SystemInfoTraffic.cpp
-#, fuzzy
 msgid "Any IP address, network name,"
 msgstr "IP पता, नेटवर्क का नाम,"
 
@@ -38419,11 +38429,6 @@ msgstr "प्रोसेसर"
 #, fuzzy
 msgid "%ld cores"
 msgstr "%ld कोर"
-
-#: host/src/HostSystemFacts.cpp
-#, fuzzy
-msgid "Storage"
-msgstr "स्टोरेज"
 
 #: host/src/HostSystemFacts.cpp
 #, fuzzy
