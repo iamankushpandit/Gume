@@ -447,7 +447,7 @@ wrong underneath. Named here so this page lists every one.
   a workflow runs can run, and the card image is rebuilt when its inputs move.
 - `check_ci_inputs.py`: a change to what a job runs -- a script, what it uses,
   the workflow itself -- starts that job, so no check is skipped over a change
-  to itself.
+  to itself; and every action the workflows use runs on Node.js 24.
 - `check_screen_art.py`: a run of the mock-up generator on an unchanged tree
   changes no picture: the same pixels are not written again, and artwork or a
   font that is not the right one is refused.

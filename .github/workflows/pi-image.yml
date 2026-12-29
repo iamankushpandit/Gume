@@ -110,7 +110,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
 
@@ -148,7 +148,7 @@ jobs:
       # new kernel or package version starts from the newest and downloads
       # only what changed.
       - name: Restore the downloaded sources
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/braino-${{ matrix.board }}/dl
           key: pi-dl-${{ matrix.board }}-${{ hashFiles(format('host/{0}/configs/*', matrix.board), 'host/buildroot/package/*/*.mk') }}
@@ -163,7 +163,7 @@ jobs:
       # 10 GB (CLAUDE.md, "The caches are sized to fit"), so this is not
       # saved per commit, and ccache keeps each under 1 GB.
       - name: Restore the compiler cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ${{ env.BRAINO_CCACHE }}
           key: pi-ccache-${{ matrix.board }}-${{ steps.commit.outputs.week }}
@@ -183,7 +183,7 @@ jobs:
 
       - name: Keep the build log
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pi-image-build-log-${{ matrix.board }}
           path: ${{ runner.temp }}/build.log
@@ -191,14 +191,14 @@ jobs:
 
       - name: Save the downloaded sources
         if: github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/braino-${{ matrix.board }}/dl
           key: pi-dl-${{ matrix.board }}-${{ hashFiles(format('host/{0}/configs/*', matrix.board), 'host/buildroot/package/*/*.mk') }}
 
       - name: Save the compiler cache
         if: github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ${{ env.BRAINO_CCACHE }}
           key: pi-ccache-${{ matrix.board }}-${{ steps.commit.outputs.week }}
@@ -250,7 +250,7 @@ jobs:
       # Named for the board and the commit; release.yml's publish job takes
       # every braino-rpizero* artifact of its run.
       - name: Upload the card image
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: braino-${{ matrix.board }}-${{ steps.commit.outputs.sha }}
           path: |
@@ -262,7 +262,7 @@ jobs:
           retention-days: 30
 
       - name: Upload the source bundle
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: braino-${{ matrix.board }}-sources-${{ steps.commit.outputs.sha }}
           path: ${{ runner.temp }}/braino-${{ matrix.board }}-sources.tar.gz
@@ -286,9 +286,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           pattern: braino-rpizero*
