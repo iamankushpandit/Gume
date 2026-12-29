@@ -31,7 +31,7 @@ words, and the count below is the count of the rows.
 | card-update | `card-update.yml` | `pi_update_test.py`: the card updater, started as a double-click starts it, run on made-up card images, on Windows |
 | pi-image | `pi-image.yml` | both Raspberry Pi card images, each booted in QEMU by `pi_qemu_smoke.sh` |
 | card-image | `card-image.yml` | the RG40XX V card image |
-| nightly | `nightly.yml` | everything above on `dev`, once a night if it changed (`ready_to_release.py`); on Saturdays the walks three times over on a busy runner |
+| nightly | `nightly.yml` | everything above on `dev`, once a night if it changed (`ready_to_release.py`), red when something failed; none before `nightly.yml` is on `main`, from which alone GitHub starts it; on Saturdays the walks three times over on a busy runner |
 | pages | `pages.yml` | the website, generated from the firmware |
 
 The platforms column says where a test proves the promise: *source* is a rule
@@ -478,7 +478,10 @@ wrong underneath. Named here so this page lists every one.
   the workflow itself -- starts that job, so no check is skipped over a change
   to itself; and every action the workflows use runs on Node.js 24.
 - `check_choose_tests.py`: shared code and any unknown file walk everything, each
-  game's own files walk that game, documents walk nothing; a result counts a
+  game's own files walk that game, documents walk nothing; a test left out that
+  plays the changed game is found; a pull request into another branch than
+  `dev` and a bundle run everything; a night that finds a fault ends red; a walk
+  that ran nothing of what it was asked for fails; a result counts a
   second time only from a pull request of this repository that passed with
   exactly the same files.
 - `check_walk_parts.py`: every part of the walk names the game, app or shared

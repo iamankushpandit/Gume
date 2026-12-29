@@ -116,6 +116,22 @@ GAME_TESTS = [test for build, extra in ((PLAIN, POSE), (CARDS, APPS)) for test i
     ("small", build, 7, WALK, only("small") + extra),
 )]
 
+# The tests beside those that play one game: what is left out when that game
+# changed would be a test of it. check_choose_tests.py finds the games each
+# test names and fails when one is missing here.
+ALSO = {
+    # Practice, by a player and by Guest, who must leave nothing behind.
+    "math": ("admin",),
+    # The quiz a room plays on its phones.
+    "space": ("phones-code", "phones-slow", "phones-idle"),
+}
+
+
+def for_games(games):
+    """The tests of a change to these games and nothing else."""
+    also = {name for game in games for name in ALSO.get(game, ())}
+    return GAME_TESTS + [test for test in TESTS if test[0] in also]
+
 
 def problems():
     """What this list leaves out: a section of the walk, or a scenario of the
@@ -162,20 +178,21 @@ def main():
     parser.add_argument("binary", nargs="?", help="the PC build, configured with -DBRAINO_TEST_HOOKS=ON")
     parser.add_argument("--apps", help="a folder of card games: the build has card games on")
     parser.add_argument("--at-once", type=int, default=AT_ONCE)
-    parser.add_argument("--games", help="only the tests of these games, by their ids and commas (GAME_TESTS)")
+    parser.add_argument("--games", help="only the tests of these games, by their ids and commas (GAME_TESTS, ALSO)")
     parser.add_argument("--repeat", type=int, default=1, metavar="N",
                         help="run each test N times, and list those that did not pass every time")
     parser.add_argument("--test", action="append", metavar="NAME", help="one test; may be given again")
     parser.add_argument("--list", action="store_true")
     args = parser.parse_args()
+    tests_of = for_games(args.games.split(",")) if args.games else TESTS
     if args.list:
-        for name, build, minutes, script, given in GAME_TESTS if args.games else TESTS:
+        for name, build, minutes, script, given in tests_of:
             print("%-6s %-12s %3d min  %s %s" % (build, name, minutes, script, given))
         return 0
     if not args.binary:
         parser.error("name the program to test")
     build = CARDS if args.apps else PLAIN
-    wanted = [test for test in (GAME_TESTS if args.games else TESTS) if test[1] == build and (not args.test or test[0] in args.test)]
+    wanted = [test for test in tests_of if test[1] == build and (not args.test or test[0] in args.test)]
     missing = set(args.test or ()) - {test[0] for test in wanted}
     if missing:
         parser.error("the %s build has no test called %s" % (build, ", ".join(sorted(missing))))

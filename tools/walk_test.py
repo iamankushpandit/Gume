@@ -190,6 +190,14 @@ SMALL = {"small", "splash"}
 PLAY_WAYS = ("keys", "touch")
 
 
+# What each section cannot have been walked without: the part it is for, as the
+# runner names it. A run asked for a section that ran none of it fails, because
+# a walk that opened nothing has no failures either.
+AT_LEAST = {"setup": "setup", "guest": "games Guest", "party": "party", "admin": "settings",
+            "admin-games": "games Admin", "player-games": "games Ann", "small": "check_notices",
+            "splash": "check_splash_by_keys"}
+
+
 def plays(app_id: str, way: str):
     """Register the function below as `app_id`'s play by `way`."""
     if way not in PLAY_WAYS:
@@ -3560,6 +3568,15 @@ def one_console(args) -> int:
     return finish(walk, tail)
 
 
+def walked_nothing(walk: "Walk", sections):
+    """Fail for every section that was asked for and ran nothing."""
+    ran = {name for name, _ in walk.do.took}
+    for section in sections:
+        if AT_LEAST[section] not in ran:
+            walk.where = "The walk"
+            walk.fail(f"it was asked for {section!r} and ran none of it")
+
+
 def finish(walk: "Walk", tail: list[str]) -> int:
     walk.do.report()
     if not walk.do.took:
@@ -3738,6 +3755,7 @@ def main() -> int:
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
             tail = stop(console, walk) or tail
+        walked_nothing(walk, args.only or SECTIONS)
         return finish(walk, tail)
 
 
