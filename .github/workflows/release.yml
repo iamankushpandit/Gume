@@ -157,12 +157,12 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Releasing $TAG"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ steps.which.outputs.tag }}
           fetch-depth: 0     # as ci.yml's checks have it
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -335,12 +335,12 @@ jobs:
     needs: checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.checks.outputs.tag }}
           fetch-depth: 0     # build_stamp.py wants real git history
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -348,7 +348,7 @@ jobs:
       # read by that tag alone, so saving one here stored 1.2 GB that no
       # other run could ever use.
       - name: Restore PlatformIO
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.platformio
@@ -363,7 +363,7 @@ jobs:
       # branch and commit are in a generated header rather than a -D
       # (tools/build_stamp.py), so objects are stable across commits.
       - name: Restore compiled objects
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .pio/build_cache
           key: objects-pages-${{ runner.os }}-${{ hashFiles('platformio.ini') }}-${{ github.sha }}
@@ -421,7 +421,7 @@ jobs:
       - name: Verify the checksums
         run: cd dist && sha256sum -c SHA256SUMS.txt
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-esp32
           path: dist/
@@ -443,40 +443,40 @@ jobs:
     needs: [checks, gate, gate-cards, android, esp32, esp32-qemu, pi, card, cardgames, gamemaker, card-update]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.checks.outputs.tag }}
 
       # The bytes the jobs above built and tested, never rebuilt here.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release-esp32
           path: dist
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: card-games
           path: cardgames
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: needs.checks.outputs.game-maker == 'true'
         with:
           name: game-maker-installer
           path: gamemaker
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: needs.checks.outputs.game-maker == 'true'
         with:
           name: game-maker-installer-fydeos
           path: gamemaker
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: braino-rg40xxv*
           path: cards/rg40xxv
           merge-multiple: true
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: braino-rpizero*
           path: cards/rpi

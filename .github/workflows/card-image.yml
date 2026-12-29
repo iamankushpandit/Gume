@@ -129,7 +129,7 @@ jobs:
       # To find and download the OS base another run stored.
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
 
@@ -206,7 +206,7 @@ jobs:
 
       - name: Fetch the OS base
         if: steps.base.outputs.run != ''
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: rg40xxv-os-${{ steps.base.outputs.key }}
           run-id: ${{ steps.base.outputs.run }}
@@ -221,7 +221,7 @@ jobs:
       # hour. The lookup above takes the newest copy.
       - name: Keep the OS base from expiring
         if: steps.base.outputs.run != '' && steps.base.outputs.age >= 60 && github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rg40xxv-os-${{ steps.base.outputs.key }}
           path: ${{ runner.temp }}/base/os-base.tar.zst
@@ -255,7 +255,7 @@ jobs:
       # from the newest, and downloads only what changed.
       - name: Restore the downloaded sources
         if: steps.base.outputs.run == ''
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/braino-rg40xxv/dl
           key: card-dl-${{ steps.base.outputs.key }}
@@ -277,7 +277,7 @@ jobs:
 
       - name: Keep the build log
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: card-image-build-log
           path: ${{ runner.temp }}/build.log
@@ -285,7 +285,7 @@ jobs:
 
       - name: Save the downloaded sources
         if: steps.base.outputs.run == '' && (github.event_name == 'push' || github.event_name == 'schedule') && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/braino-rg40xxv/dl
           key: card-dl-${{ steps.base.outputs.key }}
@@ -376,13 +376,13 @@ jobs:
             "$RUNNER_TEMP/image/"
           ls -l "$RUNNER_TEMP/image"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: braino-rg40xxv
           path: ${{ runner.temp }}/image/
           retention-days: 30
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: braino-rg40xxv-sources
           path: ${{ runner.temp }}/braino-rg40xxv-sources.tar
@@ -400,7 +400,7 @@ jobs:
 
       - name: Store the OS base
         if: steps.base.outputs.run == '' && (github.event_name == 'push' || github.event_name == 'schedule') && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rg40xxv-os-${{ steps.base.outputs.key }}
           path: ${{ runner.temp }}/os-base.tar.zst
@@ -414,9 +414,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           pattern: braino-rg40xxv*
