@@ -47,7 +47,7 @@ using HostStage::Canvas;
 using PartyQuiz::Picture;
 
 constexpr uint32_t ANSWER_MS = 20000;   // a sentence to read, not only a sum
-constexpr uint32_t REVEAL_MS = 5000;
+constexpr uint32_t REVEAL_MS = 8000;
 constexpr int REDRAWS = 40;             // draws for a question not asked yet
 constexpr float PI = 3.14159265f;
 
@@ -130,13 +130,6 @@ public:
         if (choice < 0 || choice >= q_.count) return;
         if (race_.answer(seat, choice) == PartyRules::Race::Try::Again) return;
         ctx.changed();
-        bool all = false;
-        for (int s = 0; s < PartyRules::MAX; ++s) {
-            if (!ctx.connected(s)) continue;
-            all = true;
-            if (!race_.tried(s)) return;
-        }
-        if (all) reveal(ctx);
     }
 
     void tick(Ctx& ctx) override {
@@ -157,22 +150,26 @@ public:
         else if (phase_ == Phase::Reveal) next(ctx);
     }
 
-    std::string status(const Ctx& ctx) const override {
+    bool reveals() const override { return phase_ == Phase::Reveal; }
+    bool last(const Ctx&) const override { return question_ >= PartyRules::QUIZ_QUESTIONS; }
+    const char* nextWords() const override { return Lang::key("Next question in %d"); }
+    bool counts() const override { return phase_ == Phase::Answer; }
+    bool has(int seat) const override { return race_.tried(seat); }
+
+    std::string status(const Ctx&) const override {
         std::string s = fmt(Lang::tr("Question %d of %d"), question_, PartyRules::QUIZ_QUESTIONS);
         if (quiz_) {
             s += "   " + fmt(Lang::tr("Level %u: %s"), static_cast<unsigned>(level_),
                              Lang::tr(quiz_->levelName(static_cast<uint8_t>(level_))));
         }
-        if (phase_ == Phase::Answer) s += "   " + fmt(Lang::tr("%d s"), secondsLeft(ctx.now, until_));
         return s;
     }
 
-    void phone(const Ctx& ctx, int seat, std::string& j) const override {
+    void phone(const Ctx&, int seat, std::string& j) const override {
         j += ",\"phase\":\"" + std::string(phase_ == Phase::Answer ? "answer" : "reveal") + "\"";
         j += ",\"q\":" + jsonText(q_.text) + ",\"subject\":" + jsonText(q_.subject);
         j += ",\"pic\":" + std::string(q_.picture != Picture::None ? "true" : "false");
         j += ",\"n\":" + std::to_string(question_);
-        j += ",\"sec\":" + std::to_string(secondsLeft(ctx.now, until_));
         j += ",\"done\":" + std::string(race_.tried(seat) ? "true" : "false");
         j += ",\"choice\":" + std::to_string(race_.choiceOf(seat));
         j += ",\"opts\":[";
@@ -255,17 +252,7 @@ private:
 
     void footer(const Ctx& ctx, Canvas& c, float x, float y, float w, float h, bool shown) {
         const float foot = y + h * 0.97f, fcap = h * 0.05f;
-        if (!shown) {
-            int asked = 0, tried = 0;
-            for (int s = 0; s < PartyRules::MAX; ++s) {
-                if (!ctx.connected(s)) continue;
-                ++asked;
-                tried += race_.tried(s) ? 1 : 0;
-            }
-            c.text(x + w / 2, foot, fmt(Lang::tr("%d of %d answered"), tried, asked), fcap, HostStage::DIM,
-                   Align::Centre, w * 0.95f);
-            return;
-        }
+        if (!shown) return;   // who has answered is beside the clock
         std::string line;
         for (int place = 0; place < 3; ++place) {
             for (int s = 0; s < PartyRules::MAX; ++s) {
@@ -421,14 +408,14 @@ private:
         ++question_;
         race_.reset(right_);
         phase_ = Phase::Answer;
-        until_ = ctx.now + ANSWER_MS;
+        lasts(ctx, ANSWER_MS);
         ctx.changed();
     }
 
     void reveal(Ctx& ctx) {
         for (int s = 0; s < PartyRules::MAX; ++s) ctx.points[s] += race_.pointsOf(s);
         phase_ = Phase::Reveal;
-        until_ = ctx.now + REVEAL_MS;
+        lasts(ctx, REVEAL_MS);
         ctx.changed();
     }
 
@@ -440,7 +427,6 @@ private:
     int level_ = 1;
     int right_ = 0;
     int order_[4] = {0, 1, 2, 3};
-    uint32_t until_ = 0;
     uint32_t seed_ = 0;                        // q_'s, to make it again in another language
     Lang::Id lang_ = Lang::Id::English;        // the language q_ is in
     PartyQuiz::Question q_{};

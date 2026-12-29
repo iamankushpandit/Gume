@@ -39,7 +39,7 @@ using HostStage::Canvas;
 
 constexpr int ROUNDS = 6;
 constexpr uint32_t AIM_MS = 25000;
-constexpr uint32_t REVEAL_MS = 8000;
+constexpr uint32_t REVEAL_MS = 11000;
 
 /* A country is asked by its English name from the world map and drawn as
  * Lang::tr(name). Most of those names are already translated, because the
@@ -79,11 +79,6 @@ public:
         pinLat_[seat] = static_cast<float>(lat);
         pinLon_[seat] = static_cast<float>(lon);
         ctx.changed();
-        bool all = true;
-        for (int s = 0; s < PartyRules::MAX; ++s) {
-            if (ctx.connected(s) && !placed_[s]) all = false;
-        }
-        if (all) reveal(ctx);
     }
 
     void tick(Ctx& ctx) override {
@@ -96,17 +91,20 @@ public:
         else if (phase_ == Phase::Reveal) nextRound(ctx);
     }
 
-    std::string status(const Ctx& ctx) const override {
+    bool reveals() const override { return phase_ == Phase::Reveal; }
+    bool last(const Ctx&) const override { return round_ >= ROUNDS; }
+    bool counts() const override { return phase_ == Phase::Aim; }
+    bool has(int seat) const override { return placed_[seat]; }
+
+    std::string status(const Ctx&) const override {
         std::string s = fmt(Lang::tr("Round %d of %d"), round_, ROUNDS);
-        if (phase_ == Phase::Aim) s += "   " + fmt(Lang::tr("%d s"), secondsLeft(ctx.now, until_));
         return s;
     }
 
-    void phone(const Ctx& ctx, int seat, std::string& j) const override {
+    void phone(const Ctx&, int seat, std::string& j) const override {
         const bool mine = seat >= 0 && seat < PartyRules::MAX;
         j += ",\"phase\":\"" + std::string(phase_ == Phase::Aim ? "aim" : "reveal") + "\"";
         j += ",\"prompt\":" + jsonText(prompt());
-        j += ",\"sec\":" + std::to_string(secondsLeft(ctx.now, until_));
         j += ",\"placed\":" + std::string(mine && placed_[seat] ? "true" : "false");
         if (phase_ == Phase::Reveal && mine) {
             j += ",\"km\":" + std::to_string(placed_[seat] ? static_cast<int>(km_[seat]) : -1);
@@ -278,7 +276,7 @@ private:
         std::fill(placed_, placed_ + PartyRules::MAX, false);
         std::fill(got_, got_ + PartyRules::MAX, 0);
         phase_ = Phase::Aim;
-        until_ = ctx.now + AIM_MS;
+        lasts(ctx, AIM_MS);
         ctx.changed();
     }
 
@@ -289,13 +287,12 @@ private:
         PartyRules::pinPoints(km_, placed_, got_);
         for (int s = 0; s < PartyRules::MAX; ++s) ctx.points[s] += got_[s];
         phase_ = Phase::Reveal;
-        until_ = ctx.now + REVEAL_MS;
+        lasts(ctx, REVEAL_MS);
         ctx.changed();
     }
 
     Phase phase_ = Phase::Done;
     int round_ = 0;
-    uint32_t until_ = 0;
     Target target_{"", 0, 0};
     std::vector<std::string> used_;
     bool placed_[PartyRules::MAX] = {};

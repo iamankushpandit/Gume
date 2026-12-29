@@ -30,7 +30,7 @@ using HostStage::Canvas;
 constexpr int ROUNDS = 5;
 constexpr uint32_t WRITE_MS = 50000;
 constexpr uint32_t VOTE_MS = 25000;
-constexpr uint32_t REVEAL_MS = 9000;
+constexpr uint32_t REVEAL_MS = 12000;
 
 class BluffGame : public Game {
 public:
@@ -64,11 +64,9 @@ public:
                 default: break;
             }
             ctx.changed();
-            if (everyone(ctx, [&](int s) { return bluff_.wrote(s); })) toVote(ctx);
         } else if (phase_ == Phase::Vote && verb == "vote") {
             if (!bluff_.vote(seat, std::atoi(arg.c_str()))) return;
             ctx.changed();
-            if (everyone(ctx, [&](int s) { return bluff_.voted(s) || !canVote(s); })) reveal(ctx);
         }
     }
 
@@ -83,18 +81,21 @@ public:
         else if (phase_ == Phase::Reveal) nextRound(ctx);
     }
 
-    std::string status(const Ctx& ctx) const override {
+    bool reveals() const override { return phase_ == Phase::Reveal; }
+    bool last(const Ctx&) const override { return round_ >= ROUNDS; }
+    bool counts() const override { return phase_ == Phase::Write || phase_ == Phase::Vote; }
+    bool has(int seat) const override { return phase_ == Phase::Write ? bluff_.wrote(seat) : bluff_.voted(seat) || !canVote(seat); }
+
+    std::string status(const Ctx&) const override {
         std::string s = fmt(Lang::tr("Round %d of %d"), round_, ROUNDS);
         if (phase_ == Phase::Write) s += std::string("   ") + Lang::tr("Write a fake answer");
         if (phase_ == Phase::Vote) s += std::string("   ") + Lang::tr("Vote for the real one");
-        if (phase_ != Phase::Reveal) s += "   " + fmt(Lang::tr("%d s"), secondsLeft(ctx.now, until_));
         return s;
     }
 
-    void phone(const Ctx& ctx, int seat, std::string& j) const override {
+    void phone(const Ctx&, int seat, std::string& j) const override {
         const char* name = phase_ == Phase::Write ? "write" : phase_ == Phase::Vote ? "vote" : "reveal";
         j += ",\"phase\":\"" + std::string(name) + "\",\"q\":" + jsonText(question_->question);
-        j += ",\"sec\":" + std::to_string(secondsLeft(ctx.now, until_));
         j += ",\"done\":" + std::string(phase_ == Phase::Write ? (bluff_.wrote(seat) ? "true" : "false")
                                                                : (bluff_.voted(seat) ? "true" : "false"));
         if (phase_ == Phase::Write) return;
@@ -180,17 +181,6 @@ public:
 private:
     enum class Phase : uint8_t { Write, Vote, Reveal, Done };
 
-    template <class F>
-    static bool everyone(const Ctx& ctx, F done) {
-        int counted = 0;
-        for (int s = 0; s < PartyRules::MAX; ++s) {
-            if (!ctx.connected(s)) continue;
-            ++counted;
-            if (!done(s)) return false;
-        }
-        return counted > 0;
-    }
-
     /* A player whose only choices are their own fake cannot vote. */
     bool canVote(int seat) const {
         for (int i = 0; i < bluff_.count(); ++i) {
@@ -216,7 +206,7 @@ private:
         bluff_.reset(question_->answer);
         std::fill(got_, got_ + PartyRules::MAX, 0);
         phase_ = Phase::Write;
-        until_ = ctx.now + WRITE_MS;
+        lasts(ctx, WRITE_MS);
         ctx.changed();
     }
 
@@ -226,7 +216,7 @@ private:
         std::shuffle(order.begin(), order.end(), ctx.rng);
         bluff_.setOrder(order.data());
         phase_ = Phase::Vote;
-        until_ = ctx.now + VOTE_MS;
+        lasts(ctx, VOTE_MS);
         ctx.changed();
     }
 
@@ -234,13 +224,12 @@ private:
         bluff_.score(got_);
         for (int s = 0; s < PartyRules::MAX; ++s) ctx.points[s] += got_[s];
         phase_ = Phase::Reveal;
-        until_ = ctx.now + REVEAL_MS;
+        lasts(ctx, REVEAL_MS);
         ctx.changed();
     }
 
     Phase phase_ = Phase::Done;
     int round_ = 0;
-    uint32_t until_ = 0;
     const PartyContent::Bluff* question_ = &PartyContent::BLUFFS[0];
     std::vector<int> used_;
     PartyRules::Bluff bluff_;
