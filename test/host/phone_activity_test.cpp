@@ -86,6 +86,7 @@ static void kinds() {
     CHECK(kindOf("text abc") == Kind::Remote);
     CHECK(kindOf("del") == Kind::Remote);
     CHECK(kindOf("enter") == Kind::Remote);
+    CHECK(kindOf("say yes") == Kind::Remote);
     CHECK(kindOf("t d 500 500") == Kind::Remote);
     CHECK(kindOf("t u") == Kind::Remote);
     CHECK(kindOf("g answer 3") == Kind::Move);

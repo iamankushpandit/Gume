@@ -478,7 +478,8 @@ partition, readable from any Linux machine: `braino.log` (Braino),
        network is up about two minutes later. Put a phone on that and join
        the home network from it as in step 3. The scan lists what was there
        before (`scan from the list read before the console's own network`),
-       and the join takes that network away from the phone, as it should.
+       and the join asks first, on the television and on the phone if it is
+       the remote; Join then takes that network away from the phone.
     7. On the home network, press Reset device twice in Settings. The log has
        `[reset] erasing all stored data` and `the network is left and
        forgotten`, then the new start and `[hotspot] up`: the console is as

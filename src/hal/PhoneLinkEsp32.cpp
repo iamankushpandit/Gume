@@ -30,3 +30,15 @@ void PhoneLink::newPairingCode() {}
 void PhoneLink::pinJudged(bool) {}
 
 PhoneLink::Use PhoneLink::takeActivity() { return Use{}; }
+
+bool PhoneLink::question(const char*, Question*) { return false; }
+
+void PhoneLink::questionOver() {}
+
+PhoneLink::Answer PhoneLink::takeAnswer() { return Answer::None; }
+
+bool PhoneLink::groupGameUp() { return false; }
+
+uint32_t PhoneLink::leaving(const char*) { return 0; }
+
+const char* PhoneLink::leavingNote() { return ""; }

@@ -1060,7 +1060,7 @@ msgstr "¿Jugar a %s?"
 msgid "Join"
 msgstr "Unirme"
 
-#: src/engine/AppRuntimeKeep.cpp
+#: src/engine/AppRuntimeKeep.cpp src/games/WifiConnect.cpp host/src/HostPhonesMove.cpp
 #, fuzzy
 msgid "Not now"
 msgstr "Ahora no"
@@ -1157,13 +1157,13 @@ msgstr "Almacenamiento"
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
-msgid "The game is too big for this console."
-msgstr "Juego muy grande para esta consola."
+msgid "The game stopped answering."
+msgstr "El juego dejó de responder."
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
-msgid "The game stopped answering."
-msgstr "El juego dejó de responder."
+msgid "The game is too big for this console."
+msgstr "Juego muy grande para esta consola."
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
@@ -37089,7 +37089,7 @@ msgstr "Sin red guardada"
 msgid "Scan Wi-Fi"
 msgstr "Buscar Wi-Fi"
 
-#: src/games/WifiApp.cpp
+#: src/games/WifiApp.cpp src/games/WifiConnect.cpp host/src/HostPhonesMove.cpp
 #, fuzzy
 msgid "Forget"
 msgstr "Olvidar"
@@ -37196,6 +37196,16 @@ msgstr "NO guardada: sin nombre"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
+msgid "That network was not found."
+msgstr "No se ha encontrado esa red."
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Check the password, then try again."
+msgstr "Revisa la contraseña y prueba otra vez."
+
+#: src/games/WifiApp.cpp
+#, fuzzy
 msgid "Saved: %s"
 msgstr "Guardada: %s"
 
@@ -37208,6 +37218,11 @@ msgstr "Poniendo la hora"
 #, fuzzy
 msgid "Tap to return"
 msgstr "Toca para volver"
+
+#: src/games/WifiConnect.cpp src/games/WifiPassword.cpp host/src/HostPhonesMove.cpp host/src/HostPhonesType.cpp
+#, fuzzy
+msgid "JOIN"
+msgstr "ENTRAR"
 
 #: src/games/WifiPassword.cpp
 #, fuzzy
@@ -37223,11 +37238,6 @@ msgstr "Contraseña"
 #, fuzzy
 msgid "Show"
 msgstr "Ver"
-
-#: src/games/WifiPassword.cpp host/src/HostPhonesType.cpp
-#, fuzzy
-msgid "JOIN"
-msgstr "ENTRAR"
 
 #: src/games/WifiPassword.cpp host/src/HostPhonesType.cpp
 #, fuzzy
@@ -38705,6 +38715,11 @@ msgstr "¡Las Abejas la deletrearon!"
 msgid "The Wasps spelt it!"
 msgstr "¡Las Avispas la deletrearon!"
 
+#: host/src/HostPhones.cpp host/src/HostPhonesMove.cpp host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Join this phone to %s."
+msgstr "Conecta este teléfono a %s."
+
 #: host/src/HostPhones.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Wi-Fi %s, password %s"
@@ -38770,6 +38785,56 @@ msgstr "1. Conéctate al Wi-Fi"
 msgid "2. Open Braino"
 msgstr "2. Abre Braino"
 
+#: host/src/HostPhonesMessages.cpp host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "The console is changing its Wi-Fi"
+msgstr "La consola cambia de Wi-Fi"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Phones will disconnect"
+msgstr "Se desconectarán teléfonos"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Phones connected now: %u."
+msgstr "Teléfonos conectados ahora: %u."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "They are on the console's own Wi-Fi, which stops when the console joins another."
+msgstr "Usan el Wi-Fi propio de la consola, que se apaga cuando la consola se une a otro."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "They are on the network that the console is about to leave."
+msgstr "Están en la red que la consola va a dejar."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "The console then makes a Wi-Fi of its own. Each phone comes back by scanning the code on this screen."
+msgstr "Después la consola crea su propio Wi-Fi. Cada teléfono vuelve escaneando el código de esta pantalla."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Each phone comes back by joining %s too and then scanning the new code on this screen."
+msgstr "Para volver, cada teléfono se conecta también a %s y escanea el código nuevo de esta pantalla."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Scan the new code on the TV."
+msgstr "Escanea el código nuevo de la tele."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "If the TV shows another Wi-Fi by then, join that one."
+msgstr "Si la tele muestra entonces otro Wi-Fi, conéctate a ese."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "The phones can come back in a moment."
+msgstr "Los teléfonos podrán volver en un momento."
+
 #: host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Join the group games"
@@ -38799,6 +38864,16 @@ msgstr "Escanea con la cámara o conéctate al Wi-Fi %s"
 #, fuzzy
 msgid "Password %s, then open %s"
 msgstr "Contraseña %s, luego abre %s"
+
+#: host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Bring the phones back"
+msgstr "Trae de vuelta los teléfonos"
+
+#: host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Scan this code, or open %s"
+msgstr "Escanea este código, o abre %s"
 
 #: host/src/HostPhonesOverlay.cpp
 #, fuzzy

@@ -31,6 +31,7 @@
  *   del | enter          the screen keyboard's DEL, and its JOIN or OK
  *   t d <x> <y> | t u    the touch pad: a finger at x, y (0..1000 across and down the screen), lifted
  *   name <text>          join party mode as <text>
+ *   say yes|no           the answer to the question a state asks of the remote
  *   party 1|0            start or end party mode
  *   show                 put the join code on the TV for a late player
  *   buzz                 this round's buzzer
@@ -46,6 +47,9 @@
  * a wait after three wrong codes or PINs -- {"t":"note","text":...} for a word
  * to this phone alone, {"t":"paired","key":...} when its code was right and
  * {"t":"pair","r":"wrong"|"wait"} when not. The code itself never comes here.
+ * A state's "ask" is a question of the console's screen, to the remote alone
+ * ("title", "text", "yes", "no"). {"t":"moving","title":...,"steps":[...]}
+ * comes right before the console leaves the network this phone is on.
  *
  * Words: what the page says itself goes through t() or tf() and is in its
  * table T for every language the console has (tools/check_phone_page.py
@@ -152,6 +156,7 @@ body{padding-bottom:var(--under,0px)}
 #underKeys .uO.down{background:var(--warn);color:var(--onWarn)}
 @media(max-height:480px){#underKeys{grid-template-rows:44px 44px;gap:6px;padding-bottom:8px}#underBar{height:36px}}
 #note{position:fixed;z-index:3;left:12px;right:12px;bottom:calc(16px + var(--under,0px));padding:14px;border-radius:var(--r);background:var(--warn);color:var(--onWarn);text-align:center;font-weight:700}
+#ask{margin:8px 14px;padding:12px;border-radius:var(--r);background:var(--surface);border:2px solid var(--acc)}#ask p,#lost p{color:inherit}#lost b{display:block}
 .lead{display:flex;gap:10px;margin-top:14px}.lead .k{flex:1;min-height:52px;font-size:16px}
 #msg{font-size:22px;color:var(--text);text-align:center;min-height:30px}
 #full{color:var(--text);text-align:center}.small{font-size:14px}
@@ -159,6 +164,7 @@ ol{padding-left:22px}
 </style></head><body>
 <header><i id="mark" role="img" aria-label="Braino!"></i><span id="dot"></span><span id="me"></span></header>
 <p id="lost" class="hint hide" data-t="LOST">Lost the console. If it is joining a Wi-Fi network, join this phone to that network too and scan the new code on the TV.</p>
+<div id="ask" class="hide"></div>
 <nav><button id="tabR" class="sel" data-t="Remote">Remote</button><button id="tabP" data-t="Group games">Group games</button></nav>
 <main>
 <section id="remote">
@@ -248,11 +254,22 @@ function send(s){if(ws&&ws.readyState===1)ws.send(s)}
  * it, and would sit on a dead line: back in view and told nothing for 15 s,
  * the page asks for a new one. The seat comes with the token. */
 let heard=0;
+/* What to do as the console changes networks (issue 413). It came just before
+ * the connection goes and stays when it has gone: until this page has a new
+ * one, or the console is heard long after, so that it never went. */
+let movingAt=0;
+function moving(m){movingAt=Date.now();const L=$("lost");L.textContent="";L.appendChild(el("b","",m.title));
+ m.steps.forEach((s,k)=>L.appendChild(el("p","",(k+1)+". "+s)));L.classList.remove("hide");window.scrollTo(0,0)}
+function movedOver(){movingAt=0;$("lost").textContent=t("LOST");$("lost").classList.add("hide")}
+let askWas="";
+function ask(a){const A=$("ask"),k=JSON.stringify(a||0);A.classList.toggle("hide",!a);if(k===askWas)return;askWas=k;A.textContent="";if(!a)return;
+ A.appendChild(el("h2","",a.title));A.appendChild(el("p","",a.text));const r=el("div","lead");
+ r.appendChild(btn(a.no,"say no"));r.appendChild(btn(a.yes,"say yes","ok"));A.appendChild(r);window.scrollTo(0,0)}
 document.addEventListener("visibilitychange",()=>{if(document.hidden||!ws||ws.readyState!==1||Date.now()-heard<15000)return;
  const old=ws;old.onclose=old.onmessage=null;connect();old.close()});
 function connect(){
  ws=new WebSocket("ws://"+location.host+"/ws");heard=Date.now();
- ws.onopen=()=>{$("dot").className="on";clearTimeout(lostAt);lostAt=0;$("lost").classList.add("hide");send("hello "+token+" "+pairKey)};
+ ws.onopen=()=>{$("dot").className="on";clearTimeout(lostAt);lostAt=0;movedOver();send("hello "+token+" "+pairKey)};
  ws.onclose=()=>{$("dot").className="";if(!lostAt)lostAt=setTimeout(()=>$("lost").classList.remove("hide"),3000);setTimeout(connect,1000)};
  ws.onmessage=e=>{heard=Date.now();let m;try{m=JSON.parse(e.data)}catch(x){return}
   if(m.t==="you"){token=String(m.token);localStorage.setItem("brainoToken",token);joined=m.seat>=0;$("me").textContent=m.name||"";
@@ -261,7 +278,8 @@ function connect(){
   if(m.t==="paired"){pairKey=String(m.key);localStorage.setItem("brainoKey",pairKey);paired=true;$("pairIn").value="";$("pairMsg").textContent=""}
   if(m.t==="pair"){$("pairIn").value="";$("pairMsg").textContent=m.r==="wait"?t("Wait, then try again."):t("That is not the code on the TV.")}
   if(m.t==="note"){note(m.text);return}
-  if(m.t==="state"){st=m;applyLook(m.look);if(m.paired!==undefined)paired=!!m.paired;
+  if(m.t==="moving"){moving(m);return}
+  if(m.t==="state"){st=m;if(movingAt&&Date.now()-movingAt>20000)movedOver();applyLook(m.look);if(m.paired!==undefined)paired=!!m.paired;
    pairUntil=m.pairWait?Date.now()+m.pairWait*1000:0;pinUntil=m.pinWait?Date.now()+m.pinWait*1000:0}
   draw()};
 }
@@ -349,6 +367,7 @@ function draw(){
  const want=st.mode||"pad";if(want!==modeAuto){modeAuto=want;setMode(want)}
  /* Until this phone has typed the TV's code, the Remote tab asks for it. */
  $("pairBox").classList.toggle("hide",paired);$("rCtl").classList.toggle("hide",!paired);waits();
+ ask(paired?st.ask:null);
  $("toggle").textContent=st.party?t("End group games"):t("Start group games");
  $("join").classList.toggle("hide",joined);$("play").classList.toggle("hide",!joined||!st.party);
  /* Every state says whether there is a seat, so a phone turned away is told

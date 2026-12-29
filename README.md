@@ -884,8 +884,17 @@ The console joins the network you already have. With none saved, or the
 saved one out of reach for a minute and a half, it makes a Wi-Fi network of
 its own for the phones and gives it up once it is on Wi-Fi again: WPA2, with
 a name and a password drawn afresh each time it starts, shown on the join
-card and in its code, and kept nowhere else. It does the same when the
-network goes while it is on -- a router switched off -- and the card comes
+card and in its code, and kept nowhere else. If phones are on that network
+when the administrator picks another one, or forgets the one they share, the
+console asks first: how many phones will disconnect, how they come back, and
+**Join** or **Not now**, on the screen and on the phone that is the remote.
+The phones are told what to do before the network goes, and the card
+afterwards has the two steps: join this phone to the network, by its name,
+then scan the code. It never shows that network's password. While a group game
+is up nothing asks this: Settings is not reachable from inside one, and the
+serial console's `wifi` is refused; at any other time that asks nobody, tells
+the phones and changes the network at once. The console also makes its own network when the
+one it is on goes while it is on -- a router switched off -- and the card comes
 back with the new code if a phone was in use. That network reaches nothing:
 the console routes nothing through it and its DNS answers every name with
 the console's own address. On a network that gives its devices public

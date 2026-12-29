@@ -1060,7 +1060,7 @@ msgstr "%s खेलें?"
 msgid "Join"
 msgstr "खेलो"
 
-#: src/engine/AppRuntimeKeep.cpp
+#: src/engine/AppRuntimeKeep.cpp src/games/WifiConnect.cpp host/src/HostPhonesMove.cpp
 #, fuzzy
 msgid "Not now"
 msgstr "अभी नहीं"
@@ -1157,13 +1157,13 @@ msgstr "स्टोरेज"
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
-msgid "The game is too big for this console."
-msgstr "खेल इस कंसोल के लिए बहुत बड़ा है।"
+msgid "The game stopped answering."
+msgstr "खेल ने जवाब देना बंद कर दिया।"
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
-msgid "The game stopped answering."
-msgstr "खेल ने जवाब देना बंद कर दिया।"
+msgid "The game is too big for this console."
+msgstr "खेल इस कंसोल के लिए बहुत बड़ा है।"
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
@@ -37089,7 +37089,7 @@ msgstr "कोई नेटवर्क नहीं रखा"
 msgid "Scan Wi-Fi"
 msgstr "नेटवर्क खोजो"
 
-#: src/games/WifiApp.cpp
+#: src/games/WifiApp.cpp src/games/WifiConnect.cpp host/src/HostPhonesMove.cpp
 #, fuzzy
 msgid "Forget"
 msgstr "भूल जाओ"
@@ -37196,6 +37196,16 @@ msgstr "नहीं रखा: नाम खाली है"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
+msgid "That network was not found."
+msgstr "वह नेटवर्क नहीं मिला।"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Check the password, then try again."
+msgstr "पासवर्ड जाँचो, फिर दोबारा कोशिश करो।"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
 msgid "Saved: %s"
 msgstr "रखा: %s"
 
@@ -37208,6 +37218,11 @@ msgstr "घड़ी मिला रहे हैं"
 #, fuzzy
 msgid "Tap to return"
 msgstr "लौटने के लिए छुओ"
+
+#: src/games/WifiConnect.cpp src/games/WifiPassword.cpp host/src/HostPhonesMove.cpp host/src/HostPhonesType.cpp
+#, fuzzy
+msgid "JOIN"
+msgstr "जुड़ो"
 
 #: src/games/WifiPassword.cpp
 #, fuzzy
@@ -37223,11 +37238,6 @@ msgstr "पासवर्ड"
 #, fuzzy
 msgid "Show"
 msgstr "दिखाओ"
-
-#: src/games/WifiPassword.cpp host/src/HostPhonesType.cpp
-#, fuzzy
-msgid "JOIN"
-msgstr "जुड़ो"
 
 #: src/games/WifiPassword.cpp host/src/HostPhonesType.cpp
 #, fuzzy
@@ -38705,6 +38715,11 @@ msgstr "मधुमक्खियों ने सही वर्तनी �
 msgid "The Wasps spelt it!"
 msgstr "ततैयों ने सही वर्तनी बताई!"
 
+#: host/src/HostPhones.cpp host/src/HostPhonesMove.cpp host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Join this phone to %s."
+msgstr "इस फ़ोन को %s से जोड़ो।"
+
 #: host/src/HostPhones.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Wi-Fi %s, password %s"
@@ -38770,6 +38785,56 @@ msgstr "1. वाई-फ़ाई से जुड़ो"
 msgid "2. Open Braino"
 msgstr "2. Braino खोलो"
 
+#: host/src/HostPhonesMessages.cpp host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "The console is changing its Wi-Fi"
+msgstr "कंसोल अपना वाई-फ़ाई बदल रहा है"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Phones will disconnect"
+msgstr "फ़ोन कट जाएँगे"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Phones connected now: %u."
+msgstr "अभी जुड़े फ़ोन: %u।"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "They are on the console's own Wi-Fi, which stops when the console joins another."
+msgstr "वे कंसोल के अपने वाई-फ़ाई पर हैं, जो कंसोल के दूसरे से जुड़ने पर बंद हो जाता है।"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "They are on the network that the console is about to leave."
+msgstr "वे उसी नेटवर्क पर हैं जिसे कंसोल छोड़ने वाला है।"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "The console then makes a Wi-Fi of its own. Each phone comes back by scanning the code on this screen."
+msgstr "फिर कंसोल अपना वाई-फ़ाई बनाता है। हर फ़ोन इस स्क्रीन का कोड स्कैन करके वापस आता है।"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Each phone comes back by joining %s too and then scanning the new code on this screen."
+msgstr "वापस आने के लिए हर फ़ोन को भी %s से जोड़ो और इस स्क्रीन का नया कोड स्कैन करो।"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Scan the new code on the TV."
+msgstr "टीवी पर नया कोड स्कैन करो।"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "If the TV shows another Wi-Fi by then, join that one."
+msgstr "अगर तब टीवी पर कोई दूसरा वाई-फ़ाई दिखे, तो उससे जुड़ो।"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "The phones can come back in a moment."
+msgstr "फ़ोन थोड़ी देर में वापस आ सकेंगे।"
+
 #: host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Join the group games"
@@ -38799,6 +38864,16 @@ msgstr "कैमरे से स्कैन करो, या वाई-फ�
 #, fuzzy
 msgid "Password %s, then open %s"
 msgstr "पासवर्ड %s, फिर %s खोलो"
+
+#: host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Bring the phones back"
+msgstr "फ़ोन वापस लाओ"
+
+#: host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Scan this code, or open %s"
+msgstr "यह कोड स्कैन करो, या %s खोलो"
 
 #: host/src/HostPhonesOverlay.cpp
 #, fuzzy

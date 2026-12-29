@@ -20,6 +20,7 @@
 #include "SecretStore.h"
 #include "SleepPower.h"
 #include "Watchdog.h"
+#include "RadioDuty.h"
 #include "ui/Lang.h"
 
 namespace {
@@ -565,6 +566,22 @@ void Board::beginTimeSync() {
      * password on the device -- the one this code owns, clears and can
      * account for. It is still plain text; see Board::setWifiCredentials(). */
     joinSavedNetwork(now);
+    timeSyncStartedMs_ = now;
+    timeSyncState_ = TimeSyncState::Connecting;
+}
+
+void Board::joinChosenNetwork() {
+    timeSyncState_ = TimeSyncState::Idle;   // so that the wake below joins nothing itself
+    lastSyncAttemptMs_ = 0;
+    if (wifiResting_) {
+        if (!RadioDuty::stationOnDemand()) return;
+        wakeWifiFromSleep();
+    }
+    const uint32_t now = millis();
+    radioUpSinceMs_ = now;
+    joinSavedNetwork(now);
+    if (!ntpEnabled()) return;   // the time is off: joined, and nothing asked of it
+    lastSyncAttemptMs_ = now;
     timeSyncStartedMs_ = now;
     timeSyncState_ = TimeSyncState::Connecting;
 }

@@ -40,10 +40,9 @@ namespace HotspotPolicy {
  * DHCP) on a slow router; short enough that a room is not kept waiting. */
 constexpr uint32_t JOIN_GRACE_MS = 90000;
 
-/* A join the firmware makes on its own while the hotspot is up -- the
- * clock's retry, the on-demand station's -- is the owner's for this long
- * after the Wi-Fi screen last scanned: typing a long password takes a
- * while, and the press of Join must not be mistaken for a retry. */
+/* The Wi-Fi screen is in use for this long after it last scanned: typing a
+ * long password takes a while. A join in it holds the station
+ * (HostWifiOs::stationBusy()); it takes no radio from phones by itself. */
 constexpr uint32_t OWNER_WINDOW_MS = 600000;
 
 struct Inputs {
@@ -137,9 +136,10 @@ struct StationWatch {
     }
 };
 
-/* A join asked for while the hotspot is up. The owner's, from the Wi-Fi
- * screen, always takes the radio: it is the way to put the console on a
- * network. One the firmware makes by itself takes it only while no phone
+/* A join asked for while the hotspot is up. The one somebody at the console
+ * said yes to (HostWifiOs::ownerSaysYes()) always takes the radio: it is the
+ * way to put the console on a network, and the Wi-Fi screen has asked first
+ * if there are phones (issue 413). Any other takes it only while no phone
  * has the page open; with phones playing it waits, and the console keeps
  * the network they are on. */
 constexpr bool joinTakesRadio(bool ownerAsked, unsigned phonesOnPage) {
@@ -160,7 +160,7 @@ struct Radio {
     bool ownUp = false;        // the radio is the console's own network
     bool keptUp = false;       // no rest: phones are on the station, or its scan
                                // comes just before the console's own network
-    bool ownerAsked = false;   // the Wi-Fi screen scanned within OWNER_WINDOW_MS
+    bool ownerAsked = false;   // somebody said yes to this very join
     unsigned phonesOnPage = 0;
 };
 

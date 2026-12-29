@@ -683,6 +683,10 @@ public:
      * left that could bring it back there. For a network that is not to be
      * come back to: Forget, Reset device, and a join that was given up on. */
     void leaveWifi();
+    /* Onto the network just saved, at once, whatever the console is on: the
+     * serial console's `wifi`. A station that rests because the panel sleeps
+     * or a card game is open joins it as it wakes. */
+    void joinChosenNetwork();
     /* A join the Wi-Fi screen was left in the middle of. It goes on, and the
      * network is saved once the console is on it, as the screen would have;
      * refused, or not made by `untilMs`, it is given up on and the console

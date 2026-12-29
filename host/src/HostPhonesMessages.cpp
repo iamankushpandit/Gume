@@ -11,11 +11,13 @@
  * phone back (HostPhones.h). The network, the join card and what is done
  * once a frame are HostPhones.cpp's. */
 #include "HostParty.h"
+#include "HostPartyGame.h"
 #include "HostPhonesState.h"
 #include "HostRuntime.h"
 #include "PhoneActivity.h"
 #include "PhoneGuard.h"
 #include "engine/PinTries.h"
+#include "ui/Lang.h"
 
 #include <Arduino.h>
 
@@ -112,6 +114,7 @@ void sendState() {
         int sw = 0, sh = 0;
         panelSize(sw, sh);
         m += ",\"sw\":" + std::to_string(sw) + ",\"sh\":" + std::to_string(sh);
+        m += askJson(p);
         m += ",\"stage\":" + HostParty::phoneJson(p.seat) + "}";
         HostPhoneServer::send(p.conn, m);
     }
@@ -154,6 +157,7 @@ static void remote(Phone& p, const PhoneGuard::Message& m) {
         case Kind::Enter: typeText("\n"); return;
         case Kind::TouchDown: touch(true, m.x, m.y); return;
         case Kind::TouchUp: touch(false, 0, 0); return;
+        case Kind::Say: sayAnswer(m.down); return;
         default: return;
     }
 }
@@ -163,6 +167,7 @@ void handle(const HostPhoneServer::Event& e, uint32_t now) {
     if (e.kind == Event::Open) {
         Phone p;
         p.conn = e.conn;
+        p.heardMs = now;
         phones.push_back(p);
         return;
     }
@@ -180,6 +185,7 @@ void handle(const HostPhoneServer::Event& e, uint32_t now) {
         sendState();
         return;
     }
+    p->heardMs = now;
     const std::string& t = e.text;
     /* Read once, and only as the page writes it (PhoneGuard.h). The remote
      * is taken only from a phone that typed the code on the television.
@@ -266,6 +272,12 @@ void handle(const HostPhoneServer::Event& e, uint32_t now) {
         }
         sendYou(*p);
         sendState();
+    } else if (t.rfind("pick ", 0) == 0 && !HostParty::up() && !mayOpenGames(now)) {
+        /* It would cover the question, or lose its players a moment later. */
+        std::printf("[phones] no group game: the console is changing its network\n");
+        std::fflush(stdout);
+        HostPhoneServer::send(p->conn, "{\"t\":\"note\",\"text\":" +
+                                           HostParty::jsonText(Lang::tr("The console is changing its Wi-Fi")) + "}");
     } else if (t.rfind("pick ", 0) == 0 || t.rfind("choose ", 0) == 0 || t == "start" || t == "next" || t == "end" ||
                t.rfind("g ", 0) == 0) {
         if (!HostParty::up() && t.rfind("pick ", 0) == 0) {
@@ -277,13 +289,15 @@ void handle(const HostPhoneServer::Event& e, uint32_t now) {
     } else if (t == "party 1" || t == "party 0") {
         setParty(t == "party 1");
         if (!party) HostParty::close();
-        if (party) {
+        if (party && !questionUp()) {
             joinCard.ask(now, netReady);
             changed();
         }
     } else if (t == "show") {
-        joinCard.ask(now, netReady);
-        changed();
+        if (!questionUp()) {
+            joinCard.ask(now, netReady);
+            changed();
+        }
     } else if (t == "buzz") {
         /* Still ranked once somebody is answering: the order says who was
          * next, and the next has a go if the first runs out of time. */

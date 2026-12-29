@@ -33,3 +33,5 @@ void PhoneLink::newPairingCode() { HostPhones::newPairingCode(); }
 void PhoneLink::pinJudged(bool right) { HostPhones::pinJudged(right); }
 
 PhoneLink::Use PhoneLink::takeActivity() { return HostPhones::takeUse(); }
+
+/* The rest is HostPhonesMove.cpp's. */

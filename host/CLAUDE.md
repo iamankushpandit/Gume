@@ -529,7 +529,8 @@ when the daily update check is due, or while a screen holds it
 existing ones.
 
 **Phones as a remote and as buzzers in group games** (`src/HostPhones.cpp`;
-what each message from a phone does is `HostPhonesMessages.cpp`, what the
+what each message from a phone does is `HostPhonesMessages.cpp`, how phones
+are asked and told when their network goes is `HostPhonesMove.cpp`, what the
 press it becomes may do `HostPhonesGuard.cpp`, and how long one that is
 typed, answered or touched lasts `HostPhonesPress.cpp`). **Only
 on a device with an HDMI socket, whatever the platform** (the owner's
@@ -608,10 +609,12 @@ shows the name, the password and the page's address, and its code is the
 Wi-Fi code a phone camera reads, name and password both
 (`HotspotPolicy::wifiQrText()`). **One radio, so the two take turns**: a
 join while the hotspot is up takes the radio (`HostHotspot::yieldRadio()`)
-if it is the owner's -- the Wi-Fi screen scanned within
-`OWNER_WINDOW_MS` (10 minutes) -- or the firmware's own retry with no phone
-on the page; a retry with phones playing waits
-(`HotspotPolicy::joinTakesRadio()`). A scan while phones are on it lists
+if somebody said yes to it (`HostWifiOs::ownerSaysYes()`, below) or if no
+phone is on the page; any other join with phones playing waits
+(`HotspotPolicy::joinTakesRadio()`). A scan in the Wi-Fi screen only holds
+the station for `OWNER_WINDOW_MS` (10 minutes): it was once taken for the
+yes, and the screen's Back rejoined the saved network and took the phones'
+away with nobody asked. A scan while phones are on it lists
 what was read just before the hotspot went up (`rememberNetworks()`); with
 nobody on it the scan takes the radio. **`HostPhones::tick()` asks every
 three seconds whether the network phones were given is still there**
@@ -653,6 +656,43 @@ counts as one (its mark in `/run/braino`), so a join takes that down too.
 `test/host/own_network_join_test.cpp` runs `HostWifiOs.cpp` and
 `HostHotspot.cpp` themselves through these sequences, over scripts that only
 pretend to be the radio.
+
+**A network is not taken from the phones on it before somebody has said
+yes** (issue 413; `src/HostPhonesMove.cpp`). The Wi-Fi screen asks
+`PhoneLink::question()` before a join and before Forget. With a phone on a
+network that would go, it says how many, what stops and how they come back,
+with **Not now** first and Join or Forget beside it; with none, or on a
+board, there is no question. The same question is on the page of a phone
+that typed the code (`ask` in its state, answered `say yes` or `say no`),
+because the phone may be all there is to press with. No group game opens
+while it is up or while phones are being told (`mayOpenGames()`), since the
+stage would cover it; and none is up when it is asked, because Settings is
+not reachable from inside one and the serial console refuses `wifi` there
+(`PhoneLink::groupGameUp()`). The group games' tile asks `mayOpenGames()` as a
+phone's `pick` does, a phone whose pick is refused is told why, and no phone
+brings the join card up over the question (`questionUp()`). Two things follow a yes:
+- **Every phone is told before the radio changes hands**
+  (`PhoneLink::leaving()`, the `moving` message): the network goes
+  `TELL_MS` (1.5 s) later, waited for in the join's own thread, never in a
+  frame. `wifi` on the serial console, which asks nobody, tells them
+  too, and joins there and then (`Board::joinChosenNetwork()`): only saved, the
+  network was joined some time later, from under phones nobody had told.
+- **The card after it has two steps**: join this phone to the network, by
+  its name, then scan the code. The code opens the page and nothing else. No
+  saved network's password is on the card, in a code or on a phone. It says so
+  until as many phones are back as were there. **Back is a phone that has
+  connected, or said something, since the network went** (`Phone::heardMs`),
+  never one that is only still in the list: a phone whose Wi-Fi goes closes
+  nothing, and the server finds the dead connection after 22 s.
+- **A join that fails says which it was.** wpa_supplicant only goes on
+  scanning for a network that is not there, so a join somebody waits for ends
+  as `NoSuchNetwork` after `NOT_FOUND_MS` (12 s) with no answer from it, which
+  has to be under the Wi-Fi screen's 15. One that answered is the password's,
+  as far as this can tell: a router that gives no address says the same.
+A phone that comes back has another address, and so none of what its browser
+kept: it types its name, and the code if it is the remote, again.
+A join that fails leaves the phones without the network they were on: the
+console makes another, with a new name and password, as at any start.
 
 In a test build (`-DBRAINO_TEST_HOOKS=ON`) `BRAINO_HOTSPOT_SCRIPT`
 names another script, which is how the PC build is shown the whole flow
@@ -791,6 +831,8 @@ console kept awake by its own arrows alone, one that goes idle with a group
 game up, and one woken by a finger on its glass. And `slow` is a console
 whose frames are 300ms longer, sent a PIN and a name typed, a PIN tapped on
 the touch pad and a group's answers, each all at once: all of it arrives.
+`asked` is the network going with phones on it: the question, on the screen
+and on the remote, and a group game kept out of its way.
 `seat` is a phone that slept: it is back on a new connection before the
 console finds the old one dead, and **a connection that closes empties a
 seat only when no other has it** (`handle()` in `HostPhonesMessages.cpp`).

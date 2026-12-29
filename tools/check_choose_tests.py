@@ -69,6 +69,7 @@ NOT_PLAYED = {
     ("tools/walk_consoles_test.py", "whack"): "one of the tiles that must be grey there",
     ("tools/walk_consoles_test.py", "counting"): "not the game: whether presses are being counted",
     ("tools/about_fit_test.py", "spanish"): "not the game: the language",
+    ("tools/phone_guard_test.py", "spanish"): "not the game: the language",
     ("wasm/sandbox/two_folders.py", "math"): "opened only to leave Scores",
 }
 
