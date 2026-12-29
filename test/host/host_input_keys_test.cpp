@@ -619,6 +619,17 @@ void namedControl() {
     CHECK(pressedCell(touches[0], 4, 2));   // OK was on the control it was pressed on
     CHECK(on(0, 0));                        // and the selector went on once it was let go
 
+    /* Issue 368: the launcher named the game just left, and the arrow pressed
+     * in that moment was taken back. Named and drawn, then named and not
+     * drawn yet, which is waited for. */
+    for (int row : {2, ROWS + 1}) {
+        toMiddle();
+        running = "an arrow as a control is named";
+        play({name(4, row), key(1, Dir::Right, true), key(2, Dir::Right, false)});
+        CHECK(on(3, 1));
+        CHECK(touches.empty() && homes == 0);
+    }
+
     running = "a new screen that names nothing";
     toMiddle();
     namedC = namedR = -1;

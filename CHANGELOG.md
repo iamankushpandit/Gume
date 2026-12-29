@@ -24,6 +24,8 @@ In development on `dev`. Nothing here has shipped; the version carries the
   time has been checked with a time server since the console was started. It
   used to come up on a new console with no Wi-Fi, because the clock already had
   a time from before.
+- **An arrow pressed the moment a screen comes up is kept.** With a remote or a
+  gamepad, the selector could jump back to the button the screen starts on.
 
 ## 5.16.0 — 2026-12-25
 

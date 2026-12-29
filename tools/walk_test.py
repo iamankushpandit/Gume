@@ -297,7 +297,11 @@ class Walk:
         return None
 
     def wake(self) -> bool:
-        """The first arrow only brings the selector up."""
+        """The first arrow only brings the selector up. One the screen is
+        still placing is waited for: read before it stands, an arrow is judged
+        from a control it has left (issue 368)."""
+        if self.s.get("placing"):
+            self.wait(lambda: not self.s.get("placing"), 1.5)
         for _ in range(3):
             if self.s["sel"] >= 0:
                 return True

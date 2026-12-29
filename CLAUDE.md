@@ -1519,7 +1519,8 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     (Remove, Reset device, End game, Leave setup); name the safe
     answer. A change of the named control is a new
     placement, so a step of the setup moves the ring to the next step's
-    Next; OK held down is never carried into it, because the ring is placed
+    Next; one still waited for never takes back an arrow the player has
+    pressed (issue 368); OK held down is never carried into it, because the ring is placed
     only once the key is let go.
   - **Its colour is measured against what it sits on and beside**, by
     WCAG contrast, never one fixed accent (`src/ui/RingColour.h`): on a

@@ -404,6 +404,7 @@ void logWalk(const HostFocus::Box* boxes, const char* const* labels, int count, 
     };
     put(Watchdog::context());
     line += "\",\"stage\":" + std::to_string(stage) + ",\"sel\":" + std::to_string(sel) +
+            ",\"placing\":" + std::to_string(placeWanted) +
             ",\"back\":" + std::to_string(panel && panel->backTarget(bx, by)) +
             ",\"more\":[" + std::to_string(lists && area.moreAbove) + "," +
             std::to_string(lists && area.moreBelow) + "],\"boxes\":[";
@@ -797,6 +798,9 @@ int stepFocus(uint32_t now) {
         }
         if (next < 0) scroll = dy;
         if (newPress || repeat) {
+            /* A player's own move stands: a control the screen named, and is
+             * still waited for, does not take the selector back (issue 368). */
+            const HostFocus::Box was = focusBox;
             if (next >= 0) {
                 focusBox = boxes[next];
             } else if (dx != 0 && !focusBox.header) {
@@ -813,6 +817,7 @@ int stepFocus(uint32_t now) {
                     if (end >= 0) focusBox = boxes[end];
                 }
             }
+            if (!focusBox.same(was)) placeWanted = false;
         }
     }
     cursorX = static_cast<float>(focusBox.cx());
