@@ -33,7 +33,8 @@ machine can check:
      switch it on are non-zero only in `include/boards/attaky-core.h`, and
      capacitive touch only on the boards that have it.
   4. (--elf) The same rule, measured: given built firmware, no image but the
-     Attaky Core's carries an Attaky-only symbol. Run after `pio run`:
+     Attaky Core's carries an Attaky-only symbol, and no board's carries a
+     set of sounds beside its own (GUME_SOUND_SETS). Run after `pio run`:
 
          python tools/check_platforms.py --elf .pio/build
 
@@ -97,6 +98,12 @@ CAPACITIVE_BOARDS = {ATTAKY_HEADER, "include/boards/fnk0104b.h",
 ATTAKY_SYMBOLS = ("pollControls", "pollTypedChar", "::typedChar(",
                   "selectorFrame", "Focus::", "BoardExpander",
                   "sampleModuleBattery", "Modules::", "i2sUp")
+
+# The sets of sounds beside the console's own (src/hal/SoundSets.h) are for
+# the platforms where memory is no issue: the host build's switch and no
+# board's, so no board's image has a symbol of them.
+SOUND_SETS_MACRO = "GUME_SOUND_SETS"
+SOUND_SETS_SYMBOL = "SoundSets::"
 
 # --- rule 5 ---------------------------------------------------------------
 
@@ -258,6 +265,17 @@ def check_attaky_macros(problems):
                                              else "off"))
 
 
+def check_sound_sets(problems):
+    """No board is given the sets of sounds, and the host builds are."""
+    for path in ["platformio.ini"] + [rel(p) for p in sources("include")]:
+        if SOUND_SETS_MACRO in read(path):
+            problems.append("%s names %s; only %s switches it on" %
+                            (path, SOUND_SETS_MACRO, HOST_SOURCE_LIST))
+    if SOUND_SETS_MACRO + "=1" not in read(HOST_SOURCE_LIST):
+        problems.append("%s does not switch %s on, so no console offers a set of "
+                        "sounds" % (HOST_SOURCE_LIST, SOUND_SETS_MACRO))
+
+
 def without_comments(body):
     return "\n".join(line for line in body.splitlines()
                      if not line.lstrip().startswith(";"))
@@ -356,6 +374,9 @@ def check_elves(problems, build_dir):
         for sym in sorted(qemu):
             problems.append("[env:%s] firmware carries QEMU-only `%s`; only env:%s "
                             "links include/emulator/esp32-qemu" % (env, sym, QEMU_ENV))
+        if any(SOUND_SETS_SYMBOL in line for line in lines):
+            problems.append("[env:%s] firmware carries `%s`: a board has one set of "
+                            "sounds (src/hal/SoundSets.h)" % (env, SOUND_SETS_SYMBOL))
         if "board_attaky_core" not in bodies[env]:
             found = set()
             for line in lines:
@@ -379,6 +400,7 @@ def main():
     check_no_platform_conditionals(problems)
     check_platform_interfaces(problems)
     check_attaky_macros(problems)
+    check_sound_sets(problems)
     check_qemu_confined(problems)
     note = ""
     if args.elf:

@@ -690,7 +690,7 @@ msgstr "Entoure pour capturer. 9x9, cinq règles."
 msgid "wins"
 msgstr "victoires"
 
-#: src/games/SpaceGame.cpp host/src/PartyQuizzes.cpp
+#: src/games/SpaceGame.cpp host/src/HostSoundSetWords.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Space"
 msgstr "Espace"
@@ -37720,7 +37720,7 @@ msgstr "Autre jeu"
 msgid "Waiting for players to join"
 msgstr "On attend les joueurs"
 
-#: host/src/HostParty.cpp
+#: host/src/HostParty.cpp host/src/HostPartyDraw.cpp
 #, fuzzy
 msgid "Waiting for 1 more player"
 msgstr "On attend encore 1 joueur"
@@ -38569,6 +38569,51 @@ msgstr "Radio BT"
 #, fuzzy
 msgid "Blocked"
 msgstr "Bloquée"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Sound set: %s"
+msgstr "Sons : %s"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "As the theme"
+msgstr "Selon le thème"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Smooth"
+msgstr "Doux"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Wooden"
+msgstr "Bois"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Arcade"
+msgstr "Arcade"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Bells"
+msgstr "Clochettes"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Bubbles"
+msgstr "Bulles"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Strings"
+msgstr "Cordes"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Drums"
+msgstr "Tambours"
 
 #: host/src/HostSuspend.cpp
 #, fuzzy

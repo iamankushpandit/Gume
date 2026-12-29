@@ -28,13 +28,17 @@
  *                      byte reaches the speaker. The WAV is that byte, so it
  *                      sounds the way the 8-bit DAC does.
  *
- *   braino-sounds <dir>     one WAV per cue, plus the sequences below, and a
- *                           table of what each measured
- *   braino-sounds --check   the same renders, judged; exit status 1 on a fault
+ *   braino-sounds <dir> [n] one WAV per cue, plus the sequences below, and a
+ *                           table of what each measured; n is the set of
+ *                           sounds (hal/SoundSets.h), 0 the console's own.
+ *                           Only the codec build carries the others, as only
+ *                           Linux and Android do
+ *   braino-sounds --check   the same renders, every set, judged; exit status 1 on a fault
  *   braino-sounds --bench   time per generated sample, on this computer
  */
 
-#include "hal/BoardAudioInternal.h"
+#include "SoundMeasure.h"
+#include "hal/SoundSets.h"
 
 #include <sys/stat.h>
 
@@ -46,56 +50,12 @@
 #include <string>
 #include <vector>
 
-using namespace audio;
+using namespace SoundMeasure;
 
 namespace {
 
-struct Word {
-    const char* name;
-    Sound cue;
-};
-
-/* The whole vocabulary, in the enum's order, so that a Sound added without a
- * line here fails to compile rather than going unheard. */
-constexpr Word VOCABULARY[] = {
-    {"Tap", Sound::Tap},             {"Select", Sound::Select},
-    {"Correct", Sound::Correct},     {"Wrong", Sound::Wrong},
-    {"Reveal", Sound::Reveal},       {"Coin", Sound::Coin},
-    {"LevelUp", Sound::LevelUp},     {"Victory", Sound::Victory},
-    {"GameOver", Sound::GameOver},   {"HighScore", Sound::HighScore},
-    {"Countdown", Sound::Countdown}, {"Whoosh", Sound::Whoosh},
-    {"Pop", Sound::Pop},             {"Step", Sound::Step},
-    {"YourTurn", Sound::YourTurn},   {"Pad1", Sound::Pad1},
-    {"Pad2", Sound::Pad2},           {"Pad3", Sound::Pad3},
-    {"Pad4", Sound::Pad4},           {"NoteC4", Sound::NoteC4},
-    {"NoteCs4", Sound::NoteCs4},     {"NoteD4", Sound::NoteD4},
-    {"NoteDs4", Sound::NoteDs4},     {"NoteE4", Sound::NoteE4},
-    {"NoteF4", Sound::NoteF4},       {"NoteFs4", Sound::NoteFs4},
-    {"NoteG4", Sound::NoteG4},       {"NoteGs4", Sound::NoteGs4},
-    {"NoteA4", Sound::NoteA4},       {"NoteAs4", Sound::NoteAs4},
-    {"NoteB4", Sound::NoteB4},       {"NoteC5", Sound::NoteC5},
-    {"NoteHold", Sound::NoteHold},   {"Bell", Sound::Bell},
-    {"Boot", Sound::Boot},
-};
-constexpr size_t VOCABULARY_SIZE = sizeof(VOCABULARY) / sizeof(VOCABULARY[0]);
-
-constexpr bool inEnumOrder() {
-    for (size_t i = 0; i < VOCABULARY_SIZE; ++i) {
-        if (static_cast<size_t>(VOCABULARY[i].cue) != i) return false;
-    }
-    return true;
-}
-static_assert(VOCABULARY_SIZE == static_cast<size_t>(Sound::Boot) + 1,
-              "a Sound is missing from VOCABULARY");
-static_assert(inEnumOrder(), "VOCABULARY is not in the enum's order");
-
 /* Cues as games actually play them: one press is not how a piano or a Ludo
- * walk is heard. Times are milliseconds from the start of the render. */
-struct Event {
-    uint32_t atMs;
-    Sound cue;
-};
-
+ * walk is heard. */
 struct Sequence {
     const char* name;
     const Event* events;
@@ -161,60 +121,6 @@ constexpr Sequence SEQUENCES[] = {
 };
 #undef SEQ
 
-/* Pull one block the way the task does, decoded to what reaches the speaker.
- * Returns the number of frames; zero once the script is spent. */
-size_t pullBlock(std::vector<int16_t>& out) {
-    uint8_t block[BLOCK_FRAMES * 2 * sizeof(int16_t)];
-    const size_t bytes = generateBlock(block, BLOCK_FRAMES);
-    const size_t frames = bytes / (2 * sizeof(int16_t));
-    for (size_t n = 0; n < frames; ++n) {
-#if GUME_HAS_AUDIO_DAC
-        /* Offset binary, of which the DAC takes the high byte: 0x80 is
-         * silence, and the speaker hears 256 levels. */
-        uint16_t word;
-        std::memcpy(&word, block + n * 4, sizeof(word));
-        out.push_back(static_cast<int16_t>((static_cast<int>(word >> 8) - 128) * 256));
-#else
-        int16_t sample;
-        std::memcpy(&sample, block + n * 4, sizeof(sample));
-        out.push_back(sample);
-#endif
-    }
-    return frames;
-}
-
-/* A timeline of arms, as a board meets them. The braino-audio task keeps the
- * DMA full, so what is being generated runs up to DMA_BUF_COUNT x DMA_BUF_LEN
- * frames ahead of what is being heard -- 96 ms on the codec, 64 ms on the DAC
- * -- and a cue a game arms lands that far behind whatever is already queued.
- * A held piano key is where that decides what is heard, so it is modelled
- * rather than assumed away: `atMs` is the loop's clock, the output is the
- * speaker's, and an idle DMA plays silence. `armedAt`, if given, collects
- * where in the output each arm took effect. */
-std::vector<int16_t> render(Board& board, const Event* events, size_t count, uint32_t minMs,
-                            std::vector<size_t>* armedAt = nullptr) {
-    std::vector<int16_t> out;
-    const size_t lead = static_cast<size_t>(DMA_BUF_COUNT) * DMA_BUF_LEN;
-    size_t next = 0;
-    for (uint32_t ms = 0;; ++ms) {
-        const size_t heard = static_cast<size_t>(ms) * AUDIO_RATE / 1000;
-        if (out.size() < heard) out.resize(heard, 0);   // nothing queued: silence
-        while (next < count && events[next].atMs <= ms) {
-            if (armedAt != nullptr) armedAt->push_back(out.size());
-            board.playSound(events[next++].cue);
-        }
-        while (out.size() < heard + lead && pullBlock(out) > 0) {
-        }
-        if (!playing && next >= count && ms >= minMs) break;
-    }
-    return out;
-}
-
-std::vector<int16_t> renderOne(Board& board, Sound cue) {
-    const Event one[] = {{0, cue}};
-    return render(board, one, 1, 0);
-}
-
 bool writeWav(const std::string& path, const std::vector<int16_t>& samples) {
     FILE* f = std::fopen(path.c_str(), "wb");
     if (f == nullptr) return false;
@@ -237,52 +143,6 @@ bool writeWav(const std::string& path, const std::vector<int16_t>& samples) {
     u32(dataBytes);
     std::fwrite(samples.data(), 1, dataBytes, f);
     return std::fclose(f) == 0;
-}
-
-/* ------------------------------------------------------------ measuring */
-
-struct Measure {
-    double ms = 0;          // to the last sample that is not silence
-    double audibleMs = 0;   // to the last sample within 40 dB of the peak
-    double peakDb = -200;   // dBFS
-    double rmsDb = -200;    // dBFS, over the sounding part
-    int clipped = 0;        // samples at the synthesiser's ceiling
-    int lastSample = 0;     // the size of the step the sound ends on
-};
-
-double dbfs(double v) { return v > 0 ? 20.0 * std::log10(v / 32768.0) : -200.0; }
-
-Measure measure(const std::vector<int16_t>& s) {
-    Measure m;
-    size_t last = 0;
-    int peak = 0;
-    for (size_t i = 0; i < s.size(); ++i) {
-        const int v = std::abs(static_cast<int>(s[i]));
-        if (v > 0) last = i + 1;
-        if (v > peak) peak = v;
-    }
-    double energy = 0;
-    for (size_t i = 0; i < last; ++i) {
-        energy += static_cast<double>(s[i]) * s[i];
-#if GUME_HAS_AUDIO_DAC
-        if (std::abs(static_cast<int>(s[i])) >= 127 * 256) ++m.clipped;
-#else
-        if (std::abs(static_cast<int>(s[i])) >= 32000) ++m.clipped;
-#endif
-    }
-    m.ms = 1000.0 * last / AUDIO_RATE;
-    /* A struck note never quite stops, so how long it is heard for is where it
-     * falls 40 dB below its own peak: past that it is under anything else in
-     * the room, and on the DAC boards under half their resolution. */
-    size_t audible = 0;
-    for (size_t i = 0; i < last; ++i) {
-        if (std::abs(static_cast<int>(s[i])) * 100 >= peak) audible = i + 1;
-    }
-    m.audibleMs = 1000.0 * audible / AUDIO_RATE;
-    m.peakDb = dbfs(peak);
-    m.rmsDb = last ? dbfs(std::sqrt(energy / last)) : -200.0;
-    m.lastSample = last ? std::abs(static_cast<int>(s[last - 1])) : 0;
-    return m;
 }
 
 /* The largest sample-to-sample step within 2 ms of a re-arm, against the
@@ -331,15 +191,15 @@ double heldRise(const std::vector<int16_t>& s, size_t heldUntil) {
 }
 
 void printRow(const char* name, const Measure& m) {
-    std::printf("%-16s %7.0f %7.0f %8.1f %8.1f %7d %6d\n", name, m.ms, m.audibleMs, m.peakDb,
-                m.rmsDb, m.clipped, m.lastSample);
+    std::printf("%-16s %7.0f %7.0f %8.1f %8.1f %8.1f %7d %6d\n", name, m.ms, m.audibleMs,
+                m.peakDb, m.rmsDb, m.loudness, m.clipped, m.lastSample);
 }
 
 void printHeader() {
     std::printf("%s at %d Hz\n", GUME_HAS_AUDIO_DAC ? "built-in DAC (high byte)" : "codec (16-bit)",
                 AUDIO_RATE);
-    std::printf("%-16s %7s %7s %8s %8s %7s %6s\n", "sound", "ms", "heard", "peak dB", "rms dB",
-                "clipped", "last");
+    std::printf("%-16s %7s %7s %8s %8s %8s %7s %6s\n", "sound", "ms", "heard", "peak dB", "rms dB",
+                "loud dB", "clipped", "last");
 }
 
 /* ------------------------------------------------------------- checking */
@@ -393,7 +253,26 @@ void judgeLengths(const char* name, Sound cue, const Measure& m) {
     }
 }
 
-int runCheck(Board& board) {
+/* The set the next sound is played from. A build that carries one set has
+ * nothing to choose. */
+int setCount() {
+#if GUME_SOUND_SETS
+    return SoundSets::count();
+#else
+    return 1;
+#endif
+}
+void chooseSet(Board& board, int set) {
+#if GUME_SOUND_SETS
+    board.setSoundSet(static_cast<uint8_t>(set));
+    std::printf("set %d: %s\n", set, SoundSets::name(static_cast<uint8_t>(set)));
+#else
+    (void)board;
+    (void)set;
+#endif
+}
+
+void checkSet(Board& board) {
     for (const Word& w : VOCABULARY) {
         const Measure m = measure(renderOne(board, w.cue));
         if (w.cue == Sound::NoteHold) {
@@ -434,6 +313,13 @@ int runCheck(Board& board) {
     if (heldRise(twice, armedAt.back() + AUDIO_RATE / 10) < 1.3) {
         fault("seq-piano-twice", "the second press of the same key is not struck");
     }
+}
+
+int runCheck(Board& board) {
+    for (int set = 0; set < setCount(); ++set) {
+        chooseSet(board, set);
+        checkSet(board);
+    }
     std::printf("%s: %d fault%s\n", faults == 0 ? "ok" : "FAILED", faults, faults == 1 ? "" : "s");
     return faults == 0 ? 0 : 1;
 }
@@ -471,8 +357,10 @@ int runBench(Board& board) {
 }   // namespace
 
 int main(int argc, char** argv) {
-    if (argc != 2) {
-        std::fprintf(stderr, "usage: %s <dir> | --check | --bench\n", argv[0]);
+    const int set = argc == 3 ? std::atoi(argv[2]) : 0;
+    if (argc < 2 || argc > 3 || set < 0 || set >= setCount()) {
+        std::fprintf(stderr, "usage: %s <dir> [set 0-%d] | --check | --bench\n", argv[0],
+                     setCount() - 1);
         return 2;
     }
     static Board board;
@@ -488,6 +376,7 @@ int main(int argc, char** argv) {
 
     const std::string dir = arg;
     mkdir(dir.c_str(), 0755);
+    chooseSet(board, set);
     printHeader();
     for (const Word& w : VOCABULARY) {
         const std::vector<int16_t> s = renderOne(board, w.cue);

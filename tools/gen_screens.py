@@ -3430,8 +3430,12 @@ def wakelock_tall():
     return wakelock(240, 320)
 
 
-def settings_sound():
+def settings_sound(sound_set=None):
     """Settings tab: the mute switch and the volume, with the two test buttons.
+
+    With `sound_set`, as Linux and Android draw it: "Say hello" beside the
+    mute switch, and soundSetRow() under the volume -- the set before, its
+    name, which plays a sample, and the one after.
 
     Geometry from muteRect() / volumeRect() / testCueRect() / testVoiceRect(). This tab does NOT use the shared four-row grid -- it has
     a caption line and two footnotes, which does
@@ -3457,18 +3461,32 @@ def settings_sound():
     mute_y = 58
     track_y = mute_y + h + 4 + 12              # SOUND_GAP + SOUND_CAPTION_H
     tests_y = track_y + 32 + 4
-    button(d, (8, mute_y, 304, h), "Sound: On")
+    if sound_set:
+        button(d, (8, mute_y, 144, h), "Sound: On")
+        button(d, (164, mute_y, 144, h), "Say hello", ACCENT, on_fill(ACCENT))
+    else:
+        button(d, (8, mute_y, 304, h), "Sound: On")
     d.text((8, track_y - 12), "Volume", font=F1, fill=MUTED)
     d.text((312 - d.textlength("70%", font=F1), track_y - 12), "70%",
            font=F1, fill=MUTED)
     settings_level(d, (8, track_y, 304, 32), 70 / 85)   # value / AUDIO_VOLUME_MAX
-    button(d, (8, tests_y, 144, h), "Test sound", ACCENT, on_fill(ACCENT))
-    button(d, (164, tests_y, 144, h), "Say hello", ACCENT, on_fill(ACCENT))
+    if sound_set:                               # SOUND_STEP_W 44, SETTINGS_GAP 12
+        button(d, (8, tests_y, 44, h), "<")
+        button(d, (64, tests_y, 192, h), "Sound set: " + sound_set, ACCENT, on_fill(ACCENT))
+        button(d, (268, tests_y, 44, h), ">")
+    else:
+        button(d, (8, tests_y, 144, h), "Test sound", ACCENT, on_fill(ACCENT))
+        button(d, (164, tests_y, 144, h), "Say hello", ACCENT, on_fill(ACCENT))
     foot = tests_y + h + 8
     d.text((8, foot), "Volume is capped for young ears.", font=F1, fill=MUTED)
     d.text((8, foot + 16), "Every sound is made by the device, not a file.",
            font=F1, fill=MUTED)
     return im
+
+
+def settings_sound_sets():
+    """The Sound tab of a console that carries more than one set of sounds."""
+    return settings_sound("Bubbles")
 
 
 def settings_admin():
@@ -10083,6 +10101,8 @@ SETUP_TALL_SCREENS = [(name, _setup_tall(fn), what) for name, fn, what in [
 
 
 EXTRA_SCREENS = [
+    ("settings-sound-sets", settings_sound_sets,
+     "Settings: the set of sounds, on Linux and Android"),
     ("scores-mine", scores_mine, "Scores: this player"),
     ("scores-device", scores_device, "Scores: device best"),
     ("profiles", profiles_pick, "Profiles: choose your profile"),

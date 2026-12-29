@@ -189,6 +189,7 @@ class Limit:
 # (SettingsPanels.cpp, gridThird(), gridCell() and gridWide()); and a line
 # centred on a panel held upright.
 THIRD, HALF, WIDE, UPRIGHT = 86, 132, 292, 240
+SOUND_SET = 304 - 2 * (44 + 12) - 12       # SettingsApp::soundSetRect()
 
 NAMED = {}
 
@@ -288,7 +289,9 @@ COMPOSED = [
     ("a Settings button", 1, HALF, "Sleep: %s", ("at idle", "never")),
     ("a Settings button", 1, HALF, "Hold unlock: %s", ("On", "Off")),
     ("a Settings button", 1, HALF, "Deep sleep: %s", ("On", "Off")),
-    ("a Settings button", 1, WIDE, "Sound: %s", ("On", "Muted")),
+    ("a Settings button", 1, HALF, "Sound: %s", ("On", "Muted")),   # shares its row with the next
+    ("the set of sounds on the Sound tab", 1, SOUND_SET, "Sound set: %s",
+     ("Smooth", "Wooden", "Arcade", "Bells", "Bubbles", "Strings", "Space", "Drums", "As the theme")),
     ("a Settings button", 1, HALF, "Find alert: %s", ("Ring", "Quiet")),
 ]
 

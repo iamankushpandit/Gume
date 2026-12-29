@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "BoardAudioInternal.h"
+#include "SoundSets.h"
 
 /* Every sound the console can make.
  *
@@ -350,6 +351,16 @@ void Board::playSound(Sound cue) {
      * NOT gated: beepOk() and beepError() pulse before they call this, so
      * muting takes the sound and leaves the light. */
     if (!soundEnabled()) return;
+
+#if GUME_SOUND_SETS
+    /* Another set's version of this word, behind the same gate. What a set
+     * leaves out -- the spoken phrase, a held key -- is the default's below. */
+    const SoundSets::Script chosen = SoundSets::script(soundSetPlaying(), cue);
+    if (chosen.segments != nullptr) {
+        arm(chosen.segments, chosen.count);
+        return;
+    }
+#endif
 
     /* The piano's octave, handled as a range before the switch. Still behind
      * the mute gate above -- there is one door, and notes come through it like

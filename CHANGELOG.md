@@ -108,6 +108,15 @@ In development on `dev`. Nothing here has shipped; the version carries the
   on.** It used to restart an ESP32 board. The console goes home and says the
   game is too big for it. A game may use as much as before, and more on a board
   with memory to spare; Tap Square needs a fifth less.
+- **Eight sets of sounds to choose from**, on the Raspberry Pi, the RG40XX V, a
+  PC and an Android tablet: Smooth, the one there has always been and still the
+  one a console starts with, and Wooden, Arcade, Bells, Bubbles, Strings, Space
+  and Drums. Step through them on Settings' Sound tab and hear each one, or
+  choose *As the theme* and the sounds follow the theme: bubbles with Ocean,
+  wood with Forest. The ESP32 boards keep Smooth alone: their memory for
+  programs is nearly full.
+
+  ![The Sound tab with Bubbles chosen](docs/screens/settings-sound-sets.png)
 
 - **Settings has a page for other consoles.** Beacon, Nearby play and Find
   alert stand together on a tab named Nearby, with a button that opens the list

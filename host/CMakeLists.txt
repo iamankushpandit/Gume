@@ -191,6 +191,11 @@ foreach(flavour IN ITEMS codec dac)
   target_compile_definitions(${sound_target} PRIVATE
     GUME_BOARD_HEADER="${sound_board}"
     BOARD_NAME="${sound_name}")
+  # The sets beside the console's own are Linux's and Android's alone.
+  if(flavour STREQUAL "codec")
+    target_sources(${sound_target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/HostSoundSets.cpp")
+    target_compile_definitions(${sound_target} PRIVATE GUME_SOUND_SETS=1)
+  endif()
   target_compile_options(${sound_target} PRIVATE -Wall)
   target_link_libraries(${sound_target} PRIVATE m)
 endforeach()

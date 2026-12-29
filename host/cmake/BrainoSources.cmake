@@ -119,6 +119,7 @@ function(braino_firmware_target target board_name)
     "${map_n_flag_SOURCE_DIR}/src")
   target_compile_definitions(${target} PRIVATE
     GUME_BOARD_HEADER="boards/host.h"
+    GUME_SOUND_SETS=1
     BOARD_NAME="${board_name}"
     LOAD_GLCD=1
     LOAD_FONT2=1

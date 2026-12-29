@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "AudioSynth.h"
+#include "SoundSets.h"
 
 #include <math.h>
 #include <string.h>
@@ -180,17 +181,6 @@ float runResonator(Resonator& r, float x) {
  *
  * None of this touches the other waves. A script with no Note in it -- the
  * spoken phrase, GameOver -- generates exactly the samples it always did. */
-struct TimbreSpec {
-    uint16_t decayMs;          // the fall from the strike, as a time constant
-    uint16_t releaseMs;        // the fall once let go, if the note sustains
-    uint16_t overtoneRatio;    // its one overtone, as a multiple of the note x100
-    uint16_t overtoneDecayMs;  // how fast that overtone dies
-    uint16_t glideMs;          // a glide's length; 0 = the whole segment
-    uint8_t  attackMs;         // the rise to full level
-    uint8_t  sustain;          // % a held note levels out at; 0 rings out
-    uint8_t  overtone;         // the overtone at the strike, % of the note
-};
-
 /* Every fall is a TIME CONSTANT, not a length: a note is at about a third of
  * its level one decay after the strike. A Note segment's `ms` says when the
  * NEXT thing starts, not when this one stops.
@@ -236,6 +226,12 @@ struct NoteVoice {
     float letGo = 1.0f;
     float overtone = 0.0f;
     float overFall = 1.0f;
+#if GUME_SOUND_SETS
+    float secondPhase = 0.0f;
+    float secondRatio = 1.0f;
+    float second = 0.0f;
+    float secondFall = 1.0f;
+#endif
     float amp = 0.0f;
     float last = 0.0f;         // the last output, in case the voice is taken
     NoteState state = NoteState::Idle;
@@ -274,7 +270,10 @@ float fallFactor(uint16_t ms) {
  * already be the segment's length: a glide with no clock of its own runs
  * across exactly that. */
 void strikeNote(const Segment& s) {
-    const TimbreSpec& t = TIMBRES[s.c < TIMBRE_COUNT ? s.c : 0];
+    /* A number past the console's own is a timbre of another sound set, in
+     * the builds that carry one (SoundSets.h); on a board this is null. */
+    const TimbreSpec* const added = SoundSets::timbre(s.c);
+    const TimbreSpec& t = added != nullptr ? *added : TIMBRES[s.c < TIMBRE_COUNT ? s.c : 0];
 
     int pick = -1;
     float quietest = 0.0f;
@@ -305,6 +304,14 @@ void strikeNote(const Segment& s) {
     v.overFall = fallFactor(t.overtoneDecayMs);
     /* `amp` is the peak, overtone included. */
     v.amp = s.amp * 0.01f / (1.0f + v.overtone);
+#if GUME_SOUND_SETS
+    v.secondPhase = 0.0f;
+    v.secondRatio = t.secondRatio * 0.01f;
+    v.second = static_cast<float>(s.a > s.b ? s.a : s.b) * v.secondRatio < rate * 0.45f
+                   ? t.second * 0.01f : 0.0f;
+    v.secondFall = fallFactor(t.secondDecayMs);
+    if (v.second > 0.0f) v.amp = s.amp * 0.01f / (1.0f + v.overtone + v.second);
+#endif
     v.phase = 0.0f;
     v.overPhase = 0.0f;
     v.step = static_cast<float>(s.a) / rate;
@@ -366,6 +373,14 @@ float runNotes() {
             if (v.overPhase >= 1.0f) v.overPhase -= 1.0f;
             y += v.overtone * sinTurns(v.overPhase);
         }
+#if GUME_SOUND_SETS
+        if (v.second > 0.0f) {
+            v.second *= v.secondFall;
+            v.secondPhase += v.step * v.secondRatio;
+            if (v.secondPhase >= 1.0f) v.secondPhase -= static_cast<int32_t>(v.secondPhase);
+            y += v.second * sinTurns(v.secondPhase);
+        }
+#endif
         v.last = v.amp * v.level * y;
         sum += v.last;
     }
