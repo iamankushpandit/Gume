@@ -1112,6 +1112,11 @@ msgstr "Нажми здесь: обзор."
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
+msgid "The game is too big for this console."
+msgstr "Игра велика для этой консоли."
+
+#: src/engine/AppRuntimeWasm.cpp
+#, fuzzy
 msgid "The game stopped answering."
 msgstr "Игра перестала отвечать."
 

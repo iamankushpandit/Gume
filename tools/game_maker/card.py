@@ -18,6 +18,8 @@ refuse or trip over:
   * it calls only what wasm/braino.h offers, and exports init and frame;
   * it is no bigger than the console will read, and its memory fits what the
     console will give it (both limits are read from src/wasm/WasmApp.cpp);
+  * it goes no deeper than the smallest console's stack (tools/wasm_depth.py,
+    src/wasm/WasmDepth.h);
 
 and packs the folder a card holds, exactly as src/wasm/CardGame.h lays it
 out, with the file's SHA-256 in the listing so a console checks it got the
@@ -37,11 +39,15 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import local
 
 ROOT = local.ROOT
+sys.path.append(str(ROOT / "tools"))
+import wasm_depth  # noqa: E402  (tools/wasm_depth.py; path set just above)
+
 CARD = local.WORK / "card"          # .game-maker/card/apps/<id>/: copy `apps` to a card
 
 # What every game from a card is compiled with; wasm/duel/build.sh says why
@@ -189,12 +195,16 @@ def _limits(data, at):
 
 def inspect(path):
     """What a .wasm asks of a console: its imports, its exports, the pages of
-    memory it declares and where its own data ends (__heap_base)."""
+    memory it declares, where its own data ends (__heap_base), and how much of
+    the console's stack its longest way through takes."""
     data = Path(path).read_bytes()
     if data[:8] != b"\0asm\x01\0\0\0":
         raise CardError("%s is not a WebAssembly file" % path)
     info = {"bytes": len(data), "imports": [], "exports": {}, "pages": 0, "heap_base": None,
-            "sha256": hashlib.sha256(data).hexdigest()}
+            "sha256": hashlib.sha256(data).hexdigest(), "depth": None,
+            "too_deep": wasm_depth.problem(data)}
+    if not info["too_deep"]:
+        info["depth"] = wasm_depth.measure(data)["bytes"]
     globals_init, imported_globals = [], 0
     at = 8
     while at < len(data):
@@ -280,6 +290,8 @@ def problems_in(info):
     elif info["heap_base"] > lim["memory_bytes"]:
         out.append("The game's own data needs %d bytes of memory and a console gives at most "
                    "%d. Make its `static` arrays smaller." % (info["heap_base"], lim["memory_bytes"]))
+    if info["too_deep"]:
+        out.append(info["too_deep"])
     return out
 
 

@@ -201,6 +201,11 @@ def check_ini(problems, headers):
         env = name[4:]
         if env in BOARDLESS_ENVS:
             continue
+        # An environment with no flags of its own has those of the one it
+        # extends (env:qemu_cards has env:qemu's).
+        base = re.search(r"^extends\s*=\s*(env:\w+)\s*$", body, re.M)
+        if base and not re.search(r"^build_flags\s*=", body, re.M):
+            body = sections.get(base.group(1), "")
         used = re.findall(r"\$\{(board_\w+)\.build_flags\}", body)
         if len(used) != 1:
             problems.append(

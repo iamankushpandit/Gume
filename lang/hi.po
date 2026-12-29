@@ -1112,6 +1112,11 @@ msgstr "सैर के लिए यहाँ छुओ।"
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
+msgid "The game is too big for this console."
+msgstr "खेल इस कंसोल के लिए बहुत बड़ा है।"
+
+#: src/engine/AppRuntimeWasm.cpp
+#, fuzzy
 msgid "The game stopped answering."
 msgstr "खेल ने जवाब देना बंद कर दिया।"
 

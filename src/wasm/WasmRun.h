@@ -53,6 +53,11 @@ struct Mark {
     uint64_t calls;
 };
 
+/* Why the console ended a game that had not finished a call: it took longer
+ * than one call may (WasmGuard.h), or went deeper than its stack
+ * (WasmDepth.h). */
+enum class Ended : uint8_t { No, TooLong, TooDeep };
+
 struct Run {
     bool ok = false;
     char error[96] = "";
@@ -65,7 +70,7 @@ struct Run {
     /* The console, as any game is given it. */
     AppContext* host = nullptr;
     bool homePending = false;   // go_home(), done between frames
-    bool stopped = false;       // taken past the limit of one call: the game is over
+    Ended ended = Ended::No;    // stopped where it stood: the game is over
     /* A game in a folder keeps what it stores in that folder's saves/, not
      * on the console: it comes with its data and leaves with it. These say
      * whose files they are (CardGame::saveName()). A game that is not in a

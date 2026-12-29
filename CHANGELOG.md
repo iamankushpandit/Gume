@@ -13,6 +13,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The website's visit counter says which version was installed.** Every
   install click after 5.16.0 was still counted as 5.14.0, because the counter
   keeps the first label it sees; the version is now part of each click's name.
+- **A game from a card that goes too deep is closed, and the console carries
+  on.** It used to restart an ESP32 board. The console goes home and says the
+  game is too big for it. A game may use a little more than before, and more
+  still on a board with memory to spare; Tap Square needs a fifth less.
 
 ## 5.16.0 — 2026-12-25
 

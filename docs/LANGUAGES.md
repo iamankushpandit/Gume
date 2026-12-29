@@ -139,19 +139,19 @@ should start there: it shows where each string lands and how much room it has.
 
 The strings are tables in the app itself, built from the `.po` files. A 32-bit
 hash of the English finds the string, so the English is not stored twice, and
-the letters a language uses most take one byte each. Measured on the 1,113
+the letters a language uses most take one byte each. Measured on the 1,114
 strings of the system screens:
 
 | | Bytes | For each byte of English |
 |---|---:|---:|
-| The English (already in the source) | 20,874 | 1.00 |
-| Spanish | 22,335 | 1.07 |
-| French | 22,405 | 1.07 |
-| Hindi | 19,297 | 0.92 |
-| Russian | 20,310 | 0.97 |
-| The hashes, shared by all four | 4,452 | |
+| The English (already in the source) | 20,911 | 1.00 |
+| Spanish | 22,371 | 1.07 |
+| French | 22,440 | 1.07 |
+| Hindi | 19,331 | 0.92 |
+| Russian | 20,340 | 0.97 |
+| The hashes, shared by all four | 4,456 | |
 | The letters: 125 characters and 135 Hindi shapes, at three sizes | 15,092 | |
-| **All four languages** | **103,891** | |
+| **All four languages** | **104,030** | |
 
 **Why not a partition of their own?** It was the alternative, and it buys
 nothing. The bytes are the same wherever they sit. A fifth part to flash is a
@@ -166,8 +166,8 @@ the app runs out of room, the same 448 KB of data partition can be handed to
 
 | Set | Files | Strings | All four languages |
 |---|---|---:|---:|
-| The boards | `src/ui/LangStrings.cpp`, `src/ui/LangGlyphs.cpp` | 1,113 | 103,891 bytes |
-| Linux and Android | `host/src/HostLangStrings.cpp`, `HostLangGlyphs.cpp` | 7,831 | 895,530 bytes |
+| The boards | `src/ui/LangStrings.cpp`, `src/ui/LangGlyphs.cpp` | 1,114 | 104,030 bytes |
+| Linux and Android | `host/src/HostLangStrings.cpp`, `HostLangGlyphs.cpp` | 7,832 | 895,669 bytes |
 
 A string belongs to the boards' set if anything but a game draws it
 (`device_keys()` in `tools/lang_catalog.py`); the rest is the games'. The
@@ -177,7 +177,7 @@ replaced). So a game on a board calls `Lang::tr()` like any screen and gets
 its English back, unless the same English is also a system screen's string
 ("Back", "Level %u"), which is translated there too.
 
-The boards' app partition is 3,584 KB and about 99 KB of it is free. Making
+The boards' app partition is 3,584 KB and about 92 KB of it is free. Making
 the games translatable cost the boards about 19 KB of it even though they
 draw the games in English: every `tr()` call and the larger buffers are there
 on every platform. The games'

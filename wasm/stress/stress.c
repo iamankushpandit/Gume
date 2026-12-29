@@ -9,7 +9,7 @@
 
 /* Braino WebAssembly spike: a graphics stress app.
  *
- * Not a game. Seven workloads, six seconds each, round and round, each one
+ * Not a game. Nine workloads, six seconds each, round and round, each one
  * announced to the console with braino_mark() so its frame rate and timing
  * are logged separately:
  *
@@ -20,10 +20,19 @@
  *   lines        96 lines of a turning star, erased and redrawn
  *   text         16 rows of changing text
  *   fullscreen   the whole app area blitted every frame, in strips
+ *   long         one long function that draws at its very end
+ *   nested       eight functions one inside another, the innermost drawing
  *
  * The first two separate the interpreter's per-call cost from the panel's;
  * plasma is the one where the wasm code itself does the work; fullscreen is
  * the SPI ceiling. A tap moves on to the next workload.
+ *
+ * The last two are about shape, not speed. On an ESP32 a game's depth is the
+ * length of the way through its functions (src/wasm/WasmDepth.h), so these go
+ * as deep as a game may: tools/wasm_depth.py puts this app just under the
+ * limit, and the console logs how much of the stack was really used when the
+ * app closes. A console that ends it for going too deep gives a game less
+ * than it promises.
  *
  * Built with clang alone (no libc): see build.sh. */
 
@@ -244,10 +253,45 @@ static void sceneFullscreen(int32_t t) {
     }
 }
 
+/* ---- shapes ----------------------------------------------------------- */
+
+/* Volatile, and never inlined, so the compiler can neither shorten the way
+ * through these nor put one inside another. Four of the interpreter's
+ * instructions a step. */
+static volatile uint32_t mixed;
+#define APART static __attribute__((noinline)) void
+#define STEP mixed = (mixed ^ 0x9E3779B9u) + 0x9E37u;
+#define STEPS4 STEP STEP STEP STEP
+#define STEPS16 STEPS4 STEPS4 STEPS4 STEPS4
+
+APART drawMixed(void) {
+    char buf[12];
+    braino_text(4, 4, buf, itoa10((int32_t)(mixed & 0xFFFF), buf), 2, 0xFFFF, BG);
+}
+
+APART sceneLong(void) {
+    STEPS16 STEPS4 STEP STEP
+    drawMixed();
+}
+
+#define NEST(name, inner) APART name(void) { STEP inner(); }
+NEST(nest1, drawMixed)
+NEST(nest2, nest1)
+NEST(nest3, nest2)
+NEST(nest4, nest3)
+NEST(nest5, nest4)
+NEST(nest6, nest5)
+NEST(nest7, nest6)
+
+APART sceneNested(void) {
+    STEP
+    nest7();
+}
+
 /* ---- the loop -------------------------------------------------------- */
 
 static const char* const NAMES[] = {"rects-call", "rects-batch", "sprites", "plasma",
-                                    "lines", "text", "fullscreen"};
+                                    "lines", "text", "fullscreen", "long", "nested"};
 #define SCENES ((int)(sizeof(NAMES) / sizeof(NAMES[0])))
 
 static int scene = -1;
@@ -284,7 +328,9 @@ BRAINO_EXPORT("frame") void frame(int32_t now) {
         case 3: scenePlasma(now); break;
         case 4: sceneLines(now); break;
         case 5: sceneText(now); break;
-        default: sceneFullscreen(now); break;
+        case 6: sceneFullscreen(now); break;
+        case 7: sceneLong(); break;
+        default: sceneNested(); break;
     }
     ++frameNo;
 }

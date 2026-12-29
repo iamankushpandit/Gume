@@ -143,7 +143,7 @@ def main():
                     help="seconds to wait first: opening the port can restart a board, "
                          "and a run started while Wi-Fi joins measures the join")
     ap.add_argument("--stack", type=int, default=0,
-                    help="native stack for the interpreter, in KB (4-16; default the console's 10)")
+                    help="native stack for the interpreter, in KB (4-16; default the console's own choice)")
     ap.add_argument("--out", help="where to write the log (default: beside the app)")
     args = ap.parse_args()
 

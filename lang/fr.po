@@ -1112,6 +1112,11 @@ msgstr "Touche ici pour la visite."
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
+msgid "The game is too big for this console."
+msgstr "Jeu trop grand pour cette console."
+
+#: src/engine/AppRuntimeWasm.cpp
+#, fuzzy
 msgid "The game stopped answering."
 msgstr "Le jeu ne répondait plus."
 
