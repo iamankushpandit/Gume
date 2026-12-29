@@ -10,6 +10,7 @@
 #include "WordSearchGame.h"
 #include "WordSearchLayout.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -225,6 +226,7 @@ void WordSearchGame::renderStatic(AppContext& host) {
     canvasH_ = static_cast<int16_t>(host.display().height());
     Ui::clear(host.display());
     host.drawTopBar(title());
+    Ui::setNextStop(host.display(), phase_ == Phase::Choose ? chooseRect(last_ > 0 ? last_ - 1 : 0) : Rect{0, 0, 0, 0});
     if (phase_ == Phase::Choose) drawChoose(host);
     if (phase_ == Phase::Result) drawResult(host.display());
     drawnGrid_ = false;

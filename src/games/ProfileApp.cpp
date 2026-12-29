@@ -37,6 +37,8 @@ const char* ProfileApp::title() const { return "Profiles"; }
 void ProfileApp::begin(GameHost& host) {
     (void)host.requireCapability(APP_CAP_PROFILES, "open profiles");
     phase_ = Phase::Pick;
+    stopFor_ = Phase::Pick;
+    backToPencil_ = false;
     draft_ = "";
     menuFor_ = 0;
     gameScroll_ = 0;
@@ -372,6 +374,7 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
                 return;
             }
             if (!board.removePlayer(menuFor_)) board.beepError();   // still on the list
+            menuFor_ = 0xFF;                // nobody's pencil to go back to
             phase_ = Phase::Pick;
             markFullDirty();
             return;

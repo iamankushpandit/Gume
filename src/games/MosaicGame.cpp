@@ -544,6 +544,7 @@ void MosaicGame::renderStatic(AppContext& host) {
         case Phase::Result: drawResult(host); break;
         default:
             drawTableFrame(tft);
+            Ui::setNextStop(Rect{0, 0, 0, 0});   // a pause card names its own
             regions_ = R_TABLE;
             pausePainted_ = false;
             break;

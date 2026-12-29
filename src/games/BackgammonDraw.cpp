@@ -9,6 +9,7 @@
 
 #include "BackgammonGame.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -443,6 +444,7 @@ void BackgammonGame::drawButtons(Ui::Renderer& tft, bool sure) const {
     } else {
         Ui::drawButton(tft, g.action, tr("End"), Ui::panel(), Ui::outline(), Ui::text());
     }
+    Ui::setNextStop(tft, phase_ == Phase::Over ? g.action : Rect{0, 0, 0, 0});   // never End
 }
 
 void BackgammonGame::drawPanel(Ui::Renderer& tft) {
@@ -538,6 +540,7 @@ void BackgammonGame::renderLobby(AppContext& host) {
                    savedBehind_ == Mode::Computer ? tr("Carry on: the computer")
                                                   : tr("Play the computer"),
                    Ui::panel(), Ui::outline(), Ui::text());
+    Ui::setNextStop(tft, lobbyRowRect(savedBehind_ == Mode::Computer ? 1 : 0));
     for (uint8_t i = 0; i < seatCount_ && i < SEAT_ROWS; ++i) {
         drawSeatRow(tft, lobbyRowRect(static_cast<uint8_t>(i + 2)), seats_[i]);
     }

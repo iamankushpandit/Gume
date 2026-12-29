@@ -97,6 +97,7 @@ FocusMath::Box toBox(const Focus::Target& t) {
     b.x1 = static_cast<int16_t>(t.box.x + t.box.w - 1);
     b.y1 = static_cast<int16_t>(t.box.y + t.box.h - 1);
     b.header = t.header;
+    b.tab = t.ring == Focus::Ring::TabBar;
     return b;
 }
 
@@ -268,8 +269,27 @@ void BrainoApp::selectorErase() {
  * selector up on it afresh: carried over, the ring landed on whatever was
  * nearest the last screen's control, which on the launcher was anywhere. */
 void BrainoApp::selectorFollowScreen() {
-    if (sel_.screen == activeGame_) return;
-    sel_.screen = activeGame_;
+    /* By the count of changes, never by the screen's address: the system
+     * screens are built in the same bytes one after another, and Wi-Fi opened
+     * from Settings was the same screen. The saver, sleep and the lock never
+     * come here, so the ring stays where it was under them, which is what
+     * Linux does by putting it back. */
+    const Ui::StopPlacement::Do what =
+        sel_.placement.frame(Ui::screenEpoch(), Ui::nextStopEpoch(), false);
+    /* Left on the padlock that locked the console, the first OK after the
+     * lock screen would lock it again. */
+    const bool lockedFromHere = sel_.lockPressed && view_ == View::Game;
+    if (lockedFromHere) {
+        sel_.lockPressed = false;
+        sel_.on = false;
+        sel_.drawn = false;
+        sel_.dirty = false;
+    }
+    if (what == Ui::StopPlacement::Do::Move || lockedFromHere) {
+        sel_.placeDue = sel_.keys;
+        sel_.placeDueAtMs = millis();
+    }
+    if (what != Ui::StopPlacement::Do::Fresh) return;
     /* launch() draws the new screen's first frame itself, outside the loop's
      * paint step, so no `repainted` ever says so: without this a quiz's first
      * question went without its key symbols. */
@@ -289,34 +309,6 @@ void BrainoApp::selectorFollowScreen() {
  * ever comes here, one call at a time. */
 static Focus::Target s_targets[Focus::MAX_TARGETS];
 static FocusMath::Box s_boxes[Focus::MAX_TARGETS];
-
-/* The control nearest the top left of the screen's content, leaving the
- * header out -- and the tabs, when `pastTabs` and there is anything else:
- * a screen comes up on its first setting, not its tab strip. -1 if every
- * control is the header's. */
-static int firstOwnTarget(const Focus::Target* targets, const FocusMath::Box* boxes, int n,
-                          bool pastTabs = false) {
-    if (pastTabs) {
-        for (int i = 0; i < n; ++i) {
-            if (!targets[i].header && targets[i].ring != Focus::Ring::TabBar) break;
-            if (i == n - 1) pastTabs = false;   // nothing but tabs and the header
-        }
-    }
-    int first = -1;
-    int32_t best = 0;
-    for (int i = 0; i < n; ++i) {
-        if (targets[i].header) continue;
-        if (pastTabs && targets[i].ring == Focus::Ring::TabBar) continue;
-        const int32_t x = boxes[i].cx();
-        const int32_t y = boxes[i].cy() - TOP_BAR_HEIGHT;
-        const int32_t score = x * x + y * y;
-        if (first < 0 || score < best) {
-            first = i;
-            best = score;
-        }
-    }
-    return first;
-}
 
 /* How long a control a screen named is waited for before the selector goes
  * to the first control instead, and how long a new screen is waited for at
@@ -339,11 +331,6 @@ static int namedTarget(const Focus::Target* targets, int n, bool& isNamed) {
 }
 
 void BrainoApp::selectorPlace() {
-    if (Ui::nextStopEpoch() != sel_.placedEpoch) {
-        sel_.placedEpoch = Ui::nextStopEpoch();
-        sel_.placeDue = sel_.keys;
-        sel_.placeDueAtMs = millis();
-    }
     if (!sel_.placeDue || !sel_.keys) {
         sel_.placeDue = false;
         return;
@@ -362,7 +349,7 @@ void BrainoApp::selectorPlace() {
     if (to < 0 && (!isNamed || waited > PLACE_WAIT_MS)) {
         FocusMath::Box* boxes = s_boxes;
         for (int i = 0; i < n; ++i) boxes[i] = toBox(targets[i]);
-        to = firstOwnTarget(targets, boxes, n, true);
+        to = FocusMath::firstToGoOn(boxes, n);
     }
     if (to < 0) return;
     sel_.placeDue = false;
@@ -445,11 +432,10 @@ void BrainoApp::selectorMove(int dx, int dy) {
     if (!sel_.on) {
         /* The first press only brings the selector up, because nobody has
          * seen where it is yet: on the control the screen names to go on
-         * with (issue 157), else the one nearest the top left of the
-         * screen's content. */
+         * with (issue 157), else its first. */
         bool isNamed = false;
         int first = namedTarget(targets, n, isNamed);
-        if (first < 0) first = firstOwnTarget(targets, boxes, n);
+        if (first < 0) first = FocusMath::firstToGoOn(boxes, n);
         if (first < 0) first = 0;
         sel_.on = true;
         sel_.sel = targets[first];

@@ -363,11 +363,13 @@ void MancalaGame::renderDynamic(AppContext& host) {
         drawnLost_ = lost_;
     }
     if (!showsBoard()) {
+        Ui::setNextStop(Rect{0, 0, 0, 0});
         return;
     }
     /* The d-pad starts on this console's first pit, which is always a stop,
-     * not on New, which starts the game over with no question (issue 176). */
-    Ui::setNextStop(tft, pitRect(0));
+     * not on New, which starts the game over with no question (issue 176) --
+     * until the game is over. The pause card names its own. */
+    if (!(remote() && watch_.cardShown())) Ui::setNextStop(tft, finished() ? NEW_RECT : pitRect(0));
     /* Under the pause card nothing moves; repainting a pit would cut it. */
     if (!(remote() && watch_.cardShown() && pausePainted_)) {
         /* A seed landing changes one slot and moves the cyan ring off

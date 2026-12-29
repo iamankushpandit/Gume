@@ -121,6 +121,13 @@ names its control with `setNextStop(tft, rect)`, in its own coordinates:
 `Renderer::toPanel()` says where that rect is on the panel, which
 `ScaledRenderer` works out as `fillRect()` would and every other renderer
 leaves alone (issue 176).
+`Ui::placeNextStop(rect)` is a clear and a name in one: for the one paint in
+which a screen moves on to another tab, phase or page, never for every repaint.
+`StopPlacement.h` is when a selector is placed, the one rule the boards' and
+the Linux host's both follow (issue 302): afresh on another screen, moved when
+the screen names another control, let go while the saver, sleep or the lock is
+over the screen (`Ui::setScreenAway()`, said by the runtime every frame) and
+put back after. `test/host/stop_placement_test.cpp` holds it.
 And `Ui::screenChanged()` / `screenEpoch()`: a count of the runtime's changes
 of screen, bumped in `leaveActiveGame()` beside the clearing of all of the
 above. A selector tells one screen from the next by it, never by the title,

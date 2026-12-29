@@ -315,6 +315,9 @@ void BrainoApp::toggleMute() {
 void BrainoApp::lockAndSleepNow() {
     board_.beepOk();
     lockOnWake_ = true;
+#if GUME_HAS_NAV_KEYS
+    sel_.lockPressed = sel_.on && sel_.sel.header;
+#endif
     /* The finger that pressed Lock is still on the panel. Without this the
      * Asleep branch takes that same contact as the press that wakes it, and
      * the screen lights again before it has gone dark. Cleared on release. */

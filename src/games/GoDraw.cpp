@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -237,6 +238,7 @@ void GoGame::drawResult(Ui::Renderer& tft) const {
     Ui::drawButton(tft, resultButtonRect(0), mode_ == Mode::Remote ? tr("Lobby") : tr("Play again"),
                    Ui::panel(), Ui::outline(), Ui::text());
     Ui::drawButton(tft, resultButtonRect(1), tr("Done"), Ui::panel(), Ui::outline(), Ui::text());
+    Ui::setNextStop(tft, resultButtonRect(0));
 }
 
 // ---- render -------------------------------------------------------------------------------

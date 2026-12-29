@@ -9,6 +9,7 @@
 
 #include "MirabbleGame.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -421,6 +422,7 @@ void MirabbleGame::drawButtons(Ui::Renderer& tft, bool sure) const {
     } else {
         Ui::drawButton(tft, ACTION_RECT, tr("End"), Ui::panel(), Ui::outline(), Ui::text());
     }
+    Ui::setNextStop(tft, phase_ == Phase::Over ? ACTION_RECT : Rect{0, 0, 0, 0});   // never End
 }
 
 void MirabbleGame::drawResult(Ui::Renderer& tft) const {
@@ -546,6 +548,7 @@ void MirabbleGame::renderLobby(AppContext& host) {
     Ui::drawButton(tft, computerRect(),
                    savedBehind_ == Mode::Computer ? tr("Carry on: computer") : tr("Play the computer"),
                    Ui::panel(), Ui::outline(), Ui::text());
+    Ui::setNextStop(tft, savedBehind_ == Mode::Computer ? computerRect() : lobbyRowRect(0));
     Ui::drawChip(tft, levelChipRect(), tr("Level"), levelName(level_));
     for (uint8_t i = 0; i < seatCount_ && i < SEAT_ROWS; ++i) {
         drawSeatRow(tft, lobbyRowRect(static_cast<uint8_t>(i + 2)), seats_[i]);

@@ -11,6 +11,7 @@
 #include "ui/Lang.h"
 
 #include "engine/NearbyPlay.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -232,6 +233,7 @@ void LudoGame::renderTable(AppContext& host) {
                    Ui::surface(), Ui::outline(), Ui::text());
     Ui::drawButton(tft, l.back, tr("Back"), Ui::panel(), Ui::outline(), Ui::text());
     Ui::drawPagerButton(tft, l.start, tr("Start"), hostCanStart(host));
+    Ui::setNextStop(tft, l.start);   // greyed it is no stop, and the first row is taken
 }
 
 // ---- opening and leaving -------------------------------------------------------

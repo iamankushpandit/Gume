@@ -13,6 +13,7 @@
 #include "WordSearchGame.h"
 #include "WordSearchLayout.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -272,4 +273,5 @@ void WordSearchGame::drawResult(Ui::Renderer& tft) const {
     }
     Ui::drawButton(tft, resultButtonRect(0), tr("Play again"), Ui::panel(), Ui::outline(), Ui::text());
     Ui::drawButton(tft, resultButtonRect(1), tr("Menu"), Ui::panel(), Ui::outline(), Ui::text());
+    Ui::setNextStop(tft, resultButtonRect(0));
 }

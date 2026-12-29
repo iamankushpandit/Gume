@@ -1537,7 +1537,18 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     placement, so a step of the setup moves the ring to the next step's
     Next; one still waited for never takes back an arrow the player has
     pressed (issue 368); OK held down is never carried into it, because the ring is placed
-    only once the key is let go.
+    only once the key is let go. **When it is placed is one rule for both
+    consoles** (issue 302, `src/ui/StopPlacement.h`, pure): another screen,
+    or the screen naming another control, places it; the saver, sleep and
+    the lock screen are neither, and it is where it was after them -- unless
+    that was the header, whose padlock would lock the console again. Every
+    menu, lobby, result and pause card names its control: Settings the first
+    setting of a tab, a screen come back to the button that opened the one
+    just left (`SettingsApp::cameFrom()`), a result Play again or New game,
+    a pause Keep waiting. A screen that moves between phases names it once
+    a phase with `Ui::placeNextStop()`, never on a repaint, which would pull
+    the ring back. `check_ring_after_changes()` in `tools/walk_test.py`
+    walks them.
   - **Its colour is measured against what it sits on and beside**, by
     WCAG contrast, never one fixed accent (`src/ui/RingColour.h`): on a
     control, 3:1 against the ground outside it and 1.5:1 against the
@@ -2848,7 +2859,8 @@ src/ui/                   Renderer, TftRenderer, Type (the type scale:
                           rows, in fixed buffers), ScaledRenderer (the game
                           canvas stretched to the panel),
                           FocusRecorder (the controls on the panel, as
-                          drawn), FocusMath (where the selector goes next;
+                          drawn), FocusMath (where the selector goes next) and
+                          StopPlacement (when it is put somewhere; both
                           shared with the Linux host), RingColour (the
                           selector ring's two tones, measured; pure,
                           host-tested), GreyRenderer (a dimmed tile in black,
