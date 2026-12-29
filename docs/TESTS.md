@@ -26,7 +26,7 @@ words, and the count below is the count of the rows.
 | walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, `about_fit_test.py`, `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
 | build | `ci.yml` | every ESP32 image, and `check_platforms.py --elf` and `check_credits.py --map` on each |
 | esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py`; then the setup and Word Search played by `walk_test.py --on esp32`, the PC's own test; card games that go too deep sent to `env:qemu_cards`, by `wasm/stuck/on_chip.py` |
-| android | `android.yml` | the Android build, compiled for both processors; then the setup and Word Search played in Google's emulator by `walk_test.py --on android`, the PC's own test |
+| android | `android.yml` | the Android build, compiled for both processors; then the setup and Word Search played in Google's emulator by `walk_test.py --on android`, the PC's own test; at night and before a release its sections `guest`, `admin`, `splash`, `small` and `party` as well, a job for each |
 | cardgames | `card-games.yml` | the card games built from source and packed |
 | card-update | `card-update.yml` | `pi_update_test.py`: the card updater, started as a double-click starts it, run on made-up card images, on Windows |
 | pi-image | `pi-image.yml` | both Raspberry Pi card images, each booted in QEMU by `pi_qemu_smoke.sh`, which then tries players, settings and the PIN over its console with `walk_test.py --on pi` |

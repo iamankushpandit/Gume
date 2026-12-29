@@ -30,7 +30,7 @@ import os
 import subprocess
 import sys
 
-FLOWS = (("ci.yml", "every board, every screen and the host tests", ("workflow_dispatch",)),
+FLOWS = (("ci.yml", "every board, every screen, Android's too, and the host tests", ("workflow_dispatch",)),
          ("pi-image.yml", "both Raspberry Pi images, started in the emulator", ("push", "workflow_dispatch")),
          ("card-image.yml", "the RG40XX V's card image", ("push", "workflow_dispatch")))
 

@@ -417,6 +417,12 @@ way by. A test's finger is Android's own (`adb shell input`), so the touch
 path is the one a player's finger takes. In every other build each function
 in that file is empty.
 
+A change waits for the setup and Word Search alone. The long sections of the
+walk (`--only guest`, `admin`, `splash`, `small`, `party`) are a job each at
+night and before a release: `android.yml`'s `everything`, which `release.yml`
+sets and `ci.yml` sets when it is started by hand or by the night.
+`check_release_gate.py` holds that list to `one_console()`'s.
+
 ## Radios and the network
 
 - **Bluetooth is Android's, asked through its own BLE API.**
