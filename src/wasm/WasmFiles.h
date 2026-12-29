@@ -52,8 +52,7 @@ const char* lastReadFrom();
 int8_t cardState();
 /* False on a console that takes no games from outside at all: on Linux and
  * Android one whose profile says so (the Meta Portal+), on an ESP32 board one
- * whose profile has no card slot (the E32R40T, the FNK0104B), unless it is a
- * bench, which takes a game over the cable (CardBench.h). Then nothing is
+ * whose profile has no card slot (none of them today), unless it is a bench, which takes a game over the cable (CardBench.h). Then nothing is
  * looked for, the launcher draws no card mark and Expansions has no tile.
  * Never changes while the console is on. A RAM read: asked as tiles are
  * drawn. */

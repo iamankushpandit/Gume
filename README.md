@@ -276,12 +276,11 @@ plays it through a codec, the ES8311, rather than the ESP32's built-in DAC,
 and its volume is capped at 85%. **The status light works** too: one WS2812
 pixel on GPIO42, which every other board does with three pins. It flashes green
 and red with the beeps and follows the rally in the screen saver, a quarter as
-bright as the pixel can go. **One thing does not work yet, and it is switched
-off rather than broken:**
+bright as the pixel can go.
 
-| Not working | Why | Issue |
-|---|---|---|
-| SD card | The slot is **SDMMC 4-bit**; `SdProfile` describes an SPI card. Optional SD content is simply not loaded, which everything has defaults for | [#73](https://github.com/iamankushpandit/Gume/issues/73) |
+The microSD slot is wired for SDMMC, and Braino reads it over SPI on the same
+contacts (CS 47, MOSI 40, MISO 39, SCLK 38), so the board takes
+[games from a card](#games-from-a-card) like the others.
 
 The battery **percentage** is correct. The firmware no longer shows a
 charging state on any board, so the old question of whether this board's
@@ -319,9 +318,8 @@ reports a permanent false pen-down. The profile says so (`irqUsable`) and the
 firmware gates on pressure alone, which is clean here: idle noise reads 10–20
 and a real press 2000+.
 
-**One peripheral is switched off rather than broken:** the SD slot, which
-nobody has measured on this board yet. `PIN_NONE` costs a feature the firmware
-already does without.
+The microSD slot is on the 2.8-inch board's pins (CS 5, MOSI 23, MISO 19,
+SCLK 18), so the board takes [games from a card](#games-from-a-card).
 
 **Sound is on.** The vendor schematic runs GPIO26 — ESP32 DAC channel 2 —
 into an onboard 8002-series amplifier whose shutdown input is IO4, active low.
@@ -957,9 +955,8 @@ else made, from a microSD card, with nothing installed and no restart:
 
 | Console | Where its card games come from | When it looks |
 |---|---|---|
-| E32R28T-1, ESP32-2432S028, E32R32P | The microSD slot | Every ten seconds, while the home screen is up |
+| E32R28T-1, ESP32-2432S028, E32R32P, E32R40T, FNK0104B | The microSD slot | Every ten seconds, while the home screen is up |
 | Attaky Core | The microSD slot of the module that has one | Every ten seconds, while the home screen is up |
-| E32R40T, FNK0104B | No slot the firmware can read yet, so none, and the console shows no card mark and no Expansions; the bench image (`env:wasmspike_e32r40t`) takes one over the USB cable (`tools/wasm_bench.py`) | -- |
 | Anbernic RG40XX V | `apps/` on the `BRAINODATA` partition of the card it starts from, and `apps/` at the top of a FAT32 or exFAT card in the second slot | Every two seconds, while the home screen is up; the second slot's card can be put in and taken out while Braino runs |
 | Raspberry Pi Zero | `apps/` at the top of a FAT32 or exFAT card in a USB card reader, or a USB stick, in its USB port; and `apps/` on the `BRAINODATA` partition of the card it starts from | Once, as it starts, and again when the administrator starts or stops playing |
 | Android tablets | `apps/` at the top of a microSD card in the tablet's own slot, or a USB stick, as Android mounts it; a tablet with neither has no card games. Saves go to Braino's own folder on the same card, `Android/data/io.github.iamankushpandit.braino/apps/`, which only the tablet reads and Android deletes with Braino; not yet checked on a tablet | Every two seconds, while the home screen is up; a card can be put in and taken out while Braino runs |
@@ -1028,8 +1025,7 @@ same job but not shipped.
    its own `saves` folder the first time it keeps something.
 3. **Put the card in the console.**
    - **An ESP32 board:** its microSD slot, or on the Attaky Core the slot of
-     a module that has one. The E32R40T and the FNK0104B have a slot Braino
-     cannot read yet, so they take no card. The game is on the
+     a module that has one. The game is on the
      administrator's launcher within ten seconds, at the home screen, while
      the administrator is the one playing: for anybody else a new game is
      not read until the administrator plays again.
