@@ -64,7 +64,7 @@ void testOutsideTheTable() {
     t.left(4, Keep::Ask, PROFILE, EPOCH, 1000);
     const uint8_t outside[] = {GAMES, NO_ENTRY, 200};
     for (const uint8_t i : outside) {
-        CHECK(t.at(i) == nullptr, "at(%u) gave an entry", i);
+        CHECK(t.at(i) == Keep::No, "at(%u) gave an entry", i);
         t.left(i, Keep::Quietly, PROFILE, EPOCH, 2000);
         CHECK(t.keptFor(i, PROFILE, EPOCH) == Keep::No, "keptFor(%u) kept something", i);
         CHECK(t.take(i, 3000) == 0, "take(%u) said it was away", i);
@@ -74,13 +74,15 @@ void testOutsideTheTable() {
     CHECK(t.keptFor(4, PROFILE, EPOCH) == Keep::Ask, "an index outside the table touched game 4");
     for (uint8_t i = 0; i < GAMES; ++i) {
         if (i == 4) continue;
-        CHECK(t.at(i)->how == Keep::No, "an index outside the table wrote game %u", i);
+        CHECK(t.at(i) == Keep::No, "an index outside the table wrote game %u", i);
     }
 }
 
 void testLastAndFirst() {
     Table t;
-    CHECK(t.at(0) != nullptr && t.at(GAMES - 1) != nullptr, "the first or last game has no entry");
+    CHECK(t.at(0) == Keep::No && t.at(GAMES - 1) == Keep::No, "a new table keeps a game");
+    t.left(0, Keep::Ask, PROFILE, EPOCH, 5);
+    CHECK(t.keptFor(0, PROFILE, EPOCH) == Keep::Ask, "the first game was not kept");
     t.left(GAMES - 1, Keep::Quietly, PROFILE, EPOCH, 10);
     CHECK(t.keptFor(GAMES - 1, PROFILE, EPOCH) == Keep::Quietly, "the last game was not kept");
     CHECK(t.arena() == NO_ENTRY, "a new table holds a game");
@@ -116,6 +118,7 @@ void testArenaReplaces() {
     t.built(2);
     CHECK(t.arena() == 2, "the arena does not hold the game just built");
     CHECK(t.keptFor(1, PROFILE, EPOCH) == Keep::No, "a game replaced in the arena is still kept");
+    CHECK(t.take(1, 500) == 500 && t.take(2, 500) == 0, "a game never left says it was away");
 }
 
 /* The fault this table was made for: a card game opened between two games
