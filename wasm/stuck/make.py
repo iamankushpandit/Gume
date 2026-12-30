@@ -115,10 +115,13 @@ SPIN_BR_IF = bytes([LOOP, VOID]) + const(1) + bytes([BR_IF, 0, END])     # loop 
 SPIN_TABLE = bytes([LOOP, VOID]) + const(0) + bytes([BR_TABLE, 0, 0, END])   # br_table to the loop
 
 
-def module(funcs, imports=(), start=None, data_offset=None, globals_=(), own_memory=True):
+def module(funcs, imports=(), start=None, data_offset=None, globals_=(), own_memory=True,
+           says=None):
     """funcs: [(type index, body bytes, export name or None)]; types are
     0: () -> (), 1: (i32) -> (), 2: (i32 x5) -> (), 3: (i32 x4) -> (),
-    4: (i32 x2) -> ()."""
+    4: (i32 x2) -> (). `says`: the memory it says it uses, its __heap_base;
+    one that does not say gets all there is."""
+    globals_ = list(globals_) + ([const(says)] if says else [])
     types = [b"\x60" + vec([]) + vec([]),
              b"\x60" + vec([bytes([I32])]) + vec([]),
              b"\x60" + vec([bytes([I32])] * 5) + vec([]),
@@ -138,6 +141,8 @@ def module(funcs, imports=(), start=None, data_offset=None, globals_=(), own_mem
         out += section(6, vec([bytes([I32, 1]) + g + bytes([END]) for g in globals_]))
     exports = [name(e) + b"\x00" + leb(len(imports) + i) for i, (_, _, e) in enumerate(funcs) if e]
     exports.append(name("memory") + b"\x02" + leb(0))
+    if says:
+        exports.append(name("__heap_base") + b"\x03" + leb(len(globals_) - 1))
     out += section(7, vec(exports))
     if start is not None:
         out += section(8, leb(len(imports) + start))
@@ -220,12 +225,12 @@ def many(functions):
     return module([(0, NOTHING, "init"), (1, NOTHING, "frame")] + [(0, NOTHING, None)] * functions)
 
 
-def bodies(functions, empty=0):
+def bodies(functions, empty=0, says=None):
     """As many functions with something in them, and all the memory there is:
     what they come to once made ready is not in the file to be read. The
     `empty` ones take memory that is."""
-    return module([(0, NOTHING, "init"), (1, NOTHING, "frame")] + [(0, store(BASE, 1) * 6, None)] * functions
-                  + [(0, NOTHING, None)] * empty)
+    return module([(0, NOTHING, "init"), (1, NOTHING, "frame")] + [(0, store(BASE, 1) * 24, None)] * functions
+                  + [(0, NOTHING, None)] * empty, says=says)
 
 
 def with_table(functions):
@@ -255,10 +260,11 @@ def with_table(functions):
     return before(10, section(9, vec([some(0, quarter), some(quarter, functions - quarter)])))
 
 
-def long_line(steps, empty=0):
+def long_line(steps, empty=0, says=None):
     """One function of `steps` instructions, each keeping its place: the plain
     case tools/wasm_depth.py has to be right about."""
-    return module([(0, store(BASE, 1) * steps, "init"), (1, NOTHING, "frame")] + [(0, NOTHING, None)] * empty)
+    return module([(0, store(BASE, 1) * steps, "init"), (1, NOTHING, "frame")] + [(0, NOTHING, None)] * empty,
+                  says=says)
 
 
 GAMES = {

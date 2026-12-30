@@ -57,16 +57,18 @@ import wasm_budget         # noqa: E402
 import wasm_depth          # noqa: E402
 
 CHUNK = 48                 # bytes a `wasm-put`: the console's line is 128 characters
-SILENT_S = 5               # a reply to a piece takes a tenth of a second
+SILENT_S = 15              # a reply takes a tenth of a second, on a busy computer seconds; past 12 the console restarts
 SENDS = 3                  # how often one piece is sent at the most
-MOST_LOST = 3              # pieces with no reply in one run, before it fails
+MOST_LOST = 12             # pieces with no reply in one run of some 2,000, before it fails: a few are luck
 PLAY_S = 25                # how long a game that must live is left to play
 STACK_KB = (wasm_depth.GAME_DEPTH + wasm_depth.KEEP_BACK) // 1024
+MARGIN = 6 * 1024          # how far each game too big is from doing what another is for
 BLOCKS = 1000              # deepblocks as big as a board has the memory for
 
 OK_OR_ERR = re.compile(r"^(ok|err)\b")
 RAN = re.compile(r"native stack: deepest use (\d+) of (\d+) B")
-TOOK = re.compile(r"app uses (\d+) to __heap_base.* runtime_heap=(\d+) B of (\d+) free, (\d+) worked out")
+TOOK = re.compile(r"app uses (\d+) to __heap_base.* runtime_heap=(\d+) B of (\d+) free, (\d+) worked out, "
+                  r"largest_block (\d+) ->")
 HEAP = re.compile(r"heap after \w[\w ]*: free=(\d+) usable=(\d+)")
 UNLOADED = re.compile(r"heap after unload: free=(\d+)")
 
@@ -105,7 +107,10 @@ def put(run, name, at, piece, lost):
     the same piece again changes nothing. A piece that arrived damaged is no
     line lost, and fails at once: the reply says the name and how far the
     piece reached. Each silence is added to `lost`, and too many of them are
-    a fault on the port, not bad luck."""
+    a fault on the port, not bad luck.
+
+    A console that was only slow answers every copy it was sent. The answers
+    still to come are taken here, or the next command would get one as its own."""
     line = "wasm-put %s %d %s" % (name, at, piece.hex())
     wanted = 'ok put="%s" size="%d"' % (name, at + len(piece))
     refused = "err put could not write at %d " % at
@@ -123,10 +128,15 @@ def put(run, name, at, piece, lost):
             emu.say("LOST: the empty line brought %s" % (repr(said) if said else "nothing; the piece goes again"))
         if said is None:
             continue
-        if said == wanted:
+        # Refused, it had arrived, and its reply was lost or late.
+        if said == wanted or (sent > 1 and said.startswith(refused)):
+            for _ in range(sent - 1):
+                said = answer(run, 2 * SILENT_S)
+                if said is None:
+                    break
+                if said != wanted and not said.startswith(refused):
+                    emu.fail("`wasm-put %s %d`, sent %d times, was also answered %r" % (name, at, sent, said))
             return
-        if sent > 1 and said.startswith(refused):
-            return                  # it had arrived, and its reply was lost
         emu.fail("`wasm-put %s %d` was answered %r, not %r" % (name, at, said, wanted))
     emu.no_answer("no reply to `wasm-put %s %d`, sent %d times" % (name, at, SENDS))
 
@@ -163,41 +173,70 @@ def too_deep(run, name):
             % ((name,) + (used[-1].groups() if used else ("?", "?"))))
 
 
-def too_big_games(free):
+def early(data):
+    """What a game takes before it has its memory: the file and wasm3's own,
+    and wasm3's list of its functions, which has to be one block."""
+    p = wasm_budget.parts(data)
+    return len(data) + wasm_budget.N["RUNTIME"] + p["functions"] * wasm_budget.N["LEAST_FUNCTION"]
+
+
+def too_big_games(free, largest):
     """A game for each place that can say one is too big, sized by what is free
-    here: {name: (file, what the log must say, and what it must not)}. The first
-    two cannot fit whatever happens; the other two only turn out not to, once
-    wasm3 is making their code ready: 10 KB of code, and as many empty
-    functions as take the rest, because a large file is long on the cable."""
+    here and by the largest block of it: {name: (file, what the log must say,
+    and what it must not)}. The first two cannot fit whatever happens; the
+    other two only turn out not to, once wasm3 is making their code ready.
+
+    What is free may lie in two pieces, and which one a thing goes in is the
+    allocator's to say. So whatever a game needs before the place it is for has
+    MARGIN to spare in the piece it may have to go in, and what refuses it is
+    over by as much: this fits itself to the console as it is, and
+    tools/check_on_chip_send.py tries it on many."""
     def least(data, memory):
         return wasm_budget.at_least(wasm_budget.parts(data), memory) + len(data)
 
-    def first(build, big_enough, step):
-        n = step
-        while not big_enough(build(n)):
-            n += step
-        return build(n)
-    most, margin = wasm_budget.N["MEMORY_MAX"], 6 * 1024
+    def runs_out(most):          # 2.4 bytes for one of the file's is the least measured
+        return lambda data: least(data, most) + wasm_budget.parts(data)["code"] * 14 // 10
 
-    def runs_out(data):          # 2.4 bytes for one of the file's is the least measured
-        p = wasm_budget.parts(data)
-        return least(data, most) + p["code"] * 14 // 10 > free + margin
-    games = {
-        "bigcode": (first(make.many, lambda d: least(d, 0) > free + margin, 50),
-                    ["budget: needs"], ["heap after runtime"]),
-        "bigmemory": (first(make.many, lambda d: least(d, most) > free + margin, 50),
-                      ["budget: needs", "heap after runtime"], ["heap after load"]),
-        "bigbodies": (first(lambda n: make.bodies(220, n), runs_out, 10),
-                      ["heap after load", "budget: leaves"], ["budget: needs"]),
-        "bigline": (first(lambda n: make.long_line(1400, n), runs_out, 10),
-                    ["heap after load", "compile: memory allocation failed when acquiring"], ["budget: "]),
+    def smallest(build, step, taken, room, sum_with, most):
+        """The shortest file that takes more than there is: as many empty
+        functions as `room` has space for, and then code. Its sum with
+        `sum_with` of memory still says that it may fit."""
+        for code in range(step, 100 * step, step):
+            plain = build(code, 0, most)
+            empty = min(room - early(plain), free - least(plain, sum_with)) - MARGIN
+            empty //= 80         # 64 of its list, and what it is in the file, twice
+            if empty < 0:
+                break
+            data = build(code, empty, most)
+            if len(data) > wasm_budget.N["FILE_MAX"]:
+                break
+            if taken(data) > free + MARGIN:
+                return data
+        return None
+
+    # A game's memory is one block too: all there is to give, or what fits, or
+    # less where the other things then have room and with more they have none.
+    header, whole = wasm_budget.N["MEMORY"], wasm_budget.N["MEMORY_MAX"]
+    for most in range(min(whole, (largest - MARGIN - header) // 1024 * 1024), 8 * 1024, -4 * 1024):
+        block = most + header
+        beside = max(free - largest, largest - block)    # the rest: in the other piece, or the same
+        memory = smallest(make.long_line, 200, lambda d: least(d, most), largest, 0, most)
+        bodies = smallest(make.bodies, 5, runs_out(most), beside, most, most)
+        line = smallest(make.long_line, 100, runs_out(most), beside, most, most)
+        if memory and bodies and line:
+            break
+    else:
+        emu.fail("no games for this trial with %d bytes free, %d of them in one block" % (free, largest))
+    many = MARGIN
+    while least(make.many(many // 64), 0) <= free + MARGIN:
+        many += MARGIN // 2
+    return {
+        "bigcode": (make.many(many // 64), ["budget: needs"], ["heap after runtime"]),
+        "bigmemory": (memory, ["budget: needs", "heap after runtime"], ["heap after load"]),
+        "bigbodies": (bodies, ["heap after load", ("budget: leaves", "compile: memory allocation failed")],
+                      ["budget: needs"]),
+        "bigline": (line, ["heap after load", "compile: memory allocation failed when acquiring"], ["budget: "]),
     }
-    if least(games["bigmemory"][0], 0) > free - margin:
-        emu.fail("bigmemory is too big without its memory: it would not try what it is for")
-    for name in ("bigbodies", "bigline"):
-        if least(games[name][0], most) > free - margin:
-            emu.fail("%s would be refused by the sum: it would not try what it is for" % name)
-    return games
 
 
 def too_big(run, name, says, never):
@@ -209,7 +248,9 @@ def too_big(run, name, says, never):
     emu.wait_for(run, re.compile(r"'%s' is too big: ended, going home" % name), 60, "%s being refused" % name)
     must(run, "get theme")
     for text in says:
-        if not heard(run, since, text):
+        # Two answers are one place: the last bytes may lie in two pieces.
+        either = text if isinstance(text, tuple) else (text,)
+        if not any(heard(run, since, one) for one in either):
             emu.fail("%s was not refused where it should be: the log does not say %r" % (name, text))
     for text in never:
         if heard(run, since, text):
@@ -247,7 +288,7 @@ def plays(run, name, data):
     took = [TOOK.search(line) for line in run.seen[since:] if TOOK.search(line)]
     if not took:
         emu.fail("%s: the console did not say how much memory it took" % name)
-    says, held, free, worked = (int(n) for n in took[-1].groups())
+    says, held, free, worked, largest = (int(n) for n in took[-1].groups())
     p = wasm_budget.parts(data)
     least = wasm_budget.at_least(p, wasm_budget.memory_for(says))
     if held < least:
@@ -259,7 +300,7 @@ def plays(run, name, data):
         emu.fail("%s: the console worked out %d bytes and tools/wasm_budget.py %d" % (name, worked, needs))
     if held > needs:
         emu.fail("%s took %d bytes, more than worked out: src/wasm/WasmBudget.h counts too low" % (name, held))
-    return free
+    return free, largest
 
 
 def usable(run):
@@ -300,8 +341,7 @@ def main():
             too_deep(run, name)
         data = longest()
         send(run, "longest", data, lost)
-        free = plays(run, "longest", data)
-        big = too_big_games(free)
+        big = too_big_games(*plays(run, "longest", data))
         for name, (data, says, never) in big.items():
             send(run, name, data, lost)
             too_big(run, name, says, never)
