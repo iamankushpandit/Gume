@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**227 promises: 188 proved by a test, 19 only by hand, 20 open.**
+**228 promises: 189 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -499,7 +499,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 219 | Where Android will not let Braino hear other consoles -- no permission, location off, or on to a kind the device lacks -- Nearby, Settings and the setup say so and why, with one button to Android's question or page; the permission is asked only as Nearby is switched on, and listening starts again by itself | README, PRIVACY, CHANGELOG (issue 437) | `hear_nearby_test.cpp` (every case, and a stand-in for Android 9's Bluetooth service: location, permission and screen off, a restart under each, a stop that fails); `walk_consoles_test.py` (the three screens, the button and the way back, by a stand-in for Android) | source, PC | host, walk, walk-cards | test |
+| 228 | Where Android will not let Braino hear other consoles -- no permission, location off, or on to a kind the device lacks -- Nearby, Settings and the setup say so and why, with one button to Android's question or page; the permission is asked only as Nearby is switched on, and listening starts again by itself | README, PRIVACY, CHANGELOG (issue 437) | `hear_nearby_test.cpp` (every case, and a stand-in for Android 9's Bluetooth service: location, permission and screen off, a restart under each, a stop that fails); `walk_consoles_test.py` (the three screens, the button and the way back, by a stand-in for Android) | source, PC | host, walk, walk-cards | test |
 
 ## Checks and tests that guard how it works
 
