@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.join(ROOT, "wasm", "stuck"))
 import on_chip   # noqa: E402  (path set just above)
 
 SOURCE = "src/engine/AppRuntimeWasm.cpp"
-DATA = bytes(range(256)) * 2 + b"the end"
+DATA = bytes(range(256)) * 5 + b"the end"      # room for more lost pieces than a run may have
 
 
 def printed(begins):
@@ -62,14 +62,15 @@ class Clock:
 
 class Console:
     """`goes_wrong` is what the port does to the pieces sent, by their number
-    from 0, resent ones counted: "newline", "line", "reply", or a function
-    that damages the text."""
+    from 0, resent ones counted: "newline", "line", "reply", "late" (the
+    console is busy, and answers it with the next one), or a function that
+    damages the text."""
 
     judge = None
 
     def __init__(self, goes_wrong, clock):
         self.goes_wrong, self.clock = goes_wrong, clock
-        self.held, self.replies, self.sent = "", [], 0
+        self.held, self.replies, self.sent, self.busy_with = "", [], 0, []
         self.file = b""
 
     def type(self, text):
@@ -81,6 +82,12 @@ class Console:
             text = wrong(text)
         if wrong == "line":
             return
+        if wrong == "late":
+            self.busy_with.append(text)
+            return
+        if text:
+            self.replies += [self.run(line) for line in self.busy_with]
+            self.busy_with = []
         self.held += text
         if wrong == "newline":
             return
@@ -110,6 +117,27 @@ class Console:
             return self.replies.pop(0)
         self.clock.now = until
         return ""
+
+
+def memory_of(data):
+    """The __heap_base of one of make.py's games: its last global."""
+    at = 8
+    while data[at] != 6:
+        size, at = leb(data, at + 1)
+        at += size
+    size, at = leb(data, at + 1)
+    last = data[at:at + size].rindex(b"\x7f\x01\x41") + 3
+    return leb(data, at + last)[0]
+
+
+def leb(data, at):
+    value = shift = 0
+    while True:
+        value |= (data[at] & 127) << shift
+        shift += 7
+        at += 1
+        if data[at - 1] < 128:
+            return value, at
 
 
 def main():
@@ -144,6 +172,8 @@ def main():
         for part in ("newline", "line", "reply"):
             arrives("the %s of piece %d lost" % (part, n), {n: part}, 1)
         arrives("piece %d lost twice" % n, {n: "line", n + 1: "line"}, 2)
+        arrives("piece %d answered late" % n, {n: "late"}, 1)
+        arrives("piece %d answered late twice" % n, {n: "late", n + 1: "late"}, 2)
         arrives("the reply to piece %d lost, and the next line" % n, {n: "reply", n + 1: "line"}, 2)
         fails("piece %d a byte short" % n, {n: lambda text: text[:-2]})
         fails("piece %d a digit short" % n, {n: lambda text: text[:-1]})
@@ -153,6 +183,39 @@ def main():
     arrives("%d newlines lost" % most, {2 * i: "newline" for i in range(most)}, most)
     fails("%d newlines lost" % (most + 1), {2 * i: "newline" for i in range(most + 1)})
 
+    # The games too big to start, on a console with more or less free than
+    # today's and in one piece or two: each still does what it is for, with
+    # some to spare. 114,468 bytes and 59,380 of them in one block is what
+    # stopped the trial once: a list of functions had no block to go in. Under
+    # 50,000 in one block the longest game, played first, has no memory either,
+    # and of two pieces the larger is half at least.
+    budget, tried, longest = on_chip.wasm_budget, 0, 0
+    spare, list_of = on_chip.MARGIN - 1024, budget.N["LEAST_FUNCTION"]
+    for free in list(range(90000, 130001, 10000)) + [114468]:
+        for largest in list(range(max(50000, free // 2), free - 2000, 11000)) + [59380, free - 4000]:
+            tried += 1
+            try:
+                games = on_chip.too_big_games(free, largest)
+            except on_chip.emu.Failed as why:
+                wrong.append("%d free, %d in one block: %s" % (free, largest, why))
+                continue
+            for name, (data, _, _) in games.items():
+                p = budget.parts(data)
+                says = re.search(rb"\x0b__heap_base\x03", data) is not None
+                memory = budget.memory_for(memory_of(data)) if says else budget.N["MEMORY_MAX"]
+                least = budget.at_least(p, memory) + len(data)
+                other = max(free - largest, largest - memory - budget.N["MEMORY"])
+                right = {
+                    "bigcode": budget.at_least(p, 0) + len(data) > free + spare,
+                    "bigmemory": least > free + spare and on_chip.early(data) < largest - spare
+                    and budget.at_least(p, 0) + len(data) < free - spare,
+                }.get(name, least < free - spare and least + p["code"] * 14 // 10 > free + spare
+                      and on_chip.early(data) < other - spare and memory + budget.N["MEMORY"] < largest - spare)
+                if not right or len(data) > budget.N["FILE_MAX"]:
+                    wrong.append("%d free, %d in one block: %s is not what it is for (%s, memory %d, list %d)"
+                                 % (free, largest, name, p, memory, p["functions"] * list_of))
+                longest = max(longest, len(data))
+
     if wrong:
         print("check_on_chip_send: %d wrong" % len(wrong))
         for line in wrong[:12]:
@@ -160,6 +223,8 @@ def main():
         return 1
     print("check_on_chip_send: a game arrives whole with any one of its %d pieces, their newlines "
           "or replies lost, and a damaged piece or a port that keeps losing them fails the run." % pieces)
+    print("check_on_chip_send: the games too big to start are what they are for on %d layouts of free memory, "
+          "in files of %d bytes at the most." % (tried, longest))
     return 0
 
 

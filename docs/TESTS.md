@@ -519,7 +519,9 @@ wrong underneath. Named here so this page lists every one.
   firmware's own printf lines, so the two cannot be wrong together.
 - `check_on_chip_send.py`: a game sent to the ESP32 in QEMU arrives whole though
   the serial port loses a line or a reply, nothing but a piece of a file is ever
-  sent twice, and a port that loses more than three pieces fails the run.
+  sent twice, and a port that loses more than twelve pieces fails the run. The
+  games too big to start are what they are for with 90 to 130 KB free, in one
+  piece or two, so a change of a few KB does not break the trial.
 - `check_scripts.py` and `check_card_inputs.py`: every script a card image or
   a workflow runs can run; a card image is rebuilt when its inputs move, and
   built only on a system this repository's own `dev` or `main` stored; and its
