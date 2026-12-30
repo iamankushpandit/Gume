@@ -151,6 +151,13 @@ the overflow on the panel. TFT_eSPI cuts an overlong string at the viewport
 edge with no mark and mid-word, and `tools/gen_screens.py` cannot reproduce
 that, so a label that overflows looks perfect in every mock-up.
 
+**What is said of an answer has a layout of its own in Hindi**
+(`TallNote.h`): in Space, Botany, Animals and Human Body the answers stand
+lower and closer together where `Lang::tall()`, because two lines of it are 34
+rows and the strip had 18 (issue 436). A tall answer button stays 38 rows lying
+down: Hindi wraps in it. Every other language, and every board in English,
+keeps the rects above.
+
 ## A quiz that is a course
 
 Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Pencil Math, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, Spanish, Botany, Human Body, Animals, GRE Words, Elements, Circuits, Word Search, Crossword, Trace and Cursive keep each player's level between visits and
