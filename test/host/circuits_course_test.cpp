@@ -16,7 +16,7 @@
 //
 // Build and run it with any host C++17 compiler:
 //
-//   g++ -std=c++17 -O2 -Wall -Wextra -I src -I src/games test/host/circuits_course_test.cpp -o circuits_course_test && ./circuits_course_test
+//   g++ -std=c++17 -O2 -Wall -Wextra -I test/host/stage -I host/src -I src -I src/games -I host/shim test/host/circuits_course_test.cpp host/src/HostText.cpp host/src/HostLangUtf8.cpp host/src/HostLangStrings.cpp host/src/HostLangGlyphs.cpp src/ui/Lang.cpp src/ui/LangText.cpp -o circuits_course_test && ./circuits_course_test
 //
 // The arithmetic first: one bulb on one cell is bright, two on one path are
 // dim, two side by side are both bright, two cells burn one bulb out, wire
@@ -27,16 +27,16 @@
 // work and uses only parts on the tray; and EVERY way of filling the sockets
 // from the tray gets a verdict whose line fits the screen. Nothing the
 // player can build is left without something true to say about it. Last, the
-// name on every part's button is short enough for it in every language, read
-// from lang/*.po: French's switch once ran off the panel (issue 436).
+// name on every part's button fits there in every language, measured in
+// the typeface it is drawn in: French's switch once ran off the panel (issue
+// 436).
 #include "CircuitsCourse.h"
 #include "engine/Course.h"
+#include "HostTextRun.h"
+#include "ui/Lang.h"
 
 #include <cstdio>
 #include <cstring>
-#include <fstream>
-#include <sstream>
-#include <string>
 
 using namespace CircuitsCourse;
 using Circuit::Board;
@@ -275,32 +275,27 @@ int main() {
             for (uint8_t i = 0; i < q.trayCount; ++i) onTray[static_cast<uint8_t>(q.tray[i])] = true;
         }
     }
-    for (const char* language : {"es", "fr", "hi", "ru"}) {
-        std::ifstream in(std::string("lang/") + language + ".po");
-        std::stringstream all;
-        all << in.rdbuf();
-        std::string po;
-        for (const char c : all.str()) {
-            if (c != '\r') po += c;
-        }
-        CHECK(!po.empty(), "lang/%s.po could not be read (run from the repository's root)", language);
+    /* In the typeface Linux and Android draw, a caption's capital being seven
+     * rows of the canvas, at every size from the canvas itself to eight times
+     * it, where each letter's width is rounded to the panel's own pixels. */
+    for (uint8_t id = 0; id < static_cast<uint8_t>(Lang::Id::Count); ++id) {
+        Lang::setCurrent(static_cast<Lang::Id>(id));
         for (uint8_t p = 0; p < 32; ++p) {
             if (!onTray[p]) continue;
             const Part part = static_cast<Part>(p);
-            const std::string english = partName(part);
-            const std::string before = part == Part::Switch || Circuit::isCell(part) ? "\nmsgctxt \"a part's button\"\n" : "\n";
-            const std::string entry = before + "msgid \"" + english + "\"\nmsgstr \"";
-            const size_t at = po.find(entry);
-            CHECK(at != std::string::npos, "%s has no \"%s\" for a part's button", language, english.c_str());
-            if (at == std::string::npos) continue;
-            const size_t from = at + entry.size();
-            const std::string name = po.substr(from, po.find('"', from) - from);
-            size_t letters = 0;
-            for (const char c : name) letters += (static_cast<unsigned char>(c) & 0xC0) != 0x80;
-            CHECK(letters > 0 && letters <= TRAY_LETTERS, "%s: \"%s\" is %zu letters on a part's button", language,
-                  name.c_str(), letters);
+            const char* name = part == Part::Switch      ? Lang::trc("a part's button", "Switch")
+                               : Circuit::isCell(part) ? Lang::trc("a part's button", "Cell")
+                                                       : Lang::tr(partName(part));
+            for (int capPx = 7; capPx <= 56; ++capPx) {
+                const int wide = HostTextRun::width(name, capPx);
+                const int room = (TRAY_NAME_ROOM * capPx + 6) / 7;   // in whole pixels of the panel, as `wide` is
+                CHECK(wide > 0 && wide <= room,
+                      "%s, language %u: %.1f pixels wide on a part's button, capitals %d high", partName(part), id,
+                      wide * 7.0 / capPx, capPx);
+            }
         }
     }
+    Lang::setCurrent(Lang::Id::English);
 
     Course::Ladder ladder;
     ladder.start(LEVEL_COUNT, 0);
