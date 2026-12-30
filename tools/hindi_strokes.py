@@ -221,6 +221,21 @@ MATRAS = {
 # A matra that keeps the line on top going past it. The two dots do not.
 NO_LINE = "ः"
 
+# A matra below or beside its letter that its own place does not suit.
+# Shapes of their own: the matra's strokes, and how wide the line is.
+JOINED = {
+    "रु": (["320,335 390,378 450,385 498,340 500,275 450,205 385,180 335,205"], 600),
+    "रू": (["300,345 380,330 420,300/",
+            "600,245 530,195 445,210 410,290 440,375 540,425 660,375 745,215"], 835),
+}
+# Moved: (down, how much of its left half is kept), clear of a dot or a tail.
+_DOT = {"ु": (165, 1), "ू": (165, 1)}
+_TAIL = {"ु": (0, .6)}
+MOVED = {"ड़": _DOT, "ढ़": _DOT, "झ": {"ु": (60, .62), "ू": (60, 1)},
+         "द": {"ु": (18, 1), "ू": (18, 1), "ृ": (45, 1)},
+         "ज्ञ": {"ु": (45, .6), "ू": (20, 1)},
+         "त": _TAIL, "ल": _TAIL, "श": _TAIL, "स": _TAIL, "क्ष": _TAIL}
+
 ROWS = [("क वर्ग", "क ख ग घ ङ"), ("च वर्ग", "च छ ज झ ञ"),
         ("ट वर्ग", "ट ठ ड ढ ण ड़ ढ़"), ("त वर्ग", "त थ द ध न"),
         ("प वर्ग", "प फ ब भ म"), ("अंतःस्थ", "य र ल व"),
@@ -228,6 +243,12 @@ ROWS = [("क वर्ग", "क ख ग घ ङ"), ("च वर्ग", "च �
 VOWELS = "अ आ इ ई उ ऊ ऋ ए ऐ ओ औ अं अः"
 MATRA_ORDER = [("after", "ा ी ो ौ ः"), ("before", "ि"),
                ("below", "ु ू ृ"), ("above", "े ै ं ँ")]
+
+# The barakhadi: a letter with each of these, one row a letter. Hindi writes no
+# matra on nga and nya, and ri on these letters alone.
+BARAKHADI = [""] + "ा ि ी ु ू ृ े ै ो ौ ं ः".split()
+NO_ROW = "ङ ञ".split()
+TAKES_RI = "क ग घ त द ध न प ब भ म व श स ह".split()
 
 # How a letter is read, in letters every platform's fonts have. A capital is the
 # tongue curled back: ट is "Ta" and त is "ta". Both were "ta", and so were
@@ -337,11 +358,11 @@ def _short_i(stem):
                    for x, y in base], 14) + [(113, FOOT_Y)]
 
 
-def _long_i(base, wide, stem):
-    """The long i in one stroke: from the top of its letter's upright up, over to
-    the right and down. From where the arch meets the line on a letter with no
-    upright. Measured from the matra's own left edge."""
-    start = stem - wide if _up(stem) in LETTERS[base][0] else -160
+def _long_i(wide, stem):
+    """The long i in one stroke: from the top of its letter's upright, or of its
+    short stem where it has none, up, over to the right and down. Measured from
+    the matra's own left edge."""
+    start = stem - wide
     k = (113 - start) / 273.0
     arch = [(-160, 575), (-200, 710), (-155, 785), (-60, 820), (25, 805), (88, 745), (113, 665), (113, 575)]
     return _curve([(113 + (x - 113) * k, y) for x, y in arch], 14) + [(113, FOOT_Y)]
@@ -363,10 +384,13 @@ def syllable(text):
     left = 0
     letter = [(polyline(s), s[0] == "+") for s in strokes]
     out, before = [], []       # before: what stands there, written after it
+    if base + marks in JOINED:
+        own, end = JOINED[base + marks]
+        return _pack([], letter, [polyline(s) for s in own], 0, (start, end), end)
     end = wide
     for m in marks:
         where, parts, room = MATRAS[m]
-        lines = [polyline(s) for s in parts] or [_long_i(base, wide, stem)]
+        lines = [polyline(s) for s in parts] or [_long_i(wide, stem)]
         if where == "before":
             before = [(_short_i(stem), "matra")]
             left = room
@@ -382,6 +406,9 @@ def syllable(text):
                 return _pack(before, letter, out, left, (start, end), end + room)
         elif where == "below":
             dx, dy = foot
+            down, keep = MOVED.get(base, {}).get(m, (0, 1))
+            dy -= down
+            lines = [[(x * keep if x < 0 else x, y) for x, y in s] for s in lines]
         else:
             dx, dy = stem, 0
         out += [[(x + dx, y + dy) for x, y in s] for s in lines]
@@ -404,6 +431,11 @@ def _pack(before, letter, marks, left, line, wide):
 def say(letter, matra):
     """How a letter with a matra is read: ka and aa give kaa."""
     return SOUNDS[letter][:-1] + MATRA_SOUNDS[matra]
+
+
+def row(letter):
+    """The matras of a letter's row in the barakhadi, the first of them none."""
+    return [m for m in BARAKHADI if m != "ृ" or letter in TAKES_RI]
 
 
 def on_letter(letter, matra):

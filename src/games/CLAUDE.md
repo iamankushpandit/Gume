@@ -1684,6 +1684,20 @@ too: when it is no longer one, take both away.
 - **Every matra is written after its consonant, the short i too**, which stands
   before it: one stroke from the top of the consonant's upright, over to the
   left and down. The line after both, in a word too.
+- **Four tabs are the four levels** (the maintainer's order): the letters, the
+  matras, the barakhadi, the words. The barakhadi is composed by the generator
+  from the same strokes (`syllable()`); a pair that needs a shape of its own is
+  in `JOINED`, a sign that has to move is in `MOVED`, what Hindi does not write
+  is in `NO_ROW` and left out of `TAKES_RI`. Look at every row after a change.
+- **A row of the barakhadi is a `Set` with `run`**: a table of its own (459
+  signs do not fit the tracer's one-byte index), and its tab, Prev at its first
+  sign and Next at its last, or at any once the row is whole, are the shell's
+  (`takeAsked()`). `LikhoRows.h` is the rules and the place kept per player
+  under `rows`, with what is written of every row;
+  `LikhoRowScreens.cpp` the letters to pick from and the row that is written,
+  over `LikhoRowLayout.h`. A place left open brings its sign back whatever the
+  stage is; taking another tab lets it go. Its stage counts rows, earlier
+  visits' with them (`Progress::already()`), never signs.
 - **A matra has `LIKHO_MATRA_STEPS` screens**: the vowel, its sign beside a
   letter that stands there already (`Set::pale`, drawn and not traced), the
   whole syllable, and three more letters. Each says what it is as a sum,

@@ -135,6 +135,18 @@ public:
          * than word. The ball, the ring at a stroke's start and the guide
          * arrow still say the order and the way. */
         bool guideOnly = false;
+        /* A table of this set's own, where `first` counts from its start: a
+         * row of the barakhadi is a part of a table too long for an index
+         * (Likho). Null for the table configure() was given. */
+        const Glyph* own = nullptr;
+        /* What was added to entry 0 to make each entry: "ka + aa = kaa". Null
+         * for an entry said by its name alone. */
+        const char* const* adds = nullptr;
+        /* A run with a beginning and an end that the shell keeps: this set's
+         * tab, Prev at its first entry and Next at its last are the shell's to
+         * answer (takeAsked()). The bar has a part for each entry
+         * (setWritten()). */
+        bool run = false;
     };
 
     using Hand = TracingHand::Hand;
@@ -215,6 +227,31 @@ public:
      * not know what a score is and should not -- it also does not know
      * whether it just traced a letter or a whole word. */
     bool takeCompleted();
+
+    /* What a set with `run` leaves to the shell, once per press. */
+    enum class Asked : uint8_t { Nothing, Tab, Before, After };
+    Asked takeAsked();
+    /** Which entry of the set is up, from 0. */
+    uint8_t entry() const { return static_cast<uint8_t>(glyphIndex_ - setFirstIndex()); }
+    /* Open an entry of a set from the shell. The finger that asked may stand
+     * on the first dot by now, so it traces nothing. */
+    void open(uint8_t set, uint8_t entry);
+    /** The entries of a run already written, a bit each, for its bar. */
+    void setWritten(uint16_t entries) { written_ = entries; }
+
+    /* For a screen of the shell's own that keeps the tabs. */
+    /** Every frame while one is up, in place of update(): follow the canvas
+     *  and the finger. True when the canvas turned. */
+    bool behind(Ui::Renderer& tft, const TouchPoint& touch);
+    /** The tab under a press, or -1. */
+    int8_t tabAt(int16_t x, int16_t y) const;
+    void drawTabs(Ui::Renderer& tft) const;
+    /** The player's hand, for where the tabs stand. */
+    TracingHand::Hand hand() const { return hand_; }
+    /* A glyph small: `k` pixels to a unit, (midX, midY) of its box at (cx, cy),
+     * in lines 2r thick. */
+    static void drawSmall(Ui::Renderer& tft, const Glyph& g, float cx, float cy, float k,
+                          float midX, float midY, float r, uint16_t ink);
 
 private:
     struct Pt {
@@ -339,8 +376,10 @@ private:
     void drawTracedSegment(Ui::Renderer& tft, uint8_t from, uint8_t to);
     void drawAllDots(Ui::Renderer& tft);
     void drawProgress(Ui::Renderer& tft);
+    void drawRunProgress(Ui::Renderer& tft);
     void drawCompleteStatus(Ui::Renderer& tft);
     void drawModeTabs(Ui::Renderer& tft);
+    void drawTab(Ui::Renderer& tft, const Rect& r, const char* label, bool active) const;
     void drawTabPicture(Ui::Renderer& tft, const Rect& r, const Glyph& g, uint16_t ink) const;
     void updatePulsePhase();
     void previousGlyph();
@@ -448,6 +487,8 @@ private:
     bool dirty_ = true;
     bool fullDirty_ = true;
     bool justCompleted_ = false;
+    Asked asked_ = Asked::Nothing;
+    uint16_t written_ = 0;
     /* What the panel already shows, so a partial frame can draw only what has
      * appeared since. See the note above render() in the .cpp. */
     uint8_t paintedStroke_ = 0;

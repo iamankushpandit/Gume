@@ -77,6 +77,19 @@ int main() {
     game("Likho", LIKHO_STAGES, LIKHO_STAGE_COUNT, 4);
     /* The count is of one visit: 78 matras in one was more than anybody does. */
     for (const Stage& s : LIKHO_STAGES) CHECK(s.need <= 40, "Likho %s asks for %d in one visit", s.name, s.need);
+    /* Rows written on earlier visits count, and one is always left to do. */
+    for (const Stage& s : LIKHO_STAGES) {
+        if (s.set != 2) continue;
+        const uint8_t level = static_cast<uint8_t>(&s - LIKHO_STAGES + 1);
+        for (int kept = 0; kept < 40; ++kept) {
+            Progress p;
+            p.start(LIKHO_STAGES, LIKHO_STAGE_COUNT, level);
+            p.already(static_cast<uint8_t>(kept));
+            int more = 0;
+            while (p.stage() == level && more < 50) p.finished(2), ++more;
+            CHECK(more == (kept < s.need ? s.need - kept : 1), "%d rows kept: %d more", kept, more);
+        }
+    }
     printf("%d checks, %d failures\n", checks, failures);
     return failures == 0 ? 0 : 1;
 }

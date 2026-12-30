@@ -228,11 +228,16 @@ static void onLetter(const char* is, int m, const LetterTracer::Glyph& mine, con
 
 /* The short i is one stroke, from the line up, over to the left and down to
  * the foot, and it comes right after a stroke of the letter it stands before.
+ * Ksha's own curve runs the same way, but from the middle of its upright.
  * How many a picture has. */
 static int shortIs(const char* is, const LetterTracer::Glyph& g) {
-    int n = 0;
+    int n = 0, lineY = -1000;
+    for (uint8_t s = 0; s < g.strokeCount; ++s) {
+        if (isLine(g.strokes[s])) lineY = g.strokes[s].pts[1];
+    }
     for (uint8_t s = 0; s < g.strokeCount; ++s) {
         const LetterTracer::Stroke& st = g.strokes[s];
+        if (abs(st.pts[1] - lineY) > 12) continue;
         const int16_t* end = st.pts + st.count * 2 - 2;
         if (st.count < 5 || end[1] < st.pts[1] + 300 || end[0] > st.pts[0] - 100 || Extent({' ', &st, 1}).top > st.pts[1] - 60) continue;
         ++n;
@@ -355,8 +360,8 @@ static void curvesWhole(const char* is, const LetterTracer::Glyph& g) {
 }
 
 static void curves() {
-    for (int n = 0; n < LIKHO_CONSONANT_COUNT; ++n) curvesWhole(LIKHO_CONSONANT_SOUNDS[n], LIKHO_GLYPHS[LIKHO_CONSONANT_FIRST + n]);
-    for (int n = 0; n < LIKHO_VOWEL_COUNT; ++n) curvesWhole(LIKHO_VOWEL_SOUNDS[n], LIKHO_GLYPHS[LIKHO_VOWEL_FIRST + n]);
+    for (int n = 0; n < LIKHO_CONSONANT_COUNT; ++n) curvesWhole(LIKHO_LETTER_SOUNDS[LIKHO_CONSONANT_FIRST + n], LIKHO_GLYPHS[LIKHO_CONSONANT_FIRST + n]);
+    for (int n = 0; n < LIKHO_VOWEL_COUNT; ++n) curvesWhole(LIKHO_LETTER_SOUNDS[n], LIKHO_GLYPHS[LIKHO_VOWEL_FIRST + n]);
     for (int n = 2; n < LIKHO_MATRA_COUNT; n += LIKHO_MATRA_STEPS) curvesWhole(LIKHO_MATRA_SOUNDS[n], LIKHO_GLYPHS[LIKHO_MATRA_FIRST + n]);
     for (int n = 0; n < LIKHO_WORD_COUNT; ++n) curvesWhole(LIKHO_WORD_SOUNDS[n], LIKHO_GLYPHS[LIKHO_WORD_FIRST + n]);
 }
@@ -372,17 +377,59 @@ static void settled() {
     CHECK(tail.pts[tail.count * 2 - 2] < Extent({' ', &tail, 1}).right - 100, "ri: does not end to the left");
 }
 
+/* The barakhadi: every letter but nga and nya, in the order of the letters,
+ * alone and then with each matra Hindi writes on it. */
+static void rows() {
+    static const char* const ADDS[] = {"aa", "i", "ee", "u", "oo", "ri", "e", "ai", "o", "au", "am", "ah"};
+    static const char* const RI[] = {"ka", "ga", "gha", "ta", "da", "dha", "na", "pa", "ba", "bha", "ma", "va", "sha", "sa", "ha"};
+    CHECK(LIKHO_ROW_COUNT == LIKHO_CONSONANT_COUNT - 2, "%u rows", LIKHO_ROW_COUNT);
+    int at = 0, letter = 0;
+    for (int r = 0; r < LIKHO_ROW_COUNT; ++r, ++letter) {
+        const LikhoRow& row = LIKHO_ROWS[r];
+        while (letter < LIKHO_CONSONANT_COUNT && (!strcmp(CONSONANTS[letter], "nga") || !strcmp(CONSONANTS[letter], "nya"))) ++letter;
+        if (letter >= LIKHO_CONSONANT_COUNT) break;
+        const char* is = CONSONANTS[letter];
+        CHECK(row.letter == letter && row.first == at, "row %d is letter %u from %u, not %s from %d", r, row.letter, row.first, is, at);
+        bool ri = false;
+        for (const char* c : RI) ri = ri || strcmp(c, is) == 0;
+        CHECK(row.count == (ri ? 13 : 12), "%s: a row of %u", is, row.count);
+        int lineY = -1, m = 0;
+        for (int n = 0; n < row.count; ++n) {
+            const char* said = LIKHO_ROW_SOUNDS[at + n];
+            const char* add = LIKHO_ROW_ADDS[at + n];
+            char want[16];
+            if (n == 0) {
+                CHECK(add == nullptr && strcmp(said, is) == 0, "%s: its row begins with %s", is, said);
+            } else {
+                if (!ri && m == 5) ++m;
+                snprintf(want, sizeof(want), "%.*s%s", static_cast<int>(strlen(is)) - 1, is, ADDS[m]);
+                CHECK(add != nullptr && strcmp(add, ADDS[m]) == 0 && strcmp(said, want) == 0, "%s %d is %s, not %s", is, n, said, want);
+                ++m;
+            }
+            const LetterTracer::Glyph& g = LIKHO_ROW_GLYPHS[at + n];
+            fits(said, g, true);
+            CHECK(shortIs(said, g) == (add != nullptr && strcmp(add, "i") == 0 ? 1 : 0), "%s: %d short i", said, shortIs(said, g));
+            /* The line last, but for the dot, and at one height for the row. */
+            const LetterTracer::Stroke& line = g.strokes[g.strokeCount - 1 - afterLine(is)];
+            CHECK(isLine(line), "%s: the line is not last", said);
+            if (lineY < 0) lineY = line.pts[1];
+            CHECK(line.pts[1] == lineY, "%s: its line is at %d, the row's at %d", said, line.pts[1], lineY);
+            curvesWhole(is, g);
+        }
+        at += row.count;
+    }
+    CHECK(at == LIKHO_SIGN_COUNT, "%d signs, not %u", at, LIKHO_SIGN_COUNT);
+}
+
 int main() {
-    letters("consonants", LIKHO_CONSONANT_FIRST, LIKHO_CONSONANT_COUNT, LIKHO_CONSONANT_SOUNDS, CONSONANTS,
+    letters("consonants", LIKHO_CONSONANT_FIRST, LIKHO_CONSONANT_COUNT, LIKHO_LETTER_SOUNDS + LIKHO_CONSONANT_FIRST, CONSONANTS,
             sizeof(CONSONANTS) / sizeof(CONSONANTS[0]));
-    letters("vowels", LIKHO_VOWEL_FIRST, LIKHO_VOWEL_COUNT, LIKHO_VOWEL_SOUNDS, VOWELS,
+    letters("vowels", LIKHO_VOWEL_FIRST, LIKHO_VOWEL_COUNT, LIKHO_LETTER_SOUNDS, VOWELS,
             sizeof(VOWELS) / sizeof(VOWELS[0]));
     /* No two letters are read alike: the caption is how a player tells which
      * one is up. */
     constexpr int LETTERS = LIKHO_CONSONANT_COUNT + LIKHO_VOWEL_COUNT;
-    auto said = [](int i) {
-        return i < LIKHO_CONSONANT_COUNT ? LIKHO_CONSONANT_SOUNDS[i] : LIKHO_VOWEL_SOUNDS[i - LIKHO_CONSONANT_COUNT];
-    };
+    auto said = [](int i) { return LIKHO_LETTER_SOUNDS[i]; };
     for (int a = 0; a < LETTERS; ++a) {
         for (int b = 0; b < a; ++b) CHECK(strcmp(said(a), said(b)) != 0, "letters %d and %d are both read %s", b, a, said(a));
     }
@@ -390,7 +437,8 @@ int main() {
     words();
     settled();
     curves();
-    CHECK(LIKHO_VOWEL_FIRST == LIKHO_CONSONANT_COUNT && LIKHO_MATRA_FIRST == LIKHO_CONSONANT_COUNT + LIKHO_VOWEL_COUNT &&
+    rows();
+    CHECK(LIKHO_VOWEL_FIRST == 0 && LIKHO_CONSONANT_FIRST == LIKHO_VOWEL_COUNT && LIKHO_MATRA_FIRST == LIKHO_CONSONANT_COUNT + LIKHO_VOWEL_COUNT &&
               LIKHO_WORD_FIRST == LIKHO_MATRA_FIRST + LIKHO_MATRA_COUNT && LIKHO_GLYPH_COUNT == LIKHO_WORD_FIRST + LIKHO_WORD_COUNT,
           "the sets do not follow one another");
     /* A tab's picture stays inside a button of 51 x 22 pixels. */

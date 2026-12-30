@@ -25,13 +25,14 @@ constexpr int16_t LIKHO_COORD_H = 1560;
 constexpr uint8_t LIKHO_SPACING = 140;
 constexpr uint8_t LIKHO_MATRA_SPACING = 100;
 constexpr uint8_t LIKHO_WORD_SPACING = 100;
+constexpr uint8_t LIKHO_ROW_SPACING = 120;
 /* The screens one matra has: see LikhoGame.h. */
 constexpr uint8_t LIKHO_MATRA_STEPS = 6;
 
-constexpr uint8_t LIKHO_CONSONANT_FIRST = 0;
-constexpr uint8_t LIKHO_CONSONANT_COUNT = 39;
-constexpr uint8_t LIKHO_VOWEL_FIRST = 39;
+constexpr uint8_t LIKHO_VOWEL_FIRST = 0;
 constexpr uint8_t LIKHO_VOWEL_COUNT = 13;
+constexpr uint8_t LIKHO_CONSONANT_FIRST = 13;
+constexpr uint8_t LIKHO_CONSONANT_COUNT = 39;
 constexpr uint8_t LIKHO_MATRA_FIRST = 52;
 constexpr uint8_t LIKHO_MATRA_COUNT = 78;
 constexpr uint8_t LIKHO_WORD_FIRST = 130;
@@ -39,14 +40,27 @@ constexpr uint8_t LIKHO_WORD_COUNT = 32;
 constexpr uint8_t LIKHO_GLYPH_COUNT = 162;
 
 extern const LetterTracer::Glyph LIKHO_GLYPHS[];
+/* The barakhadi: a row a letter, the letter alone and then with each matra
+ * Hindi writes on it. `letter` is its place among the consonants. */
+struct LikhoRow {
+    uint16_t first;
+    uint8_t count;
+    uint8_t letter;
+};
+constexpr uint8_t LIKHO_ROW_COUNT = 37;
+constexpr uint16_t LIKHO_SIGN_COUNT = 459;
+extern const LikhoRow LIKHO_ROWS[];
+extern const LetterTracer::Glyph LIKHO_ROW_GLYPHS[];
+/* How each is read whole, and the matra that made it: null for the letter. */
+extern const char* const LIKHO_ROW_SOUNDS[];
+extern const char* const LIKHO_ROW_ADDS[];
 /* What stands there already while a matra is written, one for each of them. */
 extern const LetterTracer::Glyph LIKHO_MATRA_PALE[];
 /* What each tab shows: its first letters about (0, 0), ten units a pixel. */
 extern const LetterTracer::Glyph LIKHO_TABS[4];
 /* How each letter is read, spelled for English. Translated as it is drawn, so
  * that each language spells it its own way. */
-extern const char* const LIKHO_CONSONANT_SOUNDS[];
-extern const char* const LIKHO_VOWEL_SOUNDS[];
+extern const char* const LIKHO_LETTER_SOUNDS[];
 extern const char* const LIKHO_MATRA_SOUNDS[];
 extern const char* const LIKHO_WORD_SOUNDS[];
 /* What each word means, to be translated as it is drawn. */
