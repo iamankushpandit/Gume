@@ -10,6 +10,7 @@
 #pragma once
 
 #include "ShapeArithCourse.h"
+#include "ui/Renderer.h"
 #include "engine/QuizQuestion.h"
 
 /* Shape Arith's provider (engine/QuizQuestion.h). The moving picture of its own screen
@@ -19,6 +20,14 @@ namespace ShapeArithQuiz {
 
 /* One shape: circle, square, triangle, star. Its own screen's and this. */
 void drawShape(Ui::Renderer& tft, uint8_t shape, int16_t cx, int16_t cy, int16_t r, uint16_t color, bool filled);
+
+/* Take a shape off again: all drawShape() paints at that place and size, and
+ * nothing past the pixel round it. In cells, whose edges land where the
+ * triangle's do: a rectangle's height is rounded by itself, and on a stretched
+ * canvas it could end a row short, so a triangle left its foot behind. */
+inline void eraseShape(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t r, uint16_t ground) {
+    tft.fillCells(cx - r - 1, cy - r - 1, 2 * r + 3, 2 * r + 3, ground);
+}
 
 constexpr uint16_t COL_FIRST = 0x24BD;      // blue
 constexpr uint16_t COL_SECOND = 0x37F0;     // green
