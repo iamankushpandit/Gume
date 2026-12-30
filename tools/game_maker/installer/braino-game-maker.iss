@@ -118,6 +118,67 @@ begin
     Dir := ExtractFileDir(Dir);
 end;
 
+{ Is this program the game maker's: one that runs out of its own folder (its
+  Python, the model, a game that is open), or the window that started it, which
+  stands in the folder and waits for a key after the rest has gone? The
+  uninstaller's own first copy is in the folder too, and is not one of them.
+  What Windows answers is a Variant. It becomes a String only by being assigned
+  to one: handed straight to Lowercase, it is a type mismatch. }
+function IsOurs(Proc: Variant; App: String): Boolean;
+var
+  Path, Command: String;
+begin
+  Path := '';
+  Command := '';
+  if not VarIsNull(Proc.ExecutablePath) then
+    Path := Proc.ExecutablePath;
+  if not VarIsNull(Proc.CommandLine) then
+    Command := Proc.CommandLine;
+  Path := Lowercase(Path);
+  Command := Lowercase(Command);
+  App := Lowercase(App);
+  Result := (Pos(App + '\.game-maker\', Path) = 1) or
+            (Pos(App + '\tools\game_maker\start-windows.cmd', Command) > 0);
+end;
+
+{ Ends what is running of the game maker, and waits until it is gone. Windows
+  deletes no program that runs, so an uninstall while it ran left part of its
+  Python behind. }
+procedure StopGameMaker(App: String);
+var
+  Locator, Service, Found, Proc: Variant;
+  I, Count, Left, Tries: Integer;
+begin
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\cimv2');
+    for Tries := 1 to 40 do
+    begin
+      Left := 0;
+      Found := Service.ExecQuery('SELECT * FROM Win32_Process');
+      Count := Found.Count;
+      for I := 0 to Count - 1 do
+      begin
+        try
+          Proc := Found.ItemIndex(I);
+          if IsOurs(Proc, App) then
+          begin
+            Left := Left + 1;
+            Proc.Terminate();
+          end;
+        except
+          { It ended while it was being looked at. }
+        end;
+      end;
+      if Left = 0 then
+        Break;
+      Sleep(500);
+    end;
+  except
+    Log('Could not look for the running game maker: ' + GetExceptionMessage);
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   App, Models, Games, Kept: String;
@@ -127,6 +188,7 @@ begin
   Games := App + '\.game-maker\games';
   if CurUninstallStep = usUninstall then
   begin
+    StopGameMaker(App);
     DeletePycache(App);
     KeptModel := False;
     if DirExists(Models) then

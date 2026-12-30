@@ -157,17 +157,18 @@ jobs:
           if ((Get-FileHash licences.txt).Hash -ne (Get-FileHash "$dir\THIRD-PARTY-LICENSES.txt").Hash) {
             throw "The installed THIRD-PARTY-LICENSES.txt is not the one tools/third_party.py writes"
           }
-          $page = Start-Process $py -ArgumentList "`"$dir\tools\game_maker\maker.py`"", "--no-browser" -WorkingDirectory $dir -PassThru
-          try {
-            $state = $null
-            foreach ($i in 1..30) {
-              Start-Sleep -Seconds 2
-              try { $state = Invoke-RestMethod http://127.0.0.1:8765/api/state; break } catch {}
-            }
-            if (-not $state) { throw "The installed game maker's page did not answer" }
-            if ($state.setup.ready -or -not $state.installed) { throw "The page does not offer the first start" }
-            "First start offers $($state.setup.total_size) in $($state.setup.todo.Count) downloads"
-          } finally { Stop-Process -Id $page.Id -Force }
+          # Started as its Start menu entry starts it, and left running: the
+          # uninstaller has to stop it, its window included, or part of its
+          # Python is still there afterwards.
+          Start-Process "$dir\tools\game_maker\start-windows.cmd" -ArgumentList "--no-browser" -WorkingDirectory $dir
+          $state = $null
+          foreach ($i in 1..30) {
+            Start-Sleep -Seconds 2
+            try { $state = Invoke-RestMethod http://127.0.0.1:8765/api/state; break } catch {}
+          }
+          if (-not $state) { throw "The installed game maker's page did not answer" }
+          if ($state.setup.ready -or -not $state.installed) { throw "The page does not offer the first start" }
+          "First start offers $($state.setup.total_size) in $($state.setup.todo.Count) downloads"
           Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
           # -Wait covers the copy of itself the uninstaller finishes in. A busy
           # runner gets a minute more; what is there after that was left behind.
