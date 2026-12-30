@@ -271,7 +271,8 @@ static uint32_t seedAt(uint32_t k) { return (k + 1) * 2654435761u ^ 0x9E3779B9u;
 
 /* Animals, Botany, Space: AnimalsGame.cpp:73-78, BotanyGame.cpp:81-89 and
  * SpaceGame.cpp:76-84, layoutFor(): landscape answers 132 x 38 (Math's four
- * rects); portrait four full rows of w - 24 = 216, 34 tall (Space's 30). Font
+ * rects); portrait four full rows of w - 24 = 216, 34 tall (Space's 30,
+ * and all three in Hindi: TallNote.h). Font
  * 2 (Ui::Type::Text), AnimalsGame.cpp:398, BotanyGame.cpp:476,
  * SpaceGame.cpp:412. */
 template <class Question, class Make>
@@ -290,14 +291,14 @@ static void textCourse(Quiz& q, uint8_t levels, uint16_t (*pool)(uint8_t), Make 
 
 static void collectTextQuizzes() {
     {
-        Quiz& q = quiz("animals", {{"landscape", 132, 38, 2}, {"portrait", 216, 34, 2}});
+        Quiz& q = quiz("animals", {{"landscape", 132, 38, 2}, {"portrait", 216, 34, 2}, {"portrait, Hindi", 216, 30, 2}});
         textCourse<AnimalsCourse::Question>(q, AnimalsCourse::LEVEL_COUNT, AnimalsCourse::poolSize,
                                             [](uint8_t l, uint16_t i, uint32_t s, AnimalsCourse::Question& x) {
                                                 AnimalsCourse::make(l, i, s, x);
                                             });
     }
     {
-        Quiz& q = quiz("botany", {{"landscape", 132, 38, 2}, {"portrait", 216, 34, 2}});
+        Quiz& q = quiz("botany", {{"landscape", 132, 38, 2}, {"portrait", 216, 34, 2}, {"portrait, Hindi", 216, 30, 2}});
         textCourse<BotanyCourse::Question>(q, BotanyCourse::LEVEL_COUNT, BotanyCourse::poolSize,
                                            [](uint8_t l, uint16_t i, uint32_t s, BotanyCourse::Question& x) {
                                                BotanyCourse::make(l, i, s, x);
