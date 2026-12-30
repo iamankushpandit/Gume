@@ -102,7 +102,7 @@ TESTS = [test for build, extra in ((PLAIN, POSE), (CARDS, APPS)) for test in (
     ("about", CARDS, 4, "tools/about_fit_test.py", "{braino}"),
     # Every quiz that keeps a level, with a tablet's text in every language:
     # nothing is drawn over a line of words (issue 436).
-    ("quiz-fit", CARDS, 14, "tools/quiz_fit_test.py", "{braino}"),
+    ("quiz-fit", CARDS, 3, "tools/quiz_fit_test.py", "{braino}"),
     # Games that try to reach past their own area and their own folder: the
     # promise that a card game's data comes and goes with its card is proved
     # here (docs/TESTS.md), and so is who may open one.

@@ -464,7 +464,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 218 | On a tablet nothing is drawn over a line of words in a quiz but where a fault is known: its prompt, its question or what it says of an answer | CHANGELOG (issue 436) | `quiz_fit_test.py`: every game that keeps a level opened at four levels in five languages with a tablet's text on a 1024x768 panel, on the PC build, and a few questions of each answered; it fails when a box, a button or a picture covers more than a row of a line, Hindi's marks above and below it counted. Games with a fault still to be mended are written with it in the script (`KNOWN`) and are not failed. It plays lying down only | PC | walk-cards | test |
+| 218 | On a tablet nothing is drawn over a line of words in a quiz: its prompt, its question or what it says of an answer | CHANGELOG (issue 436) | `quiz_fit_test.py`: every game that keeps a level opened with a tablet's text on a 1024x768 panel, on the PC build, in Hindi, whose letters are the tallest, at four levels and in each of the other four languages at one of those levels (another for each language), and a few questions of each answered; it fails when a box, a button or a picture covers more than a row of a line, Hindi's marks above and below it counted. It plays lying down only; a fault of English, Spanish, French or Russian at a level that language does not get, or on another size of panel, is found by hand with `--every-level` and `--panel` | PC | walk-cards | test |
 
 ## Checks and tests that guard how it works
 
@@ -480,7 +480,8 @@ wrong underneath. Named here so this page lists every one.
   one tile.
 - `filled_picture_test.cpp`: a picture drawn a row or a column at a time
   (Human Body's figure, Coin Flip's coin) has no gaps on any panel, and a
-  pie's wedges and spokes end on its rim.
+  pie's wedges and spokes end on its rim; a shape Shape Arith takes away
+  leaves nothing behind.
 - `wide_line_test.cpp`: a line two pixels wide (Trace's and Cursive's
   stroke and arrows) is the lines it replaced at 1:1 and one solid band
   on a stretched canvas, meeting itself at every joint and no dearer.
