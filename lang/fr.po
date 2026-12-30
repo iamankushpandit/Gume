@@ -41329,6 +41329,16 @@ msgstr "Chien de garde"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
+msgid "Players' records"
+msgstr "Données des joueurs"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Full: oldest go first"
+msgstr "Plein : le plus ancien part"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
 msgid "Loop load"
 msgstr "Charge boucle"
 

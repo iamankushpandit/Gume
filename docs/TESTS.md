@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**226 promises: 187 proved by a test, 19 only by hand, 20 open.**
+**227 promises: 188 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -25,7 +25,7 @@ words, and the count below is the count of the rows.
 | walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then short starts as a Raspberry Pi, as an Anbernic RG40XX V, as a console in use and as a computer already on Wi-Fi with `walk_consoles_test.py`, `phone_guard_test.py` and `test_switches_test.py`, side by side (`pc_tests.py`), as much of it as the change reaches (`choose_tests.py`) |
 | walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, `about_fit_test.py`, `quiz_fit_test.py`, `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
 | build | `ci.yml` | every ESP32 image, and `check_platforms.py --elf` and `check_credits.py --map` on each |
-| esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py`; then the setup and Word Search played by `walk_test.py --on esp32`, the PC's own test; card games that go too deep sent to `env:qemu_cards`, by `wasm/stuck/on_chip.py` |
+| esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py`; its data storage filled and one more record written, by `esp32_qemu.py storage`; then the setup and Word Search played by `walk_test.py --on esp32`, the PC's own test; card games that go too deep sent to `env:qemu_cards`, by `wasm/stuck/on_chip.py` |
 | android | `android.yml` | the Android build, compiled for both processors; then the setup and Word Search played in Google's emulator by `walk_test.py --on android`, the PC's own test; at night and before a release its sections `guest`, `admin`, `splash`, `small` and `party` as well, a job for each; and `android_crash_test.py`, which kills Braino there and fails unless the tests notice |
 | cardgames | `card-games.yml` | the card games built from source and packed |
 | card-update | `card-update.yml` | `pi_update_test.py`: the card updater, started as a double-click starts it, run on made-up card images, on Windows |
@@ -488,6 +488,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 225 | A card game's best score is kept on a small board whose memory the game fills: held while it is open and written as it closes, never over a better one; and no file of a game's that could not be read is written over | README | `card_best_score_test.cpp` | source | host | test |
+
+## A full storage on an ESP32 board
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 227 | On an ESP32 board a full storage never restarts the console: the record written longest ago makes room for the new one, a kept one is written again, and one that would have no room even so is refused with nothing lost; five players' records fit whole | README, CHANGELOG | `data_room_test.cpp`: what goes, what is refused, a year of five players; `esp32_qemu.py storage`: the ESP32's own code, its storage filled to the last block and written to again | source, ESP32 | host, esp32-qemu | test |
 
 ## Checks and tests that guard how it works
 

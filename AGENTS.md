@@ -209,7 +209,8 @@ the page is not supported.
    never tag a versioned card by hand (`tools/check_release_gate.py`).
    On the ESP32 boards that test is QEMU: each image must start as far as
    its app, and `env:qemu` must answer `identify` and walk every game and
-   system app on QEMU's panel (`tools/esp32_qemu.py`). It does not test
+   system app on QEMU's panel, and outlive a full data storage
+   (`tools/esp32_qemu.py`). It does not test
    the real panel's SPI timing, resistive touch, sound, the radios, the SD
    card or the battery, so a change to any of those is still checked on a
    board.

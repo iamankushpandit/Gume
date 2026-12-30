@@ -13,9 +13,12 @@
 #include "BuildStamp.h"
 #include "engine/AppRegistry.h"
 #include "engine/NearbyPlay.h"
+#include "engine/PracticeLog.h"
 #include "hal/BleBeacon.h"
 #include "hal/Board.h"
 #include "hal/Clock.h"
+#include "hal/DataFiles.h"
+#include "hal/DataRoom.h"
 #include "hal/PowerMonitor.h"
 #include "hal/SystemFacts.h"
 #include "hal/Watchdog.h"
@@ -157,6 +160,9 @@ void SystemInfoApp::begin(GameHost& host) {
     scrollStartOffset_ = 0;
     bleAdvanced_ = false;
     trafficPage_ = 0;
+    /* Here and not as the rows are built: it reads the whole file system. */
+    recordsTotal_ = DataFiles::totalBytes();
+    recordsUsed_ = recordsTotal_ != 0 ? DataFiles::usedBytes() : 0;
     for (uint8_t i = 0; i < TAB_COUNT; ++i) {
         scrollOffset_[i] = 0;
     }
@@ -502,6 +508,18 @@ void SystemInfoApp::buildMemoryRows(GameHost& host) {
         snprintf(namespaceValue, sizeof(namespaceValue), "%s", tr("No namespace"));
     }
     rows_.addRow("Watchdog", namespaceValue);
+
+    /* The practice and progress records, where they have a partition. */
+    if (recordsTotal_ != 0) {
+        const bool full = DataRoom::full(recordsUsed_, recordsTotal_, sizeof(Practice::Log));
+        const uint16_t color = full ? Ui::error() : Ui::success();
+        rows_.addSection("Players' records");
+        snprintf(namespaceValue, sizeof(namespaceValue), "%lu / %lu KB",
+                 static_cast<unsigned long>(recordsUsed_ / 1024), static_cast<unsigned long>(recordsTotal_ / 1024));
+        rows_.addRow("Used", namespaceValue, color);
+        rows_.addMeter(percentOf(recordsUsed_, recordsTotal_), color);
+        if (full) rows_.addRow("Free", tr("Full: oldest go first"), color);
+    }
 
     rows_.addSection("CPU");
     /* One buffer, reused down the block. These are the rows a reader watches

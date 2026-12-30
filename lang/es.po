@@ -41329,6 +41329,16 @@ msgstr "Vigilante"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
+msgid "Players' records"
+msgstr "Datos de los jugadores"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Full: oldest go first"
+msgstr "Lleno: se borra lo más antiguo"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
 msgid "Loop load"
 msgstr "Carga del bucle"
 
