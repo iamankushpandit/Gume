@@ -54,6 +54,7 @@ on:
       - "tools/pack_pi_update.py"
       - "tools/card_inputs.py"
       - "tools/find_os_base.py"
+      - "tools/source_bundle.py"
       - "LICENSE"
       - "NOTICE.md"
       - ".github/workflows/pi-image.yml"
@@ -90,6 +91,7 @@ on:
       - "tools/pack_pi_update.py"
       - "tools/card_inputs.py"
       - "tools/find_os_base.py"
+      - "tools/source_bundle.py"
       - "LICENSE"
       - "NOTICE.md"
       - ".github/workflows/pi-image.yml"
@@ -304,6 +306,9 @@ jobs:
           else
             sh host/rpizero2w/os-base.sh sources ${{ matrix.board }} "$L"
           fi
+          # Either way: the licence Braino's row states, and a look that every
+          # licence text is in the bundle.
+          python3 tools/source_bundle.py "$L"
           tar -C "$(dirname "$L")" -cf - legal-info \
             | gzip -1 >"$RUNNER_TEMP/braino-${{ matrix.board }}-sources.tar.gz"
 

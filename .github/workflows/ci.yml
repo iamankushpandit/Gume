@@ -23,6 +23,14 @@ name: CI
 # push trigger exists to protect, and drops the duplicate. A feature branch is
 # covered from the moment its pull request is opened, which is when its result
 # starts mattering to anyone else.
+#
+# A pull request pointed at another base branch starts nothing, and that is
+# left so. GitHub's word for it, `edited`, is also its word for a changed title
+# or text, and `types:` cannot tell them apart. Such a run would cancel the one
+# under way (concurrency, below), and one that then skipped its jobs would
+# leave a `verify` that GitHub takes for passed. Close the pull request and
+# open it again: that is `reopened`, a whole run on the new base
+# (CONTRIBUTING.md says so too).
 
 on:
   push:
