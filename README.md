@@ -101,7 +101,7 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 54 |
-| Flash | 3,613,029 / 3,670,016 bytes of the app partition (**98.4%**) |
+| Flash | 3,613,025 / 3,670,016 bytes of the app partition (**98.4%**) |
 | RAM | 101,916 / 327,680 bytes (**31.1%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 

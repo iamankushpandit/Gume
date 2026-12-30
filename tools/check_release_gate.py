@@ -692,6 +692,7 @@ HELD_TESTS = (
     ("cards", "tools/walk_test.py", "--apps {apps}"),
     ("cards", "tools/walk_consoles_test.py", "--apps {apps}"),
     ("cards", "tools/about_fit_test.py", ""),
+    ("cards", "tools/quiz_fit_test.py", ""),
     ("cards", "wasm/sandbox/check.py", ""),
     ("cards", "wasm/sandbox/two_folders.py", ""),
     ("cards", "wasm/sandbox/wake.py", "{apps}/tapsquare"),

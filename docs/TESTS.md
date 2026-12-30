@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**217 promises: 178 proved by a test, 19 only by hand, 20 open.**
+**218 promises: 179 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -23,7 +23,7 @@ words, and the count below is the count of the rows.
 | plan | `ci.yml` | every `tools/check_*.py`, on every pull request |
 | host | `ci.yml` | `run_host_tests.py`: every `test/host/*_test.cpp`, built with the line it states; `test_switches_test.py` on the PC build |
 | walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then short starts as a Raspberry Pi, as an Anbernic RG40XX V, as a console in use and as a computer already on Wi-Fi with `walk_consoles_test.py`, `phone_guard_test.py` and `test_switches_test.py`, side by side (`pc_tests.py`), as much of it as the change reaches (`choose_tests.py`) |
-| walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, `about_fit_test.py`, `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
+| walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, `about_fit_test.py`, `quiz_fit_test.py`, `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
 | build | `ci.yml` | every ESP32 image, and `check_platforms.py --elf` and `check_credits.py --map` on each |
 | esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py`; then the setup and Word Search played by `walk_test.py --on esp32`, the PC's own test; card games that go too deep sent to `env:qemu_cards`, by `wasm/stuck/on_chip.py` |
 | android | `android.yml` | the Android build, compiled for both processors; then the setup and Word Search played in Google's emulator by `walk_test.py --on android`, the PC's own test; at night and before a release its sections `guest`, `admin`, `splash`, `small` and `party` as well, a job for each; and `android_crash_test.py`, which kills Braino there and fails unless the tests notice |
@@ -459,6 +459,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 216 | The Wi-Fi screen asks before it takes a network from the phones on it, there and on a phone that typed the code, and on no other; Not now changes nothing; every phone is told what to do before the network goes, the serial console's `wifi` included, with the name of the one to join and never its password; the card on the television has the way back until the phones are back; a join that fails says whether the network was not found | README, PRIVACY, DATA-FLOWS | `phone_guard_test.py` (`asked`: a join refused, one that fails for its password and one for its network, one that works while the phones' dead connections stay open and silent, another from the cable, and Forget, answered on the screen and on the remote; `forgotten`: Forget with a phone on the network), `own_network_join_test.cpp` (only a join somebody said yes to takes the phones' network, and it stays until they have had time to read; a network that never answers is not found, and one that answered is not called missing), `phone_guard_test.cpp` (whose the answer is), `check_phone_page.py` (the question and the steps on the page) | source, PC | host, plan, walk | test |
 | 217 | No group game opens while the console asks that or while phones are being told, from a phone or from its tile, and no join card covers the question; and no network changes under one: the serial console refuses `wifi` while a group game is up | README | `phone_guard_test.py` (`asked`: a phone picks a game and asks for the card with the question up, the tile is pressed while phones are being told, and the cable changes the network with a game up) | source, PC | walk | test |
+
+## Words in a quiz
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 218 | On a tablet nothing is drawn over a line of words in a quiz but where a fault is known: its prompt, its question or what it says of an answer | CHANGELOG (issue 436) | `quiz_fit_test.py`: every game that keeps a level opened at four levels in five languages with a tablet's text on a 1024x768 panel, on the PC build, and a few questions of each answered; it fails when a box, a button or a picture covers more than a row of a line, Hindi's marks above and below it counted. Games with a fault still to be mended are written with it in the script (`KNOWN`) and are not failed. It plays lying down only | PC | walk-cards | test |
 
 ## Checks and tests that guard how it works
 

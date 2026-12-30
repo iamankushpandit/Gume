@@ -470,5 +470,7 @@ private:
     uint16_t textBg_ = TFT_WHITE;
     uint8_t textSize_ = 1;
     uint16_t zoom_ = 1000;
+    int32_t ttAbove_ = 0;     // rows the last ttDraw() reached above its cell
+    int32_t ttRows_ = 0;      // and how many it took in all
     uint8_t textFont_ = 1;
 };

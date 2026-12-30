@@ -143,7 +143,7 @@ NOT_HOST_BUILD = ("host/rg40xxv/", "host/muos/", "host/rpizero2w/", "host/rpizer
 NOT_PC = re.compile(r"^(docs|site|cases|data|test|lang|tools|wasm|\.github|\.vscode|\.claude)/"
                     r"|^partitions\w*\.csv$|^\.git(attributes|ignore)$|^LICENSE$")
 # What the walks (walk.yml) run with besides the PC build itself: the two
-# that walk, the three that turn About's pages, try what a phone may do and
+# that walk, those that turn About's pages, play the quizzes, try what a phone may do and
 # set every variable a test sets, the workflow that runs them, and the card
 # game the card-games walk opens,
 # wasm/tapsquare/ against wasm/braino.h, and the checks run after it on games
@@ -152,7 +152,7 @@ NOT_PC = re.compile(r"^(docs|site|cases|data|test|lang|tools|wasm|\.github|\.vsc
 # broken walk is first seen on a release tag.
 WALK_INPUTS = ("tools/pc_tests.py", "tools/walk_test.py", "tools/walk_consoles_test.py",
                "tools/driver.py", "tools/driver_pc.py", "tools/walk_parts.py",
-               "tools/about_fit_test.py",
+               "tools/about_fit_test.py", "tools/quiz_fit_test.py",
                "tools/phone_guard_test.py", "tools/test_switches_test.py",
                "tools/pi_crash_test.py", "tools/driver_pi.py",
                ".github/workflows/walk.yml",

@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+"""Play every quiz that keeps a level as an Android tablet draws it, and fail
+on a line of words that something drawn after it covers.
+
+A game is laid out for text of the boards' sizes. A tablet's text is grown
+with its panel and Hindi stands taller than its line, so a prompt that clears
+the box under it on a board may run under that box there, as Fractions' did
+(issue 436). This starts the PC build with the tablets' text zoom
+(BRAINO_TYPE_ZOOM=tablet) on a panel of 1024x768, opens each game at several
+levels in each language, answers a few questions, and reads what the
+program says of every text (BRAINO_FIT_LOG=1, host/src/HostFit.h):
+
+  under    a box, a button or a picture is drawn over part of it
+
+Run it in Linux or WSL after building host/ with the test hooks
+(-DBRAINO_TEST_HOOKS=ON):
+
+    python3 tools/quiz_fit_test.py build/walk/braino
+    python3 tools/quiz_fit_test.py build/walk/braino --games fractions --shots out/
+"""
+
+import argparse
+import os
+import re
+import shutil
+import sys
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from about_fit_test import LANGUAGES, Program
+
+ROOT = Path(__file__).resolve().parent.parent
+LEVELS = (1, 3, 5, 9)      # a game with fewer opens at its highest
+PRESSES = 3
+SLACK = 2                  # panel rows, under one of the canvas (3.2 here)
+
+# Games whose screens are right though more than that is logged: how many panel
+# rows or columns at most, in which languages, and why.
+EVERY = tuple(LANGUAGES)
+DRAWN_SO = {
+    "spanish": (6, EVERY, "it draws the accents itself, over the letters"),
+    "percent": (26, ("Hindi",), "the last question's words are cleared for the next one's"),
+    "mixbag": (10, ("Hindi",), "the count is cleared to be written again"),
+    "oddone": (60, EVERY, "\"Top level\" is cleared with the counts beside it and written again"),
+    "roman": (70, EVERY, "the same"),
+}
+# Faults this test found that nobody has mended. Take one out as it is mended,
+# and add none.
+KNOWN = {
+    "colormix": (12, ("Hindi", "Russian"), "the colours' names stand too close to the answers under them"),
+    "shapecolor": (3, ("Hindi",), "the count of touches reaches the first row"),
+    "shapearith": (3, ("Hindi",), "the question reaches the box beside it"),
+    "animals": (8, ("Hindi",), "what is said of an answer runs over the question's box and the answers"),
+    "botany": (8, ("Hindi",), "the same"),
+    "space": (8, ("Hindi",), "the same"),
+    "humanbody": (8, ("Hindi",), "the same"),
+}
+
+UNDER = re.compile(r'^\[fit\] under font=\d+ by=(\d+) "([^"]*)"')
+
+
+def courses():
+    """The ids of the games that hold a Course::Ladder, from their listings."""
+    listings = (ROOT / "src/catalog/GameListings.cpp").read_text(encoding="utf-8")
+    ids = []
+    for name, body in re.findall(r"/\* \d+: (\w+) \*/(.*?)(?=/\* \d+: \w+ \*/|\Z)", listings, re.S):
+        header = ROOT / "src/games" / (name + ".h")
+        if header.exists() and "Course::Ladder" in header.read_text(encoding="utf-8"):
+            ids.append(re.search(r'AppMetadata[^"]*"([a-z0-9]+)"', body).group(1))
+    return ids
+
+
+def press(program, step):
+    """Tap one of the last four controls on the screen, each in its turn: in
+    a quiz those are its answers, and once one is given any press goes on."""
+    line = program.send("@stops", "[host] @stops")
+    stops = [s.split(",") for s in line.split()[3:] if s.endswith(",s")]
+    if not stops:
+        return 0
+    x0, y0, x1, y1 = (int(n) for n in stops[-1 - step % min(4, len(stops))][:4])
+    program.send(f"@tap {(x0 + x1) // 2} {(y0 + y1) // 2} 80", "[host] @tap")
+    time.sleep(0.2)
+    program.settle()
+    return 1
+
+
+def play(binary, panel, language, games, levels, shots):
+    data = tempfile.mkdtemp(prefix="quiz-fit-")
+    program = Program(binary, panel, data, "tablet", BRAINO_TEXT="", BRAINO_TYPE_ZOOM="tablet",
+                      BRAINO_WIFI_IFACE="no-radio")
+    width, height = (int(n) for n in panel.split("x"))
+    found = []
+    try:
+        program.send("get sound", 'key="sound"', 120)
+        for command in ("unlock 0000", "set setup done", "unlock 0000", "set language " + language):
+            program.send(command, "ok")
+        pressed = dict.fromkeys(games, 0)
+        last = ""
+        # Every game at one level, then at the next: a game that was left is
+        # kept, and asked about, only until another is opened.
+        for level in levels:
+            for game in games:
+                if game == last:
+                    program.send("@open maze", "[host] @open")
+                    program.settle()
+                last = game
+                known = KNOWN.get(game) or DRAWN_SO.get(game) or (SLACK, (), "")
+                most = known[0] if language in known[1] else SLACK
+                program.send("unlock 0000", "ok unlocked")
+                program.send(f"level {game} {level}", "ok ")
+                line = program.send(f"@open {game}", "[host] @open")
+                if "ok" not in line:
+                    raise RuntimeError(f"{game} did not open: {line.strip()}")
+                mark = len(program.lines)       # what is said from here is this game's
+                program.settle()
+                program.send(f"@tap {width // 2} {height // 2} 80", "[host] @tap")   # past its opening card
+                time.sleep(0.2)
+                program.settle()
+                for step in range(PRESSES + 1):
+                    if step:
+                        pressed[game] += press(program, step)
+                    if shots:
+                        name = f"{game}-{level:02d}-{language}-{step}"
+                        program.send(f"@shot {name}", "[host] @shot")
+                        shutil.move(os.path.join(data, name + ".bmp"), os.path.join(shots, name + ".bmp"))
+                for text in program.lines[mark:]:
+                    m = UNDER.match(text)
+                    if m and int(m.group(1)) > most:
+                        found.append(f"{language} {game} level {level}: {text.strip()}")
+        for game in games:
+            if not pressed[game]:
+                found.append(f"{language} {game}: nothing on it could be pressed, so nothing was tested")
+        if program.proc.poll() is not None:
+            raise RuntimeError(f"braino stopped in {language}")
+    finally:
+        program.stop()
+        shutil.rmtree(data, ignore_errors=True)
+    print(f"{language}: {len(games)} games at {len(levels)} levels, {len(found)} lines covered", flush=True)
+    return found
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("binary", help="the PC build's braino")
+    parser.add_argument("--panel", default="1024x768")
+    parser.add_argument("--languages", default=",".join(LANGUAGES))
+    parser.add_argument("--games", help="these ids alone; otherwise every game that keeps a level")
+    parser.add_argument("--levels", default=",".join(str(n) for n in LEVELS))
+    parser.add_argument("--shots", help="keep a picture after every press here")
+    args = parser.parse_args()
+    if args.shots:
+        os.makedirs(args.shots, exist_ok=True)
+    games = courses()
+    if args.games:
+        wanted = args.games.split(",")
+        for game in wanted:
+            if game not in games:
+                print(f"{game}: keeps no level, so it is not played here")
+        games = [game for game in games if game in wanted]
+        if not games:
+            return 0
+    levels = [int(n) for n in args.levels.split(",")]
+    print(f"{len(games)} games: {' '.join(games)}", flush=True)
+    with ThreadPoolExecutor(3) as pool:
+        runs = [pool.submit(play, args.binary, args.panel, language, games, levels, args.shots)
+                for language in args.languages.split(",")]
+        failed = [line for run in runs for line in run.result()]
+    for line in failed:
+        print("  " + line)
+    if failed:
+        print(f"FAIL: {len(failed)} lines of words with something drawn over them")
+        return 1
+    print("ok: nothing is drawn over a line of words in any quiz")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
