@@ -33,6 +33,7 @@ public:
     void update(AppContext& host, const TouchPoint& touch) override;
     void render(AppContext& host) override;
     Keep keepsGame() const override;
+    void resume(AppContext& host, uint32_t awayMs) override;
     bool playsInPortrait() const override { return true; }
 
     /* The glyph data model, kept here as aliases so TraceGlyphData.cpp -- 260

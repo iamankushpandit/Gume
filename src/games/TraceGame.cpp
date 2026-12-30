@@ -79,9 +79,7 @@ void TraceGame::begin(AppContext& host) {
     course_.start(TracingCourse::TRACE_STAGES, TracingCourse::TRACE_STAGE_COUNT,
                   host.courseLevel());
     const uint8_t set = course_.current().set;
-    tracer_.begin(host.display().width(), host.display().height(),
-                  set == TracingCourse::ANY_SET ? 0 : set);
-    tracer_.setAids(course_.current().aids);
+    tracer_.begin(host, set == TracingCourse::ANY_SET ? 0 : set, course_.current().aids);
     markFullDirty();
 }
 
@@ -96,10 +94,16 @@ void TraceGame::countFinished(AppContext& host) {
 
 /* Straight back to the letter and the dots already traced, with no question:
  * this is practice, and Again, Prev, Next and the tabs are its own ways to
- * start a letter over or move on. Nothing in the tracer runs on a clock that
- * the time away could spoil, so there is nothing to resume. */
+ * start a letter over or move on. resume() is for what does run on a clock:
+ * the ball that shows the way, and the buttons that sleep. */
 Game::Keep TraceGame::keepsGame() const {
     return Keep::Quietly;
+}
+
+void TraceGame::resume(AppContext& host, uint32_t awayMs) {
+    (void)host;
+    (void)awayMs;
+    tracer_.resume();
 }
 
 void TraceGame::update(AppContext& host, const TouchPoint& touch) {

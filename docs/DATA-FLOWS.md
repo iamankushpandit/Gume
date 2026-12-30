@@ -117,7 +117,7 @@ Nothing below is sent anywhere by Braino.
 | What | Where | Scope |
 |---|---|---|
 | Player names (up to five), which player is active, which profile is the administrator, the administrator's PIN | ESP32: flash storage (NVS). Other platforms: `nvs.txt` in the data folder, with the PIN and Wi-Fi password sealed | Device |
-| Scores, levels in each game, per-item mastery, saved games, which games each player sees | Same, keyed by player | Each player; Guest stores nothing |
+| Scores, levels in each game, per-item mastery, saved games, which hand traces in Trace and Cursive, which games each player sees | Same, keyed by player | Each player; Guest stores nothing |
 | Practice history: questions and right answers per level, per day, for thirty days | ESP32: the data partition. Others: the data folder | Each player |
 | Settings (theme, brightness, sound, sleep, and so on), the Wi-Fi network and password, time settings, the beacon and Nearby switches, the administrator's own names for other consoles | Same as player names | Device |
 | The record of the console's own internet requests, the last 31 days and at most 128 of them: when, which service, the result; no IP address, network name or place ([src/hal/TrafficLog.h](../src/hal/TrafficLog.h)) | Same as player names | Device; only the administrator sees it, in System Info |

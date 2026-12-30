@@ -285,36 +285,32 @@ def fingers():
     return frames
 
 
-def _tracer(title, tabs, active_tab, strokes, spacing, turns, dot=2, steps=10):
+def _tracer(draw, ways, steps, shown):
+    """The ball runs the way, then a finger traces it: `draw` is the still
+    with its parameters, `shown` how many places the ball is seen at."""
     frames = []
-    ways = [gs._resample(p, spacing) for p in strokes]
+    run = [p for way in ways for p in way]
+    for k in range(shown):
+        frames.append((draw(active=0, ball=run[round(k * (len(run) - 1) / (shown - 1))]), 90))
     for si, way in enumerate(ways):
         for k in range(1, steps + 1):
-            fraction = k / steps
-            im, d = gs.blank()
-            gs.topbar(d, title[0])
-            gs._tracer_chrome(d, title[1], tabs, active_tab)
-            gs._tracer_canvas(d, strokes, spacing, fraction, turns, active=si, dot=dot)
-            tip = way[max(1, int(len(way) * fraction)) - 1]
+            im = draw(active=si, fraction=k / steps)
+            tip = way[max(1, int(len(way) * k / steps)) - 1]
             frames.append((finger(im, tip, "press"), 90))
-    frames.append((im, AFTER))
+    frames.append((draw(done="Great job"), AFTER))
     return frames
 
 
 def trace():
-    k = gs._box_scale(200, 200)
-    return _tracer(("Trace", "A"), gs.TRACE_TABS, 0,
-                   gs._glyph_strokes("TraceGlyphData.cpp", "A"), 20 * k, True)
+    k = 20 * gs._box_scale(200, 200)
+    return _tracer(gs.trace, [gs._resample(p, k) for p in gs._glyph_strokes("TraceGlyphData.cpp", "A")], 10, 14)
 
 
 def cursive():
-    import re
-    hdr = (ROOT / "src" / "games" / "CursiveGlyphData.h").read_text(encoding="utf-8")
-    cw = int(re.search(r"CURSIVE_COORD_W = (\d+)", hdr).group(1))
-    ch = int(re.search(r"CURSIVE_COORD_H = (\d+)", hdr).group(1))
-    return _tracer(("Cursive", "dog"), ["ABC", "abc", "Words"], 2,
-                   gs._glyph_strokes("CursiveGlyphData.cpp", "W_DOG", cw, ch), 14, False,
-                   dot=1, steps=26)
+    box = gs._cursive_box()
+    k = 14 * gs._box_scale(*box)
+    return _tracer(gs.cursive, [gs._resample(p, k) for p in gs._glyph_strokes("CursiveGlyphData.cpp", "W_DOG", *box)],
+                   26, 18)
 
 
 def cinnamon():

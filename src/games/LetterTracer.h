@@ -10,8 +10,12 @@
 #pragma once
 
 #include "TracingCourse.h"
+#include "TracingHand.h"
 #include "engine/Game.h"
+#include "engine/TouchSwallow.h"
 #include "ui/Ui.h"
+
+namespace LetterTracerLayout { struct Layout; }
 
 /* The finger-tracing engine, shared by every game that asks a young player to draw a
  * shape by following dots.
@@ -109,6 +113,8 @@ public:
         uint8_t dotRadius;
     };
 
+    using Hand = TracingHand::Hand;
+
     static constexpr uint8_t NO_ALPHABET = 0xFF;
 
     /* Longest resampled run, across all of a glyph's strokes.
@@ -150,10 +156,13 @@ public:
     void configure(const Glyph* glyphs, const Set* sets, uint8_t setCount,
                    int16_t coordW = 200, int16_t coordH = 200);
 
-    /* Back to the first letter of alphabet `set` (the first by default), on
-     * a canvas `w` x `h` -- the shell's display(), which is landscape or
-     * portrait (see LetterTracerLayout.h). */
-    void begin(int16_t w, int16_t h, uint8_t set = 0);
+    /* Back to the first letter of alphabet `set`, laid out for the hand this
+     * player said they use -- or, while they have not said, with the question
+     * up. Guest keeps nothing, so Guest is asked at every begin(). */
+    void begin(AppContext& host, uint8_t set, uint8_t aids);
+    /* The screen came back without begin(): the finger is long gone, and a
+     * letter nobody has touched shows its way again. */
+    void resume();
 
     /* How much help is drawn: 0 all of it, 1 without the numbered arrows and
      * the guide arrow, 2 without the ghost line and the dots not yet reached
@@ -201,6 +210,29 @@ private:
         bool numbered;
     };
 
+    /** The layout for the canvas and the hand there are now. */
+    LetterTracerLayout::Layout lay() const;
+    bool upright() const { return canvasH_ > canvasW_; }
+    bool asking() const { return hand_ == Hand::Ask; }
+    /** Both hands, held sideways: the columns turn into copies and back. */
+    bool swapsColumns() const { return hand_ == Hand::Both && !upright(); }
+    void answerHand(AppContext& host, const TouchPoint& touch);
+    void drawQuestion(Ui::Renderer& tft);
+    /* The copy or copies of the letter, green for what is done and yellow for
+     * where to go now. whole: all of it, not only what has moved. */
+    void drawCopies(Ui::Renderer& tft, bool whole);
+    void drawCopy(Ui::Renderer& tft, const Rect& box, bool whole);
+    void drawHands(Ui::Renderer& tft, int16_t x, int16_t cy, uint16_t col) const;
+    /* The dots `a` and `z`, first and last, the copy shows in yellow for the
+     * dot `point` of `stroke`. False when there is nothing to show. */
+    bool copyRun(uint8_t stroke, uint8_t point, uint8_t& a, uint8_t& z) const;
+    /** Nothing of this glyph has been traced yet. */
+    bool untouched() const { return !complete_ && activeStroke_ == 0 && nextPoint_ == 0; }
+    /* The ball that runs the whole way once, before the finger comes. */
+    void startShow();
+    bool showAt(int16_t& x, int16_t& y) const;
+    void moveBall(Ui::Renderer& tft);
+    uint8_t dotCount() const;
     /** The set currently selected. */
     const Set& set() const { return sets_[setIndex_]; }
     /** Switch to set `i` and open it at its starting entry. */
@@ -265,6 +297,8 @@ private:
      * traces -- one dot at a time, in the order the letter is written. */
     bool stopBox(Rect& out) const;
     void repaintCanvasIn(Ui::Renderer& tft, const Rect& r);
+    Rect strip() const;                          // Layout::strip()
+    void clipToStrip(Ui::Renderer& tft) const;   // ends at resetViewport()
     void placeStop(Ui::Renderer& tft, bool force);
 public:
 #if GUME_HAS_NAV_KEYS
@@ -360,7 +394,24 @@ private:
 
     uint8_t glyphIndex_ = 0;
     bool complete_ = false;
-    uint32_t completeAt_ = 0;
+
+    Hand hand_ = Hand::Ask;
+    TouchSwallow answered_{TOUCH_DROPOUT_MS};   // the press that answered or asked
+    TracingHand::Tracing tracing_;
+    bool copiesUp_ = false;       // the columns show copies (swapsColumns())
+    bool columnsStale_ = false;
+    /* What the copy has on the panel: how far it was, and the middle of the
+     * part of a word it shows, in canvas pixels. */
+    uint8_t copyStroke_ = 0;
+    uint8_t copyPoint_ = 0;
+    int16_t copyMid_ = INT16_MIN;
+
+    bool showing_ = false;
+    bool showHeld_ = false;       // the press that opened the letter is still down
+    uint16_t showStep_ = 0;       // three to a dot
+    uint32_t showNext_ = 0;
+    bool ballOnPanel_ = false;
+    Rect ball_ = {};
 
     uint32_t lastPulseChange_ = 0;
     bool pulseState_ = false;
