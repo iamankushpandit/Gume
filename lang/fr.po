@@ -21018,6 +21018,18 @@ msgstr "%s, c'est trop peu. Vise %s."
 
 #: src/games/CircuitsDraw.cpp
 #, fuzzy
+msgctxt "a part's button"
+msgid "Switch"
+msgstr "Interr."
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
+msgctxt "a part's button"
+msgid "Cell"
+msgstr "Pile"
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
 msgid "ON"
 msgstr "MARCHE"
 

@@ -305,7 +305,10 @@ void CircuitsGame::drawTrayButton(Ui::Renderer& tft, uint8_t index) const {
     drawPart(d, part, Circuit::GLOW_OFF, false, Ui::text(), fill);
     tft.setTextColor(Ui::text(), fill);
     tft.setTextDatum(ML_DATUM);
-    tft.drawString(tr(CC::partName(part)), d.cx + CL::HALF_ALONG + 3, d.cy + 1, Ui::Type::Caption);
+    const char* name = part == Part::Switch      ? Lang::trc("a part's button", "Switch")
+                       : Circuit::isCell(part) ? Lang::trc("a part's button", "Cell")
+                                               : tr(CC::partName(part));
+    tft.drawString(name, d.cx + CL::HALF_ALONG + 3, d.cy + 1, Ui::Type::Caption);
     tft.setTextDatum(TL_DATUM);
 }
 

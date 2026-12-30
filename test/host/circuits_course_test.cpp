@@ -26,12 +26,17 @@
 // its sockets empty it does not work; the answer the course carries does
 // work and uses only parts on the tray; and EVERY way of filling the sockets
 // from the tray gets a verdict whose line fits the screen. Nothing the
-// player can build is left without something true to say about it.
+// player can build is left without something true to say about it. Last, the
+// name on every part's button is short enough for it in every language, read
+// from lang/*.po: French's switch once ran off the panel (issue 436).
 #include "CircuitsCourse.h"
 #include "engine/Course.h"
 
 #include <cstdio>
 #include <cstring>
+#include <fstream>
+#include <sstream>
+#include <string>
 
 using namespace CircuitsCourse;
 using Circuit::Board;
@@ -259,6 +264,41 @@ int main() {
                           "L%u #%u and #%u are one board", level, base + a, base + b);
                 }
             }
+        }
+    }
+
+    bool onTray[32] = {};
+    for (uint8_t level = 1; level <= LEVEL_COUNT; ++level) {
+        for (uint16_t item = 0; item < poolSize(level); ++item) {
+            Question q;
+            make(level, item, q);
+            for (uint8_t i = 0; i < q.trayCount; ++i) onTray[static_cast<uint8_t>(q.tray[i])] = true;
+        }
+    }
+    for (const char* language : {"es", "fr", "hi", "ru"}) {
+        std::ifstream in(std::string("lang/") + language + ".po");
+        std::stringstream all;
+        all << in.rdbuf();
+        std::string po;
+        for (const char c : all.str()) {
+            if (c != '\r') po += c;
+        }
+        CHECK(!po.empty(), "lang/%s.po could not be read (run from the repository's root)", language);
+        for (uint8_t p = 0; p < 32; ++p) {
+            if (!onTray[p]) continue;
+            const Part part = static_cast<Part>(p);
+            const std::string english = partName(part);
+            const std::string before = part == Part::Switch || Circuit::isCell(part) ? "\nmsgctxt \"a part's button\"\n" : "\n";
+            const std::string entry = before + "msgid \"" + english + "\"\nmsgstr \"";
+            const size_t at = po.find(entry);
+            CHECK(at != std::string::npos, "%s has no \"%s\" for a part's button", language, english.c_str());
+            if (at == std::string::npos) continue;
+            const size_t from = at + entry.size();
+            const std::string name = po.substr(from, po.find('"', from) - from);
+            size_t letters = 0;
+            for (const char c : name) letters += (static_cast<unsigned char>(c) & 0xC0) != 0x80;
+            CHECK(letters > 0 && letters <= TRAY_LETTERS, "%s: \"%s\" is %zu letters on a part's button", language,
+                  name.c_str(), letters);
         }
     }
 
