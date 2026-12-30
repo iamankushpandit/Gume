@@ -8181,7 +8181,7 @@ def about_cards():
     from the shelf on the device; this one is illustrative, and as the
     administrator sees it (anybody else is told how many were given to
     players, since only those are read for them). The counter is
-    the E32R28T-1's: 55 games make eight game pages, the BOOT key a controls
+    the E32R28T-1's: 56 games make eight game pages, the BOOT key a controls
     page, and the phones page is stepped over. On a board a card game stops
     the Wi-Fi station while it is open (SleepPower::stationRestsForCardGames()),
     so the paragraph on what it cannot reach says so in its own two lines."""

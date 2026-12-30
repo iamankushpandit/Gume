@@ -235,7 +235,7 @@ def render():
         counts.append((kind, first, len(sounds)))
         names.append((kind, sounds))
         first += len(sounds)
-    signs, row_table, said, adds = [], [], [], []
+    signs, row_table, said, adds, spelled = [], [], [], [], {}
     for at, letter, on, pictures in rows():
         row_table.append("    {%d, %d, %d}," % (len(signs), len(on), at))
         for m, (strokes, _) in zip(on, pictures):
@@ -243,8 +243,14 @@ def render():
             check_room(letter + m, strokes, ROW_SPACING)
             strokes_of(name, strokes, "%s  %s" % (letter + m, H.say(letter, m) if m else H.SOUNDS[letter]))
             signs.append("    {' ', %s, %d},   // %s" % (name, len(strokes), letter + m))
-            # Of their own: "to" and "me" are words elsewhere.
-            said.append('Lang::keyOf("a Hindi syllable", "%s")' % H.say(letter, m) if m else 'Lang::key("%s")' % H.SOUNDS[letter])
+            # Of their own: "to" and "me" are words elsewhere. And the ri sign
+            # apart from the others (LetterTracer::syllable()): ta with it is
+            # read tri, and so is tra with i.
+            of = "a Hindi syllable with ri" if m == "ृ" else "a Hindi syllable"
+            said.append('Lang::keyOf("%s", "%s")' % (of, H.say(letter, m)) if m else 'Lang::key("%s")' % H.SOUNDS[letter])
+            if spelled.setdefault(said[-1], letter + m) != letter + m:
+                sys.exit("%s and %s have one key, %s: a language that spells them apart cannot"
+                         % (spelled[said[-1]], letter + m, said[-1]))
             adds.append('Lang::key("%s")' % H.MATRA_SOUNDS[m] if m else "nullptr")
     body.append("\n}   // namespace\n")
     body.append("const LetterTracer::Glyph LIKHO_ROW_GLYPHS[] = {\n%s\n};\n" % "\n".join(signs))
