@@ -17,7 +17,9 @@
     python tools/game_maker/cli.py build <id>
         compile it, read the file, pack .game-maker/card/apps/<id>/
     python tools/game_maker/cli.py test <id>
-        open it in the PC build on every shape of console (host.py)
+        open it in the PC build on every shape of console (host.py); passes
+        only where every shape did what the listing asks, and tells a game's
+        problem apart from a test that could not be made
     python tools/game_maker/cli.py card <id> --to <folder>
         pack apps/<id>/ under <folder>: a card's top folder, say
     python tools/game_maker/cli.py remove <id>
@@ -83,14 +85,8 @@ def cmd_test(args):
         print("\n".join(problems))
         return 1
     result = host.test(spec, print)
-    played = sum(1 for r in result["runs"] if r["result"] == "played")
-    dimmed = sum(1 for r in result["runs"] if r["result"] == "dimmed")
-    failed = sum(1 for r in result["runs"] if r["result"] == "failed")
-    print("%d shapes: %d played, %d shown dimmed as the listing asks, %d failed"
-          % (len(result["runs"]), played, dimmed, failed))
-    for p in result["problems"]:
-        print(p)
-    return 1 if result["problems"] else 0
+    print("\n".join(host.report(result)))
+    return 1 if result["problems"] or result["faults"] else 0
 
 
 def cmd_card(args):
