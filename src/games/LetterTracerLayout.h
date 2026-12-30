@@ -171,6 +171,9 @@ constexpr uint32_t PULSE_PERIOD_MS = 500;
  * makes the incremental repaint below possible: a dot that never grows never
  * has to be erased, so a frame can overdraw it and touch nothing else. */
 constexpr int16_t DOT_R = 2;
+/* A stroke that is one dot, as the one under some of the Hindi letters. No
+ * printed or joined letter has one: their dots are short lines. */
+constexpr int16_t LONE_DOT_R = 3;
 constexpr int16_t NEXT_R = 3;
 
 /* THE DIRECTION ARROWS, AND WHY THEY ARE BESIDE THE LINE AND NOT ON IT.

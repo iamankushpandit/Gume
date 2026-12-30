@@ -46,6 +46,7 @@ constexpr Entry ENTRIES[] = {
     {"grewords", Subject::Words},
     {"wordsearch", Subject::Words},
     {"crossword", Subject::Words},
+    {"likho", Subject::Words},
 
     {"flags", Subject::World},
     {"states", Subject::World},

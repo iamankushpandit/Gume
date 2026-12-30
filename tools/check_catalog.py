@@ -299,6 +299,12 @@ def check(problems):
     # 11. Every quiz feeds Mix Bag, or says why it does not (issue 288).
     check_quizzes(apps, problems)
 
+    # 12. A first version says so in its blurb, and no other game does.
+    for app in apps:
+        if app.first_version != app.blurb.startswith("First version"):
+            problems.append("%s: its listing says it is %sa first version and its blurb does not agree"
+                            % (app.id, "" if app.first_version else "not "))
+
 
 VERSIONS_DOC = ("docs", "GAME-VERSIONS.md")
 # | <id> | <game> | <version> | <release> | <what changed> |

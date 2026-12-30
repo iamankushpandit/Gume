@@ -17,30 +17,36 @@ In development on `dev`. Nothing here has shipped; the version carries the
   Follow blood, food or a germ through the body, put a journey in order, find
   the system that does a job. Twelve levels. It is played where Mix Bag is.
 
+- **A new game, Likho: learn to write Hindi** (issue 419). Trace each letter,
+  the matras and everyday words, stroke by stroke. A first version, played where
+  Mix Bag is.
+
+  ![Likho: tracing ka, the first letter of Hindi](docs/gameplay/likho.gif)
+
 - **Progress shows the administrator how each player is getting on.** It opens
   on the one thing to do this week, such as "Percent. Play it together this
   week. It shows Fractions as a picture.", with a word for each subject under
   it. It starts empty and fills in as they play; there are no marks, and players
   are never compared. Scores is for players, if you give it to them; Progress is
   only for you, and it never leaves the console.
+
 - **State Maps, Guess the Flag and State Flags show their Level button
-  whole.** The frame round the picture covered the bottom of it.
+  whole.** The picture's frame covered it.
 - **No words are cut on a tablet in Fractions, Color Mix, Shape & Color and
   Shape Arith**, nor, in Hindi, what Space, Botany, Human Body, Animals and Spanish
   say of an answer, or Pencil Math's hints. Triangles taken away in Shape Arith leave no red lines.
 - **Fractions' pies can be chosen with a remote.** The arrows had nothing to stop
-  on when the answers were pictures, so a player on a television was stuck.
+  on when the answers were pictures.
   Every game a remote can play was checked for the same mistake: Mirabble's
   *Show tiles* between two players and its *Level*, and the lit pad in Cinnamon,
   can be reached now too.
 - **Naming a console nearby takes a few presses, not forty.** Pick one of twelve
   ready-made names, or type one on a keyboard laid out for a remote: the arrows
-  go round its edges, and Delete and OK are always near. The digits are behind
-  a key that says 123.
+  go round its edges, and Delete and OK are always near.
 - **On a phone the website shows its whole menu.** The links wrap onto as many
-  lines as they need instead of standing in one row that had to be swiped.
+  lines as they need.
 - **Pin drop shows its map on the phones again.** The map was sent damaged, so a
-  player's phone had nothing to tap while the television's map looked right.
+  player's phone had nothing to tap.
 - **Draw and guess goes on until you end it.** The players draw in turn, again and
   again, and no word comes twice while there are others. Left with one player, it
   waits for another. Ending any group game now shows the scores first, by End or

@@ -339,6 +339,11 @@ def cursive():
                    26, 18)
 
 
+def likho():
+    paths, spacing = gs._likho_ways("C1")
+    return _tracer(gs.likho, [gs._resample(p, spacing) for p in paths], 8, 14)
+
+
 def cinnamon():
     seq = (1, 3, 0)
     pad = [(30 + (i % 2) * 150 + 56, 74 + (i // 2) * 66 + 27) for i in range(4)]
@@ -810,6 +815,7 @@ SEQUENCES = {
     "fingers-count": fingers,
     "trace": trace,
     "cursive": cursive,
+    "likho": likho,
     "cinnamon": cinnamon,
     "memory": memory,
     "whack": whack,

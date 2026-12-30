@@ -2544,7 +2544,7 @@ def word_search_by_touch(walk: "Walk"):
 
 
 class TracingPlay:
-    """Trace or Cursive played off its own screen. The dot to aim at is a stop
+    """Trace, Cursive or Likho played off its own screen. The dot to aim at is a stop
     of its own, a small square with no name; the copy of the letter is the one
     large control with none, and a press on it asks which hand again."""
 
@@ -2589,7 +2589,9 @@ class TracingPlay:
         """Ask again if the question is not up, then say `card`."""
         walk = self.walk
         if not self.asked():
-            again = self.copy() or next((b for b in self.nameless() if b != self.dot()), None)
+            # With both sides there is no copy: the button of two hands, which is
+            # the lowest with no name (Likho's tabs are pictures and have none either).
+            again = self.copy() or max((b for b in self.nameless() if b != self.dot()), key=lambda b: b[3], default=None)
             if again is None:
                 walk.fail(f"nothing to press that asks which hand (has {walk.names(False)}, {self.nameless()})")
                 return False
@@ -2703,6 +2705,18 @@ def cursive_by_keys(walk: "Walk"):
 @plays("cursive", "touch")
 @part(covers="game:cursive", needs="touch controls")
 def cursive_by_touch(walk: "Walk"):
+    tracing(walk, "touch")
+
+
+@plays("likho", "keys")
+@part(covers="game:likho", needs="keys controls")
+def likho_by_keys(walk: "Walk"):
+    tracing(walk, "keys")
+
+
+@plays("likho", "touch")
+@part(covers="game:likho", needs="touch controls")
+def likho_by_touch(walk: "Walk"):
     tracing(walk, "touch")
 
 
@@ -3058,7 +3072,8 @@ def check_letters(walk: "Walk"):
     panel as the administrator, who has a stop for every letter there is:
     Right from the last column of tiles goes to it and turns no page, every
     stop is reached, a letter and the search do what a finger there does, and
-    Left goes back to the tiles."""
+    Left goes back to the tiles (Left and Up on a last page that is nearly
+    empty)."""
     walk.at("The letters down the side of the launcher")
     if not set_up_as_admin(walk):
         return
@@ -3093,9 +3108,28 @@ def check_letters(walk: "Walk"):
     walk.choose(last)
     if not walk.wait(lambda: any(name.startswith(last) for name, _ in walk.tiles())):
         walk.fail(f"{last} does not turn to its page (has {[name for name, _ in walk.tiles()]})")
+
+    def on_a_tile() -> bool:
+        return walk.boxes[walk.s["sel"]]["b"] in [box for _, box in walk.tiles()]
+
+    # The last page may have tiles in its top row alone, as it does with 55
+    # games: from a letter at the foot Left then goes along the bottom to
+    # Next and Prev, and Up from there is a tile.
     for _ in range(4):
         walk.c.press("left")
-        if walk.boxes[walk.s["sel"]]["b"] in [box for _, box in walk.tiles()]:
+        if walk.boxes[walk.s["sel"]]["n"] in ("Prev", "Next"):
+            walk.c.press("up")
+        if on_a_tile():
+            break
+    else:
+        walk.fail(f"Left, and Up from Prev, do not lead from {last} back to the tiles")
+    # The first page is full, so there Left alone does.
+    walk.choose(letters[0])
+    if not walk.wait(lambda: walk.tiles() == tiles):
+        walk.fail(f"{letters[0]} does not turn to the first page")
+    for _ in range(4):
+        walk.c.press("left")
+        if on_a_tile():
             break
     else:
         walk.fail("Left does not lead from the letters back to the tiles")

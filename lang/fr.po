@@ -635,7 +635,7 @@ msgstr "Lettres attachées."
 msgid "Trace joined-up letters and words."
 msgstr "Trace des lettres et des mots attachés."
 
-#: src/games/CursiveGame.cpp
+#: src/games/CursiveGame.cpp src/games/LikhoGame.cpp
 #, fuzzy
 msgid "traced"
 msgstr "tracées"
@@ -969,6 +969,21 @@ msgstr "Tout marche ensemble."
 #, fuzzy
 msgid "Heart, lungs, nerves and more, as a team."
 msgstr "Cœur, poumons, nerfs : une équipe."
+
+#: src/games/LikhoGame.cpp
+#, fuzzy
+msgid "Likho"
+msgstr "Likho"
+
+#: src/games/LikhoGame.cpp
+#, fuzzy
+msgid "Learn to write Hindi."
+msgstr "Écris en hindi."
+
+#: src/games/LikhoGame.cpp
+#, fuzzy
+msgid "First version: trace the letters of Hindi."
+msgstr "Première version : trace les lettres hindi."
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
@@ -2195,6 +2210,11 @@ msgstr "Après les jeux :"
 #, fuzzy
 msgid "Tap to start"
 msgstr "Touche pour jouer"
+
+#: src/engine/SplashScreen.cpp
+#, fuzzy
+msgid "First version"
+msgstr "Première version"
 
 #: src/engine/SplashScreen.cpp src/games/AboutApp.cpp
 #, fuzzy
@@ -29601,6 +29621,937 @@ msgstr "Encore %u avant le niveau %u"
 msgid "Top level"
 msgstr "Niveau maximum"
 
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka"
+msgstr "ka"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kha"
+msgstr "kha"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ga"
+msgstr "ga"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "gha"
+msgstr "gha"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nga"
+msgstr "nga"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "cha"
+msgstr "tcha"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "chha"
+msgstr "tchha"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ja"
+msgstr "dja"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "jha"
+msgstr "djha"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nya"
+msgstr "nya"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Ta"
+msgstr "Ta"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Tha"
+msgstr "Tha"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Da"
+msgstr "Da"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Dha"
+msgstr "Dha"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Na"
+msgstr "Na"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Ra"
+msgstr "Ra"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Rha"
+msgstr "Rha"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ta"
+msgstr "ta"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "tha"
+msgstr "tha"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "da"
+msgstr "da"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "dha"
+msgstr "dha"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "na"
+msgstr "na"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pa"
+msgstr "pa"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pha"
+msgstr "pha"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ba"
+msgstr "ba"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bha"
+msgstr "bha"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ma"
+msgstr "ma"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ya"
+msgstr "ya"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ra"
+msgstr "ra"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "la"
+msgstr "la"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "va"
+msgstr "va"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "sha"
+msgstr "cha"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Sha"
+msgstr "Cha"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "sa"
+msgstr "sa"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ha"
+msgstr "ha"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ksha"
+msgstr "kcha"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "tra"
+msgstr "tra"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "gya"
+msgstr "gya"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "shra"
+msgstr "chra"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "a"
+msgstr "a"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "aa"
+msgstr "â"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "i"
+msgstr "i"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ee"
+msgstr "î"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "u"
+msgstr "ou"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "oo"
+msgstr "oû"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ri"
+msgstr "ri"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "e"
+msgstr "é"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ai"
+msgstr "ai"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "o"
+msgstr "o"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "au"
+msgstr "ao"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "am"
+msgstr "am"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ah"
+msgstr "ah"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + aa = kaa"
+msgstr "ka + â = kâ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kaa"
+msgstr "kâ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "maa"
+msgstr "mâ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "laa"
+msgstr "lâ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "naa"
+msgstr "nâ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + ee = kee"
+msgstr "ka + î = kî"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kee"
+msgstr "kî"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nee"
+msgstr "nî"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "dee"
+msgstr "dî"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "lee"
+msgstr "lî"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + o = ko"
+msgstr "ka + o = ko"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ko"
+msgstr "ko"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mo"
+msgstr "mo"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "to"
+msgstr "to"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "lo"
+msgstr "lo"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + au = kau"
+msgstr "ka + ao = kao"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kau"
+msgstr "kao"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pau"
+msgstr "pao"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mau"
+msgstr "mao"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nau"
+msgstr "nao"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + ah = kah"
+msgstr "ka + ah = kah"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kah"
+msgstr "kah"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "tah"
+msgstr "tah"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nah"
+msgstr "nah"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "chhah"
+msgstr "tchhah"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + i = ki"
+msgstr "ka + i = ki"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ki"
+msgstr "ki"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "chi"
+msgstr "tchi"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "di"
+msgstr "di"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mi"
+msgstr "mi"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + u = ku"
+msgstr "ka + ou = kou"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ku"
+msgstr "kou"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "gu"
+msgstr "gou"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "su"
+msgstr "sou"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bu"
+msgstr "bou"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + oo = koo"
+msgstr "ka + oû = koû"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "koo"
+msgstr "koû"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "phoo"
+msgstr "phoû"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "doo"
+msgstr "doû"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bhoo"
+msgstr "bhoû"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + ri = kri"
+msgstr "ka + ri = kri"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kri"
+msgstr "kri"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "gri"
+msgstr "gri"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mri"
+msgstr "mri"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "vri"
+msgstr "vri"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + e = ke"
+msgstr "ka + é = ké"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ke"
+msgstr "ké"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "se"
+msgstr "sé"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "me"
+msgstr "mé"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "le"
+msgstr "lé"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + ai = kai"
+msgstr "ka + ai = kai"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kai"
+msgstr "kai"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pai"
+msgstr "pai"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mai"
+msgstr "mai"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bai"
+msgstr "bai"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + am = kam"
+msgstr "ka + am = kam"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kam"
+msgstr "kam"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ram"
+msgstr "ram"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pam"
+msgstr "pam"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bam"
+msgstr "bam"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + an = kan"
+msgstr "ka + an = kan"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kan"
+msgstr "kan"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "han"
+msgstr "han"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "man"
+msgstr "man"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ban"
+msgstr "ban"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ghar"
+msgstr "ghar"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "jal"
+msgstr "djal"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "phal"
+msgstr "phal"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nal"
+msgstr "nal"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bas"
+msgstr "bas"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "van"
+msgstr "van"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "rath"
+msgstr "rath"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kamal"
+msgstr "kamal"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "namak"
+msgstr "namak"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "maTar"
+msgstr "maTar"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "saRak"
+msgstr "saRak"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kalam"
+msgstr "kalam"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "shahad"
+msgstr "chahad"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "batakh"
+msgstr "batakh"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "maala"
+msgstr "mâla"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "naav"
+msgstr "nâv"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nadee"
+msgstr "nadî"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "paanee"
+msgstr "pânî"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "haathee"
+msgstr "hâthî"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kitaab"
+msgstr "kitâb"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "chiRiya"
+msgstr "tchiRiya"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "gulaab"
+msgstr "goulâb"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "phool"
+msgstr "phoûl"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "doodh"
+msgstr "doûdh"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "seb"
+msgstr "séb"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kela"
+msgstr "kéla"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pair"
+msgstr "pair"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mor"
+msgstr "mor"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "tota"
+msgstr "tota"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "paudha"
+msgstr "paodha"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "patang"
+msgstr "patang"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "chaand"
+msgstr "tchând"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "house"
+msgstr "maison"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "water"
+msgstr "eau"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "fruit"
+msgstr "fruit"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "tap"
+msgstr "robinet"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "bus"
+msgstr "bus"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "forest"
+msgstr "forêt"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "chariot"
+msgstr "char"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "lotus"
+msgstr "lotus"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "salt"
+msgstr "sel"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "peas"
+msgstr "pois"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "road"
+msgstr "route"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "pen"
+msgstr "stylo"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "honey"
+msgstr "miel"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "duck"
+msgstr "canard"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "necklace"
+msgstr "collier"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "boat"
+msgstr "bateau"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "river"
+msgstr "rivière"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "elephant"
+msgstr "éléphant"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "book"
+msgstr "livre"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "bird"
+msgstr "oiseau"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "rose"
+msgstr "rose"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "flower"
+msgstr "fleur"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "milk"
+msgstr "lait"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "apple"
+msgstr "pomme"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "banana"
+msgstr "banane"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "foot"
+msgstr "pied"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "peacock"
+msgstr "paon"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "parrot"
+msgstr "perroquet"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "plant"
+msgstr "plante"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "kite"
+msgstr "cerf-volant"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "moon"
+msgstr "lune"
+
 #: src/games/LudoGame.cpp
 #, fuzzy
 msgid "Waiting for"
@@ -38853,6 +39804,31 @@ msgstr "De mémoire"
 #, fuzzy
 msgid "Joined words"
 msgstr "Mots attachés"
+
+#: src/games/TracingCourse.h
+#, fuzzy
+msgid "Consonants"
+msgstr "Consonnes"
+
+#: src/games/TracingCourse.h
+#, fuzzy
+msgid "Vowels"
+msgstr "Voyelles"
+
+#: src/games/TracingCourse.h
+#, fuzzy
+msgid "Matras"
+msgstr "Matras"
+
+#: src/games/TracingCourse.h
+#, fuzzy
+msgid "More matras"
+msgstr "Encore des matras"
+
+#: src/games/TracingCourse.h
+#, fuzzy
+msgid "The last matras"
+msgstr "Les dernières matras"
 
 #: src/games/TracingCourse.h
 #, fuzzy

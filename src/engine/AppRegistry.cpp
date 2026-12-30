@@ -108,6 +108,7 @@ Game& humanBody(GameInstances& games) { return Seat<HumanBodyGame, GameBuild::ha
 Game& animals(GameInstances& games) { return Seat<AnimalsGame, GameBuild::has("animals")>::in(games); }
 Game& mixBag(GameInstances& games) { return Seat<MixBagGame, GameBuild::has("mixbag")>::in(games); }
 Game& bodySystems(GameInstances& games) { return Seat<BodySystemsGame, GameBuild::has("bodysystems")>::in(games); }
+Game& likho(GameInstances& games) { return Seat<LikhoGame, GameBuild::has("likho")>::in(games); }
 /* All but Profiles are built in the arena as they are opened (engine/ScreenArena.h),
  * so for them game() constructs a fresh screen: it is called once per visit,
  * by BrainoApp::enterApp(), and leaveActiveGame() destroys it. */
@@ -214,6 +215,7 @@ constexpr const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
     metadataCatalogApp(animalsAppMetadata(), animals),
     metadataCatalogApp(mixBagAppMetadata(), mixBag),
     metadataCatalogApp(bodySystemsAppMetadata(), bodySystems),
+    metadataCatalogApp(likhoAppMetadata(), likho),
     /* Follows layout: every rect is measured against the live panel, and the
      * practice chart is the one screen here that is better tall. */
     systemApp("scores", "Scores", "Best & worst.", LauncherIcon::Scores, scores,

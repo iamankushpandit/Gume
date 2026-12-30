@@ -438,6 +438,27 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
                            static_cast<int16_t>(cy - 13), 3, amber());
             break;
         }
+        case LauncherIcon::Likho: {
+            /* Hindi's first letter, ka: the game's own strokes for it
+             * (tools/gen_likho_glyphs.py --icon), with the line on top, which
+             * is written last, in the accent. Trace is an A beside dots and
+             * Cursive a slanted line; this is a letter hung from a line. */
+            static constexpr int8_t KA[][2] = {
+                {-4, -4}, {-7, -5}, {-11, -3}, {-13, 1}, {-12, 4}, {-10, 5}, {-6, 6}, {-3, 5}, {0, 2},
+                {0, 0}, {3, -3}, {6, -5}, {8, -5}, {11, -3}, {12, -1}, {12, 2}, {7, 8},
+            };
+            constexpr uint8_t POINTS = sizeof(KA) / sizeof(KA[0]);
+            for (uint8_t i = 0; i + 1 < POINTS; ++i) {
+                const float piece[5] = {cx + KA[i][0] + 1.5f, cy + KA[i][1] + 2.5f,
+                                        cx + KA[i + 1][0] + 1.5f, cy + KA[i + 1][1] + 2.5f, 1.4f};
+                if (tft.drawCapsulesArt(piece, 1, snow())) continue;
+                tft.drawWideLine(cx + KA[i][0] + 1, cy + KA[i][1] + 2, cx + KA[i + 1][0] + 1,
+                                 cy + KA[i + 1][1] + 2, true, snow());
+            }
+            tft.fillRect(cx, cy - 10, 3, 26, snow());
+            tft.fillRect(cx - 16, cy - 13, 34, 3, amber());
+            break;
+        }
         case LauncherIcon::Ludo:
             /* The board's cross, home in the middle in the one accent, and
              * two tokens on their way round. Rule 5: Math's plus is ink drawn

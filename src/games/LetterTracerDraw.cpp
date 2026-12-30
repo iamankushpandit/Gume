@@ -54,8 +54,7 @@ void LetterTracer::drawArrow(Ui::Renderer& tft, const Arrow& a, uint16_t col) {
     const float dx = static_cast<float>(a.tipX - a.tailX);
     const float dy = static_cast<float>(a.tipY - a.tailY);
     const float len = sqrtf(dx * dx + dy * dy);
-    if (len < 0.5f) return;
-    {
+    if (len >= 0.5f) {
         const float ux = dx / len;
         const float uy = dy / len;
         const int16_t hx = static_cast<int16_t>(lroundf(a.tipX - ux * ARROW_HEAD));
@@ -71,12 +70,13 @@ void LetterTracer::drawArrow(Ui::Renderer& tft, const Arrow& a, uint16_t col) {
         const int16_t rx = static_cast<int16_t>(lroundf(hx + uy * ARROW_HALF));
         const int16_t ry = static_cast<int16_t>(lroundf(hy - ux * ARROW_HALF));
         tft.fillTriangle(a.tipX, a.tipY, lx, ly, rx, ry, col);
-        if (a.numbered) {
-            char num[2] = {static_cast<char>('1' + a.stroke), 0};
-            tft.setTextDatum(MC_DATUM);
-            tft.setTextColor(Ui::readOn(col, Ui::bg()), Ui::bg());
-            tft.drawString(num, a.labelX, a.labelY, 1);
-        }
+    }
+    /* With no length it is a number alone: there was no room for its arrow. */
+    if (a.numbered) {
+        char num[2] = {static_cast<char>('1' + a.stroke), 0};
+        tft.setTextDatum(MC_DATUM);
+        tft.setTextColor(Ui::readOn(col, Ui::bg()), Ui::bg());
+        tft.drawString(num, a.labelX, a.labelY, 1);
     }
 }
 
@@ -212,6 +212,24 @@ void LetterTracer::drawStartRing(Ui::Renderer& tft) {
     tft.drawCircle(p.x, p.y, START_RING_R - 1, Ui::warning());
 }
 
+/* A tab's letters, as strokes: finer than a canvas pixel where the platform
+ * can, and as plain lines where the canvas is the panel. */
+void LetterTracer::drawTabPicture(Ui::Renderer& tft, const Rect& r, const Glyph& g,
+                                  uint16_t ink) const {
+    const float cx = r.x + r.w * 0.5f;
+    const float cy = r.y + r.h * 0.5f;
+    for (uint8_t s = 0; s < g.strokeCount; ++s) {
+        const int16_t* p = g.strokes[s].pts;
+        const uint8_t n = g.strokes[s].count;
+        for (uint8_t i = 0; i + 1 < n; ++i, p += 2) {
+            const float piece[5] = {cx + p[0] * 0.1f, cy + p[1] * 0.1f,
+                                    cx + p[2] * 0.1f, cy + p[3] * 0.1f, 0.65f};
+            if (tft.drawCapsulesArt(piece, 1, ink)) continue;
+            tft.drawLine(lroundf(piece[0]), lroundf(piece[1]), lroundf(piece[2]), lroundf(piece[3]), ink);
+        }
+    }
+}
+
 void LetterTracer::drawModeTabs(Ui::Renderer& tft) {
     const uint16_t activeBg = Ui::warning();
     const uint16_t activeTxt = Ui::inkFor(activeBg);
@@ -231,7 +249,12 @@ void LetterTracer::drawModeTabs(Ui::Renderer& tft) {
     for (uint8_t i = 0; i < setCount_; ++i) {
         /* "Words" is translated; "ABC", "abc" and "123" are what is traced
          * and have no translation, so tr() gives them back as they are. */
-        tab(setTabRect(l, i), tr(sets_[i].label), i == setIndex_);
+        const bool active = i == setIndex_;
+        const Glyph* picture = sets_[i].tab;
+        tab(setTabRect(l, i), picture != nullptr ? "" : tr(sets_[i].label), active);
+        if (picture != nullptr) {
+            drawTabPicture(tft, setTabRect(l, i), *picture, active ? activeTxt : inactiveTxt);
+        }
     }
     tab(l.retry, tr("Again"), false);
     tab(l.next, tr("Next"), false);
@@ -244,14 +267,33 @@ void LetterTracer::drawModeTabs(Ui::Renderer& tft) {
 
 /* What to write, in ordinary type, above the canvas. */
 void LetterTracer::drawCaption(Ui::Renderer& tft) {
-    char buf[2];
+    char buf[CAPTION_MAX];
     const Layout l = lay();
     tft.fillRect(l.captionX, l.captionY, l.captionW, l.captionH, Ui::bg());
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(Ui::text(), Ui::bg());
-    tft.drawString(caption(buf, sizeof(buf)),
-                   static_cast<int16_t>(l.captionX + l.captionW / 2),
-                   static_cast<int16_t>(l.captionY + l.captionH / 2), 2);
+    const char* words = caption(buf, sizeof(buf));
+    const int16_t x = static_cast<int16_t>(l.captionX + l.captionW / 2);
+    const int16_t y = static_cast<int16_t>(l.captionY + l.captionH / 2);
+    if (tft.textWidth(words, Ui::Type::Text) <= l.captionW) {
+        tft.drawString(words, x, y, Ui::Type::Text);
+        return;
+    }
+    /* "ka + aa = kaa" beside the copy of a console held upright in two hands
+     * has 52 pixels: two small lines, and never a line cut at both ends. */
+    char lines[2][Ui::WRAP_LINE_MAX];
+    const uint8_t need = Ui::wrapLines(tft, words, l.captionW, Ui::Type::Caption, lines, 2);
+    if (need > 2 && set().meanings != nullptr) {
+        /* "patang: cerf-volant" does not go in there. How the word is read is
+         * the half that is about the letters, so it is the half that stays. */
+        words = Lang::tr(set().names[glyphIndex_ - setFirstIndex()]);
+    }
+    if (need != 2) {
+        tft.drawString(words, x, y, Ui::Type::Caption);
+        return;
+    }
+    tft.drawString(lines[0], x, static_cast<int16_t>(y - 5), Ui::Type::Caption);
+    tft.drawString(lines[1], x, static_cast<int16_t>(y + 5), Ui::Type::Caption);
 }
 
 /* The finished shape, faintly, under everything else.
@@ -267,7 +309,20 @@ void LetterTracer::drawCaption(Ui::Renderer& tft) {
  * visibly corners on the tight curves -- which is exactly where a young player needs
  * the target to be accurate. */
 void LetterTracer::drawGhost(Ui::Renderer& tft) {
-    if (glyphs_ == nullptr || aids_ >= 2) return;   // from memory: no ghost
+    if (glyphs_ == nullptr) return;
+    /* A letter that stands there already is a pen's width, where the ghost is
+     * a hairline: it is not to be written. It stays from memory too. */
+    if (const Glyph* p = paleGlyph()) {
+        for (uint8_t st = 0; st < p->strokeCount; ++st) {
+            const Stroke& s = p->strokes[st];
+            if (s.count == 1) tft.fillCircle(scaleX(s.pts[0]), scaleY(s.pts[1]), LONE_DOT_R, Ui::outline());
+            for (uint8_t i = 0; i + 1 < s.count; ++i) {
+                tft.drawWideLine(scaleX(s.pts[i * 2]), scaleY(s.pts[i * 2 + 1]), scaleX(s.pts[i * 2 + 2]),
+                                 scaleY(s.pts[i * 2 + 3]), false, Ui::outline());
+            }
+        }
+    }
+    if (aids_ >= 2) return;   // from memory: no ghost
     const Glyph& g = glyph();
     for (uint8_t st = 0; st < g.strokeCount && st < MAX_STROKES; ++st) {
         const Stroke& s = g.strokes[st];
@@ -301,7 +356,9 @@ void LetterTracer::drawAllDots(Ui::Renderer& tft) {
             drawTracedSegment(tft, static_cast<uint8_t>(start + i),
                               static_cast<uint8_t>(start + i + 1));
         }
-        const int16_t dotR = dotRadius();
+        /* A stroke that is one dot is part of the letter, not a step on the
+         * way, and is drawn as large as a pen makes it. */
+        const int16_t dotR = len == 1 ? max<int16_t>(dotRadius(), LONE_DOT_R) : dotRadius();
         for (uint8_t i = 0; i < len && start + i < MAX_POINTS; ++i) {
             const uint8_t idx = static_cast<uint8_t>(start + i);
             if (i < inked) {
