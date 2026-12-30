@@ -7,7 +7,7 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
-// Covers: animals botany humanbody space roman math multiply counting fingers numberline shapearith time percent fractions sort calendar flags states stateflags statemaps
+// Covers: animals botany humanbody bodysystems space roman math multiply counting fingers numberline shapearith time percent fractions sort calendar flags states stateflags statemaps
 
 // Host-side test of src/ui/ButtonText.h against every answer a quiz can deal
 // (issue 194): every option string of every level of every course, laid into
@@ -55,6 +55,8 @@
 #include "FingersCourse.h"
 #include "FractionsCourse.h"
 #include "HumanBodyCourse.h"
+#include "BodySystemsCourse.h"
+#include "BodySystemsLayout.h"
 #include "MathCourse.h"
 #include "MultiplicationCourse.h"
 #include "NumberLineCourse.h"
@@ -319,6 +321,34 @@ static void collectTextQuizzes() {
                                               [](uint8_t l, uint16_t i, uint32_t s, HumanBodyCourse::Question& x) {
                                                   HumanBodyCourse::make(l, i, s, x);
                                               });
+    }
+    {
+        /* BodySystemsLayout.h, an answer's row less its MARK_ROOM: every
+         * kind of question whose answers are words, those Mix Bag leaves out
+         * included. */
+        namespace BC = BodySystemsCourse;
+        Quiz& q = quiz("bodysystems", {{"landscape", 176, 23, 2}, {"portrait", 96, 41, 2}});
+        for (uint8_t level = 1; level <= BC::LEVEL_COUNT; ++level) {
+            for (uint16_t item = 0; item < BC::poolSize(level); ++item) {
+                for (uint32_t s = 0; s < 8; ++s) {
+                    BC::Question x;
+                    BC::make(level, item, seedAt(s), x);
+                    if (x.kind == BC::Kind::Next) continue;     // its answers are places
+                    for (const char* o : x.option) addWord(q, o, true);
+                }
+            }
+        }
+        /* And the names of the way so far, beside the body. They are no
+         * button's words, so the air a button keeps is given back. */
+        auto step = [](const char* where, const BodySystemsLayout::Layout& L) {
+            return Button{where, static_cast<int16_t>(L.wayWidth() + ButtonText::INSET), L.wayStep(), 2};
+        };
+        Quiz& way = quiz("bodysystems, the way", {step("a step, landscape", BodySystemsLayout::LANDSCAPE),
+                                                  step("a step, portrait", BodySystemsLayout::PORTRAIT)});
+        for (const BC::Journey& j : BC::JOURNEYS) {
+            if (!BC::somewhere(j.steps[0].spot)) continue;
+            for (uint8_t i = 0; i < j.count; ++i) addWord(way, j.steps[i].name, true);
+        }
     }
 }
 

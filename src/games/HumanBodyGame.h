@@ -58,7 +58,6 @@ private:
     uint8_t shownPart() const;
     uint8_t figureState() const;
     void drawFigure(Ui::Renderer& tft, uint8_t part, bool skeleton);
-    void drawSkeleton(Ui::Renderer& tft);
     void drawPart(Ui::Renderer& tft, uint8_t part);
     void drawQuestion(Ui::Renderer& tft);
     void drawNote(Ui::Renderer& tft);

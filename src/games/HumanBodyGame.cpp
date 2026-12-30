@@ -9,12 +9,14 @@
 
 #include "HumanBodyGame.h"
 #include "HumanBodyArt.h"
+#include "HumanBodyFigure.h"
 #include "TallNote.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
 #include "ui/PanelArt.h"
 
 using Lang::tr;
+using namespace HumanBodyFigure;
 
 namespace {
 /* The lit part. Fixed, because it is art: an orange reads on the body's tone
@@ -66,110 +68,8 @@ static_assert(OX - 2 >= FIG_X && OX + HumanBodyArt::W + 2 <= FIG_X + FIG_W &&
               "the body leaves its column");
 
 namespace HB = HumanBodyCourse;
-
-/* One row of the figure, grown by `grow` (0..2) pixels each way, into
- * `out`: element x+2 is column x, from -2 to W+1 (W+4 of them -- wider than
- * any machine word, so a byte each). The mask holds the left half; the
- * right is its mirror. */
-constexpr int16_t ROW_CELLS = HumanBodyArt::W + 4;
-
-void bodyRow(int16_t y, int16_t grow, uint8_t (&out)[ROW_CELLS]) {
-    constexpr int16_t HALF = HumanBodyArt::W / 2;
-    uint8_t row[ROW_CELLS] = {};
-    for (int16_t yy = static_cast<int16_t>(y - grow); yy <= y + grow; ++yy) {
-        if (yy < 0 || yy >= HumanBodyArt::H) continue;
-        const uint8_t* bytes = HumanBodyArt::MASK[yy];
-        for (int16_t x = 0; x < HALF; ++x) {
-            if ((bytes[x >> 3] >> (7 - (x & 7))) & 1u) {
-                row[x + 2] = 1;
-                row[MIRROR - x + 2] = 1;
-            }
-        }
-    }
-    for (int16_t i = 0; i < ROW_CELLS; ++i) {
-        uint8_t on = 0;
-        for (int16_t g = static_cast<int16_t>(-grow); g <= grow && !on; ++g) {
-            const int16_t j = static_cast<int16_t>(i + g);
-            on = (j >= 0 && j < ROW_CELLS) ? row[j] : 0;
-        }
-        out[i] = on;
-    }
-}
-
-/* The figure in `c`, grown by `grow` for an outline drawn under it. A
- * platform that draws finer than the canvas fills it from the outline the
- * mask was made from (PanelArt::drawPicture); a board draws the mask's runs. */
-void drawBody(Ui::Renderer& tft, int16_t grow, uint16_t c) {
-    if (tft.drawPictureArt(PanelArt::PICTURE_BODY, OX, OY, HumanBodyArt::W, HumanBodyArt::H,
-                           grow, c)) {
-        return;
-    }
-    for (int16_t y = static_cast<int16_t>(-grow); y < HumanBodyArt::H + grow; ++y) {
-        uint8_t row[ROW_CELLS];
-        bodyRow(y, grow, row);
-        constexpr int16_t NO_RUN = -100;
-        int16_t start = NO_RUN;
-        for (int16_t x = -2; x <= HumanBodyArt::W + 2; ++x) {
-            const bool on = x <= HumanBodyArt::W + 1 && row[x + 2];
-            if (on && start == NO_RUN) {
-                start = x;
-            } else if (!on && start != NO_RUN) {
-                tft.fillCells(OX + start, OY + y, x - start, 1, c);
-                start = NO_RUN;
-            }
-        }
-    }
-}
-
-/* One part -- an organ, a muscle or a bone -- in `c`, from HumanBodyArt:
- * its silhouette traced from the drawing it came from, in its own box on the
- * figure. A platform that draws finer than the canvas fills the outline the
- * mask was made from, and then the part's folds or shading in a darker
- * shade of `c` (`folds`, the same part's PICTURE_..._FOLDS picture); a board
- * draws the mask's runs, and a mirrored part again about the figure's
- * middle, as the body is. */
-void drawArt(Ui::Renderer& tft, const HumanBodyArt::PartArt& a, int picture, int folds, uint16_t c) {
-    const uint16_t dark = Ui::mix(c, 0x0000, 38);
-    if (a.mirror) {
-        if (tft.drawPictureArt(static_cast<uint8_t>(picture), OX, OY, HumanBodyArt::W,
-                               HumanBodyArt::H, 0.0f, c)) {
-            tft.drawPictureArt(static_cast<uint8_t>(folds), OX, OY, HumanBodyArt::W,
-                               HumanBodyArt::H, 0.0f, dark);
-            return;
-        }
-    } else if (tft.drawPictureArt(static_cast<uint8_t>(picture), OX + a.x, OY + a.y, a.w, a.h,
-                                  0.0f, c)) {
-        tft.drawPictureArt(static_cast<uint8_t>(folds), OX + a.x, OY + a.y, a.w, a.h, 0.0f, dark);
-        return;
-    }
-    const uint8_t stride = static_cast<uint8_t>((a.w + 7) / 8);
-    for (uint8_t y = 0; y < a.h; ++y) {
-        const uint8_t* row = &HumanBodyArt::BITS[a.offset + y * stride];
-        int16_t start = -1;
-        for (int16_t x = 0; x <= a.w; ++x) {
-            const bool on = x < a.w && ((row[x >> 3] >> (7 - (x & 7))) & 1u);
-            if (on && start < 0) {
-                start = x;
-            } else if (!on && start >= 0) {
-                const int16_t len = static_cast<int16_t>(x - start);
-                tft.fillCells(OX + a.x + start, OY + a.y + y, len, 1, c);
-                if (a.mirror) tft.fillCells(OX + MIRROR - (a.x + x - 1), OY + a.y + y, len, 1, c);
-                start = -1;
-            }
-        }
-    }
-}
-
-void drawOrgan(Ui::Renderer& tft, HumanBodyArt::Organ organ, uint16_t c) {
-    const int n = static_cast<int>(organ);
-    drawArt(tft, HumanBodyArt::ORGANS[organ], static_cast<int>(PanelArt::PICTURE_ORGAN) + n,
-            static_cast<int>(PanelArt::PICTURE_ORGAN_FOLDS) + n, c);
-}
-
-void drawBoneArt(Ui::Renderer& tft, uint8_t bone, uint16_t c) {
-    drawArt(tft, HumanBodyArt::BONES[bone], static_cast<int>(PanelArt::PICTURE_BONE) + bone,
-            static_cast<int>(PanelArt::PICTURE_BONE_FOLDS) + bone, c);
-}
+static_assert(HB::FOOT - HB::SKULL + 1 == HumanBodyArt::BONE_COUNT,
+              "HumanBodyArt's bones are the course's, in its order");
 
 /* A joint, on both sides: a ring round where the bones meet. */
 void drawJoint(Ui::Renderer& tft, const HumanBodyArt::Joint& j, uint16_t c) {
@@ -326,9 +226,9 @@ void HumanBodyGame::drawFigure(Ui::Renderer& tft, uint8_t part, bool skeleton) {
     tft.fillRoundRect(FIG_X, FIG_Y, FIG_W, FIG_H, 8, Ui::panel());
     const uint16_t bodyFill = Ui::mix(Ui::panel(), Ui::text(), 22);
     const bool skin = part == HB::SKIN;
-    drawBody(tft, skin ? 2 : 1, skin ? LIT : Ui::muted());
-    drawBody(tft, 0, bodyFill);
-    if (skeleton) drawSkeleton(tft);
+    drawBody(tft, OX, OY, skin ? 2 : 1, skin ? LIT : Ui::muted());
+    drawBody(tft, OX, OY, 0, bodyFill);
+    if (skeleton) drawSkeleton(tft, OX, OY, boneColour());
     if (part != HB::NONE && !skin) drawPart(tft, part);
 }
 
@@ -342,56 +242,43 @@ void HumanBodyGame::drawPart(Ui::Renderer& tft, uint8_t part) {
     };
     auto C = [&](int16_t x, int16_t y, int16_t r, uint16_t c) { tft.fillCircle(OX + x, OY + y, r, c); };
     switch (part) {
-        case HB::BRAIN: drawOrgan(tft, HumanBodyArt::ORGAN_BRAIN, LIT); break;
+        case HB::BRAIN: drawOrgan(tft, OX, OY, HumanBodyArt::ORGAN_BRAIN, LIT); break;
         case HB::EYES: C(36, 12, 2, LIT); C(MIRROR - 36, 12, 2, LIT); break;
         case HB::EARS: C(31, 13, 2, LIT); C(MIRROR - 31, 13, 2, LIT); break;
         case HB::NOSE: tft.fillTriangle(OX + 39, OY + 12, OX + 37, OY + 18, OX + 42, OY + 18, LIT); break;
         case HB::TONGUE: R(36, 19, 8, 3, 1, LIT); break;
         /* The heart is on the body's left, which is the viewer's right, and
          * the liver on its right: as drawn. */
-        case HB::HEART: drawOrgan(tft, HumanBodyArt::ORGAN_HEART, LIT); break;
-        case HB::LUNGS: drawOrgan(tft, HumanBodyArt::ORGAN_LUNGS, LIT); break;   // with the windpipe and bronchi
-        case HB::WINDPIPE: drawOrgan(tft, HumanBodyArt::ORGAN_WINDPIPE, LIT); break;
-        case HB::FOOD_PIPE: drawOrgan(tft, HumanBodyArt::ORGAN_FOOD_PIPE, LIT); break;
+        case HB::HEART: drawOrgan(tft, OX, OY, HumanBodyArt::ORGAN_HEART, LIT); break;
+        case HB::LUNGS: drawOrgan(tft, OX, OY, HumanBodyArt::ORGAN_LUNGS, LIT); break;   // with the windpipe and bronchi
+        case HB::WINDPIPE: drawOrgan(tft, OX, OY, HumanBodyArt::ORGAN_WINDPIPE, LIT); break;
+        case HB::FOOD_PIPE: drawOrgan(tft, OX, OY, HumanBodyArt::ORGAN_FOOD_PIPE, LIT); break;
         case HB::SPINAL_CORD:
             /* Inside the spine: the vertebrae round it, then the cord. */
-            drawBoneArt(tft, HumanBodyArt::BONE_SPINE, boneColour());
-            drawOrgan(tft, HumanBodyArt::ORGAN_SPINAL_CORD, LIT);
+            drawBoneArt(tft, OX, OY, HumanBodyArt::BONE_SPINE, boneColour());
+            drawOrgan(tft, OX, OY, HumanBodyArt::ORGAN_SPINAL_CORD, LIT);
             break;
-        case HB::STOMACH: drawOrgan(tft, HumanBodyArt::ORGAN_STOMACH, LIT); break;
-        case HB::LIVER: drawOrgan(tft, HumanBodyArt::ORGAN_LIVER, LIT); break;
-        case HB::KIDNEYS: drawOrgan(tft, HumanBodyArt::ORGAN_KIDNEYS, LIT); break;   // behind the gut
-        case HB::INTESTINES: drawOrgan(tft, HumanBodyArt::ORGAN_INTESTINES, LIT); break;
-        case HB::BLADDER: drawOrgan(tft, HumanBodyArt::ORGAN_BLADDER, LIT); break;
+        case HB::STOMACH: drawOrgan(tft, OX, OY, HumanBodyArt::ORGAN_STOMACH, LIT); break;
+        case HB::LIVER: drawOrgan(tft, OX, OY, HumanBodyArt::ORGAN_LIVER, LIT); break;
+        case HB::KIDNEYS: drawOrgan(tft, OX, OY, HumanBodyArt::ORGAN_KIDNEYS, LIT); break;   // behind the gut
+        case HB::INTESTINES: drawOrgan(tft, OX, OY, HumanBodyArt::ORGAN_INTESTINES, LIT); break;
+        case HB::BLADDER: drawOrgan(tft, OX, OY, HumanBodyArt::ORGAN_BLADDER, LIT); break;
         default:
             /* A bone is lit where the skeleton draws it. */
             if (HB::PARTS[part].kind == HB::BONE) {
-                drawBoneArt(tft, static_cast<uint8_t>(part - HB::SKULL), LIT);
+                drawBoneArt(tft, OX, OY, static_cast<uint8_t>(part - HB::SKULL), LIT);
             }
             break;
-        case HB::BICEPS: drawOrgan(tft, HumanBodyArt::ORGAN_BICEPS, LIT); break;
-        case HB::DIAPHRAGM: drawOrgan(tft, HumanBodyArt::ORGAN_DIAPHRAGM, LIT); break;
-        case HB::QUADRICEPS: drawOrgan(tft, HumanBodyArt::ORGAN_QUADRICEPS, LIT); break;
-        case HB::CALF: drawOrgan(tft, HumanBodyArt::ORGAN_CALF, LIT); break;
+        case HB::BICEPS: drawOrgan(tft, OX, OY, HumanBodyArt::ORGAN_BICEPS, LIT); break;
+        case HB::DIAPHRAGM: drawOrgan(tft, OX, OY, HumanBodyArt::ORGAN_DIAPHRAGM, LIT); break;
+        case HB::QUADRICEPS: drawOrgan(tft, OX, OY, HumanBodyArt::ORGAN_QUADRICEPS, LIT); break;
+        case HB::CALF: drawOrgan(tft, OX, OY, HumanBodyArt::ORGAN_CALF, LIT); break;
         case HB::SHOULDER: drawJoint(tft, HumanBodyArt::JOINT_SHOULDER, LIT); break;
         case HB::ELBOW: drawJoint(tft, HumanBodyArt::JOINT_ELBOW, LIT); break;
         case HB::HIP: drawJoint(tft, HumanBodyArt::JOINT_HIP, LIT); break;
         case HB::KNEE: drawJoint(tft, HumanBodyArt::JOINT_KNEE, LIT); break;
         case HB::ANKLE: drawJoint(tft, HumanBodyArt::JOINT_ANKLE, LIT); break;
     }
-}
-
-/* Every bone, from DBCLS's skeleton (HumanBodyArt::BONES), back to front:
- * what sits behind the ribs first. */
-void HumanBodyGame::drawSkeleton(Ui::Renderer& tft) {
-    static constexpr uint8_t ORDER[] = {
-        HB::SHOULDER_BLADE, HB::SPINE, HB::RIBS, HB::BREASTBONE, HB::COLLARBONE, HB::PELVIS,
-        HB::SKULL, HB::JAWBONE, HB::HUMERUS, HB::FOREARM, HB::HAND, HB::FEMUR,
-        HB::SHIN, HB::FIBULA, HB::KNEECAP, HB::FOOT};
-    static_assert(sizeof(ORDER) == HumanBodyArt::BONE_COUNT, "every bone of the skeleton, once");
-    static_assert(HB::FOOT - HB::SKULL + 1 == HumanBodyArt::BONE_COUNT,
-                  "HumanBodyArt's bones are the course's, in its order");
-    for (uint8_t part : ORDER) drawBoneArt(tft, static_cast<uint8_t>(part - HB::SKULL), boneColour());
 }
 
 void HumanBodyGame::drawQuestion(Ui::Renderer& tft) {

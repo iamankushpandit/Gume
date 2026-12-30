@@ -37,7 +37,7 @@
     X(fractions) X(percent) X(money) X(sort) X(roman) X(time) X(calendar) X(shapecolor)        \
     X(spanish) X(signs) X(grewords) X(wordsearch) X(crossword)             \
     X(flags) X(states) X(stateflags) X(statemaps) X(space) X(botany) X(humanbody) X(animals)   \
-    X(elements) X(circuits) X(colormix) X(memory) X(cinnamon) X(oddone) X(microku)
+    X(bodysystems) X(elements) X(circuits) X(colormix) X(memory) X(cinnamon) X(oddone) X(microku)
 
 #define PLAY_TABLE(R)                                                                          \
     R(counting, 1, 2, "counting up to ten things", None, 0, fingers, Picture, shapearith)      \
@@ -78,6 +78,7 @@
     R(botany, 1, 9, "how a plant is made and lives", None, 0, None, Another, animals)          \
     R(botany, 10, 16, "life cycles, habitats and food chains", None, 0, animals, Another, animals) \
     R(humanbody, 1, 12, "organs, bones and staying healthy", None, 0, None, Another, animals)  \
+    R(bodysystems, 1, 12, "how the parts of the body work together", humanbody, 3, humanbody, Another, animals) \
     R(animals, 1, 7, "kinds of animals and their bodies", None, 0, None, Another, humanbody)   \
     R(animals, 8, 14, "habitats, food chains and life cycles", None, 0, botany, Another, botany) \
     R(elements, 1, 9, "the elements and their places", None, 0, None, Another, circuits)       \

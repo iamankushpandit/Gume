@@ -55,6 +55,7 @@ constexpr Entry ENTRIES[] = {
     {"botany", Subject::World},
     {"humanbody", Subject::World},
     {"animals", Subject::World},
+    {"bodysystems", Subject::World},
     {"elements", Subject::World},
     {"circuits", Subject::World},
     {"colormix", Subject::World},

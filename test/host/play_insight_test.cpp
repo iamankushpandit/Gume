@@ -431,7 +431,7 @@ static void table() {
         {"time", "Time"}, {"calendar", "Calendar"}, {"shapecolor", "Shapes"}, {"spanish", "Spanish"},
         {"grewords", "Gre"}, {"wordsearch", "WordSearch"}, {"crossword", "Crossword"}, {"flags", "Flag"},
         {"states", "States"}, {"stateflags", "StateImage"}, {"statemaps", "StateImage"}, {"space", "Space"},
-        {"botany", "Botany"}, {"humanbody", "HumanBody"}, {"animals", "Animals"}, {"elements", "Elements"},
+        {"botany", "Botany"}, {"humanbody", "HumanBody"}, {"bodysystems", "BodySystems"}, {"animals", "Animals"}, {"elements", "Elements"},
         {"circuits", "Circuits"}, {"colormix", "ColorMix"}, {"memory", "Memory"}, {"cinnamon", "Cinnamon"},
         {"oddone", "OddOne"}};
     std::map<std::string, int> upTo;
