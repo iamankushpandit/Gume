@@ -2708,16 +2708,66 @@ def cursive_by_touch(walk: "Walk"):
     tracing(walk, "touch")
 
 
+def barakhadi(walk: "Walk", way: str):
+    """Likho's third part: its tab shows the letters to pick from, the first of
+    them opens its row, a sign of it is written and Next brings the second; the
+    tab leads back to the letters. Its tabs are pictures: buttons with no name,
+    each wider than a letter's box."""
+    game = TracingPlay(walk, way)
+
+    def tabs() -> list[list]:
+        side = [b for b in game.nameless() if 0.01 < game.share(b) < 0.05]
+        widest = max((b[2] - b[0] for b in side), default=0)
+        return sorted((b for b in side if b[2] - b[0] > 0.8 * widest), key=lambda b: b[1])[:4]
+
+    def letters() -> list[list]:
+        wide = min((b[2] - b[0] for b in tabs()), default=0)
+        boxes = [b for b in game.nameless() if game.share(b) > 0.007 and b[2] - b[0] < 0.8 * wide]
+        return sorted(boxes, key=lambda b: (b[1], b[0]))
+
+    walk.c.settle(0.6)           # the buttons sleep for half a second after a stroke
+    if len(tabs()) != 4:
+        walk.fail(f"Likho has {len(tabs())} tabs, not 4 ({game.nameless()})")
+        return
+    game.press(tabs()[2])
+    if not walk.wait(lambda: len(letters()) == 37):
+        walk.fail(f"the barakhadi's tab shows {len(letters())} letters, not 37")
+        return
+    walk.c.shot(f"Likho, the letters of the barakhadi, by {way}", walk.shots)
+    game.press(letters()[0])
+    if not walk.wait(lambda: game.named("Next") and game.dot() is not None):
+        walk.fail(f"a letter of the barakhadi does not open its row (has {walk.names(False)})")
+        return
+    if game.trace(game.DOTS) == 0 or game.dot() is not None:
+        walk.fail("the first sign of the row is not written")
+    walk.c.settle(0.6)
+    game.press(game.named("Next"))
+    if not walk.wait(lambda: game.dot() is not None):
+        walk.fail("Next does not bring the second sign of the row")
+    walk.c.shot(f"Likho, the second sign of a row, by {way}", walk.shots)
+    walk.c.settle(0.6)
+    game.press(tabs()[2])
+    if not walk.wait(lambda: len(letters()) == 37):
+        walk.fail("the tab does not lead back from a row to the letters")
+        return
+    game.press(tabs()[0])        # the next play begins on a letter
+    if not walk.wait(lambda: game.named("Next") is not None):
+        walk.fail("the first tab does not lead from the barakhadi to a letter")
+    walk.checked += 1
+
+
 @plays("likho", "keys")
 @part(covers="game:likho", needs="keys controls")
 def likho_by_keys(walk: "Walk"):
     tracing(walk, "keys")
+    barakhadi(walk, "keys")
 
 
 @plays("likho", "touch")
 @part(covers="game:likho", needs="touch controls")
 def likho_by_touch(walk: "Walk"):
     tracing(walk, "touch")
+    barakhadi(walk, "touch")
 
 
 @part(covers="game:trace game:cursive storage", needs="keys controls")

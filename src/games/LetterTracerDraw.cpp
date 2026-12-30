@@ -216,51 +216,37 @@ void LetterTracer::drawStartRing(Ui::Renderer& tft) {
  * can, and as plain lines where the canvas is the panel. */
 void LetterTracer::drawTabPicture(Ui::Renderer& tft, const Rect& r, const Glyph& g,
                                   uint16_t ink) const {
-    const float cx = r.x + r.w * 0.5f;
-    const float cy = r.y + r.h * 0.5f;
-    for (uint8_t s = 0; s < g.strokeCount; ++s) {
-        const int16_t* p = g.strokes[s].pts;
-        const uint8_t n = g.strokes[s].count;
-        for (uint8_t i = 0; i + 1 < n; ++i, p += 2) {
-            const float piece[5] = {cx + p[0] * 0.1f, cy + p[1] * 0.1f,
-                                    cx + p[2] * 0.1f, cy + p[3] * 0.1f, 0.65f};
-            if (tft.drawCapsulesArt(piece, 1, ink)) continue;
-            tft.drawLine(lroundf(piece[0]), lroundf(piece[1]), lroundf(piece[2]), lroundf(piece[3]), ink);
-        }
+    drawSmall(tft, g, r.x + r.w * 0.5f, r.y + r.h * 0.5f, 0.1f, 0, 0, 0.65f, ink);
+}
+
+void LetterTracer::drawTab(Ui::Renderer& tft, const Rect& r, const char* label, bool active) const {
+    const uint16_t ground = active ? Ui::warning() : Ui::panel();
+    tft.fillRoundRect(r.x, r.y, r.w, r.h, 4, ground);
+    tft.drawRoundRect(r.x, r.y, r.w, r.h, 4, Ui::outline());
+    tft.setTextColor(active ? Ui::inkFor(ground) : Ui::text(), ground);
+    tft.setTextDatum(MC_DATUM);
+    tft.drawString(label, r.x + r.w / 2, r.y + r.h / 2, 1);
+}
+
+void LetterTracer::drawTabs(Ui::Renderer& tft) const {
+    const Layout l = lay();
+    for (uint8_t i = 0; i < setCount_; ++i) {
+        const bool active = i == setIndex_;
+        const Glyph* picture = sets_[i].tab;
+        drawTab(tft, setTabRect(l, i), picture != nullptr ? "" : tr(sets_[i].label), active);
+        if (picture == nullptr) continue;
+        drawTabPicture(tft, setTabRect(l, i), *picture, active ? Ui::inkFor(Ui::warning()) : Ui::text());
     }
 }
 
 void LetterTracer::drawModeTabs(Ui::Renderer& tft) {
-    const uint16_t activeBg = Ui::warning();
-    const uint16_t activeTxt = Ui::inkFor(activeBg);
-    const uint16_t inactiveBg = Ui::panel();
-    const uint16_t inactiveTxt = Ui::text();
-
-    auto tab = [&](Rect r, const char* label, bool active) {
-        tft.fillRoundRect(r.x, r.y, r.w, r.h, 4, active ? activeBg : inactiveBg);
-        tft.drawRoundRect(r.x, r.y, r.w, r.h, 4, Ui::outline());
-        tft.setTextColor(active ? activeTxt : inactiveTxt,
-                         active ? activeBg : inactiveBg);
-        tft.setTextDatum(MC_DATUM);
-        tft.drawString(label, r.x + r.w / 2, r.y + r.h / 2, 1);
-    };
-
     const Layout l = lay();
-    for (uint8_t i = 0; i < setCount_; ++i) {
-        /* "Words" is translated; "ABC", "abc" and "123" are what is traced
-         * and have no translation, so tr() gives them back as they are. */
-        const bool active = i == setIndex_;
-        const Glyph* picture = sets_[i].tab;
-        tab(setTabRect(l, i), picture != nullptr ? "" : tr(sets_[i].label), active);
-        if (picture != nullptr) {
-            drawTabPicture(tft, setTabRect(l, i), *picture, active ? activeTxt : inactiveTxt);
-        }
-    }
-    tab(l.retry, tr("Again"), false);
-    tab(l.next, tr("Next"), false);
-    tab(l.prev, tr("Prev"), false);
+    drawTabs(tft);
+    drawTab(tft, l.retry, tr("Again"), false);
+    drawTab(tft, l.next, tr("Next"), false);
+    drawTab(tft, l.prev, tr("Prev"), false);
     if (swapsColumns()) {
-        tab(HANDS_BUTTON, "", false);
+        drawTab(tft, HANDS_BUTTON, "", false);
         drawHands(tft, HANDS_BUTTON.x + 18, HANDS_BUTTON.y + 12, Ui::text());
     }
 }
@@ -283,10 +269,13 @@ void LetterTracer::drawCaption(Ui::Renderer& tft) {
      * has 52 pixels: two small lines, and never a line cut at both ends. */
     char lines[2][Ui::WRAP_LINE_MAX];
     const uint8_t need = Ui::wrapLines(tft, words, l.captionW, Ui::Type::Caption, lines, 2);
-    if (need > 2 && set().meanings != nullptr) {
+    const uint8_t n = static_cast<uint8_t>(glyphIndex_ - setFirstIndex());
+    if (need > 2 && set().adds != nullptr && set().adds[n] != nullptr) {
+        words = Lang::trc("a Hindi syllable", set().names[n]);   // of "chha + aa = chhaa"
+    } else if (need > 2 && set().meanings != nullptr) {
         /* "patang: cerf-volant" does not go in there. How the word is read is
          * the half that is about the letters, so it is the half that stays. */
-        words = Lang::tr(set().names[glyphIndex_ - setFirstIndex()]);
+        words = Lang::tr(set().names[n]);
     }
     if (need != 2) {
         tft.drawString(words, x, y, Ui::Type::Caption);
@@ -377,6 +366,10 @@ void LetterTracer::drawAllDots(Ui::Renderer& tft) {
 }
 
 void LetterTracer::drawProgress(Ui::Renderer& tft) {
+    if (set().run) {
+        drawRunProgress(tft);
+        return;
+    }
     uint16_t totalPoints = 0;
     uint16_t claimedPoints = 0;
 
@@ -419,7 +412,8 @@ void LetterTracer::drawCompleteStatus(Ui::Renderer& tft) {
     /* A stage's name in another language may be wider than the canvas. */
     const uint8_t type = tft.textWidth(words, Ui::Type::Text) + 16 > l.drawW ? Ui::Type::Caption : Ui::Type::Text;
     const int16_t wide = static_cast<int16_t>(tft.textWidth(words, type) + 16);
-    const int16_t w = wide > l.badgeMinW ? (wide > l.drawW ? l.drawW : wide) : l.badgeMinW;
+    /* A run's bar is as wide as the canvas, so its badge is too. */
+    const int16_t w = set().run ? l.drawW : wide > l.badgeMinW ? (wide > l.drawW ? l.drawW : wide) : l.badgeMinW;
     const int16_t h = 21;
     const int16_t x = static_cast<int16_t>(l.drawX + (l.drawW - w) / 2);
     const int16_t y = static_cast<int16_t>(l.drawY + l.drawH + 5);

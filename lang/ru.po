@@ -29601,7 +29601,7 @@ msgstr "Правая"
 msgid "Both sides"
 msgstr "Обе"
 
-#: src/games/LetterTracerDraw.cpp
+#: src/games/LetterTracerDraw.cpp src/games/LikhoRowScreens.cpp
 #, fuzzy
 msgid "Again"
 msgstr "Ещё раз"
@@ -29628,8 +29628,146 @@ msgstr "ка"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kaa"
+msgstr "каа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ki"
+msgstr "ки"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kee"
+msgstr "кии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ku"
+msgstr "ку"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "koo"
+msgstr "куу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kri"
+msgstr "кри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ke"
+msgstr "ке"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kai"
+msgstr "кай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ko"
+msgstr "ко"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kau"
+msgstr "кау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kam"
+msgstr "кам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kah"
+msgstr "ках"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "kha"
 msgstr "кха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khaa"
+msgstr "кхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khi"
+msgstr "кхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khee"
+msgstr "кхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khu"
+msgstr "кху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khoo"
+msgstr "кхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khe"
+msgstr "кхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khai"
+msgstr "кхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kho"
+msgstr "кхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khau"
+msgstr "кхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kham"
+msgstr "кхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khah"
+msgstr "кхах"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29638,13 +29776,152 @@ msgstr "га"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gaa"
+msgstr "гаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gi"
+msgstr "ги"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gee"
+msgstr "гии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gu"
+msgstr "гу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "goo"
+msgstr "гуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gri"
+msgstr "гри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ge"
+msgstr "ге"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gai"
+msgstr "гай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "go"
+msgstr "го"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gau"
+msgstr "гау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gam"
+msgstr "гам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gah"
+msgstr "гах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "gha"
 msgstr "гха"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgid "nga"
-msgstr "нга"
+msgctxt "a Hindi syllable"
+msgid "ghaa"
+msgstr "гхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghi"
+msgstr "гхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghee"
+msgstr "гхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghu"
+msgstr "гху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghoo"
+msgstr "гхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghri"
+msgstr "гхри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghe"
+msgstr "гхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghai"
+msgstr "гхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gho"
+msgstr "гхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghau"
+msgstr "гхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gham"
+msgstr "гхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghah"
+msgstr "гхах"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29653,8 +29930,140 @@ msgstr "ча"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chaa"
+msgstr "чаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chi"
+msgstr "чи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chee"
+msgstr "чии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chu"
+msgstr "чу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "choo"
+msgstr "чуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "che"
+msgstr "че"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chai"
+msgstr "чай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "cho"
+msgstr "чо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chau"
+msgstr "чау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "cham"
+msgstr "чам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chah"
+msgstr "чах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "chha"
 msgstr "чха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhaa"
+msgstr "чхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhi"
+msgstr "чхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhee"
+msgstr "чхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhu"
+msgstr "чху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhoo"
+msgstr "чхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhe"
+msgstr "чхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhai"
+msgstr "чхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chho"
+msgstr "чхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhau"
+msgstr "чхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chham"
+msgstr "чхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhah"
+msgstr "чхах"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29663,13 +30072,140 @@ msgstr "джа"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jaa"
+msgstr "джаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ji"
+msgstr "джи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jee"
+msgstr "джии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ju"
+msgstr "джу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "joo"
+msgstr "джуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "je"
+msgstr "дже"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jai"
+msgstr "джай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jo"
+msgstr "джо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jau"
+msgstr "джау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jam"
+msgstr "джам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jah"
+msgstr "джах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "jha"
 msgstr "джха"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgid "nya"
-msgstr "нья"
+msgctxt "a Hindi syllable"
+msgid "jhaa"
+msgstr "джхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhi"
+msgstr "джхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhee"
+msgstr "джхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhu"
+msgstr "джху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhoo"
+msgstr "джхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhe"
+msgstr "джхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhai"
+msgstr "джхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jho"
+msgstr "джхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhau"
+msgstr "джхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jham"
+msgstr "джхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhah"
+msgstr "джхах"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29678,8 +30214,140 @@ msgstr "Та"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Taa"
+msgstr "Таа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ti"
+msgstr "Ти"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tee"
+msgstr "Тии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tu"
+msgstr "Ту"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Too"
+msgstr "Туу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Te"
+msgstr "Те"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tai"
+msgstr "Тай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "To"
+msgstr "То"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tau"
+msgstr "Тау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tam"
+msgstr "Там"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tah"
+msgstr "Тах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "Tha"
 msgstr "Тха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thaa"
+msgstr "Тхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thi"
+msgstr "Тхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thee"
+msgstr "Тхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thu"
+msgstr "Тху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thoo"
+msgstr "Тхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "The"
+msgstr "Тхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thai"
+msgstr "Тхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tho"
+msgstr "Тхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thau"
+msgstr "Тхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tham"
+msgstr "Тхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thah"
+msgstr "Тхах"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29688,8 +30356,140 @@ msgstr "Да"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Daa"
+msgstr "Даа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Di"
+msgstr "Ди"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dee"
+msgstr "Дии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Du"
+msgstr "Ду"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Doo"
+msgstr "Дуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "De"
+msgstr "Де"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dai"
+msgstr "Дай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Do"
+msgstr "До"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dau"
+msgstr "Дау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dam"
+msgstr "Дам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dah"
+msgstr "Дах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "Dha"
 msgstr "Дха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhaa"
+msgstr "Дхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhi"
+msgstr "Дхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhee"
+msgstr "Дхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhu"
+msgstr "Дху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhoo"
+msgstr "Дхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhe"
+msgstr "Дхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhai"
+msgstr "Дхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dho"
+msgstr "Дхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhau"
+msgstr "Дхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dham"
+msgstr "Дхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhah"
+msgstr "Дхах"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29698,8 +30498,140 @@ msgstr "На"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Naa"
+msgstr "Наа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ni"
+msgstr "Ни"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nee"
+msgstr "Нии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nu"
+msgstr "Ну"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Noo"
+msgstr "Нуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ne"
+msgstr "Не"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nai"
+msgstr "Най"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "No"
+msgstr "Но"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nau"
+msgstr "Нау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nam"
+msgstr "Нам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nah"
+msgstr "Нах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "Ra"
 msgstr "Ра"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Raa"
+msgstr "Раа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ri"
+msgstr "Ри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ree"
+msgstr "Рии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ru"
+msgstr "Ру"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Roo"
+msgstr "Руу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Re"
+msgstr "Ре"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rai"
+msgstr "Рай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ro"
+msgstr "Ро"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rau"
+msgstr "Рау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ram"
+msgstr "Рам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rah"
+msgstr "Рах"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29708,8 +30640,146 @@ msgstr "Рха"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhaa"
+msgstr "Рхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhi"
+msgstr "Рхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhee"
+msgstr "Рхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhu"
+msgstr "Рху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhoo"
+msgstr "Рхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhe"
+msgstr "Рхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhai"
+msgstr "Рхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rho"
+msgstr "Рхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhau"
+msgstr "Рхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rham"
+msgstr "Рхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhah"
+msgstr "Рхах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "ta"
 msgstr "та"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "taa"
+msgstr "таа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ti"
+msgstr "ти"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tee"
+msgstr "тии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tu"
+msgstr "ту"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "too"
+msgstr "туу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tri"
+msgstr "три"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "te"
+msgstr "те"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tai"
+msgstr "тай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "to"
+msgstr "то"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tau"
+msgstr "тау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tam"
+msgstr "там"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tah"
+msgstr "тах"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29718,8 +30788,146 @@ msgstr "тха"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thaa"
+msgstr "тхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thi"
+msgstr "тхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thee"
+msgstr "тхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thu"
+msgstr "тху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thoo"
+msgstr "тхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "the"
+msgstr "тхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thai"
+msgstr "тхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tho"
+msgstr "тхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thau"
+msgstr "тхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tham"
+msgstr "тхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thah"
+msgstr "тхах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "da"
 msgstr "да"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "daa"
+msgstr "даа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "di"
+msgstr "ди"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dee"
+msgstr "дии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "du"
+msgstr "ду"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "doo"
+msgstr "дуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dri"
+msgstr "дри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "de"
+msgstr "де"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dai"
+msgstr "дай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "do"
+msgstr "до"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dau"
+msgstr "дау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dam"
+msgstr "дам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dah"
+msgstr "дах"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29728,8 +30936,152 @@ msgstr "дха"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhaa"
+msgstr "дхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhi"
+msgstr "дхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhee"
+msgstr "дхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhu"
+msgstr "дху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhoo"
+msgstr "дхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhri"
+msgstr "дхри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhe"
+msgstr "дхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhai"
+msgstr "дхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dho"
+msgstr "дхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhau"
+msgstr "дхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dham"
+msgstr "дхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhah"
+msgstr "дхах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "na"
 msgstr "на"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "naa"
+msgstr "наа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ni"
+msgstr "ни"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nee"
+msgstr "нии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nu"
+msgstr "ну"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "noo"
+msgstr "нуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nri"
+msgstr "нри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ne"
+msgstr "не"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nai"
+msgstr "най"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "no"
+msgstr "но"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nau"
+msgstr "нау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nam"
+msgstr "нам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nah"
+msgstr "нах"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29738,8 +31090,146 @@ msgstr "па"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "paa"
+msgstr "паа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pi"
+msgstr "пи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pee"
+msgstr "пии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pu"
+msgstr "пу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "poo"
+msgstr "пуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pri"
+msgstr "при"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pe"
+msgstr "пе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pai"
+msgstr "пай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "po"
+msgstr "по"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pau"
+msgstr "пау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pam"
+msgstr "пам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pah"
+msgstr "пах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "pha"
 msgstr "пха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phaa"
+msgstr "пхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phi"
+msgstr "пхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phee"
+msgstr "пхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phu"
+msgstr "пху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phoo"
+msgstr "пхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phe"
+msgstr "пхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phai"
+msgstr "пхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pho"
+msgstr "пхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phau"
+msgstr "пхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pham"
+msgstr "пхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phah"
+msgstr "пхах"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29748,8 +31238,152 @@ msgstr "ба"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "baa"
+msgstr "баа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bi"
+msgstr "би"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bee"
+msgstr "бии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bu"
+msgstr "бу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "boo"
+msgstr "буу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bri"
+msgstr "бри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "be"
+msgstr "бе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bai"
+msgstr "бай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bo"
+msgstr "бо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bau"
+msgstr "бау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bam"
+msgstr "бам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bah"
+msgstr "бах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "bha"
 msgstr "бха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhaa"
+msgstr "бхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhi"
+msgstr "бхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhee"
+msgstr "бхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhu"
+msgstr "бху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhoo"
+msgstr "бхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhri"
+msgstr "бхри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhe"
+msgstr "бхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhai"
+msgstr "бхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bho"
+msgstr "бхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhau"
+msgstr "бхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bham"
+msgstr "бхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhah"
+msgstr "бхах"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29758,8 +31392,146 @@ msgstr "ма"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "maa"
+msgstr "маа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mi"
+msgstr "ми"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mee"
+msgstr "мии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mu"
+msgstr "му"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "moo"
+msgstr "муу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mri"
+msgstr "мри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "me"
+msgstr "ме"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mai"
+msgstr "май"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mo"
+msgstr "мо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mau"
+msgstr "мау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mam"
+msgstr "мам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mah"
+msgstr "мах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "ya"
 msgstr "я"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yaa"
+msgstr "яа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yi"
+msgstr "йи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yee"
+msgstr "йии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yu"
+msgstr "ю"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yoo"
+msgstr "юу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ye"
+msgstr "е"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yai"
+msgstr "яй"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yo"
+msgstr "йо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yau"
+msgstr "яу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yam"
+msgstr "ям"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yah"
+msgstr "ях"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29768,8 +31540,140 @@ msgstr "ра"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "raa"
+msgstr "раа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ri"
+msgstr "ри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ree"
+msgstr "рии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ru"
+msgstr "ру"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "roo"
+msgstr "руу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "re"
+msgstr "ре"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "rai"
+msgstr "рай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ro"
+msgstr "ро"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "rau"
+msgstr "рау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ram"
+msgstr "рам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "rah"
+msgstr "рах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "la"
 msgstr "ла"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "laa"
+msgstr "лаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "li"
+msgstr "ли"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lee"
+msgstr "лии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lu"
+msgstr "лу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "loo"
+msgstr "луу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "le"
+msgstr "ле"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lai"
+msgstr "лай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lo"
+msgstr "ло"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lau"
+msgstr "лау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lam"
+msgstr "лам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lah"
+msgstr "лах"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29778,8 +31682,152 @@ msgstr "ва"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vaa"
+msgstr "ваа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vi"
+msgstr "ви"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vee"
+msgstr "вии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vu"
+msgstr "ву"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "voo"
+msgstr "вуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vri"
+msgstr "ври"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ve"
+msgstr "ве"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vai"
+msgstr "вай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vo"
+msgstr "во"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vau"
+msgstr "вау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vam"
+msgstr "вам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vah"
+msgstr "вах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "sha"
 msgstr "ша"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shaa"
+msgstr "шаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shi"
+msgstr "ши"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shee"
+msgstr "шии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shu"
+msgstr "шу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shoo"
+msgstr "шуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shri"
+msgstr "шри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "she"
+msgstr "ше"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shai"
+msgstr "шай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sho"
+msgstr "шо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shau"
+msgstr "шау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sham"
+msgstr "шам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shah"
+msgstr "шах"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29788,8 +31836,146 @@ msgstr "Ша"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shaa"
+msgstr "Шаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shi"
+msgstr "Ши"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shee"
+msgstr "Шии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shu"
+msgstr "Шу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shoo"
+msgstr "Шуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "She"
+msgstr "Ше"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shai"
+msgstr "Шай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Sho"
+msgstr "Шо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shau"
+msgstr "Шау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Sham"
+msgstr "Шам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shah"
+msgstr "Шах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "sa"
 msgstr "са"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "saa"
+msgstr "саа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "si"
+msgstr "си"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "see"
+msgstr "сии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "su"
+msgstr "су"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "soo"
+msgstr "суу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sri"
+msgstr "сри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "se"
+msgstr "се"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sai"
+msgstr "сай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "so"
+msgstr "со"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sau"
+msgstr "сау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sam"
+msgstr "сам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sah"
+msgstr "сах"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29798,8 +31984,146 @@ msgstr "ха"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "haa"
+msgstr "хаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hi"
+msgstr "хи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hee"
+msgstr "хии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hu"
+msgstr "ху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hoo"
+msgstr "хуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hri"
+msgstr "хри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "he"
+msgstr "хе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hai"
+msgstr "хай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ho"
+msgstr "хо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hau"
+msgstr "хау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ham"
+msgstr "хам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hah"
+msgstr "хах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "ksha"
 msgstr "кша"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshaa"
+msgstr "кшаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshi"
+msgstr "кши"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshee"
+msgstr "кшии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshu"
+msgstr "кшу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshoo"
+msgstr "кшуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshe"
+msgstr "кше"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshai"
+msgstr "кшай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ksho"
+msgstr "кшо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshau"
+msgstr "кшау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ksham"
+msgstr "кшам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshah"
+msgstr "кшах"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29808,8 +32132,134 @@ msgstr "тра"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
+msgctxt "a Hindi syllable"
+msgid "traa"
+msgstr "траа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tree"
+msgstr "трии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tru"
+msgstr "тру"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "troo"
+msgstr "труу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tre"
+msgstr "тре"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "trai"
+msgstr "трай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tro"
+msgstr "тро"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "trau"
+msgstr "трау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tram"
+msgstr "трам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "trah"
+msgstr "трах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
 msgid "gya"
 msgstr "гья"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyaa"
+msgstr "гьяа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyi"
+msgstr "гьи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyee"
+msgstr "гьии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyu"
+msgstr "гью"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyoo"
+msgstr "гьюу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gye"
+msgstr "гье"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyai"
+msgstr "гьяй"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyo"
+msgstr "гьо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyau"
+msgstr "гьяу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyam"
+msgstr "гьям"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyah"
+msgstr "гьях"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29818,8 +32268,63 @@ msgstr "шра"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgid "a"
-msgstr "а"
+msgctxt "a Hindi syllable"
+msgid "shraa"
+msgstr "шраа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shree"
+msgstr "шрии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shru"
+msgstr "шру"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shroo"
+msgstr "шруу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shre"
+msgstr "шре"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shrai"
+msgstr "шрай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shro"
+msgstr "шро"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shrau"
+msgstr "шрау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shram"
+msgstr "шрам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shrah"
+msgstr "шрах"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -29880,6 +32385,21 @@ msgstr "ам"
 #, fuzzy
 msgid "ah"
 msgstr "ах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "a"
+msgstr "а"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nga"
+msgstr "нга"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nya"
+msgstr "нья"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -30551,6 +33071,26 @@ msgstr "змей"
 msgctxt "a word to write"
 msgid "moon"
 msgstr "луна"
+
+#: src/games/LikhoRowScreens.cpp
+#, fuzzy
+msgid "Pick a letter"
+msgstr "Выбери букву"
+
+#: src/games/LikhoRowScreens.cpp
+#, fuzzy
+msgid "The whole row!"
+msgstr "Весь ряд!"
+
+#: src/games/LikhoRowScreens.cpp
+#, fuzzy
+msgid "Next letter"
+msgstr "Следующая буква"
+
+#: src/games/LikhoRowScreens.cpp
+#, fuzzy
+msgid "Letters"
+msgstr "Буквы"
 
 #: src/games/LudoGame.cpp
 #, fuzzy
@@ -39807,13 +42347,13 @@ msgstr "Слитные слова"
 
 #: src/games/TracingCourse.h
 #, fuzzy
-msgid "Consonants"
-msgstr "Согласные"
+msgid "Vowels"
+msgstr "Гласные"
 
 #: src/games/TracingCourse.h
 #, fuzzy
-msgid "Vowels"
-msgstr "Гласные"
+msgid "Consonants"
+msgstr "Согласные"
 
 #: src/games/TracingCourse.h
 #, fuzzy
@@ -39829,6 +42369,11 @@ msgstr "Ещё матры"
 #, fuzzy
 msgid "The last matras"
 msgstr "Последние матры"
+
+#: src/games/TracingCourse.h
+#, fuzzy
+msgid "Barakhadi"
+msgstr "Баракхади"
 
 #: src/games/TracingCourse.h
 #, fuzzy

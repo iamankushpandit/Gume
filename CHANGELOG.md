@@ -18,8 +18,8 @@ In development on `dev`. Nothing here has shipped; the version carries the
   the system that does a job. Twelve levels. It is played where Mix Bag is.
 
 - **A new game, Likho: learn to write Hindi** (issue 419). Trace each letter,
-  the matras and everyday words, stroke by stroke. A first version, played where
-  Mix Bag is.
+  then its matras, whole rows of the barakhadi and everyday words, stroke by
+  stroke. A first version, played where Mix Bag is.
 
   ![Likho: tracing ka, the first letter of Hindi](docs/gameplay/likho.gif)
 

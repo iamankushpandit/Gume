@@ -17,7 +17,8 @@
  * The tracing logic, the painting, the arrows and the copy of the letter
  * (LetterTracer*.cpp) all need the canvas and the buttons, and a rectangle
  * stated twice is a rectangle that will one day be stated two ways. Private
- * to the tracer: nothing outside src/games/LetterTracer*.cpp includes it.
+ * to the tracer and to Likho's own two screens, which keep its tabs
+ * (LikhoRowLayout.h): nothing else outside LetterTracer*.cpp includes it.
  */
 namespace LetterTracerLayout {
 

@@ -41,6 +41,7 @@ DOT = 70                          # a mark shorter than this is one dot
 SPACING = 140                     # between two dots, in the box's units as the tracer counts them
 MATRA_SPACING = 100               # closer: a matra is small beside its letter
 WORD_SPACING = 100
+ROW_SPACING = 120
 WORD_MARGIN = 80                  # a word has no numbers round it (LikhoGame.cpp)
 WORD_MOST = 1.3                   # and is written no larger than this, however short
 MAX_STROKES = 12                  # LetterTracer::MAX_STROKES
@@ -124,6 +125,21 @@ def matras():
     return sounds, notes, [next(meets_at if k is meets else others_at) for k in kinds]
 
 
+def rows():
+    """The barakhadi: [(letter's place among the consonants, letter, matras,
+    pictures)], one scale a row."""
+    consonants = [c for _, r in H.ROWS for c in r.split()]
+    return [(n, c, H.row(c), lay_out([written(c + m) for m in H.row(c)]))
+            for n, c in enumerate(consonants) if c not in H.NO_ROW]
+
+
+def check_room(note, strokes, spacing):
+    dots = sum(int(sum(math.dist(p, q) for p, q in zip(s, s[1:])) / spacing) + 2 for s in strokes)
+    if len(strokes) > MAX_STROKES or dots > MAX_POINTS:
+        sys.exit("%s: %d strokes and %d dots, the tracer holds %d and %d"
+                 % (note, len(strokes), dots, MAX_STROKES, MAX_POINTS))
+
+
 def words():
     """(sounds, meanings, notes, pictures). Each word is as large as the canvas
     lets it be: at one size for all, four letters would set it for two."""
@@ -167,19 +183,16 @@ def tables():
     consonants = [c for _, row in H.ROWS for c in row.split()]
     vowels = H.VOWELS.split()
     out = []
-    for kind, texts, first in (("CONSONANT", consonants, "क ख"), ("VOWEL", vowels, "अ आ")):
+    for kind, texts, first in (("VOWEL", vowels, "अ आ"), ("CONSONANT", consonants, "")):
         out.append((kind, [H.SOUNDS[t] for t in texts], texts,
-                    lay_out([written(t) for t in texts]), tab(first.split()), SPACING))
+                    lay_out([written(t) for t in texts]), first and tab(first.split()), SPACING))
     sounds, notes, pictures = matras()
     out.append(("MATRA", sounds, notes, pictures, tab(["का", "कि"]), MATRA_SPACING))
     sounds, _, notes, pictures = words()
     out.append(("WORD", sounds, notes, pictures, picture(the_word_word()), WORD_SPACING))
     for kind, _, notes, pictures, _, spacing in out:
         for note, (mine, _) in zip(notes, pictures):
-            dots = sum(int(sum(math.dist(p, q) for p, q in zip(s, s[1:])) / spacing) + 2 for s in mine)
-            if len(mine) > MAX_STROKES or dots > MAX_POINTS:
-                sys.exit("%s: %d strokes and %d dots, the tracer holds %d and %d"
-                         % (note, len(mine), dots, MAX_STROKES, MAX_POINTS))
+            check_room(note, mine, spacing)
     return out
 
 
@@ -212,18 +225,42 @@ def render():
             if kind == "MATRA":
                 pale.append("    {' ', %s, %d}," % ("P" + name if rest else "nullptr", len(rest)))
             glyphs.append("    {'%s', %s, %d},   // %s" % (sound[0], name, len(strokes), text))
-        strokes_of("TAB_" + kind, tab_shows, "the tab")
-        tabs.append("    {' ', TAB_%s, %d}," % (kind, len(tab_shows)))
+        if kind == "WORD":     # the barakhadi's tab stands before the words'
+            shows = tab(["क", "कः"])
+            strokes_of("TAB_ROW", shows, "the tab")
+            tabs.append("    {' ', TAB_ROW, %d}," % len(shows))
+        if tab_shows:
+            strokes_of("TAB_" + kind, tab_shows, "the tab")
+            tabs.append("    {' ', TAB_%s, %d}," % (kind, len(tab_shows)))
         counts.append((kind, first, len(sounds)))
         names.append((kind, sounds))
         first += len(sounds)
+    signs, row_table, said, adds = [], [], [], []
+    for at, letter, on, pictures in rows():
+        row_table.append("    {%d, %d, %d}," % (len(signs), len(on), at))
+        for m, (strokes, _) in zip(on, pictures):
+            name = "R%d" % (len(signs) + 1)
+            check_room(letter + m, strokes, ROW_SPACING)
+            strokes_of(name, strokes, "%s  %s" % (letter + m, H.say(letter, m) if m else H.SOUNDS[letter]))
+            signs.append("    {' ', %s, %d},   // %s" % (name, len(strokes), letter + m))
+            # Of their own: "to" and "me" are words elsewhere.
+            said.append('Lang::keyOf("a Hindi syllable", "%s")' % H.say(letter, m) if m else 'Lang::key("%s")' % H.SOUNDS[letter])
+            adds.append('Lang::key("%s")' % H.MATRA_SOUNDS[m] if m else "nullptr")
     body.append("\n}   // namespace\n")
+    body.append("const LetterTracer::Glyph LIKHO_ROW_GLYPHS[] = {\n%s\n};\n" % "\n".join(signs))
+    body.append("const LikhoRow LIKHO_ROWS[] = {\n%s\n};\n" % "\n".join(row_table))
+    body.append("const char* const LIKHO_ROW_SOUNDS[] = {\n    %s,\n};\n" % ",\n    ".join(
+        ", ".join(said[i:i + 2]) for i in range(0, len(said), 2)))
+    body.append("const char* const LIKHO_ROW_ADDS[] = {\n    %s,\n};\n" % ",\n    ".join(
+        ", ".join(adds[i:i + 6]) for i in range(0, len(adds), 6)))
     body.append("const LetterTracer::Glyph LIKHO_GLYPHS[] = {\n%s\n};\n" % "\n".join(glyphs))
     body.append("const LetterTracer::Glyph LIKHO_MATRA_PALE[] = {\n%s\n};\n" % "\n".join(pale))
     body.append("const LetterTracer::Glyph LIKHO_TABS[%d] = {\n%s\n};\n" % (len(tabs), "\n".join(tabs)))
+    # The vowels and the consonants are one tab, so their readings are one list.
+    names = [("LETTER", names[0][1] + names[1][1])] + names[2:]
     for kind, sounds in names:
-        rows = [", ".join('Lang::key("%s")' % s for s in sounds[i:i + 5]) for i in range(0, len(sounds), 5)]
-        body.append("const char* const LIKHO_%s_SOUNDS[] = {\n    %s,\n};\n" % (kind, ",\n    ".join(rows)))
+        lines = [", ".join('Lang::key("%s")' % s for s in sounds[i:i + 5]) for i in range(0, len(sounds), 5)]
+        body.append("const char* const LIKHO_%s_SOUNDS[] = {\n    %s,\n};\n" % (kind, ",\n    ".join(lines)))
     # Keys of their own: Animals has "duck" to go inside a sentence, which in
     # French is "du canard".
     means = ['Lang::keyOf("a word to write", "%s")' % m for m in words()[1]]
@@ -244,6 +281,7 @@ def render():
     head.append("constexpr uint8_t LIKHO_SPACING = %d;" % SPACING)
     head.append("constexpr uint8_t LIKHO_MATRA_SPACING = %d;" % MATRA_SPACING)
     head.append("constexpr uint8_t LIKHO_WORD_SPACING = %d;" % WORD_SPACING)
+    head.append("constexpr uint8_t LIKHO_ROW_SPACING = %d;" % ROW_SPACING)
     head.append("/* The screens one matra has: see LikhoGame.h. */")
     head.append("constexpr uint8_t LIKHO_MATRA_STEPS = 6;\n")
     for kind, at, count in counts:
@@ -251,6 +289,16 @@ def render():
         head.append("constexpr uint8_t LIKHO_%s_COUNT = %d;" % (kind, count))
     head.append("constexpr uint8_t LIKHO_GLYPH_COUNT = %d;\n" % first)
     head.append("extern const LetterTracer::Glyph LIKHO_GLYPHS[];")
+    head.append("/* The barakhadi: a row a letter, the letter alone and then with each matra")
+    head.append(" * Hindi writes on it. `letter` is its place among the consonants. */")
+    head.append("struct LikhoRow {\n    uint16_t first;\n    uint8_t count;\n    uint8_t letter;\n};")
+    head.append("constexpr uint8_t LIKHO_ROW_COUNT = %d;" % len(row_table))
+    head.append("constexpr uint16_t LIKHO_SIGN_COUNT = %d;" % len(signs))
+    head.append("extern const LikhoRow LIKHO_ROWS[];")
+    head.append("extern const LetterTracer::Glyph LIKHO_ROW_GLYPHS[];")
+    head.append("/* How each is read whole, and the matra that made it: null for the letter. */")
+    head.append("extern const char* const LIKHO_ROW_SOUNDS[];")
+    head.append("extern const char* const LIKHO_ROW_ADDS[];")
     head.append("/* What stands there already while a matra is written, one for each of them. */")
     head.append("extern const LetterTracer::Glyph LIKHO_MATRA_PALE[];")
     head.append("/* What each tab shows: its first letters about (0, 0), ten units a pixel. */")

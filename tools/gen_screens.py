@@ -2329,7 +2329,7 @@ def likho(fraction=0.45, active=0, tag="C1", caption="ka", tab=0, **more):
     im, d = blank(); topbar(d, "Likho")
     _tracer_chrome(d, caption, [""] * 4, tab)
     x, _, y0, w = _TL["tabs"]
-    for i, name in enumerate(("CONSONANT", "VOWEL", "MATRA", "WORD")):
+    for i, name in enumerate(("VOWEL", "MATRA", "ROW", "WORD")):
         cx, cy = x + w / 2, y0 + i * 26 + 11
         for s in _likho_strokes("TAB_" + name):
             d.line([(cx + px / 10, cy + py / 10) for px, py in s], fill=PANEL if i == tab else TEXT, width=1)
@@ -2339,6 +2339,82 @@ def likho(fraction=0.45, active=0, tag="C1", caption="ka", tab=0, **more):
     if len(_plan_arrows(paths, [_resample(p, spacing) for p in paths], False)) != len(paths):
         raise AssertionError("%s has a stroke this mock-up cannot number" % tag)
     _tracer_canvas(im, paths, spacing, fraction, False, active=active, **more)
+    return im
+
+
+def _likho_box(d, x, y, w, h, label, fill, line, ink, f=None):
+    f = f or F2
+    d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 4, fill=fill, outline=line)
+    if label:
+        d.text((x + w / 2, y + h / 2), label, font=f, fill=ink, anchor="mm")
+
+
+def _likho_screen(boxes, tags, heading, tint, under=0):
+    """One of the barakhadi's own two screens, LikhoRowScreens.cpp: glyphs at one
+    scale, each in the middle of its box."""
+    im, d = blank(); topbar(d, "Likho")
+    x, _, y0, w = _TL["tabs"]
+    for i, name in enumerate(("VOWEL", "MATRA", "ROW", "WORD")):
+        _likho_box(d, x, y0 + i * 26, w, 22, "", WARN if i == 2 else PANEL, OUTLINE, TEXT)
+        for s in _likho_strokes("TAB_" + name):
+            d.line([(x + w / 2 + px / 10, y0 + i * 26 + 11 + py / 10) for px, py in s],
+                   fill=PANEL if i == 2 else TEXT, width=1)
+    d.text((131, 40), heading, font=F2, fill=TEXT, anchor="mm")
+    glyphs = [_likho_strokes(t) for t in tags]
+    ends = lambda g, a: [p[a] for s in g for p in s]
+    wide = max(max(ends(g, 0)) - min(ends(g, 0)) for g in glyphs)
+    top, foot = min(min(ends(g, 1)) for g in glyphs), max(max(ends(g, 1)) for g in glyphs)
+    for (bx, by, bw, bh), g, (fill, line, ink) in zip(boxes, glyphs, tint):
+        _likho_box(d, bx, by, bw, bh, "", fill, line, ink)
+        bh -= under
+        k = min((bw - 10) / wide, (bh - 10) / (foot - top))
+        mid = (min(ends(g, 0)) + max(ends(g, 0))) / 2
+        for s in g:
+            at = [(bx + bw / 2 + (px - mid) * k, by + bh / 2 + (py - (top + foot) / 2) * k) for px, py in s]
+            if len(at) == 1:
+                d.ellipse([at[0][0] - 1, at[0][1] - 1, at[0][0] + 1, at[0][1] + 1], fill=ink)
+            else:
+                d.line(at, fill=ink, width=2, joint="curve")
+    return im, d
+
+
+def _likho_rows():
+    """(first sign, how many, the letter) of each row, from LIKHO_ROWS."""
+    import re as _re
+    src = (ROOT / "src" / "games" / "LikhoGlyphData.cpp").read_text(encoding="utf-8")
+    body = _re.search(r"LIKHO_ROWS\[\w*\] = \{(.*?)\};", src, _re.S).group(1)
+    return [tuple(map(int, m)) for m in _re.findall(r"\{(\d+), (\d+), (\d+)\}", body)]
+
+
+def likho_letters():
+    """Likho: the letters of the barakhadi, two rows written, the third next."""
+    rows = _likho_rows()
+    boxes = [(4 + i % 8 * 32, 52 + i // 8 * 37, 30, 35) for i in range(len(rows))]
+    tint = [(PANEL, SUCCESS, TEXT) if i < 2 else (WARN, OUTLINE, PANEL) if i == 2 else (PANEL, OUTLINE, TEXT)
+            for i in range(len(rows))]
+    im, d = _likho_screen(boxes, ["C%d" % (r[2] + 1) for r in rows], "Pick a letter", tint, 5)
+    for x, y, w, h in boxes[:2]:
+        d.rectangle([x + 6, y + h - 7, x + w - 7, y + h - 6], fill=SUCCESS)
+    return im
+
+
+def likho_row():
+    """Likho: ka with every matra, the row just written."""
+    first, count, _ = _likho_rows()[0]
+    boxes = [(4 + i % 5 * 51, 52 + i // 5 * 47, 49, 45) for i in range(count)]
+    im, d = _likho_screen(boxes, ["R%d" % (first + i + 1) for i in range(count)], "The whole row!",
+                          [(PANEL, OUTLINE, SUCCESS)] * count)
+    _likho_box(d, 4, 196, 254, 38, "", SUCCESS, OUTLINE, PANEL)
+    d.text((112, 215), "Next letter", font=F2, fill=PANEL, anchor="mm")
+    g = _likho_strokes("C%d" % (_likho_rows()[1][2] + 1))
+    xs, ys = [p[0] for s in g for p in s], [p[1] for s in g for p in s]
+    k = 28 / max(max(xs) - min(xs), max(ys) - min(ys))
+    for s in g:
+        d.line([(176 + (px - (min(xs) + max(xs)) / 2) * k, 215 + (py - (min(ys) + max(ys)) / 2) * k) for px, py in s],
+               fill=PANEL, width=2, joint="curve")
+    x = _TL["tabs"][0]
+    _likho_box(d, x, 168, 52, 22, "Letters", PANEL, OUTLINE, TEXT, F1)
+    _likho_box(d, x, 194, 52, 22, "Again", PANEL, OUTLINE, TEXT, F1)
     return im
 
 
@@ -11299,6 +11375,8 @@ EXTRA_SCREENS = [
     ("seabattle", sea_battle, "Sea Battle: hunting the fleet, your sea beside it"),
     ("cursive", cursive, "Cursive: joined-up letters and easy words"),
     ("likho", likho, "Likho: the first letter of Hindi"),
+    ("likho-letters", likho_letters, "Likho: pick a letter to write with every matra"),
+    ("likho-row", likho_row, "Likho: ka with every matra, a whole row written"),
     ("ludo", ludo, "Ludo: a choice to make, the die beside the board"),
     ("ludo-lobby", ludo_lobby, "Ludo: who sits in each seat"),
     ("ludo-table", ludo_table, "Ludo: inviting consoles in the room"),

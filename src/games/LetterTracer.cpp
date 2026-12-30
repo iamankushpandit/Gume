@@ -138,6 +138,32 @@ bool LetterTracer::takeCompleted() {
     return d;
 }
 
+LetterTracer::Asked LetterTracer::takeAsked() {
+    const Asked a = asked_;
+    asked_ = Asked::Nothing;
+    return a;
+}
+
+void LetterTracer::open(uint8_t set, uint8_t entry) {
+    answered_.change();
+    tracing_.reset();
+    asked_ = Asked::Nothing;
+    selectSet(set, entry);
+}
+
+bool LetterTracer::behind(Ui::Renderer& tft, const TouchPoint& touch) {
+    answered_.read(touch.down, millis());
+    return fitCanvas(tft.width(), tft.height());
+}
+
+int8_t LetterTracer::tabAt(int16_t x, int16_t y) const {
+    const Layout l = lay();
+    for (uint8_t i = 0; i < setCount_; ++i) {
+        if (setTabRect(l, i).contains(x, y, TOUCH_HIT_SLOP)) return static_cast<int8_t>(i);
+    }
+    return -1;
+}
+
 /* Where a set opens. Random for the word sets, its first entry otherwise --
  * see Set::randomStart. */
 uint8_t LetterTracer::setStartIndex() const {
@@ -204,7 +230,9 @@ bool LetterTracer::spelled() const {
 }
 
 const LetterTracer::Glyph& LetterTracer::glyph() const {
-    return spelled() ? spelled_ : glyphs_[glyphIndex_];
+    if (spelled()) return spelled_;
+    const Glyph* own = setCount_ > 0 ? set().own : nullptr;
+    return (own != nullptr ? own : glyphs_)[glyphIndex_];
 }
 
 const LetterTracer::Glyph* LetterTracer::paleGlyph() const {
@@ -231,6 +259,11 @@ const char* LetterTracer::caption(char* buf, size_t len) const {
             const char* means = Lang::trc("a word to write", s.meanings[n]);
             if (strcmp(said, means) == 0) return said;
             snprintf(buf, len, "%s: %s", said, means);
+            return buf;
+        }
+        if (n < s.count && s.adds != nullptr && s.adds[n] != nullptr) {
+            snprintf(buf, len, "%s + %s = %s", Lang::tr(s.names[0]), Lang::tr(s.adds[n]),
+                     Lang::trc("a Hindi syllable", s.names[n]));
             return buf;
         }
         /* How a letter is read is spelled as the player's language spells;
@@ -299,6 +332,10 @@ void LetterTracer::placeGlyph() {
 }
 
 void LetterTracer::previousGlyph() {
+    if (set().run && glyphIndex_ == setFirstIndex()) {
+        asked_ = Asked::Before;
+        return;
+    }
     glyphIndex_ = (glyphIndex_ == setFirstIndex())
         ? setLastIndex()
         : static_cast<uint8_t>(glyphIndex_ - 1);
@@ -306,6 +343,11 @@ void LetterTracer::previousGlyph() {
 }
 
 void LetterTracer::nextGlyph() {
+    /* A run that is written whole has nothing left to turn to. */
+    if (set().run && (glyphIndex_ == setLastIndex() || written_ == (1u << set().count) - 1)) {
+        asked_ = Asked::After;
+        return;
+    }
     glyphIndex_ = (glyphIndex_ == setLastIndex())
         ? setFirstIndex()
         : static_cast<uint8_t>(glyphIndex_ + 1);
@@ -469,7 +511,8 @@ void LetterTracer::update(AppContext& host, const TouchPoint& panel) {
             if (!setTabRect(l, i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
                 continue;
             }
-            selectSet(i);
+            if (sets_[i].run) asked_ = Asked::Tab;
+            else selectSet(i);
             return;
         }
         if (l.retry.contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
