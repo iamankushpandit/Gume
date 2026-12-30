@@ -58,7 +58,6 @@ DRAWN_SO = {
 # Faults this test found that nobody has mended. Take one out as it is mended,
 # and add none.
 KNOWN = {
-    "shapecolor": (3, ("Hindi",), "the count of touches reaches the first row"),
     "shapearith": (3, ("Hindi",), "the question reaches the box beside it"),
     "animals": (8, ("Hindi",), "what is said of an answer runs over the question's box and the answers"),
     "botany": (8, ("Hindi",), "the same"),

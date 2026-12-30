@@ -57,15 +57,16 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
          * rows this clear took off it. */
         : Layout{Rect{10, 32, 300, 18}, false,
                  Rect{static_cast<int16_t>(w - 8 - 220), 50, 220, 8},
-                 16, 168, 58, 136, 38, 43, false,
-                 Rect{54, 94, 212, 52}};
+                 16, 168, 64, 136, 38, 43, false,
+                 Rect{54, 100, 212, 52}};
 }
 
 constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
 constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
 constexpr bool stacks(const Layout& l, int16_t w, int16_t h) {
     return l.instruction.y + l.instruction.h <= l.stats.y &&
-           l.stats.y + l.stats.h <= l.rowTop && l.stats.x >= 0 &&
+           /* The stats are in Caption: Hindi reaches this far under it. */
+           l.stats.y + l.stats.h + Ui::Type::CAPTION_UNDER <= l.rowTop && l.stats.x >= 0 &&
            l.choiceX + l.rowW < l.targetX && l.targetX + l.rowW <= w - 8 &&
            l.rowH < l.rowStep && l.rowTop + 3 * l.rowStep + l.rowH <= h - 8 &&
            l.win.x >= 0 && l.win.x + l.win.w <= w &&

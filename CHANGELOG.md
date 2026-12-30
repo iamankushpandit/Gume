@@ -22,7 +22,7 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **State Maps shows its Level button whole.** Lying down, the frame round the
   map covered the bottom of it, and on a tablet half of the words.
 - **Guess the Flag and State Flags show it whole too.**
-- **No words are cut on a tablet in Fractions and Color Mix.**
+- **No words are cut on a tablet in Fractions, Color Mix and Shape & Color.**
 - **Fractions' pies can be chosen with a remote.** The arrows had nothing to stop
   on when the answers were pictures, so a player on a television was stuck.
   Every game a remote can play was checked for the same mistake: Mirabble's
