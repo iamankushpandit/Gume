@@ -67,7 +67,7 @@ int main() {
 
     /* A console with every control and a panel of two slow colours. */
     CHECK(dimmed(CONTROLS | EXTRAS) ==
-          (Set{"trace", "cursive", "maze", "whack", "colormix", "shapecolor", "flags", "stateflags",
+          (Set{"trace", "cursive", "likho", "maze", "whack", "colormix", "shapecolor", "flags", "stateflags",
                "mosaic", "ludo", "cinnamon", "piano"}));
 
     /* What a game is only better with is never part of what it needs. */

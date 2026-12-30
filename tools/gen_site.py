@@ -363,6 +363,7 @@ SCREEN_CAPTIONS = {
     "go": "Go: surround to capture, on 9x9 or 19x19",
     "go-lobby": "Go: five rule sets, two levels, three ways to play",
     "cursive": "Cursive: trace joined-up letters and words",
+    "likho": "Likho: trace the letters of Hindi",
     "fingers-count": "Fingers: count them",
     "fingers-show": "Fingers: show me N",
     "flags-capital": "Flags: capital bonus",

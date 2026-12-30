@@ -45,6 +45,10 @@ struct AppMetadata {
      * is not the product's version, and nothing sends it. 0 is a game from
      * a card that states none. */
     uint8_t version;
+    /* The game is a first version: its opening card says so in place of the
+     * number, and check_catalog.py holds its blurb to saying it too. Take the
+     * word out of the listing when the game is finished. */
+    bool firstVersion = false;
 };
 
 struct AppDefinition {
@@ -69,6 +73,7 @@ struct AppDefinition {
     uint8_t launcherIndex() const;
     /** The game's own version (AppMetadata::version); 0 for none. */
     uint8_t version() const;
+    bool firstVersion() const { return metadata != nullptr && metadata->firstVersion; }
     /** What the game's visibility is stored under: its id, never its index. */
     GameVisibility::Key visibilityKey() const { return GameVisibility::keyFor(id()); }
     bool defaultVisible() const;
@@ -107,7 +112,7 @@ struct AppDefinition {
     Game& game(GameInstances& games) const;
 };
 
-constexpr uint8_t PLAYABLE_APP_COUNT = 55;
+constexpr uint8_t PLAYABLE_APP_COUNT = 56;
 /* Where games from a card run (GUME_CARD_GAMES: every ESP32 board and the
  * Linux card images, and the Android build), two more: Expansions, which
  * lists what the card brought, and the entry with no tile that a card's game

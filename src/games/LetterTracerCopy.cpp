@@ -191,10 +191,20 @@ void LetterTracer::drawCopy(Ui::Renderer& tft, const Rect& box, bool whole) {
         y0 = min(y0, strokeBox_[s][2]);
         y1 = max(y1, strokeBox_[s][3]);
     }
+    const Glyph* pale = paleGlyph();
+    for (uint8_t st = 0; pale != nullptr && st < pale->strokeCount; ++st) {
+        const int16_t* p = pale->strokes[st].pts;
+        for (uint8_t i = 0; i < pale->strokes[st].count; ++i, p += 2) {
+            x0 = min(x0, scaleX(p[0]));
+            x1 = max(x1, scaleX(p[0]));
+            y0 = min(y0, scaleY(p[1]));
+            y1 = max(y1, scaleY(p[1]));
+        }
+    }
     const float high = min(COPY_MOST, static_cast<float>(box.h - 2 * COPY_PAD) / max<int16_t>(1, y1 - y0));
     const float wide = static_cast<float>(box.w - 2 * COPY_PAD) / max<int16_t>(1, x1 - x0);
     /* A finished word is shown whole. */
-    const bool part = !complete_ && set().names != nullptr && wide < min(high, COPY_WORD);
+    const bool part = !complete_ && set().names != nullptr && !set().lettersOnly && wide < min(high, COPY_WORD);
     const float k = part ? min(high, COPY_WORD) : min(high, wide);
 
     uint8_t a = 0, z = 0;
@@ -235,11 +245,13 @@ void LetterTracer::drawCopy(Ui::Renderer& tft, const Rect& box, bool whole) {
         uint8_t wasA = 0, wasZ = 0;
         if (copyRun(copyStroke_, copyPoint_, wasA, wasZ)) grow(wasA, wasZ);
         if (aim) grow(a, z);
-        if (copyStroke_ < strokeCount_) {
-            const uint8_t done = copyStroke_ < activeStroke_ ? strokeLen_[copyStroke_] : nextPoint_;
+        /* Every stroke since: one that is a single dot begins and ends
+         * between two paints when a frame comes late. */
+        for (uint8_t st = copyStroke_; st < strokeCount_ && st <= activeStroke_; ++st) {
+            const uint8_t done = st < activeStroke_ ? strokeLen_[st] : nextPoint_;
             uint8_t from = 0, to = 0;
-            if (newInk(copyPoint_, done, from, to)) {
-                grow(static_cast<uint8_t>(strokeStart_[copyStroke_] + from), static_cast<uint8_t>(strokeStart_[copyStroke_] + to));
+            if (newInk(st == copyStroke_ ? copyPoint_ : 0, done, from, to) || (done == 1 && strokeLen_[st] == 1)) {
+                grow(static_cast<uint8_t>(strokeStart_[st] + from), static_cast<uint8_t>(strokeStart_[st] + to));
             }
         }
         if (l > r) return;
@@ -267,17 +279,24 @@ void LetterTracer::drawCopy(Ui::Renderer& tft, const Rect& box, bool whole) {
     auto dots = [&](uint8_t from, uint8_t to, uint16_t col) {
         for (uint8_t i = from; i < to; ++i) line(pts_[i].x, pts_[i].y, pts_[i + 1].x, pts_[i + 1].y, true, col);
     };
-    if (aids_ < 2) {   // from memory: no letter to look at here either
-        const Glyph& g = glyph();
-        for (uint8_t st = 0; st < g.strokeCount && st < MAX_STROKES; ++st) {
+    auto shape = [&](const Glyph& g, uint16_t col) {
+        for (uint8_t st = 0; st < g.strokeCount; ++st) {
             const int16_t* p = g.strokes[st].pts;
+            if (g.strokes[st].count == 1) tft.fillCircle(cx(scaleX(p[0])), cy(scaleY(p[1])), 2, col);
             for (uint8_t i = 0; i + 1 < g.strokes[st].count; ++i, p += 2) {
-                line(scaleX(p[0]), scaleY(p[1]), scaleX(p[2]), scaleY(p[3]), false, Ui::muted());
+                line(scaleX(p[0]), scaleY(p[1]), scaleX(p[2]), scaleY(p[3]), false, col);
             }
         }
-    }
+    };
+    if (pale != nullptr) shape(*pale, Ui::muted());
+    /* From memory there is no letter to look at here either. Beside one that
+     * stands there, what is to be written is in the text's own colour. */
+    if (aids_ < 2) shape(glyph(), pale != nullptr ? Ui::text() : Ui::muted());
     for (uint8_t st = 0; st < strokeCount_; ++st) {
         const uint8_t inked = st < activeStroke_ ? strokeLen_[st] : (st == activeStroke_ ? nextPoint_ : 0);
+        if (inked == 1 && strokeLen_[st] == 1) {   // a stroke that is a dot, as under a Hindi letter
+            tft.fillCircle(cx(pts_[strokeStart_[st]].x), cy(pts_[strokeStart_[st]].y), 2, Ui::success());
+        }
         if (inked > 1) dots(strokeStart_[st], static_cast<uint8_t>(strokeStart_[st] + inked - 1), Ui::success());
     }
     if (aim) {

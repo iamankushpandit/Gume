@@ -1521,6 +1521,7 @@ COURSE_LEVELS = (
     ("mixbag", "MixBagRun.h", "LEVEL_COUNT", "of questions from every quiz"),
     ("trace", "TracingCourse.h", "TRACE_STAGE_COUNT", "stages of tracing letters"),
     ("cursive", "TracingCourse.h", "CURSIVE_STAGE_COUNT", "stages of joined-up writing"),
+    ("likho", "TracingCourse.h", "LIKHO_STAGE_COUNT", "stages of writing Hindi"),
 )
 
 

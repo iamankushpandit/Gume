@@ -34,6 +34,7 @@
 #include "games/ChessGame.h"
 #include "games/SeaBattleGame.h"
 #include "games/CursiveGame.h"
+#include "games/LikhoGame.h"
 #include "games/LudoGame.h"
 #include "games/MancalaGame.h"
 #include "games/BackgammonGame.h"
@@ -79,7 +80,7 @@
  * and the lock screen stay resident. */
 namespace SystemScreens {
 template <class T> constexpr size_t biggest() { return sizeof(T); }
-/* The rest is worked out once and kept: asked for twice a level, 54 games
+/* The rest is worked out once and kept: asked for twice a level, 55 games
  * are 2^53 calls, which GCC remembers its way out of and Clang -- the
  * Android build -- gives up on. */
 template <class T, class U, class... R> constexpr size_t biggest() {
@@ -116,7 +117,7 @@ namespace PlayableGames {
     MancalaGame, MosaicGame, MirabbleGame, MicroPolyGame, \
     SpanishGame, CrosswordGame, BotanyGame, HumanBodyGame, \
     AnimalsGame, \
-    MixBagGame, BodySystemsGame
+    MixBagGame, BodySystemsGame, LikhoGame
 constexpr size_t SIZE = SystemScreens::biggest<BRAINO_PLAYABLE_GAMES>();
 constexpr size_t ALIGN = SystemScreens::strictest<BRAINO_PLAYABLE_GAMES>();
 #undef BRAINO_PLAYABLE_GAMES

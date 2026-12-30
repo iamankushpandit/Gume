@@ -11,7 +11,10 @@
 
 #include <esp_system.h>   // esp_random(), for a set that opens at random
 #include <math.h>
+#include <stdio.h>
+#include <string.h>
 #include "LetterTracerLayout.h"
+#include "ui/Lang.h"
 
 using namespace LetterTracerLayout;
 
@@ -145,7 +148,7 @@ uint8_t LetterTracer::setStartIndex() const {
     return static_cast<uint8_t>(first + (esp_random() % s.count));
 }
 
-void LetterTracer::begin(AppContext& host, uint8_t set, uint8_t aids) {
+void LetterTracer::begin(AppContext& host, uint8_t set, uint8_t aids, uint8_t from) {
     canvasW_ = host.display().width();
     canvasH_ = host.display().height();
     hand_ = TracingHand::fromStored(host.getScore(TracingHand::KEY));
@@ -153,7 +156,7 @@ void LetterTracer::begin(AppContext& host, uint8_t set, uint8_t aids) {
     aids_ = aids;
     copiesUp_ = false;
     tracing_.reset();
-    selectSet(set);
+    selectSet(set, from);
 }
 
 void LetterTracer::resume() {
@@ -188,10 +191,10 @@ void LetterTracer::setAids(uint8_t aids) {
 
 /* Switch alphabet. A spelled set works out its one word scale here, once,
  * rather than per word -- see fitSpelledSet(). */
-void LetterTracer::selectSet(uint8_t i) {
+void LetterTracer::selectSet(uint8_t i, uint8_t from) {
     setIndex_ = i < setCount_ ? i : 0;
     if (spelled()) fitSpelledSet();
-    glyphIndex_ = setStartIndex();
+    glyphIndex_ = static_cast<uint8_t>(setStartIndex() + from);
     loadGlyph();
 }
 
@@ -202,6 +205,12 @@ bool LetterTracer::spelled() const {
 
 const LetterTracer::Glyph& LetterTracer::glyph() const {
     return spelled() ? spelled_ : glyphs_[glyphIndex_];
+}
+
+const LetterTracer::Glyph* LetterTracer::paleGlyph() const {
+    if (sets_ == nullptr || setCount_ == 0 || set().pale == nullptr) return nullptr;
+    const Glyph& g = set().pale[glyphIndex_ - setFirstIndex()];
+    return g.strokeCount != 0 ? &g : nullptr;
 }
 
 /* What the young player is being asked to write, as a string.
@@ -215,9 +224,18 @@ const LetterTracer::Glyph& LetterTracer::glyph() const {
 const char* LetterTracer::caption(char* buf, size_t len) const {
     if (sets_ != nullptr && setCount_ > 0 && sets_[setIndex_].names != nullptr) {
         const uint8_t n = static_cast<uint8_t>(glyphIndex_ - setFirstIndex());
-        if (n < sets_[setIndex_].count) {
-            return sets_[setIndex_].names[n];
+        const Set& s = sets_[setIndex_];
+        if (n < s.count && s.meanings != nullptr) {
+            /* In Hindi most of these words are their own meaning. */
+            const char* said = Lang::tr(s.names[n]);
+            const char* means = Lang::trc("a word to write", s.meanings[n]);
+            if (strcmp(said, means) == 0) return said;
+            snprintf(buf, len, "%s: %s", said, means);
+            return buf;
         }
+        /* How a letter is read is spelled as the player's language spells;
+         * a word to be traced is itself in every language. */
+        if (n < s.count) return s.lettersOnly ? Lang::tr(s.names[n]) : s.names[n];
     }
     if (glyphs_ == nullptr || len < 2) return "";
     buf[0] = glyph().label;

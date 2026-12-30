@@ -985,3 +985,24 @@ constexpr AppMetadata BODYSYSTEMS_METADATA = {
     true,
     1,
 };
+
+/* 55: LikhoGame */
+constexpr AppScoreInfo LIKHO_SCORE = {
+    "likho", "Likho", "likTrace", "traced", false
+};
+
+/* The name is a working one, and is written nowhere else. */
+constexpr AppMetadata LIKHO_METADATA = {
+    "likho",
+    "Likho",
+    nullptr,
+    "Learn to write Hindi.",
+    "Likho",
+    "First version: trace the letters of Hindi.",
+    &LIKHO_SCORE,
+    LauncherIcon::Likho,
+    55,
+    true,
+    1,
+    true,
+};

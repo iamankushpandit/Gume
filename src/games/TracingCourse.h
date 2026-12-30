@@ -45,6 +45,7 @@ struct Stage {
     uint8_t set;      // the tab it opens on and counts, or ANY_SET
     uint8_t aids;
     uint8_t need;     // finished in that tab to move on; 0 for the last stage
+    uint8_t from = 0; // which entry of the tab it opens at
 };
 
 /* Trace's tabs: 0 ABC, 1 abc, 2 123, 3 Words. */
@@ -64,7 +65,21 @@ constexpr Stage CURSIVE_STAGES[] = {
 };
 constexpr uint8_t CURSIVE_STAGE_COUNT = sizeof(CURSIVE_STAGES) / sizeof(CURSIVE_STAGES[0]);
 
-/* A player's stage in one of the two games. The count is of this visit only;
+/* Likho's tabs: 0 the consonants, 1 the vowels, 2 the matras, 3 the words.
+ *
+ * A matra is six screens, so all of them are 78, and the count is of one visit:
+ * whoever left after 77 began again. They are three stages, by where a matra
+ * stands: after the letter (five), before it or below (four), above (four).
+ * Each opens at its own first matra. LikhoGame.cpp holds that none is missed. */
+constexpr Stage LIKHO_STAGES[] = {
+    {Lang::key("Consonants"), 0, ALL_AIDS, 39},       {Lang::key("Vowels"), 1, ALL_AIDS, 13},
+    {Lang::key("Matras"), 2, ALL_AIDS, 30},           {Lang::key("More matras"), 2, ALL_AIDS, 24, 30},
+    {Lang::key("The last matras"), 2, ALL_AIDS, 24, 54}, {Lang::key("Words"), 3, ALL_AIDS, 32},
+    {Lang::key("Less help"), ANY_SET, NO_ARROWS, 30}, {Lang::key("From memory"), ANY_SET, FROM_MEMORY, 0},
+};
+constexpr uint8_t LIKHO_STAGE_COUNT = sizeof(LIKHO_STAGES) / sizeof(LIKHO_STAGES[0]);
+
+/* A player's stage in one of these games. The count is of this visit only;
  * the stage is what is kept. */
 class Progress {
 public:

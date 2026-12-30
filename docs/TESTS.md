@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**220 promises: 181 proved by a test, 19 only by hand, 20 open.**
+**223 promises: 184 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -472,6 +472,14 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 219 | Every question of Body Systems' twelve levels has its right answers and no second one, names the part or the system it is about, its text fits where it is drawn, and its places are on the body and never under one another's letters | README, CHANGELOG (issue 286) | `body_systems_course_test.cpp` (every question of every level, many shuffles of each) | source | host | test |
 | 220 | Body Systems is played with a remote's keys and with a finger: each answer is reached, the first tap on a question shows on the answer or in the words at the foot and the question goes on, nothing travels on the body while its way is being put in order, and once it is answered the ring is on Next | README, CHANGELOG (issue 286) | `walk_test.py` (levels 5 and 12, both kinds of question) | PC | walk | test |
+
+## Likho
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 221 | Likho has every letter of Hindi's two sets to trace, in the order they are recited in, each ending with the line on top but for the dot of two of them, and a curve is one stroke | README | `likho_glyphs_test.cpp` (no letter missing, every stroke in its box, no more strokes or dots than the tracer holds, the line last, straight and at one height, and touching its letter; shra's loop and ri's tail the way the teacher writes them; ka's and pha's curve through the upright in one stroke, and no line cut in two, in letters, syllables and words), `walk_test.py` (letters traced by keys and by touch) | source, PC | host, walk | test |
+| 222 | Likho teaches each of the thirteen vowel signs in steps -- the vowel, the sign beside a letter already there, the whole syllable, then other letters -- every sign written after its letter, the short i in one stroke, and no two letters are read alike | README | `likho_glyphs_test.cpp`, `tracing_press_test.cpp` (every stroke of a matra has its number, inside the letter's own strip) | source | host | test |
+| 223 | Likho's words are written a syllable at a time with the line over the whole word last but for a dot below, the words with no matra first, each with how it is read and what it means | README | `likho_glyphs_test.cpp`, `tracing_press_test.cpp` (every caption fits its place) | source | host | test |
 
 ## Checks and tests that guard how it works
 

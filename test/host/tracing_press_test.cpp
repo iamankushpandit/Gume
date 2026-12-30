@@ -8,7 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 // The tracing screen itself, pressed and drawn (issue 388): the real
-// LetterTracer behind Trace and Cursive, on a panel kept in memory.
+// LetterTracer behind Trace, Cursive and Likho, on a panel kept in memory.
 //
 // The press that answers "Which hand?" traces nothing and presses nothing
 // under its card for as long as the finger stays, also where a resistive
@@ -18,11 +18,14 @@
 // And the copy of the letter, painted a piece at a time as dots are reached,
 // is the same picture as one painted whole, for every letter, hand, way up
 // and amount of help. Nothing the letter draws or erases reaches a button or
-// the copy beside it.
+// the copy beside it. In Likho every stroke of a letter has its number, inside
+// the same strip, and a tab's picture stays inside its tab.
+// And each letter finished is one game finished to Progress, in all three, and
+// Likho opens where the player's stage begins: the matras are three stages.
 //
 // Built as the 2.8-inch board, whose panel is resistive.
 //
-//   g++ -std=c++17 -O2 "-DGUME_BOARD_HEADER=\"boards/e32r28t1.h\"" -Ihost/shim -Ihost/src -Ihost -Isrc -Iinclude test/host/tracing_press_test.cpp src/games/LetterTracer.cpp src/games/LetterTracerArrows.cpp src/games/LetterTracerCopy.cpp src/games/LetterTracerDraw.cpp src/games/LetterTracerWords.cpp src/games/TraceGame.cpp src/games/CursiveGame.cpp src/games/CursiveGlyphData.cpp src/games/TraceGlyphData.cpp -o tracing_press_test
+//   g++ -std=c++17 -O2 "-DGUME_BOARD_HEADER=\"boards/e32r28t1.h\"" -Ihost/shim -Ihost/src -Ihost -Isrc -Iinclude test/host/tracing_press_test.cpp src/games/LetterTracer.cpp src/games/LetterTracerArrows.cpp src/games/LetterTracerCopy.cpp src/games/LetterTracerDraw.cpp src/games/LetterTracerWords.cpp src/games/TraceGame.cpp src/games/CursiveGame.cpp src/games/LikhoGame.cpp src/games/LikhoGlyphData.cpp src/games/CursiveGlyphData.cpp src/games/TraceGlyphData.cpp -o tracing_press_test
 
 #include <Arduino.h>
 
@@ -42,9 +45,11 @@
 #include "games/CursiveGame.h"
 #include "games/LetterTracer.h"
 #include "games/LetterTracerLayout.h"
+#include "games/LikhoGame.h"
 #include "games/TraceGame.h"
 #undef private
 #include "engine/AppRegistry.h"
+#include "engine/Heard.h"
 #include "ui/Stops.h"
 
 namespace {
@@ -76,9 +81,24 @@ void clear(Renderer& tft) { tft.fillScreen(1); }
 void setNextStop(const Rect&) {}
 void setNextStop(Renderer&, const Rect&) {}
 void drawButton(Renderer& tft, const Rect& r, const char*, bool, uint8_t) { tft.fillRect(r.x, r.y, r.w, r.h, 3); }
+/* Ui.cpp's, as far as a caption needs it. */
+uint8_t wrapLines(Renderer& tft, const char* text, int16_t maxW, uint8_t font, char (*lines)[WRAP_LINE_MAX], uint8_t maxLines) {
+    std::vector<std::string> out;
+    std::string all(text), word;
+    for (size_t i = 0; i <= all.size(); ++i) {
+        if (i < all.size() && all[i] != ' ') { word += all[i]; continue; }
+        if (word.empty()) continue;
+        if (!out.empty() && tft.textWidth((out.back() + " " + word).c_str(), font) <= maxW) out.back() += " " + word;
+        else out.push_back(word);
+        word.clear();
+    }
+    for (size_t i = 0; i < out.size() && i < maxLines; ++i) snprintf(lines[i], WRAP_LINE_MAX, "%s", out[i].c_str());
+    return static_cast<uint8_t>(out.size());
+}
 }   // namespace Ui
 namespace Lang {
 const char* tr(const char* s) { return s; }
+const char* trc(const char*, const char* s) { return s; }
 }
 
 namespace {
@@ -91,9 +111,10 @@ AppMetadata listing() {
     return m;
 }
 }   // namespace
-/* In place of catalog/GameListings.cpp's two. */
+/* In place of catalog/GameListings.cpp's three. */
 extern const AppMetadata TRACE_METADATA = listing();
 extern const AppMetadata CURSIVE_METADATA = listing();
+extern const AppMetadata LIKHO_METADATA = listing();
 
 namespace {
 
@@ -162,8 +183,13 @@ struct Picture : Ui::Renderer {
     void setTextColor(uint16_t) override {}
     void setTextColor(uint16_t, uint16_t, bool) override {}
     void setTextSize(uint8_t) override {}
-    int16_t drawString(const char*, int32_t, int32_t, uint8_t) override { return 0; }
-    int16_t textWidth(const char* s, uint8_t) override { return static_cast<int16_t>(7 * strlen(s)); }
+    struct Words { std::string said; int32_t x, y; uint8_t font; };
+    std::vector<Words> words;   // since somebody last cleared it
+    int16_t drawString(const char* s, int32_t x, int32_t y, uint8_t font) override {
+        if (words.size() < 100) words.push_back({s, x, y, font});
+        return 0;
+    }
+    int16_t textWidth(const char* s, uint8_t font) override { return static_cast<int16_t>((font == 1 ? 6 : 7) * strlen(s)); }
     void setViewport(int32_t x, int32_t y, int32_t rw, int32_t rh, bool) override {
         x0 = std::max<int>(0, x);
         y0 = std::max<int>(0, y);
@@ -183,6 +209,7 @@ struct Picture : Ui::Renderer {
 struct Player : AppContext {
     Picture& picture;
     uint32_t hand = 0;
+    uint8_t level = 1;
     explicit Player(Picture& p) : picture(p) {}
     Ui::Renderer& display() override { return picture; }
     ContentLoader& content() override { abort(); }
@@ -200,7 +227,7 @@ struct Player : AppContext {
     bool drawTopBarClock() override { return true; }
     void goHome() override {}
     void relaunchActiveGame() override {}
-    uint8_t courseLevel(uint8_t) override { return 1; }
+    uint8_t courseLevel(uint8_t) override { return level; }
     uint8_t courseLevelOf(const char*, uint8_t) override { return 1; }
     bool quizAt(uint8_t, Quiz::Source&) override { return false; }
     uint8_t practiceDays(uint8_t, uint16_t*, Practice::Summary*) override { return 0; }
@@ -274,30 +301,35 @@ void answering(const char* name) {
         if (set >= t.setCount_) break;
         t.begin(who, set, 0);
         const int first = t.setFirstIndex(), last = t.setLastIndex();
-        for (int glyph = first; glyph <= last; ++glyph) for (uint8_t card = 0; card < 3; ++card) for (int how = 0; how < HELD_COUNT; ++how) {
-            const Rect r = LetterTracerLayout::handCard(card, up != 0);
-            /* The grid moves on with the letter: together they cover the card. */
-            for (int y = r.y + 4 + glyph % 4 * 7; y < r.y + r.h; y += 28) for (int x = r.x + 4 + glyph / 4 % 4 * 7; x < r.x + r.w; x += 28) {
-                t.begin(who, set, 0);
-                t.glyphIndex_ = static_cast<uint8_t>(glyph);
-                t.loadGlyph();
-                Panel panel;
-                step(t, who, panel.read(true, x, y));
-                if (t.asking()) { check(false, std::string(name) + ": a card did not take its press"); continue; }
-                ++presses;
-                for (int k = 0; how != Tap && k < 8; ++k) {
-                    if (how == Dropped && k == 4) step(t, who, panel.read(false));
-                    if (how == Forgotten && k == 4) panel.forget();
-                    if (how == Away && k == 4) t.resume();
+        for (int glyph = first; glyph <= last; ++glyph) {
+            t.begin(who, set, 0);
+            t.glyphIndex_ = static_cast<uint8_t>(glyph);
+            t.loadGlyph();
+            /* Each press starts from here: planning the arrows again for every one took most of the test's time. */
+            const LetterTracer opened = t;
+            for (uint8_t card = 0; card < 3; ++card) for (int how = 0; how < HELD_COUNT; ++how) {
+                const Rect r = LetterTracerLayout::handCard(card, up != 0);
+                /* The grid moves on with the letter: together they cover the card. */
+                for (int y = r.y + 4 + glyph % 4 * 7; y < r.y + r.h; y += 28) for (int x = r.x + 4 + glyph / 4 % 4 * 7; x < r.x + r.w; x += 28) {
+                    t = opened;
+                    Panel panel;
                     step(t, who, panel.read(true, x, y));
+                    if (t.asking()) { check(false, std::string(name) + ": a card did not take its press"); continue; }
+                    ++presses;
+                    for (int k = 0; how != Tap && k < 8; ++k) {
+                        if (how == Dropped && k == 4) step(t, who, panel.read(false));
+                        if (how == Forgotten && k == 4) panel.forget();
+                        if (how == Away && k == 4) t.resume();
+                        step(t, who, panel.read(true, x, y));
+                    }
+                    const std::string where = std::string(name) + ", " + HELD[how] + ", card " + std::to_string(card) + " at " + std::to_string(x) + "," + std::to_string(y);
+                    check(t.nextPoint_ == 0 && t.activeStroke_ == 0, where + ": the answer traced a dot");
+                    check(!t.asking() && t.glyphIndex_ == glyph && t.setIndex_ == set, where + ": the answer pressed what is under the card");
+                    for (int k = 0; k < 5; ++k) step(t, who, panel.read(false));
+                    const auto& dot = t.pts_[t.strokeStart_[0]];
+                    step(t, who, panel.read(true, dot.x, dot.y));
+                    check(t.nextPoint_ > 0 || t.activeStroke_ > 0 || t.complete_, where + ": the next press does not trace");
                 }
-                const std::string where = std::string(name) + ", " + HELD[how] + ", card " + std::to_string(card) + " at " + std::to_string(x) + "," + std::to_string(y);
-                check(t.nextPoint_ == 0 && t.activeStroke_ == 0, where + ": the answer traced a dot");
-                check(!t.asking() && t.glyphIndex_ == glyph && t.setIndex_ == set, where + ": the answer pressed what is under the card");
-                for (int k = 0; k < 5; ++k) step(t, who, panel.read(false));
-                const auto& dot = t.pts_[t.strokeStart_[0]];
-                step(t, who, panel.read(true, dot.x, dot.y));
-                check(t.nextPoint_ > 0 || t.activeStroke_ > 0 || t.complete_, where + ": the next press does not trace");
             }
         }
     }
@@ -440,17 +472,135 @@ void copying(const char* name) {
     printf("%s: %ld copies\n", name, frames);
 }
 
+/* What the administrator reads in Progress is made of these notes. */
+template <class G>
+void finishing(const char* name) {
+    static G game;
+    LetterTracer& t = game.tracer_;
+    Picture picture(320, 240);
+    Player who(picture);
+    who.hand = 1;
+    game.begin(who);
+    Heard::take();
+    Panel panel;
+    for (int letter = 0; letter < 3; ++letter) {
+        t.glyphIndex_ = static_cast<uint8_t>(t.setFirstIndex() + letter);
+        t.loadGlyph();
+        int notes = 0, guard = 0;
+        const auto frame = [&](const TouchPoint& touch) {
+            clockMs += 20;
+            game.update(who, touch);
+            if (Heard::take().what == Heard::What::Finished) ++notes;
+        };
+        while (!t.complete_ && guard++ < 2000) {
+            const auto dot = t.pts_[t.strokeStart_[t.activeStroke_] + t.nextPoint_];
+            frame(panel.read(true, dot.x, dot.y));
+        }
+        for (int k = 0; k < 10; ++k) frame(panel.read(false));
+        check(t.complete_ && notes == 1, std::string(name) + ", letter " + std::to_string(letter) + ": Progress heard " + std::to_string(notes) + " finished, not 1");
+    }
+}
+
+/* Every stage of Likho opens its own tab, and a stage of matras its own part. */
+void opening() {
+    static LikhoGame game;
+    for (uint8_t level = 1; level <= TracingCourse::LIKHO_STAGE_COUNT; ++level) {
+        const TracingCourse::Stage& s = TracingCourse::LIKHO_STAGES[level - 1];
+        Picture picture(320, 240);
+        Player who(picture);
+        who.hand = 1;
+        who.level = level;
+        game.begin(who);
+        const LetterTracer& t = game.tracer_;
+        check(t.setIndex_ == (s.set == TracingCourse::ANY_SET ? 0 : s.set) && t.glyphIndex_ == t.setFirstIndex() + s.from,
+              "Likho, stage " + std::to_string(level) + " opens at letter " + std::to_string(t.glyphIndex_));
+    }
+}
+
+/* A letter of six strokes numbered 1 2 3 4 6 reads as a mistake. */
+void numbering() {
+    static LikhoGame game;
+    LetterTracer& t = game.tracer_;
+    long numbers = 0;
+    for (int up = 0; up < 2; ++up) for (uint32_t hand = 1; hand <= 3; ++hand) {
+        Picture picture(up ? 240 : 320, up ? 320 : 240);
+        Player who(picture);
+        who.hand = hand;
+        game.begin(who);
+        const LetterTracerLayout::Layout l = t.lay();
+        const Rect in = l.strip(picture.w, picture.h);
+        for (uint8_t set = 0; set < t.setCount_; ++set) {
+            t.begin(who, set, 0);
+            const int first = t.setFirstIndex(), last = t.setLastIndex();
+            for (int glyph = first; glyph <= last; ++glyph) {
+                t.glyphIndex_ = static_cast<uint8_t>(glyph);
+                t.loadGlyph();
+                picture.words.clear();
+                t.drawCaption(picture);
+                std::string said;
+                for (const auto& c : picture.words) {
+                    const int half = picture.textWidth(c.said.c_str(), c.font) / 2, high = c.font == 1 ? 4 : 8;
+                    said += (said.empty() ? "" : " ") + c.said;
+                    check(c.x - half >= l.captionX && c.x + half <= l.captionX + l.captionW && c.y - high >= l.captionY && c.y + high <= l.captionY + l.captionH,
+                          "Likho, letter " + std::to_string(glyph) + (up ? ", upright" : "") + ", hand " + std::to_string(hand) + ": '" + c.said + "' is wider or taller than the caption's place");
+                }
+                char buf[LetterTracer::CAPTION_MAX];
+                check(said == t.caption(buf, sizeof(buf)), "Likho, letter " + std::to_string(glyph) + ": the caption says only '" + said + "'");
+                if (t.set().guideOnly) {   // a word: no numbers at all
+                    check(t.arrowCount_ == 0, "Likho, word " + std::to_string(glyph) + " has a number");
+                    continue;
+                }
+                for (uint8_t s = 0; s < t.strokeCount_; ++s) {
+                    if (t.glyph().strokes[s].count < 2) continue;   // a dot has no way to go
+                    bool found = false;
+                    for (uint8_t a = 0; a < t.arrowCount_; ++a) {
+                        const auto& w = t.arrows_[a];
+                        if (w.stroke != s || !w.numbered) continue;
+                        found = true;
+                        ++numbers;
+                        check(w.labelX - 3 >= in.x && w.labelX + 3 <= in.x + in.w && w.labelY - 4 >= in.y && w.labelY + 4 <= in.y + in.h,
+                              "Likho, letter " + std::to_string(glyph) + ": number " + std::to_string(s + 1) + " is outside the letter's strip");
+                    }
+                    check(found, "Likho, letter " + std::to_string(glyph) + (up ? ", upright" : "") + ", hand " + std::to_string(hand) + ": stroke " + std::to_string(s + 1) + " has no number");
+                }
+            }
+            /* The picture alone, on an empty panel. */
+            Picture empty(picture.w, picture.h);
+            const Rect tab = LetterTracerLayout::setTabRect(l, set);
+            t.drawTabPicture(empty, tab, *t.sets_[set].tab, 9);
+            bool inside = true, any = false;
+            for (int y = 0; y < empty.h; ++y) for (int x = 0; x < empty.w; ++x) {
+                if (empty.at(x, y) != 9) continue;
+                any = true;
+                inside = inside && x > tab.x && y > tab.y && x < tab.x + tab.w - 1 && y < tab.y + tab.h - 1;
+            }
+            check(any && inside, "Likho, tab " + std::to_string(set) + (up ? ", upright" : "") + ", hand " + std::to_string(hand) + ": its picture is not inside it");
+        }
+    }
+    check(numbers > 1000, "Likho: hardly any number was looked at");
+    printf("Likho: %ld numbers\n", numbers);
+}
+
 }   // namespace
 
 int main() {
+    finishing<TraceGame>("Trace");
+    finishing<CursiveGame>("Cursive");
+    finishing<LikhoGame>("Likho");
+    opening();
     answering<TraceGame>("Trace");
     answering<CursiveGame>("Cursive");
+    answering<LikhoGame>("Likho");
     askingAgain<TraceGame>("Trace");
     askingAgain<CursiveGame>("Cursive");
+    askingAgain<LikhoGame>("Likho");
     underTheBall<TraceGame>("Trace");
     underTheBall<CursiveGame>("Cursive");
+    underTheBall<LikhoGame>("Likho");
     copying<TraceGame>("Trace");
     copying<CursiveGame>("Cursive");
+    copying<LikhoGame>("Likho");
+    numbering();
     printf("%s: %d failures\n", failures ? "FAILED" : "ok", failures);
     return failures ? 1 : 0;
 }

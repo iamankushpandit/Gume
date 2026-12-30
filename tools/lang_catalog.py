@@ -46,7 +46,7 @@ LANGUAGES = [("es", "Spanish"), ("fr", "French"), ("hi", "Hindi"), ("ru", "Russi
 TOKEN = re.compile(
     r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
 LITERAL = r'"(?:\\.|[^"\\\n])*"'
-CALL = re.compile(r'(?<![\w:])(?:Lang::)?(trc|tr)\s*\(|\bLang::(key)\s*\('
+CALL = re.compile(r'(?<![\w:])(?:Lang::)?(trc|tr)\s*\(|\bLang::(keyOf|key)\s*\('
                   r'|\.(addRow|addSection)\s*\(')
 
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t", '"': '"', "\\": "\\", "'": "'", "0": "\0"}
@@ -150,7 +150,7 @@ def titles():
 def wanted():
     """{(context, english): [files]} for every string the source translates.
     The context is "" for plain tr()."""
-    keys = {}
+    keys, later = {}, {}
 
     def add(context, text, where):
         if text and re.search(r"[^\W\d_]", text):
@@ -166,7 +166,10 @@ def wanted():
         for m in CALL.finditer(text):
             inside = text[m.end():balanced(text, m.end())]
             found = literals(first_argument(inside) if m.group(3) else inside)
-            if m.group(1) == "trc":
+            if m.group(1) == "trc" or m.group(2) == "keyOf":
+                if m.group(1) and len(found) == 1:   # a table's string, marked there by keyOf()
+                    later.setdefault(found[0], rel)
+                    continue
                 if len(found) < 2:
                     raise ValueError("%s: trc() wants a literal context and string" % rel)
                 for s in found[1:]:
@@ -174,6 +177,9 @@ def wanted():
             else:
                 for s in found:
                     add("", s, rel)
+    for context, rel in later.items():
+        if not any(key[0] == context for key in keys):
+            raise ValueError("%s: no keyOf() has the context %r" % (rel, context))
     return keys
 
 

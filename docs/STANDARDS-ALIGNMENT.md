@@ -81,6 +81,7 @@ of truth, and a game added there needs a row added here.
 | Piano | Music | Name the notes of one octave and play freely | Outside CCSS, NGSS and C3 |
 | Chess | Logic | Plan, reason about legal moves, think ahead | `MP1`, `MP7` |
 | Sea Battle | Logic | Deduce a hidden position from hits and misses | `MP1`, `MP2` |
+| Likho | Handwriting, world language | Form the letters, vowel signs and first words of Hindi, stroke by stroke | Common Core does not include writing Hindi |
 | Cursive | Handwriting | Form joined-up letters and words with correct stroke order | Common Core does not include cursive handwriting |
 | Ludo | Maths / logic | Count on; weigh risk in moves | `K.CC.A.2`, `MP1` |
 | Backgammon | Maths / logic | Add dice; choose between moves under the rules | `1.OA.C.6`, `MP1` |
