@@ -160,7 +160,7 @@ DRAW = [("braino", "line", 2), ("braino", "fill_circle", 3)]
 LINE = const(0) + const(0) + const(2147483647) + const(0) + const(0xFFFF) + bytes([CALL, 0])
 CIRCLE = const(10) + const(10) + const(1 << 30) + const(0x07E0) + bytes([CALL, 1])
 
-# What a game is given of its 64 KB page (MEMORY_LIMIT in WasmApp.cpp).
+# What a game is given of its 64 KB page (MEMORY_MAX in WasmBudget.h).
 MEMORY = 48 * 1024
 
 
@@ -214,10 +214,51 @@ def nested(blocks):
     return module([(0, bytes([BLOCK, VOID]) * blocks + bytes([END]) * blocks, "init"), (1, NOTHING, "frame")])
 
 
-def long_line(steps):
+def many(functions):
+    """Hundreds of functions that do nothing, and all the memory there is:
+    more than an ESP32 has to give, in a file of a few KB."""
+    return module([(0, NOTHING, "init"), (1, NOTHING, "frame")] + [(0, NOTHING, None)] * functions)
+
+
+def bodies(functions, empty=0):
+    """As many functions with something in them, and all the memory there is:
+    what they come to once made ready is not in the file to be read. The
+    `empty` ones take memory that is."""
+    return module([(0, NOTHING, "init"), (1, NOTHING, "frame")] + [(0, store(BASE, 1) * 6, None)] * functions
+                  + [(0, NOTHING, None)] * empty)
+
+
+def with_table(functions):
+    """Forty functions or so in a table that two lists fill, the second longer
+    than the first, and a dozen globals: every list wasm3 has to make longer."""
+    data = module([(0, NOTHING, "init"), (1, NOTHING, "frame")] + [(0, store(BASE, 1), None)] * functions,
+                  globals_=[const(i) for i in range(12)])
+
+    def before(number, new):
+        i = 8
+        while data[i] != number:
+            size = shift = 0
+            i += 1
+            while True:
+                size |= (data[i] & 127) << shift
+                shift += 7
+                i += 1
+                if data[i - 1] < 128:
+                    break
+            i += size
+        return data[:i] + new + data[i:]
+
+    def some(first, count):
+        return leb(0) + const(first) + bytes([END]) + vec([leb(2 + first + n) for n in range(count)])
+    quarter = functions // 4
+    data = before(5, section(4, vec([b"\x70\x00" + leb(functions)])))
+    return before(10, section(9, vec([some(0, quarter), some(quarter, functions - quarter)])))
+
+
+def long_line(steps, empty=0):
     """One function of `steps` instructions, each keeping its place: the plain
     case tools/wasm_depth.py has to be right about."""
-    return module([(0, store(BASE, 1) * steps, "init"), (1, NOTHING, "frame")])
+    return module([(0, store(BASE, 1) * steps, "init"), (1, NOTHING, "frame")] + [(0, NOTHING, None)] * empty)
 
 
 GAMES = {

@@ -292,6 +292,65 @@ _try {
     // validate and dealloc params ----------------------------
 """
 
+# With no memory for one more, the list was lost, and freeing the module then
+# walked it by the count already raised: a crash, where the game is to be ended.
+FUNCTIONS_OLD = """\
+    u32 index = io_module->numFunctions++;
+    io_module->functions = m3_ReallocArray (M3Function, io_module->functions, io_module->numFunctions, index);
+
+    _throwifnull (io_module->functions);
+"""
+
+FUNCTIONS_NEW = """\
+    /* Braino: the list is kept when there is no memory for one more (tools/wasm3_patch.py). */
+    u32 index = io_module->numFunctions;
+    IM3Function functions = m3_ReallocArray (M3Function, io_module->functions, index + 1, index);
+    _throwifnull (functions);
+    io_module->functions = functions;
+    io_module->numFunctions = index + 1;
+
+"""
+
+GLOBALS_OLD = """\
+    u32 index = io_module->numGlobals++;
+    io_module->globals = m3_ReallocArray (M3Global, io_module->globals, io_module->numGlobals, index);
+    _throwifnull(io_module->globals);
+"""
+
+GLOBALS_NEW = """\
+    /* Braino: the list is kept when there is no memory for one more (tools/wasm3_patch.py). */
+    u32 index = io_module->numGlobals;
+    M3Global * globals = m3_ReallocArray (M3Global, io_module->globals, index + 1, index);
+    _throwifnull(globals);
+    io_module->globals = globals;
+    io_module->numGlobals = index + 1;
+"""
+
+TABLE_OLD = """\
+                io_module->table0 = m3_ReallocArray (IM3Function, io_module->table0, endElement, io_module->table0Size);
+"""
+
+TABLE_NEW = """\
+                /* Braino: the table is kept when there is no memory for a larger one (tools/wasm3_patch.py). */
+                IM3Function * table0 = m3_ReallocArray (IM3Function, io_module->table0, endElement, io_module->table0Size);
+                _throwifnull(table0);
+                io_module->table0 = table0;
+"""
+
+# A name there was no memory for was no name, and no error.
+UTF8_OLD = """\
+                    * o_utf8 = utf8;
+                }
+
+"""
+
+UTF8_NEW = """\
+                    * o_utf8 = utf8;
+                }
+                else result = m3Err_mallocFailed;   /* Braino: tools/wasm3_patch.py */
+
+"""
+
 EDITS = (
     ("m3_exec.h", "op_ContinueLoop", CONTINUE_LOOP_OLD, CONTINUE_LOOP_NEW),
     ("m3_exec.h", "op_ContinueLoopIf", CONTINUE_LOOP_IF_OLD, CONTINUE_LOOP_IF_NEW),
@@ -305,6 +364,10 @@ EDITS = (
     ("m3_env.c", "EvaluateExpression", EXPRESSION_OLD, EXPRESSION_NEW),
     ("m3_core.c", "m3_CopyMem", FLOOR_OLD, FLOOR_NEW),
     ("m3_compile.c", "CompileBlock", BLOCK_OLD, BLOCK_NEW),
+    ("m3_module.c", "Module_AddFunction", FUNCTIONS_OLD, FUNCTIONS_NEW),
+    ("m3_module.c", "Module_AddGlobal", GLOBALS_OLD, GLOBALS_NEW),
+    ("m3_env.c", "InitElements", TABLE_OLD, TABLE_NEW),
+    ("m3_core.c", "Read_utf8", UTF8_OLD, UTF8_NEW),
 )
 
 

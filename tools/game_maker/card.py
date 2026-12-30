@@ -17,7 +17,7 @@ refuse or trip over:
 
   * it calls only what wasm/braino.h offers, and exports init and frame;
   * it is no bigger than the console will read, and its memory fits what the
-    console will give it (both limits are read from src/wasm/WasmApp.cpp);
+    console will give it (both limits are read from src/wasm/WasmBudget.h);
   * it goes no deeper than the smallest console's stack (tools/wasm_depth.py,
     src/wasm/WasmDepth.h);
 
@@ -46,6 +46,7 @@ import local
 
 ROOT = local.ROOT
 sys.path.append(str(ROOT / "tools"))
+import wasm_budget     # noqa: E402
 import wasm_depth  # noqa: E402  (tools/wasm_depth.py; path set just above)
 
 CARD = local.WORK / "card"          # .game-maker/card/apps/<id>/: copy `apps` to a card
@@ -84,8 +85,8 @@ def limits():
     listing = (ROOT / "src" / "wasm" / "CardGame.h").read_text(encoding="utf-8")
     sizes = {k: int(v) for k, v in re.findall(r"char (title|subtitle|blurb)\[(\d+)\]", listing)}
     return {
-        "file_bytes": _const("src/wasm/WasmApp.cpp", "IMAGE_CAP"),
-        "memory_bytes": _const("src/wasm/WasmApp.cpp", "MEMORY_LIMIT"),
+        "file_bytes": _const("src/wasm/WasmBudget.h", "FILE_MAX"),
+        "memory_bytes": _const("src/wasm/WasmBudget.h", "MEMORY_MAX"),
         "call_ms": _const("src/wasm/WasmGuard.h", "LIMIT_MS"),
         "format": _const("src/wasm/CardGame.h", "FORMAT"),
         "api": _const("src/wasm/CardGame.h", "API"),
@@ -255,6 +256,8 @@ def inspect(path):
     heap = info["exports"].get("__heap_base")
     if heap and heap[0] == 3 and 0 <= heap[1] - imported_globals < len(globals_init):
         info["heap_base"] = globals_init[heap[1] - imported_globals]
+    info["budget"] = wasm_budget.measure(data, info["heap_base"])
+    info["too_big"] = wasm_budget.problem(data, info["heap_base"])
     return info
 
 
@@ -358,4 +361,9 @@ def build(spec, source, log=lambda _l: None, base=None):
         return found, None
     dest = pack(spec, staging, base)
     log("  %d bytes of game, %d KB of memory -> %s" % (info["bytes"], memory_kb(info), dest))
+    # Said, not refused: a console with more memory plays it.
+    if info["too_big"]:
+        log("  It may not start on the ESP32 boards without extra memory. " + info["too_big"])
+    else:
+        log("  It takes %d%% of the memory a small ESP32 board can give a game." % info["budget"]["percent"])
     return [], dest

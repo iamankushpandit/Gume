@@ -55,8 +55,9 @@ struct Mark {
 
 /* Why the console ended a game that had not finished a call: it took longer
  * than one call may (WasmGuard.h), or went deeper than its stack
- * (WasmDepth.h). */
-enum class Ended : uint8_t { No, TooLong, TooDeep };
+ * (WasmDepth.h). Or never began one: there is not the memory for it
+ * (WasmBudget.h). */
+enum class Ended : uint8_t { No, TooLong, TooDeep, TooBig };
 
 struct Run {
     bool ok = false;
