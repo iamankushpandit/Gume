@@ -144,7 +144,7 @@ strings of the system screens:
 
 | | Bytes | For each byte of English |
 |---|---:|---:|
-| The English (already in the source) | 22,135 | 1.00 |
+| The English (already in the source) | 22,172 | 1.00 |
 | Spanish | 23,849 | 1.07 |
 | French | 23,949 | 1.08 |
 | Hindi | 20,673 | 0.93 |
