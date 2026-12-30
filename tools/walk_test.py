@@ -1670,7 +1670,7 @@ class Walk:
         self.home()
 
 
-    @part(covers="app:settings", needs="keys controls cable")
+    @part(covers="app:settings", needs="keys controls cable sound")
     def sound_sets(self):
         """The set of sounds, on Settings' Sound tab: on goes round all of them
         and back to the first, back undoes it, the name plays a sample and
@@ -1718,7 +1718,7 @@ class Walk:
         self.c.ask("lock")
         self.home()
 
-    @part(covers="app:settings", needs="keys touch controls cable")
+    @part(covers="app:settings", needs="keys touch controls cable sound")
     def sound_edges(self):
         """By touch: the volume's minus and plus and the set's < and > under
         them are nearer each other than a finger's slop, and a press inside
@@ -3855,6 +3855,8 @@ def one_console(args) -> int:
         if want("admin"):
             walk.be("Admin", admin=True)
             do(walk.settings)
+            do.leave_out("sound_sets", "the PC's walk plays it; it has not been tried on this platform")
+            do.leave_out("sound_edges", "the PC's walk plays it; it has not been tried on this platform")
             do(walk.admin_doors)
             do(walk.pin_every_time)
             do(walk.players)
