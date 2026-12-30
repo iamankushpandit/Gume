@@ -183,7 +183,7 @@ rule; the last group is the part only reading catches.
 | A full data partition never restarts an ESP32 board: `DataFiles::write()` asks `DataRoom.h` first, the record written longest ago makes room, and what would have none even so is refused | `data_room_test.cpp`, and `esp32_qemu.py storage` (the `esp32-qemu` job) |
 | The QEMU panel, touch, keys, fixed random numbers and flash guard, and the screen's controls said in words (`GUME_SAYS_CONTROLS`), are `env:qemu`'s alone: only it names `include/emulator/esp32-qemu/` or wraps a call (but for `lfs_mount`, which every ESP32 image must wrap: the core's file system restarts a console whose data partition is full), nothing under `src/` includes it, and no product image carries its symbols | `check_platforms.py`, and `--elf` after a build |
 | Nothing is published until every image is built and every emulator test has passed: `release.yml`'s one publishing job needs the checks, both walks (as built, and with card games on), Android, the ESP32 builds, the ESP32 images started in QEMU, both card workflows, the card games, the game maker's installers and the Pi card update run on made-up cards; the Pi images must answer `identify` in QEMU; every ESP32 image must start as far as its app in QEMU and `env:qemu` answer `identify` and walk every screen, in a pull request (`verify` judges it) and a release; the site waits for every release; the card workflows refuse a versioned card; the checks run every checker, `check_game_tests.py` among them, and skip none but `check_about.py` | `check_release_gate.py` |
-| The card workflows' trigger paths and Buildroot version match `card_inputs.py` and `build.sh`; what they leave out as the ESP32's alone is exactly what the PC build does not compile; an OS base is taken only from a run of `dev` or `main` of this repository and stored only by one, the Raspberry Pi's only after its image answered in QEMU; a weekly build uses none | `check_card_inputs.py` |
+| The card workflows' trigger paths, for a push and for a pull request, and their Buildroot version match `card_inputs.py` and `build.sh`; what a pull request leaves out is built by another job of it; an image that fails after a merge is told in an issue; what they leave out as the ESP32's alone is exactly what the PC build does not compile; an OS base is taken only from a run of `dev` or `main` of this repository and stored only by one, the Raspberry Pi's only after its image answered in QEMU; a weekly build uses none | `check_card_inputs.py` |
 | A change to what a job of CI runs starts that job: each script its steps name, what that script uses, the headers a build takes from outside `src/` and the job's own workflow, for every job a pull request may skip (the board builds, the emulator's walk, the PC build, both walks, Android, the game maker's installers) and both card workflows | `check_ci_inputs.py` |
 | Every action a workflow uses runs on Node.js 24 | `check_ci_inputs.py` |
 | A change leaves out only the screen tests it cannot reach: shared code, and any file nobody has said anything about, walks everything; one game's files walk that game; a result counts a second time only from a pull request of this repository that passed with exactly the same files | `check_choose_tests.py` |
@@ -865,9 +865,10 @@ What follows from the classification:
   pull request, `verify` judges it, and `release.yml`'s `publish` needs it, as
   does `pi-image.yml`'s for a `card-rpi-*` test tag.
   A new check in that file gets a case there, and the test never names a
-  real disk. `pi-image.yml` runs on every pull request that reaches `src/`, `include/` or
-  the Pi trees (`card_inputs.PI_TRIGGER_PATHS`, held by
-  `check_card_inputs.py`), 3 to 5 minutes per image on a stored OS base and
+  real disk. `pi-image.yml` runs on every push to `dev` or `main` that reaches `src/`,
+  `include/` or the Pi trees (`card_inputs.PI_TRIGGER_PATHS`), and on a pull
+  request only when it changes the platform (`PI_PULL_REQUEST_PATHS`; both held
+  by `check_card_inputs.py`), 3 to 5 minutes per image on a stored OS base and
   70 to 100 minutes when the OS changed, the two in parallel and outside `verify`. **Every ESP32 image is started in QEMU** too
   (Espressif's fork, the release pinned with its SHA-256 in
   `tools/esp32_qemu.py`; the owner's decision of 2026-12-22 on issue 34),
@@ -956,12 +957,21 @@ What follows from the classification:
   even on a docs-only pull request (they need only the runner's g++); the
   SDL build beside them waits for source to change.
 - **The RG40XX V's card image is `card-image.yml`, not a check.** It builds
-  on a pull request or push that touches what the image is built from, on a
+  on a push to `dev` or `main` that touches what the image is built from, on a
+  pull request that changes the platform (below), on a
   `card-rg40xxv-*` test tag, when `release.yml` calls it, and once a week
   in full from source, ignoring the stored OS base, so a vanished upstream
   tarball is found on a Monday rather than on the day an OS change needs it.
   It is not part of `verify`: it takes an hour when the OS changed, and it
   protects a download rather than the firmware.
+- **A pull request builds a card image only when it changes the platform**:
+  the images' own trees, Braino's code for Linux, `src/hal/`, `include/`, the
+  wasm3 patch, and the scripts and workflows that build an image
+  (`PULL_REQUEST_PATHS` and `PI_PULL_REQUEST_PATHS` in `tools/card_inputs.py`).
+  A game, a screen, a translation or a picture builds none: the push that
+  merges it does. An image that fails after a push to `dev` or `main`, or in
+  the weekly build, opens an issue, which the next run that passes closes
+  (`tools/image_news.py`).
 - **A card image rebuilds the OS only when an OS input changed**, the
   RG40XX V's and both Raspberry Pi's alike. A full build of the RG40XX V's is
   50-80 minutes and of a Pi's 70 to 100; Braino on a stored OS base is about two
