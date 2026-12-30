@@ -610,7 +610,10 @@ class Finger:
                 self.run.drain()
                 continue
             if not got:
-                fail("QEMU closed the second serial port")
+                # What the console said last is why: a panic, most often.
+                while time.time() < deadline and self.run.next_line(deadline) is not None:
+                    pass
+                fail("QEMU closed the second serial port: the console restarted")
             self.pending += got
         line, self.pending = self.pending.split(b"\n", 1)
         return line.decode("ascii", "replace").strip()
