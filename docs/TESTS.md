@@ -479,9 +479,11 @@ wrong underneath. Named here so this page lists every one.
   sent twice, and a port that loses more than three pieces fails the run.
 - `check_scripts.py` and `check_card_inputs.py`: every script a card image or
   a workflow runs can run; a card image is rebuilt when its inputs move, and
-  built only on a system this repository's own `dev` or `main` stored.
+  built only on a system this repository's own `dev` or `main` stored; and its
+  source bundle is not packed until `source_bundle.py` has found every licence
+  text of Braino's in it, this commit's, and the manifest saying the same.
 - `check_ci_inputs.py`: a change to what a job runs -- a script, what it uses,
-  the workflow itself -- starts that job, so no check is skipped over a change
+  the platform's driver, the workflow itself -- starts that job, so no check is skipped over a change
   to itself; every action the workflows use runs on Node.js 24; and only a push
   to `main` or `dev` saves the toolchains or the compiled objects.
 - `check_choose_tests.py`: shared code and any unknown file walk everything, each

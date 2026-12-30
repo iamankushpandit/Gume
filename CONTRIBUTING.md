@@ -192,6 +192,9 @@ gh pr create --repo iamankushpandit/Gume --base dev
 Keep the branch current — `git fetch upstream && git rebase upstream/dev` —
 because the protection rules will not let a stale branch merge. Leave "allow
 edits by maintainers" ticked so a maintainer can rebase or fix a check for you.
+If you point an open pull request at another base branch, close it and open it
+again: GitHub starts no check for the change of base, and what is tested depends
+on it.
 
 CI runs on pull requests from forks with a read-only token, so `verify` will
 report on your PR without any secret being exposed to it. That one job covers

@@ -55,6 +55,7 @@ on:
       - "wasm/braino.h"
       - "tools/card_inputs.py"
       - "tools/find_os_base.py"
+      - "tools/source_bundle.py"
       - "LICENSE"
       - "NOTICE.md"
       - ".github/workflows/card-image.yml"
@@ -85,6 +86,7 @@ on:
       - "wasm/braino.h"
       - "tools/card_inputs.py"
       - "tools/find_os_base.py"
+      - "tools/source_bundle.py"
       - "LICENSE"
       - "NOTICE.md"
       - ".github/workflows/card-image.yml"
@@ -337,6 +339,9 @@ jobs:
             (cd "$L" && find . -type f ! -name legal-info.sha256 | sed 's|^\./||' | LC_ALL=C sort \
               | xargs sha256sum >legal-info.sha256)
           fi
+          # Either way: the licence Braino's row states, and a look that every
+          # licence text is in the bundle.
+          python3 tools/source_bundle.py "$L"
           # The commit that was checked out. GITHUB_SHA is the run's: started
           # by hand from main to finish a release, it names main's newest
           # commit and not the tag's.
