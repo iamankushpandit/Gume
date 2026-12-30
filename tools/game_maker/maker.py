@@ -213,15 +213,17 @@ def job_checks(game_id):
     def run(log):
         _pc_build(log)
         results = checks.run_all(log, scaffold.load_spec(game_id))
-        save(**{"checks_" + game_id: results})
-        return {"ok": all(r["ok"] for r in results), "checks": results, "id": game_id,
+        save(**{"checks_" + game_id: results, "checked_" + game_id: checks.print_of(game_id)})
+        return {"ok": not checks.failed(results), "checks": results, "id": game_id,
                 "step": "checks"}
     return run
 
 
 def job_submit(game_id, accepted):
     def run(log):
-        ran = saved().get("checks_" + game_id)
+        # Results of the game as it was before a change say nothing of it now.
+        same = saved().get("checked_" + game_id) == checks.print_of(game_id)
+        ran = saved().get("checks_" + game_id) if same else None
         res = submit.prepare(game_id, log, accepted, ran_checks=ran)
         return dict(res, id=game_id, step="submit")
     return run

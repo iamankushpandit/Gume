@@ -21,6 +21,8 @@ A game from a card changes nothing in the console itself, so the firmware's
 own tests (tools/run_host_tests.py) are not part of a game's checks.
 """
 
+import hashlib
+
 import local
 
 ROOT = local.ROOT
@@ -105,9 +107,31 @@ def run_game(spec, log):
         lines.append("%s: %s" % (r["name"], r["result"]))
         lines += ["  " + line for line in host.describe(r)]
     lines += host.report(tried)
+    if tried["faults"] == [host.NO_PROGRAM] and not tried["problems"]:
+        # Nothing here can open a game: no fault of the game, and nobody could
+        # ever send one from such a computer if it counted as one. It is not
+        # said to have passed either (submit.py puts it into the request).
+        results.append(dict(describe("shapes"), ok=None, runs=[], output=host.NO_PROGRAM))
+        return results
     results.append(dict(describe("shapes"), output="\n".join(lines), runs=tried["runs"],
                         ok=bool(tried["runs"]) and not tried["problems"] and not tried["faults"]))
     return results
+
+
+def failed(results):
+    """The checks that said no. `ok` is None for one this computer cannot run."""
+    return [r for r in results if r["ok"] is False]
+
+
+def print_of(game_id):
+    """What the checks were run on: the game's source and its listing. Results
+    kept with another print are of a game that has changed since."""
+    import scaffold
+    folder, h = scaffold.source_dir(game_id), hashlib.sha256()
+    for path in sorted(folder.iterdir()):
+        if path.is_file() and path.suffix != ".wasm":
+            h.update(path.name.encode("utf-8") + b"\0" + path.read_bytes() + b"\0")
+    return h.hexdigest()
 
 
 def run_all(log, spec=None, on_result=None):

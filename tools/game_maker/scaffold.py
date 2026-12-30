@@ -185,9 +185,12 @@ def create(spec, log=print):
     values = {"ID": gid, "TITLE": c_string(spec["title"]), "BLURB": spec["blurb"],
               "FLAGS": " \\\n  ".join(_flag_lines())}
     written = []
-    for rel, template, lead in (("wasm/%s/%s.c" % (gid, gid), "game.c.tmpl", ""),
-                                ("wasm/%s/build.sh" % gid, "build.sh.tmpl", "#!/bin/sh\n")):
-        body = lead + fill((TEMPLATES / template).read_text(encoding="utf-8"), values)
+    for rel, template in (("wasm/%s/%s.c" % (gid, gid), "game.c.tmpl"),
+                          # No #! line: it is run as `sh build.sh`, and a file sent
+                          # from GitHub's own page cannot be made executable, which
+                          # check_scripts.py asks of every file that has one.
+                          ("wasm/%s/build.sh" % gid, "build.sh.tmpl")):
+        body = fill((TEMPLATES / template).read_text(encoding="utf-8"), values)
         (ROOT / rel).write_text(with_notice(rel, body), encoding="utf-8", newline="\n")
         written.append(rel)
         log("  wrote %s" % rel)
