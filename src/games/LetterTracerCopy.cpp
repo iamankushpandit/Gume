@@ -316,3 +316,36 @@ void LetterTracer::drawCopy(Ui::Renderer& tft, const Rect& box, bool whole) {
     }
     tft.resetViewport();
 }
+
+/* Small enough for a tab or a box. A dot is a dot at any size. */
+void LetterTracer::drawSmall(Ui::Renderer& tft, const Glyph& g, float cx, float cy, float k,
+                             float midX, float midY, float r, uint16_t ink) {
+    for (uint8_t s = 0; s < g.strokeCount; ++s) {
+        const int16_t* p = g.strokes[s].pts;
+        const uint8_t n = g.strokes[s].count;
+        for (uint8_t i = 0; i == 0 || i + 1 < n; ++i, p += 2) {
+            const int16_t* q = n > 1 ? p + 2 : p;
+            const float piece[5] = {cx + (p[0] - midX) * k, cy + (p[1] - midY) * k,
+                                    cx + (q[0] - midX) * k, cy + (q[1] - midY) * k, n > 1 ? r : r * 1.6f};
+            if (tft.drawCapsulesArt(piece, 1, ink)) continue;
+            const int16_t x0 = lroundf(piece[0]), y0 = lroundf(piece[1]);
+            if (n == 1) tft.fillCircle(x0, y0, 1, ink);
+            else tft.drawLine(x0, y0, lroundf(piece[2]), lroundf(piece[3]), ink);
+        }
+    }
+}
+
+/* A run's bar: a part for each entry, green where it is written, the one that
+ * is up in yellow. The fill lies inside the outline: a pair of one rectangle
+ * is a stop for the d-pad, and there is nothing to press here. */
+void LetterTracer::drawRunProgress(Ui::Renderer& tft) {
+    const Layout l = lay();
+    const uint8_t n = set().count;
+    for (uint8_t i = 0; i < n; ++i) {
+        const int16_t x = static_cast<int16_t>(l.drawX + l.drawW * i / n);
+        const int16_t w = static_cast<int16_t>(l.drawX + l.drawW * (i + 1) / n - x - 2);
+        const uint16_t fill = i == entry() ? Ui::warning() : (written_ >> i & 1) != 0 ? Ui::success() : Ui::panel();
+        tft.fillRect(x + 1, l.barY + 1, w - 2, BAR_H - 2, fill);
+        tft.drawRect(x, l.barY, w, BAR_H, Ui::outline());
+    }
+}

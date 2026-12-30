@@ -2780,7 +2780,8 @@ src/games/                one or more files per game (tools/game_libs.py
                           (the copy where the hand is not) and a Layout
                           header, over TracingHand (which hand, and when the
                           buttons sleep; pure, host-tested)), CursiveGlyphData and
-                          LikhoGlyphData (generated) +
+                          LikhoGlyphData (generated) + LikhoRows (which rows of
+                          the barakhadi are written; pure, host-tested) +
                           Country/State, Maze and Trace data.
                           Wi-Fi is WifiApp (phases, input, drawing),
                           WifiPassword (the password phase) and

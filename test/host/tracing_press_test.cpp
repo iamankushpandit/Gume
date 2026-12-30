@@ -22,10 +22,13 @@
 // the same strip, and a tab's picture stays inside its tab.
 // And each letter finished is one game finished to Progress, in all three, and
 // Likho opens where the player's stage begins: the matras are three stages.
+// Likho's third level is played from the letters to a row that is written: what
+// was skipped comes up before the row is done, and whoever leaves in the middle
+// comes back to that sign.
 //
 // Built as the 2.8-inch board, whose panel is resistive.
 //
-//   g++ -std=c++17 -O2 "-DGUME_BOARD_HEADER=\"boards/e32r28t1.h\"" -Ihost/shim -Ihost/src -Ihost -Isrc -Iinclude test/host/tracing_press_test.cpp src/games/LetterTracer.cpp src/games/LetterTracerArrows.cpp src/games/LetterTracerCopy.cpp src/games/LetterTracerDraw.cpp src/games/LetterTracerWords.cpp src/games/TraceGame.cpp src/games/CursiveGame.cpp src/games/LikhoGame.cpp src/games/LikhoGlyphData.cpp src/games/CursiveGlyphData.cpp src/games/TraceGlyphData.cpp -o tracing_press_test
+//   g++ -std=c++17 -O2 "-DGUME_BOARD_HEADER=\"boards/e32r28t1.h\"" -Ihost/shim -Ihost/src -Ihost -Isrc -Iinclude test/host/tracing_press_test.cpp src/games/LetterTracer.cpp src/games/LetterTracerArrows.cpp src/games/LetterTracerCopy.cpp src/games/LetterTracerDraw.cpp src/games/LetterTracerWords.cpp src/games/TraceGame.cpp src/games/CursiveGame.cpp src/games/LikhoGame.cpp src/games/LikhoRowScreens.cpp src/games/LikhoGlyphData.cpp src/games/CursiveGlyphData.cpp src/games/TraceGlyphData.cpp -o tracing_press_test
 
 #include <Arduino.h>
 
@@ -46,6 +49,8 @@
 #include "games/LetterTracer.h"
 #include "games/LetterTracerLayout.h"
 #include "games/LikhoGame.h"
+#include "games/LikhoGlyphData.h"
+#include "games/LikhoRowLayout.h"
 #include "games/TraceGame.h"
 #undef private
 #include "engine/AppRegistry.h"
@@ -81,6 +86,7 @@ void clear(Renderer& tft) { tft.fillScreen(1); }
 void setNextStop(const Rect&) {}
 void setNextStop(Renderer&, const Rect&) {}
 void drawButton(Renderer& tft, const Rect& r, const char*, bool, uint8_t) { tft.fillRect(r.x, r.y, r.w, r.h, 3); }
+void drawButton(Renderer& tft, const Rect& r, const String&, uint16_t, uint16_t, uint16_t, bool, uint8_t) { tft.fillRect(r.x, r.y, r.w, r.h, 3); }
 /* Ui.cpp's, as far as a caption needs it. */
 uint8_t wrapLines(Renderer& tft, const char* text, int16_t maxW, uint8_t font, char (*lines)[WRAP_LINE_MAX], uint8_t maxLines) {
     std::vector<std::string> out;
@@ -216,8 +222,11 @@ struct Player : AppContext {
     uint32_t getScore(const char* key, uint32_t otherwise) override { return strcmp(key, TracingHand::KEY) ? otherwise : hand; }
     void setScore(const char*, uint32_t) override {}
     bool saveBestScore(const char*, uint32_t, bool) override { return false; }
-    void loadBlob(const char*, void*, size_t) override {}
-    void saveBlob(const char*, const void*, size_t) override {}
+    std::map<std::string, std::string> kept;
+    void loadBlob(const char* key, void* to, size_t n) override {
+        if (kept.count(key) && kept[key].size() == n) memcpy(to, kept[key].data(), n);
+    }
+    void saveBlob(const char* key, const void* from, size_t n) override { kept[key].assign(static_cast<const char*>(from), n); }
     void beepOk() override {}
     void beepError() override {}
     void playSound(Sound) override {}
@@ -512,8 +521,109 @@ void opening() {
         who.level = level;
         game.begin(who);
         const LetterTracer& t = game.tracer_;
+        const bool letters = game.phase_ == LikhoGame::Phase::Pick;
+        check(letters == (s.set == LikhoGame::ROWS_SET), "Likho, stage " + std::to_string(level) + ": the letters to pick from");
         check(t.setIndex_ == (s.set == TracingCourse::ANY_SET ? 0 : s.set) && t.glyphIndex_ == t.setFirstIndex() + s.from,
               "Likho, stage " + std::to_string(level) + " opens at letter " + std::to_string(t.glyphIndex_));
+    }
+}
+
+/* The barakhadi by its own screens: a letter picked, its row written with one
+ * sign passed by, left in the middle, taken up, finished, and the next one. */
+void barakhadi() {
+    using Phase = LikhoGame::Phase;
+    for (int up = 0; up < 2; ++up) for (uint32_t hand = 1; hand <= 3; ++hand) {
+        const std::string where = std::string("Likho's rows, hand ") + std::to_string(hand) + (up ? ", upright" : "");
+        Picture picture(up ? 240 : 320, up ? 320 : 240);
+        Player who(picture);
+        who.hand = hand;
+        static LikhoGame game;
+        LetterTracer& t = game.tracer_;
+        for (uint8_t level = 1; level <= TracingCourse::LIKHO_STAGE_COUNT; ++level) {
+            if (TracingCourse::LIKHO_STAGES[level - 1].set == LikhoGame::ROWS_SET) who.level = level;
+        }
+        game.begin(who);
+        Panel panel;
+        const auto frame = [&](const TouchPoint& touch) {
+            clockMs += 20;
+            game.update(who, touch);
+            if (game.needsRender()) { game.render(who); game.clearDirty(); }
+        };
+        const auto off = [&] { for (int k = 0; k < 50; ++k) frame(panel.read(false)); };
+        const auto press = [&](const Rect& r) { frame(panel.read(true, r.x + r.w / 2, r.y + r.h / 2)); };
+        const auto write = [&] {
+            for (int guard = 0; !t.complete_ && guard < 2000; ++guard) {
+                const auto dot = t.pts_[t.strokeStart_[t.activeStroke_] + t.nextPoint_];
+                frame(panel.read(true, dot.x, dot.y));
+            }
+            off();
+        };
+        off();
+        const LikhoRowLayout::Screen s = LikhoRowLayout::screenFor(picture.w, picture.h, t.hand());
+        check(game.phase_ == Phase::Pick, where + ": does not open on the letters");
+
+        /* Held on, wherever the box is, the press that picks traces nothing. */
+        for (uint8_t i = 0; i < LIKHO_ROW_COUNT; ++i) {
+            press(LikhoRowLayout::letterBox(s, i));
+            check(game.phase_ == Phase::Trace && game.place_.row == i && t.set().count == LIKHO_ROWS[i].count, where + ": letter " + std::to_string(i) + " does not open its row");
+            for (int k = 0; k < 4; ++k) press(LikhoRowLayout::letterBox(s, i));
+            check(t.untouched(), where + ": the press that picked letter " + std::to_string(i) + " traced");
+            off();
+            press(t.lay().prev);   // before the first sign are the letters
+            check(game.phase_ == Phase::Pick, where + ": Prev does not lead back to the letters");
+            off();
+        }
+
+        press(LikhoRowLayout::letterBox(s, 1));
+        off();
+        const uint8_t signs = LIKHO_ROWS[1].count;
+        for (uint8_t i = 0; i < 4; ++i) {
+            if (i != 2) write();   // the third is passed by
+            press(t.lay().next);
+            off();
+        }
+        check(t.entry() == 4 && game.place_.written[1] == 0xB, where + ": four signs on");
+        /* The console is switched off here. In another stage, too. */
+        const uint8_t was = who.level;
+        who.level = 1;
+        game.begin(who);
+        off();
+        check(game.phase_ == Phase::Trace && t.setIndex() == LikhoGame::ROWS_SET && game.place_.row == 1 && t.entry() == 4, where + ": does not come back to the sign");
+        who.level = was;
+        game.begin(who);
+        off();
+        for (uint8_t i = 4; i < signs; ++i) {
+            write();
+            press(t.lay().next);
+            off();
+        }
+        check(game.phase_ == Phase::Trace && t.entry() == 2 && !LikhoRows::isDone(game.place_, 1), where + ": the sign passed by does not come up");
+        const auto rows = game.course_.done();
+        write();
+        check(LikhoRows::isDone(game.place_, 1), where + ": the row is not done");
+        check(game.course_.done() == rows + 1, where + ": the stage does not count the row");
+        press(t.lay().next);
+        off();
+        check(game.phase_ == Phase::RowDone, where + ": the row is not shown whole");
+        press(LikhoRowLayout::signBox(s, 5));
+        off();
+        check(game.phase_ == Phase::Trace && t.entry() == 5, where + ": a sign of the row does not open");
+        press(t.lay().next);
+        off();
+        check(game.phase_ == Phase::RowDone, where + ": a sign written again does not lead back to the row");
+        press(s.next);
+        off();
+        check(game.phase_ == Phase::Trace && game.place_.row == 2 && t.entry() == 0, where + ": the next letter does not open");
+        /* Another tab lets the row go: the next visit opens at the stage. */
+        press(LetterTracerLayout::setTabRect(t.lay(), 0));
+        off();
+        check(t.setIndex() == 0 && game.place_.open == 0, where + ": the row is still open behind another tab");
+        press(LetterTracerLayout::setTabRect(t.lay(), 2));
+        off();
+        check(game.phase_ == Phase::Pick, where + ": the tab does not show the letters");
+        press(LetterTracerLayout::setTabRect(t.lay(), 3));
+        off();
+        check(game.phase_ == Phase::Trace && t.setIndex() == 3, where + ": a tab does not leave the letters");
     }
 }
 
@@ -529,8 +639,11 @@ void numbering() {
         game.begin(who);
         const LetterTracerLayout::Layout l = t.lay();
         const Rect in = l.strip(picture.w, picture.h);
-        for (uint8_t set = 0; set < t.setCount_; ++set) {
-            t.begin(who, set, 0);
+        /* The four sets, and after them every row of the barakhadi. */
+        for (int part = 0; part < t.setCount_ + LIKHO_ROW_COUNT; ++part) {
+            const uint8_t set = part < t.setCount_ ? static_cast<uint8_t>(part) : LikhoGame::ROWS_SET;
+            if (part < t.setCount_) t.begin(who, set, 0);
+            else game.openRow(who, static_cast<uint8_t>(part - t.setCount_));
             const int first = t.setFirstIndex(), last = t.setLastIndex();
             for (int glyph = first; glyph <= last; ++glyph) {
                 t.glyphIndex_ = static_cast<uint8_t>(glyph);
@@ -545,7 +658,11 @@ void numbering() {
                           "Likho, letter " + std::to_string(glyph) + (up ? ", upright" : "") + ", hand " + std::to_string(hand) + ": '" + c.said + "' is wider or taller than the caption's place");
                 }
                 char buf[LetterTracer::CAPTION_MAX];
-                check(said == t.caption(buf, sizeof(buf)), "Likho, letter " + std::to_string(glyph) + ": the caption says only '" + said + "'");
+                /* "chha + aa" alone is wider than the 52 pixels upright in two
+                 * hands: there a sign of a row says how it is read, whole. */
+                const bool tight = t.set().run && up && hand == 3 && said == t.set().names[glyph - first] &&
+                                   picture.textWidth((std::string(t.set().names[0]) + " + " + (t.set().adds[glyph - first] ? t.set().adds[glyph - first] : "")).c_str(), 1) > l.captionW;
+                check(tight || said == t.caption(buf, sizeof(buf)), "Likho, letter " + std::to_string(glyph) + ": the caption says only '" + said + "'");
                 if (t.set().guideOnly) {   // a word: no numbers at all
                     check(t.arrowCount_ == 0, "Likho, word " + std::to_string(glyph) + " has a number");
                     continue;
@@ -588,6 +705,7 @@ int main() {
     finishing<CursiveGame>("Cursive");
     finishing<LikhoGame>("Likho");
     opening();
+    barakhadi();
     answering<TraceGame>("Trace");
     answering<CursiveGame>("Cursive");
     answering<LikhoGame>("Likho");
