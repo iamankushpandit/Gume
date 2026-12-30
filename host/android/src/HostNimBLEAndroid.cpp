@@ -187,6 +187,7 @@ jobject global(JNIEnv* e, jobject local) {
 
 void JNICALL nativeScanned(JNIEnv* e, jclass, jbyteArray record, jint rssi) {
     if (!initialised || !scan.isScanning() || record == nullptr) return;
+    HostAndroid::bluetoothHeard();   // of any device: HearNearby's witness
     NimBLEAdvertisedDeviceCallbacks* cb = scan.hostCallbacks();
     if (cb == nullptr) return;
     /* Advertising data then the scan response, 62 bytes for a legacy
@@ -745,7 +746,12 @@ bool NimBLEScan::start(uint32_t, void (*)(NimBLEScanResults), bool) {
 
 bool NimBLEScan::stop() {
     if (scanning_ && direct) {
-        if (JNIEnv* e = env()) callDirectVoid(e, "stopScan");
+        /* Still running as far as Android knows until the stop has arrived,
+         * so BleScanner asks again. BrainoBle logs why it did not. */
+        JNIEnv* e = env();
+        if (!e || !callDirectBool(e, "stopScan", "()Z")) return false;
+        std::printf("[ble] host: Android scan stopped\n");
+        std::fflush(stdout);
     } else if (scanning_ && scanner && scanCallback) {
         if (JNIEnv* e = env()) {
             jclass sc = e->GetObjectClass(scanner);

@@ -19,6 +19,7 @@
 #include "hal/Clock.h"
 #include "hal/DataFiles.h"
 #include "hal/DataRoom.h"
+#include "hal/HearNearby.h"
 #include "hal/PowerMonitor.h"
 #include "hal/SystemFacts.h"
 #include "hal/Watchdog.h"
@@ -780,6 +781,8 @@ void SystemInfoApp::buildAppStateRows(GameHost& host) {
     rows_.addRow("Nearby play", NearbyPlay::active()         ? heard
                                 : !NearbyPlay::enabled()     ? tr("Off")
                                 : BleBeacon::unavailable()   ? tr("On, Bluetooth unavailable")
+                                : HearNearby::now() != HearNearby::Can::Hear
+                                    ? tr(HearNearby::words(HearNearby::Words::Line))
                                                              : tr("On, radio starting"));
     rows_.addRow("Temp", tr("Not shown; ESP32 reading not trusted"));
 }

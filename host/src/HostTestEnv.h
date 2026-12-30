@@ -15,7 +15,8 @@
  * They drive the program or make it say what it shows: BRAINO_TAPS presses
  * keys, BRAINO_HOST_COMMANDS turns standard input into a remote control,
  * BRAINO_SHOTS saves pictures, BRAINO_PHONES serves the phones' page,
- * BRAINO_BLE_LOOPBACK replaces the radio with a folder, BRAINO_FAKE_SUSPEND
+ * BRAINO_BLE_LOOPBACK replaces the radio with a folder, BRAINO_HEAR answers for
+ * Android whether Braino may listen on it, BRAINO_FAKE_SUSPEND
  * only pretends to suspend, and BRAINO_WALK_LOG and BRAINO_FIT_LOG log the
  * words on the screen, players' names among them. Every build used to read
  * them, and an environment is not the administrator's alone: on muOS the

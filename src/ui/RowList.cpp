@@ -106,6 +106,11 @@ void RowList::addTextRow(const char* label, const char* value, uint16_t valueCol
     row->height = height > 0 ? height : static_cast<int16_t>(Lang::tall() ? 19 : 16);
 }
 
+void RowList::addLine(const char* text, uint16_t color) {
+    addTextRow("", text, color);
+    if (count_ > 0) rows_[count_ - 1].kind = Kind::Line;
+}
+
 void RowList::addMeter(uint8_t pct, uint16_t color) {
     Row* row = next();
     if (row == nullptr) return;
@@ -256,8 +261,9 @@ void RowList::paint(Ui::Renderer& tft, const Rect& r, int16_t offset, bool full)
                                       static_cast<int16_t>(right - ruleX - 2), Ui::outline());
                 }
             }
-        } else if (row.kind == Kind::Text) {
+        } else if (row.kind == Kind::Text || row.kind == Kind::Line) {
             if (changed) {
+                const int16_t valueAt = row.kind == Kind::Line ? labelX : valueX;
                 /* Overdrawn, not cleared: the glyphs carry their own
                  * background, so the new text replaces the old in one pass and
                  * only the tail an old, longer string left is erased. Clearing
@@ -267,16 +273,16 @@ void RowList::paint(Ui::Renderer& tft, const Rect& r, int16_t offset, bool full)
                 /* A label that would run into its value is shortened like
                  * one: a translation is often longer than the English. */
                 const int16_t labelRoom = static_cast<int16_t>(
-                    (row.value[0] != '\0' ? valueX : right) - labelX - 4);
+                    (row.value[0] != '\0' ? valueAt : right) - labelX - 4);
                 const int16_t labelEnd = static_cast<int16_t>(labelX + tft.drawString(
                     Ui::fitted(tft, row.label, labelRoom, Ui::Type::Caption), labelX, y, Ui::Type::Caption));
                 tft.setTextColor(row.valueColor, Ui::surface());
-                const int16_t valueEnd = static_cast<int16_t>(valueX + tft.drawString(
-                    Ui::fitted(tft, row.value, static_cast<int16_t>(right - valueX), Ui::Type::Caption),
-                    valueX, y, Ui::Type::Caption));
+                const int16_t valueEnd = static_cast<int16_t>(valueAt + tft.drawString(
+                    Ui::fitted(tft, row.value, static_cast<int16_t>(right - valueAt), Ui::Type::Caption),
+                    valueAt, y, Ui::Type::Caption));
                 if (!full) {
-                    if (labelEnd < valueX) {
-                        tft.fillRect(labelEnd, y, static_cast<int16_t>(valueX - labelEnd),
+                    if (labelEnd < valueAt) {
+                        tft.fillRect(labelEnd, y, static_cast<int16_t>(valueAt - labelEnd),
                                      row.height, Ui::surface());
                     }
                     if (valueEnd < stripRight) {

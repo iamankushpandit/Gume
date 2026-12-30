@@ -1698,7 +1698,7 @@ _TEST_ONLY_VARIABLES = ("BRAINO_PHONE_CODE", "BRAINO_SEED", "BRAINO_HOTSPOT_SCRI
                         "BRAINO_SLOW_FRAME_MS", "BRAINO_HOST_COMMANDS", "BRAINO_WALK_LOG",
                         "BRAINO_FIT_LOG", "BRAINO_SHOTS", "BRAINO_TAPS", "BRAINO_PHONES",
                         "BRAINO_BLE_LOOPBACK", "BRAINO_FAKE_SUSPEND",
-                        "BRAINO_WORDS_LOG", "BRAINO_SLOW_CARD_MS")
+                        "BRAINO_WORDS_LOG", "BRAINO_SLOW_CARD_MS", "BRAINO_HEAR")
 # What a product build may read: which device it is on and how an image has set
 # it up, and measurements that log numbers alone. A variable in neither list
 # fails, so a new test switch cannot reach a console by being forgotten here.
@@ -1886,12 +1886,41 @@ def check_test_variables_need_a_test_build() -> list:
     return issues
 
 
+_LOCATION_SWITCH_FILE = "host/android/java/io/github/iamankushpandit/braino/BrainoHear.java"
+_LOCATION_SWITCH = ("isLocationEnabled", "getAllProviders", "isProviderEnabled")
+
+
+def _beyond_the_switch(line: str) -> list:
+    """What a line of BrainoHear.java does with location beyond asking
+    whether it is on."""
+    wrong = ["imports %s; only android.location.LocationManager may be" % name
+             for name in re.findall(r"\bandroid\.location\.([\w.*]+)", line) if name != "LocationManager"]
+    wrong += ["asks the LocationManager for %s(), not whether location is on" % call
+              for call in re.findall(r"\bmanager\s*\.\s*(\w+)", line) if call not in _LOCATION_SWITCH]
+    # Under any other name, or handed on, its calls could not be read here.
+    if "LocationManager" in line and not re.search(
+            r"^\s*import android\.location\.LocationManager;|"
+            r"^\s*LocationManager manager = \(LocationManager\) a\.getSystemService\(Context\.LOCATION_SERVICE\);",
+            line):
+        wrong.append("holds the LocationManager under another name than `manager`")
+    if re.search(r"\bmanager\b(?!\s*(?:\.|==|= \(LocationManager\)))", line):
+        wrong.append("hands the LocationManager on")
+    if "LOCATION_SERVICE" in line and "LocationManager manager =" not in line:
+        wrong.append("asks for the location service again")
+    return wrong
+
+
 def check_no_location_is_read() -> list:
     """Braino reads no location on any device.
 
     PRIVACY.md and DATA-FLOWS.md: Android makes Braino hold a location
     permission to list Wi-Fi networks, and Braino never uses it to read
     where it is. Nothing under src/ or host/ may call a location service.
+
+    One file may hold Android's LocationManager, because Android hears no
+    Bluetooth while location is off and Braino has to say so (issue 437), and
+    there it may be asked only whether location is on: the calls in
+    _LOCATION_SWITCH, none of which has a place in its answer.
     """
     issues = []
     reads = re.compile(r"\b(?:LocationManager|getLastKnownLocation|requestLocationUpdates|"
@@ -1899,6 +1928,9 @@ def check_no_location_is_read() -> list:
                        r"LocationServices|getLatitude|getLongitude|CLLocationManager|geoclue)\b")
     for path in _source_files("src", "host/src", "host/android"):
         for number, line in _code_only(path):
+            if _rel(path) == _LOCATION_SWITCH_FILE:
+                issues.extend("%s:%d: %s" % (_rel(path), number, wrong) for wrong in _beyond_the_switch(line))
+                line = re.sub(r"\bLocationManager\b", "", line)
             m = reads.search(line)
             if m:
                 issues.append("%s:%d: reads a location (%s)" % (_rel(path), number, m.group(0)))

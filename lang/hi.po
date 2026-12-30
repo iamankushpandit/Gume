@@ -43278,6 +43278,61 @@ msgstr "समूह खेल"
 msgid "Play with phones."
 msgstr "फ़ोन से खेलो।"
 
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android wants location on before an app may listen. Braino never reads where you are."
+msgstr "ऐप के सुनने से पहले Android लोकेशन चालू चाहता है। Braino कभी नहीं पढ़ता कि आप कहाँ हैं।"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "No, not allowed yet"
+msgstr "नहीं, अभी अनुमति नहीं"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "No, location is off"
+msgstr "नहीं, लोकेशन बंद है"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Not listening: not allowed yet."
+msgstr "नहीं सुन रहा: अनुमति नहीं है।"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Not listening: location is off."
+msgstr "नहीं सुन रहा: लोकेशन बंद है।"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android needs you to allow location before an app may listen for other consoles."
+msgstr "दूसरे कंसोल सुनने के लिए Android को चाहिए कि आप लोकेशन की अनुमति दें।"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android's location is set to a kind this device does not have. An app may listen for other consoles once location is on."
+msgstr "Android की लोकेशन ऐसे प्रकार पर है जो इस डिवाइस में नहीं है। लोकेशन चालू होने पर ऐप दूसरे कंसोल सुन सकेगा।"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android needs its location switched on before an app may listen for other consoles."
+msgstr "दूसरे कंसोल सुनने के लिए Android को अपनी लोकेशन चालू चाहिए।"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Braino never reads where you are."
+msgstr "Braino कभी नहीं पढ़ता कि आप कहाँ हैं।"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Allow listening"
+msgstr "सुनने की अनुमति दें"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Location settings"
+msgstr "लोकेशन सेटिंग"
+
 #: host/src/HostKioskWords.h
 #, fuzzy
 msgid "Keep on Braino"

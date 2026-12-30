@@ -1040,6 +1040,16 @@ Three properties are contract, not incidental:
 - **Both tests.** A peer must match the `Braino-` name prefix *and* decode as our manufacturer block at a known version.
 - **Zero allocation.** Fixed eight-entry table; the advertisement is parsed straight out of the controller's buffer rather than through the library's `std::string` accessors, and `setMaxResults(0)` stops NimBLE keeping its own results vector. The callback runs on the NimBLE host task at whatever rate the air is busy — exactly the churn that fragments this heap.
 
+**Whether it may listen is the platform's to say, and never assumed.**
+`HearNearby.h` is the interface: a board and Linux answer yes, and Android
+answers from its location permission and switch, without which it delivers
+nothing and says nothing (issue 437). `follow()`, every frame, starts the scan
+when it is wanted and may run and stops it when either is no longer so, by
+`HearNearby::next()`; a stop the platform did not take is asked for again a
+second later, because `isScanning()` stays true until it arrives. A screen
+that says "listening" asks `NearbyPlay::active()`, which asks `now()`.
+Sending is not touched: the beacon goes on, and a poke still leaves.
+
 The table is written from the host task and read from the loop task, so every touch of it sits inside a `portMUX` critical section, and `at()` returns **by value**. `startScan()`/`stopScan()` take a `Watchdog::Pause` for the same reason `BleBeacon` does.
 
 ## Watchdog.{h,cpp}

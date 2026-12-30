@@ -15,6 +15,7 @@
 #include "engine/AppRegistry.h"
 #include "hal/Board.h"
 #include "hal/BleBeacon.h"
+#include "hal/HearNearby.h"
 #include "hal/PhoneLink.h"
 #include "hal/SecretStore.h"
 #include "AboutPages.h"
@@ -550,6 +551,8 @@ void AboutApp::renderRadios(Flow& f, Board& board) {
     }
     f.para(cfg.sharesActivity ? tr("No name, no profile, no location.") : tr("Never sent: names, scores, progress."),
            Ui::muted(), LINE_GAP, Ui::Type::Caption);
+    const char* wants = HearNearby::words(HearNearby::Words::About);
+    if (wants[0] != '\0') f.para(tr(wants), Ui::muted(), LINE_GAP, Ui::Type::Caption);
 }
 
 /* PHONES IN THE ROOM, on a console that serves them (hal/PhoneLink.h). The

@@ -12,13 +12,14 @@
   Braino! as the whole device on Android. The activity is the system's own
   NativeActivity, which loads libbraino.so - src/ compiled unchanged - and
   runs it, subclassed only to pass on the Home key (BrainoActivity.java).
-  hasCode="true" for that and six more small classes in java/...:
+  hasCode="true" for that and seven more small classes in java/...:
   BrainoBle.java, the Bluetooth API's callbacks, which only Java can
   implement; BrainoScreen.java, which hands the screen to Android while
   Braino sleeps; BrainoHotspot.java, a hotspot for phones on a tablet with
   HDMI and no network; BrainoCards.java, the removable volumes a card's
-  games are on; and BrainoKiosk.java with BrainoAdmin.java, which keep the
-  tablet on Braino (docs/ANDROID-KIOSK.md).
+  games are on; BrainoKiosk.java with BrainoAdmin.java, which keep the
+  tablet on Braino (docs/ANDROID-KIOSK.md); and BrainoHear.java, whether
+  Android lets it listen for other consoles.
 
   HOME makes Braino the device's home screen: what it boots into, and what
   every way back leads to. Nothing else is installed for the player to reach.
@@ -49,7 +50,9 @@
          (HostNimBLEAndroid.cpp): advertise BleBeacon's payload, scan for
          other consoles' passively, and lend the adapter's name to the beacon
          while it is on. Android 6 and later deliver scan results only behind
-         the location permission above, granted by build.ps1 -Install. -->
+         the location permission above, granted by build.ps1 -Install or asked
+         for as Nearby is switched on, and while location is on. Braino asks
+         whether it is on, never where the device is (BrainoHear.java). -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
 

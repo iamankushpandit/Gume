@@ -26,6 +26,7 @@ them all on a built program and looks at what it does:
   BRAINO_FIT_LOG        are there [fit] lines, for a notice too long to fit
   BRAINO_PHONES         does the phones' page listen from start-up
   BRAINO_BLE_LOOPBACK   is the folder made once the beacon is on
+  BRAINO_HEAR           does a stand-in say whether Android lets it listen
   BRAINO_FAKE_SUSPEND   is Deep sleep offered on a computer
 
 Run it in Linux or WSL, on the product build and on the test build:
@@ -56,7 +57,10 @@ class Program:
     def __init__(self, binary, folder):
         self.data = os.path.join(folder, "data")
         self.radio = os.path.join(folder, "radio")
+        self.hear = os.path.join(folder, "hear")
         os.mkdir(self.data)
+        with open(self.hear, "w") as f:
+            f.write("location")
         env = {k: v for k, v in os.environ.items() if not k.startswith("BRAINO_")}
         env.update(SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy",
                    ASAN_OPTIONS=env.get("ASAN_OPTIONS", "detect_leaks=0"),
@@ -65,7 +69,7 @@ class Program:
                    BRAINO_HOST_COMMANDS="1", BRAINO_WALK_LOG="1", BRAINO_FIT_LOG="1",
                    BRAINO_TAPS="%d:back;%d:mute" % (EVENT_MS - 1500, EVENT_MS), BRAINO_SHOTS=str(EVENT_MS),
                    BRAINO_PHONES="listen", BRAINO_BLE_LOOPBACK=self.radio,
-                   BRAINO_FAKE_SUSPEND="1")
+                   BRAINO_FAKE_SUSPEND="1", BRAINO_HEAR=self.hear)
         self.started = time.monotonic()
         self.proc = subprocess.Popen([binary], env=env, stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -115,6 +119,7 @@ def look(program):
         raise RuntimeError("the console refused a new player")
     did["BRAINO_FAKE_SUSPEND"] = program.ask("set deep_sleep on").startswith("ok")
     program.ask("set beacon on")
+    program.ask("set nearby on")
     # One word: a notice breaks at a space, and its two lines hold all the
     # words the cable can send. A word without one has a single line and is cut.
     program.ask('notice "%s"' % (PLAYER + "-" * 90))
@@ -142,6 +147,7 @@ def look(program):
         did["BRAINO_WALK_LOG"] = program.said("[walk]")
         did["BRAINO_FIT_LOG"] = program.said("[fit]")
         did["BRAINO_BLE_LOOPBACK"] = os.path.isdir(program.radio)
+        did["BRAINO_HEAR"] = program.said("[hear] a stand-in for Android")
         did["BRAINO_PHONES"] = program.said("[phones] the page listens from start-up")
         if all(did.values()) or (time.monotonic() > due and not any(did.values())):
             break

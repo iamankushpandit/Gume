@@ -196,6 +196,16 @@ is not.
   tablet back first, or reset it.
 - A factory reset always ends it.
 
+### Location, for Nearby play
+
+Android lets an app listen for other consoles only while the device's location
+is on. Switch it on before the lock: `build.ps1 -Install` does, and says so.
+Braino's button to Android's location page may not open under the lock, which
+lets no other app through; from the PC, on Android 9 and earlier,
+`adb shell settings put secure location_providers_allowed +network` (or `+gps`)
+does it, and on later ones `adb shell cmd location set-location-enabled true`.
+Braino never reads where the device is.
+
 ## Which Android versions
 
 | Android | Home app question | Screen pinning | Device owner |
