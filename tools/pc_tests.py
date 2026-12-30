@@ -90,6 +90,9 @@ TESTS = [test for build, extra in ((PLAIN, POSE), (CARDS, APPS)) for test in (
     ("phones-code", PLAIN, 8, PHONES, only("unpaired", "three", "batch", "early", "gate", "queued", "late")),
     ("phones-slow", PLAIN, 8, PHONES, only("slow", "codes", "seat", "gone", "editing")),
     ("phones-idle", PLAIN, 9, PHONES, only("card", "moved", "forgotten", "session", "dark")),
+    # Progress is the administrator's alone (issue 329): every way in as a
+    # player, and every word a phone, the cable and the log are given.
+    ("progress", PLAIN, 3, PHONES, only("progress")),
     # About in every language at the 2.8-inch and the 4-inch board's sizes,
     # with the boards' fonts (issue 58). In the card build alone: it has the
     # page about games from a card, and every other page is the same in both.
@@ -123,8 +126,12 @@ GAME_TESTS = [test for build, extra in ((PLAIN, POSE), (CARDS, APPS)) for test i
 # changed would be a test of it. check_choose_tests.py finds the games each
 # test names and fails when one is missing here.
 ALSO = {
-    # Practice, by a player and by Guest, who must leave nothing behind.
-    "math": ("admin",),
+    # Practice, by a player and by Guest, who must leave nothing behind; and
+    # the sums Progress counts, and the game it suggests to a player stuck at
+    # Fractions.
+    "math": ("admin", "progress"),
+    "fractions": ("progress",),
+    "percent": ("progress",),
     # The quiz a room plays on its phones.
     "space": ("phones-code", "phones-slow", "phones-idle"),
     # What the Anbernic RG40XX V does not play, on the start with its profile;

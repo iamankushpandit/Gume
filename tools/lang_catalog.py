@@ -187,7 +187,7 @@ def wanted():
 # does a board say what Android's sliders cannot reach (HostLevelNotes.h),
 # or ask to keep a tablet on Braino (HostKioskWords.h), or name a set of
 # sounds, since it carries one (HostSoundSetWords.h).
-GAME_FILE = re.compile(r"^src/games/(?!(About|Nearby|Profile|Scores|Settings|SystemInfo|Wifi))"
+GAME_FILE = re.compile(r"^src/games/(?!(About|Nearby|Profile|Progress|Scores|Settings|SystemInfo|Wifi))"
                        r"|^host/src/(HostParty|HostGroupGames|Party|HostPhones|HostStage|HostLevelNotes|HostKioskWords|HostSoundSetWords)")
 
 

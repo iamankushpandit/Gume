@@ -967,6 +967,16 @@ msgstr "Лучшие и худшие."
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
+msgid "Progress"
+msgstr "Успехи"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Only for you."
+msgstr "Только для вас."
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
 msgid "Settings"
 msgstr "Настройки"
 
@@ -1540,7 +1550,7 @@ msgstr "Введи имя"
 msgid "No game by that name"
 msgstr "Нет игры с таким названием"
 
-#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ElementsCard.cpp src/games/ElementsGroups.cpp src/games/LudoLobby.cpp src/games/MicroPolyTrade.cpp src/games/MirabbleDraw.cpp src/games/PracticeFront.cpp src/games/ProfileDraw.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp host/src/HostParty.cpp
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ElementsCard.cpp src/games/ElementsGroups.cpp src/games/LudoLobby.cpp src/games/MicroPolyTrade.cpp src/games/MirabbleDraw.cpp src/games/PracticeFront.cpp src/games/ProfileDraw.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ProgressApp.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp host/src/HostParty.cpp
 #, fuzzy
 msgid "Back"
 msgstr "Назад"
@@ -1806,7 +1816,7 @@ msgstr "Все игры"
 msgid "Scores and other apps"
 msgstr "Очки и другое"
 
-#: src/engine/SetupPlayers.cpp src/games/MixBagResult.cpp src/games/WordSearchNoList.cpp
+#: src/engine/SetupPlayers.cpp src/games/MixBagResult.cpp src/games/ProgressApp.cpp src/games/WordSearchNoList.cpp
 #, fuzzy
 msgid "%u of %u"
 msgstr "%u из %u"
@@ -2470,6 +2480,11 @@ msgstr "Список никуда не уходит. В нём нет IP-адр�
 #, fuzzy
 msgid "An administrator can read it in\nSystem Info, on the Traffic tab."
 msgstr "Администратор может прочесть его в Системе, вкладка Трафик."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Scores is for players. Progress, eight weeks of\nhow they get on, is only for the administrator\nand never leaves this console."
+msgstr "Счёт — для игроков. Успехи, восемь недель\nих игры, только для администратора\nи не покидают эту консоль."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -9251,7 +9266,7 @@ msgstr "Как называют детёныша %s?"
 msgid "Tap the answer"
 msgstr "Нажми на ответ"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/ProgressApp.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
 #, fuzzy
 msgid "Level %u"
 msgstr "Уровень %u"
@@ -30681,7 +30696,7 @@ msgstr "Их рекорд"
 msgid "Your best"
 msgstr "Твой рекорд"
 
-#: src/games/NearbyApp.cpp
+#: src/games/NearbyApp.cpp src/games/ProgressApp.cpp
 #, fuzzy
 msgid "Not played yet"
 msgstr "Ещё не играли"
@@ -31816,6 +31831,156 @@ msgstr "Заставка"
 #, fuzzy
 msgid "Screen saver: the console's"
 msgstr "Заставка: как у консоли"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Only for the administrator. This never leaves this console."
+msgstr "Только для администратора. Не покидает эту консоль."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Scores is for players, if you give it to them. Progress is only for you."
+msgstr "Счёт — для игроков, если дать. Успехи — только для вас."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Not enough yet"
+msgstr "Пока мало"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Stuck here"
+msgstr "Застрял здесь"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Finding it hard just now"
+msgstr "Сейчас трудно"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "About the same"
+msgstr "Примерно так же"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Getting better"
+msgstr "Всё лучше"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Not for %u weeks"
+msgstr "Перерыв %u нед."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "won %u of %u"
+msgstr "побед %u из %u"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "%u finished"
+msgstr "Закончено: %u"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Nothing to do"
+msgstr "Всё хорошо"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Going well."
+msgstr "Дела идут хорошо."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "A few more visits first."
+msgstr "Сначала ещё несколько игр."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "In Profiles, the pencil of %s."
+msgstr "В Профилях, карандаш: %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "On the home screen, from A to Z."
+msgstr "В меню, от A до Z."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Give it to %s in Profiles."
+msgstr "Откройте в Профилях: %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Try it next."
+msgstr "Попробуйте дальше."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Play it together this week."
+msgstr "Сыграйте вместе на этой неделе."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Ten minutes in Practice, level %u."
+msgstr "Десять минут Занятий, уровень %u."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "A short way back to %s."
+msgstr "Лёгкий путь назад: %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It comes after %s."
+msgstr "Идёт после: %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It is hard just now."
+msgstr "Сейчас это трудно."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Level %u is hard just now."
+msgstr "Уровень %u сейчас труден."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It shows %s as a picture."
+msgstr "В картинках: %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It shows %s another way."
+msgstr "По-другому: %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Smaller steps towards %s."
+msgstr "Меньшие шаги к цели: %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Goes well"
+msgstr "Идёт хорошо"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Hard just now"
+msgstr "Сейчас трудно"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Last 4 weeks"
+msgstr "За 4 недели"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Lately"
+msgstr "В последнее время"
 
 #: src/games/RomanCourse.h
 #, fuzzy

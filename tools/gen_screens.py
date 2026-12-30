@@ -2683,6 +2683,13 @@ def launcher_icon(d, icon, cx, cy, fill):
         for b in range(3):
             bar = 10 + b * 8
             _irr(d, cx - 16 + b * 11, cy + 14 - bar, 10, bar, 3, ICON_AMBER if b == 2 else ICON_SNOW)
+    elif icon == "Progress":
+        d.polygon([(cx - 17, cy + 14), (cx + 17, cy + 14), (cx, cy - 5)], fill=ICON_SNOW)
+        d.rectangle([cx - 1, cy - 16, cx + 1, cy - 4], fill=ICON_STEEL)
+        d.polygon([(cx + 2, cy - 16), (cx + 2, cy - 6), (cx + 14, cy - 11)], fill=ICON_AMBER)
+        for i in range(4):
+            x, y = cx - 10 + i * 4 - (i & 1) * 2, cy + 10 - i * 4
+            d.rectangle([x, y, x + 2, y + 2], fill=ICON_INK)
     elif icon == "About":
         _idisc(d, cx, cy, 17, ICON_SNOW)
         d.text((cx - d.textlength("i", font=F4) / 2, cy - 10), "i", font=F4, fill=ICON_INK)
@@ -7928,6 +7935,89 @@ def scores_device():
     return im
 
 
+# Progress (src/games/ProgressApp.cpp), over ProgressLayout.h's rectangles at
+# 320x240. One made-up player; the words and the suggestion are ones
+# PlayInsight's rules can say.
+PROGRESS_NOTE = "Only for the administrator. This never leaves this console."
+PROGRESS_WHY = "Play it together this week. It shows Fractions as a picture."
+
+
+def _progress_lines(d, words, room):
+    lines = [""]
+    for word in words.split():
+        longer = (lines[-1] + " " + word).strip()
+        if lines[-1] and d.textlength(longer, font=F2) > room:
+            lines.append(word)
+        else:
+            lines[-1] = longer
+    return lines
+
+
+def _progress_foot(d):
+    note = _progress_lines(d, PROGRESS_NOTE, W - 16)
+    foot = H - 2 - 16 * len(note)
+    for i, line in enumerate(note):
+        d.text((8, foot + i * 16), line, font=F2, fill=MUTED)
+    return foot
+
+
+def _progress_tip(d, bottom, game):
+    """The game to play, whose name is a button, and why."""
+    d.rounded_rectangle([8, 51, W - 9, bottom], RADIUS, fill=PANEL, outline=ACCENT)
+    lines = _progress_lines(d, PROGRESS_WHY, W - 36)
+    big = 28
+    y = 51 + (bottom - 50 - big - 16 * len(lines)) // 2
+    d.rounded_rectangle([18, y, 34 + d.textlength(game, font=F4), y + big - 2], RADIUS, fill=SURFACE, outline=ACCENT)
+    d.text((26, y + big // 2), game, font=F4, fill=read_on(ACCENT, SURFACE), anchor="lm")
+    for i, line in enumerate(lines):
+        d.text((18, y + big + i * 16), line, font=F2, fill=TEXT)
+
+
+def progress_player():
+    """Progress, a player: the one thing to do, and a word for each subject."""
+    im, d = blank(); topbar(d, "Progress")
+    button(d, (8, 33, 40, 17), "<")
+    button(d, (W - 48, 33, 40, 17), ">")
+    button(d, (W - 82, 33, 28, 17), "?")
+    d.text((W // 2, 41), "Ava", font=F2, fill=TEXT, anchor="mm")
+    foot = _progress_foot(d)
+    top = foot - 2 - 5 * 17
+    for i, (name, way, word) in enumerate((("Numbers", -1, "Stuck here"), ("Words", 0, "About the same"),
+                                           ("World and science", 1, "Getting better"),
+                                           ("Puzzles", None, "Not enough yet"),
+                                           ("Board games", 1, "Getting better"))):
+        y = top + i * 17
+        d.rounded_rectangle([8, y, W - 9, y + 15], RADIUS, fill=SURFACE, outline=OUTLINE)
+        d.text((13, y + 8), name, font=F2, fill=TEXT, anchor="lm")
+        ink = read_on(ACCENT if way == -1 else SUCCESS if way == 1 else MUTED, SURFACE)
+        d.text((W - 13, y + 8), word, font=F2, fill=ink, anchor="rm")
+        x, cy = W - 28 - int(d.textlength(word, font=F2)), y + 8
+        if way:
+            d.polygon([(x, cy + 4 * way), (x + 10, cy + 4 * way), (x + 5, cy - 5 * way)], fill=ink)
+        elif way == 0:
+            d.rectangle([x, cy - 1, x + 10, cy + 1], fill=ink)
+    _progress_tip(d, top - 3, "Percent")
+    return im
+
+
+def progress_subject():
+    """Progress, a subject: what to do, what goes well and what is hard."""
+    im, d = blank(); topbar(d, "Progress")
+    button(d, (8, 33, 60, 17), "Back")
+    d.text((W // 2, 41), "Numbers", font=F2, fill=TEXT, anchor="mm")
+    _progress_foot(d)
+    top = 51 + 110 + 2                       # TIP_MOST
+    foot = H - 2 - 32
+    top = min(top, foot - 2 - 3 * 17)
+    _progress_tip(d, top - 3, "Percent")
+    for i, (label, what) in enumerate((("Goes well", "Counting, 28 of 30"),
+                                       ("Stuck here", "Fractions, Level 4 (26 of 48)"),
+                                       ("Last 4 weeks", "84 of 120"))):
+        d.text((13, top + i * 17 + 8), label, font=F2, fill=MUTED, anchor="lm")
+        d.text((W - 13, top + i * 17 + 8), what, font=F2, fill=TEXT, anchor="rm")
+    return im
+
+
 def _tdiv(a, b):
     """C++'s integer division, which truncates towards zero."""
     q = abs(a) // abs(b)
@@ -10585,6 +10675,8 @@ EXTRA_SCREENS = [
      "Settings: the set of sounds, on Linux and Android"),
     ("scores-mine", scores_mine, "Scores: this player"),
     ("scores-device", scores_device, "Scores: device best"),
+    ("progress-player", progress_player, "Progress: one thing to do, and a word for each subject"),
+    ("progress-subject", progress_subject, "Progress: a subject"),
     ("profiles", profiles_pick, "Profiles: choose your profile"),
     ("profiles-admin", profiles_admin, "Profiles: the administrator's picker, with the pencils"),
     ("profiles-guest", profiles_guest, "Profiles: what playing as Guest means"),

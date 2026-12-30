@@ -9,6 +9,7 @@
 
 #include "CursiveGame.h"
 
+#include "engine/Heard.h"
 #include "CursiveGlyphData.h"
 #include "engine/AppRegistry.h"
 
@@ -82,6 +83,7 @@ void CursiveGame::begin(AppContext& host) {
 }
 
 void CursiveGame::countFinished(AppContext& host) {
+    Heard::finished();
     if (!course_.finished(tracer_.setIndex())) return;
     host.setCourseLevel(course_.stage());
     tracer_.setNote(&course_.current());

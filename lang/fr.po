@@ -967,6 +967,16 @@ msgstr "Meilleur et pire."
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
+msgid "Progress"
+msgstr "Progrès"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Only for you."
+msgstr "Pour toi seul."
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
 msgid "Settings"
 msgstr "Réglages"
 
@@ -1540,7 +1550,7 @@ msgstr "Écris un nom"
 msgid "No game by that name"
 msgstr "Aucun jeu de ce nom"
 
-#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ElementsCard.cpp src/games/ElementsGroups.cpp src/games/LudoLobby.cpp src/games/MicroPolyTrade.cpp src/games/MirabbleDraw.cpp src/games/PracticeFront.cpp src/games/ProfileDraw.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp host/src/HostParty.cpp
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ElementsCard.cpp src/games/ElementsGroups.cpp src/games/LudoLobby.cpp src/games/MicroPolyTrade.cpp src/games/MirabbleDraw.cpp src/games/PracticeFront.cpp src/games/ProfileDraw.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ProgressApp.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp host/src/HostParty.cpp
 #, fuzzy
 msgid "Back"
 msgstr "Retour"
@@ -1806,7 +1816,7 @@ msgstr "Tous les jeux"
 msgid "Scores and other apps"
 msgstr "Scores et autres applis"
 
-#: src/engine/SetupPlayers.cpp src/games/MixBagResult.cpp src/games/WordSearchNoList.cpp
+#: src/engine/SetupPlayers.cpp src/games/MixBagResult.cpp src/games/ProgressApp.cpp src/games/WordSearchNoList.cpp
 #, fuzzy
 msgid "%u of %u"
 msgstr "%u sur %u"
@@ -2470,6 +2480,11 @@ msgstr "Rien n'est envoyé. Ni adresse IP, ni nom de réseau, ni lieu n'est gard
 #, fuzzy
 msgid "An administrator can read it in\nSystem Info, on the Traffic tab."
 msgstr "Un administrateur peut la lire dans Système, onglet Trafic."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Scores is for players. Progress, eight weeks of\nhow they get on, is only for the administrator\nand never leaves this console."
+msgstr "Scores est pour les joueurs. Progrès, huit\nsemaines de leur jeu, est réservé à\nl'administrateur et ne quitte jamais la console."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -9251,7 +9266,7 @@ msgstr "Comment s'appelle le petit %s ?"
 msgid "Tap the answer"
 msgstr "Touche la réponse"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/ProgressApp.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
 #, fuzzy
 msgid "Level %u"
 msgstr "Niveau %u"
@@ -30681,7 +30696,7 @@ msgstr "Son record"
 msgid "Your best"
 msgstr "Ton record"
 
-#: src/games/NearbyApp.cpp
+#: src/games/NearbyApp.cpp src/games/ProgressApp.cpp
 #, fuzzy
 msgid "Not played yet"
 msgstr "Pas encore joué"
@@ -31816,6 +31831,156 @@ msgstr "Économiseur"
 #, fuzzy
 msgid "Screen saver: the console's"
 msgstr "Économiseur : celui de la console"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Only for the administrator. This never leaves this console."
+msgstr "Réservé à l'administrateur. Ceci ne quitte jamais la console."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Scores is for players, if you give it to them. Progress is only for you."
+msgstr "Scores est pour les joueurs, si tu le leur donnes. Progrès n'est que pour toi."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Not enough yet"
+msgstr "Pas encore assez"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Stuck here"
+msgstr "Bloqué ici"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Finding it hard just now"
+msgstr "Difficile en ce moment"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "About the same"
+msgstr "À peu près pareil"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Getting better"
+msgstr "En progrès"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Not for %u weeks"
+msgstr "Il y a %u semaines"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "won %u of %u"
+msgstr "gagné %u sur %u"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "%u finished"
+msgstr "%u terminées"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Nothing to do"
+msgstr "Rien à faire"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Going well."
+msgstr "Tout va bien."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "A few more visits first."
+msgstr "Encore quelques parties d'abord."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "In Profiles, the pencil of %s."
+msgstr "Dans Profils, le crayon de %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "On the home screen, from A to Z."
+msgstr "À l'accueil, de A à Z."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Give it to %s in Profiles."
+msgstr "Donne-le à %s dans Profils."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Try it next."
+msgstr "À essayer ensuite."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Play it together this week."
+msgstr "Jouez-y ensemble cette semaine."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Ten minutes in Practice, level %u."
+msgstr "Dix minutes d'Exercice, niveau %u."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "A short way back to %s."
+msgstr "Pour revenir en douceur à %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It comes after %s."
+msgstr "Il vient après %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It is hard just now."
+msgstr "C'est difficile en ce moment."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Level %u is hard just now."
+msgstr "Le niveau %u est difficile."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It shows %s as a picture."
+msgstr "Il montre %s en image."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It shows %s another way."
+msgstr "Il montre %s autrement."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Smaller steps towards %s."
+msgstr "De plus petits pas vers %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Goes well"
+msgstr "Va bien"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Hard just now"
+msgstr "Difficile"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Last 4 weeks"
+msgstr "4 dernières semaines"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Lately"
+msgstr "Ces derniers temps"
 
 #: src/games/RomanCourse.h
 #, fuzzy

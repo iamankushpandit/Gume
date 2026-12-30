@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "LudoGame.h"
+#include "engine/Heard.h"
 #include "ui/Lang.h"
 #include "engine/AppRegistry.h"
 
@@ -361,6 +362,20 @@ void LudoGame::finishMove(AppContext& host, uint32_t now) {
         cueEndsMs_ = now + MOVE_CUE_MS;
     }
 
+    if (state_.over && anim_.seatFinished) {
+        /* Won or lost where one person played computers; with more people
+         * there is nobody to say it of. */
+        uint8_t people = 0;
+        uint8_t place = 0;
+        for (uint8_t s = 0; s < Ludo::SEATS; ++s) {
+            if (!Ludo::playing(state_, s) || isComputer(s)) continue;
+            ++people;
+            place = state_.place[s];
+        }
+        Heard::finished(people != 1  ? Heard::What::Finished
+                        : place == 1 ? Heard::What::Won
+                                     : Heard::What::Lost);
+    }
     saveGame(host);
     enterTurn(now, anim_.bonus);
 }

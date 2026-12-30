@@ -349,7 +349,9 @@ void SetupScreen::drawTour(GameHost& host) {
 
 /* The last page: the apps that are not games, each with its icon on a tile's
  * colour and the line its tile says, as the registry has them. The line goes
- * under the icon on a panel too narrow to have it beside. The entry a card's
+ * under the icon on a panel too narrow to have it beside. With more apps than
+ * two columns have rows for -- a 240px panel on a console that takes cards --
+ * there are three, each icon over its name and no line. The entry a card's
  * game is played in has no tile, so it is not shown. */
 void SetupScreen::drawTourApps(GameHost& host) {
     Ui::Renderer& tft = host.display();
@@ -359,35 +361,41 @@ void SetupScreen::drawTourApps(GameHost& host) {
     tft.setTextDatum(TL_DATUM);
     tft.setTextColor(Ui::text(), Ui::bg());
     tft.drawString(tr("After the games in the launcher:"), EDGE, top, Ui::Type::Text);
-    constexpr uint8_t COLS = 2;
+    uint8_t cols = 2;
     const bool narrow = w < 280;
     uint8_t shown = 0;
     for (uint8_t i = 0; i < SYSTEM_APP_COUNT; ++i) {
         if (!neverATile(APP_REGISTRY[PLAYABLE_APP_COUNT + i])) ++shown;
     }
-    const uint8_t rows = static_cast<uint8_t>((shown + COLS - 1) / COLS);
-    int16_t pitch = static_cast<int16_t>((room - 20) / rows);
+    int16_t pitch = static_cast<int16_t>((room - 20) / ((shown + cols - 1) / cols));
+    const bool under = !narrow && pitch < APP_H + 2;
+    if (under) {
+        cols = 3;
+        pitch = static_cast<int16_t>((room - 20) / ((shown + cols - 1) / cols));
+    }
     if (pitch > APP_PITCH_MAX) pitch = APP_PITCH_MAX;
-    const int16_t cw = static_cast<int16_t>((w - EDGE) / COLS);
+    const int16_t cw = static_cast<int16_t>((w - EDGE) / cols);
     uint8_t i = 0;
     for (uint8_t k = 0; k < SYSTEM_APP_COUNT; ++k) {
         const AppDefinition& app = APP_REGISTRY[PLAYABLE_APP_COUNT + k];
         if (neverATile(app)) continue;
-        const int16_t x = static_cast<int16_t>(EDGE + (i % COLS) * cw);
-        const int16_t y = static_cast<int16_t>(top + 20 + (i / COLS) * pitch);
+        const int16_t x = static_cast<int16_t>(EDGE + (i % cols) * cw);
+        const int16_t y = static_cast<int16_t>(top + 20 + (i / cols) * pitch);
         const Rect icon{x, y, APP_W, APP_H};
-        const uint16_t fill = Ui::tileFill(static_cast<uint8_t>(i % 3));
+        const uint16_t fill = Ui::tileFill(static_cast<uint8_t>((under ? i + i / 3 : i) % 3));
         tft.fillRoundRect(icon.x, icon.y, icon.w, icon.h, 4, fill);
         drawLauncherIcon(tft, app.icon(), icon, fill, static_cast<int16_t>(x + APP_W / 2),
                          static_cast<int16_t>(y + APP_H / 2));
-        const int16_t tx = static_cast<int16_t>(x + APP_W + 6);
+        const int16_t tx = static_cast<int16_t>(under ? x : x + APP_W + 6);
         const char* title = tr(app.title());
         tft.setTextColor(Ui::text(), Ui::bg());
-        tft.drawString(title, tx, static_cast<int16_t>(narrow ? y + 9 : y + 1),
-                       tft.textWidth(title, Ui::Type::Text) <= cw - APP_W - 8 ? 2 : 1);
+        tft.drawString(title, tx, static_cast<int16_t>(under ? y + APP_H - 1 : narrow ? y + 9 : y + 1),
+                       tft.textWidth(title, Ui::Type::Text) <= (under ? cw - 4 : cw - APP_W - 8) ? 2 : 1);
+        ++i;
+        /* The line, where the row has room for it. */
+        if (under || (narrow && pitch < APP_H + 14)) continue;
         tft.setTextColor(Ui::muted(), Ui::bg());
         tft.drawString(tr(app.subtitle()), narrow ? x : tx,
                        static_cast<int16_t>(narrow ? y + APP_H + 4 : y + 20), Ui::Type::Caption);
-        ++i;
     }
 }

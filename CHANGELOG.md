@@ -16,6 +16,16 @@ In development on `dev`. Nothing here has shipped; the version carries the
   in another quiz. A quiz hidden from a player is not asked. It is played on the
   Raspberry Pi, the RG40XX V, Android and the PC build. The ESP32 boards have no
   room to spare for it: there its tile is dimmed, and says where it is played.
+
+- **Progress shows the administrator how each player is getting on.** It opens
+  on the one thing to do this week: "Percent. Play it together this week. It
+  shows Fractions as a picture." Under it a word for each of numbers, words,
+  the world, puzzles and board games: getting better, about the same, or finding
+  it hard just now. Press a subject for what goes well there, what is hard and
+  what to do. It starts empty and fills in as they play. There are no marks, and
+  players are never compared. Scores is for players, if you give it to them;
+  Progress is only for you. No player can be given it, and it never leaves the
+  console: it is not on the phones' page, not in the air and not on the cable.
 - **State Maps shows its Level button whole.** Lying down, the frame round the
   map covered the bottom of it, and on a tablet half of the words.
 - **Fractions' pies can be chosen with a remote.** The arrows had nothing to stop

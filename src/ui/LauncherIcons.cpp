@@ -785,6 +785,17 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             }
             break;
 
+        case LauncherIcon::Progress:
+            /* A hill, the way up it, and a flag at the top. Rule 5: Scores is
+             * a chart, and this is about how far somebody has come. */
+            tft.fillTriangle(cx - 17, cy + 14, cx + 17, cy + 14, cx, cy - 5, snow());
+            tft.fillRect(cx - 1, cy - 16, 3, 13, steel());
+            tft.fillTriangle(cx + 2, cy - 16, cx + 2, cy - 6, cx + 14, cy - 11, amber());
+            for (uint8_t i = 0; i < 4; ++i) {
+                tft.fillRect(static_cast<int16_t>(cx - 10 + i * 4 - (i & 1) * 2),
+                             static_cast<int16_t>(cy + 10 - i * 4), 3, 3, ink());
+            }
+            break;
         case LauncherIcon::GroupGames:
             /* A television, and three heads in front of it. Rule 5: System
              * Info's screen is on a stand with nobody there. */

@@ -48,11 +48,13 @@ seconds. It exits 1 and lists what failed, a sanitizer's report included.
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import random
 import re
 import shutil
 import socket
+import struct
 import sys
 import tempfile
 import time
@@ -66,7 +68,7 @@ import walk_test as wt  # noqa: E402
 PANEL = "1280x720"
 KEYS = ("up", "down", "left", "right", "ok", "home", "tab", "prev", "next", "back")
 WRONG, RIGHT = "1111", "0000"        # 0000 is the PIN every new console has
-SYSTEM_APPS = ("about", "nearby", "profiles", "scores", "settings", "systeminfo", "wifi")
+SYSTEM_APPS = ("about", "nearby", "profiles", "progress", "scores", "settings", "systeminfo", "wifi")
 # Things no page sends, which once meant one thing to the check and another to
 # the key: refused where it was looked at, pressed where it was used.
 MALFORMED = ("key ok 1x", "key ok 10", "key ok 1 ", "key ok  1", "key ok 01", "key ok 2", "key ok +1",
@@ -78,6 +80,7 @@ class Phone(wt.Remote):
 
     def __init__(self, port: int):
         self.told: dict[str, dict] = {}
+        self.raw: list[str] = []         # every message, as it came
         super().__init__(port)
 
     def _read(self):
@@ -105,6 +108,7 @@ class Phone(wt.Remote):
                     msg = json.loads(body)
                     with self.heard:
                         self.told[msg.get("t", "")] = msg
+                        self.raw.append(body.decode("utf-8", "replace"))
                         if msg.get("t") == "state":
                             self.stage = msg.get("stage") or {}
                         elif msg.get("t") == "paired":
@@ -1591,9 +1595,186 @@ def dark(binary: str, tmp: Path) -> list[str]:
     return walk.failures
 
 
+def key_of(app: str) -> int:
+    """The number an app or a game is kept under (hal/GameVisibility.h)."""
+    h = 2166136261
+    for c in app.encode():
+        h = (h ^ c) * 16777619 & 0xFFFFFFFF
+    return (h >> 16 ^ h) & 0x3FFF
+
+
+def stuck_record() -> bytes:
+    """A record of Numbers (engine/PlayRecord.h): 60 answers at Fractions'
+    fourth level over three weeks, half of them right."""
+    today = datetime.date.today().toordinal() - datetime.date(2024, 1, 1).toordinal() + 1     # Practice::dateKey()
+    weeks = b"".join(struct.pack("<BBHBB", 20, 10, 130, 0, 0) if i < 3 else bytes(6) for i in range(8))
+    game = struct.pack("<HHHBBHH", key_of("fractions"), today, today - 20, 4, 12, 60, 30) + weeks
+    return struct.pack("<IBBH", 0x31475250, 1, 0, (today - 1) // 7 + 1) + game + bytes(16 * len(game))
+
+
+def progress(binary: str, tmp: Path) -> list[str]:
+    """Progress is the administrator's by every door, whatever is stored, and
+    nothing of it reaches a phone or the cable. Ben has been given Scores, and
+    a tick for Progress no screen can make; Cleo has been given neither."""
+    folder = tmp / "progress"
+    console, walk, _ = start(binary, folder)
+    try:
+        ask(walk, "unlock 0000", 'profile-add "Cleo"', "game 1 chess off", "game 2 chess off")
+        for line in ("game 1 progress on", "game all progress on", "game 1 settings on"):
+            if not console.ask(line).startswith("err refused") or "administrator" not in console.reply:
+                walk.fail(f"the cable's {line!r} was answered {console.reply!r}")
+        ask(walk, "lock")
+    finally:
+        stop(console, walk)
+    failures = walk.failures
+    # The ticks, written where the console keeps them (hal/GameVisibility.h).
+    nvs = folder / "nvs.txt"
+    lines = nvs.read_text(encoding="utf-8").splitlines()
+    ticked = 0
+    for i, line in enumerate(lines):
+        ns, key, kind, value = (line.split("\t") + [""] * 4)[:4]
+        if key != "p1_gvis":
+            continue
+        table = bytearray.fromhex(value)
+        for app in ("scores", "progress"):
+            tick = key_of(app) | 0x8000
+            at = next(k for k in range(0, len(table), 2) if table[k:k + 2] == b"\0\0")
+            table[at:at + 2] = tick.to_bytes(2, "little")
+        lines[i] = "\t".join((ns, key, kind, table.hex()))
+        ticked += 1
+    if ticked != 1:
+        return failures + [f"Ben's games list was found {ticked} times in what the console keeps"]
+    nvs.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (folder / "files").mkdir(exist_ok=True)
+    (folder / "files" / "p2-prog0").write_bytes(stuck_record())      # Cleo's
+
+    console, walk, phone = start(binary, folder, {"BRAINO_WORDS_LOG": "1"})
+    try:
+        walk.be("Ben")
+        walk.at("Three sums, as Ben")
+        asked = 0
+        if wt.open_by_keys(walk, "Math"):
+            if walk.find("Play") >= 0:
+                walk.choose("Play")
+            sums = lambda: [b["b"] for b in walk.boxes if not b["h"] and b["n"].isdigit()]
+            # A press answers, and the one after it deals the next sum.
+            for press in range(5):
+                if not walk.wait(lambda: len(sums()) >= 4, 8) or not walk.choose(sums()[0]):
+                    break
+                asked += press % 2 == 0
+                console.settle(0.6)
+        for player, scores in (("Ben", True), ("Cleo", False), ("Guest", False)):
+            walk.be(player)
+            walk.at(f"Scores and Progress, as {player}")
+            tiles = {name for _, page in walk.pages() for name, _ in page}
+            if ("Scores" in tiles) != scores:
+                walk.fail(f"Scores is {'missing' if scores else 'there'} on the launcher")
+            if "Progress" in tiles:
+                walk.fail("Progress is on the launcher")
+            walk.home()
+            rail = [b["b"] for b in walk.boxes if not b["h"] and not b["n"] and b["b"][0] > console.size[0] * 0.8]
+            if not walk.choose(min(rail, key=lambda box: (box[0], box[1]))) or not walk.wait_screen("Search"):
+                walk.fail("no search to try")
+            else:
+                wt.search_type(walk, "prog")
+                console.settle(0.4)
+                if any(name.startswith("Progress") for name in walk.names(False)):
+                    walk.fail("the search finds Progress")
+            walk.home()
+            console.command("@open progress")          # openApp(), and launch() behind it
+            console.turn(20)
+            if walk.s["screen"] == "Progress":
+                walk.fail("it opens")
+
+        walk.be("Admin", admin=True)
+        walk.at("Progress, and a phone that is the remote")
+        phone.sync()
+        with phone.heard:
+            phone.raw.clear()
+        console.words.clear()
+        console.command("@open progress")
+        if not walk.wait_screen("Progress"):
+            return failures + walk.failures
+        walk.wait(lambda: wt.progress_row(walk, "Numbers"))
+        said = set(walk.names(False))
+        if walk.find("?") >= 0:
+            walk.choose("?")                           # a small screen says it there
+            console.settle(0.4)
+        if not walk.wait(lambda: wt.progress_row(walk, "Numbers")):
+            walk.fail(f"no line for Numbers (has {walk.names(False)})")
+            return failures + walk.failures
+        walk.choose(wt.progress_row(walk, "Numbers")["b"])
+        if not walk.wait(lambda: walk.find("Back") >= 0):
+            walk.fail("Numbers does not open")
+        shown = set(console.words)
+        said |= set(walk.names(False)) | shown
+        if asked != 3 or not any(re.fullmatch(r"[0-3] of 3", w) for w in shown):
+            walk.fail(f"Ben answered {asked} sums and Progress says {sorted(shown)}")
+        for words in ("Only for the administrator.", "Progress is only for you."):
+            if not any(words in " ".join(w.split()) for w in [" ".join(console.words)]):
+                walk.fail(f"it does not say {words!r}")
+        for line in ("identify", "get", "unlock 0000", "profiles", "lock"):
+            console.ask(line)
+            console.reply = re.sub(r'build="[^"]*"', "", console.reply)   # a branch may be named after it
+            if "rogress" in console.reply or "Numbers" in console.reply:
+                walk.fail(f"the cable's {line!r} tells of Progress: {console.reply!r}")
+        phone.sync()
+        with phone.heard:
+            told = list(phone.raw)
+        if len(said) < 6 or not told:
+            walk.fail(f"{len(said)} words on the screen and {len(told)} messages prove nothing")
+        words = {w.strip() for w in said if len(w.strip()) > 3} | {"Progress", "administrator", "Ben", "Cleo"}
+        for body in told:
+            for word in sorted(words):
+                if word in body:
+                    walk.fail(f"the phone was told {word!r}: {body[:120]!r}")
+        # What only a test build logs (the walk's own lines) is not the log.
+        for line in list(console.lines):
+            if not line.startswith(("[walk]", "[host]", "[words]")) and re.search(r"Numbers|World and science|Getting better", line):
+                walk.fail(f"the log tells of Progress: {line!r}")
+
+        walk.at("Progress, and what it suggests, by the keys")
+        walk.choose("Back")
+        walk.wait(lambda: walk.find(">") >= 0)
+        walk.choose(">")
+        console.settle(0.4)
+        # The game to play is a control on both pages, and the ring is put on it.
+        on = lambda: walk.boxes[walk.s["sel"]]["n"] if walk.s["sel"] >= 0 else None
+        if walk.find("Percent") < 0:
+            walk.fail(f"Cleo is stuck in Fractions and no Percent is suggested (has {walk.names(False)})")
+        elif walk.choose("Percent") and walk.wait(lambda: walk.find("Back") >= 0):
+            console.settle(0.4)
+            if on() != "Percent":
+                walk.fail(f"Numbers opens with the ring on {on()!r}, not on the game to play")
+            console.words.clear()
+            own_key(console, "a", 120)
+            console.settle(0.6)
+            if "A to Z" not in " ".join(console.words):
+                walk.fail(f"OK on the game does not say where it is: {console.words}")
+            if walk.s["screen"] != "Progress":
+                walk.fail(f"OK on the game left for {walk.s['screen']!r}")
+        else:
+            walk.fail("the game to play does not open its subject")
+
+        walk.at("Progress, and the session's end")
+        walk.choose("lock", True)
+        walk.wait_screen("Asleep")
+        time.sleep(1.5)                                # the press that locked it must not wake it
+        walk.unlock()
+        walk.admin = False
+        if walk.s["screen"] == "Progress":
+            walk.fail("it came back by itself on waking")
+    except Exception as error:
+        walk.fail(f"{type(error).__name__}: {error}")
+        traceback.print_exc()
+    finally:
+        stop(console, walk)
+    return failures + walk.failures
+
+
 SCENARIOS = {"unpaired": unpaired, "three": three, "batch": batch, "early": early, "gate": gate, "queued": queued,
              "late": late, "slow": slow, "codes": codes, "seat": seat, "gone": gone, "card": card, "moved": moved,
-             "forgotten": forgotten, "session": session, "dark": dark, "editing": editing}
+             "forgotten": forgotten, "session": session, "dark": dark, "editing": editing, "progress": progress}
 
 
 def prepare(binary: str, folder: Path) -> list[str]:

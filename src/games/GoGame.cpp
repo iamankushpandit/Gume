@@ -9,6 +9,7 @@
 
 #include "GoGame.h"
 
+#include "engine/Heard.h"
 #include <string.h>
 
 #include "ui/Lang.h"
@@ -465,6 +466,9 @@ void GoGame::finishGame(AppContext& host) {
     Go::score(state_, phase_ == Phase::Marking ? dead_ : nullptr, score_);
     if (state_.winner == Go::EMPTY) state_.winner = score_.winner;
     state_.over = true;
+    Heard::finished(mode_ != Mode::Computer           ? Heard::What::Finished
+                    : state_.winner == humanColour_ ? Heard::What::Won
+                                                    : Heard::What::Lost);
     phase_ = Phase::Over;
     ghost_ = Go::NO_POINT;
     haveUndo_ = false;

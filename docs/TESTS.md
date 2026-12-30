@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**210 promises: 171 proved by a test, 19 only by hand, 20 open.**
+**214 promises: 175 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -437,6 +437,15 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | 208 | Mix Bag ends at the fifth wrong answer in either mode, its two minutes leave out time away and the look at an answer, its score is the right answers, and its chart counts what was asked | README, CHANGELOG (issue 288) | `mix_bag_test.cpp`, `walk_test.py` (a game of each to its end by keys and by touch, and again on a small console held upright) | source, PC | host, walk | test |
 | 209 | Mix Bag has ten levels of its own, each asking every quiz one level harder, and changes no quiz's level; its answers are whole in their buttons in five languages | README, CHANGELOG (issue 288) | `mix_bag_test.cpp`, `answers_whole_test.cpp` | source | host | test |
 | 210 | Mix Bag says why an answer is right in full: every quiz's explanation whole and clear of the question, in five languages, lying down and upright; the best score is stored with the answer that makes it; and a press meant to go on, as Timed goes on by itself, answers nothing | CHANGELOG (issue 288) | `mix_bag_play_test.cpp` | source | host | test |
+
+## How a player is getting on
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 211 | Progress is only for the administrator: no player has its tile, finds it in the search, can open it or can be given it, whatever is stored, and it is not there again after the saver, sleep or a lock. Scores stays the administrator's to give | README, PRIVACY, DATA-FLOWS, Progress | `phone_guard_test.py` (progress): as a player given Scores with a tick for Progress written into the storage, as one given neither, and as Guest; `walk_test.py`; `check_privacy.py` | source, PC | checks, walk, walk-cards | test |
+| 212 | The numbers Progress shows are the sums of what was played, a game a week, for eight weeks, and Guest's play is not kept | README, PRIVACY | `play_record_test.cpp`: 40 records of 75 made-up days against a plain list; `phone_guard_test.py` (progress): answers given are the answers shown | source, PC | host, walk | test |
+| 213 | Every suggestion in Progress is a rule that is written down, over a table that has every level of every course once, names only games this console plays, and never tells a player who does as well as before that it got harder | README, CHANGELOG | `play_insight_test.cpp` | source | host | test |
+| 214 | Progress never leaves the console: a phone that is its remote is told no name, number or word of it, and the cable and the log say nothing of it | README, PRIVACY, DATA-FLOWS, Progress | `phone_guard_test.py` (progress) reads every message to the phone and every reply; `check_privacy.py` (`check_play_record_stays_put`) | source, PC | checks, walk | test |
 
 ## Checks and tests that guard how it works
 

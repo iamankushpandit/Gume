@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "TicTacToeGame.h"
+#include "engine/Heard.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
@@ -153,6 +154,7 @@ void TicTacToeGame::handleCell(AppContext& host, uint8_t cell) {
             host.setScore("tttO", ++oWins_);
         }
         gameOver_ = true;
+        Heard::finished();
         host.pulseRgb(0, 255, 40, 450);
         host.playSound(Sound::Victory);
         markDirty();
@@ -162,6 +164,7 @@ void TicTacToeGame::handleCell(AppContext& host, uint8_t cell) {
         message_ = Lang::key("Draw game");
         host.setScore("tttDraw", ++draws_);
         gameOver_ = true;
+        Heard::finished();
         /* Both players are human here, so there is no losing side to console
          * -- but a full board with no winner is still the game ending without
          * anyone getting what they came for, and the falling cue is the only

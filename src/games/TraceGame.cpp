@@ -9,6 +9,7 @@
 
 #include "TraceGame.h"
 
+#include "engine/Heard.h"
 #include "TraceGlyphData.h"
 #include "engine/AppRegistry.h"
 
@@ -84,6 +85,7 @@ void TraceGame::begin(AppContext& host) {
 }
 
 void TraceGame::countFinished(AppContext& host) {
+    Heard::finished();
     if (!course_.finished(tracer_.setIndex())) return;
     host.setCourseLevel(course_.stage());
     tracer_.setNote(&course_.current());

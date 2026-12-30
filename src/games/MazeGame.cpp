@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "MazeGame.h"
+#include "engine/Heard.h"
 #include "MazeData.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
@@ -287,6 +288,7 @@ void MazeGame::tryMove(AppContext& host, int8_t targetCol, int8_t targetRow) {
     lastMoveAt_ = millis();
     if (maze_[playerRow_][playerCol_] == 'E') {
         won_ = true;
+        Heard::finished();
         /* HighScore when the level was walked in fewer steps than ever
          * before, Victory when it was merely finished. The pulse is
          * beepOk()'s, kept because on a codec-less board it is all there is. */
