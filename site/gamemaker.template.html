@@ -17,7 +17,7 @@
 <title>The Braino! game maker</title>
 <meta name="description" content="Make a game for Braino on your own computer, with a free coding model that runs there too. What it is, what it is not, how to install it on Windows, FydeOS or ChromeOS and how to use it.">
 <meta property="og:title" content="The Braino! game maker">
-<meta property="og:description" content="Make a game for Braino on your own computer, with a free coding model. No account, no subscription.">
+<meta property="og:description" content="Make a game for Braino on your own computer, with a free coding model that runs there too. Play it as you make it, and put it on a card.">
 <meta property="og:image" content="https://iamankushpandit.github.io/Gume/assets/social-preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/braino-mark.svg" type="image/svg+xml">
@@ -67,9 +67,7 @@
   figure img{border-radius:12px;box-shadow:0 0 0 1px var(--line)}
   figure a{display:block}
   figcaption{margin-top:10px;font-size:15px;color:var(--muted)}
-  .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  .pair img{image-rendering:pixelated}
-  @media (max-width:640px){.pair{grid-template-columns:minmax(0,1fr)}}
+
   ol.steps{counter-reset:s;list-style:none;padding-left:0}
   ol.steps > li{counter-increment:s;position:relative;padding-left:46px;margin:26px 0}
   ol.steps > li::before{content:counter(s);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--yellow);color:var(--ink);font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center}
@@ -90,9 +88,9 @@
 <header class="hero">
   <h1>Make a game for Braino.</h1>
   <p>
-    The game maker turns a few sentences into a game a Braino console plays from
-    a microSD card. A free coding model <b>on your own computer</b> writes it;
-    no account, no subscription, and after the first download no internet.
+    Say what happens in it, play it as it takes shape, and put it on a card.
+    An open coding model <b>on your own computer</b> writes it; no account, and
+    after the first download no internet.
   </p>
   <div class="get">
     <a class="main" {{DOWNLOAD:gamemaker-windows-exe}}>Download for Windows</a>
@@ -111,20 +109,22 @@
     <li><b>You describe a game; a coding model writes it.</b> The model is
       Qwen2.5-Coder (Apache-2.0), and it runs on this computer through
       llama.cpp. It writes one C file against the calls a card game may make.</li>
-    <li><b>It compiles and checks what was written</b>: that it is a card game,
-      that it fits in a card game&rsquo;s size and memory, and that its files
-      carry their licence and nothing that identifies a person or a device.</li>
-    <li><b>It packs the game as a folder for a card.</b> Copy the folder to a
-      microSD card, and every console that takes card games has it on its
-      launcher: the ESP32 boards with a card slot, the RG40XX V, and the
-      Raspberry Pi with a USB card reader. Nothing is flashed and the console&rsquo;s own firmware does not
-      change.</li>
+    <li><b>You play it there</b>, on the console you choose, with a finger, the
+      mouse or the arrow keys, while you decide what to change.</li>
+    <li><b>Every version is kept</b>, with its picture and what you asked for.
+      One press goes back.</li>
+    <li><b>It tries your game on every console</b> and says what went wrong in
+      plain words, with a button to mend it.</li>
+    <li><b>One button puts it on a card.</b> Every console that takes card games
+      then has it on its launcher: the ESP32 boards with a card slot, the
+      RG40XX V, and the Raspberry Pi with a USB card reader. Nothing is flashed
+      and the console&rsquo;s own firmware does not change.</li>
     <li><b>It can get your game ready to offer to Braino</b>, under the
       project&rsquo;s contribution terms, if you want everyone to have it.</li>
   </ul>
   <figure>
-    <a href="assets/gamemaker-new.png"><img src="assets/gamemaker-new.png" width="1280" height="1240" loading="lazy" alt="The game maker's page: A new game, with seven questions about what the game needs, who will play it, the idea in a box, and the title, subtitle and one line about it"></a>
-    <figcaption>A new game: what it needs first, then the idea, the title and one line about it. The list in the middle says which consoles will play it.</figcaption>
+    <a href="assets/gamemaker-play.png"><img src="assets/gamemaker-play.png" width="1280" height="800" loading="lazy" alt="The game maker with the game Apple Count running large in the middle, the consoles to choose from beside it, and below it the strip of its versions, ending in a box that asks what is different in the next one"></a>
+    <figcaption>The game, running. Its versions stand below it, and the next one is whatever you write in the box.</figcaption>
   </figure>
 
   <h2 id="what-it-is-not">What it is not</h2>
@@ -135,17 +135,15 @@
       card, so a faster processor is what makes it quicker.</li>
     <li><b>Not right first time.</b> A small model on your own computer writes a
       small game that works more often than the game you meant. Expect to ask for
-      changes, one at a time, and to read the result on a console.</li>
+      changes, one at a time.</li>
     <li><b>Not for big games.</b> A quiz, a counting game, pressing things
       before time runs out, a small board like noughts and crosses: yes.
       Chess, a long story or a game with many screens: no. A card game is small by
       rule, too: 64 KB of program and 48 KB of memory.</li>
-    <li><b>Not a way to see the game on Windows or FydeOS.</b> The installed game maker
-      writes, compiles, checks and packs a game, but it cannot open it on the
-      consoles&rsquo; screens, because that needs the PC build of Braino, which
-      runs on Linux. You see your game by putting the card in a console. A game
-      that compiled can still stop on its first frame there; if it does, say so
-      in the Change box.</li>
+    <li><b>Not the console itself.</b> The game runs in the game maker&rsquo;s own
+      player, which draws what a console draws, where it draws it. Its colours,
+      its speed and how pressing feels are only true on the console, and there
+      is no second console in it to play against.</li>
     <li><b>Not a service.</b> There is no account, nothing in the cloud and
       nobody else&rsquo;s computer involved. Your games stay on your computer
       until you copy them somewhere.</li>
@@ -153,21 +151,12 @@
       Windows warns about it. Its SHA-256 is how you know it is the file the
       release published.</li>
   </ul>
-  <div class="pair">
-    <figure>
-      <img src="assets/gamemaker-applecount-rg40xxv.png" width="640" height="480" loading="lazy" alt="A game called Apple Count on the RG40XX V: a title, the words Tap the red circle as often as you can, Best 0, and three orange buttons numbered 1, 2 and 3">
-    </figure>
-    <figure>
-      <img src="assets/gamemaker-applecount-board.png" width="640" height="480" loading="lazy" alt="The same game on a 320 by 240 board: a score, a timer and a green circle to tap">
-    </figure>
-  </div>
   <p class="expect">
     <b>What two rounds made.</b> Asked for <i>a tree of 1 to 10 apples and three
-    number buttons</i>, the usual model&rsquo;s first round compiled and stopped
-    on its first frame on every console. After one change it played on every
-    console, on the RG40XX V (left) and a 320&times;240 board (right), but as a
-    menu of three buttons and a circle to tap, with no apples. Getting the game
-    you meant takes more rounds than that.
+    number buttons</i>, starting from nothing, the usual model&rsquo;s first round
+    stopped on its first frame. After one change it played on every console, but
+    as a menu of three buttons and a circle to tap, with no apples. Starting from
+    an example that is close to what you want gets there sooner.
   </p>
 
   <h3>What it needs</h3>
@@ -223,7 +212,7 @@ $f = "braino-{{VERSION}}-game-maker-windows-x64.exe"
       is cut off carries on the next time you press it. Every file is checked
       against a checksum before it is used.
       <figure>
-        <a href="assets/gamemaker-ready.png"><img src="assets/gamemaker-ready.png" width="1280" height="860" loading="lazy" alt="The game maker's first start: Get this computer ready, a table of six downloads with their sizes and where they come from, 5.5 GB in all, a warning about the disk space it needs, and a button Download them (5.5 GB)"></a>
+        <a href="assets/gamemaker-ready.png"><img src="assets/gamemaker-ready.png" width="1280" height="860" loading="lazy" alt="The game maker's first start: Get this computer ready, what writes the game and what builds it, each with its size and where it comes from, a button Download 5.5 GB, and how much room it takes on the disk"></a>
         <figcaption>The first start. The sizes and the free disk are this computer&rsquo;s; yours says its own.</figcaption>
       </figure></li>
     <li><b>To remove it</b>, uninstall <b>Braino! Game Maker</b> in Windows&rsquo;
@@ -278,46 +267,50 @@ sha256sum -c braino-{{VERSION}}-game-maker-fydeos.sh.sha256</code></pre>
 
   <h2 id="use">How to use</h2>
   <ol class="steps">
-    <li><b>Say what your game needs.</b> Choose <b>+ A new game</b>. Tick only
-      what the game cannot be played without: drawing with a finger, dragging,
-      quick taps, typing, telling colours apart, a fast screen. The list below the
-      questions says which consoles will play it and which will show it dimmed.
-      Most games need none of them, and then every console plays them.</li>
-    <li><b>Describe the game, and name it.</b> Say what is on the screen, what
-      the player presses, how they score and when it ends. Give it a title, a
-      subtitle that is a short sentence ending in a full stop, and one line about
-      it: those are what the launcher shows. Choose <b>Make it</b>.</li>
-    <li><b>Wait for it.</b> <i>What it is doing</i> on the left shows the model
-      reading, then writing, then the compile and the checks. <span class="expect">On
-      a laptop expect about an hour. You can leave it; closing the browser does
-      not stop it; closing the black window does, or on FydeOS <b>Stop Braino!
-      Game Maker</b>.</span></li>
-    <li><b>Ask for a change, one at a time.</b> In <b>1. Change it</b>, say
-      what is wrong or what to add: <i>the apples are missing</i>, <i>make the
-      buttons bigger</i>. One change a round works; three at once usually does
-      not.
+    <li><b>Say what happens in your game</b>, in a sentence or two: what is on the
+      screen, what the player presses, how they score, when it ends. Or press one
+      of the four games under the box: it opens at once, and it is yours to change.
       <figure>
-        <a href="assets/gamemaker-change.png"><img src="assets/gamemaker-change.png" width="1280" height="520" loading="lazy" alt="The game Apple Count open in the game maker, with five steps along the top: Change it, See it, Checks, Put it on a card, Send it; a change is typed in the box"></a>
+        <a href="assets/gamemaker-new.png"><img src="assets/gamemaker-new.png" width="1280" height="800" loading="lazy" alt="Make a new game: a box that asks what happens in it, and four games to start from, Apple Count, True or False, Three in a Row and Quick Square, each with its picture"></a>
       </figure></li>
-    <li><b>Run the checks.</b> <b>3. Checks</b> runs the game&rsquo;s own
-      checks and the ones the repository holds every game&rsquo;s files to. The
-      rest run on GitHub if you send the game. <b>2. See it</b> needs the PC
-      build of Braino, which the installed game maker does not have, so it says so.</li>
-    <li><b>Put it on a card, and play it.</b> <b>4. Put it on a card</b> shows
-      the folder to copy. Copy the whole <code>apps</code> folder to the top of a
-      microSD card formatted FAT32 and put the card in a console. The game is the
-      administrator&rsquo;s at first: give it to a player in <b>Profiles &rarr;
-      Edit &rarr; Games</b>. Its scores stay in its own folder on the card.
+    <li><b>Answer what it asks.</b> If your words sound like drawing, dragging,
+      quick taps, typing or telling colours apart, it asks whether the game
+      needs that, and shows which consoles will play it. Most games need none
+      of them, and then every console plays them. Give the game a name.</li>
+    <li><b>Wait for it.</b> The strip says what it is doing, how long it has taken
+      and how long it usually takes on this computer. <span class="expect">On a
+      laptop expect about an hour. Closing the browser does not stop it; closing
+      the black window does, or on FydeOS <b>Stop Braino! Game Maker</b>.</span></li>
+    <li><b>Play it, and ask for a change.</b> Choose the console beside the game.
+      In the box at the end of the strip say what is different in the next
+      version: <i>the buttons are bigger</i>. One change at a time works; three at
+      once usually does not. An earlier version is a press away, and
+      <b>Go back to this one</b> makes it the game again.</li>
+    <li><b>Keep a check.</b> Play up to something that must always work and press
+      <b>Keep a check</b>. The same presses are made again after every change,
+      and you are told if they no longer end the same way.</li>
+    <li><b>Try every console.</b> It opens the game on each one and presses it the
+      way that console is held. Where something is wrong it says what, and
+      <b>Mend it</b> asks the model to put that right.
       <figure>
-        <a href="assets/gamemaker-card.png"><img src="assets/gamemaker-card.png" width="1280" height="740" loading="lazy" alt="Put it on a card: the folder to copy, what the console makes of the game's listing, and three things only a real console shows: colours, speed and how pressing feels"></a>
-      </figure>
-      <span class="expect">Look at it on the console, not only here: its colours, its speed and how
-      pressing it feels are only true there.</span></li>
-    <li><b>If you want everyone to have it, send it.</b> <b>5. Send it</b>
-      shows the contribution terms. Once you accept them it packs a zip with the
+        <a href="assets/gamemaker-consoles.png"><img src="assets/gamemaker-consoles.png" width="1280" height="800" loading="lazy" alt="Every console: a picture of the game on each shape of console, each with whether it played"></a>
+      </figure></li>
+    <li><b>Put it on a card.</b> Put a microSD card formatted FAT32 in this
+      computer and press <b>Put it on a card</b>. It writes the game&rsquo;s own
+      folder, reads it back, and leaves everything else on the card alone, the
+      game&rsquo;s scores included. Then put the card in a console. The game is the
+      administrator&rsquo;s at first: give it to a player in <b>Profiles &rarr;
+      Edit &rarr; Games</b>.
+      <figure>
+        <a href="assets/gamemaker-card.png"><img src="assets/gamemaker-card.png" width="1280" height="800" loading="lazy" alt="Put it on a card: the card found in this computer, a button that writes the game to it, and what to do with the card then"></a>
+      </figure></li>
+    <li><b>Give it to somebody.</b> <b>Share it</b> saves the game as one file, with
+      its checks and its picture; another game maker opens it. Nobody&rsquo;s name
+      is in it.</li>
+    <li><b>If you want everyone to have it, offer it.</b> The game maker shows the
+      contribution terms. Once you accept them it packs a zip with the
       game, its commit message and the text for a pull request, and lists the
-      five steps on GitHub&rsquo;s own page: fork, unzip, upload into
-      <code>wasm</code>, commit to a new branch, open the pull request. It needs
+      steps on GitHub&rsquo;s own page. It needs
       a GitHub account; the game maker itself never uploads anything.</li>
   </ol>
 
