@@ -6077,8 +6077,8 @@ def money_picker():
 
 def fractions(goal=3):
     """Fractions, level 1: name the pie. Geometry from FractionGame.cpp: the
-    header, the line on y=70 in font 1, the pie at (160, 120) radius 38 with
-    its slices from twelve o'clock, buttons at (18 + col*152, 164 + row*34,
+    header, the line on y=72 in font 1, the pie at (160, 126) radius 38 with
+    its slices from twelve o'clock, buttons at (18 + col*152, 172 + row*34,
     132, 30). The wrong answers are FractionsCourse's for 3/4: the empty
     slice counted (1/4), one slice out (2/4), one slice too many cut (3/5)."""
     im, d = blank(); topbar(d, "Fractions")
@@ -6090,8 +6090,8 @@ def fractions(goal=3):
     for txt, y, f in (("Streak 3", 35, F2), ("Best 5", 51, F1)):
         d.text((W - 8 - d.textlength(txt, font=f), y), txt, font=f, fill=TEXT)
     q = "Pick the matching fraction"
-    d.text((W / 2 - d.textlength(q, font=F1) / 2, 66), q, font=F1, fill=MUTED)
-    cx, cy, r = W // 2, 120, 38
+    d.text((W / 2 - d.textlength(q, font=F1) / 2, 68), q, font=F1, fill=MUTED)
+    cx, cy, r = W // 2, 126, 38
     d.ellipse([cx - r - 3, cy - r - 3, cx + r + 3, cy + r + 3], fill=SURFACE)
     d.pieslice([cx - r, cy - r, cx + r, cy + r], -90, 180, fill=(255, 216, 0), outline=(8, 8, 24))
     d.pieslice([cx - r, cy - r, cx + r, cy + r], 180, 270, fill=(56, 60, 120), outline=(8, 8, 24))
@@ -6100,16 +6100,16 @@ def fractions(goal=3):
         d.line([(cx, cy), (cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a)))],
                fill=(8, 8, 24))
     for i, a in enumerate(["3/4", "1/4", "2/4", "3/5"]):
-        rr = (18 + (i % 2) * 152, 164 + (i // 2) * 34, 132, 30)
+        rr = (18 + (i % 2) * 152, 172 + (i // 2) * 34, 132, 30)
         button(d, rr, a, QUIZ_GREEN if a == "3/4" else QUIZ_BLUE, QUIZ_INK if a == "3/4" else WHITE)
     return im
 
 
 def fractions_pies(goal=3):
     """Fractions, level 1: find the pie. FractionGame::drawPieOptions(): the
-    fraction in its label at (96, 74, 128, 30), and four pies of radius 17,
+    fraction in its label at (96, 83, 128, 30), and four pies of radius 17,
     each in a box two pixels outside its place at (34 + col*152,
-    112 + row*48, 100, 42). The boxes are the d-pad's stops."""
+    120 + row*48, 100, 42). The boxes are the d-pad's stops."""
     im, d = blank(); topbar(d, "Fractions")
     d.text((8, 35), "Level 1", font=F2, fill=TEXT)
     level_dots(d, 8 + d.textlength("Level 1", font=F2) + 7, 43, goal)
@@ -6119,11 +6119,11 @@ def fractions_pies(goal=3):
     for txt, y, f in (("Streak 3", 35, F2), ("Best 5", 51, F1)):
         d.text((W - 8 - d.textlength(txt, font=f), y), txt, font=f, fill=TEXT)
     q = "Pick the matching pie"
-    d.text((W / 2 - d.textlength(q, font=F1) / 2, 66), q, font=F1, fill=MUTED)
-    d.rounded_rectangle([96, 74, 223, 103], radius=6, fill=PANEL, outline=OUTLINE)
-    d.text((W / 2 - d.textlength("2/4", font=F4) / 2, 89 - F4.size / 2 - 1), "2/4", font=F4, fill=TEXT)
+    d.text((W / 2 - d.textlength(q, font=F1) / 2, 68), q, font=F1, fill=MUTED)
+    d.rounded_rectangle([96, 83, 223, 112], radius=6, fill=PANEL, outline=OUTLINE)
+    d.text((W / 2 - d.textlength("2/4", font=F4) / 2, 98 - F4.size / 2 - 1), "2/4", font=F4, fill=TEXT)
     for i, (n, parts) in enumerate(((1, 4), (2, 4), (3, 4), (2, 3))):
-        x, y, r = 34 + (i % 2) * 152, 112 + (i // 2) * 48, 17
+        x, y, r = 34 + (i % 2) * 152, 120 + (i // 2) * 48, 17
         d.rounded_rectangle([x - 2, y - 2, x + 101, y + 43], radius=6, fill=PANEL, outline=OUTLINE)
         cx, cy = x + 50, y + 21
         d.ellipse([cx - r - 3, cy - r - 3, cx + r + 3, cy + r + 3], fill=SURFACE)

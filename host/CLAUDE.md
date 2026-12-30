@@ -2022,7 +2022,11 @@ Environment variables, all off by default. **Configure with
   About page in all five languages at 320x240 and 480x320, to the last one
   -- the log also says each page counter drawn, `[fit] counter 3/19` -- as
   three kinds of console, and fails on any of those but the first: About is the screen it was written for, after a
-  Hindi page ran onto Prev and Next (issue 58).
+  Hindi page ran onto Prev and Next (issue 58). With the typeface a line is
+  as tall as its ink, Hindi's marks counted: `tools/quiz_fit_test.py` plays
+  every quiz that keeps a level so, with a tablet's text
+  (`BRAINO_TYPE_ZOOM=tablet`), and fails when something is drawn over a line
+  of words (issue 436).
 - `BRAINO_ANSWER_AS=board` makes About's words an ESP32 board's -- the Wi-Fi
   password readable in flash, a card game stopping the Wi-Fi -- and
   `=keyless` those of a device with no key to seal the password with
