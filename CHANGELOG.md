@@ -23,9 +23,8 @@ In development on `dev`. Nothing here has shipped; the version carries the
   it. It starts empty and fills in as they play; there are no marks, and players
   are never compared. Scores is for players, if you give it to them; Progress is
   only for you, and it never leaves the console.
-- **State Maps shows its Level button whole.** Lying down, the frame round the
-  map covered the bottom of it, and on a tablet half of the words.
-- **Guess the Flag and State Flags show it whole too.**
+- **State Maps, Guess the Flag and State Flags show their Level button
+  whole.** The frame round the picture covered the bottom of it.
 - **No words are cut on a tablet in Fractions, Color Mix, Shape & Color and
   Shape Arith**, nor, in Hindi, what Space, Botany, Human Body, Animals and Spanish
   say of an answer, or Pencil Math's hints. Triangles taken away in Shape Arith leave no red lines.
