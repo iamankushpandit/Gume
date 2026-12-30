@@ -84,16 +84,19 @@ volatile uint8_t passedOverLast = 0;
 bool holdCard() {
     static int8_t reported = -1;   // what the log last said: -1 nothing yet
     const uint32_t t0 = millis();
+    const uint32_t free0 = heap_caps_get_free_size(MALLOC_CAP_8BIT);
     cardSeen = Board::sdHold();
+    const uint32_t free1 = heap_caps_get_free_size(MALLOC_CAP_8BIT);
     /* Said when the answer changes, not at every look: discovery looks at
      * an empty slot every ten seconds. */
     if (reported != static_cast<int8_t>(cardSeen)) {
         reported = static_cast<int8_t>(cardSeen);
-        Serial.printf("[wasm] SD: %s in %lu ms, type=%d size=%lluMB\n",
+        Serial.printf("[wasm] SD: %s in %lu ms, type=%d size=%lluMB, holds %u B\n",
                       cardSeen ? "mounted" : "no card",
                       static_cast<unsigned long>(millis() - t0),
                       static_cast<int>(SD.cardType()),
-                      cardSeen ? static_cast<unsigned long long>(SD.cardSize() >> 20) : 0ULL);
+                      cardSeen ? static_cast<unsigned long long>(SD.cardSize() >> 20) : 0ULL,
+                      static_cast<unsigned>(free0 > free1 ? free0 - free1 : 0));   // WasmBudget::CARD
     }
     return cardSeen;
 }

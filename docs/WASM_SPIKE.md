@@ -791,11 +791,58 @@ go too deep to `env:qemu_cards`, the firmware's own ESP32 code in QEMU, and
 looks that each is ended and the console carries on. The games of past
 releases, in `wasm/stuck/released/`, have to play there.
 
-What a small board has room for altogether is another question: it has about 39
+**A game that needs too much memory** (issue 335). A small board has about 39
 to 47 KB free as a game opens (41 to 49 measured on the 4-inch board, less that
-growth), while the runtime reads a file of up to 64 KB and
-gives up to 48 KB of memory. A game near either is refused as it loads, which
-is safe, but nobody is told before the card is made (issue 335).
+growth). That is `ESP.getFreeHeap()`, and 6,788 bytes of it are no use to a
+game: the rest of the chip's instruction memory, which only takes whole words.
+Every figure above this one has them in; from here on free memory is what an
+allocation can be given, so 32 KB at the least. The runtime reads a file of up to 64 KB and gives up to 48 KB of
+memory. What a game takes is worked out from its `.wasm`, by one set of numbers
+in `src/wasm/WasmBudget.h`:
+
+| Part | Bytes | From |
+|---|---|---|
+| The interpreter's stack | 11,264 | `WasmDepth.h` |
+| wasm3 itself, open | 2,360 | the same for every game measured |
+| Each function, the console's calls included | 88, and 600 once | 8 to 67 functions took 1,268 to 6,460 |
+| The game's memory | its `__heap_base` in whole KB, and 1,080 | |
+| Its code, made ready to run | 3.1 for each byte in the file, in pages of 1,040 | 2.5 to 3.1 measured |
+| The file | its size, only while it loads | |
+| The card, open | 14 KB, only while the file is read | two open files and the card's own block, a little over 4 KB each; worked out, **not measured** |
+| Left for the radio and the console | 2 KB; 1 KB while it loads | with 7 KB left by `getFreeHeap()`, so next to nothing, the 4-inch board's radio restarted it; 8.7 KB, so 2 KB, was enough |
+
+The costs were measured in QEMU on 29 December 2026 with five games, and the
+duel took the same on a 2.8-inch board. **What a small board has free with this
+version is not measured on a board**: the budget takes the least of that range.
+It leaves about 19 KB for a game's code and data together, and a file of 6 KB
+at the most, which is read with the card open.
+
+- **A game that fits is never refused.** The sum rounds up, by an eighth at the
+  most, so the console does not refuse by it. It asks for the least a game can
+  take three times as it opens one -- with the file's size, before it is read;
+  with its functions and code, before wasm3 is given it; and with its memory --
+  and stops only at one that cannot fit. Then it looks at what is really left
+  after the game's memory is made, after each function is made ready, and once
+  the file is given back. A game
+  that would leave too little is ended there: the console goes home and says
+  "The game is too big for this console.", as it does when an allocation fails.
+  What it had taken goes back before anything else, the Wi-Fi's start included.
+  The card's 14 KB refuses nothing on the console, not being measured.
+- **wasm3 itself crashed when it ran out of memory in the wrong place**: it
+  lost a list there was no room to make longer, then walked it by the new
+  count. `tools/wasm3_patch.py` has it keep the list and say so.
+  `wasm/stuck/no_memory.py` fails every allocation in turn, on a PC, under the
+  sanitizers.
+- `tools/wasm_budget.py` does the sum for the smallest board, so what it allows
+  does fit. Tap Square takes 94% of one, the keeper 47%, the duel 151% and the
+  stress app 161%: those two are the bench's. `tools/pack_card_games.py` refuses a game over 100%, because
+  what a release ships is for every console; the game maker says how full a
+  small board is, and that a game over it will not start there, and still packs
+  it, because a console with more memory plays it.
+- `wasm/stuck/on_chip.py` fails when a game takes more than was worked out,
+  when it takes less than the console would refuse it by, when the console and
+  the tool come to different sums, when more than 7 KB of `getFreeHeap()` are no
+  use to a game, or when a game too big to start leaves anything behind.
 
 **A game that will not give the turn back.** Loading a game -- reading the
 module, the values its memory and tables start with, its start function --

@@ -110,6 +110,9 @@ TESTS = [test for build, extra in ((PLAIN, POSE), (CARDS, APPS)) for test in (
     # seconds and the console go home and still answer. This is the one test
     # that wasm3 was really patched (tools/wasm3_patch.py).
     ("stuck", CARDS, 1, "wasm/stuck/check.py", "{braino} {out}"),
+    # A game that runs out of memory at any point of loading: the PC build has
+    # memory for every game, so wasm3 is built again with one that can fail.
+    ("no-memory", CARDS, 1, "wasm/stuck/no_memory.py", "{braino} {out}"),
 ]
 
 # What runs in their place when a change is to some games and nothing else
