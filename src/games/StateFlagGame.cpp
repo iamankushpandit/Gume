@@ -28,8 +28,7 @@ const char* StateFlagGame::title() const {
 }
 
 /* Two layouts, one per canvas (Game::playsInPortrait()), in the frame Flags
- * and State Maps share. Landscape is the one this screen always had, number
- * for number. Portrait keeps the 160x120 flag card at its size (artwork at a
+ * and State Maps share. Portrait keeps the 160x120 flag card at its size (artwork at a
  * whole multiple), centred under the counters, with the prompt below it and
  * the four answers stacked as full-width rows. Every draw and hit test asks
  * layoutFor() with the canvas it has now, so a device pivoted mid-round
@@ -46,10 +45,16 @@ struct Layout {
 constexpr int16_t IMAGE_W = 160;
 constexpr int16_t IMAGE_H = 120;
 
+/* The level button, and the flag's card under it and its shadow: lying down
+ * the card began at 46 and covered the button's foot (issue 436). */
+constexpr int16_t TIER_Y = 31;
+constexpr int16_t TIER_H = 16;
+constexpr int16_t TIER_FOOT = TIER_Y + TIER_H + Ui::BUTTON_SHADOW_DY;
+constexpr int16_t LAND_IMAGE_Y = TIER_FOOT + 2;
+
 /* Lying down, the prompt is a row above the middle of what is left between the
  * flag's card and the first answer, and has no ground of its own, as in Flags. */
-constexpr int16_t LAND_IMAGE_Y = 48;
-constexpr int16_t LAND_ANSWERS_Y = 186;
+constexpr int16_t LAND_ANSWERS_Y = 190;
 constexpr int16_t LAND_PROMPT_Y = (LAND_IMAGE_Y + IMAGE_H + 2 + LAND_ANSWERS_Y) / 2 - 1;
 
 /* The capitals' counter, right of the dots: "+99" in Text. */
@@ -60,7 +65,7 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
         ? Layout{static_cast<int16_t>((w - IMAGE_W) / 2), 52, 186,
                  12, 198, static_cast<int16_t>(w - 24), 28, 1, 0, 30}
         : Layout{80, LAND_IMAGE_Y, LAND_PROMPT_Y,
-                 6, LAND_ANSWERS_Y, 150, 25, 2, 158, 27};
+                 6, LAND_ANSWERS_Y, 150, 23, 2, 158, 25};
 }
 
 constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
@@ -75,7 +80,9 @@ static_assert(PORT.imageY + IMAGE_H + 2 <= PORT.promptY - 8 && PORT.promptY + 8 
               "the portrait prompt would overlap the flag card or the first answer");
 static_assert(LAND.imageY + IMAGE_H + 2 <= LAND.promptY - 7 && LAND.promptY + 8 < LAND.buttonTop,
               "lying down, the prompt would overlap the flag card or the first answer");
-static_assert(PORT.imageY - 2 > 31 + 16 && PORT.imageX >= 10,
+static_assert(LAND.imageY - 2 >= TIER_FOOT,
+              "lying down, the flag card would cover the foot of the Level button");
+static_assert(PORT.imageY - 2 >= TIER_FOOT && PORT.imageX >= 10,
               "the portrait flag card would cover the counters row or crowd the edge");
 }  // namespace
 
@@ -84,7 +91,7 @@ Rect StateFlagGame::imageRect(int16_t w, int16_t h) const {
     return Rect{l.imageX, l.imageY, IMAGE_W, IMAGE_H};
 }
 Rect StateFlagGame::tierRect(int16_t w) const {
-    return Rect{static_cast<int16_t>(w / 2 - 28), 31, 56, 16};
+    return Rect{static_cast<int16_t>(w / 2 - 28), TIER_Y, 56, TIER_H};
 }
 
 Rect StateFlagGame::answerRect(uint8_t i, int16_t w, int16_t h) const {

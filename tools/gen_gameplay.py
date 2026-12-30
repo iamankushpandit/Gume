@@ -139,7 +139,7 @@ def launcher_wide():
 
 def flags_country():
     return (quiz(lambda: gs.flags_country(goal=2), after=gs.flags_country)
-            + tap(gs.flags_capital(goal=3), gs.flags_capital(True, goal=3), (81, 198)))
+            + tap(gs.flags_capital(goal=3), gs.flags_capital(True, goal=3), (81, 201)))
 
 
 def math():
