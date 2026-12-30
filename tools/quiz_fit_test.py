@@ -58,7 +58,6 @@ DRAWN_SO = {
 # Faults this test found that nobody has mended. Take one out as it is mended,
 # and add none.
 KNOWN = {
-    "shapearith": (3, ("Hindi",), "the question reaches the box beside it"),
     "animals": (8, ("Hindi",), "what is said of an answer runs over the question's box and the answers"),
     "botany": (8, ("Hindi",), "the same"),
     "space": (8, ("Hindi",), "the same"),
@@ -79,13 +78,24 @@ def courses():
     return ids
 
 
-def press(program, step):
+# Games that show a question happening before its answers are up, and how many
+# controls there are once they are.
+ANSWERS = {"shapearith": 4}
+
+
+def press(program, step, least):
     """Tap one of the last four controls on the screen, each in its turn: in
     a quiz those are its answers, and once one is given any press goes on."""
-    line = program.send("@stops", "[host] @stops")
-    stops = [s.split(",") for s in line.split()[3:] if s.endswith(",s")]
-    if not stops:
-        return 0
+    end = time.time() + 12
+    while True:
+        line = program.send("@stops", "[host] @stops")
+        stops = [s.split(",") for s in line.split()[3:] if s.endswith(",s")]
+        if len(stops) >= least:
+            break
+        if time.time() > end:
+            return 0
+        time.sleep(0.3)
+    program.settle()
     x0, y0, x1, y1 = (int(n) for n in stops[-1 - step % min(4, len(stops))][:4])
     program.send(f"@tap {(x0 + x1) // 2} {(y0 + y1) // 2} 80", "[host] @tap")
     time.sleep(0.2)
@@ -127,7 +137,7 @@ def play(binary, panel, language, games, levels, shots):
                 program.settle()
                 for step in range(PRESSES + 1):
                     if step:
-                        pressed[game] += press(program, step)
+                        pressed[game] += press(program, step, ANSWERS.get(game, 1))
                     if shots:
                         name = f"{game}-{level:02d}-{language}-{step}"
                         program.send(f"@shot {name}", "[host] @shot")
