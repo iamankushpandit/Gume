@@ -9,6 +9,7 @@
 
 #include "HumanBodyGame.h"
 #include "HumanBodyArt.h"
+#include "TallNote.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
 #include "ui/PanelArt.h"
@@ -30,6 +31,10 @@ constexpr int16_t PANEL_Y = 64, PANEL_H = 56;
 constexpr int16_t NOTE_Y = PANEL_Y + PANEL_H + 1;
 constexpr int16_t BTN_TOP = 146, BTN_W = 106, BTN_H = 38, BTN_COL = 112, BTN_ROW = 46;
 constexpr int16_t NOTE_H = BTN_TOP - NOTE_Y - 1;
+/* The rows of the note, and the answers' first row and step, in the language
+ * of now: see TallNote.h. */
+constexpr int16_t TALL_NOTE_H = TallNote::BODY_TOP - NOTE_Y - 1;
+int16_t noteRows() { return Lang::tall() ? TALL_NOTE_H : NOTE_H; }
 /* The body's own origin inside its column: the figure (HumanBodyArt, W x H)
  * centred in it. Every part below is placed from here, against that drawing:
  * its middle is x = 39.5, so a pair is mirrored to 80 - x - w (a rect) or
@@ -50,6 +55,10 @@ static_assert(PANEL_H >= 3 * 18, "the question panel cannot hold three lines of 
 static_assert(QUIZ_W - 16 >= 25 * 8, "the panel is narrower than the course test allows for");
 static_assert(BTN_W - 10 >= 16 * 6, "an option of 16 characters would not fit a button");
 static_assert(QUIZ_W >= 36 * 6 && NOTE_H >= 10 + 8, "the strip cannot hold two lines of fact");
+static_assert(TALL_NOTE_H >= TallNote::rows(2), "a tall language's fact would run over the question or the answers");
+static_assert(TallNote::BODY_STEP >= BTN_H + Ui::BUTTON_SHADOW_DY &&
+                  TallNote::BODY_TOP + TallNote::BODY_STEP + BTN_H + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_HEIGHT,
+              "a tall language's answers would leave the canvas or meet");
 /* The body, grown by two for the lit skin, stays inside its column: the
  * column's fill is all that clears it. */
 static_assert(OX - 2 >= FIG_X && OX + HumanBodyArt::W + 2 <= FIG_X + FIG_W &&
@@ -190,8 +199,10 @@ void HumanBodyGame::begin(AppContext& host) {
 }
 
 Rect HumanBodyGame::answerRect(uint8_t index) const {
+    const bool tall = Lang::tall();
+    const int16_t top = tall ? TallNote::BODY_TOP : BTN_TOP, step = tall ? TallNote::BODY_STEP : BTN_ROW;
     return Rect{static_cast<int16_t>(QUIZ_X + (index % 2) * BTN_COL),
-                static_cast<int16_t>(BTN_TOP + (index / 2) * BTN_ROW), BTN_W, BTN_H};
+                static_cast<int16_t>(top + (index / 2) * step), BTN_W, BTN_H};
 }
 
 uint8_t HumanBodyGame::shownPart() const {
@@ -410,7 +421,8 @@ void HumanBodyGame::drawQuestion(Ui::Renderer& tft) {
 /* One line of prompt before an answer, up to two of fact after one; the
  * strip is cleared whole before either. */
 void HumanBodyGame::drawNote(Ui::Renderer& tft) {
-    tft.fillRect(QUIZ_X, NOTE_Y, QUIZ_W, NOTE_H, Ui::bg());
+    const int16_t noteH = noteRows();
+    tft.fillRect(QUIZ_X, NOTE_Y, QUIZ_W, noteH, Ui::bg());
     tft.setTextDatum(TC_DATUM);
     const int16_t cx = static_cast<int16_t>(QUIZ_X + QUIZ_W / 2);
 
@@ -425,7 +437,7 @@ void HumanBodyGame::drawNote(Ui::Renderer& tft) {
             }
             tft.setTextColor(Ui::muted(), Ui::bg());
         }
-        tft.drawString(prompt, cx, static_cast<int16_t>(NOTE_Y + (NOTE_H - 16) / 2), 2);
+        tft.drawString(prompt, cx, static_cast<int16_t>(NOTE_Y + (noteH - 16) / 2), 2);
         tft.setTextDatum(TL_DATUM);
         return;
     }
@@ -435,7 +447,7 @@ void HumanBodyGame::drawNote(Ui::Renderer& tft) {
     const int16_t step = max<int16_t>(10, Lang::lineHeight(Ui::Type::Caption));
     const uint8_t shown = min<uint8_t>(needed, 2);
     tft.setTextColor(Ui::readOn(selected_ == correctButton_ ? Ui::success() : Ui::error(), Ui::bg()), Ui::bg());
-    const int16_t top = static_cast<int16_t>(NOTE_Y + (NOTE_H - (shown - 1) * step - 8) / 2);
+    const int16_t top = static_cast<int16_t>(NOTE_Y + (noteH - (shown - 1) * step - 8) / 2);
     for (uint8_t i = 0; i < shown; ++i) {
         tft.drawString(lines[i], cx, static_cast<int16_t>(top + i * step), Ui::Type::Caption);
     }
