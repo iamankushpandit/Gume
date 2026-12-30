@@ -413,7 +413,7 @@ std::string dataOf(const char* name, uint8_t n) {
     char file[12];
     const std::string& dir = folderOf(name);
     if (dir.empty() || !CardFiles::nameOf(n, file)) return std::string();
-    if (WasmFiles::hasFolder(name)) return dir + "/" + name + "/" + file;
+    if (WasmFiles::hasFolder(name)) return dir + "/" + name + "/" + static_cast<const char*>(file);
     return CardBench::lists(false) ? dir + "/" + name + "data" + std::to_string(n) + ".wasm" : std::string();
 }
 }  // namespace
