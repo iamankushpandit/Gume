@@ -2026,7 +2026,10 @@ Environment variables, all off by default. **Configure with
   as tall as its ink, Hindi's marks counted: `tools/quiz_fit_test.py` plays
   every quiz that keeps a level so, with a tablet's text
   (`BRAINO_TYPE_ZOOM=tablet`), and fails when something is drawn over a line
-  of words (issue 436).
+  of words (issue 436). A cover is said when the frame is over, so words
+  cleared and written again are none, and what was said is forgotten at
+  `@open`, so one game's cover never hides the next one's
+  (`test/host/fit_log_test.cpp`).
 - `BRAINO_ANSWER_AS=board` makes About's words an ESP32 board's -- the Wi-Fi
   password readable in flash, a card game stopping the Wi-Fi -- and
   `=keyless` those of a device with no key to seal the password with

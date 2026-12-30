@@ -18,7 +18,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <deque>
-#include <set>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -41,6 +41,15 @@ uint32_t s_drawn = 0;
 std::vector<Box> s_words;             // words on the panel, oldest first
 std::vector<Box> s_outlines;          // outlines on the panel, oldest first
 Box s_fill{0, 0, 0, 0, ""};           // the last box filled
+
+/* Words something covers part of, until the frame is over. */
+struct Covered {
+    Box words;
+    int32_t by;
+    std::string other;
+};
+std::vector<Covered> s_covered;
+std::map<std::string, int32_t> s_said;   // and by how much, since an app was opened
 
 /* The text as a terminal shows it, and its bytes: a Hindi shape has no
  * letter of its own to print, and tools/lang_fit.py turns the bytes back
@@ -79,8 +88,9 @@ std::string hex(const char* text) {
 
 void say(const char* kind, const std::string& text, uint8_t font, int32_t by,
          const std::string& other) {
-    static std::set<std::string> said;
-    if (!said.insert(std::string(kind) + text + other).second) return;
+    const auto was = s_said.emplace(std::string(kind) + text + other, by);
+    if (!was.second && was.first->second >= by) return;
+    was.first->second = by;
     std::printf("[fit] %s font=%u by=%d \"%s\" %s%s%s hex=%s\n", kind, font, by,
                 shown(text.c_str()).c_str(), other.empty() ? "" : "/ \"",
                 other.empty() ? "" : shown(other.c_str()).c_str(), other.empty() ? "" : "\"",
@@ -104,6 +114,28 @@ int32_t cutBy(const Box& fill, const Box& t) {
     const int32_t oy = std::min(fill.y + fill.h, t.y + t.h) - std::max(fill.y, t.y);
     if (ox <= 2 || oy <= 0 || covers(fill, t)) return 0;
     return oy < t.h ? oy : ox;
+}
+
+void cover(const Box& t, int32_t by, const std::string& other) {
+    for (Covered& c : s_covered) {
+        if (c.words.text == t.text && c.words.x == t.x && c.words.y == t.y) {
+            if (by > c.by) {
+                c.by = by;
+                c.other = other;
+            }
+            return;
+        }
+    }
+    s_covered.push_back(Covered{t, by, other});
+}
+
+/* New words that take the place of `t`: the same ones, or others on its row
+ * from the same start, end or middle. */
+bool inPlaceOf(const Box& me, const Box& t) {
+    return t.text == me.text ||
+           (std::abs(t.y - me.y) <= 1 && t.h == me.h &&
+            (std::abs(t.x - me.x) <= 1 || std::abs(t.x + t.w - me.x - me.w) <= 1 ||
+             std::abs(t.x + t.w / 2 - me.x - me.w / 2) <= 1));
 }
 
 /* Whether `t` lies across one of the outline's four edges -- a row or a
@@ -142,6 +174,13 @@ void noteCounter(const std::string& text) {
 
 }  // namespace
 
+void frameOver() {
+    for (const Covered& c : s_covered) say("under", c.words.text, 0, c.by, c.other);
+    s_covered.clear();
+}
+
+void opened() { s_said.clear(); }
+
 void wordsNow(const char* text) { std::printf("[words] %s\n", shown(text).c_str()); }
 
 void filledNow(int32_t x, int32_t y, int32_t w, int32_t h) {
@@ -149,9 +188,12 @@ void filledNow(int32_t x, int32_t y, int32_t w, int32_t h) {
     for (size_t i = s_outlines.size(); i-- > 0;) {
         if (wholly(box, s_outlines[i])) s_outlines.erase(s_outlines.begin() + static_cast<long>(i));
     }
+    for (size_t i = s_covered.size(); i-- > 0;) {
+        if (covers(box, s_covered[i].words)) s_covered.erase(s_covered.begin() + static_cast<long>(i));
+    }
     for (size_t i = s_words.size(); i-- > 0;) {
         const Box& t = s_words[i];
-        if (const int32_t by = cutBy(box, t)) say("under", t.text, 0, by, "");
+        if (const int32_t by = cutBy(box, t)) cover(t, by, "");
         /* Most of it gone is gone: a button's corners are round. */
         const int32_t ox = std::min(x + w, t.x + t.w) - std::max(x, t.x);
         const int32_t oy = std::min(y + h, t.y + t.h) - std::max(y, t.y);
@@ -177,7 +219,7 @@ void groundNow(int32_t x, int32_t y, int32_t w, int32_t h) {
     me.h = foot - top;
     const Box ground{x, y, w, h, ""};
     for (size_t i = 0; i + 1 < s_words.size(); ++i) {
-        if (const int32_t by = cutBy(ground, s_words[i])) say("under", s_words[i].text, 0, by, me.text);
+        if (const int32_t by = cutBy(ground, s_words[i])) cover(s_words[i], by, me.text);
     }
     checkOutlines(me, 0);
 }
@@ -250,18 +292,23 @@ void drawnNow(const char* text, uint8_t font, int32_t x, int32_t y, int32_t w, i
         say("box", now, font, std::max(s_fill.x - x, x + w - s_fill.x - s_fill.w), "");
     }
 
-    const Box me{x, y, w, h, now};
+    /* As far as the panel or its viewport shows it: what is past the edge was
+     * said above, and no box drawn later reaches it. */
+    const int32_t left = std::max(x, clipX), right = std::min(x + w, clipX + clipW);
+    const Box me{left, y, right - left, h, now};
     checkOutlines(me, font);
+    for (size_t i = s_covered.size(); i-- > 0;) {
+        const Box& t = s_covered[i].words;
+        const bool meets = me.x < t.x + t.w && t.x < me.x + me.w && me.y < t.y + t.h && t.y < me.y + me.h;
+        if (meets && inPlaceOf(me, t)) s_covered.erase(s_covered.begin() + static_cast<long>(i));
+    }
     for (size_t i = s_words.size(); i-- > 0;) {
         const Box t = s_words[i];
         const int32_t ox = std::min(x + w, t.x + t.w) - std::max(x, t.x);
         const int32_t oy = std::min(y + h, t.y + t.h) - std::max(y, t.y);
         if (ox <= 0 || oy <= 0) continue;
         /* The same words, or new words in the same place, replace the old. */
-        const bool same = t.text == now || (std::abs(t.y - y) <= 1 && t.h == h &&
-                                            (std::abs(t.x - x) <= 1 || std::abs(t.x + t.w - x - w) <= 1 ||
-                                             std::abs(t.x + t.w / 2 - cx) <= 1));
-        if (same) {
+        if (inPlaceOf(me, t)) {
             s_words.erase(s_words.begin() + static_cast<long>(i));
         } else if (ox > 2 && oy > (h > t.h ? t.h : h) / 3) {
             say("over", now, font, ox, t.text);
