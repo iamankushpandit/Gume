@@ -86,6 +86,23 @@ def which(name):
     return shutil.which(name, path=tool_env()["PATH"])
 
 
+def write_text(path, text):
+    """A small file written whole or not at all: beside itself first, then in
+    its place. A full disk or a power cut leaves the one that was there."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(path.name + ".part")
+    try:
+        with open(part, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        part.replace(path)
+    except OSError:
+        part.unlink(missing_ok=True)
+        raise
+
+
 def no_window():
     if IS_WINDOWS:
         return {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}

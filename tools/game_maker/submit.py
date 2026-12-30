@@ -29,6 +29,7 @@ commit body in a plain sentence instead.
 
 import json
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -92,8 +93,11 @@ def _models(game_id):
     rounds = scaffold.state_dir(game_id) / "rounds.json"
     if not rounds.exists():
         return []
-    made = json.loads(rounds.read_text(encoding="utf-8"))
-    return sorted({r.get("model", "") for r in made if r.get("model")})
+    try:
+        made = json.loads(rounds.read_text(encoding="utf-8"))
+        return sorted({r["model"] for r in made if r.get("model")})
+    except (OSError, ValueError, AttributeError, TypeError):
+        return []
 
 
 def commit_message(spec, models, shapes):
@@ -164,8 +168,8 @@ def prepare(game_id, log, accepted_terms, ran_checks=None):
         "ok": True, "branch": branch, "commit": sha, "files": paths,
         "body_file": str(body_file),
         "send": ["git push -u origin %s" % branch,
-                 'gh pr create --base dev --head %s --title "Card games: %s" --body-file "%s"'
-                 % (branch, spec["title"], body_file)],
+                 "gh pr create --base dev --head %s --title %s --body-file %s"
+                 % (branch, quoted("Card games: " + spec["title"]), quoted(str(body_file)))],
     }
 
 
@@ -220,6 +224,19 @@ def pack_to_upload(spec, log, ran_checks):
             "Open the pull request against dev, and paste pull-request.md as its text.",
         ],
     }
+
+
+def quoted(text):
+    """The text as one word of a command, for the shell it is pasted into. On
+    Windows that is PowerShell or the old prompt, and nobody says which: both
+    take double quotes the same way round anything without these characters."""
+    if any(ord(c) < 32 or ord(c) == 127 for c in text):
+        raise ValueError("A command cannot hold a line break or another control character.")
+    if not local.IS_WINDOWS:
+        return shlex.quote(text)
+    if not any(c in text for c in "\"$`%\u201c\u201d\u201e"):
+        return '"%s"' % text
+    return "'%s'" % re.sub("(['\u2018\u2019\u201a\u201b])", r"\1\1", text)
 
 
 def pr_body(spec, ran_checks):

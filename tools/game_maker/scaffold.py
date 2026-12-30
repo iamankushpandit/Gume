@@ -40,6 +40,7 @@ sys.path.insert(0, str(HERE))
 
 import app_registry_parser  # noqa: E402
 import card                 # noqa: E402
+import local                # noqa: E402
 import needs as needs_mod   # noqa: E402
 
 TEMPLATES = HERE / "templates"
@@ -99,6 +100,9 @@ def validate(spec, new=True):
             problems.append("The %s may use plain letters, digits and punctuation only "
                             "(no accents, '=' or '#'): a game's own words are drawn in the "
                             "console's small fonts." % label)
+    if any(c in title for c in "\"$`\\%"):
+        problems.append("The title may not hold \", $, `, \\ or %: it is written into the command "
+                        "that sends a game.")
     if not spec.get("idea", "").strip():
         problems.append("Say what the game is, in a sentence or two.")
     try:
@@ -222,6 +226,16 @@ def create(spec, log=print, source=None):
     spec = complete(spec)
     gid = spec["id"]
     source_dir(gid).mkdir(parents=True)
+    try:
+        return _create(spec, log, source)
+    except BaseException:       # Stop, a full disk: half a game is not left behind
+        shutil.rmtree(source_dir(gid), ignore_errors=True)
+        shutil.rmtree(state_dir(gid), ignore_errors=True)
+        raise
+
+
+def _create(spec, log, source):
+    gid = spec["id"]
     values = {"ID": gid, "TITLE": c_string(spec["title"]), "BLURB": spec["blurb"],
               "FLAGS": " \\\n  ".join(_flag_lines())}
     written = []
@@ -257,9 +271,7 @@ def state_dir(game_id):
 
 
 def save_spec(spec):
-    folder = state_dir(spec["id"])
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "spec.json").write_text(json.dumps(spec, indent=1), encoding="utf-8")
+    local.write_text(state_dir(spec["id"]) / "spec.json", json.dumps(spec, indent=1))
 
 
 def spec_from_listing(game_id):
@@ -281,9 +293,12 @@ def spec_from_listing(game_id):
 
 def load_spec(game_id):
     """The maker's notes for a game it made here; else the game's own listing."""
-    path = state_dir(game_id) / "spec.json"
-    if path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        spec = json.loads((state_dir(game_id) / "spec.json").read_text(encoding="utf-8"))
+        if spec["id"] == game_id and all(isinstance(spec[k], str) for k in ("title", "subtitle", "blurb")):
+            return spec
+    except (OSError, ValueError, KeyError, TypeError):
+        pass                    # no notes, or damaged ones: the listing says what matters
     return spec_from_listing(game_id)
 
 
@@ -291,7 +306,10 @@ def made_games():
     """Games this tree has scaffolded and not removed: [(id, spec)]."""
     out = []
     for path in sorted((WORK / "games").glob("*/spec.json")):
-        spec = json.loads(path.read_text(encoding="utf-8"))
-        if "id" in spec and source_path(spec["id"]).exists():
-            out.append((spec["id"], spec))
+        gid = path.parent.name
+        try:
+            if source_path(gid).exists():
+                out.append((gid, load_spec(gid)))
+        except (OSError, ValueError):
+            continue            # one game that cannot be read keeps nobody from the others
     return out

@@ -14,6 +14,8 @@ opened or sent.
 """
 
 import contextlib
+import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -116,6 +118,50 @@ def test_a_games_branch_starts_from_dev():
         _git(root, "switch", "-q", "dev")
         res = submit.prepare(gid, lambda _l: None, True)
         assert res["ok"] and res["branch"] == "feat/" + gid, res
+
+
+def test_a_title_is_one_word_to_the_shell():
+    """The commands are pasted, so nothing in a title may be run by one."""
+    kept = local.IS_WINDOWS
+    try:
+        for title in ("It's Zz", "a & b; c | d", "$(whoami)", "`id`", "%PATH%", 'say "x"', "\u2019; whoami; \u2018"):
+            local.IS_WINDOWS = False
+            assert shlex.split("x " + submit.quoted(title)) == ["x", title], title
+            local.IS_WINDOWS = True
+            word = submit.quoted(title)
+            if word[0] == '"':                  # nothing in it is opened up, in PowerShell or the old prompt
+                assert not set(word[1:-1]) & set("\"$`%\u201c\u201d\u201e"), word
+            else:
+                inside = word[1:-1]
+                assert re.sub("(['\u2018\u2019\u201a\u201b])\\1", "", inside).count("'") == 0, word
+                assert "\u2019" not in re.sub("([\u2018\u2019])\\1", "", inside), word
+        for wrong in ("a\nb", "a\rb", "a\0b", "a\x1bb"):
+            try:
+                submit.quoted(wrong)
+            except ValueError:
+                continue
+            raise AssertionError(repr(wrong))
+    finally:
+        local.IS_WINDOWS = kept
+    for title in ("$(whoami)", "a`b", 'a"b', "a\nb", "%x%", "a\\b"):
+        assert scaffold.validate(dict(SPEC, title=title)), title
+    assert not scaffold.validate(dict(SPEC, title="It's Zz & Co"))
+
+
+def test_the_command_that_is_shown_is_quoted():
+    with project(False, [host.NO_PROGRAM]) as (root, gid):
+        spec = scaffold.load_spec(gid)
+        scaffold.save_spec(dict(spec, title="Zz's; Test"))
+        _git(root, "init", "-q", "-b", "dev")
+        _git(root, "config", "user.name", "T")
+        _git(root, "config", "user.email", "t@example.invalid")
+        _git(root, "config", "commit.gpgsign", "false")
+        _git(root, "add", "NOTICE.md", ".gitignore", ".github")
+        _git(root, "commit", "-q", "-m", "start")
+        res = submit.prepare(gid, lambda _l: None, True)
+        assert res["ok"], res
+        assert "--title " + submit.quoted("Card games: Zz's; Test") + " " in res["send"][1], res["send"]
+        assert res["send"][1].endswith("--body-file " + submit.quoted(res["body_file"])), res["send"]
 
 
 if __name__ == "__main__":
