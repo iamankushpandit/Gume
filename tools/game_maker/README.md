@@ -76,16 +76,23 @@ leaves the game as it was.
 - **Share it** saves `<id>.braino-game`, which somebody else's game maker
   opens: what the game is called and its two sentences, its source, the game
   built, a picture, and the checks with the words that were typed for them.
-  What was typed to have the game made is not in it. A file from somebody else
+  What was typed to have the game made is not put in it, and the launcher's two
+  sentences are not made from that: they are neutral until you write your own,
+  where the page says that they go along. (The C source is as the model wrote
+  it.) A file from somebody else
   is read with doubt (`share.py`): only those five members, up to a size.
   Opening it compiles nothing. The game in it is held to everything a console
-  asks of a card game, and is played shut in, as from a card; its source is
-  built only once you ask for a change, behind the walls below.
+  asks of a card game, and is played shut in, as from a card. Its source is
+  compiled only for **Run the checks**, for **Offer it to everyone** and for a
+  change you ask for, behind the walls below.
 
 A card, a zip, a shared file and a console's window are always given the
 version the game is. A change is made beside it, and only one that was built,
 opened and pressed without a fault takes its place; after any other, a Stop or a full
-disk, every file is what it was.
+disk, every file is what it was. Which version the game is stands in one small
+file that is only ever replaced whole, and which also says whether the working
+files are to be put back; so the maker can be ended at any moment, and the next
+start knows.
 
 The page is light or dark with the computer, or as you choose; it holds at 200%
 zoom, and all of it works from the keyboard and with a screen reader. It asks
@@ -96,14 +103,27 @@ nothing of any other place, and its own server's header forbids it to.
 A C compiler reads whatever file a source names, and a source can come from the
 model or from somebody else. So every source goes to it one way, `walls.py`:
 
-1. It is read first, token by token, and refused if it asks for anything a game
-   has no use for: a header other than `braino.h`, assembler, a pragma, glued
-   words (`##`), or the name of a file. No program has been started yet.
-2. The preprocessor then runs in a file system of its own, which holds the
-   source, `braino.h` and the compiler's own headers. Any other name, another
-   computer's included, is answered "not there".
-3. What came out is read again with every macro opened up.
-4. That text, which can no longer name a file, is what is compiled.
+1. Only a **small C** is let through, and everything else is refused before any
+   program is started: plain ASCII letters, no other line than
+   `#include "../braino.h"`, `#define`, `#undef` and `#if` and its like may
+   begin with `#`, and no assembler, `##`, `__FILE__`, `__has_include`, raw
+   string, trigraph, line joined with a `\`, or quote mark left open. The maker
+   does not try to read all of C as the compiler does; what two readers could
+   take differently is what is left out. This reading is one pass, however bad
+   the text. (A byte-order mark in front, as Notepad writes one, is taken off.)
+2. The preprocessor runs in a temporary folder on files called `game.c`,
+   `../braino.h` and `../inc/stdint.h`, in a file system that holds those three.
+   Any other name is answered "not there", and no folder of this computer is in
+   any name it could put into a game.
+3. What came out is read again with every macro opened up. A file name in it is
+   compared as text with those three; no file is asked after for being named.
+4. That text alone is compiled, in a file system with nothing in it, by a
+   compiler told to take no assembler (`-fno-gnu-inline-asm`), and the game is
+   linked from the object it made.
+
+Each step may take 60 seconds, 8 MB of disk and 1 GB of memory (4 GB of
+addresses outside Windows, where the shell's `ulimit` keeps the count and macOS
+keeps none), and is ended past that.
 
 ## What a game needs
 

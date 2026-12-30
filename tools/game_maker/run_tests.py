@@ -9,11 +9,13 @@
 
 """Every test of the game maker, one after another:
 
-    python tools/game_maker/run_tests.py [--all]
+    python tools/game_maker/run_tests.py [--all] [test_walls.py ...]
 
 Found by name (test_*.py), so a new one runs from the commit that adds it. A
 test passes over what this computer has no compiler or Node for and says so;
-with --all that is a failure, which is how card-games.yml runs them.
+with --all that is a failure, which is how card-games.yml runs them. Named, only
+those are run: game-maker-installer.yml runs the ones that compile, with the
+compiler the maker installs.
 """
 
 import subprocess
@@ -26,6 +28,10 @@ HERE = Path(__file__).resolve().parent
 def main():
     everything, bad = "--all" in sys.argv, []
     tests = sorted(HERE.glob("test_*.py"))
+    named = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if set(named) - {t.name for t in tests}:
+        sys.exit("no such test: %s" % ", ".join(sorted(set(named) - {t.name for t in tests})))
+    tests = [t for t in tests if not named or t.name in named]
     for path in tests:
         print("== %s" % path.name, flush=True)
         proc = subprocess.Popen([sys.executable, "-u", str(path)], stdout=subprocess.PIPE,

@@ -10,192 +10,353 @@
 """What the compiler may see of this computer: the game, braino.h, and nothing.
 
 A game's source can come from a coding model or from somebody else, and a C
-compiler reads whatever file the source names. So a source is never judged by
-its look alone. compile() is the only way it reaches the compiler:
+compiler reads whatever file the source names. compile() is the only way a
+source reaches it:
 
-  1. problems() reads it as the compiler would, token by token, and refuses
-     what a game has no use for: any header but braino.h, assembler, pragmas,
-     glued words, and a quote mark left open, which is where two readers of the
-     same text could disagree. Nothing has been started yet.
-  2. The preprocessor runs in a file system of its own (-ivfsoverlay, with no
-     way through to the real one) that holds the source, wasm/braino.h and the
-     compiler's own headers. A name of any other file, a //computer/share one
-     included, is answered "not there" without anybody being asked.
-  3. What came out is read again, with every macro opened up: the files that
-     were entered, and any assembler, however it was spelled, are seen here.
-  4. That text, which can no longer name a file, is what is compiled, in a file
-     system with nothing in it.
+  1. problems() lets a SMALL C through and refuses everything else before any
+     program is started: plain letters, one header, #define and #if, and no
+     word the compiler answers with something of this computer. It does not try
+     to read every C as a compiler would -- two readers always disagree
+     somewhere -- so what two of them could read differently is refused:
+     joined lines, raw strings, trigraphs, letters outside ASCII, quote marks
+     left open.
+  2. The preprocessor runs in a temporary folder on files with names of their
+     own (game.c, ../braino.h, ../inc/stdint.h), in a file system that holds
+     those three and has no way through to the real one (-ivfsoverlay). Nothing
+     of where the maker lives is in any name it is given.
+  3. What came out is read again, with every macro opened up: only those three
+     names may be in it, and no assembler. Names are compared as text, and no
+     file is ever asked after because a source named it.
+  4. That text alone is compiled, in a file system with nothing in it and by a
+     compiler told to take no assembler, and linked from the object it made.
 
-The lines the compiler talks about are still those of the source.
+Each step may take so much time, memory and disk, and is ended past that. The
+lines the compiler talks about are still those of the source.
 """
 
 import functools
+import itertools
 import json
 import os
 import re
 import subprocess
+import tempfile
+import time
 from pathlib import Path
 
 import local
 
 DIRECTIVES = ("include", "define", "undef", "if", "ifdef", "ifndef", "elif", "else", "endif")
 HEADER = '"../braino.h"'
+NAMES = {"game.c", "../braino.h", "../inc/stdint.h", "<built-in>", "<command line>", "<scratch space>"}
 ASSEMBLER = {"asm", "__asm", "__asm__", "_Pragma", "__pragma"}
-OF_THIS_COMPUTER = {"__has_include", "__has_include_next", "__has_embed", "__FILE__", "__FILE_NAME__",
-                    "__BASE_FILE__", "__INCLUDE_LEVEL__", "__DATE__", "__TIME__", "__TIMESTAMP__",
-                    "__builtin_FILE", "__builtin_FILE_NAME"}
+# Words with two underscores in front are the compiler's own, and some of them
+# tell the builder's folders and files. These do not.
+KNOWN = re.compile(r"__(?:attribute__|attribute|func__|LINE__|inline__|inline|restrict__|restrict|wasm__|"
+                   r"wasm32__|heap_base|data_end|[A-Z0-9_]+_(?:MAX|MIN|TYPE|WIDTH)__|"
+                   r"builtin_(?!source_location)[a-z0-9_]+)")
+TRIGRAPH = re.compile(r"\?\?[=/'()!<>-]")
+# No part of it can be matched in two ways, so nothing is ever read twice; and
+# reading ends at the first mark left open, so a failed match is the last one.
 TOKEN = re.compile(r"""
-    (?P<space>[ \t]+|//[^\n]*|/\*[\s\S]*?\*/) | (?P<line>\n)
-  | (?P<text>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')
-  | (?P<word>[^\W\d][\w$]*|\$[\w$]*) | (?P<number>\.?\d(?:[eEpP][+-]|[\w.])*)
-  | (?P<open>["']|/\*) | (?P<glue>\#\#|%:%:) | (?P<hash>\#|%:) | (?P<other>[\s\S])
+    (?P<space>[ \t]+|//[^\n]*|/\*[\s\S]*?\*/) | (?P<line>\n+)
+  | (?P<text>"[^"\\\n]*(?:\\[^\n][^"\\\n]*)*"|'[^'\\\n]*(?:\\[^\n][^'\\\n]*)*')
+  | (?P<word>[A-Za-z_][A-Za-z0-9_]*) | (?P<number>\.?[0-9](?:[eEpP][+-]|[A-Za-z0-9_.])*)
+  | (?P<open>["']|/\*) | (?P<glue>\#\#) | (?P<hash>\#|%:) | (?P<other>[\s\S])
 """, re.X)
-# Said out loud, so that a newer compiler's newer C reads a game no other way.
-LANGUAGE = ["-std=gnu17", "-nostdlibinc"]
+LANGUAGE = ["-std=c17"]         # strict: no raw strings, whichever clang it is
+
+SOURCE_MOST = 256 * 1024
+TEXT_MOST = 1024 * 1024         # a game's source with braino.h opened up is some 30 KB
+FOLDER_MOST = 8 * 1024 * 1024   # all that one build may have on the disk at once
+MEMORY_MOST = 1024 * 1024 * 1024
+SECONDS_MOST = 60
+SAID_MOST = 8                   # nobody mends more at a time
+
+
+def cleaned(source):
+    """The source as it is read and as it is compiled: no byte-order mark
+    (Notepad's), and one kind of line end."""
+    if isinstance(source, bytes):
+        source = source.decode("utf-8", "replace")
+    return source.removeprefix("\ufeff").replace("\r\n", "\n")
 
 
 def _tokens(text):
-    """[(kind, the token)], with joined lines joined and comments gone."""
-    text = text.replace("\r\n", "\n").replace("\r", "\n")
-    text = re.sub(r"\\[ \t]*\n", "", text)
-    return [(m.lastgroup, m.group()) for m in TOKEN.finditer(text) if m.lastgroup != "space"]
+    """(kind, the token), once through from the first letter to the last, and
+    no further than a quote mark or a comment that is left open."""
+    for m in TOKEN.finditer(text):
+        kind = m.lastgroup
+        if kind == "open":
+            yield kind, text[m.start():m.start() + 40].split("\n")[0]
+            return
+        if kind != "space":
+            yield kind, m.group()
 
 
 def _lines(tokens):
     line = []
-    for t in tokens + [("line", "\n")]:
+    for t in tokens:
         if t[0] != "line":
             line.append(t)
         elif line:
             yield line
             line = []
+    if line:
+        yield line
+
+
+def _letters(text):
+    """What is wrong with the letters themselves, before any is given a meaning."""
+    if len(text) > SOURCE_MOST:
+        yield "The file is too big to be a game."
+        return
+    for n, line in enumerate(text.split("\n"), 1):
+        strange = re.search(r"[^\t\x20-\x7e]", line)
+        if strange:
+            yield ("Line %d holds a character that is not a plain letter, digit or sign (%s). Write it "
+                   "with plain ones, in comments too." % (n, ascii(strange.group())))
+        if line.rstrip(" \t").endswith("\\"):
+            yield "Line %d ends in a \\. Write the whole of it on one line." % n
+        if TRIGRAPH.search(line):
+            yield "Line %d holds ??%s, which C reads as another sign. Write one question mark." \
+                % (n, TRIGRAPH.search(line).group()[2])
+
+
+def _words(text):
+    for line in _lines(_tokens(text)):
+        at = 0
+        if line[0][0] == "hash":
+            word = line[1][1] if len(line) > 1 else ""
+            at = len(line) if word == "define" else 1
+            if word == "include":
+                if [t for _k, t in line[2:]] != [HEADER]:
+                    yield ("`#include %s`: the only header there is on the console is %s. There is no "
+                           "C library." % ("".join(t for _k, t in line[2:])[:60], HEADER))
+            elif word not in DIRECTIVES:
+                yield ("`#%s` cannot be used in a card game. Only #define and #if and their like can."
+                       % word[:40])
+        for i, (kind, t) in enumerate(line):
+            if kind == "open":
+                yield ("A quote mark or a comment is opened and not closed: `%s`. Close it on the same "
+                       "line, or leave the mark out." % t)
+            elif kind == "glue":
+                yield "`##` cannot be used in a card game. Write the whole name out."
+            elif t == "%:" or (kind == "hash" and i >= at and i):
+                yield "There is a # in the middle of a line. It belongs at the start of one."
+            elif kind == "other" and t in "\\$@`":
+                yield "`%s` has no meaning in a card game's C. Leave it out." % t
+            elif t in ASSEMBLER:
+                yield "A card game is written in C alone: it cannot hold assembler or a _Pragma."
+            elif kind == "word" and t.startswith("__") and not KNOWN.fullmatch(t):
+                yield ("`%s` is the compiler's own word, or looks like one. Leave it out, and begin no "
+                       "name with two underscores." % t[:60])
+            elif kind == "word" and t in ("R", "LR", "uR", "UR", "u8R") and line[i + 1:i + 2] and \
+                    line[i + 1][0] == "text":
+                yield '`%s"` cannot be used in a card game. Write an ordinary string.' % t
 
 
 def problems(source):
     """What a source may not hold, each as a sentence that says what to
     change; empty when the compiler may be shown it."""
-    out = []
-    if re.search(r"[\x00-\x08\x0b-\x1f\x7f]", source.replace("\r", "")):
-        out.append("There is a character in the file that is not text.")
-    for line in _lines(_tokens(source)):
-        at = 0
-        if line[0][0] == "hash":
-            word = line[1][1] if len(line) > 1 else ""
-            rest = "".join(t for _k, t in line[2:])
-            at = len(line) if word == "define" else 1
-            if word == "include" and rest != HEADER:
-                out.append("`#include %s`: the only header there is on the console is "
-                           "%s. There is no C library." % (rest, HEADER))
-            elif word and word not in DIRECTIVES:
-                out.append("`#%s` cannot be used in a card game. Only #define and #if and their "
-                           "like can." % word)
-        if any(k == "hash" for k, _t in line[at:]):
-            out.append("There is a # in the middle of a line. It belongs at the start of one.")
-        for i, (kind, t) in enumerate(line):
-            if kind == "open":
-                out.append("A quote mark or a comment is opened and not closed on this line: `%s`. "
-                           "Close it, or leave the mark out."
-                           % " ".join(x for _k, x in line)[:80])
-            elif kind == "glue":
-                out.append("`##` cannot be used in a card game. Write the whole name out.")
-            elif t in ASSEMBLER:
-                out.append("A card game is written in C alone: it cannot hold assembler or a _Pragma.")
-            elif t in OF_THIS_COMPUTER:
-                out.append("`%s` asks about the computer the game is built on. Leave it out." % t)
-            elif kind == "word" and re.fullmatch(r"(?:u8|[uUL])?R", t) and line[i + 1:i + 2] and \
-                    line[i + 1][1].startswith('"'):
-                out.append('`%s"` cannot be used in a card game. Write an ordinary string.' % t)
-    return list(dict.fromkeys(out))
+    text = cleaned(source)
+    out = list(itertools.islice(_letters(text), SAID_MOST))
+    if out:
+        return list(dict.fromkeys(out))
+    return list(dict.fromkeys(itertools.islice(_words(text), SAID_MOST)))
 
 
-def problems_after(text, allowed):
-    """The same question of what the preprocessor made of it. `allowed(path)`
-    says whether a file that was entered may have been."""
+def problems_after(text):
+    """The same question of what the preprocessor made of it. Every line it
+    writes about where it is names one of the files it was given."""
     out, code = [], []
     for line in text.split("\n"):
-        m = re.match(r'# \d+ "((?:\\.|[^"\\])*)"((?: \d)*)\s*$', line)
+        m = re.fullmatch(r'# [0-9]+ "([^"]*)"[ 0-9]*', line)
         if not m:
             code.append(line)
-        elif "1" in m.group(2).split():
-            path = re.sub(r"\\(.)", r"\1", m.group(1))
-            if not path.startswith("<") and not allowed(path):
-                out.append("The game reads a file that is not its own: %s" % Path(path).name)
-    for line in _lines(_tokens("\n".join(code))):
-        for kind, t in line:
-            if t in ASSEMBLER or kind in ("hash", "glue"):
-                out.append("A card game is written in C alone: it cannot hold assembler or a _Pragma.")
-            elif kind == "open":
-                out.append("A quote mark is opened and not closed.")
+            continue
+        name = re.sub(r"[\\/]+", "/", m.group(1)).removeprefix("./")
+        if name not in NAMES:
+            out.append("The game reads a file that is not its own: %s" % name.rsplit("/", 1)[-1][:60])
+    code = "\n".join(code)
+    if re.search(r"[^\t\n\x20-\x7e]", code):
+        out.append("There is a character in it that is not text.")
+    before = None
+    for kind, t in _tokens(code):
+        if t in ASSEMBLER or kind in ("hash", "glue"):
+            out.append("A card game is written in C alone: it cannot hold assembler or a _Pragma.")
+        elif kind == "open" or (kind == "text" and before in ("R", "LR", "uR", "UR", "u8R")):
+            out.append("A quote mark is opened and not closed.")
+        before = t
+        if len(out) >= SAID_MOST:
+            break
     return list(dict.fromkeys(out))
+
+
+# ---- starting the compiler --------------------------------------------------
+
+@functools.lru_cache(maxsize=4)
+def _stdint(clang):
+    """The one header braino.h asks for, as this compiler has it."""
+    done = subprocess.run([clang, "-print-resource-dir"], capture_output=True, text=True, timeout=60,
+                          **local.no_window())
+    return (Path(done.stdout.strip()) / "include" / "stdint.h").read_bytes()
 
 
 @functools.lru_cache(maxsize=4)
-def _own_headers(clang):
-    done = subprocess.run([clang, "-print-resource-dir"], capture_output=True, text=True, timeout=60,
-                          **local.no_window())
-    return Path(os.path.realpath(done.stdout.strip())) / "include"
+def leaves_functions_apart(clang):
+    """["--no-wasm-opt"] for a compiler that knows it. Emscripten's has the
+    program wasm-opt beside it and runs it unasked, which puts functions into
+    one another: no game is then shallow enough for an ESP32 (-fno-inline). It
+    is asked, not told by its version; -### starts nothing."""
+    done = subprocess.run([clang, "--target=wasm32", "--no-wasm-opt", "-###", "-x", "c", "-c", "-"],
+                          stdin=subprocess.DEVNULL, capture_output=True, timeout=60, **local.no_window())
+    known = done.returncode == 0 and b"unknown argument" not in done.stderr
+    return ["--no-wasm-opt"] if known else []
 
 
-def _view(path, files, folders=()):
-    """A file system for the compiler that holds these and nothing else."""
-    real = lambda p: Path(p).as_posix()     # noqa: E731
-    roots = [{"type": "file", "name": real(f), "external-contents": real(f)} for f in files]
-    roots += [{"type": "directory-remap", "name": real(f), "external-contents": real(f)} for f in folders]
+def _clean_env(folder):
+    """Without the variables that give a compiler more folders to look in or
+    more to do, and with its own scraps in the folder that is watched."""
+    env = {k: v for k, v in os.environ.items() if k.upper() not in (
+        "CPATH", "C_INCLUDE_PATH", "INCLUDE", "CCC_OVERRIDE_OPTIONS", "CCC_ADD_ARGS", "LIBRARY_PATH")
+        and not k.upper().startswith("CLANG_CONFIG")}
+    return dict(env, TMP=str(folder), TEMP=str(folder), TMPDIR=str(folder))
+
+
+class TooMuch(Exception):
+    pass
+
+
+def _size(folder):
+    total = 0
+    for top, _dirs, names in os.walk(folder):
+        for name in names:
+            try:
+                total += os.stat(os.path.join(top, name)).st_size
+            except OSError:
+                pass
+    return total
+
+
+def run(argv, folder, stdin=None):
+    """(exit code, what it said), or TooMuch: it is ended when it takes more
+    than a game could need of the time, the memory or the disk."""
+    folder = Path(folder)
+    said, group = folder.parent / "said.txt", {}
+    argv = [str(a) for a in argv]
+    if not local.IS_WINDOWS:
+        argv = ["/bin/sh", "-c", 'ulimit -c 0; ulimit -t %d; ulimit -v %d 2>/dev/null; exec "$@"'
+                % (SECONDS_MOST, 4 * MEMORY_MOST // 1024), "sh"] + argv
+        group = {"start_new_session": True}
+    with open(said, "wb") as out, open(stdin or os.devnull, "rb") as given:
+        proc = subprocess.Popen(argv, stdin=given, stdout=out, stderr=out, cwd=str(folder),
+                                env=_clean_env(folder), **group, **local.no_window())
+        job = local.limited(proc, MEMORY_MOST, SECONDS_MOST)
+        ends, why = time.monotonic() + SECONDS_MOST, None
+        try:
+            while why is None:
+                try:
+                    proc.wait(timeout=.02)
+                    break
+                except subprocess.TimeoutExpired:
+                    pass
+                if time.monotonic() > ends:
+                    why = "takes too long to build"
+                elif _size(folder.parent) > FOLDER_MOST:
+                    why = "is far too big for a console"
+        finally:
+            local.end_all(proc, job)
+    if why is None and _size(folder.parent) > FOLDER_MOST:
+        why = "is far too big for a console"
+    if why:
+        raise TooMuch("The game %s, so building it was stopped. Make its tables and its #defines "
+                      "smaller." % why)
+    return proc.returncode, said.read_bytes()[:200000].decode("utf-8", "replace").replace("\r\n", "\n").strip()
+
+
+def _view(folder, names):
+    """A file system for the compiler that holds these files of the folder and
+    nothing else."""
+    real = lambda n: (Path(os.path.realpath(folder.parent)) / n).as_posix()     # noqa: E731
+    roots = [{"type": "file", "name": real(n), "external-contents": real(n)} for n in names]
     if not roots:
-        roots = [{"type": "directory", "name": real(path.parent / "nothing"), "contents": []}]
+        roots = [{"type": "directory", "name": real("nothing"), "contents": []}]
+    path = folder.parent / "sees.json"
     path.write_text(json.dumps({"version": 0, "case-sensitive": "false" if local.IS_WINDOWS else "true",
-                                "fallthrough": "false", "roots": roots}, ensure_ascii=False),
-                    encoding="utf-8")
+                                "fallthrough": "false", "use-external-names": "false",
+                                "roots": roots}), encoding="utf-8")
     # Handed to the compiler proper: the driver keeps it to itself, with no more
     # than a warning, when what is compiled has been through the preprocessor.
     return ["-Xclang", "-ivfsoverlay", "-Xclang", str(path)]
 
 
-def _clean_env():
-    """Without the variables that give a compiler more folders to look in."""
-    return {k: v for k, v in os.environ.items()
-            if k.upper() not in ("CPATH", "C_INCLUDE_PATH", "INCLUDE", "CCC_OVERRIDE_OPTIONS")}
+def lay_out(clang, text, top):
+    """The three files a build is made of, in a folder of their own; the one
+    the compiler is started in."""
+    folder = Path(os.path.realpath(top)) / "g"
+    folder.mkdir()
+    (folder.parent / "inc").mkdir()
+    (folder / "game.c").write_text(text, encoding="utf-8", newline="\n")
+    (folder.parent / "braino.h").write_bytes((local.ROOT / "wasm" / "braino.h").read_bytes())
+    (folder.parent / "inc" / "stdint.h").write_bytes(_stdint(str(clang)))
+    return folder
 
 
-def preprocess(clang, source, work, flags):
+def preprocess(clang, folder, target):
     """(what the compiler would compile, or None; what it said)."""
-    source = Path(os.path.realpath(source))
-    header, own = source.parent.parent / "braino.h", _own_headers(str(clang))
-    header = Path(os.path.realpath(header)) if not header.is_symlink() else header
-    argv = [str(clang), *flags, *LANGUAGE, *_view(work / "sees.json", [source, header], [own]),
-            "-E", str(source)]
-    done = subprocess.run(argv, capture_output=True, timeout=300, env=_clean_env(), cwd=str(work),
-                          **local.no_window())
-    said = done.stderr.decode("utf-8", "replace").replace(str(source), source.name).strip()
-    if done.returncode:
-        return None, said
-    text = done.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
+    code, said = run([clang, target, *LANGUAGE, "-nostdinc", "-isystem", "../inc",
+                      "-ffile-prefix-map=%s=." % folder.parent,
+                      *_view(folder, ["g/game.c", "braino.h", "inc/stdint.h"]),
+                      "-E", "game.c", "-o", "game.i"], folder)
+    made = folder / "game.i"
+    if code or not made.exists():
+        return None, said or "error: The game could not be read."
+    if made.stat().st_size > TEXT_MOST:
+        raise TooMuch("The game is far too big for a console once its #defines are opened up. "
+                      "Make them smaller.")
+    return made.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n"), said
 
-    def allowed(path):
-        p = os.path.normcase(os.path.realpath(os.path.join(str(work), path)))
-        return p == os.path.normcase(str(header)) or p.startswith(os.path.normcase(str(own)) + os.sep)
-    wrong = problems_after(text, allowed)
-    if wrong:
-        return None, "\n".join("%s: error: %s" % (source.name, w) for w in wrong)
-    # The game's file is called by its name alone from here on, so that no
-    # folder of this computer is in what the compiler says or makes.
-    return re.sub(r'^(# \d+ )"(?:\\.|[^"\\])*[\\/]%s"' % re.escape(source.name),
-                  lambda m: '%s"%s"' % (m.group(1), source.name), text, flags=re.M), said
+
+def make(clang, folder, text, flags, warnings):
+    """The text, which is all the compiler sees, into game.wasm beside it."""
+    (folder / "game.i").write_text(text, encoding="utf-8", newline="\n")
+    compiling = [f for f in flags if not f.startswith("-Wl,")]
+    code, said = run([clang, *compiling, *warnings, *LANGUAGE, "-fno-gnu-inline-asm", "-fintegrated-as",
+                      "-ffile-prefix-map=%s=." % folder.parent, *_view(folder, []),
+                      "-c", "-o", "game.o", "-x", "cpp-output", "-"], folder, stdin=folder / "game.i")
+    if code:
+        return False, said
+    linking = [f for f in flags if f.startswith(("-Wl,", "--target", "-O", "-nostdlib"))]
+    code, more = run([clang, *linking, *leaves_functions_apart(str(clang)), "-o", "game.wasm", "game.o"],
+                     folder)
+    return code == 0 and (folder / "game.wasm").exists(), "\n".join(x for x in (said, more) if x)
 
 
 def compile(clang, source, out, flags, warnings):        # noqa: A001
     """source -> out (.wasm): (ok, what the compiler said)."""
     source, out = Path(source), Path(out)
-    wrong = problems(source.read_text(encoding="utf-8", errors="replace"))
-    if wrong:
+    with open(source, "rb") as f:
+        text = cleaned(f.read(SOURCE_MOST + 10))
+
+    def refused(wrong):
         return False, "\n".join("%s: error: %s" % (source.name, w) for w in wrong)
-    text, said = preprocess(clang, source, out.parent, [flags[0]])
-    if text is None:
-        return False, said
-    argv = [str(clang), *flags, *warnings, LANGUAGE[0], *_view(out.parent / "sees.json", []),
-            "-o", str(out), "-x", "cpp-output", "-"]
-    done = subprocess.run(argv, input=text.encode("utf-8"), capture_output=True, timeout=300,
-                          env=_clean_env(), cwd=str(out.parent), **local.no_window())
-    (out.parent / "sees.json").unlink(missing_ok=True)
-    more = (done.stdout + done.stderr).decode("utf-8", "replace").strip()
-    return done.returncode == 0 and out.exists(), "\n".join(x for x in (said, more) if x)
+    wrong = problems(text)
+    if wrong:
+        return refused(wrong)
+    with tempfile.TemporaryDirectory(prefix="braino-", ignore_cleanup_errors=True) as top:
+        folder = lay_out(clang, text, top)
+        try:
+            seen, said = preprocess(clang, folder, flags[0])
+            wrong = problems_after(seen) if seen is not None else []
+            if wrong:
+                return refused(wrong)
+            ok = False
+            if seen is not None:
+                ok, more = make(clang, folder, seen, flags, warnings)
+                said = "\n".join(x for x in (said, more) if x)
+        except TooMuch as e:
+            return refused([str(e)])
+        if ok:
+            local.write_bytes(out, (folder / "game.wasm").read_bytes())
+        return ok, re.sub(r"(?:\.[\\/])?\bgame\.c\b", lambda _m: source.name, said)

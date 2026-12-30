@@ -8,6 +8,12 @@
 set -eu
 cd "$(dirname "$0")"
 CLANG=${CLANG:-clang}
-"$CLANG" {{FLAGS}} \
+# Emscripten's clang runs wasm-opt unasked, which puts functions into one
+# another, and no small console could run the game. Others do not know the flag.
+APART=
+if "$CLANG" --target=wasm32 --no-wasm-opt "-###" -x c -c - </dev/null >/dev/null 2>&1; then
+  APART=--no-wasm-opt
+fi
+"$CLANG" {{FLAGS}} $APART \
   -o {{ID}}.wasm {{ID}}.c
 ls -l {{ID}}.wasm

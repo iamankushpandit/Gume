@@ -8,7 +8,7 @@
 # offered. See LICENSE and NOTICE.md.
 
 """What can be told from a person's own words before anything is written: the
-questions worth asking, and first words for the launcher.
+questions worth asking.
 
 A game that needs more of a console than pressing is dimmed where that is
 missing, so the need has to be known before the game is written (needs.py).
@@ -17,9 +17,6 @@ words hint at is asked about, and each answer can be changed.
 """
 
 import re
-
-import card
-import scaffold
 
 HINTS = {
     "drawing": r"\b(draw(s|ing)?|trac(e|es|ing)|sketch\w*|paint(s|ing)?|scribbl\w*|handwrit\w*)\b",
@@ -38,21 +35,7 @@ def questions(text):
     return [word for word, hint in HINTS.items() if re.search(hint, low)][:2]
 
 
-def _cut(text, most):
-    if len(text) <= most:
-        return text
-    text = text[:most + 1].rsplit(" ", 1)[0][:most]
-    while re.search(r"([,;:-]| (and|or|the|a|an|of|to|in|on|with|its?|is|are|has|for|from|then|that))$", text):
-        text = re.sub(r"([,;:-]| \w+)$", "", text)
-    return text
-
-
-def words(text):
-    """A subtitle and a line for the launcher, from the first sentence. Both
-    can be changed; neither has to be thought of before a game exists."""
-    plain = "".join(c for c in " ".join(text.split()) if 32 <= ord(c) < 127 and c not in "=#")
-    first = re.split(r"(?<=[.!?])\s", plain, maxsplit=1)[0].rstrip(".!? ") or "A new game"
-    first = first[0].upper() + first[1:]
-    lim = card.limits()
-    return {"subtitle": _cut(first, lim["subtitle_max"] - 1) + ".",
-            "blurb": _cut(first, min(scaffold.BLURB_SHOWN, lim["blurb_max"]) - 1) + "."}
+# The two lines the launcher shows with a game, until the person writes their
+# own on the page. They go wherever the game goes, so they are not made from
+# what was typed: that may hold a name or a street, and it stays here.
+WORDS = {"subtitle": "A game to play.", "blurb": "A game made with Braino's game maker."}

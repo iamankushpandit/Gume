@@ -101,6 +101,8 @@ class _Reader:
             shift += 7
             if not b & 0x80:
                 return out
+            if shift > 70:              # 64 bits take ten bytes at the most
+                raise ValueError("a number that never ends")
 
     def skip(self, n):
         self.at += n

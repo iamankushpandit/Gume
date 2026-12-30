@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -21,6 +22,7 @@ import host      # noqa: E402
 import wasm_budget  # noqa: E402
 import wasm_depth  # noqa: E402  (tools/wasm_depth.py; card.py puts tools/ on the path)
 import scaffold  # noqa: E402
+import walls     # noqa: E402
 
 ROOT = card.ROOT
 SPEC = {"title": "Zz Test Game", "subtitle": "Press the thing.", "blurb": "Press the thing to score.",
@@ -218,6 +220,37 @@ def test_source_rules():
     bad = '#include <string.h>\n#include "../braino.h"\nBRAINO_EXPORT("init") void init(void) {}\n'
     found = agent.source_problems(bad)
     assert any("string.h" in p for p in found) and any("frame" in p for p in found)
+
+
+def test_a_number_that_never_ends_is_damage():
+    """At once: 200 KB of it took twelve seconds to be read as one number."""
+    started = time.process_time()
+    for data in (b"\0asm\x01\0\0\0\x02" + b"\xff" * 1000000, _module() + b"\0" + b"\xff" * 1000000):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "g.wasm"
+            path.write_bytes(data)
+            try:
+                card.inspect(path)
+            except card.CardError as e:
+                assert "damaged" in str(e)
+            else:
+                raise AssertionError("it was read")
+    # Each of the two readers by itself, because the first hides the other's loss.
+    for read in (lambda: card._leb(b"\xff" * 1000000, 0), lambda: wasm_depth._Reader(b"\xff" * 1000000, 0, 1000000).leb()):
+        try:
+            read()
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("it was read")
+    assert time.process_time() - started < 2
+
+
+def test_a_typesetters_signs_are_made_plain():
+    """A model writes them in comments; a source may hold none."""
+    answer = "```c\n// Tap \u2014 it\u2019s \u201cfun\u201d\u2026\nBRAINO_EXPORT(\"frame\")\n```"
+    assert walls.problems(agent.parse_source(answer))
+    assert walls.problems(agent.parse_source(agent.plain_letters(answer))) == []
 
 
 def test_parse_source():

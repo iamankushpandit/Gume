@@ -370,6 +370,7 @@ def job_preview(game_id):
     def run(log):
         spec = scaffold.load_spec(game_id)
         versions.kept(game_id)
+        versions.settle(game_id)
         own = player.test(spec, log, pictures=agent.pictures(game_id))
         _pc_build(log)
         res = host.test(spec, log)              # which says so where there is no PC build
@@ -395,6 +396,7 @@ def job_checks(game_id):
 
 def job_submit(game_id, accepted):
     def run(log):
+        versions.settle(game_id)
         # Results of the game as it was before a change say nothing of it now.
         same = saved().get("checked_" + game_id) == checks.print_of(game_id)
         ran = saved().get("checks_" + game_id) if same else None
@@ -587,7 +589,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(400, {"error": str(e)})
         if path == "/api/words":
             text = str(body.get("idea", ""))[:4000]
-            return self._send(200, dict(idea.words(text), questions=idea.questions(text)))
+            return self._send(200, dict(idea.WORDS, questions=idea.questions(text)))
         if path == "/api/stop":
             return self._send(200, {"ok": JOB.stop()})
         if path == "/api/example":

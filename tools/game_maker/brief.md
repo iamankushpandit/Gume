@@ -14,6 +14,11 @@ game described. Keep what you do not need to change.
   no `printf`, `malloc`, `memcpy`, `memset`, `strlen`, `rand`, `sin`. Use the
   helpers in the file you are given (`labelled`, `text_width`, `inside`), and
   `braino_strlen`, `braino_random` from the header.
+- Use plain keyboard letters only, in comments too: no curly quotes, long
+  dashes, arrows or emoji. Of lines that begin with `#`, only `#define`,
+  `#undef` and `#if` and its like are allowed besides that include. Never write
+  `##`, a line that ends in a backslash, assembler, or a name that begins with
+  two underscores.
 - Everything is `static` except the two functions the console calls:
 
   ```c

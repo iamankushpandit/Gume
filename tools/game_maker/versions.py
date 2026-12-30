@@ -17,13 +17,22 @@ was made from.
 
 The version the game is, is the game: what goes on a card, into a file for
 somebody or into a console's window is read from here, never from the folders a
-change is being made in. A change works in those folders inside trying(), which
-puts them back unless the change was kept.
+change is being made in.
+
+One small file, now.json, says which version that is, and it is only ever
+replaced whole. A change works in the folders inside trying(): they are copied
+first, and only then does now.json also name that copy, as what to put back. It
+stops naming it in the one write that makes the new version the game, or once
+everything has been copied back. So wherever the maker is ended, the next start
+reads one file and knows: it names a copy, and the folders are made from that
+again; or it does not, and they are right as they are. Nothing is deleted
+before that write, and what it names never is.
 """
 
 import contextlib
 import json
 import os
+import re
 import shutil
 import time
 
@@ -56,17 +65,33 @@ def listed(game_id):
     return sorted(out, key=lambda v: v["n"])
 
 
+def _read_note(game_id):
+    """{"n", "back"} as now.json has it, or None when it cannot be read."""
+    try:
+        got = json.loads(_note(game_id).read_text(encoding="utf-8"))
+        back = got.get("back")
+        return {"n": None if got["n"] is None else int(got["n"]),
+                "back": back if isinstance(back, str) and re.fullmatch(r"\d{1,9}", back) else None}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
 def now(game_id):
     """Which version the game is, or None."""
-    try:
-        return json.loads(_note(game_id).read_text(encoding="utf-8"))["n"]
-    except (OSError, ValueError, KeyError, TypeError):
-        # The note is lost and the versions are not: the newest is the game.
-        return max([v["n"] for v in listed(game_id)], default=None)
+    note = _read_note(game_id)
+    if note and note["n"] is not None:
+        return note["n"]
+    # The note is lost and the versions are not: the newest is the game.
+    return max([v["n"] for v in listed(game_id)], default=None)
 
 
-def _set_now(game_id, n):
-    local.write_text(_note(game_id), json.dumps({"n": n}))
+def _point(game_id, n, back=None):
+    """The one write that decides what the game is, and whether its folders
+    are to be put back."""
+    note = {"n": n}
+    if back is not None:
+        note["back"] = back
+    local.write_text(_note(game_id), json.dumps(note))
 
 
 def kept(game_id):
@@ -96,86 +121,132 @@ _being_tried = set()
 
 
 class _Attempt:
-    kept = False
+    def __init__(self, game_id=None):
+        self.game_id = game_id
 
     def keep(self):
-        self.kept = True
+        """What the folders hold now is the game. (A version that was added
+        inside has said so already.)"""
+        if self.game_id:
+            _point(self.game_id, now(self.game_id))
+
+
+def _paths(game_id):
+    """The folders and files a change works in."""
+    state = scaffold.state_dir(game_id)
+    return [scaffold.source_dir(game_id), card.folder(game_id) / "game.wasm",
+            card.folder(game_id) / "game.txt", state / "game.wasm", state / "pictures"]
+
+
+def _files(path):
+    """{its name under the path: the file}; a file by itself has no name."""
+    if path.is_dir():
+        return {p.relative_to(path).as_posix(): p for p in sorted(path.rglob("*")) if p.is_file()}
+    return {"": path} if path.is_file() else {}
 
 
 @contextlib.contextmanager
 def trying(game_id):
     """The game's working folders, to be changed: yields something with a
-    keep() to say that what they hold now is the game. Without it, however the
-    block ends, they are what they were. They are copied first and moved back,
-    so a disk that has filled up meanwhile cannot stop them coming back."""
+    keep() to say that what they hold now is the game. Without it, or a
+    version added, they are what they were, however the block ends."""
     if game_id in _being_tried:             # inside another attempt, which decides
         yield _Attempt()
         return
-    state = scaffold.state_dir(game_id)
-    paths = [scaffold.source_dir(game_id), card.folder(game_id) / "game.wasm",
-             card.folder(game_id) / "game.txt", state / "game.wasm", state / "pictures"]
-    before = state / "before"
-    if before.exists():
-        _put_back(before, paths)            # the maker was ended in the middle of a change
-    part = state / "before.part"
-    shutil.rmtree(part, ignore_errors=True)
-    part.mkdir(parents=True)
-    for i, path in enumerate(paths):
-        if path.is_dir():
-            shutil.copytree(path, part / str(i))
-        elif path.exists():
-            shutil.copy2(path, part / str(i))
-    part.replace(before)
-    attempt = _Attempt()
+    settle(game_id)
+    copies = scaffold.state_dir(game_id) / "before"
+    name = str(1 + max([int(p.name) for p in copies.glob("*") if p.name.isdigit()], default=0))
+    had = []
+    for i, path in enumerate(_paths(game_id)):
+        for file, whole in _files(path).items():
+            local.write_bytes(copies / name / str(len(had)), whole.read_bytes())
+            had.append([i, file])
+    # Last, so that a copy with this list in it is a whole one.
+    local.write_text(copies / name / "had.json", json.dumps(had))
+    _point(game_id, now(game_id), name)
     _being_tried.add(game_id)
     try:
-        yield attempt
+        yield _Attempt(game_id)
     finally:
         _being_tried.discard(game_id)
-        if attempt.kept:
-            shutil.rmtree(before, ignore_errors=True)
-        else:
-            _put_back(before, paths)
+        try:
+            settle(game_id)
+        except OSError:
+            pass            # another program has a file of it open: it is tried again before
+                            # the folders are next used, and the game is the kept version anyway
 
 
-def _put_back(before, paths):
-    """Each file moved back over what is there. What was not there goes, and
-    a folder keeps its place: another program may have it open."""
-    def files(top):
-        return [p for p in sorted(top.rglob("*")) if p.is_file()] if top.is_dir() else []
+def settle(game_id):
+    """The working folders as now.json says they should be: put back when it
+    names a copy, and left alone when it does not. Doing it twice, or half and
+    then again, comes to the same. Raises OSError when a file cannot be put
+    back yet; nothing is lost by that."""
+    if game_id in _being_tried:
+        return
+    note = _read_note(game_id)
+    copies = scaffold.state_dir(game_id) / "before"
+    if note and note["back"]:
+        copy = copies / note["back"]
+        try:
+            if (copy / "had.json").exists():
+                _put_back(copy, _paths(game_id))
+            else:                       # somebody cleared it away: the version is still whole
+                _from_version(game_id)
+        except OSError as e:
+            raise OSError("The game could not be put back as it was: %s is open in another program. "
+                          "Close it and try again." % os.path.basename(str(e.filename or "a file"))) from e
+        _point(game_id, note["n"])
+    if copies.is_dir() and (note or not _note(game_id).exists()):
+        shutil.rmtree(copies, ignore_errors=True)       # nothing names one any more
+
+
+def _put_back(copy, paths):
+    """Each file copied back over what is there; then what was not there goes.
+    The copy stays whole: only settle() clears it away, afterwards."""
+    had = json.loads((copy / "had.json").read_text(encoding="utf-8"))
+    for n, (i, file) in enumerate(had):
+        _write_over(paths[i] / file if file else paths[i], (copy / str(n)).read_bytes())
+    kept_files = {(i, file) for i, file in had}
     for i, path in enumerate(paths):
-        old = before / str(i)
-        if old.is_dir():
-            had = {p.relative_to(old) for p in files(old)}
-            for p in files(path):
-                if p.relative_to(path) not in had:
-                    p.unlink()
-            for name in had:
-                (path / name).parent.mkdir(parents=True, exist_ok=True)
-                os.replace(old / name, path / name)
-        elif old.exists():
-            path.parent.mkdir(parents=True, exist_ok=True)
-            os.replace(old, path)
-        elif path.is_dir():
-            shutil.rmtree(path, ignore_errors=True)
-        else:
-            path.unlink(missing_ok=True)
-    shutil.rmtree(before, ignore_errors=True)
+        for file, whole in _files(path).items():
+            if (i, file) not in kept_files:
+                whole.unlink(missing_ok=True)
+
+
+def _from_version(game_id):
+    src = kept(game_id)
+    _write_over(scaffold.source_path(game_id), (src / (game_id + ".c")).read_bytes())
+    card.pack(scaffold.load_spec(game_id), src / "game.wasm")
+
+
+def _write_over(path, data):
+    if path.is_file() and path.read_bytes() == data:
+        return
+    try:
+        local.write_bytes(path, data)
+    except PermissionError:
+        # Windows lets nobody replace a file another program has open, but
+        # mostly lets it be written. A half written one is put back again.
+        with open(path, "wb") as f:
+            f.write(data)
 
 
 def mend_after_a_stop():
     """Put back every game the maker was changing when it was ended."""
-    for before in (scaffold.WORK / "games").glob("*/before"):
-        gid = before.parent.name
+    for note in (scaffold.WORK / "games").glob("*/versions/now.json"):
+        gid = note.parent.parent.name
         if scaffold.source_dir(gid).is_dir():
-            with trying(gid) as attempt:
-                attempt.keep()
+            try:
+                settle(gid)
+            except (OSError, ValueError):
+                continue                # tried again before it is next changed
 
 
 def add(spec, said, picture=None):
     """Keep the game as it stands now, built, as the next version."""
     gid = spec["id"]
-    n = max([v["n"] for v in listed(gid)], default=0) + 1
+    # Past every folder that is there, whatever is the matter with it.
+    n = max([int(p.name) for p in folder(gid).glob("*") if p.name.isdigit()], default=0) + 1
     before = now(gid)
     dest = folder(gid) / str(n)
     tmp = folder(gid) / ("%d.tmp" % n)
@@ -183,15 +254,15 @@ def add(spec, said, picture=None):
     tmp.mkdir(parents=True)
     for path in scaffold.source_dir(gid).iterdir():
         if path.is_file() and path.suffix != ".wasm":
-            shutil.copy2(path, tmp / path.name)
-    shutil.copy2(card.folder(gid) / "game.wasm", tmp / "game.wasm")
+            local.write_bytes(tmp / path.name, path.read_bytes())
+    local.write_bytes(tmp / "game.wasm", (card.folder(gid) / "game.wasm").read_bytes())
     if picture and picture.exists():
-        shutil.copy2(picture, tmp / "picture.png")
-    (tmp / "version.json").write_text(json.dumps(
+        local.write_bytes(tmp / "picture.png", picture.read_bytes())
+    local.write_text(tmp / "version.json", json.dumps(
         {"n": n, "said": " ".join(said.split())[:300], "when": time.strftime("%Y-%m-%d %H:%M"),
-         "made_from": before}), encoding="utf-8")
+         "made_from": before}))
     tmp.replace(dest)                       # whole or not at all
-    _set_now(gid, n)
+    _point(gid, n)                          # and from here on it is the game
     return n
 
 
@@ -201,10 +272,7 @@ def go_back(game_id, n):
     src = folder(game_id) / str(int(n))
     if not (src / "version.json").exists():
         raise FileNotFoundError("There is no version %s of this game." % n)
-    spec = scaffold.load_spec(game_id)
-    with trying(game_id) as attempt:
-        shutil.copy2(src / (game_id + ".c"), scaffold.source_path(game_id))
-        card.pack(spec, src / "game.wasm")
-        shutil.copy2(src / "game.wasm", scaffold.state_dir(game_id) / "game.wasm")
-        _set_now(game_id, int(n))
-        attempt.keep()
+    with trying(game_id):
+        _write_over(scaffold.source_path(game_id), (src / (game_id + ".c")).read_bytes())
+        card.pack(scaffold.load_spec(game_id), src / "game.wasm")
+        _point(game_id, int(n))

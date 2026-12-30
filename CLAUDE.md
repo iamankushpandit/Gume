@@ -833,7 +833,10 @@ What follows from the classification:
   `.claude/` and `.vscode/`, plus the CPython `setup.ps1` pins -- then
   installs the result for one
   user, starts the maker, asks its page what the first start would
-  download, uninstalls it and checks the folder is gone. `ci.yml`'s
+  download, uninstalls it and checks the folder is gone; and it fetches the
+  Emscripten the first start fetches and builds the starting game and the
+  examples with that (`setup.py --compiler`), because every other job has
+  Ubuntu's clang, which hid that no game built with the maker's own. `ci.yml`'s
   `gamemaker` calls it when the diff reaches the game maker
   (`envs.py --reaches-game-maker`) and `verify` judges it; `release.yml`'s
   `gamemaker` calls it on the tag, and `publish` attaches the installer and

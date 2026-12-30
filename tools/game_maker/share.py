@@ -11,16 +11,17 @@
 
 It is a zip of game.json (what the game is called, and what it needs of a
 console), its C source, the game built, the checks kept with it and a picture,
-all of the version the game is. What was typed to have it made stays here: it
-is somebody's own words, and the file says nothing of who they are. The checks'
-words are typed as well and do go along; the page says so.
+all of the version the game is. What was typed to have it made is not put in
+it: it is somebody's own words, and may say who they are. The launcher's two
+lines are not made from it either (idea.WORDS). What a person writes there, and
+the words of their checks, do go along; the page says so.
 
 A file from somebody else is data to be doubted. Only the names above are read
 from it, up to a size. Opening it compiles nothing: the game in it is held to
 everything a console holds a card game to (card.problems_in) and played shut
 in, as from a card. The source is only read, by the rules every game's is
-(walls.py), and meets the compiler when the person asks for a change, behind
-the same walls as one the model wrote.
+(walls.py), and meets the compiler only when the person runs the checks, offers
+the game or asks for a change, behind the same walls as one the model wrote.
 """
 
 import io
@@ -34,6 +35,7 @@ import card
 import player
 import scaffold
 import versions
+import walls
 
 FORMAT = 1
 MOST = {"game.json": 16 << 10, "game.c": 256 << 10, "game.wasm": 1 << 20, "checks.json": 256 << 10, "picture.png": 1 << 20}
@@ -81,7 +83,7 @@ def _read(data):
                     if len(got[name]) > most:
                         raise ShareError("That file holds more than a game has.")
         about = json.loads(got["game.json"].decode("utf-8"))
-        source = got["game.c"].decode("utf-8")
+        source = walls.cleaned(got["game.c"].decode("utf-8"))
         checks = json.loads(got.get("checks.json", b"{}").decode("utf-8"))
     except (zipfile.BadZipFile, KeyError, ValueError, NotImplementedError, RuntimeError, EOFError,
             zipfile.zlib.error) as e:

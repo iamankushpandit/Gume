@@ -64,6 +64,18 @@ MAX_ROUNDS = 4
 EXPECT_TOKENS = {"source": 2800, "repair": 450}
 
 
+# Signs a model writes as a typesetter would, mostly in comments, and what a
+# game's source, which is plain letters alone, has for them.
+TYPESET = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-",
+                         "\u2014": "-", "\u2212": "-", "\u2026": "...", "\u00d7": "x", "\u2192": "->",
+                         "\u2190": "<-", "\u2264": "<=", "\u2265": ">=", "\u2022": "*", "\u00a0": " ",
+                         "\u00b0": " degrees"})
+
+
+def plain_letters(answer):
+    return answer.translate(TYPESET)
+
+
 def parse_source(answer):
     """The C file out of the model's answer, or None."""
     best = None
@@ -78,6 +90,7 @@ def parse_source(answer):
 def source_problems(text):
     """What a card game's source may not do, found before the compiler is
     asked: each is a sentence that says what to change."""
+    text = walls.cleaned(text)
     out = walls.problems(text)
     for name in ("init", "frame"):
         if 'BRAINO_EXPORT("%s")' % name not in text:
@@ -137,7 +150,7 @@ def check(spec, log, tell=lambda *_a: None):
     at least compiled into a card folder; and, where the game was not tried
     in a console through no fault of its own, why."""
     path = scaffold.source_path(spec["id"])
-    problems = source_problems(path.read_text(encoding="utf-8"))
+    problems = source_problems(path.read_bytes())
     if problems:
         return problems, False, None
     tell("build")
@@ -245,7 +258,7 @@ def _make(spec, path, log, request, model_name, max_rounds, tell):
             "%s, and each repair about %s." % (model._minutes(first),
                                                model._minutes(model.estimate(1500, 450))))
     for rnd in range(1, max_rounds + 1):
-        on_disk = path.read_text(encoding="utf-8")
+        on_disk = walls.cleaned(path.read_bytes())
         msg = (_first_message(spec, request, name, scaffold.without_notice(on_disk)) if rnd == 1
                else _repair_message(problems, name, on_disk))
         log("Round %d of %d: asking %s..." % (rnd, max_rounds, model.MODELS[model_name]["title"]))
@@ -265,7 +278,7 @@ def _make(spec, path, log, request, model_name, max_rounds, tell):
             stats["tokens"], stats["seconds"], stats["tokens_per_second"]))
 
         (state / ("answer-%d.md" % rnd)).write_text(answer, encoding="utf-8")
-        edits = patch.parse(answer) if rnd > 1 else []
+        edits = patch.parse(plain_letters(answer)) if rnd > 1 else []
         if edits:
             fixed, failed = patch.apply({name: on_disk}, edits)
             log("  %d edit%s, %d placed" % (len(edits), "" if len(edits) == 1 else "s",
@@ -279,7 +292,7 @@ def _make(spec, path, log, request, model_name, max_rounds, tell):
                 continue
             source = fixed[name]
         else:
-            source = parse_source(answer)
+            source = parse_source(plain_letters(answer))
         if not source:
             problems = ["Your answer did not contain the game. Send the whole %s in one ```c "
                         "block starting // FILE: %s." % (name, name)] if rnd == 1 else \

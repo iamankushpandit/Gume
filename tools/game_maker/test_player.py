@@ -135,7 +135,7 @@ def test_a_call_that_is_too_slow_for_a_console_is_said():
     """It comes back, after more than a second of this computer's own time."""
     words = said(HEAD + "static volatile uint32_t w;\n" + FRAME % (
         PAINT + "n = 1;" + BUTTON % (40, 70) +
-        "if (hit) for (uint32_t i = 0; i < 0xFFFFFFFFu; i++) w = i;"))
+        "if (hit) for (uint32_t i = 0; i < 900000000u; i++) w = i;"))
     assert "keeps it waiting" in words, words
 
 

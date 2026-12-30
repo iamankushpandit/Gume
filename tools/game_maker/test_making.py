@@ -245,9 +245,26 @@ def test_only_what_the_words_hint_at_is_asked():
     assert idea.questions("Count the apples and press the number.") == []
     assert idea.questions("The player traces a letter with a finger.") == ["drawing"]
     assert idea.questions("Tap as fast as you can before they vanish") == ["quick-taps"]
-    for text in ("", "x" * 300, "A letter, and the player traces it with a finger; then the next one."):
-        w = idea.words(text)
-        assert scaffold.validate(dict(SPEC, title="Zz Words", **w)) == [], (text, w)
+    assert scaffold.validate(dict(SPEC, title="Zz Words", **idea.WORDS)) == []
+
+
+def test_what_was_typed_is_in_nothing_that_is_given_away():
+    """A game whose launcher words nobody wrote, made as the page makes one."""
+    typed = "My name is Zzzoe and I live in Zzelm Street. Make a game where I count apples."
+    with project(), Page() as page:
+        words = json.loads(page.ask("/api/words", {"idea": typed})[1])
+        assert not any(w in json.dumps(words) for w in ("Zzzoe", "Zzelm", "apples")), words
+        spec = a_game(idea=typed, subtitle=words["subtitle"], blurb=words["blurb"])
+        gid = spec["id"]
+        versions.add(spec, typed)
+        assert "Zzzoe" in page.ask("/api/state")[1].decode()        # it is kept here
+        for name in (".braino-game", "-card.zip"):
+            with zipfile.ZipFile(io.BytesIO(page.ask("/save/" + gid + name)[1])) as z:
+                assert len(z.namelist()) >= 2
+                for member in z.namelist():
+                    for word in (b"Zzzoe", b"Zzelm", b"apples"):
+                        assert word not in z.read(member), (member, word)
+        assert not any("Zz" in w for w in maker.submit.pr_body(spec, []).replace("Zz Test", "").split())
 
 
 class Page:
@@ -499,16 +516,188 @@ def test_damaged_notes_keep_nobody_from_the_games():
             assert json.loads((state / "rounds.json").read_text()) == [{"ok": True}], damage
 
 
-def test_a_maker_that_was_ended_in_a_change_mends_it():
+class Ended(BaseException):
+    """The program is gone: no Exception, so nothing on the way mends anything."""
+
+
+class Ending:
+    """Ends the program before the nth thing it does to the disk, and lets
+    nothing be done after it, by whatever clears up on the way out."""
+    at, done, over = None, 0, False
+
+    def begin(self, at):
+        self.at, self.done, self.over = at, 0, False
+
+    def end(self):
+        over, self.at = self.over, None
+        self.over = False
+        return over
+
+    def step(self):
+        if self.at is not None:
+            self.done += 1
+            if self.over or self.done >= self.at:
+                self.over = True
+                raise Ended
+
+    def heard(self, event, args):
+        if self.at is None:
+            return
+        if event == "open":
+            mode, flags = args[1] or "", args[2] if isinstance(args[2], int) else 0
+            if set(mode) & set("wax+") or flags & (os.O_WRONLY | os.O_RDWR):
+                self.step()
+        elif event in ("os.rename", "os.remove", "os.mkdir", "os.rmdir", "os.truncate"):
+            self.step()
+
+
+ENDING = Ending()
+sys.addaudithook(ENDING.heard)          # hears every write, whichever module makes it
+
+
+def _in_step(gid, says, what):
+    """The game is version `says`, everywhere at once."""
+    v = versions.folder(gid) / str(says)
+    assert versions.now(gid) == says and gid in dict(scaffold.made_games())
+    assert source(gid).encode() == (v / (gid + ".c")).read_bytes()
+    assert (card.folder(gid) / "game.wasm").read_bytes() == (v / "game.wasm").read_bytes()
+    assert source(gid).encode() in versions.card_files(gid)["game.wasm"]
+    assert (agent.pictures(gid) / "a.png").read_bytes() == b"%d" % says
+    assert not (agent.pictures(gid) / "b.png").exists() or says == 2 or what == "goes back"
+    assert not (scaffold.state_dir(gid) / "before").exists()
+
+
+def test_ended_at_any_step_the_game_is_whole():
+    """Every write of a change that fails, one that is kept and a going back,
+    with the power cut before it; and cut again while that is being mended."""
+    real = local.os.fsync
+    local.os.fsync = lambda _fd: ENDING.step()          # written, and not yet in its place
+    try:
+        for what in ("fails", "kept", "goes back"):
+            with project() as root:
+                spec = a_game()
+                gid, path = spec["id"], scaffold.source_path(spec["id"])
+
+                def change(n):
+                    path.write_text(source(gid) + "/* %d */\n" % n, encoding="utf-8", newline="\n")
+                    _build(spec, path, quiet)
+                    agent.pictures(gid).mkdir(parents=True, exist_ok=True)
+                    (agent.pictures(gid) / "a.png").write_bytes(b"%d" % n)
+                    if n == 2:
+                        (agent.pictures(gid) / "b.png").write_bytes(b"2")
+                change(1)
+                versions.add(spec, "One")
+                before = source(gid)
+                if what == "goes back":
+                    change(2)
+                    versions.add(spec, "Two")
+                start = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+                at, over = 0, True
+                while over:
+                    at += 1
+                    for p in [p for p in root.rglob("*") if p.is_file()]:
+                        if p not in start:
+                            p.unlink()
+                    for top in (versions.folder(gid), scaffold.state_dir(gid)):
+                        for p in [p for p in top.iterdir() if p.is_dir() and not any(p.rglob("*.*"))]:
+                            versions.shutil.rmtree(p)
+                    for p, data in start.items():
+                        p.parent.mkdir(parents=True, exist_ok=True)
+                        p.write_bytes(data)
+                    ENDING.begin(at)
+                    try:
+                        if what == "goes back":
+                            versions.go_back(gid, 1)
+                        else:
+                            with versions.trying(gid):
+                                change(2)
+                                if what == "kept":
+                                    versions.add(spec, "Two")
+                    except Ended:
+                        pass
+                    over = ENDING.end()
+                    versions._being_tried.clear()
+                    if over:                        # and started again, in vain the first time
+                        ENDING.begin(1 + at % 11)
+                        try:
+                            versions.mend_after_a_stop()
+                        except Ended:
+                            pass
+                        ENDING.end()
+                        versions.mend_after_a_stop()
+                    says = versions.now(gid)
+                    assert says in {"fails": (1,), "kept": (1, 2), "goes back": (1, 2)}[what], (what, at, says)
+                    if what == "goes back":         # its pictures are the last try's, not a version's
+                        (agent.pictures(gid) / "a.png").write_bytes(b"%d" % says)
+                    _in_step(gid, says, what)
+                    assert says == 2 or source(gid) == before
+                    if at % 5 and over:
+                        continue
+                    # And the next change begins from it and is kept.
+                    with versions.trying(gid):
+                        path.write_text(source(gid) + "/* next */\n", encoding="utf-8", newline="\n")
+                        _build(spec, path, quiet)
+                        n = versions.add(spec, "Next")
+                    assert versions.now(gid) == n and "/* next */" in source(gid)
+                assert says == {"fails": 1, "kept": 2, "goes back": 1}[what] and at > 10, (what, at)
+                print("   %s: ended at each of %d steps" % (what, at - 1))
+    finally:
+        ENDING.end()
+        local.os.fsync = real
+
+
+def test_a_file_another_program_has_open_loses_nothing():
+    with project():
+        spec = kept_game()
+        gid, before = spec["id"], source(spec["id"])
+        wasm = card.folder(gid) / "game.wasm"
+        was = wasm.read_bytes()
+
+        def fails():
+            with versions.trying(gid):
+                scaffold.source_path(gid).write_text(before + "/* half */", encoding="utf-8")
+                _build(spec, scaffold.source_path(gid), quiet)
+        with open(wasm, "rb"):                      # Windows replaces no file that is open
+            fails()
+        assert source(gid) == before and wasm.read_bytes() == was
+        # One that cannot even be written: put back later, and lost by nobody.
+        real = versions._write_over
+
+        def held(path, data):
+            if path == wasm:
+                raise PermissionError(13, "in use", str(path))
+            real(path, data)
+        versions._write_over = held
+        try:
+            fails()
+            assert versions.now(gid) == 1 and versions.card_files(gid)["game.wasm"] == was
+            versions.mend_after_a_stop()
+            for again in (versions.settle, lambda g: versions.trying(g).__enter__()):
+                try:
+                    again(gid)
+                except OSError as e:
+                    assert "game.wasm is open in another program" in str(e)
+                else:
+                    raise AssertionError("it went on with half a game")
+            assert gid in dict(scaffold.made_games())
+        finally:
+            versions._write_over = real
+        versions.mend_after_a_stop()
+        assert source(gid) == before and wasm.read_bytes() == was
+        assert not (scaffold.state_dir(gid) / "before").exists()
+
+
+def test_a_copy_that_was_cleared_away_is_made_from_the_version():
     with project():
         gid = kept_game()["id"]
         before = source(gid)
-        ended = versions.trying(gid)
+        ended = versions.trying(gid)            # held on to: let go, it would end as it should
         ended.__enter__()
         scaffold.source_path(gid).write_text("half a game", encoding="utf-8")
-        versions._being_tried.clear()           # the program is gone; the copy is there
+        versions._being_tried.clear()
+        versions.shutil.rmtree(scaffold.state_dir(gid) / "before")
         versions.mend_after_a_stop()
-        assert source(gid) == before and not (scaffold.state_dir(gid) / "before").exists()
+        assert source(gid) == before and versions.now(gid) == 1
 
 
 def _contrast(a, b):

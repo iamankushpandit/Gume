@@ -260,6 +260,7 @@ def remove(game_id, log=print):
     here (it has a spec) is ever removed."""
     if not (state_dir(game_id) / "spec.json").exists():
         raise ScaffoldError("'%s' was not made here, so it is not the maker's to remove." % game_id)
+    (state_dir(game_id) / "spec.json").unlink()     # so that half a game is never listed
     for path in (source_dir(game_id), card.folder(game_id), state_dir(game_id)):
         if path.exists():
             shutil.rmtree(path)

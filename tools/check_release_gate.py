@@ -235,6 +235,7 @@ HELD_STEPS = (
     ("game-maker-installer.yml", "build", "tools/game_maker/installer/build.py", None),
     ("game-maker-installer.yml", "build", "Get-FileHash $line[-1]", None),
     ("game-maker-installer.yml", "build", "unins000.exe", None),
+    ("game-maker-installer.yml", "build", "tools/game_maker/run_tests.py --all test_walls.py", None),
     ("game-maker-installer.yml", "fydeos", "tools/game_maker/installer/build_fydeos.py", None),
     ("game-maker-installer.yml", "fydeos", "sha256sum -c", None),
     ("game-maker-installer.yml", "fydeos", "docker run", None),

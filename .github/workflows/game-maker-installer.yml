@@ -69,7 +69,7 @@ jobs:
     # windows-2022 comes with an Inno Setup of its own, which is not used: the
     # step below installs the one whose licence is kept here.
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 50
     defaults:
       run:
         shell: pwsh
@@ -183,6 +183,20 @@ jobs:
             throw "$dir is still there after the uninstall"
           }
           "Installed, started and uninstalled; nothing left in $dir"
+
+      # With the compiler a person's own first start fetches, by the same code
+      # and checksums (about 780 MB, not kept between runs). Every other job has
+      # Ubuntu's clang, which hid that no game built with this one. The starting
+      # game and the examples are built, opened and pressed, and the walls round
+      # a source are tried against it.
+      - name: Build games with the compiler the maker installs
+        run: |
+          python tools/game_maker/setup.py --compiler
+          if ($LASTEXITCODE -ne 0) { throw "setup.py --compiler failed" }
+          $env:CLANG = "$PWD\.game-maker\toolchain\emsdk\upstream\bin\clang.exe"
+          if (-not (Test-Path $env:CLANG)) { throw "Setup left no $env:CLANG" }
+          python tools/game_maker/run_tests.py --all test_walls.py test_player.py
+          if ($LASTEXITCODE -ne 0) { throw "The tests failed with the compiler the maker installs" }
 
       - name: Say what was built
         run: |

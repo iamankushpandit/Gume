@@ -195,6 +195,8 @@ def _leb(data, at, signed=False):
         at += 1
         result |= (byte & 0x7F) << shift
         shift += 7
+        if shift > 70:
+            raise ValueError("a number that never ends")
         if not byte & 0x80:
             if signed and byte & 0x40:
                 result -= 1 << shift
