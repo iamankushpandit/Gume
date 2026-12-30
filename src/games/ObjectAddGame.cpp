@@ -47,7 +47,9 @@ using ShapeArithCourse::Op;
  * test asks layoutFor() with the canvas it has now, so a device pivoted
  * mid-question redraws the same question the other way up. */
 constexpr int16_t HEADER_Y = TOP_BAR_HEIGHT;
-constexpr int16_t LABEL_BOTTOM = 16;
+/* A panel's label is written at LABEL_Y in Caption; its foot in any language. */
+constexpr int16_t LABEL_Y = 7;
+constexpr int16_t LABEL_BOTTOM = LABEL_Y + Ui::Type::height(Ui::Type::Caption) + Ui::Type::CAPTION_UNDER;
 
 struct Layout {
     bool stacked;                   // the panels one over the other
@@ -78,7 +80,7 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
                  {8, 176, static_cast<int16_t>(w - 16), 82},
                  {0, HEADER_Y, w, 18}, {0, 48, w, 18}, 32, 50,
                  {12, 150, static_cast<int16_t>(w - 24), 26}, 163,
-                 12, 56, 272, 48, 42,
+                 12, 56, 276, 48, 38,
                  293, {0, 272, w, 44},
                  34, 13, 35, 30,
                  9, 38, 24, 21, 108,
@@ -88,9 +90,9 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
                  {8, 50, 132, 110},
                  {180, 50, 132, 110},
                  {0, HEADER_Y, 196, 50 - HEADER_Y}, {196, HEADER_Y, static_cast<int16_t>(w - 196), 50 - HEADER_Y}, 34, 34,
-                 {140, 90, 40, 32}, 106,
-                 15, 76, 172, 62, 42,
-                 162, {140, 148, 40, 28},
+                 {141, 90, 38, 32}, 106,
+                 15, 76, 178, 62, 42,
+                 162, {141, 148, 38, 28},
                  24, 10, 50, 26,
                  9, 32, 21, 24, 0,
                  66 - 2 * 24, 66 - 2 * 24};
@@ -100,9 +102,11 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
  * GAME_CANVAS_* appear here and nowhere else in this file. */
 constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
 constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
-/* The landscape tally, between the panels and above the sign. */
-constexpr Rect TALLY_LAND{static_cast<int16_t>(LAND.left.x + LAND.left.w), 58,
-                          static_cast<int16_t>(LAND.right.x - LAND.left.x - LAND.left.w), 18};
+/* The landscape tally, between the panels and above the sign. It, the sign and
+ * "= ?" are cleared a pixel short of the panels: side by side is not enough on
+ * a stretched canvas, where the clear took the panel's edge off. */
+constexpr Rect TALLY_LAND{static_cast<int16_t>(LAND.left.x + LAND.left.w + 1), 58,
+                          static_cast<int16_t>(LAND.right.x - LAND.left.x - LAND.left.w - 2), 18};
 static_assert(TALLY_LAND.y + TALLY_LAND.h <= LAND.sign.y, "the tally would touch the sign");
 constexpr bool fits(const Layout& l, int16_t w, int16_t h) {
     const Rect& p = l.left;
@@ -126,12 +130,14 @@ constexpr bool fits(const Layout& l, int16_t w, int16_t h) {
            /* A shape's erase box is 2r+3 square; neighbours must not share a pixel. */
            2 * l.smallR + 3 <= l.pitchX && 2 * l.smallR + 3 <= l.smallPitchY &&
            2 * l.bigR + 3 <= l.bigPitchX && 2 * l.bigR + 3 <= l.bigPitchY &&
-           l.stripH() >= 9 &&
+           /* The line of words between, in Caption, in every language. */
+           l.stripH() >= Ui::Type::CAPTION_OVER + Ui::Type::height(Ui::Type::Caption) +
+                             Ui::Type::CAPTION_UNDER &&
            l.buttonX + 3 * l.buttonStep + l.buttonW <= w &&
            l.buttonY + l.buttonH + Ui::BUTTON_SHADOW_DY <= h &&
            /* The sign's clear touches neither panel's border. */
            (l.stacked ? l.sign.y >= l.left.y + l.left.h && l.sign.y + l.sign.h <= l.right.y
-                      : l.sign.x >= l.left.x + l.left.w && l.sign.x + l.sign.w <= l.right.x);
+                      : l.sign.x > l.left.x + l.left.w && l.sign.x + l.sign.w < l.right.x);
 }
 static_assert(fits(LAND, GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT), "the landscape layout does not fit");
 static_assert(fits(PORT, GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH), "the portrait layout does not fit");
@@ -368,7 +374,8 @@ void ObjectAddGame::renderStatic(AppContext& host) {
 
 void ObjectAddGame::drawLeftLabel(Ui::Renderer& tft, uint8_t state) const {
     const Rect lp = layoutFor(tft.width(), tft.height()).left;
-    tft.fillRect(lp.x + 6, lp.y + 4, lp.w - 12, LABEL_BOTTOM - 3, Ui::panel());
+    tft.fillRect(lp.x + 6, lp.y + LABEL_Y - Ui::Type::CAPTION_OVER, lp.w - 12,
+                 LABEL_BOTTOM - LABEL_Y + Ui::Type::CAPTION_OVER, Ui::panel());
     char label[48];
     if (q_.op == Op::MakeUp) {
         snprintf(label, sizeof(label), tr("fill to %u"), static_cast<unsigned>(q_.whole));
@@ -377,7 +384,7 @@ void ObjectAddGame::drawLeftLabel(Ui::Renderer& tft, uint8_t state) const {
     }
     tft.setTextColor(Ui::muted(), Ui::panel());
     tft.setTextDatum(TC_DATUM);
-    tft.drawString(label, lp.x + lp.w / 2, lp.y + 7, 1);
+    tft.drawString(label, lp.x + lp.w / 2, lp.y + LABEL_Y, 1);
 }
 
 /* The left panel whole, in `state`. Idempotent: the same state paints the
@@ -434,7 +441,7 @@ void ObjectAddGame::drawQuestion(Ui::Renderer& tft) {
     tft.setTextColor(Ui::muted(), Ui::panel());
     tft.setTextDatum(TC_DATUM);
     tft.drawString(q_.op == Op::Add ? tr("add") : (q_.op == Op::TakeAway ? tr("take away") : tr("how many more")),
-                   rp.x + rp.w / 2, rp.y + 7, 1);
+                   rp.x + rp.w / 2, rp.y + LABEL_Y, 1);
     if (q_.op == Op::TakeAway) {
         for (uint8_t i = 0; i < q_.b; ++i) drawShape(tft, rp, q_.b, i, COL_REMOVED, true);
     } else if (q_.op == Op::MakeUp) {
@@ -508,8 +515,8 @@ void ObjectAddGame::renderDynamic(AppContext& host) {
             tft.setTextDatum(TR_DATUM);
             tft.drawString(tally, static_cast<int16_t>(dots - 7), static_cast<int16_t>(l.tallyY + (whole ? 0 : 4)),
                            whole ? Ui::Type::Text : Ui::Type::Caption);
-            tft.setTextDatum(MC_DATUM);
             goal_.between(tft, ladder_, announce_, dots, w, l.tallyY);
+            tft.setTextDatum(MC_DATUM);     // after it: "Top level" leaves another
             const Rect& sum = TALLY_LAND;
             tft.fillRect(sum.x, sum.y, sum.w, sum.h, Ui::bg());
             snprintf(tally, sizeof(tally), "%u/%u", static_cast<unsigned>(score_), static_cast<unsigned>(rounds_));
@@ -551,11 +558,8 @@ void ObjectAddGame::renderDynamic(AppContext& host) {
     if (bottom != drawnBottom_) {
         if (bottom == 0) {
             tft.fillRect(0, l.stripY(), w, l.stripH(), Ui::bg());
-            /* Portrait clears the buttons' shadows too (landscape keeps the
-             * row it always cleared, one short of the shadow's last). */
-            tft.fillRect(0, l.buttonY, w,
-                         static_cast<int16_t>(l.buttonH + (l.stacked ? Ui::BUTTON_SHADOW_DY + 1 : 2)),
-                         Ui::bg());
+            tft.fillRect(0, l.buttonY, w,       // the buttons and their shadows
+                         static_cast<int16_t>(l.buttonH + Ui::BUTTON_SHADOW_DY + 1), Ui::bg());
             tft.setTextColor(Ui::text(), Ui::bg());
             tft.setTextDatum(MC_DATUM);
             tft.drawString("= ?", static_cast<int16_t>(w / 2), l.equalsY, 4);
