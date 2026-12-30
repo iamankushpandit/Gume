@@ -11,6 +11,7 @@
 
 #include <Arduino.h>
 #include "ui/Lang.h"
+#include "ui/ListChips.h"
 #include "ui/Ui.h"
 
 /* Scrolling label/value list, as used by System Info.
@@ -141,11 +142,10 @@ public:
     /** Where the Action chip was last drawn; w == 0 when it is off screen. */
     const Rect& actionRect() const { return actionRect_; }
 
-    /* The id of the action chip under (x, y), or -1 for none. Only chips that
-     * were actually drawn are hit-testable: a chip scrolled out of view has no
-     * rect this frame and cannot be pressed, which is the behaviour a clipped
-     * list needs -- the alternative is a press landing on a control the player
-     * cannot see. */
+    /* The id of the action chip under (x, y), or -1 for none. Only what
+     * was actually drawn is hit-testable: a chip scrolled out of view has no
+     * rect this frame and cannot be pressed, and one the list's edge cuts is
+     * pressed on the part that shows (ui/ListChips.h). */
     int8_t actionAt(int16_t x, int16_t y) const;
 
 private:
@@ -160,17 +160,12 @@ private:
      * more chips than fit on a 240px panel at 22px a row. */
     static constexpr uint8_t MAX_ACTIONS = 8;
 
-    struct ActionHit {
-        Rect rect{};
-        int8_t id = -1;
-    };
-
     Row rows_[MAX_ROWS];
     uint8_t count_ = 0;
     Lang::Id language_ = Lang::Id::English;
     Rect actionRect_{};
     int16_t valueColumn_ = 0;
-    ActionHit actionHits_[MAX_ACTIONS];
+    ListChips::Hit actionHits_[MAX_ACTIONS];
     uint8_t actionHitCount_ = 0;
 
     /* What the panel shows, as of the last paint: one content hash per row,

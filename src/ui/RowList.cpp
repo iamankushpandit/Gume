@@ -127,12 +127,7 @@ void RowList::addAction(const char* label, int8_t id) {
 }
 
 int8_t RowList::actionAt(int16_t x, int16_t y) const {
-    for (uint8_t i = 0; i < actionHitCount_; ++i) {
-        if (actionHits_[i].rect.contains(x, y, TOUCH_HIT_SLOP)) {
-            return actionHits_[i].id;
-        }
-    }
-    return -1;
+    return ListChips::at(actionHits_, actionHitCount_, x, y, TOUCH_HIT_SLOP);
 }
 
 int16_t RowList::totalHeight() const {
@@ -299,15 +294,12 @@ void RowList::paint(Ui::Renderer& tft, const Rect& r, int16_t offset, bool full)
                                false, Ui::Type::Caption);
             }
             actionRect_ = chip;
-            /* Only chips that landed inside the viewport are recorded. The row
-             * loop above already skips rows wholly above or below it, but the
-             * one straddling an edge is drawn clipped -- and half a button is
-             * not a button you can aim at. */
-            if (actionHitCount_ < MAX_ACTIONS && chip.y >= r.y &&
-                chip.y + chip.h <= r.y + r.h) {
-                actionHits_[actionHitCount_].rect = chip;
-                actionHits_[actionHitCount_].id = row.actionId;
-                ++actionHitCount_;
+            /* A chip the edge cuts is recorded as the part that shows, which
+             * the d-pad's selector rings and presses like any other. */
+            const ListChips::Hit part = ListChips::seen(
+                {chip.x, chip.y, chip.w, chip.h, row.actionId}, r.y, r.h);
+            if (actionHitCount_ < MAX_ACTIONS && part.h > 0) {
+                actionHits_[actionHitCount_++] = part;
             }
         } else if (changed) {
             drawMeterBar(tft, Rect{labelX, y, static_cast<int16_t>(right - labelX), 8},
