@@ -27691,6 +27691,26 @@ msgstr "%s, %s के बाद क्या आता है?"
 msgid "%s, what comes just before the %s?"
 msgstr "%s, %s से ठीक पहले क्या आता है?"
 
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Which hand do you use?"
+msgstr "तुम किस हाथ से लिखते हो?"
+
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Left hand"
+msgstr "बायाँ हाथ"
+
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Right hand"
+msgstr "दायाँ हाथ"
+
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Both sides"
+msgstr "दोनों ओर"
+
 #: src/games/LetterTracerDraw.cpp
 #, fuzzy
 msgid "Again"

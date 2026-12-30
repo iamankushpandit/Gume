@@ -27691,6 +27691,26 @@ msgstr "%s: что идёт после шага «%s»?"
 msgid "%s, what comes just before the %s?"
 msgstr "%s: что идёт прямо перед шагом «%s»?"
 
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Which hand do you use?"
+msgstr "Какой рукой ты пишешь?"
+
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Left hand"
+msgstr "Левая"
+
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Right hand"
+msgstr "Правая"
+
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Both sides"
+msgstr "Обе"
+
 #: src/games/LetterTracerDraw.cpp
 #, fuzzy
 msgid "Again"

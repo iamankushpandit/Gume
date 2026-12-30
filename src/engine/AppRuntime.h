@@ -238,12 +238,6 @@ public:
     static uint32_t lockHoldMs();
     /* Resistive contact drops out mid-hold. Forgive gaps up to this long. */
     static constexpr uint32_t LOCK_CONTACT_GRACE_MS = 150;
-    /* How soon a contact that dropped out is still the same finger, after a
-     * change of screen (TouchSwallow.h). A read or two on a resistive panel,
-     * and shorter than anyone lifts a finger and puts it back; none on a
-     * capacitive one. */
-    static constexpr uint32_t TOUCH_DROPOUT_MS =
-        BOARD.touch.kind == TouchKind::ResistiveXpt2046 ? 60 : 0;
     /* Nobody unlocked: go back where we came from rather than sitting lit. */
     static constexpr uint32_t LOCK_TIMEOUT_MS = 12000;
 

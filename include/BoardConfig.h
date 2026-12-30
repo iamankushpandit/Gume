@@ -433,3 +433,9 @@ constexpr int16_t TOP_BAR_HEIGHT = 30;
 /* Named here because every game hit-tests with it; it is the profile's value,
  * not a second opinion about it. */
 constexpr int16_t TOUCH_HIT_SLOP = BOARD.touch.hitSlop;
+/* How soon a contact that dropped out is still the same finger
+ * (engine/TouchSwallow.h). A held press on a resistive panel reads as no
+ * finger for a read or two, and this is shorter than anyone lifts a finger
+ * and puts it back; a capacitive panel has no such gaps. */
+constexpr uint32_t TOUCH_DROPOUT_MS =
+    BOARD.touch.kind == TouchKind::ResistiveXpt2046 ? 60 : 0;
