@@ -29,6 +29,7 @@ steps one at a time. The page (maker.py) calls the same functions.
 """
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -37,6 +38,7 @@ sys.path.insert(0, str(HERE))
 
 import card      # noqa: E402
 import host      # noqa: E402
+import local     # noqa: E402
 import needs as needs_mod  # noqa: E402
 import scaffold  # noqa: E402
 
@@ -79,6 +81,12 @@ def cmd_build(args):
 
 
 def cmd_test(args):
+    if args.program:
+        os.environ["BRAINO_HOST_BIN"] = os.path.abspath(args.program)
+    if args.out:            # everything this run makes, so that two can run at once
+        local.WORK = Path(args.out).resolve()
+        card.CARD = local.WORK / "card"
+        host.RUNS, host.SHOTS = local.WORK / "runs", local.WORK / "preview"
     spec = scaffold.load_spec(args.id)
     problems, _dest = card.build(spec, scaffold.source_path(args.id))
     if problems:
@@ -118,6 +126,9 @@ def main(argv=None):
     for name, fn in (("build", cmd_build), ("test", cmd_test), ("remove", cmd_remove)):
         p = sub.add_parser(name)
         p.add_argument("id")
+        if name == "test":
+            p.add_argument("--program", help="the PC build to open it in, instead of the maker's own")
+            p.add_argument("--out", help="a folder for everything the test makes, instead of .game-maker")
         p.set_defaults(fn=fn)
     p = sub.add_parser("card")
     p.add_argument("id")

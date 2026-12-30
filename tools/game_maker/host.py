@@ -88,6 +88,7 @@ PLAYER = "Tester"        # the player each run gives the game to
 PAIRING_CODE = "5307"    # the console's code for its remote, given to it (BRAINO_PHONE_CODE) to type back
 PRESSES = 5              # controls pressed, by each way of pressing, a shape
 SETTLE = 0.7             # seconds from a press to looking at what it did
+ANSWER_S = 5             # and how long a busy computer is given before nothing happened
 JOIN_CARD_S = 20         # the phones' join card (host/src/HostPhonesState.h, JOIN_CARD_MS)
 
 NO_PROGRAM = ("There is no PC build with card games on this computer, so the game was not "
@@ -576,6 +577,17 @@ class _Play:
             return None
         return self.differs(before, after)
 
+    def answered(self, before):
+        """What a press did: looked at after SETTLE, and again while nothing
+        has changed, because other tests may be running beside this one."""
+        end = time.time() + ANSWER_S
+        time.sleep(SETTLE)
+        while True:
+            said = self.judge(before, self.con.look())
+            if said is not False or time.time() >= end:
+                return said
+            time.sleep(0.3)
+
     def owes_answer(self, route):
         """Whether a game that ignored this route has a fault: not when it
         needs a finger that this route does not give (the console's listing
@@ -594,9 +606,8 @@ class _Play:
             label = self._label(st, box)
             before = self.con.look()
             self.con.host("tap %d %d" % drive.centre(box))
-            time.sleep(SETTLE)
             presses.append({"what": "tapped %s" % label,
-                            "answered": self.judge(before, self.con.look())})
+                            "answered": self.answered(before)})
             pressed.add(box)
         if self.layout:
             w, h = self.layout
@@ -606,9 +617,8 @@ class _Play:
                 for fx in (1, 3, 5):
                     self.con.host("tap %d %d" % (w * fx // 6, self.top + ah * fy // 6))
                     time.sleep(0.25)
-            time.sleep(SETTLE)
             presses.append({"what": "tapped nine points across its area",
-                            "answered": self.judge(before, self.con.look())})
+                            "answered": self.answered(before)})
         return presses, bool(pressed)
 
     # ---- the selector: the d-pad and A, or a remote's arrows and OK
@@ -647,10 +657,9 @@ class _Play:
             arrows = " ".join(goal[1])
             before = self.con.look()
             press("a")
-            time.sleep(SETTLE)
             presses.append({"what": "%s%s on %s" % (("%s, then " % arrows) if arrows else "",
                                                      confirm_word, self._label(st, box)),
-                            "answered": self.judge(before, self.con.look())})
+                            "answered": self.answered(before)})
             pressed.add(box)
         return presses, bool(drive.own(self.con.walk))
 
@@ -693,9 +702,8 @@ class _Play:
                 ph.send("t d %d %d" % drive.pad_point(px, py, w, h))
                 time.sleep(0.06)
             ph.send("t u")
-            time.sleep(SETTLE)
             presses.append({"what": "drew a short stroke across %s" % label,
-                            "answered": self.judge(before, self.con.look())})
+                            "answered": self.answered(before)})
         return presses, bool(boxes)
 
     # ---- phones' buzzers on four answers
@@ -719,8 +727,7 @@ class _Play:
             if not self._phase(ph, ("answering",), 5, mine=True):
                 return [{"what": what + " (the buzz was not taken)", "answered": None}], True
             ph.send("answer 0")
-            time.sleep(SETTLE)
-            return [{"what": what, "answered": self.judge(before, self.con.look())}], True
+            return [{"what": what, "answered": self.answered(before)}], True
         finally:
             ph.send("party 0")
             time.sleep(0.3)

@@ -255,6 +255,15 @@ def test_a_press_that_changes_nothing_is_the_games():
         assert "found nothing to stop on" in out["problems"][0], out
 
 
+def test_an_answer_that_comes_late_is_an_answer():
+    """Other tests run beside this one (tools/pc_tests.py), so a press can take
+    seconds to show. Later than ANSWER_S is not an answer."""
+    for how in ("touch", "pad", "tv"):
+        out, _con = run(how, game=Game(late=3))
+        assert out["result"] == "played" and not out["problems"], (how, out)
+        assert out["drive"][0]["presses"][0]["answered"] is True, (how, out)
+
+
 def test_a_game_that_needs_a_finger_owes_the_selector_nothing():
     """Trace on a console with keys beside its touch: its taps are what must be
     answered, and the listing is what keeps it off a console with keys alone."""

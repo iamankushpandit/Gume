@@ -114,7 +114,7 @@ if [ -z "${BRAINO_PYTHON_ARCHIVE:-}" ]; then
 fi
 
 step "2. The installed copy's own tests and checks"
-for t in test_needs.py test_patch.py test_setup.py; do
+for t in test_needs.py test_patch.py test_setup.py test_making.py; do
   "$PY" "$DIR/tools/game_maker/$t" || fail "$t failed in the installed copy"
 done
 for c in check_licenses.py check_identifiers.py; do
