@@ -173,9 +173,15 @@ bool DataFiles::write(const char* name, const void* src, size_t len) {
     pathOf(name, tmp, ".tmp");
     File f = LittleFS.open(tmp, FILE_WRITE);
     if (!f) return false;
-    const bool whole = f.write(static_cast<const uint8_t*>(src), len) == len;
+    const bool taken = f.write(static_cast<const uint8_t*>(src), len) == len;
     f.close();
-    if (!whole) {
+    /* The record's end is written only as the file is closed, and close()
+     * does not say that it failed: what is there now does. A piece of a
+     * record must never take the place of a whole one. */
+    char half[40];
+    struct stat now;
+    snprintf(half, sizeof(half), "%s.tmp", name);
+    if (!taken || !facts(half, now) || static_cast<size_t>(now.st_size) != len) {
         LittleFS.remove(tmp);
         return false;
     }

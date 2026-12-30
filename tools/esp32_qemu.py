@@ -68,7 +68,9 @@ the firmware does and to fill what is left. A record that has no room takes
 the place of the one written longest ago; one that is kept already is written
 again without costing another; and with the storage full to the last block,
 the file system having said so, a record is refused, nothing kept before is
-lost for it, and Braino answers. What was in the way gone, it is kept.
+lost for it, and Braino answers. What was in the way gone, it is kept. It
+says how long a write takes with 80 records there, and last the flash refuses
+the end of a record: the one kept before must still be there, whole.
 
 `walk` -- does every screen of Braino draw, and answer a press? The same
 env:qemu image, started with no window, QEMU's machine protocol (QMP) on one
@@ -819,6 +821,8 @@ def check_console(binary, image, expect_commit):
 
 # src/hal/DataRoom.h's: the blocks a new record leaves free.
 STORAGE_RESERVE = 8
+# Every record a board keeps of five players: test/host/data_room_test.cpp.
+STORAGE_RECORDS = 80
 
 
 def check_storage(binary, image):
@@ -837,6 +841,7 @@ def check_storage(binary, image):
             said = port.files("record " + name)
             if said[1] != wanted:
                 fail("the record %s was %s, not %s" % (name, said[1], wanted))
+            return int(said[3].split("=")[1])
 
         def there(**names):
             for name, wanted in names.items():
@@ -873,8 +878,27 @@ def check_storage(binary, image):
         record("p2-new", "kept")
         there(p0_first=True, p1_third=True, p2_new=True)
         ask(run, "identify", IDENTIFY, "identify")
-        say("PASS: a new record took the place of the one written longest ago, "
-            "and no other's")
+        say("A new record took the place of the one written longest ago, and "
+            "no other's")
+
+        # Five players with every record a board keeps of them.
+        port.files("empty")
+        names = ["p%d-r%02d" % (n % 5, n // 5) for n in range(STORAGE_RECORDS - 3)]
+        for name in names:
+            record(name, "kept")
+        there(p0_first=True, p1_third=True, p2_new=True)
+        took = sorted(record(name, "kept") for name in names[:9])
+        say("With %d records kept, writing one again took %d ms, %d at the most, in "
+            "QEMU: its flash is not a board's" % (STORAGE_RECORDS, took[4], took[-1]))
+
+        # Last, because without the mend it is a record that is lost.
+        said = port.files("cut p0-first")[1]
+        if said != "refused":
+            fail("a record whose end was not written was said to be %s" % said)
+        there(p0_first=True)
+        record("p0-first", "kept")
+        ask(run, "identify", IDENTIFY, "identify")
+        say("PASS: the record whose successor was cut short is whole still")
         return True
     except Failed as why:
         say("FAIL: %s" % why)
