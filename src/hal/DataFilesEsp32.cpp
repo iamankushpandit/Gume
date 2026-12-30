@@ -18,6 +18,7 @@
  * leaves available() false and the practice log keeps nothing. */
 
 #include "DataFiles.h"
+#include "DataRoom.h"
 #include "Watchdog.h"
 
 #include <FS.h>
@@ -25,6 +26,9 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <utime.h>
 
 namespace {
 
@@ -55,7 +59,96 @@ const char* pathOf(const char* name, char (&buf)[40], const char* suffix = "") {
     return buf;
 }
 
+/* A file's size and when it was written, asked of the VFS: LittleFS.open()
+ * logs an error for each file that is not there. */
+bool facts(const char* name, struct stat& st) {
+    char whole[48];
+    snprintf(whole, sizeof(whole), "/braino/%s", name);
+    return ::stat(whole, &st) == 0;
+}
+
+/* The partition, as DataRoom::make() asks for it. */
+struct Partition {
+    uint32_t used() const {
+        return static_cast<uint32_t>((LittleFS.usedBytes() + DataRoom::BLOCK - 1) / DataRoom::BLOCK);
+    }
+    uint32_t total() const { return static_cast<uint32_t>(LittleFS.totalBytes() / DataRoom::BLOCK); }
+    DataRoom::Oldest oldest(const char* except) const {
+        struct Look {
+            DataRoom::Oldest oldest;
+            const char* except;
+        } look{{}, except};
+        DataFiles::forEach("p", [](const char* name, void* ctx) {
+            Look& l = *static_cast<Look*>(ctx);
+            struct stat st;
+            if (facts(name, st)) l.oldest.see(name, static_cast<uint32_t>(st.st_mtime), st.st_size, l.except);
+        }, &look);
+        return look.oldest;
+    }
+    bool giveUp(const char* name) const {
+        /* Not whose it was: this line gets pasted into reports. */
+        Serial.println("[files] full: the record written longest ago is given up");
+        return DataFiles::remove(name);
+    }
+};
+
+uint32_t newest = 0;         // the latest stamp on any record, once it is known
+bool newestKnown = false;
+
+/* The file system has just stamped this file with the clock. A clock nobody
+ * has set starts from nothing at each start, so its stamp says nothing: the
+ * file is stamped later than every other instead. The others are read once a
+ * start, and never on a console that has a date. */
+void stampNewest(const char* name) {
+    const uint32_t now = static_cast<uint32_t>(time(nullptr));
+    if (now >= DataRoom::DATED) {
+        newest = now;
+        return;
+    }
+    if (!newestKnown) {
+        newestKnown = true;
+        DataFiles::forEach("p", [](const char* file, void*) {
+            struct stat st;
+            if (facts(file, st) && static_cast<uint32_t>(st.st_mtime) > newest) {
+                newest = static_cast<uint32_t>(st.st_mtime);
+            }
+        }, nullptr);
+    }
+    newest = DataRoom::stamp(now, newest);
+    char whole[48];
+    snprintf(whole, sizeof(whole), "/braino/%s", name);
+    struct utimbuf when;
+    when.actime = when.modtime = static_cast<time_t>(newest);
+    ::utime(whole, &when);
+}
+
 }  // namespace
+
+/* THE FILE SYSTEM MAY SAY THAT IT IS FULL (issue 442). The core's
+ * esp_littlefs 1.14.1 mounts with a block count of 0, "find it yourself"
+ * (esp_littlefs.c:945), and littlefs 2.9.0 divides by that number in the line
+ * that reports there is no room (lfs.c:689-691, lfs_alloc()): the console
+ * restarts where the write should have failed. littlefs 2.9.3 mended it, and
+ * no Arduino core of this generation has that one.
+ *
+ * DataRoom.h keeps the records away from there. This is for every other
+ * writer, a bench's card games among them: each mount comes through here
+ * (-Wl,--wrap=lfs_mount, platformio.ini), and the count it found is put where
+ * the division reads it. The core ships no header for these two structures,
+ * so their fields are told by their place, and nothing is written unless the
+ * fields beside it are what they must be. tools/esp32_qemu.py storage fills
+ * the partition and fails if this stops working. */
+extern "C" int __real_lfs_mount(uint32_t* fs, uint32_t* config);
+extern "C" int __wrap_lfs_mount(uint32_t* fs, uint32_t* config) {
+    constexpr uint8_t FS_CONFIG = 26, FS_BLOCKS = 27;           // lfs_t: cfg, block_count
+    constexpr uint8_t CONFIG_BLOCK = 7, CONFIG_BLOCKS = 8;      // lfs_config: block_size, block_count
+    const int result = __real_lfs_mount(fs, config);
+    if (result == 0 && fs[FS_CONFIG] == reinterpret_cast<uintptr_t>(config) &&
+        config[CONFIG_BLOCK] == DataRoom::BLOCK && config[CONFIG_BLOCKS] == 0) {
+        config[CONFIG_BLOCKS] = fs[FS_BLOCKS];
+    }
+    return result;
+}
 
 bool DataFiles::available() { return up(); }
 
@@ -71,6 +164,11 @@ bool DataFiles::read(const char* name, void* dst, size_t len) {
 
 bool DataFiles::write(const char* name, const void* src, size_t len) {
     if (!up()) return false;
+    struct stat kept;
+    const bool again = facts(name, kept) &&
+                       DataRoom::blocksFor(kept.st_size) >= DataRoom::blocksFor(len);
+    Partition partition;
+    if (!DataRoom::make(partition, name, len, again)) return false;
     char tmp[40], path[40];
     pathOf(name, tmp, ".tmp");
     File f = LittleFS.open(tmp, FILE_WRITE);
@@ -81,9 +179,11 @@ bool DataFiles::write(const char* name, const void* src, size_t len) {
         LittleFS.remove(tmp);
         return false;
     }
-    pathOf(name, path);
-    LittleFS.remove(path);   // rename does not replace on every VFS
-    return LittleFS.rename(tmp, path);
+    /* LittleFS replaces the old file in the same step. It used to be removed
+     * first, and a power cut between the two lost it. */
+    if (!LittleFS.rename(tmp, pathOf(name, path))) return false;
+    stampNewest(name);
+    return true;
 }
 
 bool DataFiles::remove(const char* name) {

@@ -745,6 +745,13 @@ thirty days it was practised, with how many questions, how many right and how
 long they took. The **Practice** tab in Scores charts it, a game or a level at
 a time. Guest's practice is not kept.
 
+On the ESP32 boards these records, and those *Progress* reads, have a storage
+of their own, 448 KB. Five players with every record they can have take up
+about four fifths of it, and a record is replaced by its next, never added to,
+so a year of play fills it no further. Should something else fill it, the
+record written longest ago is given up for the new one, whichever player's it
+is. *System Info -> Memory* shows the administrator how full it is.
+
 **Mix Bag** keeps a level of its own and moves nobody else's: an answer there
 never changes the player's level in the quiz the question came from. Its
 rounds are kept by subject, so its chart says which subjects are going well.
@@ -2103,6 +2110,7 @@ Five more screens, all of them ordinary `Game` subclasses like everything else:
 - **System Info** -- seven tabs: board, memory, network, BLE, battery, app
   state and traffic. This is a diagnostics screen, not a toy: chip and reset
   reason, heap with a fragmentation meter, NVS usage and namespace counts,
+  how full the storage of the players' records is,
   Wi-Fi throughput, watchdog stalls, and the branch, commit and build time
   this firmware was built from. **Traffic** lists every request the console
   made to the internet in the last 31 days -- each NTP time query, time-zone
@@ -2964,7 +2972,9 @@ request that changes only documents builds no board.
   check's time limits instead. Last, Word Search is played there by the very
   test that plays it on the PC, once by keys and once by touch; the setup is
   gone through first, and whatever that chip lacks -- phones, radios, a
-  speaker -- is listed as left out, with the reason. **What still needs a
+  speaker -- is listed as left out, with the reason. And the storage the
+  players' records are in is filled to the last block, and one more record is
+  written: the console must stay up and keep it. **What still needs a
   board:**
   the real panel's controller and its SPI timing, resistive touch and its
   calibration, sound, the radios, the SD card and the battery, none of which the emulator has (`tools/esp32_qemu.py`).
@@ -3313,6 +3323,7 @@ src/
     BoardKiosk.cpp      the administrator's answer to keeping it on Braino
     ScreenOrientation.h which way up the screen is read and turned, from all of those (pure)
     DataFilesEsp32.cpp  a small file store on the spare flash partition
+    DataRoom.h          is there room on it, and which record goes if not (pure)
     SystemFactsEsp32.cpp  what System Info says about the machine: a board's answer
     AppImage.h          how long the running app is, read from its headers (pure)
     SystemSuspendEsp32.cpp  Deep sleep: a board cannot be woken from it, so no

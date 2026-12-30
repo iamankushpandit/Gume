@@ -180,7 +180,8 @@ rule; the last group is the part only reading catches.
 | No image but the Attaky Core's carries an Attaky-only symbol, and no board's a sound set beside the default; an image without Mix Bag carries none of the quizzes' providers | `check_platforms.py --elf .pio/build`, after a build |
 | The emulator walk tells a dimmed tile from a game whatever the console's clock does meanwhile, waits for the answers the firmware gives, judges every line said while it waits, and reads a panic to its end, with each core's backtrace | `check_emulator_walk.py` |
 | A game sent to the emulated ESP32 arrives whole or the run fails: a `wasm-put` with no reply is asked again, never a command that changes anything else, each time is in the log, and more than twelve in a run fail it | `check_on_chip_send.py` |
-| The QEMU panel, touch, keys, fixed random numbers and flash guard, and the screen's controls said in words (`GUME_SAYS_CONTROLS`), are `env:qemu`'s alone: only it names `include/emulator/esp32-qemu/` or wraps a call, nothing under `src/` includes it, and no product image carries its symbols | `check_platforms.py`, and `--elf` after a build |
+| A full data partition never restarts an ESP32 board: `DataFiles::write()` asks `DataRoom.h` first, the record written longest ago makes room, and what would have none even so is refused | `data_room_test.cpp`, and `esp32_qemu.py storage` (the `esp32-qemu` job) |
+| The QEMU panel, touch, keys, fixed random numbers and flash guard, and the screen's controls said in words (`GUME_SAYS_CONTROLS`), are `env:qemu`'s alone: only it names `include/emulator/esp32-qemu/` or wraps a call (but for `lfs_mount`, which every ESP32 image must wrap: the core's file system restarts a console whose data partition is full), nothing under `src/` includes it, and no product image carries its symbols | `check_platforms.py`, and `--elf` after a build |
 | Nothing is published until every image is built and every emulator test has passed: `release.yml`'s one publishing job needs the checks, both walks (as built, and with card games on), Android, the ESP32 builds, the ESP32 images started in QEMU, both card workflows, the card games, the game maker's installers and the Pi card update run on made-up cards; the Pi images must answer `identify` in QEMU; every ESP32 image must start as far as its app in QEMU and `env:qemu` answer `identify` and walk every screen, in a pull request (`verify` judges it) and a release; the site waits for every release; the card workflows refuse a versioned card; the checks run every checker, `check_game_tests.py` among them, and skip none but `check_about.py` | `check_release_gate.py` |
 | The card workflows' trigger paths and Buildroot version match `card_inputs.py` and `build.sh`; what they leave out as the ESP32's alone is exactly what the PC build does not compile; an OS base is taken only from a run of `dev` or `main` of this repository and stored only by one, the Raspberry Pi's only after its image answered in QEMU; a weekly build uses none | `check_card_inputs.py` |
 | A change to what a job of CI runs starts that job: each script its steps name, what that script uses, the headers a build takes from outside `src/` and the job's own workflow, for every job a pull request may skip (the board builds, the emulator's walk, the PC build, both walks, Android, the game maker's installers) and both card workflows | `check_ci_inputs.py` |
@@ -871,14 +872,15 @@ What follows from the classification:
   (Espressif's fork, the release pinned with its SHA-256 in
   `tools/esp32_qemu.py`; the owner's decision of 2026-12-22 on issue 34),
   by `esp32-qemu.yml`, which `ci.yml` calls after its builds -- `verify`
-  judges it -- and `release.yml` on the images it publishes. Three
+  judges it -- and `release.yml` on the images it publishes. Four
   checks: each merged image passes only if the app prints its first
   line after the bootloader (`esp_core_dump_flash: No core dump partition
   found!` -- the Arduino core's bootloader prints nothing at all, so the
   app's own first line is the evidence that the bootloader read the
   partition table and verified app0); `env:qemu` is booted until
   Braino answers `identify` with this commit and a few commands that only
-  read; and **`env:qemu` is walked** -- it draws into QEMU's virtual RGB
+  read; its data partition is filled and one more record written
+  (`storage`); and **`env:qemu` is walked** -- it draws into QEMU's virtual RGB
   panel and takes taps from the second UART, and `esp32_qemu.py walk`
   skips the setup, opens every game tile as Guest and every system app
   as the administrator, and photographs each screen with QMP's
@@ -1067,16 +1069,19 @@ need it:
   and no board of this kind has: the Attaky Core's clip-on gamepad, answered
   at its I2C addresses from `key a` on UART1, so the module's own driver, the
   jobs and the selector run as they do there; and random numbers that are the
-  same every run. **`src/` knows one thing for it, `GUME_SAYS_CONTROLS`**
+  same every run. `QemuFiles.cpp` fills the data partition and writes a
+  record through `DataFiles`, told by `fill N` and `record NAME` on UART1.
+  **`src/` knows one thing for it, `GUME_SAYS_CONTROLS`**
   (`engine/AppRuntimeControlsLog.cpp`): the controls on the screen in words,
   a player's name among them, so it is set in the emulator's profile alone,
   and an image that set it would not link. Nothing else under `src/` knows
   any of this exists. `check_platforms.py` holds all of it, `--elf` on every
   board's image. `python
   tools/esp32_qemu.py console --build .pio/build/qemu` boots it until
-  Braino answers `identify`, and `walk` opens every screen;
+  Braino answers `identify`, `storage` fills its data partition and writes
+  once more, and `walk` opens every screen;
   `tools/walk_test.py .pio/build/qemu --on esp32 --play wordsearch` plays the
-  PC's own tests there. CI does all three in `esp32-qemu.yml`. Never flash it to a board.
+  PC's own tests there. CI does all four in `esp32-qemu.yml`. Never flash it to a board.
 
 ### Every build is stamped, and nothing about the stamp is a `-D`
 
@@ -2671,8 +2676,8 @@ include/boards/           one header per supported board -- the ONLY place
                           in the tree that names a GPIO
 include/emulator/         esp32-qemu.h: env:qemu's profile, a board for
                           Espressif's QEMU rather than a real one;
-                          esp32-qemu/: its panel, touch, keys and flash
-                          guard
+                          esp32-qemu/: its panel, touch, keys, flash
+                          guard and what fills its storage
 include/AppVersion.h      the version and the product's name
 include/UpdateChannel.h   the update check's one compiled-in address
 src/main.cpp              bringup entrypoint + normal app setup/loop
@@ -2892,7 +2897,9 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           PixelCode (what it is sent; pure, host-tested),
                           DataFiles (whole
                           files for what is too big for NVS: the practice
-                          records), UpdateGate (when the update check may
+                          records) + DataRoom (is there room for one more,
+                          and which goes if not; pure, host-tested),
+                          UpdateGate (when the update check may
                           run; pure, host-tested), BoardUpdate (is a newer
                           firmware available -- a notice, never an OTA),
                           PlayerLook (a
@@ -3176,7 +3183,8 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           esp32_qemu.py (fetches Espressif's QEMU, starts
                           an ESP32 image as far as its app, boots
                           env:qemu until Braino answers `identify`, and
-                          walks every screen of it with screendumps),
+                          walks every screen of it with screendumps, and
+                          fills its data storage and writes once more),
                           check_emulator_walk.py (that walk, run on a
                           stand-in for the console with its clock turning),
                           check_on_chip_send.py (how on_chip.py sends a game
@@ -3278,7 +3286,8 @@ site/                     index.template.html — the GitHub Pages landing page;
                           sanitizers, as built and with card games on),
                           esp32-qemu.yml (every ESP32 image started in
                           QEMU as far as its app, and env:qemu booted to
-                          its serial console and walked screen by screen),
+                          its serial console, its storage filled, and
+                          walked screen by screen),
                           android.yml (Android compiled, and played in
                           Google's emulator,
                           nothing kept), card-games.yml (every game
@@ -3372,7 +3381,7 @@ is one run, from the tag's commit, of jobs that one `publish` job needs:
 | `gate-cards` | `walk.yml` with `card-games: true`: the same walk of the PC build with card games on, as the Linux card images are built, opening a card game as the administrator |
 | `android` | `android.yml`: Android compiles for both processors, and the shared tests play Word Search in Google's emulator; nothing of it is kept |
 | `esp32` | every product environment (`tools/envs.py --product`, never a list in the YAML), packed by `tools/pack_release.py`, its checksums verified |
-| `esp32-qemu` | `esp32-qemu.yml`: every image `esp32` packed, started in Espressif's QEMU until the bootloader has verified the app and the app has started; `env:qemu` booted until Braino answers `identify` with this commit, then every game and system app opened on QEMU's panel and photographed. The real panel's SPI timing, resistive touch, sound, the radios, the SD card and the battery are not tested |
+| `esp32-qemu` | `esp32-qemu.yml`: every image `esp32` packed, started in Espressif's QEMU until the bootloader has verified the app and the app has started; `env:qemu` booted until Braino answers `identify` with this commit, its data storage filled and written to once more, then every game and system app opened on QEMU's panel and photographed. The real panel's SPI timing, resistive touch, sound, the radios, the SD card and the battery are not tested |
 | `pi` | `pi-image.yml`: both Raspberry Pi images built and booted in QEMU until Braino answers `identify` with this commit |
 | `card` | `card-image.yml`: the RG40XX V's card built (not booted: QEMU has no such machine) |
 | `gamemaker` | `game-maker-installer.yml`: the game maker's Windows installer built with Inno Setup from the tag, installed, started until its page answers, and uninstalled; and its FydeOS installer built from the tag and tried the same way in Debian 12 and 13 containers; `publish` attaches both with their `.sha256` files and adds them to `SHA256SUMS.txt`. **Held back from the release** (below): while it is, this job builds nothing and passes, and `publish` attaches nothing of it |

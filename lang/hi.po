@@ -37826,6 +37826,16 @@ msgstr "पहरेदार"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
+msgid "Players' records"
+msgstr "खिलाड़ियों के रिकॉर्ड"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Full: oldest go first"
+msgstr "भरा: पुराने पहले हटेंगे"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
 msgid "Loop load"
 msgstr "लूप का बोझ"
 

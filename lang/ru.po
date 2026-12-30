@@ -37826,6 +37826,16 @@ msgstr "Сторож"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
+msgid "Players' records"
+msgstr "Записи игроков"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Full: oldest go first"
+msgstr "Нет места: старые удаляются"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
 msgid "Loop load"
 msgstr "Загрузка цикла"
 
