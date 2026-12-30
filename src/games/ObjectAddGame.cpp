@@ -107,6 +107,10 @@ constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
  * a stretched canvas, where the clear took the panel's edge off. */
 constexpr Rect TALLY_LAND{static_cast<int16_t>(LAND.left.x + LAND.left.w + 1), 58,
                           static_cast<int16_t>(LAND.right.x - LAND.left.x - LAND.left.w - 2), 18};
+/* What the tally may be wide: the whole gap. Its last column is blank, so
+ * "10/12", 39 wide in the boards' font, is Text like "9/10" before it. */
+constexpr int16_t TALLY_ROOM = static_cast<int16_t>(LAND.right.x - LAND.left.x - LAND.left.w);
+static_assert(TALLY_ROOM >= 4 * 8 + 7, "the tally would shrink at the tenth right answer");
 static_assert(TALLY_LAND.y + TALLY_LAND.h <= LAND.sign.y, "the tally would touch the sign");
 constexpr bool fits(const Layout& l, int16_t w, int16_t h) {
     const Rect& p = l.left;
@@ -521,7 +525,7 @@ void ObjectAddGame::renderDynamic(AppContext& host) {
             tft.fillRect(sum.x, sum.y, sum.w, sum.h, Ui::bg());
             snprintf(tally, sizeof(tally), "%u/%u", static_cast<unsigned>(score_), static_cast<unsigned>(rounds_));
             tft.drawString(tally, static_cast<int16_t>(sum.x + sum.w / 2), static_cast<int16_t>(sum.y + sum.h / 2),
-                           tft.textWidth(tally, Ui::Type::Text) <= sum.w ? Ui::Type::Text : Ui::Type::Caption);
+                           tft.textWidth(tally, Ui::Type::Text) <= TALLY_ROOM ? Ui::Type::Text : Ui::Type::Caption);
         }
         tft.setTextDatum(TL_DATUM);
         drawnScore_ = score_;
