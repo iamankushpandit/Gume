@@ -177,7 +177,7 @@ void LetterTracer::updateGuide() {
     if (len2 < 0.5f) return;
     const float ux = dx / len2;
     const float uy = dy / len2;
-    const Layout l = layoutFor(canvasW_, canvasH_);
+    const Layout l = lay();
 
     float bestClear = -1.0e9f;
     for (int8_t side = 1; side >= -1; side -= 2) {
@@ -290,7 +290,7 @@ void LetterTracer::planArrows() {
 void LetterTracer::placeArrow(uint8_t s, float arc, bool numbered, float cx, float cy) {
     if (arrowCount_ >= MAX_ARROWS) return;
     const Stroke& st = glyph().strokes[s];
-    const Layout l = layoutFor(canvasW_, canvasH_);
+    const Layout l = lay();
 
     /* The point `dist` pixels along the stroke, by walking its segments. */
     auto pointAt = [&](float dist, float& px, float& py) {

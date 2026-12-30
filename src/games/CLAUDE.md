@@ -1391,16 +1391,48 @@ size), `ElementsCard.cpp` (an element's card and its atom) and
 the pulsing next-dot, the side columns of controls, the progress bar. Trace
 (print) and Cursive are shells over it -- a glyph table, a list of alphabets,
 and a name. Add a third tracing game the same way; do not copy the engine.
-It is four files: `LetterTracer.cpp` (logic), `LetterTracerDraw.cpp`
-(painting), `LetterTracerArrows.cpp` (where the arrows go) and
-`LetterTracerWords.cpp` (printed words), sharing `LetterTracerLayout.h`.
+It is five files: `LetterTracer.cpp` (logic), `LetterTracerDraw.cpp`
+(painting), `LetterTracerArrows.cpp` (where the arrows go),
+`LetterTracerWords.cpp` (printed words) and `LetterTracerCopy.cpp` (the copy
+of the letter, the ball and the question which hand), sharing
+`LetterTracerLayout.h` over `TracingHand.h`, which is pure.
 
 **The players are as young as five, and user testing has overruled the
 engine twice.** Arrows on the path confused them and cursive words were too
 small to follow. Before making the guide cleverer, ask whether a young player
 who has never held a pencil to joined writing would read it.
 
-- **The controls are in side columns and must stay there.** A young player tracing the
+- **The letter is shown twice, because a finger hides the first** (issue 388).
+  A medium right hand covers the guide arrow half of the time on a 4-inch
+  panel and four fifths of the time on a 2.8-inch one. So a player says once
+  which hand they use -- `TracingHand::KEY`, one key of the player's for both
+  games; Guest keeps nothing and is asked at every `begin()` -- and
+  `layoutFor()` puts a copy of the letter on the free side and every button on
+  the hand's. *Both* keeps a column on either side, and a copy takes the place
+  of each while somebody traces. Held upright there is no room beside a
+  letter, but a hand comes from below, so the copy is above the canvas and
+  Prev, Again and Next are under it. A press on the copy, or on the button of
+  two hands, asks again and keeps what was traced.
+  `test/host/tracing_hand_test.cpp` holds all six layouts. The cards lie over
+  the letter and its buttons, so the finger that answered presses nothing
+  until it is off (`TouchSwallow`, as at a change of screen);
+  `test/host/tracing_press_test.cpp` presses and draws the real screen.
+  A dot on the canvas's edge has a stop, a ring and an arrow that reach
+  further than the gap beside it: whatever the letter draws or erases is kept
+  inside `Layout::strip()`, or it shaves the buttons and the copy.
+- **The buttons sleep while somebody traces**, and for half a second after
+  (`TracingHand::Tracing`), because a hand rests on them. A tap on one dot is
+  not tracing: that is the d-pad's OK, and Next must answer straight after it.
+- **The copy shows as much as the canvas does.** With the arrows gone it shows
+  only the dot to aim at, and from memory no letter. **A word's copy shows the
+  part being written** at 0.7 of the canvas or more, and turns to the next
+  part as the finger gets there: a whole joined word in 82px has letters 12px
+  tall. Between turns only the yellow part is painted again.
+- **The ball runs the whole way once, before the first touch.** It is erased
+  from its own box by painting the letter back. A new press ends it, the press
+  that opened the letter does not, and coming back to a letter nobody has
+  touched (`resume()`) shows it again.
+- **In landscape the buttons are in side columns and must stay there.** A young player tracing the
   top of a letter runs a finger off the top edge, and buttons above or below the
   canvas sit in the natural overshoot of the gesture the game teaches.
 - **A `Set` carries its own dot spacing.** A single letter fills the canvas and
@@ -1470,13 +1502,17 @@ who has never held a pencil to joined writing would read it.
   | 1 | a plain line: Learning Without Tears, and schools that mark a hook as wrong. A flag, often with a foot: common in Europe | flag and foot, as the console's type has them |
   | 5 | two strokes, the hat last: Learning Without Tears. One stroke from the top right: Oak | two, the hat last |
   | 8 | from the top centre: Learning Without Tears. From the right: others | top right, beginning like an S |
+  | G | two strokes, the bar left to right: Learning Without Tears (2008) | one stroke, the bar right to left |
+  | 4 | open at the top: Learning Without Tears (2008) | closed, in the same order |
   | a b d h m n p q r u | small letters without lifting, back up the same line: all | the same order, but the line that would be drawn twice is a stroke of its own, because two runs of dots on one line cannot be followed |
 
-  In the joined letters only K (its arm came before its upright) and I (it ran
-  backwards) were wrong; the font has them so, and `gen_cursive_glyphs.py`
+  Two joined letters were turned round: K (its arm came before its upright) and
+  I (it ran backwards). The font has them so, and `gen_cursive_glyphs.py`
   turns both round. Its f, l, t and u begin part-way up the stroke that leads
   into them, where Neuhaus begins on the line: that is the font's drawing and
-  is left as it is.
+  is left as it is. So is its capital Q, which begins at the bottom left and
+  goes up; the chart read for this begins it at the top, and older styles
+  begin elsewhere.
 - **A course stage takes help away; it never locks anything.** Trace and
   Cursive keep a stage (`TracingCourse.h`), moved on by glyphs finished and
   never back, which says which tab opens and how much is drawn:

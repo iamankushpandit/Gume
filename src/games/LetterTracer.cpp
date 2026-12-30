@@ -52,15 +52,56 @@ void fitInto(const Layout& l, int16_t cw, int16_t ch, float& scale, int16_t& x, 
 
 }   // namespace
 
+Layout LetterTracer::lay() const {
+    return layoutFor(canvasW_, canvasH_, hand_);
+}
+
+uint8_t LetterTracer::dotCount() const {
+    return strokeCount_ == 0 ? 0
+        : static_cast<uint8_t>(strokeStart_[strokeCount_ - 1] + strokeLen_[strokeCount_ - 1]);
+}
+
+/* A ball that runs the whole way once, before the finger comes: every stroke
+ * in its order, as a hand would write it. The press that opened the letter is
+ * still down when it begins and does not end it; a new press does. Not from
+ * memory, where the way is what the player is asked for. */
+void LetterTracer::startShow() {
+    showing_ = aids_ < 2 && !asking() && dotCount() > 1;
+    showHeld_ = true;
+    showStep_ = 0;
+    showNext_ = millis() + 450;
+}
+
+/* Three steps from a dot to the next inside a stroke; from the end of one
+ * stroke the ball is simply at the start of the next. */
+bool LetterTracer::showAt(int16_t& x, int16_t& y) const {
+    uint16_t left = showStep_;
+    for (uint8_t s = 0; s < strokeCount_; ++s) {
+        if (strokeLen_[s] == 0) continue;
+        const uint16_t steps = static_cast<uint16_t>((strokeLen_[s] - 1) * 3 + 1);
+        if (left < steps) {
+            const Pt& p = pts_[strokeStart_[s] + left / 3];
+            const int16_t n = static_cast<int16_t>(left % 3);
+            const Pt& q = n == 0 ? p : *(&p + 1);
+            x = static_cast<int16_t>(p.x + (q.x - p.x) * n / 3);
+            y = static_cast<int16_t>(p.y + (q.y - p.y) * n / 3);
+            return true;
+        }
+        left = static_cast<uint16_t>(left - steps);
+    }
+    return false;
+}
+
 void LetterTracer::fitBox() {
     const bool words = spelled();
     const int16_t cw = words ? WORD_FRAME_W : coordW_;
     const int16_t ch = words ? WORD_FRAME_H : coordH_;
-    fitInto(layoutFor(canvasW_, canvasH_), cw, ch, boxScale_, boxX_, boxY_);
-    /* Landscape is the longer side across, whichever way the canvas is now. */
+    fitInto(lay(), cw, ch, boxScale_, boxX_, boxY_);
+    /* Landscape is the longer side across, whichever way the canvas is now,
+     * and its canvas is one size to the resampler whichever hand traces. */
     const int16_t landW = canvasW_ > canvasH_ ? canvasW_ : canvasH_;
     const int16_t landH = canvasW_ > canvasH_ ? canvasH_ : canvasW_;
-    fitInto(layoutFor(landW, landH), cw, ch, refScale_, refX_, refY_);
+    fitInto(layoutFor(landW, landH, Hand::Both), cw, ch, refScale_, refX_, refY_);
 }
 
 bool LetterTracer::fitCanvas(int16_t w, int16_t h) {
@@ -69,6 +110,7 @@ bool LetterTracer::fitCanvas(int16_t w, int16_t h) {
     canvasH_ = h;
     if (glyphs_ == nullptr || sets_ == nullptr || setCount_ == 0) return true;
     placeGlyph();
+    copiesUp_ = false;
     guideOnPanel_ = false;   // whatever is on the panel was drawn the other way up
     stopOnPanel_ = false;
     markFullDirty();
@@ -103,10 +145,38 @@ uint8_t LetterTracer::setStartIndex() const {
     return static_cast<uint8_t>(first + (esp_random() % s.count));
 }
 
-void LetterTracer::begin(int16_t w, int16_t h, uint8_t set) {
-    canvasW_ = w;
-    canvasH_ = h;
+void LetterTracer::begin(AppContext& host, uint8_t set, uint8_t aids) {
+    canvasW_ = host.display().width();
+    canvasH_ = host.display().height();
+    hand_ = TracingHand::fromStored(host.getScore(TracingHand::KEY));
+    answered_ = TouchSwallow{TOUCH_DROPOUT_MS};
+    aids_ = aids;
+    copiesUp_ = false;
+    tracing_.reset();
     selectSet(set);
+}
+
+void LetterTracer::resume() {
+    copiesUp_ = false;
+    tracing_.reset();
+    if (untouched()) startShow();
+}
+
+/* A card pressed. The letter is laid out again for that hand, with what was
+ * traced of it: the question may have come in the middle of one. */
+void LetterTracer::answerHand(AppContext& host, const TouchPoint& touch) {
+    for (uint8_t i = 0; touch.justPressed && i < 3; ++i) {
+        if (!handCard(i, upright()).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) continue;
+        hand_ = TracingHand::CARDS[i];
+        answered_.change();
+        host.setScore(TracingHand::KEY, static_cast<uint32_t>(hand_));
+        host.beepOk();
+        placeGlyph();
+        copyMid_ = INT16_MIN;
+        if (untouched()) startShow();
+        markFullDirty();
+        return;
+    }
 }
 
 void LetterTracer::setAids(uint8_t aids) {
@@ -186,7 +256,8 @@ void LetterTracer::loadGlyph() {
     glyphIndex_ = constrain(glyphIndex_, setFirstIndex(), setLastIndex());
     note_ = nullptr;
     complete_ = false;
-    completeAt_ = 0;
+    copiesUp_ = false;
+    copyMid_ = INT16_MIN;
     activeStroke_ = 0;
     nextPoint_ = 0;
     lastPulseChange_ = millis();
@@ -198,6 +269,7 @@ void LetterTracer::loadGlyph() {
     placeGlyph();
     guideOnPanel_ = false;   // whatever is on the panel belongs to the old glyph
     stopOnPanel_ = false;
+    startShow();
     markFullDirty();
 }
 
@@ -320,15 +392,63 @@ void LetterTracer::updatePulsePhase() {
     }
 }
 
-void LetterTracer::update(AppContext& host, const TouchPoint& touch) {
+void LetterTracer::update(AppContext& host, const TouchPoint& panel) {
     /* A touch is in the canvas it was read on: if the device turned since the
      * last frame, the dots are moved to it before anything is hit-tested. */
     Ui::Renderer& tft = host.display();
     fitCanvas(tft.width(), tft.height());
-    const Layout l = layoutFor(canvasW_, canvasH_);
-    if (touch.justPressed) {
+    /* The cards lie over the letter and over buttons, and one over its first
+     * dot: the finger that answered presses nothing here until it is off, a
+     * gap in a resistive panel's reads bridged. Nor does the one that asked
+     * again press a card. */
+    const bool withheld = answered_.read(panel.down, millis());
+    const TouchPoint touch = withheld ? TouchPoint{} : panel;
+    if (asking()) {
+        answerHand(host, touch);
+        return;
+    }
+    const Layout l = lay();
+    const uint32_t now = millis();
+    /* The buttons sleep while somebody traces: a hand resting on them must
+     * not turn the page. As the last frame had it, so that the press which
+     * begins a stroke is judged awake. */
+    const bool asleep = tracing_.active(now);
+    const Rect letter{l.drawX, l.drawY, l.drawW, static_cast<int16_t>(l.drawH + 8)};
+    tracing_.touch(touch.down && !complete_, letter.contains(touch.x, touch.y, 0), now);
+    if (swapsColumns() && copiesUp_ != tracing_.active(now)) {
+        copiesUp_ = !copiesUp_;
+        columnsStale_ = true;
+        markDirty();
+    }
+    if (showing_) {
+        if (!touch.down) showHeld_ = false;
+        int16_t x = 0, y = 0;
+        if ((touch.down && !showHeld_) || !showAt(x, y)) {
+            showing_ = false;
+            markDirty();
+        } else if (now >= showNext_) {
+            /* A letter takes about two seconds, a long word four, also where
+             * a frame takes longer than a step: then the ball takes several,
+             * a dot at a time at most. */
+            const uint32_t step = constrain(2000 / (dotCount() * 3), 12, 40);
+            const uint32_t late = (now - showNext_) / step;
+            showStep_ = static_cast<uint16_t>(showStep_ + 1 + (late > 2 ? 2 : late));
+            showNext_ = now + step;
+            markDirty();
+        }
+    }
+    if (touch.justPressed && !asleep && !copiesUp_) {
+        /* The copy asks again which hand it is, and so does the button of
+         * two hands where there is no copy to press. */
+        if ((swapsColumns() ? HANDS_BUTTON : l.copy).contains(touch.x, touch.y, 0)) {
+            hand_ = Hand::Ask;
+            answered_.change();
+            showing_ = false;
+            markFullDirty();
+            return;
+        }
         for (uint8_t i = 0; i < setCount_; ++i) {
-            if (!setTabRect(l, i, setCount_).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+            if (!setTabRect(l, i).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
                 continue;
             }
             selectSet(i);
@@ -370,6 +490,7 @@ void LetterTracer::update(AppContext& host, const TouchPoint& touch) {
 
             if (d2 < (int32_t)HIT_RADIUS * HIT_RADIUS) {
                 ++nextPoint_;
+                tracing_.claimed(now);
                 markDirty();
                 /* The guide moves with the finger. Not a full repaint: it is
                  * erased and redrawn in its own box -- see moveGuide(). */
@@ -388,7 +509,6 @@ void LetterTracer::update(AppContext& host, const TouchPoint& touch) {
 
                     if (activeStroke_ >= strokeCount_) {
                         complete_ = true;
-                        completeAt_ = millis();
                         justCompleted_ = true;
                         host.beepOk();
                         markFullDirty();

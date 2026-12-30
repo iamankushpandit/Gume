@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**204 promises: 165 proved by a test, 19 only by hand, 20 open.**
+**205 promises: 166 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -422,6 +422,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 204 | Every printed letter and digit in Trace begins where school handwriting guides begin it, with its strokes in their order, and so does every word made of them | README | `trace_order_test.cpp` (all 62, against the list written from the guides; every word's strokes fit) | source | host | test |
+| 205 | In Trace and Cursive a copy of the letter stands where the hand is not and every button where it is; the buttons do not answer while somebody traces nor for half a second after; a player says once which hand, for both games, and Guest is asked each time; changing it keeps what was traced | README | `tracing_hand_test.cpp` (each hand and both ways up: nothing overlaps or leaves the canvas, the copy never on the hand's side; the sleep; the stored answer), `tracing_press_test.cpp` (the real screen pressed and drawn: the finger that answers traces and presses nothing until it is off, a resistive panel's gaps included; the copy painted piece by piece is the copy painted whole, for every letter, and no button or copy is touched by the letter's own drawing), `walk_test.py` (`trace_by_keys()`, `trace_by_touch()`, `cursive_by_keys()`, `cursive_by_touch()`: both hands, a letter to its end, the hand changed in the middle of it; `check_hand_is_kept()` as Guest and as a player) | source, PC | host, walk | test |
 
 ## Checks and tests that guard how it works
 

@@ -167,7 +167,7 @@ the app runs out of room, the same 448 KB of data partition can be handed to
 | Set | Files | Strings | All four languages |
 |---|---|---:|---:|
 | The boards | `src/ui/LangStrings.cpp`, `src/ui/LangGlyphs.cpp` | 1,134 | 105,911 bytes |
-| Linux and Android | `host/src/HostLangStrings.cpp`, `HostLangGlyphs.cpp` | 7,865 | 899,354 bytes |
+| Linux and Android | `host/src/HostLangStrings.cpp`, `HostLangGlyphs.cpp` | 7,869 | 899,553 bytes |
 
 A string belongs to the boards' set if anything but a game draws it
 (`device_keys()` in `tools/lang_catalog.py`); the rest is the games'. The
@@ -177,7 +177,7 @@ replaced). So a game on a board calls `Lang::tr()` like any screen and gets
 its English back, unless the same English is also a system screen's string
 ("Back", "Level %u"), which is translated there too.
 
-The boards' app partition is 3,584 KB and about 74 KB of it is free. Making
+The boards' app partition is 3,584 KB and about 68 KB of it is free. Making
 the games translatable cost the boards about 19 KB of it even though they
 draw the games in English: every `tr()` call and the larger buffers are there
 on every platform. The games'

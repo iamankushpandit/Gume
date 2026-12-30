@@ -2448,6 +2448,211 @@ def word_search_by_touch(walk: "Walk"):
     word_search(walk, "touch")
 
 
+class TracingPlay:
+    """Trace or Cursive played off its own screen. The dot to aim at is a stop
+    of its own, a small square with no name; the copy of the letter is the one
+    large control with none, and a press on it asks which hand again."""
+
+    CARDS = ("Left hand", "Right hand", "Both sides")
+    BUTTONS = ("ABC", "abc", "Words", "Prev", "Again", "Next")
+    DOTS = 90                    # more than any letter has; a whole letter is under thirty
+
+    def __init__(self, walk: "Walk", way: str):
+        self.walk, self.way = walk, way
+
+    def press(self, box: list):
+        if self.way == "keys":
+            self.walk.choose(box)
+        else:
+            w, h = self.walk.c.size
+            self.walk.c.touch((box[0] + box[2]) / 2 / w, (box[1] + box[3]) / 2 / h)
+
+    def named(self, name: str) -> list | None:
+        return next((b["b"] for b in self.walk.boxes if not b["h"] and b["n"] == name), None)
+
+    def nameless(self) -> list[list]:
+        return [b["b"] for b in self.walk.boxes if not b["h"] and not b["n"]]
+
+    def share(self, box: list) -> float:
+        """How much of the screen a control takes. By size and not by shape: a
+        wide television stretches the game sideways, and the copy with it."""
+        w, h = self.walk.c.size
+        return (box[2] - box[0] + 1) * (box[3] - box[1] + 1) / (w * h)
+
+    def dot(self) -> list | None:
+        """The dot to aim at, a stop of a fifth of a hundredth of the screen;
+        the smallest button is seven times that."""
+        return next((b for b in self.nameless() if self.share(b) < 0.007), None)
+
+    def copy(self) -> list | None:
+        return next((b for b in self.nameless() if self.share(b) > 0.05), None)
+
+    def asked(self) -> bool:
+        return all(self.named(n) for n in self.CARDS)
+
+    def answer(self, card: str) -> bool:
+        """Ask again if the question is not up, then say `card`."""
+        walk = self.walk
+        if not self.asked():
+            again = self.copy() or next((b for b in self.nameless() if b != self.dot()), None)
+            if again is None:
+                walk.fail(f"nothing to press that asks which hand (has {walk.names(False)}, {self.nameless()})")
+                return False
+            walk.c.settle(0.6)       # the copy sleeps for half a second after a stroke, as the buttons do
+            self.press(again)
+            if not walk.wait(self.asked):
+                walk.fail(f"a press on the copy does not ask which hand (has {walk.names(False)})")
+                return False
+        self.press(self.named(card))
+        if not walk.wait(lambda: self.named("Next") and not self.asked()):
+            walk.fail(f"{card!r} does not bring the letter up (has {walk.names(False)})")
+            return False
+        return True
+
+    def sides(self, hand: str):
+        """Every button on the hand's side of the letter, the copy on the other."""
+        walk, copy = self.walk, self.copy()
+        if copy is None:
+            walk.fail(f"{hand}: no copy of the letter ({self.nameless()})")
+            return
+        middle = lambda b: (b[0] + b[2]) / 2
+        sign = 1 if hand == "Right hand" else -1
+        half = walk.c.size[0] / 2
+        if (middle(copy) - half) * sign > 0:
+            walk.fail(f"{hand}: the copy of the letter is on the hand's own side")
+        wrong = [n for n in self.BUTTONS if self.named(n) and (middle(self.named(n)) - half) * sign < 0]
+        if wrong:
+            walk.fail(f"{hand}: {wrong} are not on the hand's side")
+
+    def trace(self, dots: int) -> int:
+        """Press the dot to aim at, `dots` times or until the letter is done."""
+        done = 0
+        while done < dots:
+            at = self.dot()
+            if at is None:               # finished, or being painted
+                self.walk.wait(lambda: self.dot() is not None, 1.0)
+                at = self.dot()
+                if at is None:
+                    return done
+            self.press(at)
+            if not self.walk.wait(lambda: self.dot() != at, 3.0):
+                self.walk.fail(f"dot {done + 1} at {at} was pressed and is still the one to aim at "
+                                 f"(the selector on {self.walk.s['sel']} of {self.walk.names()})")
+                return done
+            done += 1
+        return done
+
+
+TRACED: set = set()              # which games were traced to the end, and how
+
+
+def tracing(walk: "Walk", way: str):
+    """Both hands' screens, then a letter: a few dots, and to its end the first
+    time in a run. The next letter must come from Next afterwards, and what was
+    traced must still be there when only the hand is changed."""
+    game, title = TracingPlay(walk, way), walk.s["screen"]
+    if not game.answer("Left hand"):
+        return
+    game.sides("Left hand")
+    if game.dot() is None:       # a letter finished on an earlier visit
+        game.press(game.named("Again"))
+        walk.wait(lambda: game.dot() is not None)
+    if walk.where.endswith(f"by {way}") and (title, way) not in TRACED:
+        TRACED.add((title, way))
+        walk.c.shot(f"{title}, a left hand, by {way}", walk.shots)
+        # A slow machine holds OK for longer, and a small letter may be done by then.
+        if game.trace(3) == 3 and game.dot() is not None:
+            at = game.dot()
+            if not game.answer("Right hand"):
+                return
+            game.sides("Right hand")
+            if game.dot() is None or abs(game.dot()[1] - at[1]) > 2 * (at[2] - at[0]):
+                walk.fail(f"changing the hand lost the place: aiming at {at}, then at {game.dot()}")
+            walk.c.shot(f"{title}, a right hand, by {way}", walk.shots)
+        traced = 3 + game.trace(game.DOTS)
+        if game.dot() is not None:
+            walk.fail(f"{traced} dots pressed and the letter is not finished")
+        walk.c.shot(f"{title}, a letter done, by {way}", walk.shots)
+        walk.c.settle(0.6)       # the buttons sleep for half a second after the last stroke
+        if game.named("Next") is None:
+            walk.fail(f"no Next after a letter (has {walk.names(False)})")
+            return
+        game.press(game.named("Next"))
+        if not walk.wait(lambda: game.dot() is not None):
+            walk.fail("Next does not bring the next letter")
+        print(f"   {title} by {way}: {traced} dots traced", flush=True)
+        walk.checked += 1
+    if game.answer("Right hand"):
+        game.sides("Right hand")
+        game.trace(2)
+
+
+@plays("trace", "keys")
+@part(covers="game:trace", needs="keys controls")
+def trace_by_keys(walk: "Walk"):
+    tracing(walk, "keys")
+
+
+@plays("trace", "touch")
+@part(covers="game:trace", needs="touch controls")
+def trace_by_touch(walk: "Walk"):
+    tracing(walk, "touch")
+
+
+@plays("cursive", "keys")
+@part(covers="game:cursive", needs="keys controls")
+def cursive_by_keys(walk: "Walk"):
+    tracing(walk, "keys")
+
+
+@plays("cursive", "touch")
+@part(covers="game:cursive", needs="touch controls")
+def cursive_by_touch(walk: "Walk"):
+    tracing(walk, "touch")
+
+
+@part(covers="game:trace game:cursive storage", needs="keys controls")
+def check_hand_is_kept(walk: "Walk", who: str):
+    """Trace and Cursive have one answer between them: a player who gave it in
+    Trace is not asked in Cursive and finds the buttons on that side; Guest,
+    who keeps nothing, is asked in each (issue 388)."""
+    walk.at(f"Which hand, as {who}")
+    game = TracingPlay(walk, "keys")
+
+    def opens(title: str) -> bool:
+        walk.where = f"which hand in {title}, as {who}"
+        for _, tiles in walk.pages():
+            # Trace's icon is an A, and that is its tile's first word.
+            box = next((b for n, b in tiles if n == title or (title, n) == ("Trace", "A")), None)
+            if box is not None and walk.choose(box):
+                if walk.wait(lambda: walk.s["screen"] == title and (game.asked() or game.named("Next")), 6):
+                    walk.c.settle(0.4)
+                    return True
+                break
+        walk.fail(f"{title} does not open (on {walk.s['screen']!r}: {walk.names()})")
+        return False
+
+    # Trace may be the game kept from before, so what it opens with proves
+    # nothing; opening the other one begins it.
+    if not opens("Trace") or not game.answer("Left hand"):
+        return
+    walk.home()
+    for title, said, after in (("Cursive", "Left hand", "Right hand"), ("Trace", "Right hand", "")):
+        if not opens(title):
+            return
+        if who == "Guest":
+            if not game.asked():
+                walk.fail("Guest is not asked again, though Guest keeps nothing")
+        elif game.asked():
+            walk.fail(f"{who} said {said!r} in the other game and is asked again")
+        else:
+            game.sides(said)
+        if after and not game.answer(after):
+            return
+        walk.home()
+    walk.checked += 1
+
+
 def stop(console: "Driver", walk: "Walk") -> list[str]:
     """End the program, and fail the walk unless it ended cleanly."""
     wrong, tail = console.stop()
@@ -3537,6 +3742,8 @@ def one_console(args) -> int:
             walk.check("Launcher as Guest", walk.launcher_header)
             do(walk.header_controls)
             do(walk.games, "Guest")
+            if walk.chosen is None or walk.chosen & {"trace", "cursive"}:
+                do(check_hand_is_kept, walk, "Guest")
         if want("small"):            # as on the PC's small panel, which this one is
             do(check_ring_on_answers, walk)
             do(check_ring_while_computer_plays, walk)
@@ -3692,6 +3899,8 @@ def main() -> int:
                     do(walk.games, "Guest")
                     if titles and not args.games:
                         do(check_cards, walk, titles, "Guest")
+                    if walk.chosen is None or walk.chosen & {"trace", "cursive"}:
+                        do(check_hand_is_kept, walk, "Guest")
                 if want("party"):
                     do(walk.party)
                     do(walk.party_play)
@@ -3721,6 +3930,8 @@ def main() -> int:
                     do(walk.header_controls)
                 if want("player-games"):
                     do(walk.games, "Ann")
+                    if walk.chosen is None or walk.chosen & {"trace", "cursive"}:
+                        do(check_hand_is_kept, walk, "Ann")
                     do(check_apps_given, walk)
                     if titles:
                         do(check_cards, walk, titles, "Ann")

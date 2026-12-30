@@ -1324,8 +1324,8 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (3,593,973 / 3,670,016 bytes,
-**97.9%**, with the card-game runtime and without State Flags and State Maps, which no ESP32 image carries; NimBLE plus the BT controller account for ~192 KB of that, four
+Flash is global and nearly the binding constraint (3,600,805 / 3,670,016 bytes,
+**98.1%**, with the card-game runtime and without State Flags and State Maps, which no ESP32 image carries; NimBLE plus the BT controller account for ~192 KB of that, four
 languages of the system screens for 87 KB, and the games' `Lang::tr()` calls
 for about 19 KB although the boards draw the games in English). RAM sits
 at 103,612 / 327,680 (31.6%) -- higher than it was, deliberately: RowList holds
@@ -2737,8 +2737,10 @@ src/engine/               Game, LauncherApp, GameCatalog, AppRegistry,
 src/games/                one or more files per game (tools/game_libs.py
                           says which) + GameInstances.h +
                           LetterTracer (the finger-tracing engine Trace and
-                          Cursive share: logic, Draw, Arrows, Words and a
-                          Layout header), CursiveGlyphData (generated) +
+                          Cursive share: logic, Draw, Arrows, Words, Copy
+                          (the copy where the hand is not) and a Layout
+                          header, over TracingHand (which hand, and when the
+                          buttons sleep; pure, host-tested)), CursiveGlyphData (generated) +
                           Country/State, Maze and Trace data.
                           Wi-Fi is WifiApp (phases, input, drawing),
                           WifiPassword (the password phase) and

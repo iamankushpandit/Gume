@@ -112,6 +112,13 @@ In development on `dev`. Nothing here has shipped; the version carries the
   guides have it, also inside the words; b and d stand on the line. In Cursive the
   capital K begins with its upright, and the capital I is no longer drawn
   backwards.
+- **Trace and Cursive show the way where the hand does not cover it.** A small copy
+  of the letter stands beside it, green for what is done and yellow for where to
+  go next. The first time, each player says which hand they use, or both; all the
+  buttons then stand on that side and sleep while somebody traces, so a resting
+  hand turns no page. A ball runs the whole way once before the first touch, and
+  "Great job" no longer covers the line just written. A press on the copy asks
+  again. The console held upright has all of it too.
 
 - **Settings has a page for other consoles.** Beacon, Nearby play and Find
   alert stand together on a tab named Nearby, with a button that opens the list

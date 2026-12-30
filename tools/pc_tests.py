@@ -127,9 +127,10 @@ ALSO = {
     "math": ("admin",),
     # The quiz a room plays on its phones.
     "space": ("phones-code", "phones-slow", "phones-idle"),
-    # What the Anbernic RG40XX V does not play, on the start with its profile.
-    "trace": ("consoles",),
-    "cursive": ("consoles",),
+    # What the Anbernic RG40XX V does not play, on the start with its profile;
+    # and the hand a player said once, kept for both tracing games.
+    "trace": ("consoles", "player-games"),
+    "cursive": ("consoles", "player-games"),
     "crossword": ("consoles",),
 }
 

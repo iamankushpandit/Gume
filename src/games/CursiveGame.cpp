@@ -76,9 +76,7 @@ void CursiveGame::begin(AppContext& host) {
     course_.start(TracingCourse::CURSIVE_STAGES, TracingCourse::CURSIVE_STAGE_COUNT,
                   host.courseLevel());
     const uint8_t set = course_.current().set;
-    tracer_.begin(host.display().width(), host.display().height(),
-                  set == TracingCourse::ANY_SET ? 0 : set);
-    tracer_.setAids(course_.current().aids);
+    tracer_.begin(host, set == TracingCourse::ANY_SET ? 0 : set, course_.current().aids);
     practised_ = host.getScore(cursiveAppMetadata().score->bestKey);
     markFullDirty();
 }
@@ -94,10 +92,15 @@ void CursiveGame::countFinished(AppContext& host) {
 
 /* Straight back to the letter or word and the dots already traced, as in
  * Trace: Again, Prev, Next and the tabs are this screen's own ways on. The
- * practised count is written through as it goes, so it needs nothing here,
- * and the tracer has no clock the time away could spoil. */
+ * practised count is written through as it goes, so it needs nothing here. */
 Game::Keep CursiveGame::keepsGame() const {
     return Keep::Quietly;
+}
+
+void CursiveGame::resume(AppContext& host, uint32_t awayMs) {
+    (void)host;
+    (void)awayMs;
+    tracer_.resume();
 }
 
 void CursiveGame::update(AppContext& host, const TouchPoint& touch) {

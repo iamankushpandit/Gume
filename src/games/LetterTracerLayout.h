@@ -9,76 +9,73 @@
 
 #pragma once
 
+#include "TracingHand.h"
 #include "ui/Ui.h"
 
-/* LetterTracer's screen geometry, shared by its two translation units.
+/* LetterTracer's screen geometry, shared by its files.
  *
- * LetterTracer.cpp (the tracing logic) and LetterTracerDraw.cpp (the
- * painting) both need the canvas and the control columns, and a rectangle
+ * The tracing logic, the painting, the arrows and the copy of the letter
+ * (LetterTracer*.cpp) all need the canvas and the buttons, and a rectangle
  * stated twice is a rectangle that will one day be stated two ways. Private
  * to the tracer: nothing outside src/games/LetterTracer*.cpp includes it.
  */
 namespace LetterTracerLayout {
 
-/* EVERY CONTROL LIVES IN A SIDE COLUMN, AND NONE ABOVE OR BELOW THE CANVAS.
+using TracingHand::Hand;
+
+/* THE BUTTONS ARE WHERE THE HAND IS, AND A COPY OF THE LETTER WHERE IT IS NOT.
  *
- * They used to sit in a strip 4px above the tracing area and another 12px
- * below it. A young player tracing the top of a letter runs a finger straight off the
- * top edge into the mode tabs and lands on a different alphabet mid-stroke;
- * the same happens at the bottom with Prev and Next. The buttons were sitting
- * in the natural overshoot of the gesture the game exists to teach.
+ * Measured with three hand sizes over every letter: a medium right hand hides
+ * the arrow half of the time on a 4-inch panel and four fifths of the time on
+ * a 2.8-inch one, and a left hand as often. So the letter is shown a second
+ * time on the free side, and all the buttons stand on the hand's own side,
+ * where they are asleep while somebody traces (TracingHand.h).
  *
- * THE COLUMNS ARE AS NARROW AS THE LABELS ALLOW, because everything they do
- * not use belongs to the letter. They were 68px wide with 26px buttons, which
- * left a 164px canvas -- fine for a single letter and cramped for a joined
- * word, where the whole point is the run across the page. At 52px they still
- * hold "Words" at font 1 and the canvas grows to 200x162, a fifth more area
- * and most of it in the direction a word needs. Do not shrink them further
- * without checking "Words" still fits and the targets are still finger-sized:
- * 52x22 with TOUCH_HIT_SLOP is about the floor on a resistive panel. */
-/*
- * Four tabs, since Trace gained Words: 52, 78, 104 and 130. Prev sits a clear
- * gap below the last of them in EVERY tracing game, including Cursive with its
- * three -- a control that moves depending on which game you opened is a
- * control you have to look for.
+ * Six layouts, one per canvas (Game::playsInPortrait()) and hand:
  *
- * The word or letter is spelled out in ordinary type above the canvas (the
- * caption). There was no such thing before -- only a font-1 watermark behind
- * the dots, which at word sizes was illegible, so a young player tracing
- * 'quiz' had no way to know that was the word. A label is not a decoration
- * here: the whole task is "write this", and the young player has to be able
- * to read what "this" is.
+ *   landscape, Left or Right: the copy, the canvas, one column of buttons.
+ *   landscape, Both: a column of buttons on either side, as there always
+ *     was, and a copy in place of each while somebody traces.
+ *   portrait: no room beside a letter for either, but a hand comes from below
+ *     and never covers what is above its finger. So the copy stands above the
+ *     canvas, on the free side (in the middle for Both), the tabs beside it,
+ *     and Prev, Again and Next in a row under the canvas, to the hand's side.
  *
- * The canvas is 156 tall in landscape and not 162: a glyph's coordinates run
- * to COORD_MAX exactly, so its lowest point lands on drawY + drawH, and the
- * start ring drawn on it is a 6px circle. At 162 the 7px badge it replaced
- * touched the progress bar.
+ * No button stands above or below the canvas in landscape: a young player
+ * tracing the top of a letter runs a finger straight off its edge. In
+ * portrait the caption and the progress bar lie between.
  *
- * TWO LAYOUTS, ONE PER CANVAS (Game::playsInPortrait()). Landscape is the one
- * above, number for number. Portrait (240x320) has no room for two 52px
- * columns beside a letter -- they would leave it 128px wide -- so the tabs go
- * in a row across the top and Prev, Again and Next in a row along the bottom,
- * and the canvas takes the whole width and every row between. A letter is
- * taller than it is wide, so that is a bigger letter than landscape's: 182px
- * against 156. The caption sits between the tabs and the canvas and the
- * progress bar between the canvas and the buttons, so the overshoot the
- * column rule above is about lands on a label or a bar, never on a control
- * (and a control acts only on a fresh press, never on a finger dragged into
- * it). Every draw and every hit test asks layoutFor() with the canvas it has
- * now; see LetterTracer::fitCanvas() for what happens to a letter half traced
- * when the device is turned. */
+ * The columns are as narrow as the labels allow, because everything they do
+ * not use belongs to the letter: 52x22 with TOUCH_HIT_SLOP is about the floor
+ * on a resistive panel, and holds "Words" and "Again" at font 1. A letter is
+ * as tall as the canvas and keeps its size in every layout; a joined word has
+ * 174px of the 200 beside a copy, and all 200 in portrait.
+ *
+ * The canvas is 156 tall and not 162: a glyph's coordinates run to COORD_MAX
+ * exactly, so its lowest point lands on drawY + drawH, and the start ring
+ * drawn on it is a 6px circle. */
 struct Layout {
     int16_t drawX, drawY, drawW, drawH;   // the tracing canvas
-    int16_t captionY, captionH;           // the word or letter, in type
-    int16_t barY, barW;                   // the progress bar, centred
-    /* The alphabet tabs. A column (landscape): each tabW wide, tabStep apart
-     * downwards. A row (portrait): the whole row is tabW wide from tabX,
-     * shared out evenly between however many tabs the game has, tabStep
-     * apart. */
-    bool tabsInRow;
-    int16_t tabX, tabY, tabW, tabH, tabStep;
+    int16_t captionX, captionY, captionW, captionH;   // the word or letter, in type
+    int16_t barY, barW;                   // the progress bar, under the canvas
+    /* The alphabet tabs, tabW x tabH: one column at tabX, tabStep apart, or
+     * two and two when there is a second column at tabX2. */
+    int16_t tabX, tabX2, tabY, tabW, tabH, tabStep;
     Rect prev, retry, next;
+    Rect copy;                            // empty: Both, held sideways
     int16_t badgeMinW;                    // the "Great job" badge, at its narrowest
+    /* What the letter may draw or erase in: the canvas and the gap beside it.
+     * A dot on the canvas's edge has a stop, a ring and an arrow round it that
+     * reach 7px further, and past the gap is a button or the copy. Upright
+     * there is nothing beside the canvas. */
+    constexpr Rect strip(int16_t w, int16_t h) const {
+        return h > w ? Rect{0, 0, w, h}
+                     : Rect{static_cast<int16_t>(drawX - STRIP_GAP), 0,
+                            static_cast<int16_t>(drawW + 2 * STRIP_GAP), h};
+    }
+    /* The gap is 3; the pixel left over is for a panel that is not a whole
+     * number of times the canvas, where a box may round a pixel wider. */
+    static constexpr int16_t STRIP_GAP = 2;
     /* Where arrows may go: the canvas, less a margin so a head does not poke
      * into the caption above or the progress bar below. */
     constexpr int16_t arrowMinX() const { return static_cast<int16_t>(drawX - 2); }
@@ -88,25 +85,68 @@ struct Layout {
 };
 
 constexpr int16_t BAR_H = 10;
+constexpr Rect NOWHERE{0, 0, 0, 0};
 
-constexpr Layout layoutFor(int16_t w, int16_t h) {
-    return h > w
-        ? Layout{6, 78, static_cast<int16_t>(w - 12), 182,
-                 59, 18,
-                 272, 140,
-                 true, 6, 33, static_cast<int16_t>(w - 12), 26, 4,
-                 Rect{6, 288, 64, 28},
-                 Rect{static_cast<int16_t>(w / 2 - 32), 288, 64, 28},
-                 Rect{static_cast<int16_t>(w - 6 - 64), 288, 64, 28},
-                 156}
-        : Layout{60, 52, 200, 156,
-                 31, 19,
-                 220, 120,
-                 false, 4, 52, 52, 22, 26,
-                 Rect{4, 168, 52, 22},
-                 Rect{264, 52, 52, 22},
-                 Rect{264, 78, 52, 22},
-                 156};
+constexpr Layout landscapeFor(Hand hand) {
+    if (hand == Hand::Both) {
+        return Layout{60, 52, 200, 156, 60, 31, 200, 19, 220, 120,
+                      4, -1, 52, 52, 22, 26,
+                      Rect{4, 168, 52, 22}, Rect{264, 52, 52, 22}, Rect{264, 78, 52, 22},
+                      NOWHERE, 156};
+    }
+    const bool left = hand == Hand::Left;
+    const int16_t column = left ? 4 : 264;
+    const int16_t canvas = left ? 59 : 87;
+    return Layout{canvas, 52, 174, 156, canvas, 31, 174, 19, 220, 120,
+                  column, -1, 44, 52, 22, 26,
+                  Rect{column, 152, 52, 22}, Rect{column, 178, 52, 22}, Rect{column, 204, 52, 22},
+                  Rect{static_cast<int16_t>(left ? 236 : 2), 46, 82, 160}, 156};
+}
+
+constexpr Layout portraitFor(Hand hand) {
+    const bool left = hand == Hand::Left;
+    const bool both = hand == Hand::Both;
+    /* The first of the three buttons in the row: they stand 56 apart. */
+    const int16_t row = left ? 4 : both ? 38 : 72;
+    const int16_t tabs = left || both ? 4 : 130;
+    return Layout{6, 114, 228, 156,
+                  tabs, 86, static_cast<int16_t>(both ? 52 : 106), 19, 282, 140,
+                  tabs, static_cast<int16_t>(both ? 184 : tabs + 55), 34, static_cast<int16_t>(both ? 52 : 51), 22, 26,
+                  Rect{row, 296, 52, 22}, Rect{static_cast<int16_t>(row + 56), 296, 52, 22},
+                  Rect{static_cast<int16_t>(row + 112), 296, 52, 22},
+                  Rect{static_cast<int16_t>(left ? 116 : both ? 60 : 4), 34, 120, 76}, 156};
+}
+
+/* While the question is up there is no letter to see: Right stands in. */
+constexpr Layout layoutFor(int16_t w, int16_t h, Hand hand) {
+    return h > w ? portraitFor(hand) : landscapeFor(hand);
+}
+
+/* Both hands, held sideways: the button that asks again, and a copy in place
+ * of each column while somebody traces. */
+constexpr Rect HANDS_BUTTON{264, 168, 52, 22};
+constexpr Rect COPY_LEFT{4, 52, 52, 138};
+constexpr Rect COPY_RIGHT{264, 52, 52, 138};
+/* The clear between the two is a pixel wider all round than what it takes
+ * away, which is how the d-pad's selector knows the buttons have gone. */
+constexpr Rect around(const Rect& r) {
+    return Rect{static_cast<int16_t>(r.x - 1), static_cast<int16_t>(r.y - 1),
+                static_cast<int16_t>(r.w + 2), static_cast<int16_t>(r.h + 2)};
+}
+
+/* The part of a box that lies in another. */
+constexpr Rect within(const Rect& r, const Rect& in) {
+    const int16_t x0 = r.x > in.x ? r.x : in.x;
+    const int16_t y0 = r.y > in.y ? r.y : in.y;
+    const int16_t x1 = static_cast<int16_t>(r.x + r.w < in.x + in.w ? r.x + r.w : in.x + in.w);
+    const int16_t y1 = static_cast<int16_t>(r.y + r.h < in.y + in.h ? r.y + r.h : in.y + in.h);
+    return Rect{x0, y0, static_cast<int16_t>(x1 > x0 ? x1 - x0 : 0), static_cast<int16_t>(y1 > y0 ? y1 - y0 : 0)};
+}
+
+/* The question's three cards: side by side, or one under another. */
+constexpr Rect handCard(uint8_t i, bool upright) {
+    return upright ? Rect{8, static_cast<int16_t>(68 + i * 82), 224, 74}
+                   : Rect{static_cast<int16_t>(8 + i * 104), 76, 96, 140};
 }
 
 /* Printed words are laid out once, in this box, whichever way up the device
@@ -177,55 +217,28 @@ constexpr float GUIDE_CLEAR = 3.0f;
  * two gentle ones. */
 constexpr float TURN_COS = -0.2f;
 
-/* Tab `i` of `count`. In a row the tabs share its width evenly, the row
- * centred on what the division leaves over, so three tabs fill the row as
- * four do rather than leaving a gap where Trace's fourth would be: in
- * portrait Prev is in a row of its own and nothing moves with the count. */
-constexpr Rect setTabRect(const Layout& l, uint8_t i, uint8_t count) {
-    if (!l.tabsInRow) {
-        return Rect{l.tabX, static_cast<int16_t>(l.tabY + i * l.tabStep), l.tabW, l.tabH};
-    }
-    const uint8_t n = count == 0 ? 1 : count;
-    const int16_t each = static_cast<int16_t>((l.tabW - (n - 1) * l.tabStep) / n);
-    const int16_t used = static_cast<int16_t>(n * each + (n - 1) * l.tabStep);
-    return Rect{static_cast<int16_t>(l.tabX + (l.tabW - used) / 2 + i * (each + l.tabStep)),
-                l.tabY, each, l.tabH};
+constexpr Rect setTabRect(const Layout& l, uint8_t i) {
+    const bool two = l.tabX2 >= 0;
+    return Rect{two && i % 2 != 0 ? l.tabX2 : l.tabX,
+                static_cast<int16_t>(l.tabY + (two ? i / 2 : i) * l.tabStep), l.tabW, l.tabH};
 }
 
-/* Held here, for both canvases: nothing off the canvas, no strip erasing its
- * neighbour, and the labels in their buttons. GAME_CANVAS_* appear here and
- * nowhere else in the tracer. "Words" and "Again" are five font-1 characters,
- * 6px each, and want 4px of air either side. */
-constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
-constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
-constexpr int16_t LABEL5_W = 5 * 6 + 8;
-static_assert(LAND.drawX == 60 && LAND.drawY == 52 && LAND.drawW == 200 && LAND.drawH == 156,
-              "landscape's canvas is the one this screen always had");
-static_assert(WORD_FRAME_W == LAND.drawW && WORD_FRAME_H == LAND.drawH,
-              "words are laid out in landscape's canvas");
-static_assert(LAND.tabY + 3 * LAND.tabStep + LAND.tabH < LAND.prev.y,
-              "the fourth tab would run into Prev");
-static_assert(LAND.drawX + LAND.drawW <= LAND.retry.x && LAND.tabX + LAND.tabW <= LAND.drawX,
-              "a control column would overlap the landscape canvas");
-static_assert(LAND.barY + BAR_H <= GAME_CANVAS_HEIGHT && LAND.retry.x + LAND.retry.w <= GAME_CANVAS_WIDTH,
-              "the landscape layout would leave the canvas");
-static_assert(PORT.tabY >= 30 && PORT.tabY + PORT.tabH <= PORT.captionY,
-              "the portrait tabs would run into the top bar or the caption");
-static_assert(PORT.captionY + PORT.captionH <= PORT.drawY,
-              "the portrait caption's clear would erase the canvas");
-static_assert(PORT.drawX >= 0 && PORT.drawX + PORT.drawW <= GAME_CANVAS_HEIGHT,
-              "the portrait canvas would leave the canvas");
-static_assert(PORT.drawY + PORT.drawH + 12 <= PORT.barY && PORT.barY + BAR_H + 6 <= PORT.prev.y,
-              "the portrait start ring would touch the bar, or the bar the buttons");
-static_assert(PORT.prev.y + PORT.prev.h <= GAME_CANVAS_WIDTH &&
-                  PORT.next.x + PORT.next.w <= GAME_CANVAS_HEIGHT &&
-                  PORT.prev.x + PORT.prev.w < PORT.retry.x && PORT.retry.x + PORT.retry.w < PORT.next.x,
-              "the portrait buttons would overlap or leave the canvas");
-static_assert(setTabRect(PORT, 3, 4).w >= LABEL5_W && PORT.retry.w >= LABEL5_W && LAND.tabW >= LABEL5_W,
-              "a tab or button is narrower than its label");
-static_assert(setTabRect(PORT, 3, 4).x + setTabRect(PORT, 3, 4).w <= PORT.tabX + PORT.tabW,
-              "the last portrait tab would leave its row");
-static_assert(PORT.badgeMinW <= PORT.drawW && LAND.badgeMinW <= LAND.drawW,
-              "the badge is wider than the canvas it sits on");
+/* The dots of `stroke` between which the copy's green line grew since it was
+ * last drawn, when `wasPoint` dots of it were done; `done` are done now. False
+ * when no piece came due. A line joins two dots, so the first new piece begins
+ * at the last dot that was done before. The copy's partial repaint takes this
+ * in whatever help is on: with less of it the yellow part is one dot, and the
+ * box round that alone cut every new green piece short. */
+constexpr bool newInk(uint8_t wasPoint, uint8_t done, uint8_t& from, uint8_t& to) {
+    if (done < 2 || done <= wasPoint) return false;
+    from = static_cast<uint8_t>(wasPoint > 0 ? wasPoint - 1 : 0);
+    to = static_cast<uint8_t>(done - 1);
+    return true;
+}
+
+/* test/host/tracing_hand_test.cpp holds the six layouts: nothing overlaps or
+ * leaves the canvas, and the copy is never on the hand's side. */
+static_assert(WORD_FRAME_W == landscapeFor(Hand::Both).drawW && WORD_FRAME_H == landscapeFor(Hand::Both).drawH,
+              "words are laid out in landscape's widest canvas");
 
 }   // namespace LetterTracerLayout

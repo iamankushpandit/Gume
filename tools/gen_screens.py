@@ -55,6 +55,7 @@ from __future__ import annotations
 import math
 import re
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 import PIL
@@ -1732,32 +1733,153 @@ def statemaps(score="4/6", goal=4):
 # spelling is LetterTracerWords.cpp's. If either changes, change this too, or
 # the pictures will show arrows the device does not draw.
 
-TRACER_DRAW = (60, 52, 200, 156)       # LetterTracerLayout DRAW_X/Y/W/H
-TRACER_BAR_Y = 220
-TRACER_PREV_Y = 168
+# The same screens held upright, and for each hand, are LetterTracerLayout.h's
+# landscapeFor() and portraitFor(), restated in _tracer_layout(). tracing_on()
+# chooses one for the drawing below it.
 
 
-def _tracer_chrome(d, title, tabs, active):
-    """The side columns and caption row. Keep in step with LetterTracerLayout.h."""
-    for i, label in enumerate(tabs):
-        y = 52 + i * 26
-        on = i == active
-        d.rounded_rectangle([4, y, 56, y + 22], 4, fill=WARN if on else PANEL,
-                            outline=OUTLINE)
-        d.text((30 - d.textlength(label, font=F1) / 2, y + 7), label, font=F1,
-               fill=PANEL if on else TEXT)
-    for label, y in (("Again", 52), ("Next", 78)):
-        d.rounded_rectangle([264, y, 316, y + 22], 4, fill=PANEL, outline=OUTLINE)
-        d.text((290 - d.textlength(label, font=F1) / 2, y + 7), label, font=F1,
-               fill=TEXT)
-    py = TRACER_PREV_Y
-    d.rounded_rectangle([4, py, 56, py + 22], 4, fill=PANEL, outline=OUTLINE)
-    d.text((30 - d.textlength("Prev", font=F1) / 2, py + 7), "Prev", font=F1, fill=TEXT)
-    d.text((160 - d.textlength(title, font=F2) / 2, 33), title, font=F2, fill=TEXT)
+def _tracer_layout(hand, tall=False):
+    """LetterTracerLayout.h: landscapeFor() and portraitFor()."""
+    left, both = hand == "left", hand == "both"
+    if tall:
+        row, tabs = (4 if left else 38 if both else 72), (4 if left or both else 130)
+        w = 52 if both else 51
+        return dict(draw=(6, 114, 228, 156), caption=(tabs, 86, 52 if both else 106, 19), bar=(282, 140),
+                    tabs=(tabs, 184 if both else tabs + 55, 34, w), row=[(row + 56 * i, 296, 52, 22) for i in range(3)],
+                    copy=(116 if left else 60 if both else 4, 34, 120, 76), hand=hand, tall=True)
+    if both:
+        return dict(draw=(60, 52, 200, 156), caption=(60, 31, 200, 19), bar=(220, 120), tabs=(4, None, 52, 52),
+                    row=[(4, 168, 52, 22), (264, 52, 52, 22), (264, 78, 52, 22)], copy=None, hand=hand, tall=False)
+    col, canvas = (4, 59) if left else (264, 87)
+    return dict(draw=(canvas, 52, 174, 156), caption=(canvas, 31, 174, 19), bar=(220, 120), tabs=(col, None, 44, 52),
+                row=[(col, y, 52, 22) for y in (152, 178, 204)], copy=(236 if left else 2, 46, 82, 160), hand=hand, tall=False)
+
+
+_TL = _tracer_layout("right")
+
+
+@contextmanager
+def tracing_on(hand, tall=False):
+    global _TL
+    was, _TL = _TL, _tracer_layout(hand, tall)
+    try:
+        yield
+    finally:
+        _TL = was
+
+
+def _tracer_tab(d, box, label, on=False):
+    x, y, w, h = box
+    d.rounded_rectangle([x, y, x + w, y + h], 4, fill=WARN if on else PANEL, outline=OUTLINE)
+    d.text((x + w / 2 - d.textlength(label, font=F1) / 2, y + 7), label, font=F1, fill=PANEL if on else TEXT)
+
+
+def _tracer_chrome(d, title, tabs, active, copies=False):
+    """The buttons and the caption. `copies`: Both, sideways, while somebody
+    traces: the buttons have given way."""
+    x, x2, y0, w = _TL["tabs"]
+    if not copies:
+        for i, label in enumerate(tabs):
+            two = x2 is not None
+            _tracer_tab(d, (x2 if two and i % 2 else x, y0 + (i // 2 if two else i) * 26, w, 22), label, i == active)
+        for label, box in zip(("Prev", "Again", "Next"), _TL["row"]):
+            _tracer_tab(d, box, label)
+        if _TL["hand"] == "both" and not _TL["tall"]:
+            _tracer_tab(d, (264, 168, 52, 22), "")
+            _hand(d, 282, 180, False, 2, TEXT)
+            _hand(d, 298, 180, True, 2, TEXT)
+    cx, cy, cw, _ = _TL["caption"]
+    d.text((cx + cw / 2 - d.textlength(title, font=F2) / 2, cy + 2), title, font=F2, fill=TEXT)
+
+
+def _hand(d, cx, cy, right, s, col):
+    """LetterTracerCopy.cpp's drawHand()."""
+    for x, top, w, h in ((-18, -4, 37, 36), (-18, -34, 8, 42), (-8, -40, 8, 48), (2, -36, 8, 44), (11, -26, 8, 34)):
+        x0, y0 = cx + (x if right else -x - w) * s / 10, cy + top * s / 10
+        w, h = w * s / 10, h * s / 10
+        d.rounded_rectangle([x0, y0, x0 + w, y0 + h], max(1, min(w, h) * 10 / 24), fill=col)
+    for i in range(9):
+        x, y, r = cx + (1 if right else -1) * (-14 - 2 * i) * s / 10, cy + (20 - 2 * i) * s / 10, 5 * s / 10
+        d.ellipse([x - r, y - r, x + r, y + r], fill=col)
+
+
+def trace_hand(tall=False):
+    """The question a player answers once: LetterTracer::drawQuestion()."""
+    im, d = blank(PW, PH) if tall else blank()
+    w = PW if tall else W
+    topbar(d, "Trace", w=w)
+    d.text((w / 2, 49 if tall else 53), "Which hand do you use?", font=F2, fill=TEXT, anchor="mm")
+    for i, name in enumerate(("Left hand", "Right hand", "Both sides")):
+        x, y, cw, ch = (8, 68 + i * 82, 224, 74) if tall else (8 + i * 104, 76, 96, 140)
+        d.rounded_rectangle([x, y, x + cw, y + ch], 8, fill=PANEL, outline=OUTLINE)
+        cx, cy = (x + 58, y + 40) if tall else (x + cw / 2, y + 62)
+        if i < 2:
+            _hand(d, cx + (-5 if i == 0 else 5), cy, i == 1, 8 if tall else 10, WARN)
+        else:
+            _hand(d, cx - 22, cy, False, 6, WARN)
+            _hand(d, cx + 22, cy, True, 6, WARN)
+        d.text((x + 162, cy - 3) if tall else (cx, y + ch - 18), name, font=F2, fill=TEXT, anchor="mm")
+    return im
+
+
+def _tracer_copy(im, box, paths, ways, active, inked, spacing, words):
+    """LetterTracer::drawCopy(): the letter again, where the hand is not."""
+    import math as _m
+    PAD, INSET = 9, 4
+    x, y, w, h = box
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([x, y, x + w, y + h], 6, fill=PANEL, outline=OUTLINE)
+    dots = [p for way in ways for p in way]
+    x0, x1 = min(p[0] for p in dots), max(p[0] for p in dots)
+    y0, y1 = min(p[1] for p in dots), max(p[1] for p in dots)
+    high = min(0.8, (h - 2 * PAD) / max(1, y1 - y0))
+    wide = (w - 2 * PAD) / max(1, x1 - x0)
+    part = words and not (active == len(ways) - 1 and inked >= len(ways[active])) and wide < min(high, 0.7)
+    k = min(high, 0.7) if part else min(high, wide)
+    # The part of a word that is up is the one the strokes before led to.
+    half = (w - 2 * PAD) / (2 * k)
+    mid = x0 + half if part else (x0 + x1) / 2
+
+    def run(si, n):
+        way = ways[si]
+        a = max(0, n - 1)
+        return way[a:min(len(way), a + (5 if words else 4))]
+
+    if part:
+        for si in range(active + 1):
+            for n in range((len(ways[si]) if si < active else inked) + 1):
+                r = run(si, n)
+                if r and (min(r[0][0], r[-1][0]) < mid - half or max(r[0][0], r[-1][0]) > mid + half):
+                    mid = max(x0 + half, min(x1 - half, r[0][0] + half / 3))
+    m = lambda p: (w / 2 + (p[0] - mid) * k, h / 2 + (p[1] - (y0 + y1) / 2) * k)
+    inner = Image.new("RGB", (w, h), PANEL)
+    e = ImageDraw.Draw(inner)
+    hands = {"left": [(12, False)], "right": [(12, True)], "both": [(12, False), (28, True)]}[_TL["hand"]]
+    if _TL["copy"]:
+        for hx, right in hands:
+            _hand(e, hx, h - 12, right, 2, MUTED)
+    for p in paths:
+        e.line([m(q) for q in p], fill=MUTED, width=2)
+    for si, way in enumerate(ways):
+        done = way if si < active else way[:inked] if si == active else []
+        if len(done) > 1:
+            e.line([m(q) for q in done], fill=SUCCESS, width=3)
+    r = run(active, inked) if inked < len(ways[active]) else []
+    if r:
+        q = [m(v) for v in r]
+        if len(q) > 1:
+            e.line(q, fill=WARN, width=3)
+            (ax, ay), (bx, by) = q[-2], q[-1]
+            L = _m.dist(q[-2], q[-1]) or 1
+            ux, uy = (bx - ax) / L, (by - ay) / L
+            e.polygon([(bx + ux * 6, by + uy * 6), (bx - ux * 2 - uy * 5, by - uy * 2 + ux * 5),
+                       (bx - ux * 2 + uy * 5, by - uy * 2 - ux * 5)], fill=WARN)
+        e.ellipse([q[0][0] - 4, q[0][1] - 4, q[0][0] + 4, q[0][1] + 4], fill=WARN)
+    im.paste(inner.crop((INSET, INSET, w - INSET, h - INSET)), (x + INSET, y + INSET))
 
 
 def _box_scale(coord_w, coord_h):
-    dx, dy, dw, dh = TRACER_DRAW
+    dx, dy, dw, dh = _TL["draw"]
     return min(dw / coord_w, dh / coord_h)
 
 
@@ -1768,7 +1890,7 @@ def _box_map(coord_w, coord_h):
     invisible on this sheet and obvious on the panel -- which is exactly what
     happened when x scaled by DRAW_W/200 and y by DRAW_H/200.
     """
-    dx, dy, dw, dh = TRACER_DRAW
+    dx, dy, dw, dh = _TL["draw"]
     k = _box_scale(coord_w, coord_h)
     ox = dx + int((dw - int(coord_w * k)) / 2)
     oy = dy + int((dh - int(coord_h * k)) / 2)
@@ -1818,7 +1940,8 @@ def _spell(word):
     drawn at, from its widest word, capped at a lone letter's scale.
     """
     MIN_W, GAP, MARGIN = 36, 26, 10
-    dx, dy, dw, dh = TRACER_DRAW
+    dw, dh = 200, 156                      # WORD_FRAME_W, WORD_FRAME_H
+    m2p = _box_map(dw, dh)
     lower = {label: strokes for label, _, strokes in _glyph_table("TraceGlyphData.cpp")[26:52]}
 
     def extent(strokes):
@@ -1833,7 +1956,7 @@ def _spell(word):
     top = min(extent(s)[2] for s in lower.values())
     bottom = max(extent(s)[3] for s in lower.values())
     widest = max(width(w) for w in _trace_words())
-    scale = min(_box_scale(200, 200), (dw - 2 * MARGIN) / widest, dh / (bottom - top))
+    scale = min(dw / 200, dh / 200, (dw - 2 * MARGIN) / widest, dh / (bottom - top))
     word_top = int((dh - (bottom - top) * scale) / 2 - top * scale)
     left = (dw - width(word) * scale) / 2
     out, pen = [], 0
@@ -1841,8 +1964,8 @@ def _spell(word):
         x0, x1, _, _ = extent(lower[c])
         pad = (max(MIN_W, x1 - x0) - (x1 - x0)) // 2
         for s in lower[c]:
-            out.append([(dx + int(left + (pen + pad + x - x0) * scale + 0.5),
-                         dy + int(word_top + y * scale + 0.5)) for x, y in s])
+            out.append([m2p(int(left + (pen + pad + x - x0) * scale + 0.5),
+                            int(word_top + y * scale + 0.5)) for x, y in s])
         pen += max(MIN_W, x1 - x0) + GAP
     return out
 
@@ -1877,8 +2000,8 @@ def _plan_arrows(paths, ways, turns):
     OFFS, BACK, OUT = (9, 12, 15), 3, 7
     CLEAR, RING, LABEL_R, REACH = 5, 6, 4, 10.0
     SLIDES = (0, 6, 12, 18, 24, 30)
-    dx, dy, dw, dh = TRACER_DRAW
-    bx0, bx1, by0, by1 = dx - 2, dx + dw + 2, dy + 3, TRACER_BAR_Y - 7
+    dx, dy, dw, dh = _TL["draw"]
+    bx0, bx1, by0, by1 = dx - 2, dx + dw + 2, dy + 3, _TL["bar"][0] - 7
 
     def seg2(p, a, b):
         abx, aby = b[0] - a[0], b[1] - a[1]
@@ -2032,6 +2155,7 @@ def _guide(d, ways, active, inked):
         return ex * ex + ey * ey
 
     segs = [(w[i], w[i + 1] if i + 1 < len(w) else w[i]) for w in ways for i in range(len(w))]
+    dx, dy, dw, _ = _TL["draw"]
     best, chosen = -1e9, None
     for side in (1, -1):
         nx, ny = -uy * side, ux * side
@@ -2040,7 +2164,7 @@ def _guide(d, ways, active, inked):
         worst = 1e9
         for t in range(0, LEN + 1, 4):
             pt = (tail[0] + ux * t, tail[1] + uy * t)
-            if not (58 <= pt[0] <= 262 and 55 <= pt[1] <= 213):
+            if not (dx - 2 <= pt[0] <= dx + dw + 2 and dy + 3 <= pt[1] <= _TL["bar"][0] - 7):
                 worst = -1e9
                 break
             worst = min(worst, _m.sqrt(min(seg2(pt, a, b) for a, b in segs)))
@@ -2050,21 +2174,28 @@ def _guide(d, ways, active, inked):
         _draw_arrow(d, chosen, WARN)
 
 
-def _tracer_canvas(d, paths, spacing, fraction, turns, active=0, dot=2):
-    """The ghost, the traced part, the dots, the arrows and the start ring.
+def _tracer_canvas(im, paths, spacing, fraction, turns, active=0, dot=2, words=False, copies=False,
+                   ball=None, done=None):
+    """The ghost, the traced part, the dots, the arrows, the start ring, the
+    progress bar and the copy of the letter.
 
     Strokes before `active` are finished, `fraction` of the active one is
-    traced, and the rest are waiting.
+    traced, and the rest are waiting. `ball`: where the ball that shows the
+    way is, before anybody has traced. `done`: the words of the badge on a
+    finished letter. `copies` as in _tracer_chrome().
     """
+    d = ImageDraw.Draw(im)
     ways = [_resample(pts, spacing) for pts in paths]
     r = dot
+    if done:
+        active, fraction = len(ways) - 1, 1.0
+    aimed = 0 if ball else len(ways[active]) if done else max(1, int(len(ways[active]) * fraction))
     for pts in paths:
         d.line(pts, fill=OUTLINE, width=1)
     arrows = _plan_arrows(paths, ways, turns)
     inked_total = 0
     for si, way in enumerate(ways):
-        inked = len(way) if si < active else (
-            max(1, int(len(way) * fraction)) if si == active else 0)
+        inked = len(way) if si < active else aimed if si == active else 0
         inked_total += inked
         for i in range(1, inked):
             d.line([way[i - 1], way[i]], fill=SUCCESS, width=2)
@@ -2076,48 +2207,82 @@ def _tracer_canvas(d, paths, spacing, fraction, turns, active=0, dot=2):
             else:
                 d.ellipse([x - r, y - r, x + r, y + r], fill=MUTED)
     _draw_arrows(d, arrows)
-    _guide(d, ways, active, max(1, int(len(ways[active]) * fraction)))
-    hx, hy = ways[active][0]
-    d.ellipse([hx - 6, hy - 6, hx + 6, hy + 6], outline=WARN, width=2)
-    total = sum(len(w) for w in ways)
-    barW, barX, barY = 120, (W - 120) // 2, TRACER_BAR_Y
-    d.rounded_rectangle([barX, barY, barX + barW, barY + 10], 4, fill=PANEL,
-                        outline=OUTLINE)
-    fill = int(barW * inked_total / max(1, total))
+    if not done:
+        _guide(d, ways, active, aimed)
+        hx, hy = ways[active][0]
+        d.ellipse([hx - 6, hy - 6, hx + 6, hy + 6], outline=WARN, width=2)
+    if ball:
+        x, y = ball
+        d.ellipse([x - 6, y - 6, x + 6, y + 6], fill=WARN)
+        d.ellipse([x - 3, y - 3, x + 3, y + 3], fill=TEXT)
+    dx, dy, dw, dh = _TL["draw"]
+    barY, barW = _TL["bar"]
+    barX = dx + (dw - barW) // 2
+    d.rounded_rectangle([barX, barY, barX + barW, barY + 10], 4, fill=PANEL, outline=OUTLINE)
+    fill = int(barW * inked_total / max(1, sum(len(w) for w in ways)))
     if fill > 0:
         d.rounded_rectangle([barX, barY, barX + fill, barY + 10], 4, fill=SUCCESS)
+    if done:
+        x, y = dx + (dw - 156) // 2, dy + dh + 5
+        d.rounded_rectangle([x, y, x + 156, y + 21], 6, fill=SUCCESS, outline=OUTLINE)
+        d.text((x + 78, y + 10), done, font=F2, fill=ink_for(SUCCESS), anchor="mm")
+    boxes = [_TL["copy"]] if _TL["copy"] else [(4, 52, 52, 138), (264, 52, 52, 138)] if copies else []
+    for box in boxes:
+        _tracer_copy(im, box, paths, ways, active, aimed, spacing, words)
 
 
 TRACE_TABS = ["ABC", "abc", "123", "Words"]
 
 
-def trace():
-    im, d = blank(); topbar(d, "Trace")
-    _tracer_chrome(d, "A", TRACE_TABS, 0)
-    # A third of the way up the first stroke: the numbered arrows beside each
-    # stroke and the turn arrow at the apex are all in shot.
-    k = _box_scale(200, 200)
-    _tracer_canvas(d, _glyph_strokes("TraceGlyphData.cpp", "A"), 20 * k, 0.30, True)
+def trace(fraction=0.45, active=1, tall=False, hand="right", copies=False, **more):
+    """An A, its second line on the way down."""
+    with tracing_on(hand, tall):
+        im, d = blank(PW, PH) if tall else blank()
+        topbar(d, "Trace", w=PW if tall else W)
+        _tracer_chrome(d, "A", TRACE_TABS, 0, copies)
+        _tracer_canvas(im, _glyph_strokes("TraceGlyphData.cpp", "A"), 20 * _box_scale(200, 200), fraction, True,
+                       active=active, copies=copies, **more)
     return im
+
+
+def trace_both():
+    return trace(hand="both", copies=True)
+
+
+def trace_tall():
+    return trace(tall=True)
+
+
+def trace_hand_tall():
+    return trace_hand(True)
 
 
 def trace_lower():
-    im, d = blank(); topbar(d, "Trace")
-    _tracer_chrome(d, "g", TRACE_TABS, 1)
-    k = _box_scale(200, 200)
-    _tracer_canvas(d, _glyph_strokes("TraceGlyphData.cpp", "g"), 20 * k, 0.8, True)
+    """A left hand's: the buttons on the left, the copy on the right."""
+    with tracing_on("left"):
+        im, d = blank(); topbar(d, "Trace")
+        _tracer_chrome(d, "g", TRACE_TABS, 1)
+        _tracer_canvas(im, _glyph_strokes("TraceGlyphData.cpp", "g"), 20 * _box_scale(200, 200), 0.8, True)
     return im
 
 
-def trace_words():
+def trace_words(tall=False):
     """Trace's Words tab: 'cat' spelled out of the abc letters, c done."""
-    im, d = blank(); topbar(d, "Trace")
-    _tracer_chrome(d, "cat", TRACE_TABS, 3)
-    _tracer_canvas(d, _spell("cat"), 14, 0.5, False, active=1)
+    with tracing_on("right", tall):
+        im, d = blank(PW, PH) if tall else blank()
+        topbar(d, "Trace", w=PW if tall else W)
+        _tracer_chrome(d, "cat", TRACE_TABS, 3)
+        _tracer_canvas(im, _spell("cat"), 14 * _box_scale(200, 156), 0.5, False, active=1, words=True)
     return im
 
 
-def cursive():
+def _cursive_box():
+    import re as _re
+    hdr = (ROOT / "src" / "games" / "CursiveGlyphData.h").read_text(encoding="utf-8")
+    return tuple(int(_re.search(r"CURSIVE_COORD_%s = (\d+)" % c, hdr).group(1)) for c in "WH")
+
+
+def cursive(fraction=0.45, **more):
     """Cursive: the word 'dog' part traced, with the target behind it.
 
     A word rather than a letter, because Trace already contributes letter
@@ -2125,14 +2290,11 @@ def cursive():
     real table in src/games/CursiveGlyphData.cpp, so the picture cannot drift
     from the letterforms the device draws.
     """
-    import re as _re
     im, d = blank(); topbar(d, "Cursive")
     _tracer_chrome(d, "dog", ["ABC", "abc", "Words"], 2)
-    hdr = (ROOT / "src" / "games" / "CursiveGlyphData.h").read_text(encoding="utf-8")
-    cw = int(_re.search(r"CURSIVE_COORD_W = (\d+)", hdr).group(1))
-    ch = int(_re.search(r"CURSIVE_COORD_H = (\d+)", hdr).group(1))
-    _tracer_canvas(d, _glyph_strokes("CursiveGlyphData.cpp", "W_DOG", cw, ch),
-                   14, 0.45, False, dot=1)
+    box = _cursive_box()
+    _tracer_canvas(im, _glyph_strokes("CursiveGlyphData.cpp", "W_DOG", *box),
+                   14 * _box_scale(*box), fraction, False, dot=1, words=True, **more)
     return im
 
 
@@ -3906,6 +4068,10 @@ SCREENS = [
     ("trace", trace, "Trace: uppercase and digits"),
     ("trace-lower", trace_lower, "Trace: lowercase letters"),
     ("trace-words", trace_words, "Trace: printed words"),
+    ("trace-hand", trace_hand, "Trace: which hand do you use?"),
+    ("trace-both", trace_both, "Trace, both sides: a copy beside either hand"),
+    ("trace-tall", trace_tall, "Trace held upright"),
+    ("trace-hand-tall", trace_hand_tall, "Trace held upright: which hand do you use?"),
     ("fingers-count", fingers_count, "Finger Counting: count them"),
     ("fingers-show", fingers_show, "Finger Counting: show me N"),
     ("cinnamon", cinnamon, "Cinnamon Says"),

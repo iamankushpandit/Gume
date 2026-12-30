@@ -27691,6 +27691,26 @@ msgstr "%s : qu'est-ce qui vient après %s ?"
 msgid "%s, what comes just before the %s?"
 msgstr "%s : qu'est-ce qui vient juste avant %s ?"
 
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Which hand do you use?"
+msgstr "Quelle main utilises-tu ?"
+
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Left hand"
+msgstr "Gauche"
+
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Right hand"
+msgstr "Droite"
+
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Both sides"
+msgstr "Les deux"
+
 #: src/games/LetterTracerDraw.cpp
 #, fuzzy
 msgid "Again"
@@ -37720,7 +37740,7 @@ msgstr "Autre jeu"
 msgid "Waiting for players to join"
 msgstr "On attend les joueurs"
 
-#: host/src/HostParty.cpp
+#: host/src/HostParty.cpp host/src/HostPartyDraw.cpp
 #, fuzzy
 msgid "Waiting for 1 more player"
 msgstr "On attend encore 1 joueur"
