@@ -35,7 +35,8 @@ namespace FC = FractionsCourse;
  * all of it with the canvas. The row above it, the score and the way to the
  * next level, is written at y 51 in the same letters. So whatever is drawn
  * under the line starts at LINE_FOOT or lower (issue 436). */
-constexpr int16_t CAPTION_H = 8, TALL_ABOVE = 4, TALL_BELOW = 5;
+constexpr int16_t CAPTION_H = Ui::Type::height(Ui::Type::Caption), TALL_ABOVE = Ui::Type::CAPTION_OVER,
+                  TALL_BELOW = Ui::Type::CAPTION_UNDER;
 constexpr int16_t LINE_TOP = 51 + CAPTION_H + TALL_BELOW;
 constexpr int16_t LINE_Y = LINE_TOP + TALL_ABOVE + CAPTION_H / 2;
 constexpr int16_t LINE_FOOT = LINE_Y + CAPTION_H / 2 + TALL_BELOW + 1;

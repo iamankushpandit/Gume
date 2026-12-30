@@ -30,6 +30,10 @@ constexpr int16_t HEADER_Y = 33;
 constexpr int16_t HEADER_H = 17;
 /* A ring round a button sits 2 and 3 px outside it. */
 constexpr int16_t RING = 3;
+/* A name's middle under its swatch, and how far down the tallest letters of
+ * any language reach from there. */
+constexpr int16_t NAME_DY = 12;
+constexpr int16_t NAME_FOOT = NAME_DY + Ui::Type::height(Ui::Type::Caption) / 2 + Ui::Type::CAPTION_UNDER;
 
 struct Layout {
     Rect line;                          // the line under the header
@@ -45,13 +49,13 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
     return h > w
         ? Layout{Rect{10, 52, static_cast<int16_t>(w - 20), 18},
                  Rect{16, 84, 64, 56}, Rect{static_cast<int16_t>(w - 16 - 64), 84, 64, 56},
-                 78, 82,
+                 78, 84,
                  12, 172, static_cast<int16_t>((w - 24 - 12) / 2), 58,
                  static_cast<int16_t>((w - 24 - 12) / 2 + 12), 72}
         : Layout{Rect{10, 52, 300, 18},
                  Rect{56, 78, 60, 44}, Rect{204, 78, 60, 44},
-                 74, 64,
-                 26, 142, 120, 34,
+                 74, 70,
+                 26, 148, 120, 34,
                  148, 44};
 }
 
@@ -60,7 +64,7 @@ constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
 constexpr bool stacks(const Layout& l, int16_t w, int16_t h) {
     return HEADER_Y + HEADER_H <= l.line.y &&                         // header and line
            l.line.y + l.line.h <= l.questionTop &&                    // line and question
-           l.leftSwatch.y + l.leftSwatch.h + 12 + 4 <= l.questionTop + l.questionH &&
+           l.leftSwatch.y + l.leftSwatch.h + NAME_FOOT <= l.questionTop + l.questionH &&  // names
            l.questionTop + l.questionH <= l.buttonTop - RING &&       // question and rings
            l.buttonTop + l.rowStep + l.buttonH + RING <= h &&
            l.buttonX - RING >= 0 && l.buttonX + l.colStep + l.buttonW + RING <= w &&
@@ -282,7 +286,7 @@ void ColorMixGame::renderDynamic(AppContext& host) {
             tft.fillRoundRect(r.x, r.y, r.w, r.h, 6, CMC::SWATCHES[shown[k]].fill);
             tft.drawRoundRect(r.x, r.y, r.w, r.h, 6, Ui::outline());
             tft.setTextColor(Ui::text(), Ui::bg());
-            tft.drawString(colourName(shown[k]), r.x + r.w / 2, r.y + r.h + 12, 1);
+            tft.drawString(colourName(shown[k]), r.x + r.w / 2, r.y + r.h + NAME_DY, 1);
         }
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.drawString(q_.backwards ? "+ ? =" : "+", static_cast<int16_t>(w / 2),
