@@ -91,9 +91,11 @@ bool enabled();
 /** True only while the controller is actually scanning. */
 bool scanning();
 
-/* Expire stale sightings and restart the scan if it lapsed. Called once per
- * frame from the runtime; does no work worth measuring when nothing changed
- * and never blocks. */
+/* Expire stale sightings, restart the scan if it lapsed, and stop it while
+ * the platform will not let this console hear (hal/HearNearby.h). Called once
+ * per frame from the runtime, switched on or not, because a stop the platform
+ * did not take is asked for again; does no work worth measuring when nothing
+ * changed and never blocks. */
 void tick();
 
 /** Drop everything heard so far -- used when the radio is turned off. */

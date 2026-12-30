@@ -25,6 +25,7 @@ import android.os.Binder;
 import android.os.IBinder;
 import android.os.Parcel;
 import android.os.RemoteException;
+import android.util.Log;
 
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -217,10 +218,14 @@ public final class BrainoBle {
             Parcel reply = Parcel.obtain();
             try {
                 if (g == null) return false;
-                g.transact(code, data, reply, 0);
+                if (!g.transact(code, data, reply, 0)) {
+                    Log.w("braino", "[ble] host: Bluetooth knows no call " + code);
+                    return false;
+                }
                 reply.readException();
                 return true;
             } catch (Exception e) {
+                Log.w("braino", "[ble] host: Bluetooth refused call " + code + ": " + e);
                 return false;
             } finally {
                 reply.recycle();
@@ -294,15 +299,23 @@ public final class BrainoBle {
             return call(START_SCAN, p);
         }
 
-        public static void stopScan() {
-            if (scannerId < 0) return;
+        /* Whether the stop arrived. Android keeps a scan it has paused for
+         * ever if the app dies first (src/hal/HearNearby.h), so one that did
+         * not arrive keeps its id and is asked for again. A service that has
+         * gone took its scans with it. */
+        public static boolean stopScan() {
+            if (scannerId < 0 || !bound()) {
+                scannerId = -1;
+                return true;
+            }
             Parcel p = request();
             p.writeInt(scannerId);
-            call(STOP_SCAN, p);
+            if (!call(STOP_SCAN, p)) return !bound();
             p = request();
             p.writeInt(scannerId);
             call(UNREGISTER_SCANNER, p);
             scannerId = -1;
+            return true;
         }
     }
 }

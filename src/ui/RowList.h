@@ -45,7 +45,7 @@ public:
     static constexpr int16_t PAD_Y = 6;
     static constexpr int16_t SCROLLBAR_W = 6;
 
-    enum class Kind : uint8_t { Section, Text, Meter, Action };
+    enum class Kind : uint8_t { Section, Text, Meter, Action, Line };
 
     struct Row {
         Kind kind = Kind::Text;
@@ -86,6 +86,9 @@ public:
     void addSection(const char* title);
     void addNamed(const char* name);
     void addRow(const char* label, const char* value, uint16_t valueColor = 0, int16_t height = 0);
+    /* One line of a sentence, the width of the list, shown as given: the
+     * caller has translated and wrapped it (Ui::wrapLines()). */
+    void addLine(const char* text, uint16_t color = 0);
     void addMeter(uint8_t pct, uint16_t color);
     /* Tappable chip. `actionRect()` reports where the last one landed after a
      * draw; `actionAt()` resolves a touch to the id of whichever chip was hit,

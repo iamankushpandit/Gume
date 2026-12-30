@@ -14,6 +14,7 @@
 #include "hal/BleBeacon.h"
 #include "hal/BleScanner.h"
 #include "hal/DevicePose.h"
+#include "hal/HearNearby.h"
 #include "hal/ScreenPin.h"
 #include "ui/Lang.h"
 
@@ -146,6 +147,12 @@ void SetupScreen::stepWords(GameHost& host, Words& out) {
             headline = tr("Play with others?");
             out.text[0] = tr("This uses Bluetooth, and stays off unless you switch it on. Consoles in the same room can then play board games together.");
             out.text[1] = tr("Anyone in range can see which game is open and the best score in it. No name is ever sent.");
+            if (shownHear_ != HearNearby::Can::Hear) {
+                /* On, and Android will not let it hear: that, in place of
+                 * what has just been answered (issue 437). */
+                out.text[0] = tr(HearNearby::words(HearNearby::Words::Why));
+                out.text[1] = tr(HearNearby::words(HearNearby::Words::Never));
+            }
             break;
         case Step::NearbyNames:
             headline = tr("Name the consoles nearby?");
@@ -306,6 +313,11 @@ bool SetupScreen::stepCell(GameHost& host, uint8_t i, Cell& out) {
             return true;
         }
         case Step::Nearby: {
+            if (i == 2 && shownHear_ != HearNearby::Can::Hear) {
+                out.r = gridRect(w, h, 2, 0, 1, 0);      // over Off and On, which stay put
+                say(out.text, sizeof(out.text), tr(HearNearby::words(HearNearby::Words::Button)));
+                return true;
+            }
             if (i > 1) return false;
             const bool on = board.bleBeaconEnabled() && NearbyPlay::enabled();
             out.r = gridRect(w, h, 1, 0, 2, i);
@@ -334,11 +346,15 @@ bool SetupScreen::stepCell(GameHost& host, uint8_t i, Cell& out) {
                     say(out.text, sizeof(out.text),
                         NearbyPlay::active()      ? tr("Listening. No console heard yet.")
                         : BleBeacon::unavailable() ? tr("Bluetooth is not available.")
+                        : shownHear_ != HearNearby::Can::Hear
+                            ? tr(HearNearby::words(HearNearby::Words::Line))
                                                    : tr("Bluetooth is starting."));
                 } else {
                     snprintf(out.text, sizeof(out.text), tr("Heard: %u. Named: %u."),
                              static_cast<unsigned>(shownPeers_), static_cast<unsigned>(shownNamed_));
                 }
+            } else if (shownPeers_ == 0 && shownHear_ != HearNearby::Can::Hear) {
+                say(out.text, sizeof(out.text), tr(HearNearby::words(HearNearby::Words::Button)));
             } else {
                 out.style = shownPeers_ == 0 ? Style::Off : Style::Plain;
                 say(out.text, sizeof(out.text), tr("Name them"));
@@ -432,16 +448,27 @@ void SetupScreen::stepPress(GameHost& host, uint8_t i) {
             }
             return;
         case Step::Nearby:
+            if (i == 2) {
+                host.playSound(Sound::Tap);
+                HearNearby::fix();
+                return;
+            }
             /* Two switches in Settings, because Nearby rides on the beacon;
              * one question here, so both go on and both go off. */
             board.setBleBeaconEnabled(i == 1);
             NearbyPlay::setEnabled(board, i == 1);
+            if (i == 1) HearNearby::switchedOn();
             board.beepOk();
             progressChanged_ = true;    // naming the consoles comes or goes
             markDirty();
             return;
         case Step::NearbyNames:
-            if (i == 1 && shownPeers_ > 0) want_ = Want::Nearby;
+            if (i == 1 && shownPeers_ > 0) {
+                want_ = Want::Nearby;
+            } else if (i == 1 && shownHear_ != HearNearby::Can::Hear) {
+                host.playSound(Sound::Tap);
+                HearNearby::fix();
+            }
             return;
         case Step::Kiosk:
             /* Stored as it is chosen, like every step, and acted on at once:
@@ -572,6 +599,19 @@ void SetupScreen::watchPeers(GameHost& host) {
     shownPeers_ = heard;
     shownNamed_ = named;
     markDirty();
+}
+
+/* Whether Android lets this console hear the others, once Nearby is on. Its
+ * switch is on another page and its question over this one, so it is looked
+ * at every frame (kept for a second behind HearNearby) and the step says so
+ * by itself when it changes. */
+void SetupScreen::watchHearing(Board& board) {
+    const HearNearby::Can now = board.bleBeaconEnabled() && NearbyPlay::enabled()
+                                    ? HearNearby::now()
+                                    : HearNearby::Can::Hear;
+    if (now == shownHear_) return;
+    shownHear_ = now;
+    markFullDirty();     // the words, and a button that comes or goes
 }
 
 /* The network is joined in the background, so the line that says whether it

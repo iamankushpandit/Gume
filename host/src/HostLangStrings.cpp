@@ -2916,6 +2916,7 @@ constexpr char POOL_ES[] =
     "Estornuda en un pa\215uelo o en el codo para que no salgan los g\213rmenes.\000" // Catch a sneeze in a tissue or your elbow to keep germs in.
     "Tu clav\214cula mantiene tu hombro hacia fuera.\000" // Your collarbone, the clavicle, holds your shoulder out wide.
     "piedritas\000" // pebbles
+    "La ubicaci\216n de Android usa un tipo que este aparato no tiene. Una app podr\212 escuchar a otras consolas cuando est\213 activada.\000" // Android's location is set to a kind this device does not have. An app may listen for other consoles once location is on.
     "Si las dejas, las flores silvestres dan semillas y alimentan insectos; arrancadas, no pueden.\000" // Left alone, wild flowers make seeds and feed insects; picked, they cannot.
     "No hay corriente. \204Hay una pila al rev\213s?\000" // No current. Is a cell the wrong way?
     "Supuesto\000" // Assumed
@@ -3222,6 +3223,7 @@ constexpr char POOL_ES[] =
     "\000" // Castries
     "Para asustar peces\000" // To scare fish
     "J\217piter\000" // Jupiter
+    "No, ubicaci\216n apagada\000" // No, location is off
     "Charr\212n \212rtico\000" // Arctic tern
     "Sus m\217sculos empujan la comida en oleadas.\000" // Its muscles push the food along in waves.
     "la \210pera de S\214dney\000" // the Sydney Opera House
@@ -7063,6 +7065,7 @@ constexpr char POOL_ES[] =
     "\204Cu\212l de estos es buen ejercicio?\000" // Which of these is good exercise?
     "Minerales\000" // Minerals
     "\204Puede crecer una planta sin nada de tierra?\000" // Can a plant grow without any soil?
+    "No escucha: falta el permiso.\000" // Not listening: not allowed yet.
     "%s construy\216 en %s.\000" // %s built on %s.
     "\204C\216mo se suele llamar el tallo fino de un tulip\212n?\000" // What is the thin stem of a tulip often called?
     "Gato dom\213stico\000" // House cat
@@ -7309,6 +7312,7 @@ constexpr char POOL_ES[] =
     "Popurr\214\000" // Mix Bag
     "No enviamos nada de este aparato, ni su versi\216n.\000" // The check sends nothing about this device -- not even its version.
     "Les quitan el agua\000" // They take water
+    "Ajustes de ubicaci\216n\000" // Location settings
     "Los animales son consumidores: consiguen su comida comiendo plantas u otros animales.\000" // Animals are consumers: they get their food by eating plants or other animals.
     "En todas direcciones\000" // Every way
     "Lavarte las manos con jab\216n ayuda a tu piel.\000" // Washing your hands with soap helps your skin do its job.
@@ -7876,6 +7880,7 @@ constexpr char POOL_ES[] =
     "Tu tr\212quea lleva el aire de la nariz y la boca a los pulmones.\000" // Your windpipe carries air from your nose and mouth to your lungs.
     "Quedaste en el puesto 2 de %u\000" // You placed 2nd of %u
     "%u%% de %lu, %s cada una, %s\000" // %u%% of %lu, %s each, %s
+    "No, falta el permiso\000" // No, not allowed yet
     "Comida\000" // Food
     "Un caracol\000" // A snail
     "Animales asombrosos\000" // Amazing animals
@@ -8570,6 +8575,7 @@ constexpr char POOL_ES[] =
     "Estar sano\000" // Staying healthy
     "Conecta este tel\213fono a %s.\000" // Join this phone to %s.
     "Test\000" // Quiz
+    "Android necesita la ubicaci\216n activada para que una app escuche a otras consolas.\000" // Android needs its location switched on before an app may listen for other consoles.
     "\204Qu\213 ponen todas las aves?\000" // What do all birds lay?
     "Menos ayuda\000" // Less help
     "\000" // Nigeria
@@ -8897,6 +8903,7 @@ constexpr char POOL_ES[] =
     "EE. UU. Centro\000" // US Central
     "Construir $%u\000" // Build $%u
     "Explorar el espacio\000" // Exploring space
+    "Android necesita que permitas la ubicaci\216n para que una app escuche a otras consolas.\000" // Android needs you to allow location before an app may listen for other consoles.
     "001A\000" // About
     "Se desenrosca\000" // It twists off
     "flor\000" // flower
@@ -9490,6 +9497,7 @@ constexpr char POOL_ES[] =
     "Mercurio da la vuelta al Sol en solo 88 d\214as.\000" // Mercury goes round the Sun in just 88 days.
     "\200Correcto!\000" // Correct!
     "S\214, radio arrancando\000" // On, radio starting
+    "Android pide la ubicaci\216n activada para que una app escuche. Braino nunca lee d\216nde est\212s.\000" // Android wants location on before an app may listen. Braino never reads where you are.
     "Una fruta o verdura que empiece por %s\000" // A fruit or vegetable beginning with %s
     "De la Tierra\000" // The Earth
     "un tibur\216n\000" // a shark
@@ -9610,6 +9618,7 @@ constexpr char POOL_ES[] =
     "thii\000" // thee
     "La luz fuerte de noche puede quitarte el sue\215o.\000" // Bright light in the evening can keep you awake.
     "Para frenar animales\000" // To stop animals
+    "Permitir escuchar\000" // Allow listening
     "\000" // %lu / %lu = %lu r %u
     "Se va nadando\000" // It swims away
     "Te ven como\000" // You appear as
@@ -10112,6 +10121,7 @@ constexpr char POOL_ES[] =
     "Clorofila\000" // Chlorophyll
     "Ultravioleta\000" // Ultraviolet
     "Muchas semillas guardan aceite, que tiene mucha energ\214a en poco espacio.\000" // Many seeds pack in oil, which holds lots of energy in a small space.
+    "Braino nunca lee d\216nde est\212s.\000" // Braino never reads where you are.
     "\204Por qu\213 una pl\212ntula se vuelve verde al llegar a la luz?\000" // Why does a seedling turn green once it reaches light?
     "Pin del ADC\000" // ADC pin
     "Mandan sus jugos al intestino delgado.\000" // They send their juices into the small intestine.
@@ -11947,6 +11957,7 @@ constexpr char POOL_FR[] =
     "\207ternue dans un mouchoir ou dans ton coude pour garder les microbes.\000" // Catch a sneeze in a tissue or your elbow to keep germs in.
     "Ta clavicule tient ton \217paule bien \217cart\217e.\000" // Your collarbone, the clavicle, holds your shoulder out wide.
     "cailloux\000" // pebbles
+    "La localisation d'Android utilise un type que cet appareil n'a pas. Une appli pourra \217couter les autres consoles une fois qu'elle sera activ\217e.\000" // Android's location is set to a kind this device does not have. An app may listen for other consoles once location is on.
     "Laiss\217es en place, les fleurs sauvages font des graines et nourrissent les insectes ; cueillies, non.\000" // Left alone, wild flowers make seeds and feed insects; picked, they cannot.
     "Pas de courant. Une pile est-elle \212 l'envers ?\000" // No current. Is a cell the wrong way?
     "Suppos\217\000" // Assumed
@@ -12253,6 +12264,7 @@ constexpr char POOL_FR[] =
     "\000" // Castries
     "Pour faire peur aux poissons\000" // To scare fish
     "\000" // Jupiter
+    "Non, localisation coup\217e\000" // No, location is off
     "Sterne arctique\000" // Arctic tern
     "Ses muscles poussent la nourriture par vagues.\000" // Its muscles push the food along in waves.
     "l'op\217ra de Sydney\000" // the Sydney Opera House
@@ -16094,6 +16106,7 @@ constexpr char POOL_FR[] =
     "Lequel est un bon exercice ?\000" // Which of these is good exercise?
     "Les min\217raux\000" // Minerals
     "Une plante peut-elle pousser sans terre ?\000" // Can a plant grow without any soil?
+    "N'\217coute pas : pas encore permis.\000" // Not listening: not allowed yet.
     "%s a b\214ti sur %s.\000" // %s built on %s.
     "Comment appelle-t-on souvent la tige fine d'une tulipe ?\000" // What is the thin stem of a tulip often called?
     "Chat domestique\000" // House cat
@@ -16340,6 +16353,7 @@ constexpr char POOL_FR[] =
     "M\217li-m\217lo\000" // Mix Bag
     "Rien n'est dit de cet appareil, ni sa version.\000" // The check sends nothing about this device -- not even its version.
     "Elles prennent l'eau\000" // They take water
+    "R\217glages de localisation\000" // Location settings
     "Les animaux sont des consommateurs : ils se nourrissent en mangeant des plantes ou d'autres animaux.\000" // Animals are consumers: they get their food by eating plants or other animals.
     "Dans tous les sens\000" // Every way
     "Te laver les mains au savon aide ta peau.\000" // Washing your hands with soap helps your skin do its job.
@@ -16907,6 +16921,7 @@ constexpr char POOL_FR[] =
     "Ta trach\217e conduit l'air de ton nez et de ta bouche jusqu'\212 tes poumons.\000" // Your windpipe carries air from your nose and mouth to your lungs.
     "Tu es 2e sur %u\000" // You placed 2nd of %u
     "%u%% sur %lu, %s chacun, %s\000" // %u%% of %lu, %s each, %s
+    "Non, pas encore permis\000" // No, not allowed yet
     "Nourriture\000" // Food
     "Un escargot\000" // A snail
     "Animaux \217tonnants\000" // Amazing animals
@@ -17601,6 +17616,7 @@ constexpr char POOL_FR[] =
     "Rester en bonne sant\217\000" // Staying healthy
     "Connecte ce t\217l\217phone \212 %s.\000" // Join this phone to %s.
     "\000" // Quiz
+    "Android demande que la localisation soit activ\217e pour qu'une appli \217coute les autres consoles.\000" // Android needs its location switched on before an app may listen for other consoles.
     "Que pondent tous les oiseaux ?\000" // What do all birds lay?
     "Moins d'aide\000" // Less help
     "\000" // Nigeria
@@ -17928,6 +17944,7 @@ constexpr char POOL_FR[] =
     "USA Centre\000" // US Central
     "B\214tir %u $\000" // Build $%u
     "Explorer l'espace\000" // Exploring space
+    "Android demande que tu autorises la localisation pour qu'une appli \217coute les autres consoles.\000" // Android needs you to allow location before an app may listen for other consoles.
     "001A\000" // About
     "Il se d\217visse\000" // It twists off
     "fleur\000" // flower
@@ -18521,6 +18538,7 @@ constexpr char POOL_FR[] =
     "Mercure fait le tour du Soleil en seulement 88 jours.\000" // Mercury goes round the Sun in just 88 days.
     "Juste !\000" // Correct!
     "Oui, radio en route\000" // On, radio starting
+    "Android veut la localisation activ\217e pour qu'une appli \217coute. Braino ne lit jamais o\227 tu es.\000" // Android wants location on before an app may listen. Braino never reads where you are.
     "Un fruit ou un l\217gume qui commence par %s\000" // A fruit or vegetable beginning with %s
     "De la Terre\000" // The Earth
     "un requin\000" // a shark
@@ -18641,6 +18659,7 @@ constexpr char POOL_FR[] =
     "th\223\000" // thee
     "Une lumi\216re vive le soir peut t'emp\220cher de dormir.\000" // Bright light in the evening can keep you awake.
     "Pour arr\220ter les animaux\000" // To stop animals
+    "Permettre l'\217coute\000" // Allow listening
     "\000" // %lu / %lu = %lu r %u
     "Il s'enfuit \212 la nage\000" // It swims away
     "On te voit comme\000" // You appear as
@@ -19143,6 +19162,7 @@ constexpr char POOL_FR[] =
     "La chlorophylle\000" // Chlorophyll
     "L'ultraviolet\000" // Ultraviolet
     "Beaucoup de graines sont pleines d'huile, qui contient beaucoup d'\217nergie dans peu de place.\000" // Many seeds pack in oil, which holds lots of energy in a small space.
+    "Braino ne lit jamais o\227 tu es.\000" // Braino never reads where you are.
     "Pourquoi une plantule devient-elle verte une fois \212 la lumi\216re ?\000" // Why does a seedling turn green once it reaches light?
     "Broche du CAN\000" // ADC pin
     "Ils envoient leurs sucs dans l'intestin gr\220le.\000" // They send their juices into the small intestine.
@@ -30006,6 +30026,7 @@ constexpr char POOL_RU[] =
     "\230\246\263\236\247 \240 \255\251\236\260\254\250 \246\251\246 \240 \251\254\250\254\260\272, \265\260\254\237\271 \252\246\250\256\254\237\271 \253\243 \256\236\245\251\243\260\236\251\246\257\272.\000" // Catch a sneeze in a tissue or your elbow to keep germs in.
     "\213\251\274\265\246\264\236 \242\243\256\244\246\260 \255\251\243\265\254 \253\236 \256\236\257\257\260\254\275\253\246\246 \254\260 \241\256\261\242\246.\000" // Your collarbone, the clavicle, holds your shoulder out wide.
     "\250\236\252\243\266\250\254\240\000" // pebbles
+    "\205\243\254\251\254\250\236\264\246\275 Android \253\236\257\260\256\254\243\253\236 \253\236 \257\255\254\257\254\237, \250\254\260\254\256\254\241\254 \253\243\260 \240 \273\260\254\252 \261\257\260\256\254\247\257\260\240\243. \220\256\246\251\254\244\243\253\246\243 \257\252\254\244\243\260 \257\251\261\266\236\260\272 \242\256\261\241\246\243 \250\254\253\257\254\251\246, \250\254\241\242\236 \254\253\236 \240\250\251\274\265\246\260\257\275.\000" // Android's location is set to a kind this device does not have. An app may listen for other consoles once location is on.
     "\207\257\251\246 \246\263 \253\243 \260\256\254\241\236\260\272, \242\246\250\246\243 \264\240\243\260\271 \242\236\242\261\260 \257\243\252\243\253\236 \246 \253\236\250\254\256\252\275\260 \253\236\257\243\250\254\252\271\263; \257\254\256\240\236\253\253\271\243 \277 \253\243\260.\000" // Left alone, wild flowers make seeds and feed insects; picked, they cannot.
     "\223\254\250\236 \253\243\260. \203\236\260\236\256\243\247\250\236 \253\243 \260\254\247 \257\260\254\256\254\253\254\247?\000" // No current. Is a cell the wrong way?
     "\216\236\240\243\256\253\254\243\000" // Assumed
@@ -30312,6 +30333,7 @@ constexpr char POOL_RU[] =
     "\213\236\257\260\256\246\000" // Castries
     "\220\261\241\236\260\272 \256\271\237\000" // To scare fish
     "\234\255\246\260\243\256\000" // Jupiter
+    "\216\243\260, \241\243\254\251\254\250\236\264\246\275 \240\271\250\251\274\265\243\253\236\000" // No, location is off
     "\220\254\251\275\256\253\236\275 \250\256\236\265\250\236\000" // Arctic tern
     "\207\241\254 \252\271\266\264\271 \260\254\251\250\236\274\260 \243\242\261 \240\254\251\253\236\252\246.\000" // Its muscles push the food along in waves.
     "\222\246\242\253\243\247\257\250\246\247 \254\255\243\256\253\271\247 \260\243\236\260\256\000" // the Sydney Opera House
@@ -34153,6 +34175,7 @@ constexpr char POOL_RU[] =
     "\230\260\254 \246\245 \273\260\254\241\254 \263\254\256\254\266\236\275 \245\236\256\275\242\250\236?\000" // Which of these is good exercise?
     "\215\246\253\243\256\236\251\271\000" // Minerals
     "\215\254\244\243\260 \251\246 \256\236\257\260\243\253\246\243 \256\236\257\260\246 \257\254\240\257\243\252 \237\243\245 \255\254\265\240\271?\000" // Can a plant grow without any soil?
+    "\216\243 \257\251\261\266\236\274: \253\243\260 \256\236\245\256\243\266\243\253\246\275.\000" // Not listening: not allowed yet.
     "%s \257\260\256\254\246\260 \253\236 \200%s\201.\000" // %s built on %s.
     "\213\236\250 \265\236\257\260\254 \253\236\245\271\240\236\274\260 \260\254\253\250\246\247 \257\260\243\237\243\251\272 \260\274\251\272\255\236\253\236?\000" // What is the thin stem of a tulip often called?
     "\206\254\252\236\266\253\275\275 \250\254\266\250\236\000" // House cat
@@ -34399,6 +34422,7 @@ constexpr char POOL_RU[] =
     "\202\257\257\254\256\260\246\000" // Mix Bag
     "\217 \250\254\253\257\254\251\246 \253\243 \257\254\254\237\267\236\243\252 \253\246\265\243\241\254, \242\236\244\243 \240\243\256\257\246\274.\000" // The check sends nothing about this device -- not even its version.
     "\211\236\237\246\256\236\274\260 \240\254\242\261\000" // They take water
+    "\216\236\257\260\256\254\247\250\246 \241\243\254\251\254\250\236\264\246\246\000" // Location settings
     "\210\246\240\254\260\253\271\243 \277 \255\254\260\256\243\237\246\260\243\251\246: \254\253\246 \255\254\251\261\265\236\274\260 \243\242\261, \255\254\243\242\236\275 \256\236\257\260\243\253\246\275 \246\251\246 \242\256\261\241\246\263 \244\246\240\254\260\253\271\263.\000" // Animals are consumers: they get their food by eating plants or other animals.
     "\204\254 \240\257\243 \257\260\254\256\254\253\271\000" // Every way
     "\215\271\260\272 \256\261\250\246 \257 \252\271\251\254\252 \277 \255\254\252\254\241\236\260\272 \257\240\254\243\247 \250\254\244\243.\000" // Washing your hands with soap helps your skin do its job.
@@ -34966,6 +34990,7 @@ constexpr char POOL_RU[] =
     "\223\256\236\263\243\275 \255\256\254\240\254\242\246\260 \240\254\245\242\261\263 \246\245 \253\254\257\236 \246 \256\260\236 \240 \251\276\241\250\246\243.\000" // Your windpipe carries air from your nose and mouth to your lungs.
     "\223\240\254\276 \252\243\257\260\254: 2 \246\245 %u\000" // You placed 2nd of %u
     "%u%% \246\245 %lu, %s \250\236\244\242\271\247, %s\000" // %u%% of %lu, %s each, %s
+    "\216\243\260, \253\261\244\253\254 \256\236\245\256\243\266\243\253\246\243\000" // No, not allowed yet
     "\220\246\267\236\000" // Food
     "\224\251\246\260\250\236\000" // A snail
     "\224\242\246\240\246\260\243\251\272\253\271\243 \244\246\240\254\260\253\271\243\000" // Amazing animals
@@ -35660,6 +35685,7 @@ constexpr char POOL_RU[] =
     "\213\236\250 \237\271\260\272 \245\242\254\256\254\240\271\252\000" // Staying healthy
     "\220\254\242\250\251\274\265\246 \273\260\254\260 \260\243\251\243\262\254\253 \250 \257\243\260\246 %s.\000" // Join this phone to %s.
     "\204\246\250\260\254\256\246\253\236\000" // Quiz
+    "Android \255\256\254\257\246\260 \240\250\251\274\265\246\260\272 \241\243\254\251\254\250\236\264\246\274, \265\260\254\237\271 \255\256\246\251\254\244\243\253\246\243 \252\254\241\251\254 \257\251\261\266\236\260\272 \242\256\261\241\246\243 \250\254\253\257\254\251\246.\000" // Android needs its location switched on before an app may listen for other consoles.
     "\230\260\254 \254\260\250\251\236\242\271\240\236\274\260 \240\257\243 \255\260\246\264\271?\000" // What do all birds lay?
     "\215\243\253\272\266\243 \255\254\252\254\267\246\000" // Less help
     "\216\246\241\243\256\246\275\000" // Nigeria
@@ -35987,6 +36013,7 @@ constexpr char POOL_RU[] =
     "\222\231\202, \264\243\253\260\256\000" // US Central
     "\222\260\256\254\246\260\272 $%u\000" // Build $%u
     "\212\245\261\265\243\253\246\243 \250\254\257\252\254\257\236\000" // Exploring space
+    "Android \255\256\254\257\246\260 \256\236\245\256\243\266\246\260\272 \241\243\254\251\254\250\236\264\246\274, \265\260\254\237\271 \255\256\246\251\254\244\243\253\246\243 \252\254\241\251\254 \257\251\261\266\236\260\272 \242\256\261\241\246\243 \250\254\253\257\254\251\246.\000" // Android needs you to allow location before an app may listen for other consoles.
     "029\217\000" // About
     "\217\260\250\256\261\265\246\240\236\243\260\000" // It twists off
     "\264\240\243\260\254\250\000" // flower
@@ -36580,6 +36607,7 @@ constexpr char POOL_RU[] =
     "\215\243\256\250\261\256\246\247 \254\237\251\243\260\236\243\260 \222\254\251\253\264\243 \240\257\243\241\254 \245\236 88 \242\253\243\247.\000" // Mercury goes round the Sun in just 88 days.
     "\204\243\256\253\254!\000" // Correct!
     "\204\250\251, \256\236\242\246\254 \257\260\236\256\260\261\243\260\000" // On, radio starting
+    "Android \260\256\243\237\261\243\260 \240\250\251\274\265\246\260\272 \241\243\254\251\254\250\236\264\246\274, \265\260\254\237\271 \255\256\246\251\254\244\243\253\246\243 \257\251\261\266\236\251\254. Braino \253\246\250\254\241\242\236 \253\243 \265\246\260\236\243\260, \241\242\243 \240\271.\000" // Android wants location on before an app may listen. Braino never reads where you are.
     "\225\256\261\250\260 \246\251\246 \254\240\254\267 \253\236 \237\261\250\240\261 %s\000" // A fruit or vegetable beginning with %s
     "\211\243\252\251\275\000" // The Earth
     "\236\250\261\251\236\000" // a shark
@@ -36700,6 +36728,7 @@ constexpr char POOL_RU[] =
     "\260\263\246\246\000" // thee
     "\235\256\250\246\247 \257\240\243\260 \240\243\265\243\256\254\252 \252\243\266\236\243\260 \245\236\257\253\261\260\272.\000" // Bright light in the evening can keep you awake.
     "\230\260\254\237\271 \254\260\241\254\253\275\260\272 \244\246\240\254\260\253\271\263\000" // To stop animals
+    "\221\236\245\256\243\266\246\260\272 \257\251\261\266\236\260\272\000" // Allow listening
     "%lu / %lu = %lu \254\257\260. %u\000" // %lu / %lu = %lu r %u
     "\224\255\251\271\240\236\243\260\000" // It swims away
     "\223\243\237\275 \240\246\242\275\260 \250\236\250\000" // You appear as
@@ -37202,6 +37231,7 @@ constexpr char POOL_RU[] =
     "\226\251\254\256\254\262\246\251\251\000" // Chlorophyll
     "\224\251\272\260\256\236\262\246\254\251\243\260\000" // Ultraviolet
     "\215\253\254\241\246\243 \257\243\252\243\253\236 \245\236\255\236\257\236\274\260 \252\236\257\251\254: \240 \253\276\252 \252\253\254\241\254 \273\253\243\256\241\246\246 \240 \252\236\251\243\253\272\250\254\252 \254\237\270\276\252\243.\000" // Many seeds pack in oil, which holds lots of energy in a small space.
+    "Braino \253\246\250\254\241\242\236 \253\243 \265\246\260\236\243\260, \241\242\243 \240\271.\000" // Braino never reads where you are.
     "\220\254\265\243\252\261 \257\243\275\253\243\264 \245\243\251\243\253\243\243\260, \250\254\241\242\236 \242\254\237\246\256\236\243\260\257\275 \242\254 \257\240\243\260\236?\000" // Why does a seedling turn green once it reaches light?
     "\204\271\240\254\242 \202\227\220\000" // ADC pin
     "\217\253\246 \266\251\274\260 \257\240\254\247 \257\254\250 \240 \260\254\253\250\261\274 \250\246\266\250\261.\000" // They send their juices into the small intestine.

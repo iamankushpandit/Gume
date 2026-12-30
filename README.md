@@ -2464,8 +2464,10 @@ things differ: it advertises from a private address Android makes and rotates,
 never the radio's own, and the beacon's `Braino-<id>` name is sent as the
 tablet's Bluetooth name, which Braino sets while the beacon is on and puts back
 when it stops. Listening for other consoles needs Android's location
-permission, which Android puts in front of Bluetooth and Wi-Fi scans; Braino
-never reads a location.
+permission and the device's location switched on, which Android puts in front
+of Bluetooth and Wi-Fi scans. Where one is missing Nearby, Settings and the
+first-time setup say so, with a button to Android's question or page. Braino
+looks whether location is on and never reads where the device is.
 
 Two settings are the device's own rather than copies of them, and nothing
 about either leaves the device: Braino's volume slider sets Android's media

@@ -43278,6 +43278,61 @@ msgstr "Juegos en grupo"
 msgid "Play with phones."
 msgstr "Juega con teléfonos."
 
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android wants location on before an app may listen. Braino never reads where you are."
+msgstr "Android pide la ubicación activada para que una app escuche. Braino nunca lee dónde estás."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "No, not allowed yet"
+msgstr "No, falta el permiso"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "No, location is off"
+msgstr "No, ubicación apagada"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Not listening: not allowed yet."
+msgstr "No escucha: falta el permiso."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Not listening: location is off."
+msgstr "No escucha: ubicación apagada."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android needs you to allow location before an app may listen for other consoles."
+msgstr "Android necesita que permitas la ubicación para que una app escuche a otras consolas."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android's location is set to a kind this device does not have. An app may listen for other consoles once location is on."
+msgstr "La ubicación de Android usa un tipo que este aparato no tiene. Una app podrá escuchar a otras consolas cuando esté activada."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android needs its location switched on before an app may listen for other consoles."
+msgstr "Android necesita la ubicación activada para que una app escuche a otras consolas."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Braino never reads where you are."
+msgstr "Braino nunca lee dónde estás."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Allow listening"
+msgstr "Permitir escuchar"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Location settings"
+msgstr "Ajustes de ubicación"
+
 #: host/src/HostKioskWords.h
 #, fuzzy
 msgid "Keep on Braino"

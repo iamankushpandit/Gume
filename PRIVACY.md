@@ -238,8 +238,11 @@ gets on, the Wi-Fi password or any location. Braino does not read a location on 
 - **Android (experimental, not published).** The Wi-Fi network is added to
   Android's own Wi-Fi settings. While Braino's beacon is on, the tablet's
   Bluetooth name is changed to `Braino-` and its id, and put back afterwards.
-  The app asks for Android's location permission because Android requires it
-  to scan for Wi-Fi and Bluetooth; Braino does not read a location. The
+  The app asks for Android's location permission when Nearby is switched on,
+  because Android requires it, and location switched on, before an app may
+  scan for Wi-Fi and Bluetooth. Braino looks whether location is on, so that
+  it can say why it hears nobody; it does not read a location, and stores and
+  sends nothing about it. The
   daily update check cannot complete on Android: the request fails before
   anything is sent. Android itself, and any Google
   services on the tablet, have their own privacy policies.

@@ -14,6 +14,7 @@
 #include "engine/Game.h"
 #include "engine/SetupFlow.h"
 #include "hal/Board.h"
+#include "hal/HearNearby.h"
 #include "hal/LevelSlide.h"
 #include "ui/Ui.h"
 
@@ -217,6 +218,7 @@ private:
     uint8_t headerSetting(Board& board) const;
     void watchWifi(GameHost& host);
     void watchPeers(GameHost& host);
+    void watchHearing(Board& board);
 
     /* ---- SetupEntry.cpp ---- */
     void openName(GameHost& host, uint8_t player);
@@ -274,6 +276,7 @@ private:
      * to the step -- the step's answer, which a console walking out of range
      * does not take back. Nothing of it is stored. */
     uint8_t shownPeers_ = 0;
+    HearNearby::Can shownHear_ = HearNearby::Can::Hear;
     uint8_t shownNamed_ = 0;
     bool namedSeen_ = false;
     uint32_t peerLookMs_ = 0;

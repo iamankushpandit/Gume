@@ -41,7 +41,13 @@ that turns and takes cards. This makes short starts of the others:
   * a computer that is on Wi-Fi through its own system, with no network
     chosen in Braino, as a tablet can be too. The radio is
     phone_guard_test.py's, which only pretends. The setup's Wi-Fi step says
-    Connected and Next goes on; while that network is away, Next is dimmed.
+    Connected and Next goes on; while that network is away, Next is dimmed;
+  * a console Android will not let listen, by a stand-in (BRAINO_HEAR): its
+    location off, set to a kind it does not have, or Braino without the
+    permission (issue 437). The setup's Nearby step, Settings' Nearby tab and
+    Nearby each say why and have the one button, which leads where it says,
+    and all of it goes by itself once nothing is in the way. The permission is
+    asked when Nearby is switched on, and never before.
 
 Each start goes through the setup by the remote's keys, and counts the
 presses, which may be no more than SETUP_PRESSES says (issue 157).
@@ -86,7 +92,7 @@ RG40 = ROOT / "host" / "consoles" / "anbernic-rg40xx-v.conf"
 PORTAL = ROOT / "host" / "android" / "consoles" / "meta-portal-plus.conf"
 WAYS_UP = ("Landscape", "Portrait", "Landscape 180", "Portrait 180")
 # SetupFlow.h's steps, by the numbers they are stored under.
-ORIENTATION, WIFI, SOUND, GAMES, TOUR = 3, 6, 8, 11, 14
+ORIENTATION, WIFI, SOUND, GAMES, NEARBY, TOUR = 3, 6, 8, 11, 12, 14
 STORED_KEYS = ("layoutMode", "screenFlip")
 # What a console in use has not stored when it is given this program: the
 # setup's step, which came later, and the two levels nobody ever changed.
@@ -259,6 +265,85 @@ class Start(Walk):
                 self.fail(f"{says!r}, and the page key leads to step {self.step()}")
             elif on:
                 self.choose("Back")
+
+    def not_heard(self, answer: Path):
+        """`answer` holds what Android would say: see HostHearNearby.cpp."""
+        self.at("the setup's Nearby step, with location off")
+        if not self.wait_screen("Setup", limit=walk_test.START_WAIT):
+            return
+        for _ in range(20):
+            if self.step() == NEARBY:
+                break
+            self.choose(next((n for n in ("Start", "Keep 0000", "Yes") if self.find(n) >= 0), "Next"))
+        if self.step() != NEARBY:
+            self.fail(f"not on the Nearby step (on step {self.step()}, with {self.names()})")
+            return
+        asked = "[hear] asked for the permission"
+        opened = "[hear] opened the location page"
+
+        def count(line: str) -> int:
+            return sum(line in said for said in self.c.lines)
+
+        def says(why: str, words: str, button: str | None):
+            """Within a few seconds of `answer` changing."""
+            self.listen()
+            answer.write_text(why, encoding="utf-8")
+            there = self.wait(lambda: words in self.said() and all(
+                (self.find(b) >= 0) == (b == button) for b in ("Location settings", "Allow listening")), 15)
+            if not there:
+                self.fail(f"with {why or 'nothing'} in the way it says {self.said()[-200:]!r}, with {self.names()}")
+
+        def press(button: str, line: str):
+            before = count(line)
+            if not self.choose(button) or not self.wait(lambda: count(line) > before, 5):
+                self.fail(f"{button} does not lead anywhere")
+
+        off = "Android needs its location switched on before an app may listen for other consoles."
+        kind = "a kind this device does not have."
+        permission = "Android needs you to allow location before an app may listen for other consoles."
+        self.expect("Location settings" in self.names(), False, "the button before Nearby is switched on")
+        self.listen()
+        self.choose("On")
+        self.expect(self.wait(lambda: off in self.said() and "Braino never reads where you are." in self.said(), 15),
+                    True, "why it cannot hear")
+        press("Location settings", opened)
+        says("kind", kind, "Location settings")
+        self.expect(count(asked) > 0, False, "a question about a permission it has")
+        says("", "Anyone in range can see which game is open", None)
+        self.choose("Off")
+        answer.write_text("permission", encoding="utf-8")
+        time.sleep(1.5)
+        self.expect(count(asked) > 0, False, "Android's question before Nearby is switched on")
+        self.choose("On")
+        self.expect(self.wait(lambda: count(asked) == 1, 5), True, "Android's question once Nearby is switched on")
+        says("permission", "", "Allow listening")
+        press("Allow listening", asked)
+
+        self.cable("set setup done")
+        self.be("Admin", admin=True)
+        self.at("Settings' Nearby tab, with location off")
+        if not self.admin_tab("Who is here"):
+            self.fail("Settings has no Nearby tab")
+            return
+        says("location", off, "Location settings")
+        self.c.shot(f"{self.name}, Settings", self.shots)
+        press("Location settings", opened)
+        says("permission", permission, "Allow listening")
+        says("", "Beacon lets consoles in the room see this one.", None)
+        answer.write_text("location", encoding="utf-8")
+        self.listen()
+        if not (self.choose("Who is here") and self.wait_screen("Nearby")):
+            self.fail("Who is here does not open Nearby")
+            return
+        self.at("Nearby, with location off")
+        self.expect(self.wait(lambda: "No, location is off" in self.said() and off in self.said(), 15), True,
+                    "that it cannot hear, and why")
+        self.c.shot(f"{self.name}, Nearby", self.shots)
+        press("Location settings", opened)
+        self.listen()
+        answer.write_text("", encoding="utf-8")
+        self.expect(self.wait(lambda: "Yes" in self.said() and self.find("Location settings") < 0, 15), True,
+                    "that it listens again, by itself")
 
     def anns_games(self):
         """The list Ann's games are given from, one by one. About is ticked,
@@ -569,6 +654,15 @@ def connected(binary: str, tmp: Path, shots: Path | None) -> list[str]:
                  {name: told[name] for name in ("PATH", "BRAINO_WIFI_IFACE")})
 
 
+def deaf(binary: str, tmp: Path, shots: Path | None) -> list[str]:
+    """The start of a tablet whose location is off, by a stand-in for Android."""
+    data, answer = tmp / "deaf", tmp / "hear"
+    data.mkdir()
+    answer.write_text("location", encoding="utf-8")
+    return short(binary, data, shots, "not heard", lambda walk: walk.not_heard(answer),
+                 {"BRAINO_HEAR": str(answer), "BRAINO_BLE_LOOPBACK": str(tmp / "air")})
+
+
 def short(binary: str, data: Path, shots: Path | None, name: str, what, extra: dict | None = None) -> list[str]:
     """One console, started on `data`, for one thing to be looked at."""
     try:
@@ -720,7 +814,8 @@ def main() -> int:
                 print("\n".join("    " + t[:200] for t in tail))
         failures += used(args.binary, Path(tmp), args.shots)
         failures += connected(args.binary, Path(tmp), args.shots)
-    print(f"\n{len(starts) + 2} consoles started, {checked} screens checked, {len(failures)} failures")
+        failures += deaf(args.binary, Path(tmp), args.shots)
+    print(f"\n{len(starts) + 3} consoles started, {checked} screens checked, {len(failures)} failures")
     for f in failures:
         print("  FAIL", f)
     return 1 if failures else 0
