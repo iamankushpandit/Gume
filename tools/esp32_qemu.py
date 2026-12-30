@@ -831,7 +831,10 @@ def check_storage(binary, image):
     run = None
     try:
         run = Qemu(binary, image, work, screen=True)
-        run.judge = WALK_TROUBLE
+        # Not WALK_TROUBLE: QEMU reads its flash many times slower than a board,
+        # so one record on a busy machine can take longer than the 3 s the
+        # watchdog complains after. A reset, a panic or its 12 s still fail.
+        run.judge = TROUBLE
         wait_for(run, re.compile(r"^\[boot\] build="), CONSOLE_BOOT_SECONDS,
                  "Braino's boot banner")
         port = Finger(run.taps_port, run)
@@ -841,7 +844,7 @@ def check_storage(binary, image):
             said = port.files("record " + name)
             if said[1] != wanted:
                 fail("the record %s was %s, not %s" % (name, said[1], wanted))
-            return int(said[3].split("=")[1])
+            return int(said[2].split("=")[1])
 
         def there(**names):
             for name, wanted in names.items():
