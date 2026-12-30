@@ -20894,32 +20894,32 @@ msgstr "Súmalas para el total."
 #: src/games/CircuitsCourse.h
 #, fuzzy
 msgid "1 ohm"
-msgstr "1 ohmio"
+msgstr "1 ohm"
 
 #: src/games/CircuitsCourse.h
 #, fuzzy
 msgid "2 ohm"
-msgstr "2 ohmios"
+msgstr "2 ohm"
 
 #: src/games/CircuitsCourse.h
 #, fuzzy
 msgid "3 ohm"
-msgstr "3 ohmios"
+msgstr "3 ohm"
 
 #: src/games/CircuitsCourse.h
 #, fuzzy
 msgid "4 ohm"
-msgstr "4 ohmios"
+msgstr "4 ohm"
 
 #: src/games/CircuitsCourse.h
 #, fuzzy
 msgid "6 ohm"
-msgstr "6 ohmios"
+msgstr "6 ohm"
 
 #: src/games/CircuitsCourse.h
 #, fuzzy
 msgid "12 ohm"
-msgstr "12 ohmios"
+msgstr "12 ohm"
 
 #: src/games/CircuitsCourse.h
 #, fuzzy
@@ -20995,6 +20995,18 @@ msgstr "%s es demasiado. Busca %s."
 #, fuzzy
 msgid "%s is too little. Aim for %s."
 msgstr "%s es muy poco. Busca %s."
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
+msgctxt "a part's button"
+msgid "Switch"
+msgstr "Interr."
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
+msgctxt "a part's button"
+msgid "Cell"
+msgstr "Pila"
 
 #: src/games/CircuitsDraw.cpp
 #, fuzzy

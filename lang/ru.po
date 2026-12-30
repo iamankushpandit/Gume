@@ -20998,6 +20998,18 @@ msgstr "%s — слишком мало. Нужно %s."
 
 #: src/games/CircuitsDraw.cpp
 #, fuzzy
+msgctxt "a part's button"
+msgid "Switch"
+msgstr "Выкл."
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
+msgctxt "a part's button"
+msgid "Cell"
+msgstr "Батарея"
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
 msgid "ON"
 msgstr "ВКЛ"
 

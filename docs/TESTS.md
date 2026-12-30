@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**220 promises: 181 proved by a test, 19 only by hand, 20 open.**
+**221 promises: 182 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -472,6 +472,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 219 | Every question of Body Systems' twelve levels has its right answers and no second one, names the part or the system it is about, its text fits where it is drawn, and its places are on the body and never under one another's letters | README, CHANGELOG (issue 286) | `body_systems_course_test.cpp` (every question of every level, many shuffles of each) | source | host | test |
 | 220 | Body Systems is played with a remote's keys and with a finger: each answer is reached, the first tap on a question shows on the answer or in the words at the foot and the question goes on, nothing travels on the body while its way is being put in order, and once it is answered the ring is on Next | README, CHANGELOG (issue 286) | `walk_test.py` (levels 5 and 12, both kinds of question) | PC | walk | test |
+| 221 | The name on every part's button in Circuits is short enough for it, in every language | CHANGELOG (issue 436) | `circuits_course_test.cpp`: every part a puzzle puts on the tray, its name in each `lang/*.po` at most eight letters. How wide they come out is seen by hand | source | host | test |
 
 ## Checks and tests that guard how it works
 
