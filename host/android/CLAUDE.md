@@ -411,6 +411,9 @@ android`, `tools/driver_android.py`; [docs/TESTING-A-PLATFORM.md](../../docs/TES
 **a build for that emulator's processor alone**, `x86_64`, with
 `-DBRAINO_TEST_HOOKS=ON`, which `CMakeLists.txt` refuses for the two
 processors a device has. It is gone with the runner; no workflow keeps it.
+**The emulator, its `adb` and the Android 11 in it are one version each, held
+to its SHA-256** (`PINNED` in the script), never the newest of the day, which
+could stop a release with nothing changed here.
 `src/AndroidTestKeys.h` is what the hooks add here: a phone's keys go to the
 PC's own `HostInput`, because a tablet has no selector for a test to find its
 way by. A test's finger is Android's own (`adb shell input`), so the touch

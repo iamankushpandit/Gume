@@ -29,7 +29,7 @@ words, and the count below is the count of the rows.
 | android | `android.yml` | the Android build, compiled for both processors; then the setup and Word Search played in Google's emulator by `walk_test.py --on android`, the PC's own test; at night and before a release its sections `guest`, `admin`, `splash`, `small` and `party` as well, a job for each |
 | cardgames | `card-games.yml` | the card games built from source and packed |
 | card-update | `card-update.yml` | `pi_update_test.py`: the card updater, started as a double-click starts it, run on made-up card images, on Windows |
-| pi-image | `pi-image.yml` | both Raspberry Pi card images, each booted in QEMU by `pi_qemu_smoke.sh`, which then tries players, settings and the PIN over its console with `walk_test.py --on pi` |
+| pi-image | `pi-image.yml` | both Raspberry Pi card images, each booted in QEMU by `pi_qemu_smoke.sh`, which then tries players, settings and the PIN over its console with `walk_test.py --on pi`, and fails if the card had to start Braino again |
 | card-image | `card-image.yml` | the RG40XX V card image. No emulator has that machine, so its program is tested as the PC build started with its profile, in walk above |
 | nightly | `nightly.yml` | everything above on `dev`, once a night if it changed (`ready_to_release.py`), red when something failed; none before `nightly.yml` is on `main`, from which alone GitHub starts it; on Saturdays the walks three times over on a busy runner |
 | pages | `pages.yml` | the website, generated from the firmware |
@@ -232,7 +232,7 @@ the board images.
 | 137 | The version says which device it is for after the `+`, and the update check uses the plain version | README | `check_docs.py` | source | plan | test |
 | 138 | Code made for the Attaky Core is in no other image | README | `check_platforms.py --elf` | ESP32 | build | test |
 | 139 | One `src/` for every platform, with an implementation of each interface per platform | README, site | `check_platforms.py`, `check_linux_images.py` | source | plan | test |
-| 140 | The Pi image boots and Braino answers with that image's version | README, site | `pi_qemu_smoke.sh` | Pi | pi-image | test |
+| 140 | The Pi image boots and Braino answers with that image's version | README, site | `pi_qemu_smoke.sh`; that a crash there is seen, `pi_crash_test.py` | Pi | pi-image | test |
 | 141 | The RG40XX V card starts straight into Braino and is nothing but Braino; the original card restores the handheld | README, site | By hand: boot the card, then the handheld's own card | RG40XX V | card-image | hand |
 | 142 | On Android, Home and Back lead to Braino and sleep is the tablet's | site | By hand: on the Tab A and the Portal+ | Android | android | hand |
 | 143 | Android compiles for both processors, from the same `src/` | README, site | `android.yml` | Android | android | test |

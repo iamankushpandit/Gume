@@ -136,6 +136,11 @@ seen "Invalid ELF header magic" && echo "a kernel module was refused (compressed
 # QEMU never reads config.txt, so it cannot show the display driver waiting
 # on HDMI sound; this is the half of that it can see (S05hardware).
 seen "no HDMI sound codec" && echo "the HDMI sound codec did not load, and the display waits for it" && ok=
+# The card starts a Braino that died again, so a second start is a crash
+# whatever answered afterwards. Its output is a pipe here, so how it ended is
+# not said; a start is.
+starts=$(grep -a -c "braino: starting Braino" "$LOG" || true)
+[ "$starts" -gt 1 ] && echo "Braino was started $starts times: it died and the card started it again" && ok=
 # A sanitizer's or the C++ runtime's last words, if Braino died on the way.
 seen "terminate called\|Segmentation fault\|Aborted" && echo "Braino stopped abnormally" && ok=
 if [ -n "$answer" ]; then
