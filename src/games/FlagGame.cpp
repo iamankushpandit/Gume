@@ -55,6 +55,19 @@ struct Layout {
 constexpr int16_t FLAG_W = 160;
 constexpr int16_t FLAG_H = 120;
 
+/* Lying down, the prompt's strip is what is left between the flag's card,
+ * which reaches 2px past the flag, and the first answer. It began at 166 once
+ * and took the card's foot and the flag's last two rows with it. There is a row
+ * of air between the two, because a stretched canvas rounds each by itself: with
+ * none, the strip took the card's outline on a 1080p television. The line is a
+ * row above the middle, so that a "y" keeps its tail, and is drawn with no
+ * ground: the strip has been cleared, and the ground of a Hindi line is taller
+ * than the strip and cut into the flag. */
+constexpr int16_t LAND_FLAG_Y = 48;
+constexpr int16_t LAND_ANSWERS_Y = 186;
+constexpr int16_t LAND_PROMPT_TOP = LAND_FLAG_Y + FLAG_H + 2 + 1;
+constexpr int16_t LAND_PROMPT_H = LAND_ANSWERS_Y - LAND_PROMPT_TOP;
+
 constexpr Layout layoutFor(int16_t w, int16_t h) {
     return h > w
         ? Layout{static_cast<int16_t>((w - FLAG_W) / 2), 52,
@@ -62,9 +75,9 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
                  12, 198, static_cast<int16_t>(w - 24), 28,
                  1, 0, 30,
                  static_cast<int16_t>(w / 2 - 28 - 8 - 4), 18}
-        : Layout{80, 48,
-                 166, 18, 176, 1,
-                 6, 186, 150, 25,
+        : Layout{80, LAND_FLAG_Y,
+                 LAND_PROMPT_TOP, LAND_PROMPT_H, LAND_PROMPT_TOP + LAND_PROMPT_H / 2 - 1, 1,
+                 6, LAND_ANSWERS_Y, 150, 25,
                  2, 158, 27,
                  static_cast<int16_t>(80 - 2 - 8 - 2), 20};
 }
@@ -109,6 +122,10 @@ static_assert(lastRowBottom(LAND) - Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_HEIGHT &
 static_assert(PORT.flagY + FLAG_H + 2 <= PORT.promptTop &&
                   PORT.promptTop + PORT.promptH <= PORT.buttonTop,
               "the portrait prompt strip would erase the flag card or the first answer");
+static_assert(LAND.flagY + FLAG_H + 2 < LAND.promptTop &&
+                  LAND.promptTop + LAND.promptH <= LAND.buttonTop &&
+                  LAND.promptY - 6 >= LAND.promptTop && LAND.promptY + 8 < LAND.buttonTop,
+              "lying down, the prompt strip would erase the flag card or cut its own line");
 static_assert(PORT.promptH >= 2 * 8 + 2, "the portrait prompt strip cannot hold two lines of font 1");
 static_assert(PORT.flagY - 2 > 31 + 16 && PORT.flagX >= 10,
               "the portrait flag card would cover the counters row or crowd the edge");
@@ -395,6 +412,14 @@ void FlagGame::renderDynamic(AppContext& host) {
         drawnToGo_ = toGo;
     }
 
+    const bool capitalRound = (phase_ == Phase::CapitalBonus || phase_ == Phase::FeedbackCapital);
+    /* Hindi's marks stand above the prompt's strip, in the row of air and on
+     * the card's foot: the row is cleared and the card painted again over it. */
+    if (Lang::tall() && (!drawnPrompt_ || capitalRound != drawnCapital_)) {
+        tft.fillRect(6, static_cast<int16_t>(l.promptTop - 1), static_cast<int16_t>(w - 12), 1, Ui::bg());
+        drawnFlag_ = false;
+    }
+
     /* The flag card: drawCountryImageScaled at 2x paints 160x120 and is the
      * single most expensive thing on this screen. It stays put for the whole
      * question INCLUDING the capital bonus, which asks about the same country
@@ -424,11 +449,9 @@ void FlagGame::renderDynamic(AppContext& host) {
         return;
     }
 
-    const bool capitalRound = (phase_ == Phase::CapitalBonus || phase_ == Phase::FeedbackCapital);
-
     /* "Which country?" against "Bonus! Capital of <name>?" -- wildly different
-     * lengths, so the line is cleared. In landscape it stops at 184, two rows
-     * above answerRect(0) at 186; in portrait at 197, above 198. */
+     * lengths, so the line is cleared. In both it lies between the flag's card and
+     * the first answer (the static_asserts at the top). */
     if (!drawnPrompt_ || capitalRound != drawnCapital_) {
         tft.fillRect(6, l.promptTop, static_cast<int16_t>(w - 12), l.promptH, Ui::bg());
         const char* countryName = mnf_name(current_->iso2);
@@ -454,7 +477,7 @@ void FlagGame::renderDynamic(AppContext& host) {
         const int16_t promptW = static_cast<int16_t>(w - 14);
         const uint8_t font = tft.textWidth(prompt, 2) <= promptW ? 2 : 1;
         tft.setTextDatum(MC_DATUM);
-        tft.setTextColor(Ui::readOn((capitalRound || named) ? Ui::rgb(255, 200, 0) : Ui::text(), Ui::bg()), Ui::bg());
+        tft.setTextColor(Ui::readOn((capitalRound || named) ? Ui::rgb(255, 200, 0) : Ui::text(), Ui::bg()));
         char lines[2][Ui::WRAP_LINE_MAX];
         const uint8_t needed = (font == 1 && l.promptLines > 1 && tft.textWidth(prompt, 1) > promptW)
             ? Ui::wrapLines(tft, prompt, promptW, 1, lines, 2)

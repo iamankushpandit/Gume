@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**214 promises: 175 proved by a test, 19 only by hand, 20 open.**
+**215 promises: 176 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -446,6 +446,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | 212 | The numbers Progress shows are the sums of what was played, a game a week, for eight weeks, and Guest's play is not kept | README, PRIVACY | `play_record_test.cpp`: 40 records of 75 made-up days against a plain list; `phone_guard_test.py` (progress): answers given are the answers shown | source, PC | host, walk | test |
 | 213 | Every suggestion in Progress is a rule that is written down, over a table that has every level of every course once, names only games this console plays, and never tells a player who does as well as before that it got harder | README, CHANGELOG | `play_insight_test.cpp` | source | host | test |
 | 214 | Progress never leaves the console: a phone that is its remote is told no name, number or word of it, and the cable and the log say nothing of it | README, PRIVACY, DATA-FLOWS, Progress | `phone_guard_test.py` (progress) reads every message to the phone and every reply; `check_privacy.py` (`check_play_record_stays_put`) | source, PC | checks, walk | test |
+
+## Flags and state maps on a large screen
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 215 | On Linux and Android every flag and every state's outline the games ask for is drawn from the original drawing at the panel's own resolution, its shape kept, each under its own name; Minnesota's and Utah's are the flags they have had since 2024, at every size | CHANGELOG (issues 216, 434), `host/CLAUDE.md` | `sharp_art_test.cpp`: every country and state the games hold has its picture, which unpacks to its size, fits its box and reaches its sides; of every two flags, each fits map-n-flag's small one of its own name better than the other's, so two swapped fail, and Honduras, Minnesota and Utah have their own colours; each outline is filled where asking every point by itself says it is inside; plain colours stay themselves at every size; the picture kept is given for itself alone; a file cut short is refused, and one with any byte of its header, its index or a packed stream changed is never read or written outside its bytes. `fine_row_test.cpp`: a row of real pixels lands where the panel puts every other pixel, all four ways up, inside the viewport and the notice's clip | source | host | test |
 
 ## Checks and tests that guard how it works
 

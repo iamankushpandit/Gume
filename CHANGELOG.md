@@ -7,25 +7,18 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `release.yml` refuses to publish a tag whose version carries it.
 
 - **A new game, Mix Bag: questions from every quiz, one after another** (issue
-  288). A sum, then a clock, then a flag, each from a quiz the player has, at
-  the level they have reached in it. The fifth wrong answer ends the game, and
-  the score is how many were right. *Practice* has no clock; *Timed* is two
-  minutes. At the end a chart shows right out of asked in each subject, and
-  behind it are the last thirty days. It has ten levels of its own, with six
-  dots that say how far the next one is, and it never changes a player's level
-  in another quiz. A quiz hidden from a player is not asked. It is played on the
-  Raspberry Pi, the RG40XX V, Android and the PC build. The ESP32 boards have no
-  room to spare for it: there its tile is dimmed, and says where it is played.
+  288). A sum, then a clock, then a flag, each at the level the player has
+  reached in that quiz. The fifth wrong answer ends the game. *Practice* has no
+  clock; *Timed* is two minutes; a chart at the end shows each subject. It is
+  played on the Raspberry Pi, the RG40XX V, Android and the PC build; the ESP32
+  boards have no room for it, and its dimmed tile there says so.
 
 - **Progress shows the administrator how each player is getting on.** It opens
-  on the one thing to do this week: "Percent. Play it together this week. It
-  shows Fractions as a picture." Under it a word for each of numbers, words,
-  the world, puzzles and board games: getting better, about the same, or finding
-  it hard just now. Press a subject for what goes well there, what is hard and
-  what to do. It starts empty and fills in as they play. There are no marks, and
-  players are never compared. Scores is for players, if you give it to them;
-  Progress is only for you. No player can be given it, and it never leaves the
-  console: it is not on the phones' page, not in the air and not on the cable.
+  on the one thing to do this week, such as "Percent. Play it together this
+  week. It shows Fractions as a picture.", with a word for each subject under
+  it. It starts empty and fills in as they play; there are no marks, and players
+  are never compared. Scores is for players, if you give it to them; Progress is
+  only for you, and it never leaves the console.
 - **State Maps shows its Level button whole.** Lying down, the frame round the
   map covered the bottom of it, and on a tablet half of the words.
 - **Fractions' pies can be chosen with a remote.** The arrows had nothing to stop
@@ -63,22 +56,12 @@ In development on `dev`. Nothing here has shipped; the version carries the
   whatever the Light setting said.
 - **A release now ends with a look at the live website**, which asks whether
   every install button and download is there and is the new version.
-- **The Raspberry Pi images are checked in minutes.** A change to Braino is
-  built on a stored system instead of building the system again, and each image
-  is still started in an emulator before anybody can download it.
 - **Release notes keep their pictures.** They are written in this file with the
   words, and each release shows them as they were on its day.
-- **The checks no longer lean on a part GitHub is retiring.** Every action the
-  workflows use runs on Node.js 24, and a check refuses an older one.
-- **A change is tested sooner.** The screen tests run side by side, a change to
-  one game plays that game and the shared screens, and each run says at the top
-  what it left out and why. Everything runs every night and before a release.
-- **A changed board header rebuilds the firmware.** The build did not notice
-  one by itself, so an image could have kept a board's old pins. No published
-  image was touched by this.
-- **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
-  were built whenever `platformio.ini` changed. The README lists each one and
-  how to build it yourself.
+- **A change is tested sooner.** The screen tests run side by side and a change
+  to one game plays that game; everything runs every night and before a release.
+  A changed board header now rebuilds the firmware by itself, and the bench
+  probes are built by hand, as the README says.
 - **Drawing a line in Trace no longer turns the page.** On tablets and on a PC,
   a quick stroke to the side, such as the bar of an A, was taken for a swipe
   and opened another letter. Swipes turn pages outside the games only.
@@ -156,6 +139,16 @@ In development on `dev`. Nothing here has shipped; the version carries the
   "Great job" no longer covers the line just written. A press on the copy asks
   again. The console held upright has all of it too.
 
+- **Flags and maps are sharp on a large screen.** On a television, the RG40XX V
+  and a tablet, every flag and every state's outline in Flags, State Flags, State
+  Maps and the group games' quizzes is drawn from the original drawing, down to
+  the eagle on Mexico's flag and the seals of the states. They were small
+  pictures made larger. Hawaii's islands now fill their place too, without the
+  reefs far to the west that left them in a corner.
+- **Minnesota and Utah have their new flags.** Both changed them in 2024, and
+  State Flags and Quiz time still showed the old ones.
+- **A flag is whole in Guess the Flag and State Flags.** With the console on its
+  side, the question under the flag covered its last rows.
 - **Settings has a page for other consoles.** Beacon, Nearby play and Find
   alert stand together on a tab named Nearby, with a button that opens the list
   of who is here, what the beacon does in two lines, and the four characters
