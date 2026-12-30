@@ -20,10 +20,10 @@
  * from the same level and seed and in the same order on the buttons, if the
  * language is changed while it is up. Which questions the room has had is
  * kept by their English, so a change of language cannot ask one twice. */
+#include "HostFlagArt.h"
 #include "HostPartyGame.h"
 #include "PartyQuiz.h"
 #include "PartyRules.h"
-#include "map_n_flag.h"
 #include "ui/Lang.h"
 
 #include <algorithm>
@@ -52,13 +52,6 @@ constexpr int REDRAWS = 40;             // draws for a question not asked yet
 constexpr float PI = 3.14159265f;
 
 uint32_t argb(uint8_t r, uint8_t g, uint8_t b) { return 0xFF000000u | (r << 16) | (g << 8) | b; }
-
-uint32_t mix(uint32_t over, uint32_t under, unsigned a) {
-    auto ch = [&](int sh) {
-        return (((over >> sh) & 0xFF) * a + ((under >> sh) & 0xFF) * (255 - a)) / 255;
-    };
-    return 0xFF000000u | (ch(16) << 16) | (ch(8) << 8) | ch(0);
-}
 
 class QuizGame : public Game {
 public:
@@ -274,9 +267,9 @@ private:
     void picture(Canvas& c, float x, float y, float w, float h, float side) {
         const float cx = x + w / 2, cy = y + h / 2;
         switch (q_.picture) {
-            case Picture::Flag: image(c, mnf_flag(q_.code), x, y, w, h, false); break;
-            case Picture::StateFlag: image(c, mnf_state_flag(q_.code), x, y, w, h, false); break;
-            case Picture::StateMap: image(c, mnf_state_map(q_.code), x, y, w, h, true); break;
+            case Picture::Flag: image(c, HostFlagArt::COUNTRY_FLAG, x, y, w, h); break;
+            case Picture::StateFlag: image(c, HostFlagArt::STATE_FLAG, x, y, w, h); break;
+            case Picture::StateMap: image(c, HostFlagArt::STATE_MAP, x, y, w, h); break;
             case Picture::Clock: clock(c, cx, cy, side * 0.46f); break;
             case Picture::Pie: pie(c, cx, cy, side * 0.44f, q_.a, q_.b); break;
             case Picture::TwoPies: {
@@ -295,31 +288,25 @@ private:
 
     static std::string fraction(int n, int d) { return std::to_string(n) + "/" + std::to_string(d); }
 
-    /* map-n-flag's own pixels, as the solo games show them: each one a
-     * square of whole real pixels, never smoothed. An outline is drawn in
-     * StateMapGame's blue. */
-    void image(Canvas& c, const mnf_img_t* img, float x, float y, float w, float h, bool tint) {
-        if (!img || img->w == 0 || img->h == 0) return;
+    /* A flag or a state's outline, as the solo games show it on this screen:
+     * as large as fits, from the large drawings (HostFlagArt.h). An outline is
+     * drawn in StateMapGame's blue. */
+    void image(Canvas& c, HostFlagArt::Kind kind, float x, float y, float w, float h) {
         const int u = c.unit();
-        const int scale = std::max(1, static_cast<int>(std::min(w * u / img->w, h * u / img->h)));
-        const int ow = img->w * scale, oh = img->h * scale;
+        int ow = 0, oh = 0;
+        if (!HostFlagArt::fit(kind, q_.code, static_cast<int>(w * u), static_cast<int>(h * u), ow, oh)) return;
         const int ox = static_cast<int>((x + w / 2) * u) - ow / 2, oy = static_cast<int>((y + h / 2) * u) - oh / 2;
-        const uint32_t frame = HostStage::CARD, ink = argb(36, 132, 204);
         c.rect((ox - 2 * u) / static_cast<float>(u), (oy - 2 * u) / static_cast<float>(u),
-               (ow + 4 * u) / static_cast<float>(u), (oh + 4 * u) / static_cast<float>(u), frame);
+               (ow + 4 * u) / static_cast<float>(u), (oh + 4 * u) / static_cast<float>(u), HostStage::CARD);
         std::vector<uint32_t>& px = c.raw();
-        const uint32_t ground = tint ? HostStage::GROUND : 0xFFFFFFFFu;
-        for (int yy = 0; yy < oh; ++yy) {
-            const int ry = oy + yy;
-            if (ry < 0 || ry >= c.realH()) continue;
-            for (int xx = 0; xx < ow; ++xx) {
-                const int rx = ox + xx;
-                if (rx < 0 || rx >= c.realW()) continue;
-                const uint32_t p = mnf_pixel_argb(img, static_cast<uint16_t>(xx / scale), static_cast<uint16_t>(yy / scale));
-                const unsigned a = p >> 24;
-                px[static_cast<size_t>(ry) * c.realW() + rx] = tint ? mix(ink, ground, a) : mix(p, ground, a);
+        const uint32_t ground = kind == HostFlagArt::STATE_MAP ? HostStage::GROUND : 0xFFFFFFFFu;
+        HostFlagArt::draw(kind, q_.code, ow, oh, ground, argb(36, 132, 204), [&](int row, const uint32_t* line) {
+            const int ry = oy + row;
+            if (ry < 0 || ry >= c.realH()) return;
+            for (int i = std::max(0, -ox); i < ow && ox + i < c.realW(); ++i) {
+                px[static_cast<size_t>(ry) * c.realW() + ox + i] = 0xFF000000u | line[i];
             }
-        }
+        });
     }
 
     void clock(Canvas& c, float cx, float cy, float r) {

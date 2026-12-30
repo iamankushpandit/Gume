@@ -20,7 +20,8 @@ at the panel's real resolution (host/src/HostPictureArt.cpp, answering
 PanelArt::drawPicture). The two come from one fitting in one script, so they
 cannot disagree about where the picture is.
 
-Used by tools/gen_chess_sprites.py and tools/gen_body_art.py.
+Used by tools/gen_chess_sprites.py, tools/gen_body_art.py and
+tools/gen_sharp_art.py.
 """
 
 # Host coordinates are fixed point: UNIT steps to one mask pixel.

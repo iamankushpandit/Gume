@@ -200,6 +200,11 @@ public:
     int16_t frameHeight() const { return frameH_; }
     int16_t frameScale() const { return scale_; }
 
+    /* `count` real pixels from (px, py), each of its own
+     * colour and covering whatever is there, inside the viewport and the
+     * paint clip as every other drawing is. A picture's row. */
+    void solidRow(int32_t px, int32_t py, const uint16_t* colours, int32_t count);
+
     /* Coverage drawn at the real resolution: `w` x `h` real pixels of alpha,
      * with its top-left at logical (x, y) -- viewport datum and all, as any
      * primitive -- moved by (dx, dy) real pixels. Clipped to the viewport and

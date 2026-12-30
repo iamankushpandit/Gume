@@ -38,6 +38,10 @@ bool PanelArt::drawPicture(TFT_eSPI&, uint8_t, float, float, float, float, float
     return false;   // the mask was drawn for these pixels
 }
 
+bool PanelArt::drawImage(Ui::Renderer&, const void*, const Rect&, uint16_t, uint16_t) {
+    return false;   // map-n-flag's picture was made for these pixels
+}
+
 bool PanelArt::drawsEveryLetter() { return false; }
 
 bool PanelArt::zoomsText() { return false; }   // the fonts are bitmaps

@@ -46,6 +46,12 @@ struct Layout {
 constexpr int16_t IMAGE_W = 160;
 constexpr int16_t IMAGE_H = 120;
 
+/* Lying down, the prompt is a row above the middle of what is left between the
+ * flag's card and the first answer, and has no ground of its own, as in Flags. */
+constexpr int16_t LAND_IMAGE_Y = 48;
+constexpr int16_t LAND_ANSWERS_Y = 186;
+constexpr int16_t LAND_PROMPT_Y = (LAND_IMAGE_Y + IMAGE_H + 2 + LAND_ANSWERS_Y) / 2 - 1;
+
 /* The capitals' counter, right of the dots: "+99" in Text. */
 constexpr int16_t BONUS_W = 27;
 
@@ -53,8 +59,8 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
     return h > w
         ? Layout{static_cast<int16_t>((w - IMAGE_W) / 2), 52, 186,
                  12, 198, static_cast<int16_t>(w - 24), 28, 1, 0, 30}
-        : Layout{80, 48, 176,
-                 6, 186, 150, 25, 2, 158, 27};
+        : Layout{80, LAND_IMAGE_Y, LAND_PROMPT_Y,
+                 6, LAND_ANSWERS_Y, 150, 25, 2, 158, 27};
 }
 
 constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
@@ -67,6 +73,8 @@ static_assert(PORT.buttonTop + 3 * PORT.rowStep + PORT.buttonH + Ui::BUTTON_SHAD
  * inside the 240px canvas with 13px a side. */
 static_assert(PORT.imageY + IMAGE_H + 2 <= PORT.promptY - 8 && PORT.promptY + 8 <= PORT.buttonTop,
               "the portrait prompt would overlap the flag card or the first answer");
+static_assert(LAND.imageY + IMAGE_H + 2 <= LAND.promptY - 7 && LAND.promptY + 8 < LAND.buttonTop,
+              "lying down, the prompt would overlap the flag card or the first answer");
 static_assert(PORT.imageY - 2 > 31 + 16 && PORT.imageX >= 10,
               "the portrait flag card would cover the counters row or crowd the edge");
 }  // namespace
@@ -309,7 +317,7 @@ void StateFlagGame::render(AppContext& host) {
     } else {
         snprintf(prompt, sizeof(prompt), "%s", tr("Which state?"));
     }
-    tft.setTextColor(Ui::readOn((capitalRound || announce_) ? Ui::rgb(255, 200, 0) : Ui::text(), Ui::bg()), Ui::bg());
+    tft.setTextColor(Ui::readOn((capitalRound || announce_) ? Ui::rgb(255, 200, 0) : Ui::text(), Ui::bg()));
     tft.drawString(prompt, static_cast<int16_t>(w / 2), l.promptY, 2);
 
     /* And in words, in the empty column right of the picture; upright there

@@ -107,7 +107,8 @@ Library = namedtuple("Library", (
     "texts",      # ((path in its own tree, SHA-256), ...): its licence files
     "texts_from", # where the copies kept here were taken from
     "installer",  # what the game maker's Windows installer carries (or the FydeOS one fetches) it as, or None
-), defaults=(None,))
+    "drawings",   # its commit's name in tools/gen_sharp_art.py, whose files hold its drawings, or None
+), defaults=(None, None))
 
 # What the ESP32 libraries are built on. Not a lib_deps line: PlatformIO
 # brings it with the platform, so its pin is the `platform =` line.
@@ -214,6 +215,18 @@ LIBRARIES = (
         texts=(("LICENSE",
                 "9407f57d550d1d36974de15c7aad3dbf21e59c4b3312fc762157f05fdea6ff41"),),
         texts_from="the end of host/third_party/stb/stb_truetype.h"),
+    Library(
+        # Drawings, not code: host/art/flags.bin, by tools/gen_sharp_art.py.
+        name="flag-icons", version="293bf30c",
+        url="https://github.com/lipis/flag-icons",
+        licence="MIT",
+        holders=("Panayiotis Lipiridis",),
+        reaches=(LINUX, ANDROID),
+        pio=None, pio_dir=None,
+        buildroot=None, fetch=None, vendored=None, drawings="FLAG_ICONS",
+        texts=(("LICENSE",
+                "fc0231ccb89981e55d600f3015d8ae43adea79b2cf636da976b643d476b10336"),),
+        texts_from="the checkout tools/gen_sharp_art.py read the flags from"),
     Library(
         name="curl", version="8.11.1",
         url="https://curl.se",

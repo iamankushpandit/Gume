@@ -1621,7 +1621,7 @@ def flags_country(goal=3):
     f = art("mnf_flag_br")
     if f: im.paste(f.resize((160, 120), Image.NEAREST), (80, 48), f.resize((160, 120), Image.NEAREST))
     q = "Which country?"
-    d.text((W / 2 - d.textlength(q, font=F2) / 2, 169), q, font=F2, fill=TEXT)
+    d.text((W / 2 - d.textlength(q, font=F2) / 2, 170), q, font=F2, fill=TEXT)
     for i, (lab, ok) in enumerate([("Brazil", True), ("Argentina", 0), ("Portugal", 0), ("Colombia", 0)]):
         button(d, (6 + (i % 2) * 158, 186 + (i // 2) * 27, 150, 25), lab,
                SUCCESS if ok else PANEL, ink_for(SUCCESS) if ok else TEXT)
@@ -1639,7 +1639,7 @@ def flags_capital(answered=False, goal=4):
     f = art("mnf_flag_br")
     if f: im.paste(f.resize((160, 120), Image.NEAREST), (80, 48), f.resize((160, 120), Image.NEAREST))
     q = "Bonus! Capital of Brazil?"
-    d.text((W / 2 - d.textlength(q, font=F2) / 2, 169), q, font=F2, fill=GOLD)
+    d.text((W / 2 - d.textlength(q, font=F2) / 2, 170), q, font=F2, fill=GOLD)
     for i, lab in enumerate(["Brasilia", "Buenos Aires", "Lisbon", "Bogota"]):
         ok = answered and i == 0
         button(d, (6 + (i % 2) * 158, 186 + (i // 2) * 27, 150, 25), lab,
@@ -1689,11 +1689,12 @@ def _state_header(d, title, score, capitals, goal, dots_y, words_x):
     goal_column(d, words_x, 56, W - 4 - words_x, goal, 1)
 
 
-def _which_state(d, answers):
+def _which_state(d, answers, y=169):
     """The question and the four answers under a picture, on its side: the same
-    layoutFor() numbers in StateFlagGame.cpp and StateMapGame.cpp, and Flags'."""
+    layoutFor() numbers in StateFlagGame.cpp and StateMapGame.cpp, and Flags',
+    but that a flag reaches further down and its question is a row lower."""
     q = "Which state?"
-    d.text((W / 2 - d.textlength(q, font=F2) / 2, 169), q, font=F2, fill=TEXT)
+    d.text((W / 2 - d.textlength(q, font=F2) / 2, y), q, font=F2, fill=TEXT)
     for i, lab in enumerate(answers):
         button(d, (6 + (i % 2) * 158, 186 + (i // 2) * 27, 150, 25), lab,
                SUCCESS if i == 0 else PANEL, ink_for(SUCCESS) if i == 0 else TEXT)
@@ -1706,7 +1707,7 @@ def stateflags(score="2/6", goal=3):
     if f:
         f2 = f.resize((f.width * 2, f.height * 2), Image.NEAREST)
         im.paste(f2, (80 + (160 - f2.width) // 2, 48 + (120 - f2.height) // 2), f2)
-    _which_state(d, ["California", "Texas", "Alaska", "New York"])
+    _which_state(d, ["California", "Texas", "Alaska", "New York"], y=170)
     return im
 
 

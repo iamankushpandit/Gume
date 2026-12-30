@@ -2633,6 +2633,7 @@ the list does not have:
 | [`map-n-flag`](https://github.com/iamankushpandit/map-n-flag) | Flag, outline and ASL hand artwork | Every build |
 | [`wasm3`](https://github.com/wasm3/wasm3) | Games from a card: the WebAssembly interpreter that runs them | Every ESP32 product image, the Linux card images, the Android build, and a PC build that asks for it |
 | `stb_truetype` | Draws the font on the PC, handheld and Android builds | Linux and Android builds |
+| `flag-icons` | The country flags, drawn large | Linux and Android builds |
 | `curl` | Wi-Fi requests on Android, which ships no HTTP library | The Android build |
 | `CPython` | The Python the game maker runs on, as python-build-standalone builds it | The game maker's Windows installer; its FydeOS installer downloads the same build |
 | `Inno Setup` | Makes the game maker's Windows installer and its uninstaller | The game maker's Windows installer |
@@ -3505,6 +3506,7 @@ them; it licenses *this* work. The libraries, and who holds each:
 | [NimBLE-Arduino](https://github.com/h2zero/NimBLE-Arduino) | 1.4.3 | h2zero; the NimBLE stack it carries, the Apache Software Foundation | Apache-2.0, which is GPLv3-compatible |
 | [wasm3](https://github.com/wasm3/wasm3) | 0.5.0 | Steven Massey, Volodymyr Shymanskyy | MIT |
 | [stb_truetype](https://github.com/nothings/stb) (Linux and Android) | 1.26 | Sean Barrett | Public domain or MIT, at your choice |
+| [flag-icons](https://github.com/lipis/flag-icons) (its flags, Linux and Android) | 293bf30c | Panayiotis Lipiridis | MIT |
 | [curl](https://curl.se) (Android) | 8.11.1 | Daniel Stenberg, and the curl contributors | curl, an MIT-style licence |
 | [CPython](https://github.com/astral-sh/python-build-standalone) (the game maker's Windows installer, and the one its FydeOS installer downloads) | 3.12.16 | the Python Software Foundation; the parts its Windows build carries (OpenSSL, libffi, SQLite, zlib, xz, mpdecimal, Expat, bzip2), their own authors | PSF License Version 2, with its parts' own licences |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) (the game maker's Windows installer) | 6 | Jordan Russell, Martijn Laan | the Inno Setup licence, a permissive one |
@@ -3565,9 +3567,10 @@ the Python it downloads at install brings its own licence, in
 
 | Asset | Source | Licence |
 |---|---|---|
-| Country flags | [lipis/flag-icons](https://github.com/lipis/flag-icons) | MIT |
-| US state flags | [fonttools/region-flags](https://github.com/fonttools/region-flags) | Public domain |
-| US state outlines | [Natural Earth](https://www.naturalearthdata.com/) | Public domain (ODC PDDL) |
+| Country flags | [lipis/flag-icons](https://github.com/lipis/flag-icons), in map-n-flag on every build and large, at commit `293bf30c`, on Linux and Android (`tools/gen_sharp_art.py`) | MIT, copyright Panayiotis Lipiridis |
+| US state flags | [fonttools/region-flags](https://github.com/fonttools/region-flags), the same two ways, at commit `c7f54514` | Public domain |
+| Minnesota's and Utah's flags since 2024 (Linux and Android) | Wikimedia Commons: [Flag of Minnesota](https://commons.wikimedia.org/wiki/File:Flag_of_Minnesota.svg), by its State Emblems Redesign Commission, and [Flag of Utah](https://commons.wikimedia.org/wiki/File:Flag_of_Utah.svg), by the State of Utah | Public domain |
+| US state outlines | [Natural Earth](https://www.naturalearthdata.com/), the same two ways, from its 1:10m states and provinces, version 5.1.2 | Public domain (ODC PDDL) |
 | Group games' world map (Linux and Android builds only) | [Natural Earth](https://www.naturalearthdata.com/) 1:110m countries, via `tools/gen_party_world.py` | Public domain |
 | Capitals / regions | [mledoze/countries](https://github.com/mledoze/countries) | ODbL |
 | Human Body's organs and skeleton | DBCLS (Database Center for Life Science), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:202403_human_anatomy_skeleton.svg), traced by `tools/gen_body_art.py` | CC BY 4.0 |
