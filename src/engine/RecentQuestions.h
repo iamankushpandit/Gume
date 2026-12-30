@@ -33,14 +33,14 @@ public:
         filled_ = 0;
     }
 
-    bool recentlyUsed(uint32_t token) const {
+    __attribute__((noinline)) bool recentlyUsed(uint32_t token) const {   // one copy for every game
         for (uint8_t i = 0; i < filled_; ++i) {
             if (recent_[i] == token) return true;
         }
         return false;
     }
 
-    void remember(uint32_t token) {
+    __attribute__((noinline)) void remember(uint32_t token) {
         recent_[pos_] = token;
         pos_ = static_cast<uint8_t>((pos_ + 1) % DEPTH);
         if (filled_ < DEPTH) ++filled_;

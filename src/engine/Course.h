@@ -12,6 +12,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "Heard.h"
+
 /* What turns a quiz into a course: a place on a ladder that is kept, and a
  * way of dealing questions that covers the whole of a level.
  *
@@ -27,6 +29,10 @@
  * is, and that is what proves it. Randomness is handed in as a number, so a
  * game passes esp_random() and a test passes its own.
  */
+/* Kept out of line: thirty-five games call these, and each had a copy of its
+ * own in the image. */
+#define COURSE_SHARED __attribute__((noinline))
+
 namespace Course {
 
 /* THE PLAYER'S LEVEL IN ONE GAME.
@@ -52,7 +58,7 @@ public:
     enum class Step : int8_t { Down = -1, Stay = 0, Up = 1 };
 
     /** `stored` is what AppContext::courseLevel() gave: 0 means never set. */
-    void start(uint8_t levelCount, uint8_t stored) {
+    COURSE_SHARED void start(uint8_t levelCount, uint8_t stored) {
         count_ = levelCount == 0 ? 1 : levelCount;
         level_ = stored == 0 ? 1 : (stored > count_ ? count_ : stored);
         meter_ = 0;
@@ -70,8 +76,10 @@ public:
     }
 
     /* One answer. The caller stores level() when the result is not Stay, and
-     * deals the next question from the new level. */
-    Step answer(bool correct) {
+     * deals the next question from the new level. The answer is noted at the
+     * level it was asked at, for the record of ordinary play (Heard.h). */
+    COURSE_SHARED Step answer(bool correct) {
+        Heard::answered(correct, level_, count_);
         int16_t m = static_cast<int16_t>(meter_) + (correct ? 1 : -2);
         if (m >= UP_AT) {
             if (level_ < count_) {
@@ -135,7 +143,7 @@ public:
     static constexpr uint8_t RETRY_AFTER = 3;
 
     /** A new level, or a new game: `poolSize` items, numbered from 0. */
-    void reset(uint16_t poolSize) {
+    COURSE_SHARED void reset(uint16_t poolSize) {
         size_ = poolSize > MAX_ITEMS ? MAX_ITEMS : poolSize;
         memset(dealt_, 0, sizeof(dealt_));
         memset(owed_, 0, sizeof(owed_));
@@ -220,7 +228,7 @@ public:
      * RETRY_AFTER others. With the queue full the one nearest its turn gives
      * up its place, which is right -- more misses than the queue holds is a
      * player on the wrong level, and the ladder is about to say so. */
-    void missed(uint16_t item) {
+    COURSE_SHARED void missed(uint16_t item) {
         if (item >= size_) return;
         uint8_t slot = RETRIES;
         for (uint8_t i = 0; i < RETRIES; ++i) {

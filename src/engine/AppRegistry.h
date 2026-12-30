@@ -52,10 +52,11 @@ struct AppDefinition {
     const char* systemId;
     const char* systemTitle;
     const char* systemSubtitle;
+    /* These four in one word: the table is in RAM, a row for every app. */
     bool alwaysVisible;
     bool followsLayout;
     LauncherIcon systemIcon;
-    uint32_t capabilities;
+    uint8_t capabilities;       // AppCapability's bits up to APP_CAP_ADMIN_ONLY
     Game& (*instance)(GameInstances&);
 
     const char* id() const;
@@ -97,7 +98,7 @@ struct AppDefinition {
     bool built() const;
     bool visible(Board& board) const;
     /* The screen to enter. For the Profiles picker, the same instance every
-     * time; for Settings, Wi-Fi, Scores, About, System Info and Nearby, a
+     * time; for Settings, Wi-Fi, Scores, Progress, About, System Info and Nearby, a
      * screen built just now in their arena -- so call it once per visit, from
      * BrainoApp::enterApp(), and nowhere else; for a game, the one in the
      * games' arena if it is this game, or this game built in place of the
@@ -116,7 +117,7 @@ constexpr uint8_t PLAYABLE_APP_COUNT = 53;
 #else
 #define GUME_SPIKE_SYSTEM_APPS 0
 #endif
-constexpr uint8_t SYSTEM_APP_COUNT = 7 + GUME_SPIKE_SYSTEM_APPS;
+constexpr uint8_t SYSTEM_APP_COUNT = 8 + GUME_SPIKE_SYSTEM_APPS;
 constexpr uint8_t APP_REGISTRY_COUNT = PLAYABLE_APP_COUNT + SYSTEM_APP_COUNT;
 
 extern const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT];

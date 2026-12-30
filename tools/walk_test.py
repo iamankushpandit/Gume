@@ -3636,6 +3636,127 @@ def check_apps_given(walk: "Walk"):
             walk.fail(f"Scores and other apps did not put {app} on Ann's launcher")
 
 
+PROGRESS_SUBJECTS = ("Numbers", "Words", "World and science", "Puzzles", "Board games")
+
+
+def progress_row(walk: "Walk", subject: str) -> dict | None:
+    """The line of a subject on Progress' first page: its words begin with it."""
+    return next((b for b in walk.boxes if not b["h"] and b["n"].startswith(subject)), None)
+
+
+def progress(walk: "Walk", way: str, choose):
+    """Every subject opened and left again, every player looked at, and what
+    is said about Scores, wherever it is said. `choose` presses a box, by keys
+    or by touch."""
+    def button(name: str) -> list | None:
+        return next((b["b"] for b in walk.boxes if not b["h"] and b["n"] == name), None)
+
+    # OK, pressed as the app came up, may have opened a subject already.
+    if button("Back"):
+        choose(button("Back"))
+    for subject in PROGRESS_SUBJECTS:
+        if not walk.wait(lambda: progress_row(walk, subject)):
+            walk.fail(f"no line for {subject} (has {walk.names(False)})")
+            return
+        choose(progress_row(walk, subject)["b"])
+        if not walk.wait(lambda: button("Back")):
+            walk.fail(f"{subject} does not open (has {walk.names(False)})")
+            return
+        if progress_row(walk, "Board games") and progress_row(walk, "Puzzles"):
+            walk.fail(f"{subject}'s page still has the lines of the first")
+        # The game's name, where one is suggested: it says where the game is.
+        for game in [b["b"] for b in walk.boxes if not b["h"] and b["n"] != "Back"][:1]:
+            choose(game)
+            choose(game)
+        choose(button("Back"))
+        if way == "keys" and walk.wait(lambda: progress_row(walk, subject)):
+            on = walk.s["sel"]
+            if on < 0 or not walk.boxes[on]["n"].startswith(subject):
+                walk.fail(f"Back from {subject} leaves the ring on "
+                          f"{walk.boxes[on]['n'] if on >= 0 else None!r}")
+    for turn in (">", "<", "?", "?"):            # no ? where the panel has room for the words
+        if walk.wait(lambda: progress_row(walk, "Numbers")) and button(turn):
+            choose(button(turn))
+    if not walk.wait(lambda: progress_row(walk, "Numbers")):
+        walk.fail(f"turning the players loses the page (has {walk.names(False)})")
+
+
+@plays("progress", "keys")
+@part(covers="app:progress", needs="keys controls")
+def progress_by_keys(walk: "Walk"):
+    progress(walk, "keys", walk.choose)
+
+
+@plays("progress", "touch")
+@part(covers="app:progress", needs="touch controls")
+def progress_by_touch(walk: "Walk"):
+    def finger(box: list):
+        w, h = walk.c.size
+        walk.c.touch((box[0] + box[2]) / 2 / w, (box[1] + box[3]) / 2 / h)
+        walk.c.settle(0.25)
+    progress(walk, "touch", finger)
+
+
+@part(covers="app:progress players idle", needs="keys controls cable stored")
+def check_progress(walk: "Walk"):
+    """What a player answered is what Progress shows the administrator, and
+    nobody else gets to it: no tile, no search result, and it closes with the
+    administrator's session (PRIVACY.md)."""
+    walk.at("Progress, after a player has played")
+    failed = len(walk.failures)
+    slot = None
+    for line in ("unlock 0000", "profile-add Zed", "lock"):
+        said = walk.c.ask(line)
+        if not said.startswith("ok"):
+            walk.fail(f"the console refused {line!r}: {said!r}")
+        slot = slot or re.search(r'profile="(\d+)"', said)
+    if not slot:
+        return
+    walk.be("Zed")
+    if "Progress" in {n for _, tiles in walk.pages() for n, _ in tiles}:
+        walk.fail("Zed, who is not the administrator, has Progress on the launcher")
+    walk.home()
+    # The rail's first stop, a magnifier with no words (check_letters()).
+    rail = [b["b"] for b in walk.boxes if not b["h"] and not b["n"] and b["b"][0] > walk.c.size[0] * 0.8]
+    if not rail or not walk.choose(min(rail, key=lambda box: (box[0], box[1]))) or not walk.wait_screen("Search"):
+        walk.fail(f"no search to try as Zed (has {walk.names(False)})")
+    else:
+        search_type(walk, "prog")
+        walk.c.settle(0.4)
+        if any(n.startswith("Progress") for n in walk.names(False)):
+            walk.fail("Zed's search finds Progress")
+    asked = 0
+    if open_by_keys(walk, "Math"):
+        if walk.find("Play") >= 0:
+            walk.choose("Play")
+        answers = lambda: [b["b"] for b in walk.boxes if not b["h"] and b["n"].isdigit()]
+        for press in range(5):               # a press answers, the next deals another sum
+            if not walk.wait(lambda: len(answers()) >= 4, 6) or not walk.choose(answers()[0]):
+                walk.fail(f"no sum to answer (with {walk.names(False)})")
+                break
+            asked += press % 2 == 0
+            walk.c.settle(0.6)
+    walk.be("Admin", admin=True)
+    if not open_by_keys(walk, "Progress"):
+        return
+    if walk.wait(lambda: progress_row(walk, "Numbers")):
+        walk.choose(progress_row(walk, "Numbers")["b"])
+        walk.wait(lambda: "Back" in walk.names(False))
+    # Others may have played before: only Zed's own record is looked for.
+    if not (walk.c.data / "files" / f"p{slot[1]}-prog0").exists():
+        walk.fail(f"Zed answered {asked} sums and no record of numbers is kept")
+    walk.choose("lock", True)
+    if walk.wait_screen("Asleep"):
+        time.sleep(1.5)                      # the press that locked it must not wake it
+    walk.unlock()
+    walk.admin = False
+    if walk.s["screen"] == "Progress":
+        walk.fail("Progress is still open once the administrator's session has ended")
+    walk.home()
+    if len(walk.failures) == failed:
+        print(f"   {asked} sums answered are kept, and Progress is the administrator's alone", flush=True)
+
+
 @part(covers="app:settings app:nearby", needs="keys controls cable radios")
 def check_nearby_tab(walk: "Walk"):
     """Settings' Nearby tab (issue 325), worked with the remote's keys and
@@ -4084,6 +4205,7 @@ def main() -> int:
                     do(check_ring_while_computer_plays, walk)
                     do(check_elements_squares, walk)
                     do(check_answers_with_a_remote, walk)
+                    do(check_progress, walk)
                     do(check_nearby_tab, walk)
                     do(check_ring_after_changes, walk)
                 if want("splash") and (want("small") or set_up_as_admin(walk)):

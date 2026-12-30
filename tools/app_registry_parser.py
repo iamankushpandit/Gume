@@ -244,6 +244,9 @@ def playable_apps_in_registry_order() -> list[AppInfo]:
                 raise ValueError("%s declares a listing; listings live in src/catalog/GameListings.cpp" % path)
             metadata_defs.update(defs)
             function_to_metadata.update(funcs)
+    # The accessors: LISTING(memoryAppMetadata, MEMORY_METADATA) in the header.
+    function_to_metadata.update(
+        re.findall(r"^LISTING\((\w+),\s*(\w+)\)", read("src", "catalog", "GameListings.h"), re.M))
 
     registry = read("src", "engine", "AppRegistry.cpp")
     legacy = re.search(

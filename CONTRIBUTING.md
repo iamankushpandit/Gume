@@ -1,8 +1,8 @@
 # Contributing
 
 GUme is the repository behind **Braino!**, a small firmware project with a
-large code surface: 53 built-in games, 7
-system apps (9 where games from a card run), hardware drivers, generated screenshots, a web installer and CI.
+large code surface: 53 built-in games, 8
+system apps (10 where games from a card run), hardware drivers, generated screenshots, a web installer and CI.
 The repo includes explicit instructions and machine checks to keep that
 surface consistent. Read those instructions first; they are part of the
 engineering process, not side notes.
@@ -378,8 +378,8 @@ directly through `TFT_eSPI`.
 
 ## Adding A System App
 
-System apps are screens such as Settings, Wi-Fi, Profiles, Scores, About,
-System Info, Nearby and, where games from a card run, Expansions. They can use `GameHost` only when they truly need privileged board
+System apps are screens such as Settings, Wi-Fi, Profiles, Scores,
+Progress, About, System Info, Nearby and, where games from a card run, Expansions. They can use `GameHost` only when they truly need privileged board
 access.
 
 System apps must:

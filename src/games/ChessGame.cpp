@@ -9,6 +9,7 @@
 
 #include "ChessGame.h"
 
+#include "engine/Heard.h"
 #include <string.h>
 
 #include "ChessInternal.h"
@@ -294,6 +295,12 @@ void ChessGame::playMove(AppContext& host, uint8_t from, uint8_t to, bool publis
     selected_ = NO_SQ;
     targetCount_ = 0;
     refreshStatus();
+    if (gameOver()) {
+        /* Mated is the side to move. */
+        Heard::finished(mode_ != Mode::Computer || status_ != Status::Checkmate ? Heard::What::Finished
+                        : humanTurn()                                           ? Heard::What::Lost
+                                                                                : Heard::What::Won);
+    }
     /* Written after every move, not just on the way out. That is what survives
      * a battery going flat mid-game; end() is what survives everything else. */
     saveGame(host);

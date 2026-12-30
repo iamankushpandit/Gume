@@ -25,6 +25,7 @@
  * admin alive. A theme being tried on for a player goes with the session,
  * before the saver or the lock screen is drawn in it. */
 void BrainoApp::endAdminSessionForIdle() {
+    writeProgress();   // whoever played: a console put down is often switched off next
     if (!board_.isAdminProfile(board_.activeProfile())) return;
     board_.setActiveProfile(Board::GUEST_INDEX);
     adminEndedByIdle_ = true;

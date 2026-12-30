@@ -83,15 +83,17 @@ const char* tr(const char* s) { return s; }
 
 namespace {
 AppScoreInfo score{};
-AppMetadata listing{};
-}   // namespace
-const AppMetadata& traceAppMetadata() {
-    listing.title = "T";
+AppMetadata listing() {
+    AppMetadata m{};
+    m.title = "T";
     score.bestKey = "best";
-    listing.score = &score;
-    return listing;
+    m.score = &score;
+    return m;
 }
-const AppMetadata& cursiveAppMetadata() { return traceAppMetadata(); }
+}   // namespace
+/* In place of catalog/GameListings.cpp's two. */
+extern const AppMetadata TRACE_METADATA = listing();
+extern const AppMetadata CURSIVE_METADATA = listing();
 
 namespace {
 

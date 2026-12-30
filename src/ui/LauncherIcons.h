@@ -74,6 +74,7 @@ enum class LauncherIcon : uint8_t {
     SystemInfo,
     Nearby,
     Expansions,
+    Progress,
     GroupGames,     // the tile consoles with HDMI have (engine/GroupGames.h)
 };
 

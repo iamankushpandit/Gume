@@ -26,56 +26,65 @@
 
 struct AppMetadata;
 
-const AppMetadata& memoryAppMetadata();
-const AppMetadata& moneyAppMetadata();
-const AppMetadata& flagAppMetadata();
-const AppMetadata& microkuAppMetadata();
-const AppMetadata& numberLineAppMetadata();
-const AppMetadata& greWordsAppMetadata();
-const AppMetadata& traceAppMetadata();
-const AppMetadata& countingAppMetadata();
-const AppMetadata& ticTacToeAppMetadata();
-const AppMetadata& mathAppMetadata();
-const AppMetadata& multiplicationAppMetadata();
-const AppMetadata& timeGameAppMetadata();
-const AppMetadata& whackAMoleAppMetadata();
-const AppMetadata& cinnamonAppMetadata();
-const AppMetadata& shapeColorAppMetadata();
-const AppMetadata& fractionAppMetadata();
-const AppMetadata& mazeAppMetadata();
-const AppMetadata& sortAppMetadata();
-const AppMetadata& colorMixAppMetadata();
-const AppMetadata& slidingPuzzleAppMetadata();
-const AppMetadata& oddOneOutAppMetadata();
-const AppMetadata& objectAddAppMetadata();
-const AppMetadata& fingerCountAppMetadata();
-const AppMetadata& sequenceAppMetadata();
-const AppMetadata& statesAppMetadata();
-const AppMetadata& stateFlagAppMetadata();
-const AppMetadata& stateMapAppMetadata();
-const AppMetadata& percentCircleAppMetadata();
-const AppMetadata& diceAppMetadata();
-const AppMetadata& coinFlipAppMetadata();
-const AppMetadata& elementsAppMetadata();
-const AppMetadata& pianoAppMetadata();
-const AppMetadata& chessAppMetadata();
-const AppMetadata& seaBattleAppMetadata();
-const AppMetadata& cursiveAppMetadata();
-const AppMetadata& ludoAppMetadata();
-const AppMetadata& backgammonAppMetadata();
-const AppMetadata& goAppMetadata();
-const AppMetadata& spaceAppMetadata();
-const AppMetadata& romanAppMetadata();
-const AppMetadata& pencilMathAppMetadata();
-const AppMetadata& signAppMetadata();
-const AppMetadata& circuitsAppMetadata();
-const AppMetadata& wordSearchAppMetadata();
-const AppMetadata& mancalaAppMetadata();
-const AppMetadata& mosaicAppMetadata();
-const AppMetadata& mirabbleAppMetadata();
-const AppMetadata& microPolyAppMetadata();
-const AppMetadata& spanishAppMetadata();
-const AppMetadata& crosswordAppMetadata();
-const AppMetadata& botanyAppMetadata();
-const AppMetadata& humanBodyAppMetadata();
-const AppMetadata& animalsAppMetadata();
+/* A listing's address is known to the linker, so an accessor is a constant:
+ * the table of apps made of them (engine/AppRegistry.cpp) stays in flash. As
+ * calls they had it built in RAM as the console starts. */
+#define LISTING(accessor, listing)      \
+    extern const AppMetadata listing;   \
+    constexpr const AppMetadata& accessor() { return listing; }
+
+LISTING(memoryAppMetadata, MEMORY_METADATA)
+LISTING(moneyAppMetadata, MONEY_METADATA)
+LISTING(flagAppMetadata, FLAG_METADATA)
+LISTING(microkuAppMetadata, MICROKU_METADATA)
+LISTING(numberLineAppMetadata, NUMBER_LINE_METADATA)
+LISTING(greWordsAppMetadata, GRE_WORDS_METADATA)
+LISTING(traceAppMetadata, TRACE_METADATA)
+LISTING(countingAppMetadata, COUNTING_METADATA)
+LISTING(ticTacToeAppMetadata, TIC_TAC_TOE_METADATA)
+LISTING(mathAppMetadata, MATH_METADATA)
+LISTING(multiplicationAppMetadata, MULTIPLICATION_METADATA)
+LISTING(timeGameAppMetadata, TIME_GAME_METADATA)
+LISTING(whackAMoleAppMetadata, WHACK_A_MOLE_METADATA)
+LISTING(cinnamonAppMetadata, CINNAMON_METADATA)
+LISTING(shapeColorAppMetadata, SHAPE_COLOR_METADATA)
+LISTING(fractionAppMetadata, FRACTION_METADATA)
+LISTING(mazeAppMetadata, MAZE_METADATA)
+LISTING(sortAppMetadata, SORT_METADATA)
+LISTING(colorMixAppMetadata, COLOR_MIX_METADATA)
+LISTING(slidingPuzzleAppMetadata, SLIDING_PUZZLE_METADATA)
+LISTING(oddOneOutAppMetadata, ODD_ONE_OUT_METADATA)
+LISTING(objectAddAppMetadata, OBJECT_ADD_METADATA)
+LISTING(fingerCountAppMetadata, FINGER_COUNT_METADATA)
+LISTING(sequenceAppMetadata, SEQUENCE_METADATA)
+LISTING(statesAppMetadata, STATES_METADATA)
+LISTING(stateFlagAppMetadata, STATE_FLAG_METADATA)
+LISTING(stateMapAppMetadata, STATE_MAP_METADATA)
+LISTING(percentCircleAppMetadata, PERCENT_METADATA)
+LISTING(diceAppMetadata, DICE_METADATA)
+LISTING(coinFlipAppMetadata, COIN_FLIP_METADATA)
+LISTING(elementsAppMetadata, ELEMENTS_METADATA)
+LISTING(pianoAppMetadata, PIANO_METADATA)
+LISTING(chessAppMetadata, CHESS_METADATA)
+LISTING(seaBattleAppMetadata, SEA_BATTLE_METADATA)
+LISTING(cursiveAppMetadata, CURSIVE_METADATA)
+LISTING(ludoAppMetadata, LUDO_METADATA)
+LISTING(backgammonAppMetadata, BACKGAMMON_METADATA)
+LISTING(goAppMetadata, GO_METADATA)
+LISTING(spaceAppMetadata, SPACE_METADATA)
+LISTING(romanAppMetadata, ROMAN_METADATA)
+LISTING(pencilMathAppMetadata, PENCIL_MATH_METADATA)
+LISTING(signAppMetadata, SIGN_METADATA)
+LISTING(circuitsAppMetadata, CIRCUITS_METADATA)
+LISTING(wordSearchAppMetadata, WORD_SEARCH_METADATA)
+LISTING(mancalaAppMetadata, MANCALA_METADATA)
+LISTING(mosaicAppMetadata, MOSAIC_METADATA)
+LISTING(mirabbleAppMetadata, MIRABBLE_METADATA)
+LISTING(microPolyAppMetadata, MICROPOLY_METADATA)
+LISTING(spanishAppMetadata, SPANISH_METADATA)
+LISTING(crosswordAppMetadata, CROSSWORD_METADATA)
+LISTING(botanyAppMetadata, BOTANY_METADATA)
+LISTING(humanBodyAppMetadata, HUMANBODY_METADATA)
+LISTING(animalsAppMetadata, ANIMALS_METADATA)
+
+#undef LISTING

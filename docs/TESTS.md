@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**206 promises: 167 proved by a test, 19 only by hand, 20 open.**
+**210 promises: 171 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -428,6 +428,15 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 205 | Every printed letter and digit in Trace begins where school handwriting guides begin it, with its strokes in their order, and so does every word made of them | README | `trace_order_test.cpp` (all 62, against the list written from the guides; every word's strokes fit) | source | host | test |
 | 206 | In Trace and Cursive a copy of the letter stands where the hand is not and every button where it is; the buttons do not answer while somebody traces nor for half a second after; a player says once which hand, for both games, and Guest is asked each time; changing it keeps what was traced | README | `tracing_hand_test.cpp` (each hand and both ways up: nothing overlaps or leaves the canvas, the copy never on the hand's side; the sleep; the stored answer), `tracing_press_test.cpp` (the real screen pressed and drawn: the finger that answers traces and presses nothing until it is off, a resistive panel's gaps included; the copy painted piece by piece is the copy painted whole, for every letter, and no button or copy is touched by the letter's own drawing), `walk_test.py` (`trace_by_keys()`, `trace_by_touch()`, `cursive_by_keys()`, `cursive_by_touch()`: both hands, a letter to its end, the hand changed in the middle of it; `check_hand_is_kept()` as Guest and as a player) | source, PC | host, walk | test |
+
+## How a player is getting on
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 207 | Progress is only for the administrator: no player has its tile, finds it in the search, can open it or can be given it, whatever is stored, and it is not there again after the saver, sleep or a lock. Scores stays the administrator's to give | README, PRIVACY, DATA-FLOWS, Progress | `phone_guard_test.py` (progress): as a player given Scores with a tick for Progress written into the storage, as one given neither, and as Guest; `walk_test.py`; `check_privacy.py` | source, PC | checks, walk, walk-cards | test |
+| 208 | The numbers Progress shows are the sums of what was played, a game a week, for eight weeks, and Guest's play is not kept | README, PRIVACY | `play_record_test.cpp`: 40 records of 75 made-up days against a plain list; `phone_guard_test.py` (progress): answers given are the answers shown | source, PC | host, walk | test |
+| 209 | Every suggestion in Progress is a rule that is written down, over a table that has every level of every course once, names only games this console plays, and never tells a player who does as well as before that it got harder | README, CHANGELOG | `play_insight_test.cpp` | source | host | test |
+| 210 | Progress never leaves the console: a phone that is its remote is told no name, number or word of it, and the cable and the log say nothing of it | README, PRIVACY, DATA-FLOWS, Progress | `phone_guard_test.py` (progress) reads every message to the phone and every reply; `check_privacy.py` (`check_play_record_stays_put`) | source, PC | checks, walk | test |
 
 ## Checks and tests that guard how it works
 

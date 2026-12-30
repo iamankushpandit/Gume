@@ -17,6 +17,7 @@
  * first. BoardConfig.h is the board profile and its checks; no driver. */
 #include "BoardConfig.h"
 #include "engine/AppCapabilities.h"
+#include "engine/PlayRecord.h"
 #include "engine/PracticeLog.h"
 #include "hal/Sound.h"
 #include "hal/TouchTypes.h"
@@ -317,6 +318,13 @@ public:
     /* The active player's practice record for any game, for the Scores app.
      * False, and `out` empty, when there is none (or the player is Guest). */
     virtual bool practiceLogOf(const char* gameId, uint8_t levelCount, Practice::Log& out) = 0;
+    /* Any player's record of ordinary play in one subject
+     * (GameSubjects::Subject), brought up to today, for the Progress app.
+     * False, and an empty record, unless the administrator is the player
+     * using the console. A file read: once a visit, never per frame. */
+    virtual bool playRecordOf(uint8_t player, uint8_t subject, PlayRecord::File& out) = 0;
+    /** Today, as that record writes a day (Practice::dateKey); 0 with no date. */
+    virtual uint16_t today() = 0;
 #if GUME_HAS_KEYBOARD
     /* This frame's character from an attached keyboard, or 0: printable
      * ASCII, '\b' for Delete, '\n' for Enter (hal/modules/KeyboardModule.cpp).

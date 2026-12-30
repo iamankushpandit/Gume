@@ -641,6 +641,9 @@ void AboutApp::renderTraffic(Flow& f, Board& board) {
            Ui::Type::Caption);
     f.para(tr("An administrator can read it in\nSystem Info, on the Traffic tab."), Ui::muted(), 12,
            Ui::Type::Caption);
+    /* The other record only the administrator reads (engine/PlayRecord.h). */
+    f.para(tr("Scores is for players. Progress, eight weeks of\nhow they get on, is only for the administrator\nand never leaves this console."),
+           Ui::muted(), 12, Ui::Type::Caption);
 }
 
 /* WHERE THE WI-FI PASSWORD LIVES, said on the device rather than only in a

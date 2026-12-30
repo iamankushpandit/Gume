@@ -103,10 +103,11 @@ Game& crossword(GameInstances& games) { return Seat<CrosswordGame, GameBuild::ha
 Game& botany(GameInstances& games) { return Seat<BotanyGame, GameBuild::has("botany")>::in(games); }
 Game& humanBody(GameInstances& games) { return Seat<HumanBodyGame, GameBuild::has("humanbody")>::in(games); }
 Game& animals(GameInstances& games) { return Seat<AnimalsGame, GameBuild::has("animals")>::in(games); }
-/* These six are built in the arena as they are opened (engine/ScreenArena.h),
+/* All but Profiles are built in the arena as they are opened (engine/ScreenArena.h),
  * so for them game() constructs a fresh screen: it is called once per visit,
  * by BrainoApp::enterApp(), and leaveActiveGame() destroys it. */
 Game& scores(GameInstances& games) { return games.systemScreens.open<ScoresApp>(); }
+Game& progress(GameInstances& games) { return games.systemScreens.open<ProgressApp>(); }
 Game& profiles(GameInstances& games) { return games.profile; }
 Game& settings(GameInstances& games) { return games.systemScreens.open<SettingsApp>(); }
 Game& wifi(GameInstances& games) { return games.systemScreens.open<WifiApp>(); }
@@ -118,22 +119,26 @@ Game& wasmApps(GameInstances&) { return wasmApp(); }
 Game& expansions(GameInstances&) { return expansionsApp(); }
 #endif
 
-AppDefinition metadataCatalogApp(const AppMetadata& metadata, Game& (*instance)(GameInstances&),
+constexpr AppDefinition metadataCatalogApp(const AppMetadata& metadata, Game& (*instance)(GameInstances&),
                                  bool followsLayout = false) {
     return AppDefinition{&metadata, nullptr, nullptr, nullptr,
                          false, followsLayout, LauncherIcon::About, APP_CAP_NONE, instance};
 }
 
-AppDefinition systemApp(const char* id, const char* title, const char* subtitle,
+static_assert(APP_CAP_ADMIN_ONLY <= 0xFF, "an app's capabilities are kept in a byte");
+
+constexpr AppDefinition systemApp(const char* id, const char* title, const char* subtitle,
                         LauncherIcon icon, Game& (*instance)(GameInstances&),
-                        uint32_t capabilities, bool followsLayout = false) {
+                        uint8_t capabilities, bool followsLayout = false) {
     return AppDefinition{nullptr, id, title, subtitle,
                          true, followsLayout, icon, capabilities, instance};
 }
 
 }
 
-const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
+/* constexpr, so that a row that is not a constant does not compile: one such
+ * row and the whole table is in RAM again. */
+constexpr const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
     metadataCatalogApp(memoryAppMetadata(), memory),
     metadataCatalogApp(moneyAppMetadata(), money),
     metadataCatalogApp(flagAppMetadata(), flag),
@@ -206,6 +211,10 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
      * practice chart is the one screen here that is better tall. */
     systemApp("scores", "Scores", "Best & worst.", LauncherIcon::Scores, scores,
               APP_CAP_SCORES, true),
+    /* How each player is getting on: the administrator's alone, so no tile,
+     * no search result and no way in for anybody else. */
+    systemApp("progress", "Progress", "Only for you.", LauncherIcon::Progress, progress,
+              APP_CAP_SCORES | APP_CAP_ADMIN_ONLY),
     systemApp("settings", "Settings", "Device prefs.", LauncherIcon::Settings, settings,
               APP_CAP_DEVICE_STATUS | APP_CAP_DEVICE_SETTINGS | APP_CAP_FACTORY_RESET |
               APP_CAP_ADMIN_ONLY),

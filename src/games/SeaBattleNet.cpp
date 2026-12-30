@@ -9,6 +9,7 @@
 
 #include "SeaBattleGame.h"
 
+#include "engine/Heard.h"
 #include <string.h>
 
 #include "engine/NearbyPlay.h"
@@ -413,6 +414,7 @@ void SeaBattleGame::pollOpponent(AppContext& host) {
         pendingCell_ = NO_CELL;
         if (us.hitsScored >= FLEET_CELLS) {
             won_ = true;
+            Heard::finished();
             host.playSound(Sound::Victory);
             panelStale_ = true;
             markDirty();
@@ -428,6 +430,7 @@ void SeaBattleGame::pollOpponent(AppContext& host) {
     owedReply_ = resolve(side_[0], turn.from);
     if (side_[0].hitsTaken >= FLEET_CELLS) {
         lost_ = true;
+        Heard::finished();
         /* There is no next turn of ours to carry this answer, and without it
          * the winner never learns the last shot landed. So it goes out on a
          * turn of its own. The square repeats our last shot; they read the

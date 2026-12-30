@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "MicroPolyGame.h"
+#include "engine/Heard.h"
 #include "engine/AppRegistry.h"
 #include "engine/PeerNames.h"
 #include "engine/Entropy.h"
@@ -335,6 +336,11 @@ void MicroPolyGame::finishHop(AppContext& host) {
 
     if (ev.over) {
         const bool ours = mode_ == Mode::Local ? !isComputer(state_.winner) : state_.winner == mySeat_;
+        uint8_t people = 0;
+        for (uint8_t s = 0; s < state_.players; ++s) people = static_cast<uint8_t>(people + (isComputer(s) ? 0 : 1));
+        Heard::finished(mode_ != Mode::Local || people != 1 ? Heard::What::Finished
+                        : ours                              ? Heard::What::Won
+                                                            : Heard::What::Lost);
         if (isYou(state_.winner)) {
             line.set(Lang::key("You win the game!"));
         } else {

@@ -952,6 +952,16 @@ msgstr "अच्छे और बुरे।"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
+msgid "Progress"
+msgstr "प्रगति"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Only for you."
+msgstr "सिर्फ़ आपके लिए।"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
 msgid "Settings"
 msgstr "सेटिंग"
 
@@ -1505,7 +1515,7 @@ msgstr "नाम लिखो"
 msgid "No game by that name"
 msgstr "इस नाम का कोई खेल नहीं"
 
-#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ElementsCard.cpp src/games/ElementsGroups.cpp src/games/LudoLobby.cpp src/games/MicroPolyTrade.cpp src/games/MirabbleDraw.cpp src/games/PracticeFront.cpp src/games/ProfileDraw.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp host/src/HostParty.cpp
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ElementsCard.cpp src/games/ElementsGroups.cpp src/games/LudoLobby.cpp src/games/MicroPolyTrade.cpp src/games/MirabbleDraw.cpp src/games/PracticeFront.cpp src/games/ProfileDraw.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ProgressApp.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp host/src/HostParty.cpp
 #, fuzzy
 msgid "Back"
 msgstr "वापस"
@@ -1771,7 +1781,7 @@ msgstr "सारे खेल"
 msgid "Scores and other apps"
 msgstr "स्कोर और दूसरे ऐप"
 
-#: src/engine/SetupPlayers.cpp src/games/WordSearchNoList.cpp
+#: src/engine/SetupPlayers.cpp src/games/ProgressApp.cpp src/games/WordSearchNoList.cpp
 #, fuzzy
 msgid "%u of %u"
 msgstr "%u / %u"
@@ -2435,6 +2445,11 @@ msgstr "यह कहीं नहीं भेजा जाता। इसम�
 #, fuzzy
 msgid "An administrator can read it in\nSystem Info, on the Traffic tab."
 msgstr "एडमिन इसे सिस्टम में ट्रैफ़िक टैब पर पढ़ सकता है।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Scores is for players. Progress, eight weeks of\nhow they get on, is only for the administrator\nand never leaves this console."
+msgstr "स्कोर खिलाड़ियों के लिए है। प्रगति, उनके खेल के\nआठ सप्ताह, सिर्फ़ एडमिन के लिए है\nऔर इस कंसोल से बाहर नहीं जाती।"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -9216,7 +9231,7 @@ msgstr "%s के बच्चे को क्या कहते हैं?"
 msgid "Tap the answer"
 msgstr "जवाब दबाओ"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/ProgressApp.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
 #, fuzzy
 msgid "Level %u"
 msgstr "स्तर %u"
@@ -30541,7 +30556,7 @@ msgstr "उनका सबसे अच्छा"
 msgid "Your best"
 msgstr "तुम्हारा सबसे अच्छा"
 
-#: src/games/NearbyApp.cpp
+#: src/games/NearbyApp.cpp src/games/ProgressApp.cpp
 #, fuzzy
 msgid "Not played yet"
 msgstr "अभी नहीं खेला"
@@ -31696,6 +31711,151 @@ msgstr "स्क्रीन सेवर"
 #, fuzzy
 msgid "Screen saver: the console's"
 msgstr "स्क्रीन सेवर: कंसोल वाला"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Only for the administrator. This never leaves this console."
+msgstr "सिर्फ़ एडमिन के लिए। यह इस कंसोल से बाहर नहीं जाता।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Scores is for players, if you give it to them. Progress is only for you."
+msgstr "स्कोर खिलाड़ियों के लिए है, अगर आप दें। प्रगति सिर्फ़ आपके लिए।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Not enough yet"
+msgstr "अभी कम खेला"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Stuck here"
+msgstr "यहाँ अटके"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Finding it hard just now"
+msgstr "अभी कठिन लग रहा"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "About the same"
+msgstr "लगभग वैसा ही"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Getting better"
+msgstr "सुधर रहा है"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Not for %u weeks"
+msgstr "%u सप्ताह से नहीं"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "won %u of %u"
+msgstr "%u जीते / %u"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "%u finished"
+msgstr "%u पूरे"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Nothing to do"
+msgstr "कुछ नहीं करना"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Going well."
+msgstr "अच्छा चल रहा है।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "A few more visits first."
+msgstr "पहले कुछ बार और खेलें।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "In Profiles, the pencil of %s."
+msgstr "प्रोफ़ाइल में %s की पेंसिल।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "On the home screen, from A to Z."
+msgstr "होम स्क्रीन पर, A से Z तक।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Give it to %s in Profiles."
+msgstr "प्रोफ़ाइल में %s को दें।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Try it next."
+msgstr "अब इसे आज़माएँ।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Play it together this week."
+msgstr "इस सप्ताह साथ खेलें।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Ten minutes in Practice, level %u."
+msgstr "दस मिनट अभ्यास, स्तर %u।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "A short way back to %s."
+msgstr "%s में लौटने का आसान रास्ता।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It comes after %s."
+msgstr "यह %s के बाद आता है।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It is hard just now."
+msgstr "यह अभी कठिन है।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Level %u is hard just now."
+msgstr "स्तर %u अभी कठिन है।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It shows %s as a picture."
+msgstr "%s को चित्र में दिखाता है।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It shows %s another way."
+msgstr "%s को दूसरी तरह दिखाता है।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Smaller steps towards %s."
+msgstr "%s की ओर छोटे कदम।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Goes well"
+msgstr "अच्छा चल रहा"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Hard just now"
+msgstr "अभी कठिन"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Last 4 weeks"
+msgstr "पिछले 4 सप्ताह"
 
 #: src/games/RomanCourse.h
 #, fuzzy

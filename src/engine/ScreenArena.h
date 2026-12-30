@@ -63,19 +63,7 @@ public:
         static_assert(std::is_base_of<Base, T>::value, "the arena holds screens");
         static_assert(sizeof(T) <= Size, "the arena is smaller than this screen");
         static_assert(alignof(T) <= Align, "the arena is less aligned than this screen");
-        close();
-        /* A screen used to be a static object, and a static is zeroed before
-         * its constructor runs: a member with no initialiser started at 0.
-         * These bytes held the last screen, so they are zeroed here, or such
-         * a member would start as whatever that screen left behind. The
-         * fence is not decoration: a constructor starts a new object's
-         * lifetime, so GCC (-flifetime-dse, on by default) counts the bytes
-         * before it as dead and deletes the memset -- measured in
-         * test/host/screen_arena_test.cpp. A compiler fence is a point the
-         * zeroes must be in memory by, so the memset stays. */
-        memset(bytes_, 0, sizeof(bytes_));
-        std::atomic_signal_fence(std::memory_order_seq_cst);
-        T* made = ::new (static_cast<void*>(bytes_)) T();
+        T* made = ::new (static_cast<void*>(makeRoom())) T();
         held_ = made;
         kind_ = kindOf<T>();
         return *made;
@@ -108,6 +96,24 @@ public:
     static constexpr size_t capacity() { return Size; }
 
 private:
+    /* The arena empty and zeroed, for the next screen. One copy for all of
+     * them: sixty screens each had this in its seat. */
+    __attribute__((noinline)) void* makeRoom() {
+        close();
+        /* A screen used to be a static object, and a static is zeroed before
+         * its constructor runs: a member with no initialiser started at 0.
+         * These bytes held the last screen, so they are zeroed here, or such
+         * a member would start as whatever that screen left behind. The
+         * fence is not decoration: a constructor starts a new object's
+         * lifetime, so GCC (-flifetime-dse, on by default) counts the bytes
+         * before it as dead and deletes the memset -- measured in
+         * test/host/screen_arena_test.cpp. A compiler fence is a point the
+         * zeroes must be in memory by, so the memset stays. */
+        memset(bytes_, 0, sizeof(bytes_));
+        std::atomic_signal_fence(std::memory_order_seq_cst);
+        return bytes_;
+    }
+
     /* One address per type, so use<T>() can tell which screen is held without
      * RTTI, which the firmware is built without. */
     template <class T>

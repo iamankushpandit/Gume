@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "MirabbleGame.h"
+#include "engine/Heard.h"
 #include "engine/AppRegistry.h"
 #include "engine/PeerNames.h"
 #include "engine/Entropy.h"
@@ -308,6 +309,9 @@ MirabbleGame::Turn MirabbleGame::describe(const Mb::Move& m) const {
 
 void MirabbleGame::finishGame(AppContext& host) {
     phase_ = Phase::Over;
+    Heard::finished(mode_ != Mode::Computer || st_.winner == Mb::DRAW ? Heard::What::Finished
+                    : st_.winner == rackSeat()                        ? Heard::What::Won
+                                                                      : Heard::What::Lost);
     confirmUntilMs_ = 0;
     resultShown_ = false;
     setPhaseMessage();

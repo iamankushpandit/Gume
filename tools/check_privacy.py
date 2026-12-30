@@ -1546,6 +1546,77 @@ def check_beacon_reads_no_name() -> list:
     return issues
 
 
+# Who may name the record of how a player gets on (engine/PlayRecord.h): what
+# keeps it, the rules over it, the calls between, and the one screen.
+PLAY_RECORD_READERS = {
+    "src/engine/PlayRecord.h", "src/engine/PlayRecord.cpp",
+    "src/engine/PlayInsight.h", "src/engine/PlayInsight.cpp",
+    "src/engine/AppRuntimeProgress.cpp", "src/engine/AppRuntime.h", "src/engine/Game.h",
+    "src/games/ProgressApp.h", "src/games/ProgressApp.cpp",
+}
+
+
+def check_play_record_stays_put() -> list:
+    """How a player gets on is read by Progress, for the administrator, and
+    goes nowhere else.
+
+    PRIVACY.md, README and the screen itself say so. Held as four facts: no
+    file but the ones above names the record or the rules over it, so the
+    console, the phones' page, the beacon and a card game cannot reach it;
+    those files print no value, send nothing and open no connection; the app
+    is the administrator's; and the runtime gives the record to an
+    administrator only.
+    """
+    issues = []
+    names = re.compile(r"\b(?:PlayRecord|PlayInsight|playRecordOf|playFile_)\b|-prog%")
+    for path in _source_files("src", "include", "host/src", "host/shim", "host/android"):
+        rel = _rel(path).replace("\\", "/")
+        if rel in PLAY_RECORD_READERS:
+            continue
+        for number, line in _code_only(path):
+            if names.search(line):
+                issues.append("%s:%d: reaches the record of how a player gets on -- only "
+                              "Progress may (PLAY_RECORD_READERS)" % (rel, number))
+    outward = re.compile(r"\b(?:WiFi\w*|HTTPClient|HttpClient|BleBeacon|BleScan|PhoneLink|NearbyPlay|"
+                         r"curl_\w+|socket|sendto|nearby[A-Z]\w*)\b")
+    for rel in sorted(PLAY_RECORD_READERS - {"src/engine/AppRuntime.h", "src/engine/Game.h"}):
+        path = REPO_ROOT / rel
+        if not path.exists():
+            issues.append("%s: not there, though PLAY_RECORD_READERS names it" % rel)
+            continue
+        for number, line in _code_only(path):
+            m = outward.search(line)
+            if m:
+                issues.append("%s:%d: reaches %s -- the record of how a player gets on "
+                              "never leaves the console" % (rel, number, m.group(0)))
+        for number, args in _print_statements(path):
+            if args.replace('""', "").strip():
+                issues.append("%s:%d: prints a value -- nothing about how a player gets on "
+                              "goes into a log" % (rel, number))
+    registry = "\n".join(t for _, t in _code_only(REPO_ROOT / "src/engine/AppRegistry.cpp"))
+    entry = re.search(r'systemApp\(\s*"progress"[^;]*?\),\n', registry)
+    if not entry or "APP_CAP_ADMIN_ONLY" not in entry.group(0):
+        issues.append("src/engine/AppRegistry.cpp: Progress is not APP_CAP_ADMIN_ONLY -- it is "
+                      "the administrator's alone")
+    # A phone is told nothing the screen says: what is sent to one is written in
+    # these files, and none of them may ask what is drawn or which app is up.
+    # HostPhonesType.cpp does, to tell a keyboard from a pad, and sends one of
+    # four words. phone_guard_test.py (progress) reads every message.
+    for path in sorted((REPO_ROOT / "host/src").glob("Host*.cpp")):
+        if not path.name.startswith(("HostPhone", "HostParty")) or path.name == "HostPhonesType.cpp":
+            continue
+        for number, line in _code_only(path):
+            if re.search(r"(?:\.|->)label\b|\bWatchdog::context\b", line):
+                issues.append("%s:%d: reads what is on the screen where phones are sent messages -- "
+                              "Progress promises that it never leaves the console" % (_rel(path), number))
+    keeper = "\n".join(t for _, t in _code_only(REPO_ROOT / "src/engine/AppRuntimeProgress.cpp"))
+    given = keeper.split("::playRecordOf(", 1)[-1].split("\n}", 1)[0]
+    if "isAdminProfile(board_.activeProfile())" not in given:
+        issues.append("src/engine/AppRuntimeProgress.cpp: playRecordOf() does not ask whether the "
+                      "administrator is the player using the console")
+    return issues
+
+
 def check_logs_name_no_network() -> list:
     """No line the product prints carries the Wi-Fi network's name or password.
 
@@ -2041,6 +2112,7 @@ def main():
     all_issues.extend(check_ble_screen_shows_what_is_sent())
     all_issues.extend(check_every_image_asks_for_updates())
     all_issues.extend(check_logs_name_no_network())
+    all_issues.extend(check_play_record_stays_put())
     all_issues.extend(check_pairing_code_kept_in_memory())
     all_issues.extend(check_test_variables_need_a_test_build())
     all_issues.extend(check_no_location_is_read())
@@ -2079,6 +2151,7 @@ def main():
         print("Update check: made by every image, card games or not.")
         print("Public privacy wording: no absolute network-silence claims.")
         print("Beacon: built from the console's id and numbers; it reaches no name.")
+        print("How players get on: read by Progress alone, for the administrator.")
         print("Logs: the Wi-Fi network's name and password only as lengths;")
         print("  the phones' pairing code never printed or stored.")
         print("Test variables: %d, the pairing code's and the random seed's among" % len(_TEST_ONLY_VARIABLES))

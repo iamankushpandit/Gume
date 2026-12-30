@@ -45,6 +45,7 @@
 #include "games/MirabbleGame.h"
 #include "games/MicroPolyGame.h"
 #include "games/ProfileApp.h"
+#include "games/ProgressApp.h"
 #include "games/ScoresApp.h"
 #include "games/SequenceGame.h"
 #include "games/SettingsApp.h"
@@ -88,7 +89,7 @@ template <class T, class U, class... R> constexpr size_t strictest() {
     const size_t rest = strictest<U, R...>();
     return alignof(T) > rest ? alignof(T) : rest;
 }
-#define BRAINO_SYSTEM_SCREENS SettingsApp, WifiApp, ScoresApp, AboutApp, SystemInfoApp, NearbyApp
+#define BRAINO_SYSTEM_SCREENS SettingsApp, WifiApp, ScoresApp, ProgressApp, AboutApp, SystemInfoApp, NearbyApp
 constexpr size_t SIZE = biggest<BRAINO_SYSTEM_SCREENS>();
 constexpr size_t ALIGN = strictest<BRAINO_SYSTEM_SCREENS>();
 #undef BRAINO_SYSTEM_SCREENS
@@ -123,7 +124,7 @@ struct GameInstances {
     /* The game open, or the last one left; see AppRuntimeKeep.cpp. */
     PlayableGames::Arena playable;
     ProfileApp profile;
-    /* Settings, Wi-Fi, Scores, About, System Info or Nearby -- whichever is
+    /* Settings, Wi-Fi, Scores, Progress, About, System Info or Nearby -- whichever is
      * open, or nothing. */
     SystemScreens::Arena systemScreens;
 };

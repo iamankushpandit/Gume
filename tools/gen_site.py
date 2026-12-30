@@ -384,6 +384,8 @@ SCREEN_CAPTIONS = {
     "percent-make": "Percent: shade the circle",
     "profiles": "Profiles",
     "scores-device": "Scores: device best",
+    "progress-player": "Progress: a player, and one suggestion",
+    "progress-subject": "Progress: a subject's games",
     "scores-mine": "Scores: this player",
     "profiles-rename": "Profiles: add or rename a player",
     "screensaver": "Screen saver",

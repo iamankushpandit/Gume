@@ -258,6 +258,12 @@ void BrainoApp::cmdGame(int, char** argv, Print& out) {
         out.println("err range no such slot -- profiles lists them, or use all");
         return;
     }
+    /* Progress and the other administrator's screens are nobody's to be given. */
+    for (uint8_t i = PLAYABLE_APP_COUNT; i < APP_REGISTRY_COUNT; ++i) {
+        if (!APP_REGISTRY[i].adminOnly() || strcmp(APP_REGISTRY[i].id(), argv[1]) != 0) continue;
+        out.printf("err refused %s is only for the administrator\n", argv[1]);
+        return;
+    }
     const AppDefinition* app = playableById(argv[1]);
     if (!app) { out.println("err range unknown game id"); return; }
     bool on = false;

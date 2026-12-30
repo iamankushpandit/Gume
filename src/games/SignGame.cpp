@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "SignGame.h"
+#include "engine/Heard.h"
 #include "engine/AppRegistry.h"
 
 namespace {
@@ -193,6 +194,7 @@ void SignGame::answer(AppContext& host, uint8_t choice) {
     chosen_ = static_cast<int8_t>(choice);
     const bool right = choice == correctSlot_;
     progress_.record(current_, right);
+    Heard::answered(right, 1, 1);
     progress_.maybeFlush();
     if (stage_ == Stage::Practice) ++rounds_;
     if (right) {
