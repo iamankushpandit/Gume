@@ -12,8 +12,10 @@
 #include <stdio.h>
 
 #include "engine/Entropy.h"
+#include "engine/PeerNames.h"
 #include "games/MosaicArt.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -108,6 +110,7 @@ void MosaicGame::drawLobby(AppContext& host) {
     centred(tft, buf, cx, 210, Ui::readOn(Ui::warning(), Ui::bg()), 2);
 
     drawButton(tft, LOBBY_CPU, tr("Play the computer"), tileColour(0));
+    Ui::setNextStop(tft, LOBBY_CPU);
     drawButton(tft, LOBBY_TWO, tr("Two players here"), tileColour(3));
     drawButton(tft, LOBBY_HELP, tr("How to play"), Ui::surface());
     drawBorder(tft, 226, 0);
@@ -124,8 +127,8 @@ void MosaicGame::drawLobbyRows(Ui::Renderer& tft) {
     for (uint8_t i = 0; i < seatCount_ && i < SEAT_ROWS; ++i) {
         const Rect r = lobbyRow(i);
         const NearbySeat& s = seats_[i];
-        const char* who = s.name[0] ? s.name : s.deviceId;
-        const char* partner = s.partnerName[0] ? s.partnerName : s.partner;
+        const char* who = PeerNames::of(s.name, s.deviceId);
+        const char* partner = PeerNames::of(s.partnerName, s.partner);
         char text[128];
         uint16_t face = Ui::surface();
         bool button = true;
@@ -285,6 +288,7 @@ void MosaicGame::drawHelp(AppContext& host) {
         paragraph(tft, tr(STEPS[i]), Rect{68, y, 246, static_cast<int16_t>(HELP_PITCH - 4)}, 2);
     }
     drawButton(tft, HELP_BACK, tr("Got it"), Ui::accent());
+    Ui::setNextStop(tft, HELP_BACK);
 }
 
 void MosaicGame::tapHelp(AppContext& host, int16_t x, int16_t y) {
@@ -390,6 +394,7 @@ void MosaicGame::drawResult(AppContext& host) {
     /* Across consoles there is no "again" without asking again: the lobby. */
     if (mode_ != Mode::Remote) drawButton(tft, RESULT_AGAIN, tr("Play again"), Ui::success());
     drawButton(tft, RESULT_MENU, tr("Menu"), Ui::surface());
+    Ui::setNextStop(tft, mode_ != Mode::Remote ? RESULT_AGAIN : RESULT_MENU);
 }
 
 void MosaicGame::tapResult(AppContext& host, int16_t x, int16_t y) {

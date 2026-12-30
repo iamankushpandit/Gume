@@ -79,7 +79,7 @@ the screen. Settings and scores go in `$BRAINO_DATA_DIR`, else
 
 ## A swipe turns the page
 
-On a screen with both a Prev and a Next -- the launcher, About, Scores, a
+On a screen outside the games with both a Prev and a Next -- the launcher, About, Scores, a
 player's games list, the Wi-Fi lists: every pager `Ui::drawPagerButton()`
 draws -- a quick swipe presses one of them: away from Next is the next page,
 as a page of a book is turned, so right to left in landscape. It is the
@@ -87,7 +87,7 @@ finger's way to what L1 and R1 do, and it lives in the same place, the host's
 touch path: `src/HostSwipe.h`, pure and shared by the SDL build
 (`HostInput.cpp`, the mouse and `BRAINO_TAPS` drags) and Android
 (`android/src/HostPlatformAndroid.cpp`, the touchscreen), tested by
-`test/host/host_swipe_test.cpp`. `src/` does not know. Four rules hold it:
+`test/host/host_swipe_test.cpp`. `src/` does not know. Five rules hold it:
 
 - **On a pager screen the finger is held back until it says what it is.**
   The launcher opens a game on the press itself, so a swipe that began on a
@@ -101,9 +101,13 @@ touch path: `src/HostSwipe.h`, pure and shared by the SDL build
   letter rail's scrub and a scroll bar's drag. A finger that moved and is
   none of those when it lifts is nothing. The cost is that a tap on a pager
   screen lands on the lift rather than the touch.
+- **A game has no pages, whatever its buttons are called**
+  (`HostSwipe::outsideGames()`, asked with `HostRuntime::gameUp()` by both
+  touch paths, by a d-pad run past the end of a row and by a stick held
+  against the side; L1 and R1 are keys for it and still work). Trace's Prev and
+  Next are letters, and the bar of an A, drawn quickly, used to open the Z.
 - **A screen without both Prev and Next is given the finger as before**, with
-  nothing held back: Settings' sliders, the tracing games and every other
-  game see no change. The first-time setup's footer has a
+  nothing held back: Settings' sliders see no change. The first-time setup's footer has a
   Next and no Prev, and is not a pager for this either. The pager is read when
   the finger lands (`TFT_eSPI::pagerTarget()`), and a sleeping panel has none.
 - **Across is the line from Prev to Next, not the frame's x.** A screen laid
@@ -350,6 +354,12 @@ disarmed it. `walk_test.py`'s Reset device step holds it.
   mouse, the touch pad and the stick put it away until the next key, which
   brings it up on the named control rather than by the crosshair.
   `host_input_keys_test.cpp`'s `namedControl()` holds all five.
+- **After the saver, sleep and the lock screen it is where it was**
+  (issue 302). `Ui::StopPlacement` says when it is placed, for this selector
+  and the boards'; `stepFocus()` lets it go for a screen drawn over the one it
+  was on, puts it on the lock's button, and puts it back after. Not on the
+  header, whose padlock is how the console was locked: then it is placed as on
+  a new screen. It was placed anew here and stayed on a board.
 - **Under a group game or the join card, nothing of the firmware's is pressed**
   (`HostPhones::covers()`, asked by `screenUp()`): not by paging, scrolling,
   tabs or the Lock and Mute buttons. An arrow past the end of the group games'
@@ -499,7 +509,8 @@ the runtime is `braino_card_games()` in `cmake/BrainoSources.cmake`, one
 definition for both. A game that holds a call past three
 seconds is ended and the console goes home, as on a board
 (`src/wasm/WasmGuard.h`; `tools/wasm3_patch.py` makes a loop that calls
-nothing, or copies a lot of memory, stop too). Ten seconds ends the program (`HostWasmStack.cpp`), a
+nothing, or copies a lot of memory, stop too), and so is one that calls
+itself for ever (`src/wasm/WasmDepth.h`: a floor half a megabyte down). Ten seconds ends the program (`HostWasmStack.cpp`), a
 last resort nothing should reach; the image's `respawn` starts it again, so
 do not remove that line from an image's inittab.
 
@@ -649,7 +660,13 @@ the script runs as root and is handed the password (issue 57).
 modes, and the console says which one its screen wants
 (`HostPhonesType.cpp`, the `mode` in every state): the d-pad, a number
 pad where the screen's keyboard has only digits (a PIN), the phone's own
-keyboard where it has letters, and a touch pad in Trace and Cursive. A
+keyboard where it has letters, and a touch pad in Trace and Cursive. Under a
+group game there is a small remote too (`under()` in the page, issue 340):
+arrows, OK and Back, no Home, on a paired phone with a seat. It is fixed to
+the foot of the window and the page ends above it, so it never covers an
+answer; it starts open where there is room, folds by itself for drawing, the
+map, the letters and the keyboard, and otherwise keeps the player's last
+choice. A new question lets go of a held key (`letGo()`). A
 choice made by hand holds until the screen wants something else. Typing
 is presses of the screen's own keys, found by what is written on them,
 with the case and symbol keys pressed first where needed, so nothing in
@@ -774,6 +791,15 @@ the touch pad and a group's answers, each all at once: all of it arrives.
 `seat` is a phone that slept: it is back on a new connection before the
 console finds the old one dead, and **a connection that closes empties a
 seat only when no other has it** (`handle()` in `HostPhonesMessages.cpp`).
+`gone` is one whose battery is empty: it closes nothing, so `HostPhoneServer`
+asks every open page for a sign of life each six seconds (a WebSocket ping,
+which a browser answers by itself) and closes one silent for 22; the next
+player then leads (issue 355). Such a phone keeps its seat and points for ten
+minutes (`Party::ASLEEP_GRACE_MS`), one that closed its page for one, and in a
+full room somebody new gets the seat empty longest after that one minute, in
+`Room::join()` and only once the name is known to be one. A page that comes
+back into view with nothing heard for 15 s opens a new connection itself. A
+scripted phone has to answer the ping (opcode 9 with 10), or it is gone.
 
 **No environment can fix the code on a console** (issue 57). A variable
 that fixes it in every build is one word away from every console having
@@ -865,7 +891,10 @@ A platform says what it wants with `HostPhones::Setup`: where the
 remote's keys go (none hides the page's Remote tab), whether it is always
 on, whether the card shows at start, and **whether it listens on demand**.
 A device with controls of its own (a PC, a tablet) sets `onDemand`: no
-port is open until the phone button is pressed, and it closes again after `IDLE_MS` (ten minutes) with no phone, card or game. A
+port is open until the phone button or the Group games tile is pressed, and it
+closes again after `IDLE_MS` (ten minutes) with no phone and no card, whatever
+is on the screen (`PhoneIdle.h`, tested by `test/host/phone_idle_test.cpp`):
+the tile's join screen left open kept the page listening for ever. A
 television device with nothing else to press with listens from start-up,
 because the phone is its remote. `BRAINO_PHONES=listen` makes a PC test build listen
 from start-up for scripted phones.
@@ -892,6 +921,27 @@ FreeSans, Hindi's shapes an em of 1.45 capitals on the same baseline).
 assigned, returned or in a list -- and allows none. A game whose words are played with
 -- typed on a phone and checked against an English list -- says
 `englishWords()`, and the lobby tells the room the words are English.
+**Their tile is the launcher's first** (issue 326), for every player and for
+Guest. It is not in `APP_REGISTRY`: `src/engine/GroupGames.h` is an interface a
+board answers with no tile and `HostGroupGames.cpp` with one wherever phones
+are offered, `appVisibleAt()` puts it before the rest, and `openApp()` hands it
+to `HostPhones::openGroupGames()`, with the launcher still underneath. Nobody in
+the room, and the stage is in `Mode::Join` (`HostPartyJoin.cpp`): the code, three
+steps and the games. It goes on to the list `JOINED_MS` after the first seat is
+taken; to a phone it is the list already. A new game says itself in a few
+words for it (`inShort()`), and the search finds the tile by its title
+(`HostParty::called()`).
+**The clock is the controller's, not a game's** (issue 338). A game says
+`lasts(ctx, ms)` where a part of it begins and never draws a second; the
+controller draws the ring and the bar (`paintClock()`), sends the phones
+`left` and `len` in milliseconds and `next`, the words with `%d` in them,
+stands the game still for `READY_MS` before each question while the stage
+says which it is, and once everybody has answered (`counts()`, `has()`) runs
+the clock out in `RUN_OUT_MS` rather than jump. A game that waits for
+somebody rather than for a time says `waits()`, and no clock is shown. Each second only
+`paintClock()`'s own box and bar are painted again, never the stage: the Pi
+Zero W has one core. A game's `status()` is the round, and after three spaces
+whatever else there is; seconds in it would be drawn once and go stale.
 **A paragraph is drawn whole.** `Canvas::paragraph()` is given the space
 for so many lines and makes the letters smaller until the last word is in
 it (`Canvas::fit()`); it used to stop at the last line, wherever the
@@ -967,7 +1017,8 @@ keys to the same handler the window's keys go to.
 
 **Back is not Home.** A remote has both, and so does the phone's page.
 `HostInput::pressBack()` puts away the join card or goes one step out of the
-group games; else presses the screen's own way back -- the button saying Back,
+group games -- out of a game being played that step is its scores, as End's
+is; else presses the screen's own way back -- the button saying Back,
 Cancel, Not now or No deal, found by its words as Prev and Next are -- and
 only where there is none goes Home. On a gamepad B stays Home.
 
@@ -1174,7 +1225,7 @@ Everything else reads that one answer:
 | `src/HostText.cpp` | The text itself: GNU FreeSans (`fonts/`, GPL-3.0-or-later with the font exception), rasterised by stb_truetype (`third_party/`, public domain or MIT) and cached per size. |
 | `src/HostWire.cpp` | An emulated FT6336U answering BoardTouch's one transaction with the pointer, in the panel's native portrait frame. |
 | `src/HostPanelSize.cpp` | `PanelSize`: the panel `HostPlatform` found, for `src/`. |
-| `src/HostNvs.cpp` | One typed key-value store behind both `nvs_*` and Preferences, with IDF's type codes and its refusal of mismatched reads and 16-character keys. Saved whole to `nvs.txt` after every change, and the copy it replaces overwritten (`HostErase.cpp`). A save over 50 ms logs `[nvs] slow save: N ms, M bytes`, and nothing else of it: what a tablet's hitch after a move or a press costs (issue 185). |
+| `src/HostNvs.cpp` | One typed key-value store behind both `nvs_*` and Preferences, with IDF's type codes and its refusal of mismatched reads and 16-character keys. Saved whole to `nvs.txt` after every change, and the copy it replaces overwritten (`HostErase.cpp`). A change the card does not take is undone and answered as an error, as NVS answers one it has no room for (`test/host/nvs_writes_test.cpp`). A save over 50 ms logs `[nvs] slow save: N ms, M bytes`, and nothing else of it: what a tablet's hitch after a move or a press costs (issue 185). |
 | `src/HostAudio.cpp`, `HostI2s.cpp` | The codec backend: an SDL queue kept about as deep as the codec board's DMA, so the audio task is paced the way it is on hardware. The volume goes to `HostI2s::setVolume(percent, ceiling)`, which here scales the samples; a platform with a system volume of its own takes it there instead and reports a level set outside Braino through `takeOutsideVolume()`, which `Board::volume()` adopts (Android: `android/CLAUDE.md`, "Volume"). |
 | `src/HostWifiOs.cpp`, `HostNet.cpp` | Wi-Fi through the OS's network manager; UDP sockets and libcurl for the firmware's own requests. |
 | `src/HostPlatform.cpp` | The SDL window, SDL's events turned into `HostInput` calls, drawing the cursor and selector, and the screenshots. |
@@ -1673,6 +1724,18 @@ only shrink.
 It reads the screen from `BRAINO_WALK_LOG=1`: one line of JSON whenever the
 screen, its controls or the selected one changes.
 
+**The tests know nothing of the remote page or of this program.** They ask a
+`Driver` (`tools/driver.py`) to press, touch, read the screen, take a picture
+and send the cable's console a line; `tools/driver_pc.py`'s `Console` is the
+driver for this build, and another platform has its own
+(`docs/TESTING-A-PLATFORM.md`). So a test never opens a socket, reads a
+signal's file or asks for `proc`. Each test is a part, with
+`@part(covers="app:settings", needs="keys controls")` above it, and runs
+through the walk's runner, `do(walk.settings)`, never by being called: the
+runner leaves out what the platform cannot do, says so with the reason, and
+prints how long each part took. `python tools/check_walk_parts.py` holds all
+of it and needs no build.
+
 **The walk takes none of the shell's `BRAINO_` variables**, so what it can
 vary is an option: `--panel`, `--pose`, `--language`, `--apps`, and `--fit`
 for `BRAINO_TEXT=board` with `BRAINO_FIT_LOG=1`, whose lines `--program-log`
@@ -2109,12 +2172,19 @@ Braino on whatever television its mini-HDMI is plugged into: the Raspberry Pi
 firmware and 6.12 kernel, a read-only system, players' data on a third
 partition. **An update keeps that third partition**: each release carries
 the image's first two partitions per board (`tools/pack_pi_update.py`), and
-`rpizero2w/update-card.ps1`, for both boards, writes them and never
+`card-update/Update-Braino-Card.cmd`, for both boards, writes them and never
 `BRAINODATA`. It refuses a card laid out differently, so the layout is
 pinned -- `BRAINO` 64 MB at 4 MB, `BRAINOSYS` 320 MB -- by
 `tools/check_release_gate.py`; moving either strands every card written
-before. `tools/pi_update_test.py` runs the script on made-up card images,
-and a new check in it gets a case there. And since the Pi has no buttons, it is set up with a TV remote over
+before. **That one file updates the RG40XX V's card too, and people
+double-click it**: it is a batch file whose few lines at the top start
+PowerShell on the rest of itself, plain text to the end, and `.gitattributes`
+keeps its Windows line endings, without which cmd loses its place. It asks
+for administrator rights by starting itself again. **It never lists or takes
+a disk of the computer's own** (`Get-Plugged`), and every window it opens
+stays until it is read. `tools/pi_update_test.py` starts it as a double-click
+does, on made-up cards and made-up disks, never on a real one, and a new
+check in it gets a case there. And since the Pi has no buttons, it is set up with a TV remote over
 HDMI-CEC, a USB keyboard or a USB gamepad; a phone is a remote once the
 console is on a network or has made one of its own. CI builds it (`pi-image.yml`) and boots it in QEMU's `raspi3b`
 until Braino answers (`tools/pi_qemu_smoke.sh`, below). Its `README.md` has the

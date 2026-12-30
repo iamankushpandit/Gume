@@ -14,6 +14,7 @@
 #include "hal/DevicePose.h"
 #include "hal/ScreenPin.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -25,7 +26,7 @@ using Lang::tr;
  * have taken it well past 700:
  *
  *   SettingsApp.cpp    this file -- lifecycle, tabs, update(), render()
- *   SettingsPanels.cpp  the four tab bodies and the geometry of their rows
+ *   SettingsPanels.cpp  the tab bodies and the geometry of their rows
  *   SettingsPin.cpp     the PIN pad and the Admin tab it belongs to
  *
  * The split is by concern rather than by size: the pad is a self-contained
@@ -36,20 +37,53 @@ using Lang::tr;
 const char* SettingsApp::title() const { return "Settings"; }
 
 namespace {
-bool adminTabNext = false;   // openOnAdminTab(), taken by the next begin()
+enum class Opened : uint8_t { Plain, FromSetup, FromWifi, FromNearby };
+Opened opened = Opened::Plain;   // how, taken by the next begin()
 }
 
-void SettingsApp::openOnAdminTab() { adminTabNext = true; }
+void SettingsApp::openOnAdminTab() { opened = Opened::FromSetup; }
+
+void SettingsApp::cameFrom(const char* appId) {
+    opened = strcmp(appId, "wifi") == 0     ? Opened::FromWifi
+             : strcmp(appId, "nearby") == 0 ? Opened::FromNearby
+                                            : Opened::Plain;
+}
+
+/* The first setting of the tab, or the button of the screen just left. */
+Rect SettingsApp::goOnRect() const {
+    switch (goOn_) {
+        case GoOn::Wifi: return wifiRect();
+        case GoOn::WhoIsHere: return whoIsHereRect();
+        case GoOn::SetupAgain: return setupAgainRect();
+        case GoOn::Stay:
+        case GoOn::First: break;
+    }
+    switch (tab_) {
+        case Tab::Device: return themeRect();
+        case Tab::Nearby: return bleRect();
+        case Tab::Power: return idleActionRect();
+        case Tab::Sound: return muteRect();
+        case Tab::Admin: return changePinRect();
+    }
+    return Rect{0, 0, 0, 0};
+}
 
 void SettingsApp::begin(GameHost& host) {
     (void)host.requireCapability(APP_CAP_DEVICE_SETTINGS, "open settings");
     confirmReset_ = false;
-    tab_ = adminTabNext ? Tab::Admin : Tab::Device;
-    adminTabNext = false;
+    tab_ = opened == Opened::FromSetup    ? Tab::Admin
+           : opened == Opened::FromNearby ? Tab::Nearby
+                                          : Tab::Device;
+    goOn_ = opened == Opened::FromSetup    ? GoOn::SetupAgain
+            : opened == Opened::FromWifi   ? GoOn::Wifi
+            : opened == Opened::FromNearby ? GoOn::WhoIsHere
+                                           : GoOn::First;
+    opened = Opened::Plain;
     held_ = Held::None;
     repeat_.release();
     enteredPin_ = 0;
     enteredPinDigits_ = 0;
+    pinTyped_ = false;
     pinTask_ = PinTask::None;
     pendingPin_ = 0;
     Ui::setTheme(static_cast<Ui::Theme>(host.board().themeMode()));
@@ -59,8 +93,7 @@ void SettingsApp::begin(GameHost& host) {
 /* Tab strip sits directly under the top bar; the rows start below its
  * baseline. The width divides evenly between the tabs, and the last one takes
  * whatever the division left over so the strip always reaches the right edge
- * -- 320 / 4 is exact, 320 / 3 was not, and the fudge belongs in one place
- * rather than in each tab's own accessor. */
+ * -- the fudge belongs in one place rather than in each tab's own accessor. */
 Rect SettingsApp::tabRect(uint8_t index) const {
     const int16_t w = static_cast<int16_t>(panelW_ / TAB_COUNT);
     const int16_t x = static_cast<int16_t>(index * w);
@@ -136,6 +169,7 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
             pinTask_ = PinTask::None;
             enteredPin_ = 0;
             enteredPinDigits_ = 0;
+            pinTyped_ = false;
             pendingPin_ = 0;
             markFullDirty();
             return;
@@ -149,6 +183,7 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
         const Tab picked = static_cast<Tab>(i);
         if (tab_ != picked) {
             tab_ = picked;
+            goOn_ = GoOn::First;
             /* A half-armed factory reset must not survive leaving the tab it
              * lives on: coming back to a Device tab already saying "Tap to
              * ERASE" is one stray press from wiping the console. */
@@ -191,6 +226,7 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
             keypad_.begin();
             enteredPin_ = 0;
             enteredPinDigits_ = 0;
+            pinTyped_ = false;
             pendingPin_ = 0;
             markFullDirty();
             return;
@@ -262,16 +298,11 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
             board.playSound(Sound::Boot);
             return;
         }
-        if (findAlertRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-            /* No soundEnabled() guard, unlike every control above. Muted is
-             * precisely when this matters: it decides whether a find may
-             * unmute the console to answer. */
-            const bool ring = !board.findAlertEnabled();
-            board.setFindAlertEnabled(ring);
-            if (ring && board.soundEnabled()) board.playSound(Sound::Bell);
-            markControl(findAlertRect());
-            return;
-        }
+        return;
+    }
+
+    if (tab_ == Tab::Nearby) {
+        updateNearbyTab(host, touch);
         return;
     }
 
@@ -396,24 +427,6 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
     if (lettersRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         board.setLettersShown(!board.lettersShown()); markControl(lettersRect()); return;
     }
-    if (bleRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-        board.setBleBeaconEnabled(!board.bleBeaconEnabled());
-        /* Nearby play rides on this radio. Turning the beacon off stands it
-         * down (NearbyPlay::tick watches for exactly that); turning the beacon
-         * back on re-arms whatever the owner had chosen here. */
-        markControl(bleRect());
-        markControl(nearbyRect());   // the beacon takes Nearby with it
-        return;
-    }
-    if (nearbyRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-        if (!board.bleBeaconEnabled()) {
-            /* Refusing out loud beats a switch that flips and does nothing. */
-            board.beepError();
-            markControl(nearbyRect()); return;
-        }
-        NearbyPlay::setEnabled(board, !NearbyPlay::enabled());
-        markControl(nearbyRect()); return;
-    }
     if (resetRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         if (confirmReset_) {
             /* The PIN before anything is erased, 0000 too: being the
@@ -424,6 +437,7 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
             keypad_.begin();
             enteredPin_ = 0;
             enteredPinDigits_ = 0;
+            pinTyped_ = false;
             pendingPin_ = 0;
             markFullDirty();
             return;
@@ -462,6 +476,51 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
         stepLevel(host, held_, false);
         return;
     }
+}
+
+void SettingsApp::updateNearbyTab(GameHost& host, const TouchPoint& touch) {
+    Board& board = host.board();
+    if (bleRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        board.setBleBeaconEnabled(!board.bleBeaconEnabled());
+        /* Nearby play rides on this radio. Turning the beacon off stands it
+         * down (NearbyPlay::tick watches for exactly that); turning the beacon
+         * back on re-arms whatever the owner had chosen here. So the switches
+         * that ride on it change with it. */
+        markControl(bleRect());
+        markControl(nearbyRect());
+        markControl(newsRect());
+        markControl(findAlertRect());
+        return;
+    }
+    if (whoIsHereRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        host.openNearby();
+        return;
+    }
+    const bool play = nearbyRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP);
+    const bool news = !play && newsRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP);
+    const bool find = !play && !news && findAlertRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP);
+    if (!play && !news && !find) return;
+    if (!board.bleBeaconEnabled() || (find && !Board::hasSound())) {
+        /* Refusing out loud beats a switch that flips and does nothing. */
+        board.beepError();
+        return;
+    }
+    if (play) {
+        NearbyPlay::setEnabled(board, !NearbyPlay::enabled());
+        markControl(nearbyRect());
+        return;
+    }
+    if (news) {
+        board.setNearbyNewsShown(!board.nearbyNewsShown());
+        markControl(newsRect());
+        return;
+    }
+    /* No soundEnabled() guard: muted is precisely when this matters, because
+     * it decides whether a find may unmute the console to answer. */
+    const bool ring = !board.findAlertEnabled();
+    board.setFindAlertEnabled(ring);
+    if (ring && board.soundEnabled()) board.playSound(Sound::Bell);
+    markControl(findAlertRect());
 }
 
 Rect SettingsApp::heldRect() const {
@@ -515,18 +574,21 @@ void SettingsApp::renderStatic(GameHost& host) {
                                          pinTask_ == PinTask::Erase ? tr("Enter Admin PIN")
                                  : pinTask_ == PinTask::SetNew ? tr("Enter new PIN")
                                                                : tr("Re-enter new PIN"));
+        Ui::setNextStop(Rect{0, 0, 0, 0});   // renderPinDots() names it, afresh for each PIN
+        goOn_ = GoOn::First;                 // and the tab is gone back to after it
         return;
     }
 
-    /* Four tabs across 320px is 80px each, which at font 1 holds every one of
-     * these labels whole. Check a new one against the narrowest tab before
-     * adding it -- TFT_eSPI drops characters off the right edge without a mark
-     * rather than truncating visibly. */
-    static const char* const TAB_LABELS[TAB_COUNT] = {Lang::key("Device"), Lang::key("Power"), Lang::key("Sound"), Lang::key("Admin")};
+    /* Five tabs across 320px is 64px each, 54 of it for the label, and every
+     * one of these is whole there in every language: tools/lang_fit.py holds
+     * them to it. */
+    static const char* const TAB_LABELS[TAB_COUNT] = {Lang::key("Device"), Lang::key("Nearby"), Lang::key("Power"), Lang::key("Sound"), Lang::key("Admin")};
     for (uint8_t i = 0; i < TAB_COUNT; ++i) {
         Ui::drawTab(tft, tabRect(i), tr(TAB_LABELS[i]), static_cast<Tab>(i) == tab_);
     }
     Ui::drawTabBaseline(tft, 52, 0, panelW_, tabRectFor(tab_));
+    if (goOn_ != GoOn::Stay) Ui::placeNextStop(goOnRect());
+    goOn_ = GoOn::Stay;
 }
 
 void SettingsApp::markControl(const Rect& r) {
@@ -613,6 +675,7 @@ void SettingsApp::renderDynamic(GameHost& host) {
 
     switch (tab_) {
         case Tab::Device: renderDeviceTab(host); break;
+        case Tab::Nearby: renderNearbyTab(host); break;
         case Tab::Power:  renderPowerTab(host);  break;
         case Tab::Sound:  renderSoundTab(host);  break;
         case Tab::Admin:  renderAdminTab(host);  break;

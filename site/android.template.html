@@ -47,7 +47,8 @@
   .hero .pair img:last-child{width:40%}
   @media (max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.hero .pair{order:-1;max-width:460px;margin:0 auto}}
 
-  article{max-width:820px;padding:2vh var(--gutter) 10vh}
+  article{padding:2vh var(--gutter) 10vh}
+  article > :is(p,ul,ol){max-width:860px}
   article h2{margin:64px 0 14px;font-size:clamp(28px,3.2vw,42px);letter-spacing:-.03em}
   article h2 .n{color:var(--yellow);margin-right:10px}
   article h3{margin:34px 0 10px;font-size:22px}

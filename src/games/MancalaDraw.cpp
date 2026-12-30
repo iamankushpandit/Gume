@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "MancalaGame.h"
+#include "engine/PeerNames.h"
 
 #include <string.h>
 
@@ -287,8 +288,8 @@ void MancalaGame::renderLobby(AppContext& host) {
     }
     for (uint8_t i = 0; mode_ == Mode::Lobby && i < seatCount_ && i < LOBBY_ROWS; ++i) {
         const NearbySeat& seat = seats_[i];
-        const char* who = seat.name[0] != 0 ? seat.name : seat.deviceId;
-        const char* partner = seat.partnerName[0] != 0 ? seat.partnerName : seat.partner;
+        const char* who = PeerNames::of(seat.name, seat.deviceId);
+        const char* partner = PeerNames::of(seat.partnerName, seat.partner);
         const Rect r = lobbyRowRect(i);
         if (seat.inviting && seat.forThisGame) {
             snprintf(label, sizeof(label), tr("%s invites you"), who);
@@ -363,11 +364,13 @@ void MancalaGame::renderDynamic(AppContext& host) {
         drawnLost_ = lost_;
     }
     if (!showsBoard()) {
+        Ui::setNextStop(Rect{0, 0, 0, 0});
         return;
     }
     /* The d-pad starts on this console's first pit, which is always a stop,
-     * not on New, which starts the game over with no question (issue 176). */
-    Ui::setNextStop(tft, pitRect(0));
+     * not on New, which starts the game over with no question (issue 176) --
+     * until the game is over. The pause card names its own. */
+    if (!(remote() && watch_.cardShown())) Ui::setNextStop(tft, finished() ? NEW_RECT : pitRect(0));
     /* Under the pause card nothing moves; repainting a pit would cut it. */
     if (!(remote() && watch_.cardShown() && pausePainted_)) {
         /* A seed landing changes one slot and moves the cyan ring off

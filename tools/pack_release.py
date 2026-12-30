@@ -65,6 +65,14 @@ Verified byte-identical to the explicit flags on this board.
 The section for the version being released is lifted word for word, with its
 wrapped lines joined. Hand-written release notes are a second changelog that
 agrees with the first only on the day it is written.
+
+**Its pictures are in it**, written with their path in the repository, so that
+they show in CHANGELOG.md too: `![Mancala](docs/gameplay/mancala.gif)`, or an
+`<img src="docs/gameplay/mancala.gif" alt="Mancala" width="24%">` for several
+in a row. A release's page is not in the repository, so each is given the
+address of that file at the release's own tag, which cannot change later. The
+pictures of 5.16.0 were put into its notes by hand, and publishing it again
+would have dropped them.
 """
 
 import argparse
@@ -291,13 +299,17 @@ def merge(env_dir, parts, out_path, chip, bootloader_offset):
             % (env_dir, result.stdout.decode("utf-8", "replace")))
 
 
-# The most a version's CHANGELOG section may hold, in characters: about four
+# The most a version's CHANGELOG section may hold, in characters: about eight
 # minutes' reading. Somebody deciding whether to update reads a page, and
 # GitHub takes 125,000 characters at most, which `publish` would learn only
 # after the cards were out. 5.16's section had grown to 171,000 before it was
 # rewritten; check_docs.py refuses a longer one than this on every pull
-# request. Shorten the section before raising it.
-NOTES_LIMIT = 6000
+# request. It was 6000 until 5.16, where a new console, games from a card, five
+# languages and thirteen games had to share a page, and the search and the
+# languages ended as half a line each that nobody found. What is big gets a
+# heading of its own; what is small is left out. Shorten the section before
+# raising it.
+NOTES_LIMIT = 12000
 
 # A line that starts something of its own rather than carrying on the last:
 # a heading, a list item, a table row, a quotation.
@@ -326,9 +338,53 @@ def unwrapped(text):
     return "\n".join(lines)
 
 
-def changelog_section(version):
-    """The CHANGELOG entry for this version, word for word, without its
-    heading and with its wrapped lines joined."""
+REPOSITORY = "iamankushpandit/Gume"
+# An address in Markdown or HTML: what is before it, a picture's or a link's,
+# and the address itself.
+ADDRESS = re.compile(r"""(?P<picture>!\[[^\]]*\]\(|<img\b[^>]*?\ssrc=")(?P<shown>[^)"\s]+)"""
+                     r"""|(?P<link>\]\(|<a\b[^>]*?\shref=")(?P<led>[^)"\s]+)""")
+PICTURE = re.compile(r"!\[(?P<alt>[^\]]*)\]\((?P<path>[^)\s]*)\)|<img\b[^>]*>")
+
+
+def in_repository(address):
+    """Whether an address is a path in this repository."""
+    return not re.match(r"[a-z][a-z0-9+.-]*:|[/#]", address, re.I)
+
+
+def at_tag(text, version):
+    """The text with every path of this repository as an address at the
+    version's tag: a picture's own bytes, a link's page on GitHub."""
+    def address(match):
+        kind = "picture" if match.group("picture") else "link"
+        path = match.group("shown") or match.group("led")
+        if in_repository(path):
+            where = ("https://raw.githubusercontent.com/%s/v%s/" if kind == "picture"
+                     else "https://github.com/%s/blob/v%s/") % (REPOSITORY, version)
+            path = where + path
+        return match.group(kind) + path
+    return ADDRESS.sub(address, text)
+
+
+def pictures(text):
+    """[(address, words for who cannot see it)] of every picture in a text."""
+    found = []
+    for match in PICTURE.finditer(text):
+        if match.group("path") is not None:
+            found.append((match.group("path"), match.group("alt")))
+        else:
+            said = dict(re.findall(r'\s(src|alt)="([^"]*)"', match.group(0)))
+            found.append((said.get("src", ""), said.get("alt", "")))
+    return found
+
+
+def words_of(text):
+    """The text without its pictures: what somebody has to read."""
+    return PICTURE.sub("", text).strip()
+
+
+def changelog_entry(version):
+    """The CHANGELOG entry for this version as it is written there, without
+    its heading."""
     changelog = read("CHANGELOG.md")
     match = re.search(
         r"^##\s+%s\b[^\n]*\n(.*?)(?=^##\s|\Z)" % re.escape(version),
@@ -336,7 +392,13 @@ def changelog_section(version):
     if not match:
         die("CHANGELOG.md has no '## %s' section -- release notes are lifted "
             "from it rather than written twice" % version)
-    return unwrapped(match.group(1).strip())
+    return match.group(1).strip()
+
+
+def changelog_section(version):
+    """The text of this version's release: its CHANGELOG entry word for word,
+    its wrapped lines joined and its pictures at the release's tag."""
+    return at_tag(unwrapped(changelog_entry(version)), version)
 
 
 def sha256(path):

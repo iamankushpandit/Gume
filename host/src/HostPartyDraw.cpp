@@ -9,7 +9,7 @@
 
 /* Draw and guess: one phone is the drawing pad, the television shows the
  * picture as it is drawn, and everybody else types guesses on their phones.
- * Each player draws once; the sooner a right guess, the more it scores, and
+ * The players draw in turn until the game is ended; the sooner a right guess, the more it scores, and
  * the one drawing scores for every player who got it. */
 #include "HostPartyGame.h"
 #include "PartyContent.h"
@@ -27,7 +27,7 @@ using HostStage::Align;
 using HostStage::Canvas;
 
 constexpr uint32_t DRAW_MS = 75000;
-constexpr uint32_t REVEAL_MS = 6000;
+constexpr uint32_t REVEAL_MS = 9000;
 constexpr size_t MAX_POINTS = 6000;   // a drawing's whole ink, so a phone cannot fill memory
 constexpr int PAD = 1000;             // the phone sends points 0..PAD across and down
 
@@ -43,18 +43,20 @@ public:
     const char* id() const override { return "draw"; }
     const char* title() const override { return Lang::key("Draw and guess"); }
     int minPlayers() const override { return 2; }
+    const char* inShort() const override { return Lang::key("One draws, the rest guess."); }
     const char* howTo() const override {
         return Lang::key("One player draws a secret word on their phone. Everyone else types guesses. Guess "
-                         "sooner, score more. Everybody draws once.");
+                         "sooner, score more. Then the next player draws.");
     }
     /* The secret word is typed on a phone and checked against an English
      * list, so it stays English; everything around it is translated. */
     bool englishWords() const override { return true; }
 
     void start(Ctx& ctx) override {
-        std::fill(drew_, drew_ + PartyRules::MAX, false);
+        drawer_ = -1;
         used_.clear();
         phase_ = Phase::Done;
+        alone_ = false;
         nextTurn(ctx);
     }
 
@@ -78,7 +80,7 @@ public:
             ctx.points[seat] += p;
             ctx.note(seat, fmt(Lang::tr("Right! +%d"), p));
             ctx.changed();
-            if (allGuessed(ctx)) reveal(ctx);
+            if (allGuessed(ctx)) hurry(ctx.now);
         } else {
             /* The guess is the player's own typing, and is shown as typed. */
             ctx.note(seat, PartyRules::closeWord(guess.c_str(), word_) ? std::string(Lang::tr("Close!"))
@@ -99,16 +101,26 @@ public:
         else if (phase_ == Phase::Reveal) nextTurn(ctx);
     }
 
+    bool reveals() const override { return phase_ == Phase::Reveal; }
+    /* It has no last drawing: it goes on until it is ended. */
+    bool last(const Ctx& ctx) const override {
+        (void)ctx;
+        return false;
+    }
+    const char* nextWords() const override { return Lang::key("Next drawing in %d"); }
+    void ended(Ctx& ctx) override {
+        if (phase_ == Phase::Draw) payDrawer(ctx);
+    }
+
     std::string status(const Ctx& ctx) const override {
+        if (alone_) return Lang::tr("Waiting for 1 more player");
         if (phase_ == Phase::Reveal) return fmt(Lang::tr("It was %s"), word_);
-        return fmt(Lang::tr("%s is drawing"), ctx.name(drawer_)) + "   " +
-               fmt(Lang::tr("%d s"), secondsLeft(ctx.now, until_));
+        return fmt(Lang::tr("%s is drawing"), ctx.name(drawer_));
     }
 
     void phone(const Ctx& ctx, int seat, std::string& j) const override {
         const bool drawing = seat == drawer_ && phase_ == Phase::Draw;
         j += ",\"phase\":\"" + std::string(phase_ == Phase::Reveal ? "reveal" : drawing ? "draw" : "guess") + "\"";
-        j += ",\"sec\":" + std::to_string(secondsLeft(ctx.now, until_));
         j += ",\"drawer\":" + jsonText(ctx.name(drawer_));
         if (drawing || phase_ == Phase::Reveal) j += ",\"word\":" + jsonText(word_);
         if (drawing) {
@@ -206,10 +218,7 @@ private:
             start = false;
             any = true;
         }
-        if (any) {
-            ctx.repaint = true;
-            ctx.small = true;
-        }
+        if (any) ctx.small = true;
     }
 
     /* The piece of line ending at dot i. */
@@ -233,29 +242,42 @@ private:
         return true;
     }
 
-    void reveal(Ctx& ctx) {
+    void payDrawer(Ctx& ctx) {
         if (ctx.room.valid(drawer_)) ctx.points[drawer_] += PartyRules::drawerPoints(rightGuesses_);
+    }
+
+    void reveal(Ctx& ctx) {
+        payDrawer(ctx);
         phase_ = Phase::Reveal;
-        until_ = ctx.now + REVEAL_MS;
+        lasts(ctx, REVEAL_MS);
         ctx.changed();
     }
 
     void nextTurn(Ctx& ctx) {
-        drawer_ = -1;
-        for (int s = 0; s < PartyRules::MAX; ++s) {
-            if (ctx.connected(s) && !drew_[s]) {
-                drawer_ = s;
-                break;
-            }
+        /* Round and round the seats until the player who leads ends the game:
+         * with two players it used to be over after two drawings. With one
+         * left there is nobody to guess, so the last word stays up, and it is
+         * looked at again every second whether somebody is back. */
+        if (ctx.room.connected() == 1) {
+            if (!alone_) ctx.changed();
+            alone_ = true;
+            phase_ = Phase::Reveal;
+            waits(ctx, 1000);
+            return;
         }
-        if (drawer_ < 0) {
+        alone_ = false;
+        drawer_ = PartyRules::nextTurn(drawer_, [&](int s) { return ctx.connected(s); });
+        if (drawer_ < 0) {   // nobody is left
             phase_ = Phase::Done;
             ctx.changed();
             return;
         }
-        drew_[drawer_] = true;
-        for (int tries = 0; tries < 50; ++tries) {
-            word_ = PartyContent::DRAW_WORDS[ctx.rng() % static_cast<unsigned>(PartyContent::DRAW_WORD_COUNT)];
+        /* No word twice until every word has been drawn: from a chance place in
+         * the list, the first that has not been used. */
+        if (static_cast<int>(used_.size()) >= PartyContent::DRAW_WORD_COUNT) used_.clear();
+        const int from = static_cast<int>(ctx.rng() % static_cast<unsigned>(PartyContent::DRAW_WORD_COUNT));
+        for (int i = 0; i < PartyContent::DRAW_WORD_COUNT; ++i) {
+            word_ = PartyContent::DRAW_WORDS[(from + i) % PartyContent::DRAW_WORD_COUNT];
             if (std::find(used_.begin(), used_.end(), word_) == used_.end()) break;
         }
         used_.push_back(word_);
@@ -264,18 +286,17 @@ private:
         std::fill(got_, got_ + PartyRules::MAX, -1);
         rightGuesses_ = 0;
         phase_ = Phase::Draw;
-        until_ = ctx.now + DRAW_MS;
+        lasts(ctx, DRAW_MS);
         ctx.changed();
     }
 
     Phase phase_ = Phase::Done;
     int drawer_ = -1;
+    bool alone_ = false;   // one player left: waiting for another
     const char* word_ = "";
     std::vector<const char*> used_;
-    bool drew_[PartyRules::MAX] = {};
     int got_[PartyRules::MAX] = {};
     int rightGuesses_ = 0;
-    uint32_t until_ = 0;
     std::vector<Dot> dots_;
     size_t painted_ = 0;
     float px_ = 0, py_ = 0, ps_ = 1;

@@ -34,6 +34,7 @@
 
 #include "wasm/CardBench.h"
 #include "wasm/CardGame.h"
+#include "wasm/WasmDepth.h"
 #include "wasm/WasmFiles.h"
 #include "wasm/WasmGuard.h"
 #include "wasm/WasmStack.h"
@@ -134,11 +135,6 @@ constexpr uint32_t MEMORY_LIMIT = 48 * 1024;
  * app whose calls are a few deep; 4 KB, then 2, were tried first and the heap
  * could not spare it beside the compiled code. */
 constexpr uint32_t STACK_BYTES = 1024;
-/* The native stack the interpreter runs on (WasmStack.h says why it has
- * one). The most it is offered; less is taken if the heap has less, and
- * end() logs how much of it was ever used. */
-constexpr uint32_t NATIVE_STACK = 10 * 1024;
-
 /* On a bench, the log's buffer to <name>.log when WasmLog::Book says it is
  * due: between frames (`playing`) only now and then, at the end of loading
  * and at close whatever is waiting. A product never writes one. */
@@ -225,29 +221,56 @@ void callOneArg() { callResult_ = m3_CallV(callFn_, callArg_); }
  * function that is itself slow, which is why each one bounds what an app
  * may ask of it (WasmClip.h for the drawing).
  *
- * A stopped app is over: runGuarded() marks it (Run::stopped), and the
+ * A stopped app is over: runGuarded() marks it (Run::ended), and the
  * runtime goes home and says the game stopped answering, as it does for a
  * card taken out (AppRuntimeWasm.cpp). The console stays up. */
 constexpr char TOOK_TOO_LONG[] = "the game stopped answering";
 WasmGuard::Guard guard_;
 
+/* AND ITS DEPTH. A game that runs out of the interpreter's stack is stopped
+ * short of the end of it by wasm3 itself, which looks before every
+ * instruction (WasmDepth.h, tools/wasm3_patch.py), and by wasm3's own value
+ * stack for calls inside calls. Both answer m3Err_trapStackOverflow, and
+ * both end the game the same way as one that took too long. What the
+ * interpreter cannot see is how much a host function wants, so one that is
+ * called with little left runs on the console's stack. */
+constexpr char WENT_TOO_DEEP[] = "the game went too deep";
+
+struct HostCall {
+    M3RawCall fn;
+    IM3Runtime rt;
+    IM3ImportContext ctx;
+    uint64_t* sp;
+    void* mem;
+    const void* result;
+} hostCall_;
+
 m3ApiRawFunction(guarded) {
     if (guard_.hostCall(millis())) m3ApiTrap(m3Err_trapAbort);
     const M3RawCall real = reinterpret_cast<M3RawCall>(const_cast<void*>(_ctx->userdata));
-    return real(runtime, _ctx, _sp, _mem);
+    if (WasmStack::left() >= WasmDepth::HOST_ROOM) return real(runtime, _ctx, _sp, _mem);
+    hostCall_ = {real, runtime, _ctx, _sp, _mem, nullptr};
+    WasmStack::onConsole([] {
+        hostCall_.result = hostCall_.fn(hostCall_.rt, hostCall_.ctx, hostCall_.sp, hostCall_.mem);
+    });
+    return hostCall_.result;
 }
 
-/* Run `job` on the interpreter's stack under the limit. It leaves what it
- * got in callResult_; past the limit the answer is TOOK_TOO_LONG, whatever
- * wasm3 made of the trap on its way out. */
+/* Run `job` on the interpreter's stack under both limits. It leaves what it
+ * got in callResult_; past the time the answer is TOOK_TOO_LONG, whatever
+ * wasm3 made of the trap on its way out, and past the depth WENT_TOO_DEEP. */
 M3Result runGuarded(void (*job)()) {
     callResult_ = m3Err_none;
     guard_.begin(millis());
     WasmStack::run(job);
     guard_.end();
     if (guard_.stopped()) {
-        run.stopped = true;
+        run.ended = Ended::TooLong;
         return TOOK_TOO_LONG;
+    }
+    if (callResult_ == m3Err_trapStackOverflow) {
+        run.ended = Ended::TooDeep;
+        return WENT_TOO_DEEP;
     }
     return callResult_;
 }
@@ -276,6 +299,9 @@ M3Result callOnStack(IM3Function fn, int32_t arg) {
 /* Loading, where wasm3 runs the app's own code: init expressions, and the
  * start function on the first lookup of an export. */
 void loadModuleJob() { callResult_ = m3_LoadModule(run.rt, run.mod); }
+/* Compiling runs none of the app's code, but it goes one call deeper for
+ * every block inside a block, so it belongs on the stack that is watched. */
+void compileJob() { callResult_ = m3_CompileModule(run.mod); }
 IM3Function* findInto_ = nullptr;
 const char* findName_ = nullptr;
 void findJob() { callResult_ = m3_FindFunction(findInto_, run.rt, findName_); }
@@ -333,10 +359,12 @@ WasmApp& wasmApp() {
 bool WasmApp::running() const { return run.ok; }
 const char* WasmApp::error() const { return run.error; }
 
-bool WasmApp::takeStopped() {
-    const bool was = run.stopped;
-    run.stopped = false;
-    return was;
+WasmApp::Stopped WasmApp::takeStopped() {
+    const Ended was = run.ended;
+    run.ended = Ended::No;
+    return was == Ended::TooLong   ? Stopped::TooLong
+           : was == Ended::TooDeep ? Stopped::TooDeep
+                                   : Stopped::No;
 }
 
 void WasmApp::choose(const char* name, uint32_t nativeStack) {
@@ -370,7 +398,7 @@ void WasmApp::load(AppContext& host) {
     shownError_ = false;
     cleared_ = false;
     startOver_ = false;
-    run.stopped = false;
+    run.ended = Ended::No;
     run.error[0] = 0;
     run.haveMark = false;
     run.totalFrames = 0;
@@ -421,26 +449,22 @@ void WasmApp::load(AppContext& host) {
     logHeap("before load");
     restWifi(host);
     /* The stack first, while the heap still has its one large block. How
-     * much: every opcode run without a return costs 48 bytes of it on an
-     * ESP32 (wasm3's handlers chain by calls, and the windowed ABI cannot
-     * turn them into jumps), and the duel app reaches 7.9 KB. With the
-     * Wi-Fi station stopped (restWifi() above) and the file freed once it is
-     * compiled, the 4-inch board has about 49 KB here and 16 KB left after
-     * loading with 8 KB of stack -- room for 10, and 8 left only 264 bytes
-     * of it unused. Below 40 KB, 8. It was 44 until discovery's list took
-     * 1.5 KB of the heap: the 4-inch board then had 43.4 KB here, got 8 KB,
-     * and the stress app -- built before the short-function rule -- ran
-     * past it and crashed. Loading takes about 24 KB besides the stack, so
-     * 40 still leaves 6 KB. */
-    const uint32_t byHeap = ESP.getFreeHeap() > 40 * 1024 ? NATIVE_STACK : 8 * 1024;
+     * much is WasmDepth::stackFor()'s, by what is free now: with the Wi-Fi
+     * station stopped (restWifi() above) and the file freed once it is
+     * compiled, the 4-inch board has about 39 to 47 KB here. */
     uint32_t nativeStack = 0;
-    for (uint32_t want = nativeStack_ ? nativeStack_ : byHeap; want >= 4096 && !nativeStack;
-         want -= 2048) {
+    for (uint32_t want = nativeStack_ ? nativeStack_ : WasmDepth::stackFor(ESP.getFreeHeap());
+         want >= WasmDepth::STACK_MIN && !nativeStack; want -= 1024) {
         nativeStack = WasmStack::reserve(want);
     }
     run.nativeStack = nativeStack;
     logLine("native stack: %u B of the heap%s", static_cast<unsigned>(nativeStack),
             nativeStack ? "" : " (none: the caller's own)");
+    if (!nativeStack && WasmStack::needed()) {
+        fail("stack", "out of memory");
+        markFullDirty();
+        return;
+    }
     const uint32_t heap0 = ESP.getFreeHeap();
     const uint32_t largest0 = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
 
@@ -497,6 +521,13 @@ void WasmApp::load(AppContext& host) {
     M3Result r = m3_ParseModule(run.env, &run.mod, run.image, static_cast<uint32_t>(bytes));
     const uint32_t parseUs = micros() - t;
     if (r) { fail("parse", r); markFullDirty(); return; }
+    /* Memory that is the console's to give, not the game's own: there is
+     * none, and wasm3 would run the game's first instruction without. */
+    if (run.mod->memoryImported) {
+        fail("parse", "the game brings no memory of its own");
+        markFullDirty();
+        return;
+    }
     const uint32_t declared = declaredHeapBase(run.mod);
     uint32_t limit = declared ? (declared + 1023) & ~1023u : memoryCap;
     if (limit > memoryCap) limit = memoryCap;
@@ -524,7 +555,7 @@ void WasmApp::load(AppContext& host) {
     /* Every function compiled now rather than on its first call, so the
      * first frame of a workload does not pay for it. */
     t = micros();
-    r = m3_CompileModule(run.mod);
+    r = runGuarded(&compileJob);
     const uint32_t compileUs = micros() - t;
     stageHeap("compile");
     if (r) { fail("compile", r); markFullDirty(); return; }
@@ -624,9 +655,9 @@ void WasmApp::renderStatic(AppContext& host) {
 void WasmApp::renderDynamic(AppContext& host) {
     Ui::Renderer& d = host.display();
     if (!run.ok) {
-        /* A game stopped for taking too long is not an error to read: the
-         * runtime takes the console home and says so (Run::stopped). */
-        if (!shownError_ && !run.stopped) {
+        /* A game stopped where it stood is not an error to read: the
+         * runtime takes the console home and says so (Run::ended). */
+        if (!shownError_ && run.ended == Ended::No) {
             shownError_ = true;
             d.setTextDatum(TL_DATUM);
             d.setTextColor(Ui::text(), Ui::bg(), true);

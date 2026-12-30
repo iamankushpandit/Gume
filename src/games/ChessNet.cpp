@@ -8,11 +8,13 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "ChessGame.h"
+#include "engine/PeerNames.h"
 
 #include <string.h>
 
 #include "ChessInternal.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -116,6 +118,7 @@ void ChessGame::renderLobby(AppContext& host) {
                                                    : tr("Play the computer"),
                        Ui::panel(), Ui::outline(), Ui::text(), false, 2);
     }
+    Ui::setNextStop(tft, lobbyRowRect(host, heldMode_ == Mode::Computer && rows > 1 ? 1 : 0));
 
     uint8_t row = 2;
     for (uint8_t i = 0; i < seatCount_ && row < rows; ++i, ++row) {
@@ -128,9 +131,8 @@ void ChessGame::renderLobby(AppContext& host) {
          * it has to change what every screen calls it, not just the Nearby
          * app's list. */
         const NearbySeat& seat = seats_[i];
-        const char* who = seat.name[0] != 0 ? seat.name : seat.deviceId;
-        const char* partner = seat.partnerName[0] != 0 ? seat.partnerName
-                                                       : seat.partner;
+        const char* who = PeerNames::of(seat.name, seat.deviceId);
+        const char* partner = PeerNames::of(seat.partnerName, seat.partner);
         const RowKind kind = rowKind(seat);
         switch (kind) {
             case RowKind::Invites:

@@ -56,6 +56,9 @@ constexpr uint8_t BANNER_MAX = 80;
 /** The length a list of arrivals is kept to, by naming fewer of them: about
  *  what the top bar holds at font 2. */
 constexpr uint8_t ARRIVALS_MAX = 40;
+/** Two consoles' names in one message of news, in bytes together, before the
+ *  second is counted instead. */
+constexpr uint8_t NEWS_NAMES_MAX = 14;
 
 /* THE FIND ALERT -- how long a lost console makes itself known for, and how
  * often. Long enough to walk through a house and follow the sound; bounded,

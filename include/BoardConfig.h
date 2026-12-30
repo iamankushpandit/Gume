@@ -25,6 +25,10 @@
 #error "No board selected. Define GUME_BOARD_HEADER (see platformio.ini and docs/PORTING.md)."
 #endif
 
+/* The build does not follow this include: SCons reads no name out of a macro,
+ * so a change to a board header alone leaves every object that used it as it
+ * was, in .pio and in the stores CI restores. Until the build has a mend of
+ * its own, a commit that changes a board header changes this file with it. */
 #include GUME_BOARD_HEADER
 
 /* Audio backend defaults, so every translation unit can test these without
@@ -72,6 +76,9 @@ static_assert((GUME_HAS_AUDIO_CODEC ? 1 : 0) + (GUME_HAS_AUDIO_DAC ? 1 : 0) +
 #ifndef GUME_HAS_IO_EXPANDER
 #define GUME_HAS_IO_EXPANDER 0
 #endif
+#ifndef GUME_HAS_PIXEL_LED
+#define GUME_HAS_PIXEL_LED 0
+#endif
 #ifndef GUME_HAS_NAV_KEYS
 #define GUME_HAS_NAV_KEYS 0
 #endif
@@ -90,6 +97,13 @@ static_assert(((BOARD.touch.resetExpanderAddress != 0 || BOARD.rgb.expander != 0
     "GUME_HAS_IO_EXPANDER must be 1 exactly when the profile puts the touch "
     "reset, the RGB LED or the navigation keys on an AW9523, or names one to "
     "park as inputs");
+static_assert((BOARD.rgb.pixel != PIN_NONE ? 1 : 0) == (GUME_HAS_PIXEL_LED ? 1 : 0),
+    "GUME_HAS_PIXEL_LED must be 1 exactly when the profile's status LED is an "
+    "addressable pixel");
+static_assert(BOARD.rgb.pixel == PIN_NONE
+                  || (BOARD.rgb.r == PIN_NONE && BOARD.rgb.g == PIN_NONE
+                      && BOARD.rgb.b == PIN_NONE && BOARD.rgb.expander == 0),
+    "a pixel LED has one data line: r, g and b are PIN_NONE and expander is 0");
 static_assert(((BOARD.keys.keyExpander != 0 || BOARD.gamepad.padLeftExpander != 0) ? 1 : 0) ==
                   (GUME_HAS_NAV_KEYS ? 1 : 0),
     "GUME_HAS_NAV_KEYS must be 1 exactly when the profile has navigation keys "

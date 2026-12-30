@@ -9,6 +9,7 @@
 
 #include "LudoGame.h"
 #include "ui/Lang.h"
+#include "engine/PeerNames.h"
 
 using Lang::tr;
 
@@ -507,7 +508,7 @@ void LudoGame::sayWhoIsQuiet() {
     const char* what = watch_.state() == NearbyWatch::State::Gone   ? Lang::key("%s is away")
                        : watch_.state() == NearbyWatch::State::Away ? Lang::key("%s has left")
                                                                     : Lang::key("%s is quiet");
-    const char* name = who.name[0] != 0 ? who.name : who.id;
+    const char* name = PeerNames::of(who.name, who.id);
     /* Asked on every frame of a pause, so only a change is a repaint. */
     if (messageSeat_ == Ludo::NO_SEAT && strcmp(what, message_) == 0 &&
         strcmp(name, messageWho_) == 0) {
@@ -526,7 +527,7 @@ void LudoGame::drawPause(Ui::Renderer& tft) {
     }
     const Rect area = boardRect();
     const Chair& who = chairs_[watch_.who()];
-    const char* label = who.name[0] != 0 ? who.name : who.id;
+    const char* label = PeerNames::of(who.name, who.id);
     const bool offerDrop = offerPlayWithout();
     if (!pausePainted_) {
         char extra[72];

@@ -29,7 +29,11 @@
  * or given up on: the radio holds it back, and each case says what becomes of
  * it.
  *
- *   g++ -std=c++17 -O2 -Wall -Wextra -Wno-format-truncation -ffunction-sections -Wl,--gc-sections -I test/host/net -I host -I host/shim -I include -I src -I src/hal -DGUME_BOARD_HEADER='"boards/host.h"' -DBOARD_NAME='"host"' test/host/internet_requests_test.cpp src/hal/BoardNetwork.cpp src/hal/BoardUpdate.cpp src/hal/BoardTraffic.cpp src/hal/TrafficLog.cpp src/hal/BoardStorage.cpp src/hal/SecretStoreEsp32.cpp -o internet_requests_test && ./internet_requests_test
+ * And the check mark beside the clock: a console that has a time from before
+ * it was started has no mark until a time server has answered (issue
+ * 352).
+ *
+ *   g++ -std=c++17 -O2 -Wall -Wextra -Wno-format-truncation -ffunction-sections -Wl,--gc-sections -I test/host/net -I host -I host/shim -I include -I src -I src/hal -DGUME_BOARD_HEADER='"boards/host.h"' -DBOARD_NAME='"host"' test/host/internet_requests_test.cpp src/hal/BoardNetwork.cpp src/hal/BoardUpdate.cpp src/hal/BoardTraffic.cpp src/hal/TrafficLog.cpp src/hal/Clock.cpp src/hal/BoardStorage.cpp src/hal/SecretStoreEsp32.cpp -o internet_requests_test && ./internet_requests_test
  */
 
 #include <cstdio>
@@ -48,6 +52,7 @@
 #include <nvs.h>
 #include <nvs_flash.h>
 
+#include "Clock.h"
 #include "DataFiles.h"
 #include "SleepPower.h"
 #include "Watchdog.h"
@@ -83,6 +88,7 @@ struct Radio {
 } radio;
 
 bool sntpRunning = false;
+bool timeAnswers = false;                            // a time server is there to answer
 uint32_t nowMs = 1000;
 std::map<std::string, std::vector<uint8_t>> store;   // one console's settings
 std::set<std::string> flash;                         // the namespaces of an ESP32's
@@ -90,6 +96,7 @@ std::string openedInFlash;
 bool flashOpen = true;
 bool files = false;                                  // practice records
 struct Restarted {};
+bool storeTakes = true;                              // or its storage takes no change
 
 int failures = 0;
 
@@ -101,11 +108,16 @@ void check(bool ok, const char* what) {
                 sntpRunning ? ", client running" : "");
 }
 
+size_t put(const char* key, const void* value, size_t len) {
+    if (!storeTakes) return 0;
+    const auto* at = static_cast<const uint8_t*>(value);
+    store[key].assign(at, at + len);
+    return len;
+}
+
 template <typename T>
 size_t put(const char* key, T value) {
-    const auto* at = reinterpret_cast<const uint8_t*>(&value);
-    store[key].assign(at, at + sizeof(value));
-    return sizeof(value);
+    return put(key, &value, sizeof(value));
 }
 
 template <typename T>
@@ -118,6 +130,8 @@ T get(const char* key, T fallback) {
 }
 
 }  // namespace
+
+sntp_sync_time_cb_t sntpAnswered = nullptr;
 
 WiFiClass WiFi;
 HardwareSerial Serial;
@@ -177,8 +191,19 @@ int WiFiUDP::endPacket() {
     ++(destPort_ == 123 ? asked.time : asked.other);
     return 1;
 }
-int WiFiUDP::parsePacket() { return 0; }
-int WiFiUDP::read(uint8_t*, size_t) { return 0; }
+int WiFiUDP::parsePacket() {
+    remotePort_ = 123;
+    return timeAnswers ? 48 : 0;
+}
+int WiFiUDP::read(uint8_t* out, size_t len) {
+    if (!timeAnswers || len < 48) return 0;
+    const uint32_t ntp = static_cast<uint32_t>(std::time(nullptr)) + 2208988800UL;
+    std::memset(out, 0, len);
+    out[0] = 0x24;   // a server's answer, version 4
+    out[1] = 2;
+    for (int i = 0; i < 4; ++i) out[40 + i] = static_cast<uint8_t>(ntp >> (24 - 8 * i));
+    return 48;
+}
 
 void configTzTime(const char*, const char*, const char*, const char*) {
     ++asked.clients;
@@ -210,21 +235,14 @@ int HardwareSerial::available() { return 0; }
 int HardwareSerial::read() { return -1; }
 int HardwareSerial::peek() { return -1; }
 
-bool Preferences::remove(const char* key) { return store.erase(key) > 0; }
+bool Preferences::remove(const char* key) { return storeTakes && store.erase(key) > 0; }
 bool Preferences::isKey(const char* key) { return store.count(key) > 0; }
 size_t Preferences::putUChar(const char* key, uint8_t v) { return put(key, v); }
 size_t Preferences::putShort(const char* key, int16_t v) { return put(key, v); }
 size_t Preferences::putULong(const char* key, uint32_t v) { return put(key, v); }
 size_t Preferences::putBool(const char* key, bool v) { return put(key, v); }
-size_t Preferences::putString(const char* key, const char* v) {
-    store[key].assign(v, v + std::strlen(v));
-    return std::strlen(v);
-}
-size_t Preferences::putBytes(const char* key, const void* v, size_t len) {
-    const auto* at = static_cast<const uint8_t*>(v);
-    store[key].assign(at, at + len);
-    return len;
-}
+size_t Preferences::putString(const char* key, const char* v) { return put(key, v, std::strlen(v)); }
+size_t Preferences::putBytes(const char* key, const void* v, size_t len) { return put(key, v, len); }
 uint8_t Preferences::getUChar(const char* key, uint8_t f) { return get(key, f); }
 int16_t Preferences::getShort(const char* key, int16_t f) { return get(key, f); }
 uint32_t Preferences::getULong(const char* key, uint32_t f) { return get(key, f); }
@@ -541,7 +559,34 @@ void joinLeftUnderWay() {
 
 }  // namespace
 
+/* Before anything else: the mark is this start's, and a test is one start. */
+void markWaitsForAnAnswer() {
+    console(true, true, Picked);
+    Board board;
+    check(Clock::synced() && !Clock::checked(), "started with the time it had: a date, and no check mark");
+    run(board);
+    pressEverything(board);
+    check(asked.time > 0 && asked.clients > 0, "the time is asked, and nobody answers");
+    check(!Clock::checked(), "no answer: no check mark");
+    check(board.lastTimeSyncEpoch() == 0, "no answer: and System Info says never");
+    timeAnswers = true;
+    run(board);
+    check(Clock::checked() && board.lastTimeSyncEpoch() != 0, "asked again later and answered: the check mark");
+    timeAnswers = false;
+
+    /* An answer to lwIP's own client counts too, on the next start's board. */
+    console(true, true, Picked);
+    Board next;
+    run(next);
+    check(next.lastTimeSyncEpoch() == 0 && sntpAnswered != nullptr, "the next one: asked, and not answered");
+    sntpAnswered(nullptr);
+    next.tickTimeSync();
+    check(next.lastTimeSyncEpoch() != 0, "lwIP's client was answered: the time was checked");
+}
+
 int main() {
+    markWaitsForAnAnswer();
+
     /* Everything on: each kind of request is made, so each counter works,
      * and the zone is asked once however long the console runs. */
     {
@@ -633,6 +678,24 @@ int main() {
 
     forgetAndReset();
     joinLeftUnderWay();
+    /* What an update check found is told once a day, and not again as soon as
+     * the notice has gone -- on a storage that takes no change either, which
+     * cannot keep that it was told. */
+    for (const bool takes : {true, false}) {
+        console(true, true, Automatic);
+        store["updLatest"] = {'9', '9', '.', '0', '.', '0'};
+        storeTakes = takes;
+        Board board;
+        check(board.updateNoticeDue(), "a newer release is known: the notice is due");
+        board.markUpdateNoticeShown();
+        check(!board.updateNoticeDue(), "it was shown: not due again, kept or not");
+        Board next;
+        check(next.updateNoticeDue() == !takes, "started again: only a storage that took it knows");
+        storeTakes = true;
+        put<uint32_t>("updNotAt", static_cast<uint32_t>(std::time(nullptr) - 25 * 3600));
+        Board later;
+        check(later.updateNoticeDue(), "a day later: due again");
+    }
 
     std::printf("internet_requests_test: %d failures\n", failures);
     return failures ? 1 : 0;

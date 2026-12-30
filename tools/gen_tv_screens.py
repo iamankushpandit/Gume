@@ -91,6 +91,7 @@ PHONE = (390, 844, 2)            # CSS width, height and pixel ratio
 # What each picture is of: (the name the walk gives the moment, its file).
 # The moment is a game's id and its phase, as the phones are told them.
 TV_SHOTS = (
+    ("start", "start"),
     ("join", "join"),
     ("join-own", "join-own"),
     ("list", "games"),
@@ -192,7 +193,9 @@ def says_13(phones: list) -> bool:
     television: the phones are told the question, its answers and the
     points, and Which is more?'s foot is worked out from its two figures.
     Such a round is played but not taken; the next one is."""
-    return any("13" in json.dumps(p.stage, ensure_ascii=False) or "13" in times_as_much(p.stage) for p in phones)
+    def told(stage):       # but not the clock's milliseconds, which nobody is shown
+        return {k: v for k, v in stage.items() if k not in ("left", "len")}
+    return any("13" in json.dumps(told(p.stage), ensure_ascii=False) or "13" in times_as_much(p.stage) for p in phones)
 
 
 def times_as_much(told: dict) -> str:
@@ -226,7 +229,7 @@ def play(game: str, lead, phones: list, shoot, moves: list) -> bool:
         lead_send("choose 0")
         wt.until(lambda: first.stage.get("ask") != asked or first.stage.get("mode") != "lobby")
     lead_send("start")
-    seen, acted, limit = set(), {}, time.monotonic() + 240
+    seen, acted, limit, drawn = set(), {}, time.monotonic() + 240, 0
     while time.monotonic() < limit:
         told = first.stage
         if told.get("mode") == "scores":
@@ -253,7 +256,10 @@ def play(game: str, lead, phones: list, shoot, moves: list) -> bool:
                     shoot(f"{game}-{phase}")
             if phase == "reveal":
                 time.sleep(0.5)
-                lead_send("next")
+                drawn += 1
+                # Draw and guess goes on until it is ended.
+                lead_send("end" if game == "draw" and drawn >= len(phones) else "next")
+                wt.until(lambda: first.stage.get("phase") != "reveal")
         time.sleep(0.05)
     return False
 
@@ -361,6 +367,16 @@ def cmd_tv(args) -> int:
             print("  took", moment, flush=True)
 
         try:
+            # The group games' tile, first on the launcher, and what it opens
+            # with nobody in the room.
+            tiles = next(walk.pages())[1]
+            shoot("home")
+            walk.choose(tiles[0][1])
+            wt.until(lambda: c.state["stage"] == 1)
+            time.sleep(1.0)
+            shoot("start")
+            c.press("back")
+            wt.until(lambda: not c.state["stage"])
             phones = [seat(c.port, name) for name in PLAYERS]
             phones[0].send("show")       # the join card, as a phone's button raises it
             wt.until(lambda: c.state["stage"] == 1)

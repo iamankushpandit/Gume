@@ -15,9 +15,11 @@
 #include "HostSeed.h"
 #include "HostStage.h"
 #include "PartyBand.h"
+#include "engine/GameSearch.h"
 #include "ui/Lang.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -76,9 +78,10 @@ namespace {
 using HostStage::Align;
 using HostStage::Canvas;
 
-enum class Mode : uint8_t { Off, Pick, Lobby, Play, Scores };
+enum class Mode : uint8_t { Off, Join, Pick, Lobby, Play, Scores };
 const char* modeName(Mode m) {
     switch (m) {
+        case Mode::Join: return "join";
         case Mode::Pick: return "pick";
         case Mode::Lobby: return "lobby";
         case Mode::Play: return "play";
@@ -108,12 +111,26 @@ bool repaint = true;
 bool delta = false;
 std::string lastStatus;
 Lang::Id lastLanguage = Lang::current();
+Door way;                        // in, while Mode::Join shows it
+uint32_t joinedAt = 0;
 
 Canvas canvas;
 uint32_t generation = 0;
 int builtW = 0, builtH = 0, builtUnit = 0;
 std::string builtUrl;
 HostQr::Code builtQr;   // as well as the address: a new hotspot has the last one's, under a new password
+
+/* The part of the game the clock was last set for, and the moment the room
+ * is given before a question, during which the game stands still. */
+uint32_t clockPart = 0;
+bool clockRevealed = false;
+uint32_t readyUntil = 0;
+bool ready(uint32_t now) { return mode == Mode::Play && now < readyUntil; }
+/* Emptying quickly since then, from this much of it. */
+bool runningOut = false;
+uint32_t ranOutFrom = 0;
+float ranOutShare = 0;
+int clockStep = -1;              // what of it was last drawn
 
 /* Buttons on the television, in logical pixels, as last drawn. */
 struct Stop {
@@ -133,6 +150,58 @@ void absorb(const Ctx& c) {
     if (c.tell) tell = true;
 }
 
+/* How much of the clock is left, 0 to 1. */
+float clockShare(uint32_t now) {
+    if (game->length() == 0) return 0;
+    if (ready(now)) return std::min(1.f, 1.f - (static_cast<float>(readyUntil - now) - (READY_MS - 400)) / 400.f);
+    if (runningOut) return ranOutShare * std::max(0.f, 1.f - static_cast<float>(now - ranOutFrom) / RUN_OUT_MS);
+    const uint32_t left = game->until() > now ? game->until() - now : 0;
+    return std::min(1.f, static_cast<float>(left) / static_cast<float>(game->length()));
+}
+/* And the seconds to write in it. */
+int clockSeconds(uint32_t now) {
+    if (ready(now)) return static_cast<int>(game->length() / 1000);
+    if (runningOut) return static_cast<int>(std::ceil(clockShare(now) * static_cast<float>(game->length()) / 1000.f));
+    return secondsLeft(now, game->until());
+}
+
+int answered(const Ctx& c, int& of) {
+    int n = 0;
+    of = 0;
+    for (int s = 0; s < Party::MAX_PLAYERS; ++s) {
+        if (!c.connected(s)) continue;
+        ++of;
+        n += game->has(s) ? 1 : 0;
+    }
+    return n;
+}
+
+/* After anything that can have moved the game on: a new part sets the clock
+ * afresh, and everybody having answered lets it run out. */
+void minuteTheClock(uint32_t now) {
+    if (mode != Mode::Play || !game || game->over()) return;
+    if (game->part() != clockPart) {
+        clockPart = game->part();
+        runningOut = false;
+        if (clockRevealed && !game->reveals()) {
+            readyUntil = now + READY_MS;
+            game->later(READY_MS);
+        }
+        clockRevealed = game->reveals();
+        repaint = tell = true;
+    }
+    if (ready(now)) return;
+    Ctx c = makeCtx(now);
+    int of = 0;
+    const float share = clockShare(now);
+    if (game->counts() && answered(c, of) == of && of > 0) game->hurry(now);
+    if (game->hurried() && !runningOut) {
+        ranOutShare = share;
+        ranOutFrom = now;
+        runningOut = tell = true;
+    }
+}
+
 void setMode(Mode m) {
     mode = m;
     repaint = tell = true;
@@ -147,6 +216,24 @@ void startGame(uint32_t now) {
     game->start(c);
     absorb(c);
     setMode(Mode::Play);
+    clockPart = game->part() - 1;
+    clockRevealed = true;            // so the first question is announced as well
+    minuteTheClock(now);
+}
+
+/* A game ended in the middle, by End or by Back, shows who won first; from
+ * there both leave it. Draw and guess has no other way to its scores. */
+void endPlay(uint32_t now) {
+    if (game) {
+        Ctx c = makeCtx(now);
+        /* Everybody had answered and only the clock's last second was running
+         * out: those answers count. */
+        int of = 0;
+        if (game->counts() && (game->hurried() || (answered(c, of) == of && of > 0))) game->skip(c);
+        game->ended(c);
+        absorb(c);
+    }
+    setMode(Mode::Scores);
 }
 
 void act(Stop::Kind kind, int arg, uint32_t now) {
@@ -154,13 +241,19 @@ void act(Stop::Kind kind, int arg, uint32_t now) {
         case Stop::Start:
         case Stop::Again: startGame(now); break;
         case Stop::Next:
-            if (mode == Mode::Play && game) {
+            /* Pressed twice, it must not skip the question it brought. */
+            if (mode == Mode::Play && game && !ready(now)) {
                 Ctx c = makeCtx(now);
                 game->skip(c);
                 absorb(c);
+                minuteTheClock(now);
             }
             break;
         case Stop::End:
+            if (mode == Mode::Play) {
+                endPlay(now);
+                break;
+            }
             game = nullptr;
             setMode(Mode::Off);
             break;
@@ -211,6 +304,29 @@ void open() {
     if (mode == Mode::Off) setMode(Mode::Pick);
 }
 
+void invite() {
+    if (mode != Mode::Off || !room) return;
+    joinedAt = 0;
+    setMode(room->connected() > 0 ? Mode::Pick : Mode::Join);
+}
+
+bool inviting() { return mode == Mode::Join; }
+
+void door(const Door& d) {
+    if (way == d) return;
+    way = d;
+    repaint = true;
+}
+
+bool called(const char* query) {
+    if (query[0] == '\0') return false;
+    for (int i = 0; i < GAME_COUNT; ++i) {
+        const char* title = games()[i]->title();
+        if (GameSearch::rank(Lang::tr(title), title, query) != GameSearch::None) return true;
+    }
+    return false;
+}
+
 void close() {
     if (mode == Mode::Off) return;
     game = nullptr;
@@ -220,7 +336,9 @@ void close() {
 void back() {
     if (mode == Mode::Lobby && game && game->unchoose()) {
         repaint = tell = true;
-    } else if (mode != Mode::Pick) {
+    } else if (mode == Mode::Play) {
+        endPlay(lastNow);
+    } else if (mode != Mode::Pick && mode != Mode::Join) {
         game = nullptr;
         setMode(Mode::Pick);
     } else {
@@ -228,11 +346,15 @@ void back() {
     }
 }
 
+void newPlayer(int seat) {
+    if (seat >= 0 && seat < Party::MAX_PLAYERS) points[seat] = 0;
+}
+
 bool message(int seat, const std::string& text, uint32_t now) {
     if (!room || !room->valid(seat)) return false;
     const bool leads = seat == leader();
     if (text.rfind("g ", 0) == 0) {
-        if (mode != Mode::Play || !game) return true;
+        if (mode != Mode::Play || !game || ready(now)) return true;
         const size_t sp = text.find(' ', 2);
         const std::string verb = text.substr(2, sp == std::string::npos ? std::string::npos : sp - 2);
         const std::string arg = sp == std::string::npos ? std::string() : text.substr(sp + 1);
@@ -240,6 +362,7 @@ bool message(int seat, const std::string& text, uint32_t now) {
         game->message(c, seat, verb, arg);
         absorb(c);
         if (c.small) delta = true;
+        minuteTheClock(now);
         return true;
     }
     if (text.rfind("pick ", 0) == 0) {
@@ -299,11 +422,21 @@ void tick(uint32_t now) {
     for (int s = 0; s < Party::MAX_PLAYERS; ++s) {
         if (!room->valid(s) && points[s] != 0) points[s] = 0;
     }
+    if (mode == Mode::Join) {
+        if (room->connected() == 0) joinedAt = 0;
+        else if (joinedAt == 0) joinedAt = now ? now : 1;
+        else if (now - joinedAt >= JOINED_MS) setMode(Mode::Pick);
+    }
     if (mode == Mode::Play && game) {
         Ctx c = makeCtx(now);
-        game->tick(c);
-        absorb(c);
+        if (!ready(now)) {
+            if (readyUntil != 0) repaint = tell = true;   // the question itself
+            readyUntil = 0;
+            game->tick(c);
+            absorb(c);
+        }
         if (game->over()) setMode(Mode::Scores);
+        else minuteTheClock(now);
         const std::string st = game->status(c);
         if (st != lastStatus) {
             lastStatus = st;
@@ -318,8 +451,18 @@ bool takeTell() {
     return t;
 }
 
+namespace {
+/* status() is the round and, after three spaces, whatever else there is. */
+void statusLines(const std::string& s, std::string& line, std::string& more) {
+    const size_t cut = s.find("   ");
+    line = s.substr(0, cut);
+    more = cut == std::string::npos ? std::string() : s.substr(cut + 3);
+}
+}   // namespace
+
 std::string phoneJson(int seat) {
-    std::string j = "{\"mode\":\"" + std::string(modeName(mode)) + "\",\"leader\":";
+    /* To a phone, how to join is the list of games: the first may pick one. */
+    std::string j = "{\"mode\":\"" + std::string(modeName(mode == Mode::Join ? Mode::Pick : mode)) + "\",\"leader\":";
     j += seat >= 0 && seat == leader() ? "true" : "false";
     const int lead = leader();
     j += ",\"leaderName\":" + jsonText(room && room->valid(lead) ? room->player(lead).name : "");
@@ -344,7 +487,20 @@ std::string phoneJson(int seat) {
         }
         if (mode == Mode::Play) {
             Ctx c = makeCtx(lastNow);
-            game->phone(c, seat, j);
+            const bool wait = ready(lastNow);
+            if (wait) {
+                std::string line, more;
+                statusLines(game->status(c), line, more);
+                j += ",\"phase\":\"ready\",\"ready\":" + jsonText(line) + ",\"more\":" + jsonText(more) +
+                     ",\"get\":" + jsonText(Lang::tr("Get ready"));
+            } else {
+                game->phone(c, seat, j);
+            }
+            const uint32_t left = wait ? game->length() : game->until() > lastNow ? game->until() - lastNow : 0;
+            j += ",\"sec\":" + std::to_string((left + 999) / 1000) + ",\"left\":" + std::to_string(left) +
+                 ",\"len\":" + std::to_string(game->length());
+            if (!wait && game->reveals() && game->length() > 0)
+                j += ",\"next\":" + jsonText(Lang::tr(game->last(c) ? Lang::key("Scores in %d") : game->nextWords()));
         }
     }
     return j + "}";
@@ -370,28 +526,122 @@ std::vector<Ranked> ranking() {
     return r;
 }
 
+/* Where the clock stands in the band while a game is played: the ring's
+ * middle and radius, and the words to its right. The title keeps to the left
+ * of the box, the join code to the right of it. */
+struct ClockBox { float x, w, cx, cy, r, words, wordsW, bar; };
+ClockBox clockBox(float W, float top, float right) {
+    ClockBox b{};
+    b.bar = std::max(1.f, top * 0.08f);
+    b.r = (top - b.bar) * 0.4f;
+    b.cx = W * 0.41f;
+    b.cy = (top - b.bar) / 2;
+    b.x = b.cx - b.r * 1.22f;
+    b.words = b.cx + b.r * 1.45f;
+    b.w = right - b.x;
+    b.wordsW = right - b.words;
+    return b;
+}
+float clockRight = 0;            // where the join code begins, as last drawn
+
+/* The ring that empties, the seconds in it, what they lead to beside it and
+ * the bar under the band: all that is painted again each second. */
+void paintClock(float W, float top, uint32_t now) {
+    const ClockBox b = clockBox(W, top, clockRight);
+    canvas.rect(b.x, 0, b.w, top - b.bar, HostStage::BAND);
+    if (game->length() == 0) {   // it waits for somebody, not for a time
+        canvas.rect(0, top - b.bar, W, b.bar, HostStage::CARD);
+        return;
+    }
+    const Ctx c = makeCtx(now);
+    const bool wait = ready(now), next = !wait && game->reveals();
+    const float share = clockShare(now);
+    const int n = clockSeconds(now);
+    /* Told by its size as well as its colour. */
+    const bool low = !wait && !next && !runningOut && n <= 5;
+    const float r = low ? b.r * 1.12f : b.r, thick = r * 0.2f;
+    const uint32_t ink = next ? HostStage::NEXT : low ? HostStage::BAD : HostStage::ACCENT;
+    canvas.ring(b.cx, b.cy, r - thick / 2, thick, HostStage::CARD);
+    canvas.arc(b.cx, b.cy, r - thick / 2, thick, share, ink);
+    const float cap = r * (low ? 0.86f : 0.78f);
+    canvas.text(b.cx, b.cy + cap / 2, std::to_string(n), cap, HostStage::INK, Align::Centre, (r - thick) * 1.7f);
+    canvas.rect(0, top - b.bar, W, b.bar, HostStage::CARD);
+    canvas.rect(0, top - b.bar, W * share, b.bar, ink);
+
+    std::string words;
+    int of = 0;
+    if (wait) words = Lang::tr("Get ready");
+    else if (next) words = fmt(Lang::tr(game->last(c) ? Lang::key("Scores in %d") : game->nextWords()), n);
+    else if (game->counts()) {
+        const int got = answered(c, of);
+        words = fmt(Lang::tr("%d of %d answered"), got, of);
+    }
+    if (words.empty()) return;
+    const float size = top * 0.2f, lead = top * 0.36f;
+    const HostStage::Paragraph p = canvas.fit(words, b.wordsW, size, lead, 2);
+    canvas.paragraph(b.words, b.cy + p.cap / 2 - p.depth() / 2, b.wordsW, words, size, lead,
+                     next ? HostStage::NEXT : HostStage::INK, Align::Left, 2);
+}
+
+/* Which picture of the clock that is: another number, another picture. The
+ * time by itself is one a second; filling and running out are quicker. */
+int clockPicture(uint32_t now) {
+    if (game->length() == 0) return -1;
+    if (ready(now)) return 100000 + static_cast<int>(std::max(0.f, clockShare(now)) * 5);
+    if (runningOut) return 200000 + static_cast<int>(clockShare(now) * 40);
+    return clockSeconds(now);
+}
+
+/* A moment before a question: which it is. */
+void paintReady(float x, float y, float w, float h) {
+    std::string line, more;
+    statusLines(lastStatus, line, more);
+    canvas.text(x + w / 2, y + h * 0.5f, line, h * 0.15f, HostStage::ACCENT, Align::Centre, w * 0.92f);
+    canvas.text(x + w / 2, y + h * 0.7f, more, h * 0.065f, HostStage::DIM, Align::Centre, w * 0.92f);
+}
+
 void paintBands(float W, float H, float top, float bottom, const std::string& url, const HostQr::Code& qr) {
     canvas.rect(0, 0, W, top, HostStage::BAND);
     canvas.rect(0, H - bottom, W, bottom, HostStage::BAND);
-    const float m = top * 0.12f;
+    const bool play = mode == Mode::Play && game;
+    const float m = top * (play ? 0.1f : 0.12f);
     const std::string title = Lang::tr(game && mode != Mode::Pick ? game->title() : Lang::key("Group games"));
     std::string sub;
-    if (mode == Mode::Play && game) sub = lastStatus;
-    else if (mode == Mode::Lobby) sub = Lang::tr(qr.size > 0 ? "Scan the code to join" : "No network for phones");
+    if (mode == Mode::Join && way.looking) sub = Lang::tr("Please wait...");
+    else if (mode == Mode::Lobby || mode == Mode::Join) sub = Lang::tr(qr.size > 0 ? "Scan the code to join" : "No network for phones");
     else if (mode == Mode::Scores) sub = Lang::tr("Final scores");
     else sub = Lang::tr("Pick a game on the leader's phone or here");
     /* The join code, right: big enough for a camera across a room. */
-    const float side = top - 2 * m;
+    const float bar = play ? clockBox(W, top, W).bar : 0;
+    const float side = play ? top * 0.62f : top - 2 * m, sideY = (top - bar - side) / 2;
     float textRight = W - m;
-    if (qr.size > 0) {
-        canvas.qr(W - m - side, m, side, qr.size, qr.dark.data());
+    if (qr.size > 0 && mode != Mode::Join) {   // which has it large
+        canvas.qr(W - m - side, sideY, side, qr.size, qr.dark.data());
         textRight = W - 2 * m - side;
-        canvas.text(textRight, top * 0.42f, Lang::tr("Join"), top * 0.16f, HostStage::DIM, Align::Right);
-        canvas.text(textRight, top * 0.72f, url, top * 0.14f, HostStage::INK, Align::Right, W * 0.3f);
-        textRight -= W * 0.31f;
+        /* On a 4:3 screen the clock has the address's place: the code is
+         * there, and the lobby has said the address. */
+        const float room = !play ? 0.3f : W > H * 1.5f ? 0.17f : 0;
+        if (room > 0) {
+            canvas.text(textRight, top * 0.42f, Lang::tr("Join"), top * (play ? 0.13f : 0.16f), HostStage::DIM, Align::Right);
+            canvas.text(textRight, top * 0.7f, url, top * 0.14f, HostStage::INK, Align::Right, W * room);
+            textRight -= W * (room + 0.01f);
+        }
     }
-    canvas.text(m * 2, top * 0.48f, title, top * 0.28f, HostStage::INK, Align::Left, textRight - 3 * m);
-    canvas.text(m * 2, top * 0.84f, sub, top * 0.17f, HostStage::ACCENT, Align::Left, textRight - 3 * m);
+    if (play) {
+        clockRight = textRight - m;
+        const float wide = clockBox(W, top, clockRight).x - 3 * m;
+        std::string line, more;
+        statusLines(lastStatus, line, more);
+        const bool three = !more.empty();
+        canvas.text(m * 2, top * (three ? 0.34f : 0.44f), title, top * 0.22f, HostStage::INK, Align::Left, wide);
+        canvas.text(m * 2, top * (three ? 0.58f : 0.74f), line, top * 0.14f, HostStage::ACCENT, Align::Left, wide);
+        canvas.text(m * 2, top * 0.8f, more, top * 0.12f, HostStage::DIM, Align::Left, wide);
+        paintClock(W, top, lastNow);
+        clockStep = clockPicture(lastNow);
+    } else {
+        canvas.text(m * 2, top * 0.48f, title, top * 0.28f, HostStage::INK, Align::Left, textRight - 3 * m);
+        canvas.text(m * 2, top * 0.84f, sub, top * 0.17f, HostStage::ACCENT, Align::Left, textRight - 3 * m);
+    }
 
     /* Bottom: the players and their points, then the buttons. */
     stopList.clear();
@@ -399,6 +649,7 @@ void paintBands(float W, float H, float top, float bottom, const std::string& ur
     const float bw = W * 0.13f;
     float bx = W - m * 2 - bw;
     switch (mode) {
+        case Mode::Join:
         case Mode::Pick:
         case Mode::Lobby:
             addStop(bx, by, bw, bh, Stop::End, 0, Lang::tr("End"), false);
@@ -550,17 +801,29 @@ bool overlay(HostPhones::Overlay& out, int physW, int physH, int unit, const std
         builtQr = qr;
         repaint = true;
     }
+    const bool playing = mode == Mode::Play && game;
+    const float topShare = playing ? 0.19f : 0.15f;
     if (repaint) {
         canvas.clear(HostStage::GROUND);
         const float W = canvas.width(), H = canvas.height();
-        const float top = H * 0.15f, bottom = H * 0.14f;
+        const float top = H * topShare, bottom = H * 0.14f;
         paintBands(W, H, top, bottom, url, qr);
         const float bx = W * 0.03f, by = top, bw = W * 0.94f, bh = H - top - bottom;
         switch (mode) {
+            case Mode::Join:
+                paintJoin(canvas, bx, by, bw, bh, way, room->connected() > 0, qr, games(), GAME_COUNT,
+                          [](float x, float y, float w, float h, int i) {
+                              stopList.push_back(Stop{x, y, w, h, Stop::PickGame, i});
+                          });
+                break;
             case Mode::Pick: paintPick(bx, by, bw, bh); break;
             case Mode::Lobby: paintLobby(bx, by, bw, bh); break;
             case Mode::Scores: paintScores(bx, by, bw, bh); break;
             case Mode::Play: {
+                if (ready(lastNow)) {
+                    paintReady(bx, by, bw, bh);
+                    break;
+                }
                 Ctx c = makeCtx(lastNow);
                 game->paint(c, canvas, bx, by, bw, bh);
                 break;
@@ -569,10 +832,15 @@ bool overlay(HostPhones::Overlay& out, int physW, int physH, int unit, const std
         }
         repaint = delta = false;
         ++generation;
-    } else if (delta && mode == Mode::Play && game) {
+    } else if (playing) {
         Ctx c = makeCtx(lastNow);
-        if (game->paintDelta(c, canvas)) ++generation;
+        if (delta && !ready(lastNow) && game->paintDelta(c, canvas)) ++generation;
         delta = false;
+        if (const int step = clockPicture(lastNow); step != clockStep) {
+            clockStep = step;
+            paintClock(canvas.width(), canvas.height() * topShare, lastNow);
+            ++generation;
+        }
     }
     out.x = 0;
     out.y = 0;

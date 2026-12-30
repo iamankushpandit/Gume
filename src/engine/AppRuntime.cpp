@@ -158,7 +158,8 @@ void BrainoApp::begin() {
         uint8_t adminIdx = board_.addPlayer("Admin");
         board_.setAdminProfileIndex(adminIdx);
         board_.setAdminPin(0);
-        Serial.println("[boot] Created default Admin profile with PIN 0000");
+        Serial.println(adminIdx == 0xFF ? "[boot] No Admin profile: the storage did not take it"
+                                        : "[boot] Created default Admin profile with PIN 0000");
     }
 
     /* Never boot straight into the admin profile. The picker's Done button
@@ -199,6 +200,7 @@ void BrainoApp::begin() {
 void BrainoApp::loop() {
     Watchdog::feed();
     followPose();   // auto-rotate: AppRuntimePose.cpp
+    Ui::setScreenAway(view_ != View::Game);   // before the touch: the host's selector runs in it
     const TouchPoint rawTouch = board_.pollTouch();
     const Board::ButtonEvent boot = board_.pollBootButton();
     const FrameKeys keys = pollKeys();
@@ -275,11 +277,12 @@ void BrainoApp::loop() {
     }
 
     /* The time again, for everything below that asks how long ago something
-     * was. The wake above takes 120ms and more and notes when it ended, which
-     * is later than this frame's own time. Counted from that, the lock screen
-     * had been up for 49 days: it timed out in the frame that showed it, the
-     * panel went dark, and the next frame woke it again, three times a second
-     * for as long as it rang. */
+     * was. A wake above -- this one, or a command's (wakeForCommand()) --
+     * takes 120ms and more and notes when it ended, which is later than this
+     * frame's own time. Counted from that, the lock screen had been up for 49
+     * days: it timed out in the frame that showed it, the panel went dark, and
+     * while a console rang the next frame woke it again, three times a
+     * second. */
     const uint32_t idleNowMs = millis();
     /* The lock screen's own twelve seconds count from the end of the ringing,
      * or it would go dark in the middle of it and be woken once more. The idle
@@ -367,6 +370,14 @@ void BrainoApp::loop() {
     if (percentNow != lastBatteryPercent_ || chargerNow != lastBatteryCharger_) {
         lastBatteryPercent_ = percentNow;
         lastBatteryCharger_ = chargerNow;
+        requestChromeRender();
+    }
+
+    /* The check mark beside the clock: the time was checked, or has not been
+     * since this start. A console whose clock was right already sees no new
+     * minute when the answer comes. */
+    if (Clock::checked() != lastClockChecked_) {
+        lastClockChecked_ = Clock::checked();
         requestChromeRender();
     }
 
@@ -803,6 +814,7 @@ void BrainoApp::leaveActiveGame() {
     Ui::clearOverlayStops();
     Ui::setLockStops(Rect{0, 0, 0, 0});
     Ui::setPageOn(Rect{0, 0, 0, 0});
+    Ui::setWrapStops(false);
     Ui::setNextStop(Rect{0, 0, 0, 0});
     Ui::screenChanged();   // for a selector, which must not go by the title
     Watchdog::noteScreenLeft(leaving, heapAtLaunch_);
@@ -844,6 +856,9 @@ void BrainoApp::goHome() {
 
 void BrainoApp::relaunchActiveGame() {
     if (activeGame_ != nullptr) {
+        /* Begun again is another screen to the selector, too. */
+        Ui::setNextStop(Rect{0, 0, 0, 0});
+        Ui::screenChanged();
         activeGame_->begin(*this);
         pressedInGame_ = false;     // begun again: nothing in it yet
         applyPlayerLook();          // the picker may have been showing a player's
@@ -884,11 +899,17 @@ void BrainoApp::runDeferredMove() {
 
 void BrainoApp::openSettings() {
     if (setupTakesHome()) return;   // Wi-Fi's own way back, when the setup opened it
+    /* From a screen Settings opens, back on the button that opens it. */
+    SettingsApp::cameFrom(activeApp_ != nullptr ? activeApp_->id() : "");
     launch(appById("settings"));
 }
 
 void BrainoApp::openWifi() {
     launch(appById("wifi"));
+}
+
+void BrainoApp::openNearby() {
+    launch(appById("nearby"));
 }
 
 void BrainoApp::openProfiles() {

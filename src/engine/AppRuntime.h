@@ -28,9 +28,13 @@
 #include "hal/Board.h"
 #include "ui/Lang.h"
 #include "ui/ScaledRenderer.h"
+#include "ui/StopPlacement.h"
 #include "ui/FocusRecorder.h"
 #include "ui/TftRenderer.h"
 #include "ui/Ui.h"
+#if GUME_CARD_GAMES
+#include "wasm/CardGrant.h"
+#endif
 
 class BrainoApp : public GameHost {
 public:
@@ -104,6 +108,11 @@ private:
     /* Discovery: a card's apps arriving on the launcher, with a notice. */
     void tickWasmShelf(uint32_t nowMs);
     void settleCardGames();
+    /* The notice that says why a game from a card was not given. */
+    void sayNoRoom(const AppDefinition& app, CardGrant::Room room);
+    /* `wasm stop` with the dark panel, the saver or the lock screen over the
+     * screens: the card game under it ends, and what covers it stays. */
+    void endCoveredCardGame();
     /* The daily update check, told whether a game from a card is open and
      * whether the card watcher runs; it may ask the watcher to stop. */
     void tickCardsUpdateCheck();
@@ -192,8 +201,12 @@ public:
     void openSettings() override;
     void openSearch() override;
     void showCompatibilityFrom(const AppDefinition& app) override;
+#if GUME_CARD_GAMES
+    bool mayGive(const AppDefinition& app) override;   // AppRuntimeWasm.cpp
+#endif
     const char* headerNotice() override { return headerNotice_; }
     void openWifi() override;
+    void openNearby() override;
     void openProfiles() override;
     void openSetup(bool tourOnly) override;
     void applyOrientation() override;
@@ -358,6 +371,11 @@ private:
     void enterSleep();
     void wakeFromSleep();
     void exitScreenSaver();
+    /* For a command on the serial console that opens a screen: wakes the
+     * console first, as a touch does. True when a screen may be opened now;
+     * false when the lock screen is up, which only the hold on the glass
+     * takes down. */
+    bool wakeForCommand();
     /* Called on every asleep poll that brought no press: suspends the device
      * once it has slept SystemSuspend::AFTER_ASLEEP_MS with the owner's Deep
      * sleep setting on, and wakes the panel when it comes back. */
@@ -564,6 +582,7 @@ private:
     uint8_t courseProfile_ = 0;
     uint8_t courseEpoch_ = 0;
     bool courseLoaded_ = false;
+    bool courseKept_ = false;       // course_ is what is stored: never Guest's
     Game* activeGame_ = nullptr;
     const AppDefinition* activeApp_ = nullptr;
     /* True only while a playable game is the thing on screen.
@@ -677,7 +696,8 @@ private:
         bool on = false;                 // a control is selected
         bool drawn = false;              // and its ring is on the panel
         bool dirty = false;              // the ring has to be drawn again
-        const Game* screen = nullptr;    // the screen the selection belongs to
+        Ui::StopPlacement placement;     // when it is placed (ui/StopPlacement.h)
+        bool lockPressed = false;        // the padlock put the panel out: place it afresh
         Focus::Target sel;
         uint8_t moveDir = 0;             // the direction being repeated
         uint32_t repeatAtMs = 0;
@@ -695,7 +715,6 @@ private:
         bool keys = false;
         bool placeDue = false;
         uint32_t placeDueAtMs = 0;
-        uint32_t placedEpoch = 0;
     };
     SelectorState sel_;
     uint8_t selectorFrame(TouchPoint& touch, const FrameKeys& keys);
@@ -835,7 +854,7 @@ private:
     bool updateBannerActive_ = false;
     uint32_t updateBannerShownMs_ = 0;
     /* The words showBenchNotice() was given, and for how long. */
-    char benchNotice_[48] = {0};
+    char benchNotice_[64] = {0};
     bool benchNoticeActive_ = false;
     uint32_t benchNoticeShownMs_ = 0;
     uint32_t benchNoticeMs_ = BENCH_NOTICE_MS;
@@ -858,6 +877,7 @@ private:
      * without waiting for a screen switch. */
     int8_t lastBatteryPercent_ = -1;
     int8_t lastBatteryCharger_ = -1;
+    bool lastClockChecked_ = false;
     /* Whether the beacon was on the air when the header was last asked for:
      * the launcher's rune and this console's tag beside it come and go with
      * it. */

@@ -176,7 +176,7 @@ int main() {
     Recorder rec;
     int failures = 0, icons = 0;
     std::vector<std::vector<std::string>> drawn;
-    for (int i = 0; i <= static_cast<int>(LauncherIcon::Expansions); ++i) {
+    for (int i = 0; i <= static_cast<int>(LauncherIcon::GroupGames); ++i) {
         g_box = Box{};
         g_calls.clear();
         drawLauncherIcon(rec, static_cast<LauncherIcon>(i), tile, 0, CX, CY);

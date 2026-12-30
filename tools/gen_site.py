@@ -193,15 +193,15 @@ VARIANTS = (
         "note": "The full console on a 4 inch screen: {games}, profiles, scores, settings, "
                 "Wi-Fi clock and the BLE beacon. The bigger panel is the point -- games are "
                 "scaled up with larger text, for players who want a plainer, easier screen to "
-                "read. This board has no SD, status LED, sound or battery gauge yet.",
+                "read. Sound works, and the card slot takes games from a card.",
     },
     {
         "env": "app_fnk0104b",
         "label": "Braino! (the games) -- Freenove FNK0104B (ESP32-S3, capacitive touch)",
         "name": "Braino!",
         "note": "The full console for the Freenove 2.8 inch ESP32-S3 display: {games}, profiles, scores, settings, "
-                "Wi-Fi clock and the BLE beacon. Sound works; the SD slot and the status LED do not yet -- "
-                "everything else works. See the README for what is missing and why.",
+                "Wi-Fi clock and the BLE beacon. Sound works. The status LED "
+                "and the card slot are new in 5.17 and have not been tried on this board yet.",
     },
     {
         "env": "app_attaky_core",
@@ -314,7 +314,6 @@ SCREEN_CAPTIONS = {
     "about-tall": "About: the intro page, Tall layout",
     "profiles-tall": "Profiles: choose your profile, Tall layout",
     "scores-tall": "Scores: this player, Tall layout",
-    "settings-tall": "Settings: device, Tall layout",
     "systeminfo-tall": "System Info: board, Tall layout",
     "wifi-tall": "Network & Time, Tall layout",
     "about-radios": "About: what the radios do",
@@ -394,7 +393,8 @@ SCREEN_CAPTIONS = {
     "network-time": "Wi-Fi and clock",
     "numberline": "Number Line",
     "nearby": "Nearby",
-    "nearby-name": "Nearby: naming a device, locally",
+    "nearby-name": "Nearby: typing a name for a console",
+    "nearby-pick": "Nearby: a ready-made name for a console",
     "oddone": "Odd One",
     "oddone-over": "Odd One: the run is over, ranked",
     "percent": "Percent Circle",
@@ -409,6 +409,7 @@ SCREEN_CAPTIONS = {
     "settings-device": "Settings: device",
     "settings-device-180": "Settings: the screen turned half a turn",
     "profiles-games": "Profiles: per-player games",
+    "settings-nearby": "Settings: other consoles nearby",
     "settings-power": "Settings: power",
     "settings-sound": "Settings: sound and volume",
     "shapearith": "Shape Arith",
@@ -451,7 +452,8 @@ HERO_STILLS = (
 # validate_site_screens() holds the template and this list to each other: a
 # figure naming a still that is not copied is a broken image on the page.
 # tv/ and phone/ are the PC build's pictures (tools/gen_tv_screens.py).
-CHAPTER_STILLS = ("tv/race", "phone/race")
+CHAPTER_STILLS = ("phone/games", "tv/bluff", "tv/draw", "tv/games", "tv/more",
+                  "tv/names", "tv/pin-drop", "tv/quiz", "tv/race", "tv/spell")
 
 # The Games tab shows every playable game with one still and what it builds.
 # A catalog id names its still in docs/screens/ except for these; check_docs.py
@@ -1120,7 +1122,7 @@ NAV_LINKS = (
     ("Get started", "index.html", "start", "start"),
     ("Install", "index.html", "flash", "install"),
     ("Games", "index.html", "games", "games"),
-    ("Games on a card", "cardgames.html", None, None),
+    ("Build your own games", "cardgames.html", None, None),
     ("Game maker", "gamemaker.html", None, None),
     ("Privacy", "privacy.html", None, None),
     ("Learning design", "learning.html", None, None),
@@ -1203,8 +1205,8 @@ def counter_privacy_intro():
     """The Privacy intro's sentence about the website's own counter."""
     if not goatcounter_code():
         return ""
-    return (" This website, not the console, counts visits and download "
-            "clicks with GoatCounter: no cookies, and nothing about who you "
+    return (" This website, not the console, counts visits to its pages and "
+            "tabs, and download clicks, with GoatCounter: no cookies, and nothing about who you "
             "are.")
 
 
@@ -1214,8 +1216,8 @@ def counter_page_requests():
         return ("Those two are the only requests this page makes on load "
                 "&mdash; no analytics, no ad trackers, no cookies, no fonts "
                 "from anybody else.")
-    return ("Besides those two, GoatCounter counts visits and clicks on the "
-            "download and install links, with nothing personal &mdash; no ad "
+    return ("Besides those two, GoatCounter counts visits, which tab is opened "
+            "and clicks on the download and install links, with nothing personal &mdash; no ad "
             "trackers, no cookies, no fonts from anybody else.")
 
 
@@ -1240,17 +1242,23 @@ def counter_page_requests():
 #            the 64-bit (arm64) one -- so per board is per architecture. Were
 #            one board ever offered both, the architecture goes after the
 #            board (rpizero2w-armhf), never instead of it.
-#   file     what the link fetches: img, sha256, update, writecard, release,
+#   file     what the link fetches: img, sha256, update, updater (the file
+#            that puts an update on a card), writecard, release,
 #            zip, pdf, exe, sh, or a firmware part's file name.
 #
-# The version is the event's title (data-goatcounter-title), never part of
-# its name, so a link keeps one count across releases and an older release
-# installed from the picker is the same event with an older title.
+# The version follows the name after an `@`: install-firmware-e32r28t1-app@5.16.0.
+# It used to be the event's title alone, so that a link kept one count across
+# releases, but GoatCounter keeps the first title it sees for a name: every
+# install after 5.16.0 still read 5.14.0 (issue 341). Each release is now a
+# row of its own, an older release installed from the picker is told apart,
+# and one board's count over all releases is the sum of its rows. The title
+# still carries the version, for whoever reads a single row.
 #
 # validate_counted_links() refuses a page with a download or install link
 # that carries no such name, and check_docs.py runs it over the templates.
 COUNT_CHANNELS = ("firmware", "card", "cardgames", "experimental", "poster", "gamemaker")
 COUNT_NAME = re.compile(r"(install|download)-(%s)(-[a-z0-9][a-z0-9_.]*)+"
+                        r"(@[0-9][0-9A-Za-z.+-]*)?"
                         % "|".join(COUNT_CHANNELS))
 
 # The Raspberry Pi boards with an image of their own, and what each image is
@@ -1258,15 +1266,21 @@ COUNT_NAME = re.compile(r"(install|download)-(%s)(-[a-z0-9][a-z0-9_.]*)+"
 PI_BOARDS = (("rpizerow", "armhf"), ("rpizero2w", "arm64"))
 
 
-def count_click(name, title=None):
+def count_click(name, version=None):
     """The attributes that make GoatCounter count a click on a link or a
-    button as the event `name`. Inert while no counter is set."""
-    if not COUNT_NAME.fullmatch(name):
+    button as the event `name`, with `@<version>` after it when the link
+    belongs to a release. Inert while no counter is set."""
+    if "@" in name or not COUNT_NAME.fullmatch(name):
         die("%r is not a count name: <install|download>-<channel>-<target>"
-            "[-<file>], channel one of %s" % (name, ", ".join(COUNT_CHANNELS)))
+            "[-<file>], channel one of %s; the version is passed on its own"
+            % (name, ", ".join(COUNT_CHANNELS)))
+    if version:
+        name += "@" + version
+        if not COUNT_NAME.fullmatch(name):
+            die("%r is not a version a count name can carry" % version)
     attrs = ' data-goatcounter-click="%s"' % escape(name)
-    if title:
-        attrs += ' data-goatcounter-title="%s"' % escape(title)
+    if version:
+        attrs += ' data-goatcounter-title="%s"' % escape(version)
     return attrs
 
 
@@ -1274,8 +1288,9 @@ def download_links(repo, release):
     """Every download link the pages' own text carries, by the key a
     template names it with: `<a {{DOWNLOAD:card-rg40xxv-img}}>`. The key is
     the event name without its `download-`, so the name, the address and the
-    title are written once, here, and a template says only where the link
-    goes in a sentence. Each value is (href, title)."""
+    version are written once, here, and a template says only where the link
+    goes in a sentence. Each value is (href, version), the version None for
+    a link that belongs to no release."""
     card, pi, tag = card_tag(release), pi_card_tag(release), "v" + release
 
     def asset(release_tag, name):
@@ -1285,9 +1300,14 @@ def download_links(repo, release):
         "card-rg40xxv-img": (asset(card, "braino-rg40xxv.img.gz"), card),
         "card-rg40xxv-sha256": (asset(card, "braino-rg40xxv.sha256"), card),
         "card-rg40xxv-writecard": (asset(card, "write-card.ps1"), card),
+        "card-rg40xxv-updater": (asset(card, "Update-Braino-Card.cmd"), card),
+        "card-rpi-updater": (asset(pi, "Update-Braino-Card.cmd"), pi),
         "card-rg40xxv-release": ("%s/releases/tag/%s" % (repo, card), card),
         "card-rpi-release": ("%s/releases/tag/%s" % (repo, pi), pi),
         "cardgames-all-zip": (asset(tag, "braino-%s-card-games.zip" % release), tag),
+        # Attaky's own firmware site, which installs Braino on the deck.
+        "firmware-attaky-fwstore": (
+            "https://fwstore.attaky.com/en/normol_index/firmware_details/75", None),
         "poster-devices-pdf": ("assets/braino-poster-A2-devices.pdf", None),
         "poster-makers-pdf": ("assets/braino-poster-A2-makers.pdf", None),
     }
@@ -1304,7 +1324,10 @@ def download_links(repo, release):
         links["card-%s-img" % board] = (asset(pi, "braino-%s.img.gz" % board), pi)
         links["card-%s-sha256" % board] = (asset(pi, "braino-%s.sha256" % board), pi)
         links["card-%s-update" % board] = (asset(pi, "braino-%s-update.zip" % board), pi)
-    return links
+    # Every release-bound link is counted under the release's own version,
+    # whichever tag its file sits under: the card tags are that version too.
+    return {key: (href, release if tag_of else None)
+            for key, (href, tag_of) in links.items()}
 
 
 DOWNLOAD_PLACEHOLDER = re.compile(r"\{\{DOWNLOAD:([a-z0-9_.-]+)\}\}")
@@ -1317,8 +1340,8 @@ def expand_downloads(page, links):
         if key not in links:
             die("a template asks for download link %r, which download_links() "
                 "does not define" % key)
-        href, title = links[key]
-        return 'href="%s"%s' % (escape(href), count_click("download-" + key, title))
+        href, version = links[key]
+        return 'href="%s"%s' % (escape(href), count_click("download-" + key, version))
     page = DOWNLOAD_PLACEHOLDER.sub(fill, page)
     if "{{DOWNLOAD" in page:
         die("a {{DOWNLOAD:...}} placeholder is malformed: the key is lower-case "
@@ -1343,7 +1366,7 @@ def validate_download_keys(templates, links):
 # release, it carries the `download` attribute, or it names a file of a kind
 # a visitor takes away. An install link is esp-web-tools' activate button.
 DOWNLOAD_HREF = re.compile(r"/releases/(download|tag)/|/releases/latest\b")
-DOWNLOAD_SUFFIXES = (".bin", ".gz", ".zip", ".sha256", ".ps1", ".pdf",
+DOWNLOAD_SUFFIXES = (".bin", ".gz", ".zip", ".sha256", ".ps1", ".cmd", ".pdf",
                      ".img", ".wasm", ".xz", ".tar", ".elf", ".exe", ".sh")
 
 
@@ -2090,6 +2113,11 @@ def build(out, repo=REPO_URL, pictures=True):
             ("{{REPO}}", repo),
         ):
             page = page.replace(key, value)
+        # The colours that follow the reader and the depth behind them, on
+        # every page alike.
+        head, end = page.rsplit("</body>", 1)
+        page = "%s<script>\n%s\n%s</script>\n</body>%s" % (
+            head, read("site", "colours.js"), read("site", "depth.js"), end)
         # Any two braces, not only {{A_NAME}}: a {{DOWNLOAD:<key>}} on a page
         # whose links nobody filled in was not seen here, and would have been
         # published as a link with no address.
@@ -2215,8 +2243,7 @@ def build(out, repo=REPO_URL, pictures=True):
             ("{{CARD_GAMES}}", site_card_games.render_games(repo)),
             ("{{CARD_CONSOLES}}", site_card_games.render_takes(supported)),
             ("{{CARD_NONE}}", site_card_games.render_none(supported)),
-            ("{{CARD_EXAMPLE}}", site_card_games.render_example()),
-        )
+        ) + site_card_games.render_example()
     except site_card_games.CardGamesError as error:
         die(str(error))
 

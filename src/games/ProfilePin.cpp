@@ -12,6 +12,7 @@
 #include "hal/PhoneLink.h"
 #include "ui/Lang.h"
 #include "ui/NoticePlace.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -82,6 +83,7 @@ void ProfileApp::beginPinEntry(uint8_t profile, PinPurpose purpose) {
     pinPurpose_ = purpose;
     adminPinAttempt_ = 0;
     adminPinDigitCount_ = 0;
+    pinTyped_ = false;
     phase_ = Phase::PinEntry;
     keypad_.begin();
     markFullDirty();
@@ -98,6 +100,7 @@ void ProfileApp::updatePinEntry(GameHost& host, const TouchPoint& touch) {
         phase_ = Phase::Pick;
         adminPinAttempt_ = 0;
         adminPinDigitCount_ = 0;
+        pinTyped_ = false;
         markFullDirty();
         return;
     }
@@ -150,6 +153,7 @@ void ProfileApp::confirmPin(GameHost& host) {
     PhoneLink::pinJudged(ok);   // counted when a phone typed it
     adminPinAttempt_ = 0;
     adminPinDigitCount_ = 0;
+    pinTyped_ = false;
 
     if (!ok) {
         board.beepError();
@@ -199,6 +203,7 @@ void ProfileApp::appendPinDigit(uint8_t digit) {
     if (adminPinDigitCount_ < PIN_LENGTH) {
         adminPinAttempt_ = adminPinAttempt_ * 10 + digit;
         adminPinDigitCount_++;
+        pinTyped_ = true;
         markDirty();
     }
 }
@@ -299,4 +304,13 @@ void ProfileApp::renderPinDots(GameHost& host) {
         tft.fillCircle(x, dotY, dotR, fill);
         tft.drawCircle(x, dotY, dotR, Ui::outline());
     }
+    /* A key's selector starts on the first key, and is on OK once the PIN is
+     * whole, as on the setup's pad. Between the two it stays where it is:
+     * naming the first key again after Delete would take the next Delete
+     * for a 1. */
+    const int16_t H = static_cast<int16_t>(tft.height());
+    Ui::setNextStop(big ? Ui::Typing::acceptRect(W, H)
+                    : adminPinDigitCount_ == PIN_LENGTH ? pinConfirmRect(W, H)
+                    : pinTyped_ ? Rect{0, 0, 0, 0}
+                                : pinKeyRect(0, 0, W, H));
 }

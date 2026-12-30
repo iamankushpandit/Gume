@@ -362,15 +362,17 @@ public:
      * serial console, which compares and prints names from a fixed buffer. */
     void copyProfileName(uint8_t index, char* out, size_t cap);
     /* The char* form is the real one, as with addPlayer(); the String
-     * overload is kept for ProfileApp's draft name. */
-    void setProfileName(uint8_t index, const char* name);
-    void setProfileName(uint8_t index, const String& name) {
-        setProfileName(index, name.c_str());
+     * overload is kept for ProfileApp's draft name. False where the storage
+     * does not take it, and the name is what it was. */
+    bool setProfileName(uint8_t index, const char* name);
+    bool setProfileName(uint8_t index, const String& name) {
+        return setProfileName(index, name.c_str());
     }
 
     /** How many player profiles exist (0..MAX_PLAYERS). Guest is always extra. */
     uint8_t playerCount();
-    /* Append a player. Returns its index, or 0xFF when full.
+    /* Append a player. Returns its index, or 0xFF when full or when the
+     * storage does not take one more. The first is the administrator.
      *
      * The char* form is the real one: it builds the stored name in a stack
      * buffer, so a caller with a literal -- boot's default Admin profile --
@@ -379,8 +381,9 @@ public:
      * for ProfileApp, whose draft name genuinely is a String. */
     uint8_t addPlayer(const char* name);
     uint8_t addPlayer(const String& name) { return addPlayer(name.c_str()); }
-    /** Delete a player, shifting later names and persisted profile data down. */
-    void removePlayer(uint8_t index);
+    /** Delete a player, shifting later names and persisted profile data down.
+     *  False, and nobody has moved, where the storage does not take it. */
+    bool removePlayer(uint8_t index);
     /* Counts removals. Removing a player moves the ones after down a slot, so
      * anything held in memory against a slot number -- a game left in the
      * middle, the levels of whoever is in that slot -- has to notice. */
@@ -413,9 +416,11 @@ public:
     uint32_t scoreFor(uint8_t profileIndex, const char* key, uint32_t fallback = 0);
     bool hasScoreFor(uint8_t profileIndex, const char* key);
 
-    /* Small binary blobs, used by engine/Progress for per-item mastery. */
+    /* Small binary blobs, used by engine/Progress for per-item mastery.
+     * Save answers whether the storage took it, which it never does for
+     * Guest. */
     void loadBlob(const char* key, void* dst, size_t len);
-    void saveBlob(const char* key, const void* src, size_t len);
+    bool saveBlob(const char* key, const void* src, size_t len);
 
     /* Blobs that belong to the console rather than to a player: the state of
      * a game being played against another console. Kept under a slot of
@@ -424,10 +429,16 @@ public:
      * other console is playing THIS console, whoever is holding it. The
      * card games the administrator approved, with their files' hashes
      * (CardGrant::Approvals), are kept here too: an approval is the
-     * console's, not any player's. Scores and progress never go here. */
+     * console's, not any player's. Scores and progress never go here.
+     *
+     * Load answers whether one of exactly `len` was there and read; save,
+     * whether the storage took it. False from save, when the storage is full,
+     * leaves what was kept before: whoever then goes on as if it were kept
+     * must ask. */
     static constexpr uint8_t CONSOLE_SLOT = 9;
-    void loadConsoleBlob(const char* key, void* dst, size_t len);
-    void saveConsoleBlob(const char* key, const void* src, size_t len);
+    bool hasConsoleBlob(const char* key);
+    bool loadConsoleBlob(const char* key, void* dst, size_t len);
+    bool saveConsoleBlob(const char* key, const void* src, size_t len);
     void clearConsoleBlob(const char* key);
 
     ThemeMode themeMode();
@@ -584,7 +595,8 @@ public:
      * asked for, never 0, no two players' alike, and kept as "p<N>_cid" --
      * so it moves with the player when one before them is removed, and is
      * cleared with them. It says nothing about the player and is not the
-     * slot, which the next player is given. 0 for Guest, who keeps nothing. */
+     * slot, which the next player is given. 0 for Guest, who keeps nothing,
+     * and while the storage does not take a new one. */
     uint16_t playerCardId(uint8_t profileIndex);
     /* What the active player sees: their own theme or saver if they have
      * one, the console's if not. themeMode() and saverStyle() stay the
@@ -625,14 +637,16 @@ public:
     bool gameVisible(GameVisibility::Key game, bool fallback = true);
     void setGameVisible(GameVisibility::Key game, bool visible);
     bool gameVisibleFor(GameVisibility::Key game, uint8_t profileIndex, bool fallback = true);
-    /** False only when the player's table is full of other games and nothing
-     *  was stored -- SLOTS is half as long again as the catalogue. */
+    /** False when nothing was stored, and the list is what it was: the
+     *  player's table is full of other games -- SLOTS is half as long again
+     *  as the catalogue -- or the storage did not take it. */
     bool setGameVisibleFor(GameVisibility::Key game, uint8_t profileIndex, bool visible);
     /* A player's whole table, and back again in ONE write -- for a screen
      * that shows or hides many games at a press. A write a game would be up
-     * to fifty-seven of them. Guest has no table: storing one is dropped. */
+     * to fifty-seven of them. False when it was not stored, and the list is
+     * what it was: Guest has no table, or the storage did not take it. */
     GameVisibility::Table visibilityOf(uint8_t profileIndex);
-    void storeVisibility(uint8_t profileIndex, const GameVisibility::Table& table);
+    bool storeVisibility(uint8_t profileIndex, const GameVisibility::Table& table);
     /* Counts writes of any player's table. A RAM read, so the runtime can
      * tell on every frame that a game was given or taken back -- from a
      * screen or from the serial console -- and work out again which card
@@ -831,6 +845,12 @@ public:
     bool findAlertEnabled();
     void setFindAlertEnabled(bool on);
 
+    /* Settings' "Who is playing what": whether this console tells its players
+     * what others nearby play and score. It changes what is shown here and
+     * nothing that is sent, and who is nearby is told either way. */
+    bool nearbyNewsShown();
+    void setNearbyNewsShown(bool on);
+
     /* Local labels for the devices Nearby can see -- "RAVI" against the tag
      * A4F2, so a poke says who rather than what.
      *
@@ -859,6 +879,8 @@ public:
      * Returns false when the id is malformed or every slot is taken by some
      * other device. */
     bool setPeerName(const char* deviceId, const char* name);
+    /** Whether a device other than this one has that name, here or not. */
+    bool peerNameTaken(const char* name, const char* exceptId);
     bool drawBmp(const char* path, int16_t x, int16_t y, int16_t maxW, int16_t maxH);
     uint8_t networkActivityCount() const;
     NetworkActivity networkActivity(uint8_t newestFirstIndex) const;
@@ -944,7 +966,7 @@ private:
     void loadWifiCache();
     void migrateStorageSchema();
     void logStorageUsage(const char* context);
-    void clearProfileSlot(uint8_t slot);
+    bool clearProfileSlot(uint8_t slot);
     void moveProfileSlot(uint8_t fromSlot, uint8_t toSlot);
     void scopedKey(char* out, size_t cap, const char* key);
     static void scopedKeyForProfile(char* out, size_t cap, uint8_t profileIndex, const char* key);
@@ -979,6 +1001,8 @@ private:
     bool updateCheckEnabled_ = true;
     char latestVersion_[VERSION_STR_CAP] = {0};
     time_t lastUpdateCheckEpoch_ = 0;
+    char notifiedVersion_[VERSION_STR_CAP] = {0};   // what the last notice said, and when
+    time_t notifiedEpoch_ = 0;
     uint32_t updateAttemptMs_ = 0;
     /* What the runtime said at the last tickUpdateCheck(): a game from a
      * card is open, so the check waits and no radio is wanted for it. */
@@ -1054,6 +1078,8 @@ private:
     bool cachedNearby_ = false;
     bool findAlertCached_ = false;
     bool cachedFindAlert_ = true;
+    bool nearbyNewsCached_ = false;
+    bool cachedNearbyNews_ = true;
 
     /* Fixed slots, no allocation, written as one blob. 8 x 16 bytes is 128
      * bytes of NVS and matches BleScan::MAX_SIGHTINGS -- there is no point

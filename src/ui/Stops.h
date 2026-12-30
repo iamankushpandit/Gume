@@ -104,10 +104,26 @@ bool nextStop(Rect& control);
  * before any answer is drawn, the header's phone. */
 void screenChanged();
 uint32_t screenEpoch();
+/** The same, and a new placement whatever was named last: for the one moment a
+ * screen moves on to another tab, phase or page. Never from a repaint, which
+ * would pull the selector back under the player's thumb. */
+void placeNextStop(const Rect& control);
+/** Whether the saver, a sleeping panel or the lock screen is over the screen,
+ * which is the same screen when it comes back: the selector then goes back to
+ * where it was (ui/StopPlacement.h). The runtime says it every frame. */
+void setScreenAway(bool away);
+bool screenAway();
 /** Counts the times a screen has named a control other than the one it named
  * last -- a screen naming the same one every frame does not move it. The
  * selectors move to it when this changes. */
 uint32_t nextStopEpoch();
+
+/* The screen up is one block of keys, and an arrow past its edge comes in at
+ * the other side (FocusMath::wrapRound()): the keyboard a console nearby is
+ * named with. Never where a page turns at the end of a row. The runtime
+ * clears it on every screen change. */
+void setWrapStops(bool round);
+bool wrapStops();
 
 /* Which coordinates the board's and the overlay's rectangles are in: the
  * canvas of the game that gives them, or, with none, the panel's own. The

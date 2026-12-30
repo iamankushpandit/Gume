@@ -30,12 +30,13 @@ using HostStage::Canvas;
 constexpr int WORDS = 8;              // four a team
 constexpr uint32_t LETTER_MS = 12000; // to type the next letter
 constexpr uint32_t FIRST_MS = 18000;  // the first, with time to hear the word
-constexpr uint32_t REVEAL_MS = 5000;
+constexpr uint32_t REVEAL_MS = 8000;
 
 class SpellGame : public Game {
 public:
     const char* id() const override { return "spell"; }
     const char* title() const override { return Lang::key("Spelling bee"); }
+    const char* inShort() const override { return Lang::key("Two teams spell words."); }
     const char* howTo() const override {
         return Lang::key("Two teams. Listen to the word on your phone, then spell it together, one letter each "
                          "in turn. One wrong letter ends the word.");
@@ -69,7 +70,7 @@ public:
         switch (spelling_.letter(ch)) {
             case PartyRules::Spelling::Letter::Right:
                 nextSpeller(ctx);
-                until_ = ctx.now + LETTER_MS;
+                lasts(ctx, LETTER_MS);
                 break;
             case PartyRules::Spelling::Letter::Done: finish(ctx); break;
             case PartyRules::Spelling::Letter::Wrong: finish(ctx); break;
@@ -96,10 +97,13 @@ public:
         else if (phase_ == Phase::Reveal) nextWord(ctx);
     }
 
-    std::string status(const Ctx& ctx) const override {
+    bool reveals() const override { return phase_ == Phase::Reveal; }
+    bool last(const Ctx&) const override { return word_ >= WORDS; }
+    const char* nextWords() const override { return Lang::key("Next word in %d"); }
+
+    std::string status(const Ctx&) const override {
         std::string s = fmt(Lang::tr("Word %d of %d"), word_, WORDS) + "   " +
                         fmt(Lang::tr("Bees %d  Wasps %d"), teamPoints_[0], teamPoints_[1]);
-        if (phase_ == Phase::Spell) s += "   " + fmt(Lang::tr("%d s"), secondsLeft(ctx.now, until_));
         return s;
     }
 
@@ -123,7 +127,6 @@ public:
         j += ",\"speller\":" + jsonText(ctx.name(speller_));
         j += ",\"typed\":" + jsonText(typed_);
         j += ",\"length\":" + std::to_string(spelling_.length());
-        j += ",\"sec\":" + std::to_string(secondsLeft(ctx.now, until_));
         j += ",\"n\":" + std::to_string(word_);
         /* The word goes to the team spelling it, to be spoken, and to
          * everybody once it is over. */
@@ -221,7 +224,7 @@ private:
         nextSpeller(ctx);
         lastSpeller_[turn_] = speller_;
         phase_ = Phase::Spell;
-        until_ = ctx.now + FIRST_MS;
+        lasts(ctx, FIRST_MS);
         ctx.changed();
     }
 
@@ -240,7 +243,7 @@ private:
             }
         }
         phase_ = Phase::Reveal;
-        until_ = ctx.now + REVEAL_MS;
+        lasts(ctx, REVEAL_MS);
         ctx.changed();
     }
 
@@ -255,7 +258,6 @@ private:
     const PartyContent::Spell* spell_ = &PartyContent::SPELLS[0];
     PartyRules::Spelling spelling_;
     std::string typed_;
-    uint32_t until_ = 0;
 };
 
 }   // namespace

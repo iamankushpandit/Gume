@@ -10,9 +10,10 @@
 /* The pin drop: the television names a place, everybody taps where they
  * think it is on the world map on their phone, and the closest pins win.
  * The map is the console's own (PartyWorldMap.h, also served to the phones
- * as /map.svg by HostPartyMapSvg()), so the game needs no internet. */
+ * as /map.svg by PartyMapSvg.h), so the game needs no internet. */
 #include "HostPartyGame.h"
 #include "PartyContent.h"
+#include "PartyMapSvg.h"
 #include "PartyRules.h"
 #include "PartyWorldMap.h"
 #include "PinLabels.h"
@@ -26,31 +27,10 @@
 
 namespace HostParty {
 
-/* The map's frame, shared with the phone's: equirectangular, and Antarctica
- * left off, which no question asks about and which would take a third of
- * the height. */
-constexpr float LAT_TOP = 84.f, LAT_BOTTOM = -58.f;
+using PartyMap::LAT_BOTTOM;
+using PartyMap::LAT_TOP;
 
-std::string mapSvg() {
-    std::string s;
-    char buf[64];
-    std::snprintf(buf, sizeof buf, "<svg xmlns='http://www.w3.org/2000/svg' viewBox='-180 %d 360 %d'>",
-                  static_cast<int>(-LAT_TOP), static_cast<int>(LAT_TOP - LAT_BOTTOM));
-    s = buf;
-    s += "<rect x='-180' y='-90' width='360' height='180' fill='#173a5e'/><path fill='#4e8a4a' stroke='#2f5c2e' "
-         "stroke-width='0.25' d='";
-    for (int r = 0; r < PartyWorld::RING_COUNT; ++r) {
-        const PartyWorld::Ring& ring = PartyWorld::RINGS[r];
-        if (std::string(PartyWorld::COUNTRIES[ring.country].iso) == "AQ") continue;
-        for (int k = 0; k < ring.count; ++k) {
-            const PartyWorld::Point& p = PartyWorld::POINTS[ring.start + k];
-            std::snprintf(buf, sizeof buf, "%c%.1f %.1f", k ? 'L' : 'M', p.lon / 10.0, -p.lat / 10.0);
-            s += buf;
-        }
-        s += "Z";
-    }
-    return s + "'/></svg>";
-}
+std::string mapSvg() { return PartyMap::svg(); }
 
 namespace {
 
@@ -59,7 +39,7 @@ using HostStage::Canvas;
 
 constexpr int ROUNDS = 6;
 constexpr uint32_t AIM_MS = 25000;
-constexpr uint32_t REVEAL_MS = 8000;
+constexpr uint32_t REVEAL_MS = 11000;
 
 /* A country is asked by its English name from the world map and drawn as
  * Lang::tr(name). Most of those names are already translated, because the
@@ -78,6 +58,7 @@ class MapGame : public Game {
 public:
     const char* id() const override { return "map"; }
     const char* title() const override { return Lang::key("Pin drop"); }
+    const char* inShort() const override { return Lang::key("Find it on the world map."); }
     const char* howTo() const override {
         return Lang::key("A place comes up on the TV. Tap where you think it is on the map on your phone. The "
                          "closest pins win.");
@@ -99,11 +80,6 @@ public:
         pinLat_[seat] = static_cast<float>(lat);
         pinLon_[seat] = static_cast<float>(lon);
         ctx.changed();
-        bool all = true;
-        for (int s = 0; s < PartyRules::MAX; ++s) {
-            if (ctx.connected(s) && !placed_[s]) all = false;
-        }
-        if (all) reveal(ctx);
     }
 
     void tick(Ctx& ctx) override {
@@ -116,17 +92,20 @@ public:
         else if (phase_ == Phase::Reveal) nextRound(ctx);
     }
 
-    std::string status(const Ctx& ctx) const override {
+    bool reveals() const override { return phase_ == Phase::Reveal; }
+    bool last(const Ctx&) const override { return round_ >= ROUNDS; }
+    bool counts() const override { return phase_ == Phase::Aim; }
+    bool has(int seat) const override { return placed_[seat]; }
+
+    std::string status(const Ctx&) const override {
         std::string s = fmt(Lang::tr("Round %d of %d"), round_, ROUNDS);
-        if (phase_ == Phase::Aim) s += "   " + fmt(Lang::tr("%d s"), secondsLeft(ctx.now, until_));
         return s;
     }
 
-    void phone(const Ctx& ctx, int seat, std::string& j) const override {
+    void phone(const Ctx&, int seat, std::string& j) const override {
         const bool mine = seat >= 0 && seat < PartyRules::MAX;
         j += ",\"phase\":\"" + std::string(phase_ == Phase::Aim ? "aim" : "reveal") + "\"";
         j += ",\"prompt\":" + jsonText(prompt());
-        j += ",\"sec\":" + std::to_string(secondsLeft(ctx.now, until_));
         j += ",\"placed\":" + std::string(mine && placed_[seat] ? "true" : "false");
         if (phase_ == Phase::Reveal && mine) {
             j += ",\"km\":" + std::to_string(placed_[seat] ? static_cast<int>(km_[seat]) : -1);
@@ -298,7 +277,7 @@ private:
         std::fill(placed_, placed_ + PartyRules::MAX, false);
         std::fill(got_, got_ + PartyRules::MAX, 0);
         phase_ = Phase::Aim;
-        until_ = ctx.now + AIM_MS;
+        lasts(ctx, AIM_MS);
         ctx.changed();
     }
 
@@ -309,13 +288,12 @@ private:
         PartyRules::pinPoints(km_, placed_, got_);
         for (int s = 0; s < PartyRules::MAX; ++s) ctx.points[s] += got_[s];
         phase_ = Phase::Reveal;
-        until_ = ctx.now + REVEAL_MS;
+        lasts(ctx, REVEAL_MS);
         ctx.changed();
     }
 
     Phase phase_ = Phase::Done;
     int round_ = 0;
-    uint32_t until_ = 0;
     Target target_{"", 0, 0};
     std::vector<std::string> used_;
     bool placed_[PartyRules::MAX] = {};

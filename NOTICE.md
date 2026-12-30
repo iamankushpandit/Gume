@@ -239,6 +239,26 @@ other consoles. The cut-out is kept as `tools/lineup/pi-zero-2w.png`, which
 the firmware, and is not covered by the
 project's GPL: a copy has to keep this attribution.
 
+**The case for the Raspberry Pi Zero 2 W is TheGreengo's**, under Creative
+Commons Attribution-NonCommercial 4.0
+(<https://creativecommons.org/licenses/by-nc/4.0/>): "Raspberry Pi Zero 2W Case
+w/ Ventilation (no gpio)", from MakerWorld
+(<https://makerworld.com/en/models/957909-raspberry-pi-zero-2w-case-w-ventilation-no-gpio>).
+The designer's photograph of it is in `cases/RaspberryPi-Zero/preview.jpg`,
+cropped and scaled down. Neither the case nor
+the photograph is covered by the project's GPL: a copy has to keep this
+attribution and may not be used commercially.
+
+**The picture of six coloured Raspberry Pi Zero cases on the website is
+VICLER's**, and so is the design: "Raspberry Pi Zero (W / WH) Slim Snap-Fit
+Case", on MakerWorld
+(<https://makerworld.com/en/models/440843-raspberry-pi-zero-w-wh-slim-snap-fit-case>),
+under MakerWorld's Standard Digital File License. It is
+`site/assets/case-pi-zero-vicler.jpg`, a cropped screenshot shown to lead to
+the designer's page, and all rights in it stay with VICLER. The project's GPL
+does not cover it, and it comes down if VICLER asks. The print files are not
+copied here.
+
 **The website's LG OLED television is drawn from Dennis S. Hurd's
 photograph**, under Creative Commons Attribution 4.0
 (<https://creativecommons.org/licenses/by/4.0/>): "No Live YouTube the Last

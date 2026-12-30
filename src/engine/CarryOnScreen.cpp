@@ -12,6 +12,7 @@
 #include "BoardConfig.h"
 #include "engine/AppRegistry.h"
 #include "ui/LangText.h"
+#include "ui/Stops.h"
 
 namespace {
 /* Laid out against the surface it is given, at the moment it is drawn: for
@@ -107,4 +108,5 @@ void CarryOnScreen::renderStatic(GameHost& host) {
     const uint16_t fill = Ui::accent();
     Ui::drawButton(tft, l.carryOn, yes_, fill, Ui::outline(), Ui::onFill(fill), false, Ui::Type::Text);
     Ui::drawButton(tft, l.newGame, no_, Ui::panel(), Ui::outline(), Ui::text(), false, Ui::Type::Text);
+    Ui::setNextStop(tft, l.carryOn);   // never New game, which ends the one kept
 }

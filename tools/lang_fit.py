@@ -204,19 +204,25 @@ named("a Prev or Next button", 1, 64, "Prev", "Next")
 named("a PIN pad key", 1, 50, "DEL", "OK")
 named("a Back button", 1, 58, "Back")
 named("the Cancel under the keyboard", 1, 38, "Cancel")
+# ui/NamePad.h: three to a row on a panel 240 wide, and the button under them.
+named("a ready-made name for a console nearby", 1, 68, "Fox", "Owl", "Bear", "Panda", "Tiger", "Otter",
+      "Robin", "Whale", "Zebra", "Kitchen", "Bedroom", "School")
+named("the button under the ready-made names", 1, 126, "Type a name")
 named("the last line of an About page", 1, WIDE,
       "Scores and progress live in this\ndevice's own memory.",
       "The check sends nothing about\nthis device -- not even its version.")
 named("the Scores footer", 1, 76, "Profiles", "Back")
-named("a Settings tab", 1, 70, "Device", "Power", "Sound", "Admin")
+named("a Settings tab", 1, 54, "Device", "Nearby", "Power", "Sound", "Admin")
 named("a Settings button", 1, HALF, "Network", "Reset device", "Tap to ERASE", "Test sound",
-      "Say hello", "Auto")
+      "Say hello", "Auto", "Who is here")
 named("the Settings footnotes", 1, 304, "Settings locked. Only Admin can change.",
       "Erases scores, names, Wi-Fi and settings", "Volume is capped for young ears.",
       "Every sound is made by the device, not a file.",
       "Muted: no beeps, no cues, no startup voice.",
       "This board has no speaker or audio codec.",
-      "The case LED still flashes for right and wrong.")
+      "The case LED still flashes for right and wrong.",
+      "Beacon lets consoles in the room see this one.",
+      "Turn it off and everything on this page is off.")
 named("a line of Scores", 1, UPRIGHT, "Start a number game and pick Practice",
       "Switch to a player to keep it")
 named("a line of Scores", 2, UPRIGHT, "No games played yet", "No practice yet",
@@ -266,21 +272,24 @@ named("a launcher tile held upright", 1, 85, "Games from a card.", lines=2)
 # Its narrowest place, the launcher's page number's on a panel 320 wide, less
 # the bell (NoticePlace.h, Ui::drawNoticeBox()).
 named("a notice", 1, 114, "Battery empty - plug in the charger", "Battery low - time to charge",
-      "Press here for a tour.", "The game stopped answering.", "The card was taken out.",
-      "Reading the card...", "1 game from the card.", lines=2)
+      "Press here for a tour.", "The game stopped answering.", "The game is too big for this console.",
+      "The card was taken out.", "Reading the card...", "1 game from the card.", lines=2)
 
 # A label made of two strings: (where, font, room, the format, what goes in).
 COMPOSED = [
     ("a Settings button", 1, THIRD, "Light: %s", ("On", "Off")),
-    ("a Settings button", 1, THIRD, "Beacon: %s", ("On", "Off")),
-    ("a Settings button", 1, HALF, "Nearby: %s", ("On", "Off", "needs Beacon")),
+    ("a Settings button", 1, HALF, "Beacon: %s", ("On", "Off")),
+    ("a Settings button", 1, HALF, "Nearby play: %s", ("On", "Off")),
+    ("a Settings button", 1, WIDE, "Who is playing what: %s", ("On", "Off")),
+    ("Settings' Letter search button, two thirds of a row", 1, 188, "Letter search: %s",
+     ("On", "Off")),
     ("a Settings button", 1, WIDE, "When idle: %s",
      ("Saver then sleep", "Sleep only", "Saver only")),
     ("a Settings button", 1, HALF, "Sleep: %s", ("at idle", "never")),
     ("a Settings button", 1, HALF, "Hold unlock: %s", ("On", "Off")),
     ("a Settings button", 1, HALF, "Deep sleep: %s", ("On", "Off")),
     ("a Settings button", 1, WIDE, "Sound: %s", ("On", "Muted")),
-    ("a Settings button", 1, WIDE, "Find alert: %s", ("Ring", "Quiet")),
+    ("a Settings button", 1, HALF, "Find alert: %s", ("Ring", "Quiet")),
 ]
 
 # Tabs, or buttons, that share a row out by what each needs: (where, font,

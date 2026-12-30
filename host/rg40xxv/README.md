@@ -125,7 +125,7 @@ loopback interface):
 
 There is no getty, no shell on any console, no SSH, no telnet and no syslog,
 and nothing listens on the network but Braino's own page for phones, once its
-button is pressed. The only things that ever leave the device are the four
+button or the Group games tile is pressed. The only things that ever leave the device are the four
 outbound flows Braino itself declares (CLAUDE.md, "No data collection"):
 wpa_supplicant and DHCP run only when Braino starts Wi-Fi, and nothing else
 uses the network.
@@ -214,7 +214,8 @@ when a pull request or a push to `dev` or `main` changes something the image
 is built from -- `host/` (not its Markdown, not the muOS packer), `src/`,
 `include/`, the product mark, the licences -- and uploads two artifacts:
 `braino-rg40xxv` (the `.img.gz`, its checksums and `write-card.ps1`, and the
-update -- `braino-rg40xxv-update.zip`, its checksum and `update-card.ps1`) and
+update -- `braino-rg40xxv-update.zip`, its checksum and
+`Update-Braino-Card.cmd`) and
 `braino-rg40xxv-sources` (the source bundle below). A change to the README, to
 an ESP32 board or to the site starts nothing. Those paths are
 `TRIGGER_PATHS` in `tools/card_inputs.py`, and `tools/check_card_inputs.py`
@@ -254,8 +255,7 @@ contents are hashed, except:
   beside it.
 - **what every build applies afresh**: Braino's package, `post-image.sh`, the
   boot menu and the card layout, which write only into `images/`.
-- **this README, `write-card.ps1` and `update-card.ps1`**, which are not in
-  the image.
+- **this README and `write-card.ps1`**, which are not in the image.
 
 `post-build.sh` is OS on purpose: it deletes from the root filesystem
 (firmware blobs, init scripts), and a base's root filesystem has already lost
@@ -295,7 +295,7 @@ release's tag, as one of the jobs its `publish` job needs, so the card is
 built in the same run as every other image and nothing is published until
 all of them, and every emulator test, have passed. `publish` then tags
 `card-rg40xxv-v<version>` on the same commit and publishes the image,
-`write-card.ps1`, the update and `update-card.ps1`, the checksums and the
+`write-card.ps1`, the update and `Update-Braino-Card.cmd`, the checksums and the
 sources as that version's card release -- a full release, never marked
 latest, so the newest Braino on the releases page stays the one with the
 ESP32 images. The site's Install tab links to it by that tag. A release that
@@ -314,18 +314,26 @@ scores and levels, the Wi-Fi network and every setting with it. A card that
 already has Braino takes the **update** instead: `braino-rg40xxv-update.zip`,
 published beside the image, holds exactly the files on the `BRAINO` partition
 -- `Image` (which carries the whole system), the two device trees and
-`extlinux/extlinux.conf` -- and putting them over the old ones leaves
+`extlinux/extlinux.conf` -- with a small list, `braino-update.txt`, saying
+which version they are, and putting them over the old ones leaves
 `BRAINODATA` alone.
 
-**Windows.** `update-card.ps1`, beside this file, needs no administrator:
-Windows mounts `BRAINO` as an ordinary drive. It finds the card by its label
-and its files, refuses a zip holding anything but those four files, writes
-each beside the old one and renames it over, so a card pulled half-way still
-has a whole kernel, and flushes the drive. Eject the card afterwards.
-
-```powershell
-powershell -ExecutionPolicy Bypass -File update-card.ps1 -Update braino-rg40xxv-update.zip
-```
+**Windows.** Double-click `Update-Braino-Card.cmd`
+([`host/card-update/`](../card-update/Update-Braino-Card.cmd)), the same file
+that updates a Raspberry Pi's card. It asks for administrator rights, which
+only a Raspberry Pi's card needs: refused, it goes on for this console's
+cards alone, because Windows mounts `BRAINO` as an ordinary drive. It shows
+every card and USB disk in the PC with a number beside each Braino card, asks
+which one, downloads the newest update if it is not beside the file, checks
+it against its `.sha256` and asks for a yes. The PC's own disks are never
+listed. If the newest update cannot be downloaded, it says so and uses the
+one beside it; either way it names the version before it asks. It knows a
+card by its files and by the drive's name, `BRAINO`, because another Linux
+for this console has the same files. It refuses a zip holding anything but
+those four and the list, writes each beside the old one and renames it over, so a card
+pulled half-way still has a whole kernel, and flushes the drive. Eject the
+card afterwards. If Windows blocks the file, see
+[When Windows blocks the updater](../rpizero2w/README.md#when-windows-blocks-the-updater).
 
 **Linux and macOS.** Unzip it over the mounted `BRAINO` drive and eject:
 

@@ -18,7 +18,7 @@ mini-HDMI cable or adapter), a 5 V supply into the port marked PWR, and
 
 | To | Any one of |
 |---|---|
-| Set it up -- the first-time setup, and joining Wi-Fi | The television's remote, if the television passes its keys on over HDMI-CEC; a USB keyboard; a USB gamepad; a phone, on the network the console makes when it has none (not yet tried on a board) |
+| Set it up -- the first-time setup, and joining Wi-Fi | The television's remote, if the television passes its keys on over HDMI-CEC; a USB keyboard; a USB gamepad; a phone, on the network the console makes when it has none |
 | Play | Any of those, with the phone on the same network as the console |
 
 A keyboard or gamepad goes in the port marked USB, not PWR, through a
@@ -167,9 +167,8 @@ new password. A network lost while the console is on -- a router switched
 off -- is missed within ten seconds or so, and the same 90 seconds follow.
 Whichever way the network changed, the card comes up with the new code if a
 phone was on the page, or if nothing plugged into the Pi has been pressed
-since it started. Not yet tried on a board: that brcmfmac's access point
-starts, and that wpa_supplicant comes back after it, are for the next card
-on a Pi.
+since it started. The maintainer has started a Pi with a phone
+alone this way (December 2026).
 
 ## Group games: phones as buzzers
 
@@ -179,8 +178,10 @@ buzzer. Braino stamps each buzz on its own clock, so the order is the
 console's and not the network's; the first gets A to D and ten seconds,
 which press the answer in that corner as a finger would, then the next in
 the order. No quiz changed for it (`host/src/HostPhones.cpp`, the room's
-rules in `src/engine/PartyRoom.h`). Up to eight players; a phone that drops
-keeps its seat for a minute and takes it back on reconnecting.
+rules in `src/engine/PartyRoom.h`). Up to eight players; a phone that falls
+asleep or goes out of range keeps its seat for ten minutes, one that closed
+the page for one, and takes it back on reconnecting. In a full room somebody
+new gets the seat that has been empty longest, after one minute.
 
 Nothing of the game is covered while a question is up. The group's state is
 one line in the top bar, in the title's place, as a notice takes it; the QR
@@ -199,7 +200,8 @@ does:
   console (Natural Earth, public domain), so it needs no internet.
 - **Draw and guess.** One phone draws a secret word; the TV shows the
   drawing as it is made, the others type guesses, and sooner scores more.
-  Everybody draws once. Needs two players.
+  Everybody draws in turn until it is ended. Needs two players, and waits
+  for the second if one leaves.
 - **Bluff quiz.** An obscure question; everyone writes a fake answer that
   sounds real, then votes for the one they think is true. Points for finding
   it and for every player a fake fools. Needs two players.
@@ -221,7 +223,8 @@ does:
 **What this is, for privacy.** A web page served on the local network only,
 by Braino, to phones on the network the console is on or on its own. The name
 a phone joins a group with stays in RAM and is gone about a minute after the
-phone leaves; what a phone that typed the four digits writes into one of the
+phone leaves the page, or ten minutes after one that fell asleep was last
+heard from; what a phone that typed the four digits writes into one of the
 console's own screens, a player's name or the Wi-Fi password, is kept as if it
 had been typed there. None of it is sent anywhere. It adds nothing to the four
 outbound flows: it answers requests from the room and makes none
@@ -293,7 +296,7 @@ console, so the test boots its own copy of the device tree with the
 Bluetooth node removed and reads the PL011 (`ttyAMA1`); the card's device
 tree is untouched. The update that keeps the players is then taken out of
 the image that answered ([below](#updating-a-card-keeping-the-players)). The
-image, the update, their checksums, `update-card.ps1` and the image's
+image, the update, their checksums, `Update-Braino-Card.cmd` and the image's
 corresponding source are attached to the run for 30 days, and every
 release publishes them as its own release, `card-rpi-v<version>`.
 
@@ -322,14 +325,25 @@ the same release:
   which says which board, which version, and where each partition starts,
   how long it is and its SHA-256. CI takes them out of the image that
   answered in QEMU (`tools/pack_pi_update.py`).
-- `update-card.ps1` writes it from Windows, from PowerShell opened as
-  administrator, because the system partition is ext4 and Windows cannot
-  write it as files:
+- `Update-Braino-Card.cmd` writes it from Windows
+  ([`host/card-update/`](../card-update/Update-Braino-Card.cmd); it updates an
+  RG40XX V's card too):
 
-  ```powershell
-  powershell -ExecutionPolicy Bypass -File update-card.ps1     # lists the Braino Pi cards
-  powershell -ExecutionPolicy Bypass -File update-card.ps1 -Update braino-rpizero2w-update.zip -Disk 2
-  ```
+  1. Put the card in the computer and double-click the file.
+  2. Windows asks for administrator rights. Press Yes. The system partition
+     is ext4, which Windows cannot write as files, and only an administrator
+     may write it any other way.
+  3. It shows every card and USB disk in the PC, with a number beside each
+     Braino card and the reason beside the others. Type the number and press
+     Enter. The PC's own disks are never listed and cannot be named.
+  4. It downloads that board's newest update if it is not beside the file
+     already, and says what it will do. Type Y and press Enter.
+  5. It says Done, and the window stays until you press Enter. Eject the
+     card.
+
+  It is a text file: open it in Notepad to read all it does. From a command
+  prompt, `-Update <zip>` and `-Disk <number>` say which update and which
+  card.
 
   Before writing anything it checks the zip against its `.sha256` and each
   part against its list, and refuses a card that does not have three
@@ -341,10 +355,11 @@ the same release:
   `BRAINODATA` before and after to show it did not change. A card pulled
   out half-way still has its players: run the update again.
 
-  `tools/pi_update_test.py` runs the script on made-up card images, on
-  Windows, for every pull request and release: an update for each board and
-  every refusal above. It never uses a disk, so what needs a card in a
-  reader is tried by hand.
+  `tools/pi_update_test.py` starts the file as a double-click does, on
+  made-up card images, on Windows, for every pull request and release: an
+  update for each board and every refusal above, and the list with the
+  answers typed for it. It never uses a disk, so what needs a card in a
+  reader, and Windows' own questions, are tried by hand.
 - On Linux, with `sdX` the card (`lsblk -o NAME,LABEL,SIZE` shows its three
   partitions as `BRAINO`, `BRAINOSYS` and `BRAINODATA`). A card called
   `mmcblk0` has `mmcblk0p1` and `mmcblk0p2` for `sdX1` and `sdX2`; `nocreat`
@@ -367,6 +382,19 @@ way. A release that has to move them must say in its notes that its cards
 need the image. The script also takes `-CardImage <file>` in place of
 `-Disk`, to update a copy of a card; that is how it is tested, on a small
 made-up image with a marker file in its data partition.
+
+### When Windows blocks the updater
+
+Windows is wary of any file that comes from the internet and is not signed by
+a company it knows, and `Update-Braino-Card.cmd` is not signed. Check that it
+came from `https://github.com/iamankushpandit/Gume/`, then:
+
+- **The browser says it is not commonly downloaded:** choose *Keep*.
+- **"Windows protected your PC":** press *More info*, then *Run anyway*.
+- **"Open File - Security Warning":** press *Run*.
+- **Smart App Control blocked it, or there is no *Run anyway*:** right-click
+  the file, choose *Properties*, tick *Unblock* at the bottom, press OK, and
+  double-click it again.
 
 ## First boot on the board
 

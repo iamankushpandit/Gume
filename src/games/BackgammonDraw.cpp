@@ -9,6 +9,8 @@
 
 #include "BackgammonGame.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
+#include "engine/PeerNames.h"
 
 using Lang::tr;
 
@@ -443,6 +445,7 @@ void BackgammonGame::drawButtons(Ui::Renderer& tft, bool sure) const {
     } else {
         Ui::drawButton(tft, g.action, tr("End"), Ui::panel(), Ui::outline(), Ui::text());
     }
+    Ui::setNextStop(tft, phase_ == Phase::Over ? g.action : Rect{0, 0, 0, 0});   // never End
 }
 
 void BackgammonGame::drawPanel(Ui::Renderer& tft) {
@@ -504,8 +507,8 @@ void BackgammonGame::drawSeatRow(Ui::Renderer& tft, const Rect& r, const NearbyS
     };
     /* The owner's names for the two consoles when they fit the row, and the
      * tags they advertise -- four characters, which always fit -- when not. */
-    phrase(seat.name[0] != 0 ? seat.name : seat.deviceId,
-         seat.partnerName[0] != 0 ? seat.partnerName : seat.partner);
+    phrase(PeerNames::of(seat.name, seat.deviceId),
+         PeerNames::of(seat.partnerName, seat.partner));
     if (tft.textWidth(label, 2) > r.w - 12) {
         phrase(seat.deviceId, seat.partner);
     }
@@ -538,6 +541,7 @@ void BackgammonGame::renderLobby(AppContext& host) {
                    savedBehind_ == Mode::Computer ? tr("Carry on: the computer")
                                                   : tr("Play the computer"),
                    Ui::panel(), Ui::outline(), Ui::text());
+    Ui::setNextStop(tft, lobbyRowRect(savedBehind_ == Mode::Computer ? 1 : 0));
     for (uint8_t i = 0; i < seatCount_ && i < SEAT_ROWS; ++i) {
         drawSeatRow(tft, lobbyRowRect(static_cast<uint8_t>(i + 2)), seats_[i]);
     }

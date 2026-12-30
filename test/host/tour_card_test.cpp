@@ -152,7 +152,8 @@ static std::vector<Rows> ringsOf(TourPage page, const Numbers& n, int panelW, in
     };
     std::vector<Rows> rings;
     switch (page) {
-        case TourPage::Tiles:
+        case TourPage::Tiles:   // side by side, in the first row
+        case TourPage::Group:
             rings.push_back(tileRows(n, panelH, tall, gridRows, 0));
             break;
         case TourPage::Cards:

@@ -80,6 +80,7 @@ void BrainoApp::syncCourse() {
     courseProfile_ = profile;
     courseEpoch_ = epoch;
     courseLoaded_ = true;
+    courseKept_ = true;
 }
 
 /* A game asks about itself; the console asks about any game by its id. Both
@@ -135,15 +136,17 @@ bool BrainoApp::storeCourseLevel(const char* id, uint8_t track, uint8_t level) {
     if (slot == nullptr) {
         return false;           // every entry taken: the level lasts the visit
     }
-    if ((slot[0] | (slot[1] << 8)) == key && slot[2] == level) {
+    if ((slot[0] | (slot[1] << 8)) == key && slot[2] == level && courseKept_) {
         return true;            // nothing changed, so nothing is written
     }
     slot[0] = static_cast<uint8_t>(key & 0xFF);
     slot[1] = static_cast<uint8_t>(key >> 8);
     slot[2] = level;
     /* Dropped for Guest by Board::saveBlob(), like every write of Guest's;
-     * the copy in memory still serves until another player takes over. */
-    board_.saveBlob(COURSE_KEY, course_, sizeof(course_));
+     * the copy in memory still serves until another player takes over. So
+     * it does where the storage takes no change, and the next level stored
+     * takes this one with it. */
+    courseKept_ = board_.saveBlob(COURSE_KEY, course_, sizeof(course_));
     return true;
 }
 

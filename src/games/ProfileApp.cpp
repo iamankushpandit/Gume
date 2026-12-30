@@ -37,6 +37,8 @@ const char* ProfileApp::title() const { return "Profiles"; }
 void ProfileApp::begin(GameHost& host) {
     (void)host.requireCapability(APP_CAP_PROFILES, "open profiles");
     phase_ = Phase::Pick;
+    stopFor_ = Phase::Pick;
+    backToPencil_ = false;
     draft_ = "";
     menuFor_ = 0;
     gameScroll_ = 0;
@@ -371,7 +373,8 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
                 board.beepError();
                 return;
             }
-            board.removePlayer(menuFor_);
+            if (!board.removePlayer(menuFor_)) board.beepError();   // still on the list
+            menuFor_ = 0xFF;                // nobody's pencil to go back to
             phase_ = Phase::Pick;
             markFullDirty();
             return;
@@ -422,8 +425,12 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
                     return;
                 }
                 const AppDefinition& app = playerChoosableAt(gi);
-                board.setGameVisibleFor(app.visibilityKey(), menuFor_,
-                    !board.gameVisibleFor(app.visibilityKey(), menuFor_, app.defaultVisible()));
+                const bool show = !board.gameVisibleFor(app.visibilityKey(), menuFor_, app.defaultVisible());
+                if (show && !host.mayGive(app)) {   // a notice says why
+                    board.beepError();
+                    return;
+                }
+                if (!board.setGameVisibleFor(app.visibilityKey(), menuFor_, show)) board.beepError();
                 markFullDirty(); return;
             }
         }

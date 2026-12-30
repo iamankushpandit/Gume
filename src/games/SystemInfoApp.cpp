@@ -538,8 +538,8 @@ void SystemInfoApp::buildNetworkRows(GameHost& host) {
     rows_.addRow("NTP server", board.ntpServer());
     rows_.addRow("Fallbacks", "time.google.com, time.cloudflare.com");
     rows_.addRow("TZ lookup", board.tzZoneChosen() ? tr("Disabled (manual zone)") : "ip-api.com");
-    rows_.addRow("Time sync", board.timeSynced() ? tr("Synced") : tr("Free-running"),
-           board.timeSynced() ? Ui::success() : Ui::warning());
+    rows_.addRow("Time sync", Clock::checked() ? tr("Synced") : tr("Free-running"),
+           Clock::checked() ? Ui::success() : Ui::warning());
     char syncText[16];
     snprintf(syncText, sizeof(syncText), "%u h", static_cast<unsigned>(board.ntpResyncHours()));
     rows_.addRow("Resync", syncText);
@@ -613,7 +613,7 @@ void SystemInfoApp::buildBleRows(GameHost& host) {
         rows_.addRow("BLE Beacon", board.bleBeaconEnabled() ? tr("On (radio down)") : tr("Off"),
                board.bleBeaconEnabled() ? Ui::warning() : Ui::muted());
         rows_.addRow("Broadcasting", tr("Nothing"), Ui::success());
-        rows_.addRow("Turn on in", tr("Settings > Beacon"), Ui::muted());
+        rows_.addRow("Turn on in", tr("Settings > Nearby"), Ui::muted());
     }
 
     /* Section title doubles as the configured/broadcast label, so no row below

@@ -33,6 +33,7 @@
 #include "HostAndroid.h"
 #include "HostPhones.h"
 #include "HostPlatform.h"
+#include "HostRuntime.h"
 #include "HostSwipe.h"
 #include "BoardConfig.h"
 
@@ -527,7 +528,8 @@ bool begin(int, char**) {
     /* Phones as party buzzers, on a tablet that has an HDMI socket and no
      * other (HostPhones looks for one). No remote: the screen is touch, and
      * nothing needs a phone to reach it. The page listens only once the
-     * phone button is pressed, on the network the tablet is on. */
+     * phone button or the Group games tile is pressed, on the network the
+     * tablet is on. */
     HostPhones::Setup phones;
     phones.always = false;
     phones.firstCard = false;
@@ -614,13 +616,14 @@ Contact contact() {
         finger.down = true;
         toFrame(touchX, touchY, finger.x, finger.y);
     }
-    /* Where the screen's Prev and Next are, if it has both and is awake. */
+    /* Where the screen's Prev and Next are, if it has both and is awake, and
+     * is not a game. */
     HostSwipe::Pager pager;
     if (panel && !panel->asleep()) {
         pager.shown = panel->pagerTarget(false, pager.prevX, pager.prevY) &&
                       panel->pagerTarget(true, pager.nextX, pager.nextY);
     }
-    const HostSwipe::Point f = swipe.update(now, finger, pager);
+    const HostSwipe::Point f = swipe.update(now, finger, HostSwipe::outsideGames(HostRuntime::gameUp(), pager));
     if (swipe.turns() != swipeTurnsLogged) {
         swipeTurnsLogged = swipe.turns();
         std::printf("[host] swipe: %s page\n", swipe.lastTurn() > 0 ? "next" : "previous");

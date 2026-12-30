@@ -121,6 +121,13 @@ names its control with `setNextStop(tft, rect)`, in its own coordinates:
 `Renderer::toPanel()` says where that rect is on the panel, which
 `ScaledRenderer` works out as `fillRect()` would and every other renderer
 leaves alone (issue 176).
+`Ui::placeNextStop(rect)` is a clear and a name in one: for the one paint in
+which a screen moves on to another tab, phase or page, never for every repaint.
+`StopPlacement.h` is when a selector is placed, the one rule the boards' and
+the Linux host's both follow (issue 302): afresh on another screen, moved when
+the screen names another control, let go while the saver, sleep or the lock is
+over the screen (`Ui::setScreenAway()`, said by the runtime every frame) and
+put back after. `test/host/stop_placement_test.cpp` holds it.
 And `Ui::screenChanged()` / `screenEpoch()`: a count of the runtime's changes
 of screen, bumped in `leaveActiveGame()` beside the clearing of all of the
 above. A selector tells one screen from the next by it, never by the title,
@@ -322,7 +329,7 @@ ground, and the badge with this console's tag, beside the Bluetooth sign, is
 as tall and in the same ink. A state is a shape and never a colour: arcs lit or
 not, a tick or an exclamation mark, a full card or an empty one, one slash for
 whatever is off. The one colour is the battery's red when it is low, and that
-is a shape too: an exclamation mark beside the number, and no gauge. They were
+is a shape too: an exclamation mark behind the number, and no gauge. They were
 13, 15, 18 and 20 rows in green, amber, red, grey and two inks, each chosen on
 its own: a row of signs that do not share a height reads as a mistake however
 good each one is alone.
@@ -366,13 +373,22 @@ wants space up here has to say what it is taking it from.**
 
 `drawTopBarClock()` redraws only the top bar's time, at the minute, over the old one with its background filled, and refuses (false) when the time changed width; `drawTopBar()` records where it put the clock for it. `Ui::bar()` is the bar's fill, for anything that must stand out on it. `drawTopBar()` carries Home, Lock, Mute, the title and the status cluster, and the bar is full: the cluster is laid out from measured widths off the right edge, so Lock's and Mute's pixels came out of the title (Home narrowed to 32px; the title moved from x=48 to x=62 for Lock, then on to just past the speaker for Mute, `LauncherLayout::topBarTitleLeft()`). `LauncherLayout::topBarHomeRect()` / `topBarLockRect()` / `topBarSpeakerRect()` / `topBarSettingsRect()` are read by both the drawing here and the runtime's hit testing, so a glyph can never end up somewhere its target is not. `drawLockIcon()` takes its proportions from the rect because the same padlock is drawn at 18px in the bar, 24px on the launcher header and 34px on the lock screen.
 
-**A notice goes where it covers nothing, if there is such a place.** `drawTopBar()` draws it in the title's place; the launcher, Profiles and the first-time setup, which have no top bar, each say where (`Game::noticeRect()`, over `NoticePlace.h`: the launcher's header, its pager row or its mark's row, a title's place) and paint that place alone (`drawNotice()`). Each is `drawNoticeBox()`: two short lines beside a bell, and where the words do not fit beside it, without the bell. **`NoticePlace.h` may not hold a place that meets a control**: `test/host/notice_place_test.cpp` tries every panel, both ways up, with every header control there and not. `drawNotification()` is for a screen that names no place, and there is none today: a transient strip along the bottom edge of the panel, full width and `NOTIFICATION_HEIGHT` tall. `notificationRect()` is where the strip is drawn, where a press puts it away, and what the runtime keeps every other painter out of while it is up. It is painted by the runtime **after** the screen has drawn itself, and painted once: while it is up `TftRenderer`'s paint clip leaves its strip out, so nothing a screen draws lands on it, and when it goes the screen is rendered again with the clip turned round, so that the strip is the only thing repainted (`BrainoApp::settleNotice()`). It used to be painted over the header, which hid the header. Nothing accumulates: there is no notification list, because a list nobody clears is furniture.
+**A notice goes where it covers nothing, if there is such a place.** `drawTopBar()` draws it in the title's place; the launcher, Profiles, the first-time setup and Nearby's two naming pages, which have no top bar, each say where (`Game::noticeRect()`, over `NoticePlace.h`: the launcher's header, its pager row or its mark's row, a title's place) and paint that place alone (`drawNotice()`). Each is `drawNoticeBox()`: two short lines beside a bell, and where the words do not fit beside it, without the bell. **`NoticePlace.h` may not hold a place that meets a control**: `test/host/notice_place_test.cpp` tries every panel, both ways up, with every header control there and not. `drawNotification()` is for a screen that names no place, and there is none today: a transient strip along the bottom edge of the panel, full width and `NOTIFICATION_HEIGHT` tall. `notificationRect()` is where the strip is drawn, where a press puts it away, and what the runtime keeps every other painter out of while it is up. It is painted by the runtime **after** the screen has drawn itself, and painted once: while it is up `TftRenderer`'s paint clip leaves its strip out, so nothing a screen draws lands on it, and when it goes the screen is rendered again with the clip turned round, so that the strip is the only thing repainted (`BrainoApp::settleNotice()`). It used to be painted over the header, which hid the header. Nothing accumulates: there is no notification list, because a list nobody clears is furniture.
 
 `TftRenderer::setPaintClip()` is that clip, and it is laid over whatever viewport a screen sets for itself rather than replacing it. The panel driver has one viewport, so the two are resolved into one by `PaintClip::resolve()` -- pure arithmetic in `PaintClip.h`, checked on a desk by `test/host/paint_clip_test.cpp` because the PC build's panel keeps a paint clip of its own and never runs that half. Every viewport here is set with `vpDatum` false, a clip and nothing more, and that is the kind this can cut on any side. Image rows go through a raw window that no viewport clips; `pushPixels()` cuts them to the clip one row at a time, which is how every blit in `Ui.cpp` sends them.
 
 ## Keypad
 
-`Ui::Keypad` is the on-screen QWERTY keyboard, and it is the ONLY one. There
+`Ui::Keypad` is the on-screen QWERTY keyboard every text field uses but one:
+a console nearby is named on `NamePad.h`'s, laid out for a d-pad (issue 283).
+That one's rows are all the full width, because the arrows go round its edges:
+the screen says so with `Ui::setWrapStops(true)` (`Stops.h`), and both
+selectors then move by `FocusMath::stepOrRound()`. Say it only where a whole
+screen is one block of keys -- never where a page turns at the end of a row or
+a list scrolls -- and keep every row the full width, or round the edge is not
+in line. A change of its layer draws the keys over themselves
+(`NearbyApp::drawKeys()`) and clears nothing. `test/host/name_pad_test.cpp`
+walks it on every panel. `Ui::Keypad` before that was the only one: there
 were two hand-rolled copies before it -- ProfileApp's rename and WifiApp's
 password entry -- each with its own grid maths, and a third was about to be
 written for naming a Nearby peer.
@@ -389,8 +405,7 @@ and centred, because that is what QWERTY is. **It types small letters too**:
 the table is the capitals and `lower` turns a letter small, in `keyAt()`,
 `hit()` and `draw()` alike. The layer is the caller's, like its draft, and a
 name field behaves like a phone -- a capital while the draft is empty, small
-letters after the first letter, `SHIFT` turns it over (ProfileRename.cpp,
-NearbyApp.cpp). It was capitals only, so the firmware could name a player
+letters after the first letter, `SHIFT` turns it over (ProfileRename.cpp). It was capitals only, so the firmware could name a player
 "admin" and a person could not. **It is anchored to the BOTTOM of the panel**, above a
 `bottomReserve` the caller names -- `FOOTER_BUTTON` for a Cancel at
 `screenH-30`, `FOOTER_NONE` otherwise. It used to be placed from the top with a

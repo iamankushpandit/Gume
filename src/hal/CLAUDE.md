@@ -29,12 +29,15 @@ A peripheral the board does not wire is `PIN_NONE`, and the caller guards: `BOAR
   What a record may hold is stated at the top of `TrafficLog.h`: a summary,
   never a body, and nothing that identifies the network or the person
 - `BoardUpdate.cpp` - the update-availability check: fetch, parse, version
-  compare, and the once-a-day gate. A notice, never an update -- nothing here
-  downloads or installs firmware. See `include/UpdateChannel.h`. It compares
-  `BRAINO_VERSION`, the one place under `src/` that reads it: everything that
-  shows a version shows `FIRMWARE_VERSION`, which adds `+<device>`. An
-  experimental image (`GUME_EXPERIMENTAL`) takes only its own board's line of
-  the manifest, never the `*` fallback
+  compare, and the once-a-day gate. What the notice last said, and when, is in
+  RAM as well as stored: the runtime asks every frame, and a storage that does
+  not take it would otherwise have the notice back the moment it went. A
+  notice, never an update -- nothing here downloads or installs firmware. See
+  `include/UpdateChannel.h`. It compares `BRAINO_VERSION`, the one place under
+  `src/` that reads it: everything that shows a version shows
+  `FIRMWARE_VERSION`, which adds `+<device>`. An experimental image
+  (`GUME_EXPERIMENTAL`) takes only its own board's line of the manifest, never
+  the `*` fallback
 - `UpdateGate.h` - when that check may run, pure and host-tested
   (`test/host/update_gate_test.cpp`): once a day, half an hour after a try,
   never while a game from a card is open (and then no radio is wanted for
@@ -64,17 +67,23 @@ NVS via `Preferences`, in the legacy application namespace.
 
 Five player slots plus a permanent Guest (`MAX_PLAYERS = 5`, `GUEST_INDEX = 5`, names capped at `PROFILE_NAME_MAX = 9` — `NAME_MAX` is a POSIX macro, hence the odd name). **Guest drops every write** through the scoped setters; that is deliberate, not a bug to fix.
 
-Per-profile: scores, best/worst, mastery blobs, game visibility (`gameVisibleFor`). Visibility is one `p<N>_gvis` blob keyed by each game's id, never its launcher index -- `GameVisibility.h` is the table, pure and host-tested, and `Board` keeps the active player's in RAM because the launcher asks it for every tile. Schema 3 (`migrateGameVisibility()`, called by the runtime after `begin()` because only it knows which game is at which index) folds the old per-index `p<N>_gv<I>` bools in. A player's own theme and saver (`p<N>_look`, `PlayerLook.h`; never the administrator's or Guest's) is per-profile too, and absent unless the administrator gave one; `playerLook()` / `setPlayerLook()` refuse the administrator's slot and Guest, and `activeThemeMode()` / `activeSaverStyle()` fall back to the console's. Global: theme, saver, language, layout, screen flip, brightness, Wi-Fi credentials, NTP, NTP resync interval, timezone.
+Per-profile: scores, best/worst, mastery blobs, game visibility (`gameVisibleFor`). Visibility is one `p<N>_gvis` blob keyed by each game's id, never its launcher index -- `GameVisibility.h` is the table, pure and host-tested, and `Board` keeps the active player's in RAM because the launcher asks it for every tile. `setGameVisibleFor()` and `storeVisibility()` answer whether the storage took the list, and one it did not take is read again: left in RAM it would show a change that is not there. Schema 3 (`migrateGameVisibility()`, called by the runtime after `begin()` because only it knows which game is at which index) folds the old per-index `p<N>_gv<I>` bools in. A player's own theme and saver (`p<N>_look`, `PlayerLook.h`; never the administrator's or Guest's) is per-profile too, and absent unless the administrator gave one; `playerLook()` / `setPlayerLook()` refuse the administrator's slot and Guest, and `activeThemeMode()` / `activeSaverStyle()` fall back to the console's. Global: theme, saver, language, layout, screen flip, brightness, Wi-Fi credentials, NTP, NTP resync interval, timezone.
 
 **One slot is the console's own.** `loadConsoleBlob()` / `saveConsoleBlob()` /
 `clearConsoleBlob()` keep a blob under `CONSOLE_SLOT` (9), outside the players'
-slots: the state of a game being played against another console. It is not a
+slots: the state of a game being played against another console, and which
+games from a card the administrator approved. It is not a
 player's data -- the other console is playing this console, whoever is holding
 it -- so a change of player does not touch it, removing a player does not move
 or clear it, and Guest's rule that nothing is written does not apply to it.
-Scores and progress never go there, and nothing in it is transmitted.
+Scores and progress never go there, and nothing in it is transmitted. Load
+answers whether one of that length was there and read, and save whether the
+storage took it: a full one keeps what was there before and says so only here,
+on Linux and Android as on a board, and the card games' approvals depend on
+knowing (`CardGrant::settleShelf()`).
+`hasConsoleBlob()` tells one never kept from one that cannot be read.
 
-Deleting a player is a storage operation, not a name-list edit. `removePlayer()` clears the deleted slot's `pN_` keys, moves every later slot down by enumerating NVS entries in the application namespace, copies supported NVS types with fixed static scratch buffers, and clears the old last slot. Deleting the active player switches to Guest; deleting a lower slot shifts the active index down so the same real player stays active.
+The first player added is the administrator: the runtime adds one as a new console starts, and `addPlayer()` sees to it for a console whose storage took nobody then and does later, which would otherwise have players and no administrator for good. Deleting a player is a storage operation, not a name-list edit. `removePlayer()` clears the deleted slot's `pN_` keys first, and where the storage does not take that -- a full card, on Linux and Android -- answers false with nobody moved and no player's file gone; then it moves every later slot down by enumerating NVS entries in the application namespace, copies supported NVS types with fixed static scratch buffers, and clears the old last slot. Deleting the active player switches to Guest; deleting a lower slot shifts the active index down so the same real player stays active.
 
 `storageTelemetry()` reports default-partition NVS entries plus the application and watchdog namespace entry counts. System Info -> Memory shows that data with 80% warning and 92% critical soft quota thresholds. Do not call it from per-frame render paths; it enumerates flash-backed metadata.
 
@@ -321,13 +330,15 @@ what the last look found, not a mount.
 - **Balance every hold**, on every return. `drawBmp()` and
   `ContentLoader` do it with a small struct whose destructor lets go.
 - **`SD.begin()` and `SD.end()` appear in `Board.cpp` and nowhere else.**
-- The pins are the profile's `SdProfile`. The two `wasmspike*` bench
-  images alone may name others (`WASM_SPIKE_SD_*`), for the 4-inch board
-  whose slot is not in its profile.
+- The pins are the profile's `SdProfile`, and it is always SPI. A slot wired
+  for SDMMC (the FNK0104B's) is read over SPI on the same contacts: CMD is
+  MOSI, D0 is MISO, D3 is CS, and D1 and D2 are left alone.
 
 ### RGB LED
 
 LEDC PWM, common anode (inverted drive). `setRgbColor()` holds a colour, `pulseRgb()` shows one briefly, `tickRgb()` fades it and must be called every frame from the main loop. `beepOk()`/`beepError()` live in `BoardAudioCues.cpp` now and are the two cues that also pulse the LED; a screen wanting any other sound calls `playSound()` and pulses the LED itself if the moment deserves a colour. On a board with no audio path the pulse is the whole of the feedback, which is why the ones that replace a `beepOk()` keep it by hand. Whether the drive is inverted comes from `BOARD.rgb.commonAnode`, not from an assumption in the driver.
+
+**Where it is one addressable pixel, `PixelLed.cpp` sends it the colour.** `BOARD.rgb.pixel` is the data line of a WS2812 -- the Freenove FNK0104B's, on GPIO42 -- and `GUME_HAS_PIXEL_LED` compiles the driver, into that image alone. It sits behind `setRgb()`/`setRgbColor()` like the expander, so a beep's pulse, the saver, the lock screen, the find alert and the console's `lights` need nothing of their own. The RMT peripheral sends the 24 bits from its own memory, so nothing waits and no interrupt is held off. A pixel takes a new colour only after 400 us of quiet; one asked for sooner is kept and sent by `tickRgb()` on the next frame, which is what `PixelCode::Wanted` decides (pure, `test/host/pixel_code_test.cpp`). It is also why the driver sends off at boot: a pixel keeps its colour through a restart. The levels are quartered on the way out, because a pixel at full is a torch behind the panel.
 
 **On an I2C expander it is on or off.** When `BOARD.rgb.expander` is set -- the Attaky Core, red P1_0, green P1_1, blue P1_2 on the AW9523 at 0x59 -- `r`/`g`/`b` are that expander's ports and there is no LEDC: `Board::begin()` calls `BoardExpander::setupLed()` once the touch reset has been released (that release writes the whole bank), and `setRgb()`/`setRgbColor()` go through `driveExpanderRgb()`. A colour is shown as the channels at least half as bright as its brightest (`litAtAll()`), so grey is white and orange is red. Every write is a read-modify-write of the LED's own bits -- P1_3 beside them is the touch reset -- and a failed read writes nothing rather than guessing the rest of the byte. `rgbExpanderBits_` skips the bus entirely when the colour has not changed, which matters because the saver sets one per rally and the lock screen clears it on entry. GPIO mode, not the AW9523's LED current mode: dimming would be a register per channel and a second way to get the anode wrong, for a status light.
 
@@ -381,7 +392,7 @@ Two things it deliberately does not do. It never reads the key during boot — B
 
 ## Code only some boards carry
 
-Five macros say what a board's image carries beyond the common firmware, and every one of them is defined in a board header and nowhere else. `GUME_TOUCH_CAPACITIVE` (Wire, the FT6336U) is stated by every board header -- 1 on the Attaky Core and the FNK0104B, and on the Linux build's `host/boards/host.h`. The other four are switched on only in `attaky-core.h`: `GUME_HAS_IO_EXPANDER` (`BoardExpander.cpp`), `GUME_HAS_NAV_KEYS` (`BoardKeys.cpp`), `GUME_HAS_KEYBOARD` and `GUME_HAS_ATTAKY_MODULES` (`modules/`, `BoardModules.cpp`). `BoardConfig.h` defaults those four to 0 and static_asserts that the profile agrees with it in both directions, and the board header writes the dependent profile fields from the macro, as it writes `TouchKind`.
+Six macros say what a board's image carries beyond the common firmware, and every one of them is defined in a board header and nowhere else. `GUME_TOUCH_CAPACITIVE` (Wire, the FT6336U) is stated by every board header -- 1 on the Attaky Core and the FNK0104B, and on the Linux build's `host/boards/host.h`. `GUME_HAS_PIXEL_LED` (`PixelLed.cpp`) is 1 in `fnk0104b.h` alone, defaults to 0 and is held to the profile the same way. The other four are switched on only in `attaky-core.h`: `GUME_HAS_IO_EXPANDER` (`BoardExpander.cpp`), `GUME_HAS_NAV_KEYS` (`BoardKeys.cpp`), `GUME_HAS_KEYBOARD` and `GUME_HAS_ATTAKY_MODULES` (`modules/`, `BoardModules.cpp`). `BoardConfig.h` defaults those four to 0 and static_asserts that the profile agrees with it in both directions, and the board header writes the dependent profile fields from the macro, as it writes `TouchKind`.
 
 **Attaky code compiles only into the Attaky image.** That is checked, not intended: on every other product environment `xtensa-esp32-elf-nm -C` on `firmware.elf` shows none of `pollControls`, `pollTypedChar`, `typedChar`, `selectorFrame`, `Focus::`, `BoardExpander`, `sampleModuleBattery`, `Modules::`, `i2sUp`, and its RAM is `dev`'s. `python tools/check_platforms.py --elf .pio/build` reads every built image and fails on any of those names outside the Attaky image, and without `--elf` checks that the four macros are switched on in `attaky-core.h` alone. The way to keep it true is **whole files that compile to nothing** -- `#if GUME_HAS_X` round the entire body -- with the declarations they need behind the same macro, and an inline no-op in the header where shared code has to call across (`Modules::probeAll()`, `Modules::allows()`, `Modules::panelSleep()`, `Board::keepExpanderRgbDark()`, `hostTypedChar()` in `Game.h`, the `Focus::note*()` calls in `TftRenderer.h`, `SystemInfoApp::addModuleRows()`, `AboutApp::renderModules()`). A shared file that grows a scattered `#if` is the thing to avoid; a profile `if (BOARD.hasX())` is not a substitute, because both arms of it still compile and every declaration it needs stays in every class.
 
@@ -606,6 +617,11 @@ OTA API, which no image carries (`check_privacy.py`).
 ## Clock.{h,cpp}
 
 Time/date formatting and sync-state helpers over `getLocalTime()` -- the ESP32's RTC on a board, the system clock through the shim on Linux.
+Two answers, not one: `synced()` is "there is a date", which a reset board and a
+Raspberry Pi have from before they started, and is for filing something under a
+day; `checked()` is "a time server has answered since this start", and is what
+every check mark draws. `Board::noteTimeSyncSuccess()` sets it, from the UDP
+probe's answer and from lwIP's (`drainSntpAnswers()`), and from nowhere else.
 
 ## Battery sensing
 

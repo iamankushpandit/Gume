@@ -47,7 +47,7 @@ jobs:
     outputs:
       ready: ${{ steps.ready.outputs.ready }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Is every release of this version out?
         id: ready
@@ -64,7 +64,7 @@ jobs:
     if: needs.ready.outputs.ready == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # `enablement: true` turns Pages on for the repository the first time
       # this runs, so the site does not need a visit to Settings -> Pages to go
@@ -72,12 +72,12 @@ jobs:
       # the API refuses when the repository's default workflow permissions are
       # read-only, and that must not cost us the firmware build -- the deploy
       # job is the honest test of whether Pages is on.
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
         continue-on-error: true
         with:
           enablement: true
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -85,7 +85,7 @@ jobs:
       # 5.4.0's binaries are the same 5.4.0 binaries next month. The fetch tool
       # skips anything already on disk, so a warm cache costs one API call.
       - name: Cache published release binaries
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: site/_releases
           key: release-firmware-${{ github.sha }}
@@ -169,7 +169,7 @@ jobs:
       # toolchains rather than two of 1.2 GB each; ci.yml's push to main
       # usually saves it first.
       - name: Cache PlatformIO
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.platformio
@@ -195,7 +195,7 @@ jobs:
       # end (ci.yml says what that cost). `objects-pages-`, so that no
       # restore key here or in ci.yml picks up the other's.
       - name: Restore compiled objects
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .pio/build_cache
           key: objects-pages-${{ runner.os }}-${{ hashFiles('platformio.ini') }}-${{ github.sha }}
@@ -217,9 +217,7 @@ jobs:
       # earlier and appeared in neither this list nor ci.yml's. Eleven
       # diagnostic builds ran on every push to main to publish a page that
       # offers none of them, and the three that needed watching were the three
-      # nobody watched. ci.yml builds a probe when its own source or
-      # platformio.ini moves, which is the change that can break it; the page
-      # deploy has no business compiling a bench tool at all.
+      # nobody watched. No workflow builds a bench probe now.
       - name: Build the firmware the installer offers
         # --product only: an `experimental` environment is not on the page,
         # so it is not built for it (tools/envs.py).
@@ -238,7 +236,7 @@ jobs:
           echo "After:  $(du -sh .pio/build_cache | cut -f1)"
 
       - name: Save compiled objects
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .pio/build_cache
           key: objects-pages-${{ runner.os }}-${{ hashFiles('platformio.ini') }}-${{ github.sha }}
@@ -336,9 +334,11 @@ jobs:
           print("all manifests resolve")
           PY
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+          # .nojekyll is one: left out since v4 of this action unless asked for.
+          include-hidden-files: true
 
   deploy:
     needs: build
@@ -348,4 +348,17 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+
+  # The site as people get it, once it is up: release.yml starts this workflow
+  # when a release is out, so this is the last thing a release does. The wait
+  # is for GitHub's copies of the pages, which can lag ten minutes behind.
+  live:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Does the live site give this version, and count it?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/live_site.py --wait 900

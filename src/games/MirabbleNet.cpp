@@ -10,6 +10,7 @@
 #include "MirabbleGame.h"
 
 #include "engine/NearbyPlay.h"
+#include "engine/PeerNames.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
@@ -299,7 +300,7 @@ void MirabbleGame::pollRemote(AppContext& host, uint32_t now) {
     (void)now;
     NearbyTurn t;
     const bool heard = host.nearbyTurnFrom(opponent_, session_, t);
-    const char* who = opponentName_[0] != 0 ? opponentName_ : opponent_;
+    const char* who = PeerNames::of(opponentName_, opponent_);
 
     if (heard && t.ended && t.ply != applied_ && atOrAfter(t.ply, applied_)) {
         char note[96];

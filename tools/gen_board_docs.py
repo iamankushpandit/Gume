@@ -193,6 +193,7 @@ def pin_uses(b, p):
     if not on_expander(rgb):   # expander ports are not GPIOs; see facts()
         for k, what in (("r", "red"), ("g", "green"), ("b", "blue")):
             add(rgb.get(k), "RGB LED", what)
+        add(rgb.get("pixel", "PIN_NONE"), "RGB LED", "one WS2812 pixel, all three colours")
     audio = p.get("AudioProfile", {})
     add(audio.get("speakerPin"), "Audio", "speaker (DAC out)")
     for k, what in (("i2sMclk", "I2S MCLK"), ("i2sBclk", "I2S BCLK"),

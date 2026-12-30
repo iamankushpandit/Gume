@@ -12,7 +12,9 @@
 #include <string.h>
 
 #include "engine/NearbyPlay.h"
+#include "engine/PeerNames.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -67,6 +69,7 @@ void SeaBattleGame::renderLobby(AppContext& host) {
     Ui::drawButton(tft, lobbyRowRect(0, w, h),
                    keptLocal_ ? tr("Continue your game") : tr("Pass and play"), Ui::panel(),
                    Ui::outline(), Ui::text(), false, 2);
+    Ui::setNextStop(tft, lobbyRowRect(0, w, h));
 
     /* One row a console, saying what it is doing: a player can see who is
      * there, who is already in a game and with whom, and why a console they
@@ -76,9 +79,8 @@ void SeaBattleGame::renderLobby(AppContext& host) {
     for (uint8_t i = 0; i < seatCount_ && row <= LOBBY_PEER_ROWS; ++i, ++row) {
         const NearbySeat& seat = seats_[i];
         const Rect r = lobbyRowRect(row, w, h);
-        const char* who = seat.name[0] != 0 ? seat.name : seat.deviceId;
-        const char* partner = seat.partnerName[0] != 0 ? seat.partnerName
-                                                       : seat.partner;
+        const char* who = PeerNames::of(seat.name, seat.deviceId);
+        const char* partner = PeerNames::of(seat.partnerName, seat.partner);
         const Row kind = rowFor(seat);
         label[0] = 0;
         switch (kind) {

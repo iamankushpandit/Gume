@@ -81,13 +81,13 @@ void ProfileApp::applyRenameKey(GameHost& host, char ch) {
         }
         if (editing_ == 0xFF) {
             if (draft_.length() > 0) {
-                board.addPlayer(draft_);
+                if (board.addPlayer(draft_) == 0xFF) board.beepError();   // not on the list
             } else {
                 board.beepError();
                 return;
             }
-        } else if (draft_.length() > 0) {
-            board.setProfileName(editing_, draft_);
+        } else if (draft_.length() > 0 && !board.setProfileName(editing_, draft_)) {
+            board.beepError();   // the list still has the old name
         }
         phase_ = Phase::Pick;
         markFullDirty();

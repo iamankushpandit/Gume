@@ -103,7 +103,12 @@ Inside `render()`, guard static chrome behind `if (needsFullRender())` and draw 
   is not pressed from being a pair (Maze's walls, Odd One Out's squares), and
   the stops under 160 and at least 12px a side. A screen that waits for a tap
   anywhere still needs one stop that is not the header (Sea Battle's
-  hand-over). Check with the host: `BRAINO_FOCUS_LOG=1` logs every stop.
+  hand-over). An answer that is a picture needs its box like any other
+  (Fractions' pies were bare circles, issue 322), a question drawn as a box
+  is told to the selector as nothing to press (`Ui::setBoardStops(rect,
+  false)`), and one to three controls beside buttons need a shadow, as
+  `Ui::drawButton()` and `drawChip()` draw, or they are taken for cards.
+  `check_answers_with_a_remote()` in `tools/walk_test.py` holds this. Check with the host: `BRAINO_FOCUS_LOG=1` logs every stop.
 - Never block `update()` for more than a second or two. The loop is watchdogged (`Watchdog::TIMEOUT_SECONDS = 12`) and a long busy-wait reboots the device. Games do not feed or touch the watchdog themselves; if you genuinely must block, ask `Board` to do it behind a `Watchdog::Pause`.
 
 ## The four-button quiz screens
@@ -464,6 +469,13 @@ for every question, so a new one leaves the ring where the player put it;
 controls the ring must not come up on, and a new game of that kind goes in
 its `RING_NOT_ON`.
 
+**A lobby, a result and a menu name one too** (issue 302): the row played
+last or the game kept, Play again or New game, the button that opened the page
+just closed. Never End game, Remove, Reset device or Forget. A result shares
+its buttons with the game, so the drawing that names New game when it is over
+clears the name when it is not (`Rect{0, 0, 0, 0}`), or a second result of the
+same visit moves nothing.
+
 Nothing about this transmits. It is derived from the ABSENCE of the beacon
 that is already there, which is why it needed no payload change and no
 agreement about what goes on the air.
@@ -479,8 +491,8 @@ slot.
 
 Who can use it:
 
-- **Switching the radio on is admin-only** -- *Settings -> Device -> Beacon*,
-  then *Nearby*. That is a privacy decision and belongs to an administrator.
+- **Switching the radio on is admin-only** -- *Settings -> Nearby -> Beacon*,
+  then *Nearby play*. That is a privacy decision and belongs to an administrator.
 - **Playing is not.** Nothing in `NearbyPlay` or `ChessGame` checks the active
   profile, so once an administrator has switched it on, any player on the console can
   invite and be invited. Do not add a profile check to a play path; the gate is

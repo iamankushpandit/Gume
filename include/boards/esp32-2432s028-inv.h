@@ -179,6 +179,7 @@ inline constexpr BoardProfile BOARD = {
         /* b           */ 17,
         /* commonAnode */ true,
         /* expander    */ 0,
+        /* pixel       */ PIN_NONE,
     },
 
     /* GPIO26 (DAC channel 2) feeds an onboard SC8002B amplifier and the JST

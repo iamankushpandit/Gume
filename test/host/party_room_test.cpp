@@ -68,6 +68,24 @@ static void seats() {
     CHECK(r.join(0, 300, "Late", 70000, seat) == Party::Join::Joined && seat == 0);
     CHECK(r.player(0).points == 0);
 
+    /* One that only went quiet keeps it for longer, points and all... */
+    r.award(1, 5);
+    r.drop(1, 100000, true);
+    CHECK(r.expire(100000 + Party::ASLEEP_GRACE_MS - 1) == 0);
+    CHECK(r.join(102, 0, "", 100000 + Party::ASLEEP_GRACE_MS - 1, seat) == Party::Join::Rejoined && seat == 1);
+    CHECK(r.player(1).points == 5);
+    /* ...but not from somebody new in a full room, after the shorter grace,
+     * who gets the seat that has been empty longest. */
+    r.drop(1, 1000000, true);
+    r.drop(4, 1002000, true);
+    CHECK(r.full(1000000 + Party::RECONNECT_GRACE_MS - 1) && !r.makeRoom(1000000 + Party::RECONNECT_GRACE_MS - 1));
+    CHECK(!r.full(1000000 + Party::RECONNECT_GRACE_MS));
+    /* A name typed wholly in Hindi or Russian is none here, and takes no seat. */
+    CHECK(r.join(0, 302, "\xD0\x90\xD0\xBD\xD1\x8F", 1070000, seat) == Party::Join::NoName && r.valid(1) && r.valid(4));
+    CHECK(r.join(0, 301, "New", 1070000, seat) == Party::Join::Joined && seat == 1 && r.player(1).points == 0);
+    CHECK(r.valid(4) && !r.makeRoom(1002000));      // one seat for one newcomer
+    CHECK(r.join(204, 0, "", 1070000, seat) == Party::Join::Rejoined && seat == 4);
+
     /* Leaving frees the seat at once. */
     r.leave(3);
     CHECK(!r.valid(3) && r.seated() == Party::MAX_PLAYERS - 1);

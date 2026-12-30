@@ -10,6 +10,7 @@
 #include "engine/AppRegistry.h"
 #include "GameBuild.h"
 #include "engine/GameNeeds.h"
+#include "engine/GroupGames.h"
 
 #include "games/GameInstances.h"
 #include "hal/Board.h"
@@ -510,8 +511,9 @@ void orderAll() {
 }  // namespace
 #endif
 
+/* The group games' tile is before them all, whoever is playing. */
 uint8_t appVisibleCount(Board& board) {
-    uint8_t count = 0;
+    uint8_t count = GroupGames::tile() != nullptr ? 1 : 0;
 #if GUME_CARD_GAMES
     orderAll();
     if (s_all != nullptr) {
@@ -530,6 +532,10 @@ uint8_t appVisibleCount(Board& board) {
 }
 
 const AppDefinition& appVisibleAt(Board& board, uint8_t filteredIndex) {
+    if (const AppDefinition* group = GroupGames::tile()) {
+        if (filteredIndex == 0) return *group;
+        --filteredIndex;
+    }
 #if GUME_CARD_GAMES
     orderAll();
     uint8_t seen = 0;

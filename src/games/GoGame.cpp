@@ -16,6 +16,7 @@
 using Lang::tr;
 
 #include "engine/AppRegistry.h"
+#include "engine/PeerNames.h"
 #include "ui/Stops.h"
 
 /* Go: a game from its first stone to its score, a tap on the board, the
@@ -95,7 +96,7 @@ const char* GoGame::sideName(uint8_t colour) const {
     }
     if (mode_ == Mode::Remote || mode_ == Mode::Waiting) {
         if (colour == humanColour_) return Lang::key("You");
-        return opponentName_[0] != 0 ? opponentName_ : opponent_;
+        return PeerNames::of(opponentName_, opponent_);
     }
     return colour == Go::BLACK ? Lang::key("Black") : Lang::key("White");
 }

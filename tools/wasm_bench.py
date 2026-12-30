@@ -41,7 +41,12 @@ each step, because the console forgets an unlock two minutes after its last
 command and a run can be longer than that. `wasm <name>` opens the game for
 whoever is playing, so the console refuses it unless the administrator is
 the player using the console or the game has been given to that player --
-pick the administrator on the board first.
+pick the administrator on the board first. Going to sleep, or to the screen
+saver, ends the administrator's session and leaves the board to Guest: it then
+answers `err hidden` and nothing lights, whether its lock screen is switched
+on or off, so wake it and pick the administrator again. `err lockscreen` is
+only for a player who was given the game: hold the button on the lock screen,
+then run the tool again.
 
 The port is opened with DTR and RTS held low, so the board is never reset:
 the 4-inch board can land in a ROM boot loop after a reset (CLAUDE.md, the
@@ -143,7 +148,7 @@ def main():
                     help="seconds to wait first: opening the port can restart a board, "
                          "and a run started while Wi-Fi joins measures the join")
     ap.add_argument("--stack", type=int, default=0,
-                    help="native stack for the interpreter, in KB (4-16; default the console's 10)")
+                    help="native stack for the interpreter, in KB (4-16; default the console's own choice)")
     ap.add_argument("--out", help="where to write the log (default: beside the app)")
     args = ap.parse_args()
 
@@ -220,8 +225,9 @@ def bench(s, args, name):
     # Home: leaving the screen runs end(), which logs the unload and the heap.
     # The run may have outlasted the unlock, so it is sent again first. Not
     # after a refusal that opened nothing (`err hidden`: the player using the
-    # console is not the administrator and was not given the game): what is on
-    # the screen then is theirs. `err failed` leaves the app's own error there.
+    # console is not the administrator and was not given the game; `err
+    # lockscreen`: the lock screen is up): what is on the screen then is
+    # theirs. `err failed` leaves the app's own error there.
     unlock(s, pin)
     if not refused or refused.startswith("err failed"):
         _, tail = command(s, "wasm stop", wait=3.0)

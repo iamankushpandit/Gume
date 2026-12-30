@@ -1,7 +1,7 @@
 # BLE Beacon — design contract
 
 The device may broadcast a BLE presence beacon. It is **off by default** and
-opt-in from *Settings → Beacon*.
+opt-in from *Settings → Nearby → Beacon*.
 
 The governing principle: **if the device transmits something wirelessly, the
 owner must be able to see what it is transmitting, from the device itself.**
@@ -295,7 +295,7 @@ Poking requires Nearby play to be on, which requires the beacon to be on. There
 is no path that pokes while the radio setting says the device is quiet.
 
 Ringing additionally obeys the owner's **Find alert** setting (Settings >
-Sound). With it set to Quiet the banner and the LED still happen and the bell
+Nearby). With it set to Quiet the banner and the LED still happen and the bell
 does not. On Ring, a find will briefly **unmute** a muted console so that it
 can answer, and restore the mute when the alert ends -- see `NearbyPlay`.
 

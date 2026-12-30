@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import agent     # noqa: E402
 import card      # noqa: E402
+import wasm_depth  # noqa: E402  (tools/wasm_depth.py; card.py puts tools/ on the path)
 import scaffold  # noqa: E402
 
 ROOT = card.ROOT
@@ -70,8 +71,8 @@ def _section(kind, body):
     return bytes([kind]) + _leb(len(body)) + body
 
 
-def _module(imports=(), exports=("init", "frame"), pages=1, heap=1200):
-    """A .wasm with the sections card.inspect() reads, and no code."""
+def _module(imports=(), exports=("init", "frame"), pages=1, heap=1200, init=b""):
+    """A .wasm with the sections card.inspect() reads, and no code but `init`."""
     types = _section(1, _leb(1) + b"\x60\x00\x00")
     imp = _section(2, _leb(len(imports)) + b"".join(_name(m) + _name(n) + b"\x00\x00"
                                                     for m, n in imports)) if imports else b""
@@ -81,7 +82,8 @@ def _module(imports=(), exports=("init", "frame"), pages=1, heap=1200):
     exp = _section(7, _leb(len(exports) + 1) + b"".join(
         _name(e) + b"\x00" + _leb(len(imports) + i) for i, e in enumerate(exports))
         + _name("__heap_base") + b"\x03\x00")
-    code = _section(10, _leb(len(exports)) + b"\x02\x00\x0b" * len(exports))
+    bodies = [b"\x00" + (init if e == "init" else b"") + b"\x0b" for e in exports]
+    code = _section(10, _leb(len(exports)) + b"".join(_leb(len(b)) + b for b in bodies))
     return b"\0asm\x01\0\0\0" + types + imp + funcs + mem + glob + exp + code
 
 
@@ -116,6 +118,35 @@ def test_what_a_console_would_refuse_is_said():
     assert any("frame" in p for p in no_frame)
     big = card.problems_in(_inspect(_module(heap=60000)))
     assert any("memory" in p.lower() for p in big)
+
+
+def test_too_deep_a_game_is_not_packed():
+    """The limit src/wasm/WasmDepth.h states, from both sides, and what costs
+    nothing: a way not taken together with another, and a loop's turns."""
+    line = b"\x41\x10\x41\x01\x36\x02\x00"                       # memory[16] = 1
+    fits = (wasm_depth.GAME_DEPTH - wasm_depth.WAY_IN) // wasm_depth.WIDER - 10
+    assert not card.problems_in(_inspect(_module(init=line * fits)))
+    said = card.problems_in(_inspect(_module(init=line * (fits + 20))))
+    assert len(said) == 1 and "init()" in said[0] and "too deep" in said[0], said
+    # if (1) { half } else { half }: only one of them is on the way.
+    either = b"\x41\x01\x04\x40" + line * (fits - 20) + b"\x05" + line * (fits - 20) + b"\x0b"
+    assert not card.problems_in(_inspect(_module(init=either)))
+    # block { block { br_table } first; br out } second -- a switch: the same.
+    switch = (b"\x02\x40\x02\x40\x41\x00\x0e\x01\x00\x01\x0b" + line * (fits - 20) + b"\x0c\x00\x0b")
+    assert not card.problems_in(_inspect(_module(init=switch)))
+    itself = card.problems_in(_inspect(_module(init=b"\x10\x00")))
+    assert len(itself) == 1 and "calls itself (init calls init)" in itself[0], itself
+
+
+def test_no_game_that_worked_in_a_release_is_refused():
+    """The games of past releases are on people's cards, and the ones tracked
+    beside their source ran on the boards in 5.16.0. None may be too deep now."""
+    root = Path(__file__).resolve().parent.parent.parent
+    released = sorted((root / "wasm" / "stuck" / "released").glob("*.wasm"))
+    tracked = [root / "wasm" / n / (n + ".wasm") for n in ("duel", "keeper", "runaway", "spinner", "stress")]
+    assert released
+    for path in released + tracked:
+        assert wasm_depth.problem(path.read_bytes()) is None, (path.name, wasm_depth.problem(path.read_bytes()))
 
 
 def test_listing():

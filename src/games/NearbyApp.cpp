@@ -12,10 +12,11 @@
 #include <string.h>
 
 #include "engine/NearbyPlay.h"
+#include "engine/PeerNames.h"
 #include "hal/BleBeacon.h"
 #include "hal/Board.h"
-#include "ui/Keypad.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -56,11 +57,6 @@ constexpr size_t SCORE_TEXT_CAP = 48;
  * suggests the poke has stopped when it has not. */
 constexpr uint32_t POKED_LABEL_MS = 4000;
 }
-
-/* The draft buffer and the storage it lands in must agree, or a name typed to
- * the on-screen limit would be silently truncated on save. */
-static_assert(NearbyApp::draftCapacity() == Board::PEER_NAME_MAX,
-              "peer name draft buffer must match Board::PEER_NAME_MAX");
 
 const char* NearbyApp::title() const {
     return "Nearby";
@@ -122,8 +118,7 @@ void NearbyApp::rebuildRows(GameHost& host) {
     if (!board.bleBeaconEnabled()) {
         rows_.addSection("Radio");
         rows_.addRow("Beacon", tr("Off"), Ui::muted());
-        rows_.addRow("Turn on in", tr("Settings > Beacon"), Ui::muted());
-        rows_.addRow("Then", tr("Settings > Nearby"), Ui::muted());
+        rows_.addRow("Turn on in", tr("Settings > Nearby"), Ui::muted());
         rowsStale_ = false;
         return;
     }
@@ -174,7 +169,7 @@ void NearbyApp::rebuildRows(GameHost& host) {
          * one. PEER_NAME_MAX is 10 against that ~6 character rule, so a long
          * name is struck through by the rule -- accepted: a truncated name is
          * worse than a decorated one. */
-        const char* label = board.peerName(peer.deviceId);
+        const char* label = PeerNames::shown(board.peerName(peer.deviceId));
         if (focusId_[0] != '\0' && strncmp(focusId_, peer.deviceId, sizeof(focusId_)) == 0) {
             focusRow_ = rows_.count();
         }
@@ -263,145 +258,11 @@ void NearbyApp::rebuildRows(GameHost& host) {
     rowsStale_ = false;
 }
 
-void NearbyApp::clearDraft() {
-    draft_[0] = '\0';
-    draftLen_ = 0;
-}
-
-Rect NearbyApp::nameCancelRect(int16_t screenW, int16_t screenH) const {
-    return Rect{static_cast<int16_t>((screenW - 52) / 2),
-                static_cast<int16_t>(screenH - 30), 52, 22};
-}
-
-/* The naming phase. The keyboard's grid, hit testing and drawing all come from
- * ui/Keypad; what lives here is the only part that is about peers -- what OK
- * means, and the fact that an empty name forgets the device rather than
- * storing a blank one. */
-void NearbyApp::updateName(GameHost& host, const TouchPoint& touch) {
-    Board& board = host.board();
-    const int16_t W = static_cast<int16_t>(host.display().width());
-    const int16_t H = static_cast<int16_t>(host.display().height());
-
-    /* The keyboard came off with the keypad left off: put it back. */
-    if (keypad_.lost()) {
-        markFullDirty();
-    }
-
-    /* A keyboard's character is a press of the keypad key it maps to, and
-     * skips the touch tests entirely -- the touch's coordinates are stale on
-     * its frame. */
-    char ch = Ui::Keypad::fromTyped(hostTypedChar(host));
-    if (ch == 0) {
-        if (!touch.justPressed) {
-            return;
-        }
-        if (nameCancelRect(W, H).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-            phase_ = Phase::List;
-            clearDraft();
-            rowsStale_ = true;
-            markFullDirty();
-            return;
-        }
-        if (keypad_.hidden()) {
-            /* A keyboard is typing the name: the keyboard button and OK,
-             * beside Cancel, are all there is to press. */
-            if (Ui::Typing::toggleRect(W, H).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-                keypad_.show();
-                markFullDirty();
-                return;
-            }
-            ch = Ui::Typing::acceptRect(W, H).contains(touch.x, touch.y, TOUCH_HIT_SLOP)
-                     ? Ui::Keypad::ACCEPT : 0;
-        } else {
-            ch = Ui::Keypad::hit(touch.x, touch.y, W, H, Ui::Keypad::FOOTER_BUTTON, keyLower_);
-        }
-        if (ch == 0) {
-            return;
-        }
-    }
-    /* The keyboard is painted only on a full render, so a change of layer
-     * asks for one. */
-    const bool wasLower = keyLower_;
-    if (ch == Ui::Keypad::SHIFT) {
-        keyLower_ = !keyLower_;
-    } else if (ch == Ui::Keypad::BACKSPACE) {
-        if (draftLen_ > 0) {
-            draft_[--draftLen_] = '\0';
-        }
-        if (draftLen_ == 0) keyLower_ = false;
-    } else if (ch == Ui::Keypad::ACCEPT) {
-        /* An empty draft CLEARS the label, which is why OK is not gated on
-         * there being text: without that, a mistyped name would be permanent.
-         */
-        if (!board.setPeerName(namingId_, draft_)) {
-            board.beepError();
-            return;
-        }
-        board.beepOk();
-        phase_ = Phase::List;
-        clearDraft();
-        rowsStale_ = true;
-        markFullDirty();
-        return;
-    } else if (draftLen_ < DRAFT_MAX) {
-        draft_[draftLen_++] = ch;
-        draft_[draftLen_] = '\0';
-        if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z')) keyLower_ = true;
-    }
-    if (keyLower_ != wasLower && !keypad_.hidden()) {
-        markFullDirty();
-        return;
-    }
-    markDirty();
-}
-
-void NearbyApp::renderName(GameHost& host) {
-    Ui::Renderer& tft = host.display();
-    const int16_t W = static_cast<int16_t>(tft.width());
-    const int16_t H = static_cast<int16_t>(tft.height());
-
-    if (needsFullRender()) {
-        Ui::clear(tft);
-        tft.setTextDatum(MC_DATUM);
-        tft.setTextColor(Ui::muted(), Ui::bg());
-        char heading[96];
-        snprintf(heading, sizeof(heading), tr("Name for %s"), namingId_);
-        tft.drawString(heading, static_cast<int16_t>(W / 2), 8, Ui::Type::Text);
-        Ui::drawButton(tft, nameCancelRect(W, H), tr("Cancel"), Ui::panel(),
-                       Ui::outline(), Ui::text(), false, Ui::Type::Caption);
-        if (keypad_.hidden()) {
-            Ui::Typing::drawHint(tft, W, static_cast<int16_t>(
-                Ui::Typing::fieldRect(W, H, 28).y + Ui::Typing::fieldRect(W, H, 28).h + 10));
-            Ui::Typing::drawToggle(tft, Ui::Typing::toggleRect(W, H));
-            Ui::Typing::drawAccept(tft, Ui::Typing::acceptRect(W, H), tr("OK"));
-        } else {
-            Ui::Keypad::draw(tft, W, H, Ui::Keypad::FOOTER_BUTTON, keyLower_);
-        }
-    }
-
-    /* Only the field repaints per keystroke. The keyboard is 39 buttons and
-     * redrawing it for every letter is most of a frame budget spent on pixels
-     * that did not change. */
-    const int16_t fieldW = static_cast<int16_t>(min<int16_t>(240, W - 40));
-    /* With the keypad off the field takes its space: larger, mid-panel. */
-    const Rect field = keypad_.hidden()
-        ? Ui::Typing::fieldRect(W, H, 28)
-        : Rect{static_cast<int16_t>((W - fieldW) / 2), 28, fieldW, 30};
-    tft.fillRoundRect(field.x, field.y, field.w, field.h, 4, Ui::surface());
-    tft.drawRoundRect(field.x, field.y, field.w, field.h, 4, Ui::outline());
-    tft.setTextColor(Ui::text(), Ui::surface());
-    tft.setTextDatum(MC_DATUM);
-    /* An empty draft says what OK will do, rather than showing nothing and
-     * leaving "will this clear it, or refuse?" to be discovered. */
-    tft.drawString(draftLen_ > 0 ? draft_ : tr("(no name)"),
-                   static_cast<int16_t>(W / 2),
-                   static_cast<int16_t>(field.y + field.h / 2), Ui::Type::Display);
-    tft.setTextDatum(TL_DATUM);
-}
-
 void NearbyApp::update(GameHost& host, const TouchPoint& touch) {
-    if (phase_ == Phase::Name) {
-        updateName(host, touch);
+    /* Only the keyboard goes round at its edges: the list scrolls. */
+    Ui::setWrapStops(phase_ == Phase::Type && !keypad_.hidden());
+    if (phase_ != Phase::List) {
+        updateNaming(host, touch);
         return;
     }
 
@@ -486,14 +347,7 @@ void NearbyApp::update(GameHost& host, const TouchPoint& touch) {
                     return;
                 }
                 const int8_t which = static_cast<int8_t>(action - NAME_ACTION_BASE);
-                snprintf(namingId_, sizeof(namingId_), "%s", pokeTargets_[which]);
-                const char* existing = board.peerName(namingId_);
-                snprintf(draft_, sizeof(draft_), "%s", existing != nullptr ? existing : "");
-                draftLen_ = static_cast<uint8_t>(strlen(draft_));
-                keyLower_ = draftLen_ > 0;
-                phase_ = Phase::Name;
-                keypad_.begin();
-                markFullDirty();
+                startNaming(board, pokeTargets_[which]);
                 return;
             }
             if (action >= FIND_ACTION_BASE &&
@@ -541,8 +395,8 @@ void NearbyApp::update(GameHost& host, const TouchPoint& touch) {
 }
 
 void NearbyApp::renderStatic(GameHost& host) {
-    if (phase_ == Phase::Name) {
-        return;   // renderName() paints the whole phase, chrome included
+    if (phase_ != Phase::List) {
+        return;   // renderNaming() paints the whole phase, chrome included
     }
     Ui::clear(host.display());
     Ui::drawTopBar(host.board(), title());
@@ -550,8 +404,8 @@ void NearbyApp::renderStatic(GameHost& host) {
 }
 
 void NearbyApp::renderDynamic(GameHost& host) {
-    if (phase_ == Phase::Name) {
-        renderName(host);
+    if (phase_ != Phase::List) {
+        renderNaming(host);
         return;
     }
     Board& board = host.board();

@@ -95,6 +95,14 @@ commit as the change they describe. Run every `tools/check_*.py` before you
 commit; "Which rules a machine checks" in `CLAUDE.md` says what each covers
 and which rules only review can catch.
 
+**Every diagram has a figure number and says what it shows.** ("Every diagram has a figure number") In a document it
+is an SVG in `docs/design/` on a line of its own, and the line under it reads
+`*Figure 3. What the picture shows.*`: numbered from 1 in each document, then a
+sentence or two that a reader who has not read the text around it understands.
+A picture that compares two things names both; never only "before" and "now".
+Drawing it is `tools/gen_design_art.py`'s, and `tools/doc_pages.py`, which
+`check_docs.py` runs, refuses a diagram without its line or out of order.
+
 **Every file says who wrote it, and under what licence.** Run
 `python tools/check_licenses.py --fix` on a new file; never hand-type a notice.
 The holder is `iamankushpandit` and nothing else.
@@ -155,7 +163,9 @@ its rules, its course or its pure logic, whose header names the app's id on a
 `// Covers: <id>` line (and, where `docs/TESTS.md` exists, named in one of
 its `test` rows), and a play of it in `tools/walk_test.py` by the
 remote's keys and by the phone's touch pad (`@plays("<id>", "keys")` and
-`@plays("<id>", "touch")`). `tools/check_game_tests.py` fails on an app with
+`@plays("<id>", "touch")`, each with its `@part(covers=, needs=)`;
+[`docs/TESTING-A-PLATFORM.md`](docs/TESTING-A-PLATFORM.md)).
+`tools/check_game_tests.py` fails on an app with
 neither, and runs on every pull request and before every release. The games
 and apps that came before the rule are in `tools/game_tests_baseline.json`, a
 list that may only shrink: never add an id to it, and take one off in the
@@ -203,6 +213,11 @@ the page is not supported.
    the real panel's SPI timing, resistive touch, sound, the radios, the SD
    card or the battery, so a change to any of those is still checked on a
    board.
+6. **Clean up once it is merged.** When your work is on GitHub, remove your
+   worktree and its build output in the same session (`git worktree remove`,
+   never `--force`). Never delete what exists nowhere else, nor videos, their
+   frames or renders; the steps are in `CLAUDE.md`, "Clean up once it is
+   merged".
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

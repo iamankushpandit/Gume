@@ -257,6 +257,34 @@
       "sha256": "b2d75a6f779ff73bce9148fc5e108a9e2a9c8c66f4e08f44ddd7c93077b42ec7",
       "width": 1024,
       "height": 1875
+    },
+    {
+      "id": "mcuatlas",
+      "outlet": "MCU Atlas",
+      "title": "Braino!: a 40-game learning console on the Cheap Yellow Display",
+      "byline": "A field guide to small builds; what it is, what it needs, and which boards it does not run on",
+      "url": "https://mcuatlas.com/projects/braino-40-game-learning-console-on-the-cheap-yellow-display/",
+      "published": "2026-11-28",
+      "archive": "https://web.archive.org/web/20261228223148/https://mcuatlas.com/projects/braino-40-game-learning-console-on-the-cheap-yellow-display/",
+      "screenshot": "mcuatlas.jpg",
+      "captured": "2026-12-28T22:30:17Z",
+      "sha256": "7273a3f2b6767fe8089ebbd4c54e3a059e1f70dba9b044ba98de40502c62223a",
+      "width": 1024,
+      "height": 1360
+    },
+    {
+      "id": "hellodevboard",
+      "outlet": "Hello Dev Board",
+      "title": "Learning game console for kids",
+      "byline": "A page in its directory of dev-board projects; the date is the one it showed when it was first found",
+      "url": "https://hellodevboard.com/en/project-gume",
+      "published": "2026-12-22",
+      "archive": "https://web.archive.org/web/20261228223035/https://hellodevboard.com/en/project-gume",
+      "screenshot": "hellodevboard.jpg",
+      "captured": "2026-12-28T22:30:28Z",
+      "sha256": "1daf4ff637d1afd85758cabe3434e8a97b208ca2c8ddb9660eb889219e6c70fb",
+      "width": 1024,
+      "height": 1200
     }
   ]
 }

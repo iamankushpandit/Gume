@@ -33,6 +33,11 @@ game described. Keep what you do not need to change.
   of thousands of entries is not).
 - The stack is 1 KB. So: no recursion, and no local array bigger than about
   32 bytes. Put a bigger buffer in a `static`.
+- Keep every function short, 15 lines or so, and `frame` shortest of all: it
+  calls one function for the touch, one for the clock and one to draw. On a
+  small console every step of a function holds a little stack until the
+  function returns, so one long function fails where five short ones, called
+  one after another, do not.
 - Do not copy a struct with `=` and do not initialise a local array or struct
   with `= {0}` or `= {...}`: the compiler turns those into `memcpy`/`memset`,
   which do not exist. Set fields one at a time; fill arrays with a `for` loop.

@@ -11,6 +11,8 @@
 #include "ui/Lang.h"
 
 #include "engine/NearbyPlay.h"
+#include "engine/PeerNames.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -137,7 +139,7 @@ void LudoGame::renderTable(AppContext& host) {
         const char* who = hostId_;
         for (uint8_t i = 0; i < peerCount_; ++i) {
             if (strncmp(peers_[i].deviceId, hostId_, 4) == 0 && peers_[i].name[0] != 0) {
-                who = peers_[i].name;
+                who = PeerNames::shown(peers_[i].name);
             }
         }
         const bool leftOut = leftOut_;
@@ -169,7 +171,7 @@ void LudoGame::renderTable(AppContext& host) {
     }
     for (uint8_t r = 0; r < rows; ++r) {
         const NearbySeat& p = peers_[r];
-        const char* who = p.name[0] != 0 ? p.name : p.deviceId;
+        const char* who = PeerNames::of(p.name, p.deviceId);
         const Rect row = tableRowRect(r);
         uint16_t fill = Ui::surface();
         uint16_t ink = Ui::text();
@@ -196,7 +198,7 @@ void LudoGame::renderTable(AppContext& host) {
                  * an outline of one rectangle is what the d-pad's selector
                  * stops on. No shadow: nothing here lifts off the page. */
                 snprintf(line, sizeof(line), tr("%s is playing %s"), who,
-                         p.partnerName[0] != 0 ? p.partnerName : p.partner);
+                         PeerNames::of(p.partnerName, p.partner));
                 tft.fillRoundRect(row.x, row.y, row.w, row.h, 6, Ui::surface());
                 tft.setTextColor(Ui::muted(), Ui::surface());
                 tft.setTextDatum(MC_DATUM);
@@ -232,6 +234,7 @@ void LudoGame::renderTable(AppContext& host) {
                    Ui::surface(), Ui::outline(), Ui::text());
     Ui::drawButton(tft, l.back, tr("Back"), Ui::panel(), Ui::outline(), Ui::text());
     Ui::drawPagerButton(tft, l.start, tr("Start"), hostCanStart(host));
+    Ui::setNextStop(tft, l.start);   // greyed it is no stop, and the first row is taken
 }
 
 // ---- opening and leaving -------------------------------------------------------
@@ -431,7 +434,7 @@ bool LudoGame::guestWait(AppContext& host, uint32_t now) {
         const char* who = hostId_;
         for (uint8_t i = 0; i < peerCount_; ++i) {
             if (sameId(peers_[i].deviceId, hostId_) && peers_[i].name[0] != 0) {
-                who = peers_[i].name;
+                who = PeerNames::shown(peers_[i].name);
             }
         }
         tableGone(host, now, false, Lang::key("%s closed the table"), who);

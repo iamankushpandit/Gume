@@ -9,6 +9,7 @@
 
 #include "MirabbleGame.h"
 #include "engine/AppRegistry.h"
+#include "engine/PeerNames.h"
 #include "engine/Entropy.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
@@ -134,7 +135,7 @@ const char* MirabbleGame::seatName(uint8_t seat) const {
         case Mode::Remote:
         case Mode::Waiting:
             if (seat == ourSeat_) return tr("You");
-            return opponentName_[0] != 0 ? opponentName_ : opponent_;
+            return PeerNames::of(opponentName_, opponent_);
         default: return seat == 0 ? tr("Player 1") : tr("Player 2");
     }
 }
@@ -645,6 +646,10 @@ void MirabbleGame::update(AppContext& host, const TouchPoint& touch) {
         /* The other side's turn: stops that take no press (issue 180). */
         const bool waits = (phase_ == Phase::Computer || phase_ == Phase::Remote) &&
                            mode_ != Mode::Waiting && !watch_.cardShown();
-        Ui::setBoardStops(boardArea(), Ui::boardNow(boardLive(), waits), rackArea());
+        /* Between two players on one console the rack is a button, Show
+         * tiles, and the only way on: it stands apart from the board's rule,
+         * or a remote could never press it. */
+        const bool handover = phase_ == Phase::Handover && !st_.over;
+        Ui::setBoardStops(boardArea(), Ui::boardNow(boardLive(), waits), handover ? Rect{0, 0, 0, 0} : rackArea());
     }
 }

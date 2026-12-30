@@ -170,6 +170,7 @@ inline constexpr BoardProfile BOARD = {
         /* b           */ 17,
         /* commonAnode */ true,
         /* expander    */ 0,
+        /* pixel       */ PIN_NONE,
     },
 
     /* GPIO26 is ESP32 DAC channel 2, driven through I2S_DAC_BUILT_IN into an

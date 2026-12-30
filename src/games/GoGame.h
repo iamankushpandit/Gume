@@ -366,7 +366,7 @@ private:
     /* Why a game just vanished: an English literal, nullptr for none, and
      * the console it names (its own name, never translated). */
     const char* lobbyNote_ = nullptr;
-    char lobbyNoteWho_[11] = {0};
+    char lobbyNoteWho_[24] = {0};
     NearbyWatch watch_;
     bool pausePainted_ = false;
     uint16_t pauseSecondsDrawn_ = 0;

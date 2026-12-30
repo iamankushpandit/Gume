@@ -17,9 +17,11 @@
 #include "ui/Ui.h"
 
 /*
- * Device preferences, in four tabs.
+ * Device preferences, in five tabs.
  *
- * Device holds what the console looks like; Power holds what it does when
+ * Device holds what the console looks like; Nearby holds what it has to do
+ * with other consoles -- the beacon and everything that rides on it (issue
+ * 325, off Device, which had nine buttons); Power holds what it does when
  * nobody is touching it; Sound holds how loud it is, or whether it speaks at
  * all; Admin holds the PIN and the touch calibration. They were one screen
  * until the idle policy arrived -- the grid was already seven buttons and a
@@ -38,6 +40,9 @@ public:
      * again closed at its PIN. Static, because this screen is built afresh
      * in the arena on every visit. */
     static void openOnAdminTab();
+    /* The app Settings is opened from: Wi-Fi and Nearby are opened from here,
+     * so the way back is to the tab and the button that open them. */
+    static void cameFrom(const char* appId);
     void update(GameHost& host, const TouchPoint& touch) override;
     /* While a new PIN is typed the pad has the whole panel, its Back where
      * Home would be: no header, and nothing for the runtime to take there. */
@@ -60,8 +65,8 @@ public:
     void renderDynamic(GameHost& host) override;
 
 private:
-    enum class Tab : uint8_t { Device, Power, Sound, Admin };
-    static constexpr uint8_t TAB_COUNT = 4;
+    enum class Tab : uint8_t { Device, Nearby, Power, Sound, Admin };
+    static constexpr uint8_t TAB_COUNT = 5;
 
     /* Only the admin reaches Settings at all (APP_CAP_ADMIN_ONLY), and the PIN
      * is asked on the way into the admin profile, so there is no lock screen
@@ -71,8 +76,8 @@ private:
      * Tap to ERASE erases (issue 188's other doors). */
     enum class PinTask : uint8_t { None, Current, SetNew, ConfirmNew, Erase };
 
-    /* One accessor, four tabs: the strip is an even division of the width, so
-     * stating it once is what keeps them the same size. Adding a fifth tab is
+    /* One accessor for every tab: the strip is an even division of the width, so
+     * stating it once is what keeps them the same size. Adding a tab is
      * a change to TAB_COUNT and nothing else -- the previous version wrote
      * SCREEN_WIDTH / 3 out three times with the last one fudged to absorb the
      * rounding, which is a thing to get wrong once per tab. */
@@ -123,14 +128,22 @@ private:
     Rect themeRect() const;
     Rect layoutRect() const;
     Rect lightRect() const;
-    Rect bleRect() const;
     Rect wifiRect() const;
     Rect languageRect() const;
     Rect lettersRect() const;
     Rect ntpSyncRect() const;
-    Rect nearbyRect() const;
     Rect resetRect() const;
     Rect brightRect() const;
+
+    /* Nearby tab. The beacon first, because nothing else on the tab does
+     * anything without it; the find alert is about being looked for by
+     * another console, so it is here rather than with the volume. */
+    Rect bleRect() const;
+    Rect nearbyRect() const;
+    Rect newsRect() const;          // Who is playing what
+    Rect findAlertRect() const;
+    Rect whoIsHereRect() const;     // opens Nearby
+    Rect nearbyNotesRect() const;   // what the beacon does, and this console's tag
 
     /* Sound tab. Mute is a switch of its own rather than volume zero, so the
      * level survives being silenced and comes back where it was. The two test
@@ -140,7 +153,6 @@ private:
     Rect volumeRect() const;
     Rect testCueRect() const;
     Rect testVoiceRect() const;
-    Rect findAlertRect() const;
 
     Rect idleActionRect() const;
     Rect idleAfterRect() const;
@@ -158,7 +170,9 @@ private:
     void cycleIdleAction(Board& board);
     void cycleSaverStyle(Board& board, bool back);
     void cycleNtpResyncHours(Board& board);
+    void updateNearbyTab(GameHost& host, const TouchPoint& touch);
     void renderDeviceTab(GameHost& host);
+    void renderNearbyTab(GameHost& host);
     void renderPowerTab(GameHost& host);
     void renderSoundTab(GameHost& host);
     void renderAdminTab(GameHost& host);
@@ -184,6 +198,12 @@ private:
     void deletePinDigit();
 
     Tab tab_ = Tab::Device;
+    /* Where a key's selector stands when the tab is next painted whole
+     * (issue 302): Stay on every repaint but the one that brings it up. Never
+     * on Reset device. */
+    enum class GoOn : uint8_t { Stay, First, Wifi, WhoIsHere, SetupAgain };
+    GoOn goOn_ = GoOn::First;
+    Rect goOnRect() const;
     /* The minus or the plus held down, which steps again on its own until
      * the finger lifts or leaves it (issue 185, LevelSlide::Repeat). */
     enum class Held : uint8_t { None, BrightLess, BrightMore, VolumeLess, VolumeMore };
@@ -200,6 +220,7 @@ private:
     /* Tracked separately from the value: "0000" and an empty field are the
      * same number, so the value alone cannot say how many digits are in. */
     uint8_t enteredPinDigits_ = 0;
+    bool pinTyped_ = false;   // a digit since the pad came up, Deleted or not
 
     PinTask pinTask_ = PinTask::None;
     /* Whether this visit's text field leaves its on-screen keypad off,

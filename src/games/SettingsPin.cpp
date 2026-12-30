@@ -13,6 +13,7 @@
 #include "hal/Board.h"
 #include "hal/ScreenPin.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -122,6 +123,7 @@ void SettingsApp::appendPinDigit(uint8_t digit) {
     if (enteredPinDigits_ < PIN_LENGTH) {
         enteredPin_ = static_cast<uint16_t>(enteredPin_ * 10 + digit);
         enteredPinDigits_++;
+        pinTyped_ = true;
         markDirty();
     }
 }
@@ -147,6 +149,7 @@ void SettingsApp::confirmPin(GameHost& host) {
     const uint16_t value = enteredPin_;
     enteredPin_ = 0;
     enteredPinDigits_ = 0;
+    pinTyped_ = false;
 
     switch (pinTask_) {
         case PinTask::None:
@@ -346,6 +349,16 @@ void SettingsApp::renderPinDots(GameHost& host) {
         tft.fillCircle(x, dotY, dotR, fill);
         tft.drawCircle(x, dotY, dotR, Ui::outline());
     }
+    /* A key's selector starts on the first key and is on OK once the PIN is
+     * whole -- but not where OK erases the console. Between the two it stays
+     * where it is, or the Delete after a Delete would type a 1. */
+    const int16_t H = static_cast<int16_t>(tft.height());
+    const bool whole = enteredPinDigits_ == PIN_LENGTH;
+    if ((whole || big) && pinTask_ == PinTask::Erase) return;
+    Ui::setNextStop(big     ? Ui::Typing::acceptRect(W, H)
+                    : whole ? pinConfirmRect(W, H)
+                    : pinTyped_ ? Rect{0, 0, 0, 0}
+                                : pinKeyRect(0, 0, W, H));
 }
 
 void SettingsApp::renderAdminTab(GameHost& host) {

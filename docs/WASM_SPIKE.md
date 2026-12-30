@@ -63,7 +63,7 @@ Every line is behind `GUME_CARD_GAMES`.
 | The stress app | `wasm/stress/stress.c`, `build.sh` (clang `--target=wasm32 -Os`, no libc) |
 | A game across two consoles, as an app | `wasm/duel/duel.c`, `build.sh` |
 | Bench driver: sends the app, runs it, reads the log back | `tools/wasm_bench.py` |
-| Two environments, never products | `env:wasmspike` (E32R28T-1) and `env:wasmspike_e32r40t` (E32R40T), both on `partitions_wasm_spike.csv`. The E32R40T's profile declares no SD slot, so its environment names the slot's pins (`-D WASM_SPIKE_SD_*`: CS 5, MOSI 23, MISO 19, SCK 18, as the maker's pin table gives them) and the spike mounts the card itself |
+| Two environments, never products | `env:wasmspike` (E32R28T-1) and `env:wasmspike_e32r40t` (E32R40T), both on `partitions_wasm_spike.csv`. The E32R40T's profile declared no SD slot until 5.17, so its environment named the slot's pins (`-D WASM_SPIKE_SD_*`: CS 5, MOSI 23, MISO 19, SCK 18, as the maker's pin table gives them) and the spike mounts the card itself |
 
 ### Why wasm3
 
@@ -321,7 +321,8 @@ same environment's 3,735,552-byte partition).
    runs before it returns, and a caller keeps its share while its callee
    runs -- so it is the length of the app's functions that decides the
    stack, and `-fno-inline` plus short functions took the game from 9.6 KB
-   to 7.4-7.9 KB. RISC-V chips (ESP32-C3,
+   to 7.4-7.9 KB. A game that went past the end restarted the console until
+   5.17; now it is ended ("A game that goes too deep", below). RISC-V chips (ESP32-C3,
    C6) would not have this problem; nothing here measured one.
 3. **The interpreter runs from flash.** wasm3 puts its handlers in IRAM on
    an ESP32 and the console's IRAM is full, so `-D M3_IN_IRAM` (wasm3's own
@@ -643,7 +644,8 @@ callee runs. The duel game reached 9.6 KB as one long `frame()`; split into
 functions of a few lines each it reached 5.5 KB on the same moves. So an SDK
 for these apps would ship `-fno-inline` and a rule about short functions --
 or a native stack measured per app, which the load log already reports
-(`stack_deepest`).
+(`stack_deepest`). It is measured from the `.wasm` since 5.17:
+`tools/wasm_depth.py`.
 
 ## Towards a framework: apps from removable storage
 
@@ -689,6 +691,7 @@ card images and the Android build now set. What the owner decided on
 | File checks before a game runs | SHA-256 against the listing and against the hash kept when it was given; format and API version | `WasmApp::load()`, `WasmShelf::fileGiven()` |
 | Memory cap | the listing's `memory`, never above the console's | `WasmApp::load()` |
 | A watchdog | loading a game and every call into it may take 3 s; past that the game is ended, the console goes home and says so | `WasmGuard.h`, `runGuarded()` in `WasmApp.cpp`, `tools/wasm3_patch.py` |
+| A limit on depth | a game that would run out of the interpreter's stack is ended before it does, the console goes home and says so; the packer and the game maker refuse such a game first | `WasmDepth.h`, `WasmStack*.cpp`, `tools/wasm3_patch.py`, `tools/wasm_depth.py` |
 | Drawing stays in the game's area | every coordinate and size must fit in 16 bits before it is added to anything; a blit is placed by the same arithmetic | `WasmClip.h`, `WasmDraw.cpp` |
 | No log file on a product; a bench's bounded | an app is heard four lines a second; a bench's file is under 8 KB a run and written at most every 5 s while playing | `WasmLog.h`, `WasmApp.cpp` |
 | Only a game in a folder with a good listing is listed or run; nothing written to the console's NVS | a bare `<name>.wasm` and `wasm-put` on a bench only | `CardBench.h`, `WasmFilesEsp32.cpp`, `HostWasmFiles.cpp`, `WasmPlay.cpp` |
@@ -751,6 +754,48 @@ to miss, because it is what the console clears to: a game that blacked its
 area once and then repaints only the field in the middle is left alone too. Starting a game is the
 only thing that makes one written with no thought of this draw its screen.
 `wasm/sandbox/wake.py` shows each of these on the PC build.
+
+**A game that goes too deep.** On an ESP32 every instruction a function runs
+keeps 48 bytes of stack until the function returns (Bottlenecks, item 2), so
+a long function, or a call at the end of one, can use up the interpreter's
+stack in a game that does very little. That used to run into whatever lay
+below and restart the console; Tap Square's first screen came within 228
+bytes of it. Four things now:
+
+- wasm3 looks before every instruction whether the stack still has
+  `WasmDepth::KEEP_BACK` (1 KB) in it, and as it compiles a block inside a
+  block (`tools/wasm3_patch.py`). When it has not, the game ends as one that
+  took too long does: the console goes home and says "The game is too big for
+  this console." The look costs three machine instructions and 5.3 KB of flash.
+  A host function called with little left runs on the console's own stack.
+- The stack is as much as the board has to spare
+  (`WasmDepth::stackFor()`): 11 KB on the plain boards, of which a game may
+  use 10, as in 5.16.0, and 16 or 24 KB where there is more memory. It was 10 KB on all of
+  them, with nothing kept back. The plain boards get it above 38 KB free, where
+  5.16.0 asked for 40: the firmware's own static RAM has grown by 1.7 KB since,
+  so the same board has that much less to offer, and `wasm_depth_test` fails if
+  it grows past what the 38 KB allow for.
+- `tools/wasm_depth.py` works a game's depth out from its `.wasm`: the
+  longest way through its functions, 48 bytes for each instruction and 64 for
+  those that keep more, reading and writing memory among them. `tools/pack_card_games.py`
+  prints it with the game's size and memory, and both it and the game maker
+  refuse a game over 10 KB, or one whose functions call themselves, saying
+  which function to split.
+- `wasm/stress` has two scenes about shape, one long function and eight
+  inside one another, which take it to just under the limit; it only had
+  scenes about work before, and work is not what uses this stack.
+
+The PC build cannot show the ESP32's case, because there wasm3's calls are
+jumps. `wasm/stuck/on_chip.py` can, without a board: it sends the games that
+go too deep to `env:qemu_cards`, the firmware's own ESP32 code in QEMU, and
+looks that each is ended and the console carries on. The games of past
+releases, in `wasm/stuck/released/`, have to play there.
+
+What a small board has room for altogether is another question: it has about 39
+to 47 KB free as a game opens (41 to 49 measured on the 4-inch board, less that
+growth), while the runtime reads a file of up to 64 KB and
+gives up to 48 KB of memory. A game near either is refused as it loads, which
+is safe, but nobody is told before the card is made (issue 335).
 
 **A game that will not give the turn back.** Loading a game -- reading the
 module, the values its memory and tables start with, its start function --
@@ -905,7 +950,14 @@ Opening the port can restart the board, so `--settle` waits for Wi-Fi and
 the clock before the run. `wasm_bench.py` asks for the admin PIN (or reads
 `BRAINO_ADMIN_PIN`) and sends `unlock` before each step. By hand: type
 `unlock <admin PIN>`, then `wasm stress` on the serial console (`wasm` lists
-what it finds, `wasm stop` ends it, `wasm log stress` reads the log back). On the PC build:
+what it finds, `wasm stop` ends it, `wasm log stress` reads the log back).
+It opens the app for whoever is playing, so pick the administrator on the
+board first. Going to sleep, or to the screen saver, ends the administrator's
+session and leaves the board to Guest: the answer is then `err hidden` and
+nothing lights, with the lock screen switched off (`set wakelock off`) or not.
+Wake the board, pick the administrator again, then type it again.
+`err lockscreen` is only for a player who was given the game: hold the button
+on the lock screen, then type it again. On the PC build:
 `cmake -S host -B build/host -DBRAINO_CARD_GAMES=ON -DBRAINO_CARD_BENCH=ON`, put the file in
 `<data dir>/apps/` or `$BRAINO_APPS`, and type the same commands on standard
 input.

@@ -290,11 +290,22 @@ public:
      *  game that does play here is shown too: what it needs, and Yes to
      *  each. */
     virtual void showCompatibilityFrom(const AppDefinition& app) = 0;
+    /* Whether the administrator can give `app` to a player just now, asked by
+     * a screen before it ticks it in that player's games list. Only a game
+     * from a card can have no room (CardGrant::roomFor()): its tick would be
+     * taken back a moment later, and the runtime has said why in a notice.
+     * The administrator's own list has no game from a card in it, on either
+     * screen, so nothing is refused there. */
+    virtual bool mayGive(const AppDefinition& app) {
+        (void)app;
+        return true;
+    }
     /* The notice a screen with a place of its own for one is to draw there
      * (Game::noticeRect()), or nullptr. On any other screen the runtime puts
      * it in the top bar, and this is nullptr. */
     virtual const char* headerNotice() = 0;
     virtual void openWifi() = 0;
+    virtual void openNearby() = 0;
     virtual void openProfiles() = 0;
     /* The administrator's setup again, or only its tour
      * (engine/SetupScreen.h). Both end on the player picker. */

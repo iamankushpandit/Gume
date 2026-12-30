@@ -1000,7 +1000,7 @@ msgstr "À propos"
 msgid "What Braino! is."
 msgstr "Ce qu'est Braino!"
 
-#: src/engine/AppRegistry.cpp src/games/LudoPanel.cpp src/games/MancalaDraw.cpp src/games/NearbyApp.cpp
+#: src/engine/AppRegistry.cpp src/games/LudoPanel.cpp src/games/MancalaDraw.cpp src/games/NearbyApp.cpp src/games/SettingsApp.cpp
 #, fuzzy
 msgid "Nearby"
 msgstr "Proches"
@@ -1112,6 +1112,31 @@ msgstr "Touche ici pour la visite."
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
+msgid "Max %u"
+msgstr "Max. %u"
+
+#: src/engine/AppRuntimeWasm.cpp src/games/AboutApp.cpp
+#, fuzzy
+msgid "Games from a card"
+msgstr "Jeux venant d'une carte"
+
+#: src/engine/AppRuntimeWasm.cpp src/games/SystemInfoTraffic.cpp
+#, fuzzy
+msgid "Not kept"
+msgstr "Pas gardé"
+
+#: src/engine/AppRuntimeWasm.cpp host/src/HostSystemFacts.cpp
+#, fuzzy
+msgid "Storage"
+msgstr "Stockage"
+
+#: src/engine/AppRuntimeWasm.cpp
+#, fuzzy
+msgid "The game is too big for this console."
+msgstr "Jeu trop grand pour cette console."
+
+#: src/engine/AppRuntimeWasm.cpp
+#, fuzzy
 msgid "The game stopped answering."
 msgstr "Le jeu ne répondait plus."
 
@@ -1210,7 +1235,7 @@ msgstr "Un Raspberry Pi relié à une télé, piloté par un téléphone"
 msgid "An Anbernic RG40XX V"
 msgstr "Une Anbernic RG40XX V"
 
-#: src/engine/CompatibilityScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyApp.cpp src/games/PercentCircleGame.cpp src/games/ProfileDraw.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
+#: src/engine/CompatibilityScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyNaming.cpp src/games/PercentCircleGame.cpp src/games/ProfileDraw.cpp src/games/ProfilePin.cpp src/games/ProfileRename.cpp src/games/SettingsPin.cpp src/games/SystemInfoApp.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
 #, fuzzy
 msgid "OK"
 msgstr "OK"
@@ -1330,6 +1355,21 @@ msgstr "%u consoles sont proches"
 msgid "%s beat your %s: %lu"
 msgstr "%s bat ton score à %s : %lu"
 
+#: src/engine/NearbyPlay.cpp src/games/BackgammonDraw.cpp src/games/ChessNet.cpp src/games/GoLobby.cpp src/games/LudoLobby.cpp src/games/MancalaDraw.cpp src/games/MicroPolyDraw.cpp src/games/MirabbleDraw.cpp src/games/MosaicScreens.cpp src/games/SeaBattleNet.cpp
+#, fuzzy
+msgid "%s is playing %s"
+msgstr "%s joue à %s"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s and %s are in new games"
+msgstr "%s et %s ont changé de jeu"
+
+#: src/engine/NearbyPlay.cpp
+#, fuzzy
+msgid "%s and %u more are in new games"
+msgstr "%s et %u de plus ont changé de jeu"
+
 #: src/engine/NearbyPlay.cpp
 #, fuzzy
 msgid "%s wants to play %s"
@@ -1350,10 +1390,65 @@ msgstr "%s te cherche"
 msgid "%s poked you!"
 msgstr "%s te fait coucou !"
 
-#: src/engine/NearbyPlay.cpp src/games/BackgammonDraw.cpp src/games/ChessNet.cpp src/games/GoLobby.cpp src/games/LudoLobby.cpp src/games/MancalaDraw.cpp src/games/MicroPolyDraw.cpp src/games/MirabbleDraw.cpp src/games/MosaicScreens.cpp src/games/SeaBattleNet.cpp
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h
 #, fuzzy
-msgid "%s is playing %s"
-msgstr "%s joue à %s"
+msgid "Fox"
+msgstr "Renard"
+
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h src/games/BotanyCourse.h
+#, fuzzy
+msgid "Owl"
+msgstr "Chouette"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "Bear"
+msgstr "Ours"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "Panda"
+msgstr "Panda"
+
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h
+#, fuzzy
+msgid "Tiger"
+msgstr "Tigre"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "Otter"
+msgstr "Loutre"
+
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h src/games/MicroPolyRules.cpp
+#, fuzzy
+msgid "Robin"
+msgstr "Rouge-gorge"
+
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h
+#, fuzzy
+msgid "Whale"
+msgstr "Baleine"
+
+#: src/engine/PeerNames.h src/games/AnimalsCourse.h
+#, fuzzy
+msgid "Zebra"
+msgstr "Zèbre"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "Kitchen"
+msgstr "Cuisine"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "Bedroom"
+msgstr "Chambre"
+
+#: src/engine/PeerNames.h
+#, fuzzy
+msgid "School"
+msgstr "École"
 
 #: src/engine/Savers.cpp
 #, fuzzy
@@ -1400,7 +1495,7 @@ msgstr "Recherche"
 msgid "Keyboard"
 msgstr "Clavier"
 
-#: src/engine/SearchScreen.cpp src/engine/SetupEntry.cpp
+#: src/engine/SearchScreen.cpp src/engine/SetupEntry.cpp src/games/NearbyNaming.cpp
 #, fuzzy
 msgid "Type a name"
 msgstr "Écris un nom"
@@ -1576,7 +1671,7 @@ msgstr "Garder 0000"
 msgid "Choose a PIN"
 msgstr "Choisir un PIN"
 
-#: src/engine/SetupEntry.cpp src/games/ProfilePin.cpp src/games/SettingsPin.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
+#: src/engine/SetupEntry.cpp src/games/NearbyNaming.cpp src/games/ProfilePin.cpp src/games/SettingsPin.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
 #, fuzzy
 msgid "DEL"
 msgstr "EFF"
@@ -1963,6 +2058,11 @@ msgstr "Chaque jeu a sa case. Touche-la pour jouer."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
+msgid "Group games: the whole room plays together, each on their own phone."
+msgstr "Jeux de groupe : toute la salle joue ensemble, chacun sur son téléphone."
+
+#: src/engine/SetupTour.cpp
+#, fuzzy
 msgid "Prev and Next turn the page. A letter on the right goes straight to the games that begin with it."
 msgstr "Préc. et Suiv. tournent la page. Une lettre à droite mène aux jeux qui commencent par elle."
 
@@ -2080,11 +2180,6 @@ msgstr "Jusqu'à 5 joueurs, plus un Invité."
 #, fuzzy
 msgid "v%u"
 msgstr "v%u"
-
-#: src/games/AboutApp.cpp
-#, fuzzy
-msgid "Games from a card"
-msgstr "Jeux venant d'une carte"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -2225,6 +2320,16 @@ msgstr "Proches activé : jeu et record."
 #, fuzzy
 msgid "Nearby off: no game, no score."
 msgstr "Proches arrêté : ni jeu ni score."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "What others play: told every 15 minutes at most."
+msgstr "Les jeux des autres : dits toutes les 15 minutes au plus."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "What others play and score is not told here."
+msgstr "Les jeux et scores des autres ne sont pas dits ici."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -2626,11 +2731,6 @@ msgstr "Niveau %u : %s"
 msgid "Which of these is a mammal?"
 msgstr "Lequel est un mammifère ?"
 
-#: src/games/AnimalsCourse.h
-#, fuzzy
-msgid "Whale"
-msgstr "Baleine"
-
 #: src/games/AnimalsCourse.h src/games/BotanyCourse.h
 #, fuzzy
 msgid "Shark"
@@ -2920,11 +3020,6 @@ msgstr "Poule"
 #, fuzzy
 msgid "Duck"
 msgstr "Canard"
-
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h
-#, fuzzy
-msgid "Owl"
-msgstr "Chouette"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -3810,11 +3905,6 @@ msgstr "Quel oiseau ne vole pas ?"
 #, fuzzy
 msgid "Ostrich"
 msgstr "Autruche"
-
-#: src/games/AnimalsCourse.h src/games/MicroPolyRules.cpp
-#, fuzzy
-msgid "Robin"
-msgstr "Rouge-gorge"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -5953,11 +6043,6 @@ msgstr "Quel animal est caché par ses rayures dans les hautes herbes ?"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
-msgid "Tiger"
-msgstr "Tigre"
-
-#: src/games/AnimalsCourse.h
-#, fuzzy
 msgid "Flamingo"
 msgstr "Flamant rose"
 
@@ -6050,11 +6135,6 @@ msgstr "Phyllie"
 #, fuzzy
 msgid "Lion"
 msgstr "Lion"
-
-#: src/games/AnimalsCourse.h
-#, fuzzy
-msgid "Zebra"
-msgstr "Zèbre"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8988,11 +9068,6 @@ msgstr "Raton laveur"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
-msgid "Fox"
-msgstr "Renard"
-
-#: src/games/AnimalsCourse.h
-#, fuzzy
 msgid "Chimpanzee"
 msgstr "Chimpanzé"
 
@@ -9191,7 +9266,7 @@ msgstr "Lancer"
 msgid "Undo"
 msgstr "Annuler"
 
-#: src/games/BackgammonDraw.cpp src/games/GoPanel.cpp src/games/MancalaDraw.cpp src/games/MicroPolyDraw.cpp src/games/MirabbleDraw.cpp src/games/NearbyApp.cpp src/games/ProfileDraw.cpp src/games/ProfileRename.cpp src/games/SeaBattleDraw.cpp src/games/WifiApp.cpp
+#: src/games/BackgammonDraw.cpp src/games/GoPanel.cpp src/games/MancalaDraw.cpp src/games/MicroPolyDraw.cpp src/games/MirabbleDraw.cpp src/games/NearbyNaming.cpp src/games/ProfileDraw.cpp src/games/ProfileRename.cpp src/games/SeaBattleDraw.cpp src/games/WifiApp.cpp
 #, fuzzy
 msgid "Cancel"
 msgstr "Retour"
@@ -30338,16 +30413,6 @@ msgstr "À activer dans"
 
 #: src/games/NearbyApp.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
-msgid "Settings > Beacon"
-msgstr "Réglages > Balise"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
-msgid "Then"
-msgstr "Puis"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
 msgid "Settings > Nearby"
 msgstr "Réglages > Proches"
 
@@ -30498,16 +30563,6 @@ msgstr "Nommer %s"
 
 #: src/games/NearbyApp.cpp
 #, fuzzy
-msgid "Name for %s"
-msgstr "Nom pour %s"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
-msgid "(no name)"
-msgstr "(sans nom)"
-
-#: src/games/NearbyApp.cpp
-#, fuzzy
 msgid "Needs Beacon in Settings"
 msgstr "Active Balise dans Réglages"
 
@@ -30515,6 +30570,21 @@ msgstr "Active Balise dans Réglages"
 #, fuzzy
 msgid "Sharing: %s"
 msgstr "Partage : %s"
+
+#: src/games/NearbyNaming.cpp
+#, fuzzy
+msgid "Name for %s"
+msgstr "Nom pour %s"
+
+#: src/games/NearbyNaming.cpp src/games/WifiPassword.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
+#, fuzzy
+msgid "SPACE"
+msgstr "ESPACE"
+
+#: src/games/NearbyNaming.cpp
+#, fuzzy
+msgid "(no name)"
+msgstr "(sans nom)"
 
 #: src/games/NearbyWatch.cpp
 #, fuzzy
@@ -31952,11 +32022,6 @@ msgstr "Admin"
 msgid "Light: %s"
 msgstr "LED : %s"
 
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Beacon: %s"
-msgstr "Balise : %s"
-
 #: src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Network"
@@ -31969,18 +32034,8 @@ msgstr "Heure : %u h"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
-msgid "Letters: %s"
-msgstr "Lettres : %s"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Nearby: %s"
-msgstr "Proches : %s"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "needs Beacon"
-msgstr "veut Balise"
+msgid "Letter search: %s"
+msgstr "Recherche ABC : %s"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
@@ -32006,6 +32061,56 @@ msgstr "Efface scores, noms, Wi-Fi et réglages"
 #, fuzzy
 msgid "Brightness"
 msgstr "Luminosité"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Beacon: %s"
+msgstr "Balise : %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Nearby play: %s"
+msgstr "Jeu proche : %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Who is playing what: %s"
+msgstr "Qui joue à quoi : %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Find alert: %s"
+msgstr "Cherchée : %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Ring"
+msgstr "Sonne"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Quiet"
+msgstr "Muette"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Who is here"
+msgstr "Qui est là"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Beacon lets consoles in the room see this one."
+msgstr "Balise : les consoles de la pièce voient celle-ci."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Turn it off and everything on this page is off."
+msgstr "Sans elle, rien sur cette page ne marche."
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "This console is %s."
+msgstr "Cette console est %s."
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
@@ -32146,21 +32251,6 @@ msgstr "Essayer"
 #, fuzzy
 msgid "Say hello"
 msgstr "Dire bonjour"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Find alert: %s"
-msgstr "Si on la cherche : %s"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Ring"
-msgstr "Sonne"
-
-#: src/games/SettingsPanels.cpp
-#, fuzzy
-msgid "Quiet"
-msgstr "Muette"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
@@ -36466,11 +36556,6 @@ msgstr "Envoyé"
 
 #: src/games/SystemInfoTraffic.cpp
 #, fuzzy
-msgid "Not kept"
-msgstr "Pas gardé"
-
-#: src/games/SystemInfoTraffic.cpp
-#, fuzzy
 msgid "Any IP address, network name,"
 msgstr "Ni adresse IP, ni réseau,"
 
@@ -36754,12 +36839,12 @@ msgstr "Choisis ton fuseau horaire"
 msgid "Scanning"
 msgstr "Recherche"
 
-#: src/games/WifiApp.cpp host/src/HostPhonesBuzz.cpp host/src/HostPhonesOverlay.cpp
+#: src/games/WifiApp.cpp host/src/HostPartyJoin.cpp host/src/HostPhonesBuzz.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Looking for networks"
 msgstr "Recherche des réseaux"
 
-#: src/games/WifiApp.cpp host/src/HostPhonesOverlay.cpp
+#: src/games/WifiApp.cpp host/src/HostParty.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Please wait..."
 msgstr "Un instant..."
@@ -36843,11 +36928,6 @@ msgstr "ENTRER"
 #, fuzzy
 msgid "CAPS"
 msgstr "MAJ"
-
-#: src/games/WifiPassword.cpp src/ui/Keypad.cpp host/src/HostPhonesType.cpp
-#, fuzzy
-msgid "SPACE"
-msgstr "ESPACE"
 
 #: src/games/WordSearchCourse.h
 #, fuzzy
@@ -37530,6 +37610,16 @@ msgstr "Envoyé à cette console."
 msgid "A game here already has its name"
 msgstr "Un jeu d'ici porte déjà son nom"
 
+#: host/src/HostGroupGames.cpp host/src/HostParty.cpp host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Group games"
+msgstr "Jeux de groupe"
+
+#: host/src/HostGroupGames.cpp
+#, fuzzy
+msgid "Play with phones."
+msgstr "Joue avec les téléphones."
+
 #: host/src/HostKioskWords.h
 #, fuzzy
 msgid "Keep on Braino"
@@ -37585,10 +37675,20 @@ msgstr "Volume : son de Braino seul. Le volume de l'appareil est fixe"
 msgid "The words in this game are in English."
 msgstr "Les mots de ce jeu sont en anglais."
 
-#: host/src/HostParty.cpp host/src/HostPhonesOverlay.cpp
+#: host/src/HostParty.cpp
 #, fuzzy
-msgid "Group games"
-msgstr "Jeux de groupe"
+msgid "Get ready"
+msgstr "Prépare-toi"
+
+#: host/src/HostParty.cpp
+#, fuzzy
+msgid "Scores in %d"
+msgstr "Scores dans %d"
+
+#: host/src/HostParty.cpp
+#, fuzzy
+msgid "%d of %d answered"
+msgstr "%d sur %d ont répondu"
 
 #: host/src/HostParty.cpp
 #, fuzzy
@@ -37647,6 +37747,11 @@ msgstr "Quiz du bluff"
 
 #: host/src/HostPartyBluff.cpp
 #, fuzzy
+msgid "Which answer is the real one?"
+msgstr "Quelle est la vraie réponse ?"
+
+#: host/src/HostPartyBluff.cpp
+#, fuzzy
 msgid "Write a fake answer that sounds real. Then vote for the answer you think is true. Score for finding the truth, and for every player your fake fools."
 msgstr "Écris une fausse réponse qui a l'air vraie. Puis vote pour la réponse que tu crois vraie. Tu marques en trouvant la vraie, et pour chaque joueur que ta fausse réponse piège."
 
@@ -37669,11 +37774,6 @@ msgstr "Écris une fausse réponse"
 #, fuzzy
 msgid "Vote for the real one"
 msgstr "Vote pour la vraie"
-
-#: host/src/HostPartyBluff.cpp host/src/HostPartyDraw.cpp host/src/HostPartyMap.cpp host/src/HostPartyMore.cpp host/src/HostPartyNames.cpp host/src/HostPartyQuiz.cpp host/src/HostPartyRace.cpp host/src/HostPartySpell.cpp
-#, fuzzy
-msgid "%d s"
-msgstr "%d s"
 
 #: host/src/HostPartyBluff.cpp
 #, fuzzy
@@ -37722,8 +37822,13 @@ msgstr "Dessin à deviner"
 
 #: host/src/HostPartyDraw.cpp
 #, fuzzy
-msgid "One player draws a secret word on their phone. Everyone else types guesses. Guess sooner, score more. Everybody draws once."
-msgstr "Un joueur dessine un mot secret sur son téléphone. Les autres tapent leurs idées. Plus tu devines vite, plus tu marques. Chacun dessine une fois."
+msgid "One draws, the rest guess."
+msgstr "Un dessine, les autres devinent."
+
+#: host/src/HostPartyDraw.cpp
+#, fuzzy
+msgid "One player draws a secret word on their phone. Everyone else types guesses. Guess sooner, score more. Then the next player draws."
+msgstr "Un joueur dessine un mot secret sur son téléphone. Les autres tapent leurs idées. Plus tu devines vite, plus tu marques. Ensuite, c'est au joueur suivant de dessiner."
 
 #: host/src/HostPartyDraw.cpp
 #, fuzzy
@@ -37739,6 +37844,11 @@ msgstr "Presque !"
 #, fuzzy
 msgid "Not %s"
 msgstr "Pas %s"
+
+#: host/src/HostPartyDraw.cpp
+#, fuzzy
+msgid "Next drawing in %d"
+msgstr "Dessin suivant dans %d"
 
 #: host/src/HostPartyDraw.cpp
 #, fuzzy
@@ -37770,6 +37880,31 @@ msgstr "Trouvé par :"
 msgid "Nobody has it yet"
 msgstr "Personne n'a encore trouvé"
 
+#: host/src/HostPartyGame.h
+#, fuzzy
+msgid "Next round in %d"
+msgstr "Tour suivant dans %d"
+
+#: host/src/HostPartyJoin.cpp
+#, fuzzy
+msgid "Join a Wi-Fi network in Settings first."
+msgstr "Rejoins d'abord un réseau Wi-Fi dans Réglages."
+
+#: host/src/HostPartyJoin.cpp
+#, fuzzy
+msgid "Scan this code with your phone's camera."
+msgstr "Scanne ce code avec ton téléphone."
+
+#: host/src/HostPartyJoin.cpp
+#, fuzzy
+msgid "Type your name."
+msgstr "Écris ton nom."
+
+#: host/src/HostPartyJoin.cpp
+#, fuzzy
+msgid "The first to join picks a game."
+msgstr "Le premier arrivé choisit un jeu."
+
 #: host/src/HostPartyMap.cpp
 #, fuzzy
 msgid "United States of America"
@@ -37799,6 +37934,11 @@ msgstr "Taïwan"
 #, fuzzy
 msgid "Pin drop"
 msgstr "Épingle sur la carte"
+
+#: host/src/HostPartyMap.cpp
+#, fuzzy
+msgid "Find it on the world map."
+msgstr "Trouve-le sur la carte."
 
 #: host/src/HostPartyMap.cpp
 #, fuzzy
@@ -37972,6 +38112,11 @@ msgstr "%s mille habitants"
 
 #: host/src/HostPartyMore.cpp
 #, fuzzy
+msgid "Pick the bigger of two."
+msgstr "Choisis le plus grand."
+
+#: host/src/HostPartyMore.cpp
+#, fuzzy
 msgid "Two real things on the TV. Pick the taller, heavier, faster or bigger one on your phone. Right answers in a row score more."
 msgstr "Deux vraies choses sur la télé. Choisis sur ton téléphone la plus haute, la plus lourde, la plus rapide ou la plus grande. Les bonnes réponses d'affilée rapportent plus."
 
@@ -37999,6 +38144,11 @@ msgstr "%s : environ %s fois plus"
 #, fuzzy
 msgid "Name one"
 msgstr "Nommez-en un"
+
+#: host/src/HostPartyNames.cpp
+#, fuzzy
+msgid "Name one with that letter."
+msgstr "Un mot avec cette lettre."
 
 #: host/src/HostPartyNames.cpp
 #, fuzzy
@@ -38062,6 +38212,11 @@ msgstr "L'heure du quiz"
 
 #: host/src/HostPartyQuiz.cpp
 #, fuzzy
+msgid "The quizzes, together."
+msgstr "Les quiz, tous ensemble."
+
+#: host/src/HostPartyQuiz.cpp
+#, fuzzy
 msgid "Pick one of the console's quizzes. The question is on the TV and the answers on your phone: one try each, and the first right answer scores the most."
 msgstr "Choisis un des quiz de la console. La question est sur la télé et les réponses sur ton téléphone : un essai chacun, et la première bonne réponse marque le plus."
 
@@ -38087,13 +38242,13 @@ msgstr "%s, niveaux %d-%d"
 
 #: host/src/HostPartyQuiz.cpp
 #, fuzzy
+msgid "Next question in %d"
+msgstr "Question suivante dans %d"
+
+#: host/src/HostPartyQuiz.cpp
+#, fuzzy
 msgid "Question %d of %d"
 msgstr "Question %d sur %d"
-
-#: host/src/HostPartyQuiz.cpp host/src/HostPartyRace.cpp
-#, fuzzy
-msgid "%d of %d answered"
-msgstr "%d sur %d ont répondu"
 
 #: host/src/HostPartyQuiz.cpp host/src/HostPartyRace.cpp
 #, fuzzy
@@ -38112,8 +38267,18 @@ msgstr "Course aux nombres"
 
 #: host/src/HostPartyRace.cpp
 #, fuzzy
+msgid "The fastest sum wins."
+msgstr "Le plus rapide gagne."
+
+#: host/src/HostPartyRace.cpp
+#, fuzzy
 msgid "A sum on the TV, four answers on your phone. One try each: the first right answer scores the most."
 msgstr "Un calcul sur la télé, quatre réponses sur ton téléphone. Un essai chacun : la première bonne réponse marque le plus."
+
+#: host/src/HostPartyRace.cpp
+#, fuzzy
+msgid "Next sum in %d"
+msgstr "Calcul suivant dans %d"
 
 #: host/src/HostPartyRace.cpp
 #, fuzzy
@@ -38127,8 +38292,18 @@ msgstr "Concours d'orthographe"
 
 #: host/src/HostPartySpell.cpp
 #, fuzzy
+msgid "Two teams spell words."
+msgstr "Deux équipes épellent des mots."
+
+#: host/src/HostPartySpell.cpp
+#, fuzzy
 msgid "Two teams. Listen to the word on your phone, then spell it together, one letter each in turn. One wrong letter ends the word."
 msgstr "Deux équipes. Écoute le mot sur ton téléphone, puis épelez-le ensemble, une lettre chacun à son tour. Une seule lettre fausse arrête le mot."
+
+#: host/src/HostPartySpell.cpp
+#, fuzzy
+msgid "Next word in %d"
+msgstr "Mot suivant dans %d"
 
 #: host/src/HostPartySpell.cpp
 #, fuzzy
@@ -38225,6 +38400,16 @@ msgstr "Les Abeilles l'ont épelé !"
 msgid "The Wasps spelt it!"
 msgstr "Les Guêpes l'ont épelé !"
 
+#: host/src/HostPhones.cpp host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Wi-Fi %s, password %s"
+msgstr "Wi-Fi %s, mot de passe %s"
+
+#: host/src/HostPhones.cpp host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "then %s"
+msgstr "puis %s"
+
 #: host/src/HostPhonesBuzz.cpp
 #, fuzzy
 msgid "Wi-Fi %s"
@@ -38299,16 +38484,6 @@ msgstr "Connecte un réseau Wi-Fi dans Réglages,"
 #, fuzzy
 msgid "then press the phone button again"
 msgstr "puis touche encore le bouton téléphone"
-
-#: host/src/HostPhonesOverlay.cpp
-#, fuzzy
-msgid "Wi-Fi %s, password %s"
-msgstr "Wi-Fi %s, mot de passe %s"
-
-#: host/src/HostPhonesOverlay.cpp
-#, fuzzy
-msgid "then %s"
-msgstr "puis %s"
 
 #: host/src/HostPhonesOverlay.cpp
 #, fuzzy
@@ -38419,11 +38594,6 @@ msgstr "Processeur"
 #, fuzzy
 msgid "%ld cores"
 msgstr "%ld coeurs"
-
-#: host/src/HostSystemFacts.cpp
-#, fuzzy
-msgid "Storage"
-msgstr "Stockage"
 
 #: host/src/HostSystemFacts.cpp
 #, fuzzy

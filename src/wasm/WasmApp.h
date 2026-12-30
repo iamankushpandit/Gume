@@ -55,10 +55,12 @@ public:
     bool running() const;
     /** Why it is not, in English; empty while it is. */
     const char* error() const;
-    /** The app was stopped for taking longer than one call may (WasmGuard.h,
-     * LIMIT_MS), at load or at play: true once, then false until the next
+    /** The app was stopped where it stood, at load or at play: for taking
+     * longer than one call may (WasmGuard.h, LIMIT_MS), or for going deeper
+     * than its stack (WasmDepth.h). Answers once, then No until the next
      * time. The runtime then goes home and says why. */
-    bool takeStopped();
+    enum class Stopped : uint8_t { No, TooLong, TooDeep };
+    Stopped takeStopped();
 
     const char* title() const override { return title_; }
     void begin(AppContext& host) override;

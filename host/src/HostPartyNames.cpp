@@ -32,7 +32,7 @@ using HostStage::Canvas;
 
 constexpr int ROUNDS = 6;
 constexpr uint32_t NAME_MS = 40000;
-constexpr uint32_t REVEAL_MS = 10000;
+constexpr uint32_t REVEAL_MS = 12000;
 constexpr int MIN_ON_LIST = 5;    // a letter is asked only with this many answers to it
 constexpr int SPARES = 4;         // answers nobody gave, shown afterwards
 
@@ -40,6 +40,7 @@ class NamesGame : public Game {
 public:
     const char* id() const override { return "names"; }
     const char* title() const override { return Lang::key("Name one"); }
+    const char* inShort() const override { return Lang::key("Name one with that letter."); }
     const char* howTo() const override {
         return Lang::key("Name up to three things that fit, like an animal beginning with B. An answer nobody else "
                          "gave scores 3; one somebody else gave too scores 1.");
@@ -72,13 +73,6 @@ public:
             default: break;
         }
         ctx.changed();
-        bool any = false;
-        for (int s = 0; s < PartyRules::MAX; ++s) {
-            if (!ctx.connected(s)) continue;
-            any = true;
-            if (names_.count(s) < PartyRules::NAMES_EACH) return;
-        }
-        if (any) reveal(ctx);
     }
 
     void tick(Ctx& ctx) override {
@@ -90,13 +84,17 @@ public:
         else if (phase_ == Phase::Reveal) next(ctx);
     }
 
-    std::string status(const Ctx& ctx) const override {
+    bool reveals() const override { return phase_ == Phase::Reveal; }
+    bool last(const Ctx&) const override { return round_ >= ROUNDS; }
+    bool counts() const override { return phase_ == Phase::Name; }
+    bool has(int seat) const override { return names_.count(seat) >= PartyRules::NAMES_EACH; }
+
+    std::string status(const Ctx&) const override {
         std::string s = fmt(Lang::tr("Round %d of %d"), round_, ROUNDS);
-        if (phase_ == Phase::Name) s += "   " + fmt(Lang::tr("%d s"), secondsLeft(ctx.now, until_));
         return s;
     }
 
-    void phone(const Ctx& ctx, int seat, std::string& j) const override {
+    void phone(const Ctx&, int seat, std::string& j) const override {
         const bool mine = seat >= 0 && seat < PartyRules::MAX;
         j += ",\"phase\":\"" + std::string(phase_ == Phase::Name ? "name" : "reveal") + "\"";
         j += ",\"q\":" + jsonText(prompt()) + ",\"n\":" + std::to_string(round_);
@@ -104,7 +102,6 @@ public:
          * and a scripted phone (tools/walk_test.py) needs to know the list. */
         j += ",\"list\":\"" + std::string(list().id) + "\"";
         j += ",\"letter\":\"" + std::string(1, letter_) + "\",\"each\":" + std::to_string(PartyRules::NAMES_EACH);
-        j += ",\"sec\":" + std::to_string(secondsLeft(ctx.now, until_));
         j += ",\"done\":" + std::string(mine && names_.count(seat) >= PartyRules::NAMES_EACH ? "true" : "false");
         /* Mine, as [name, points] once the round is over and points are known. */
         j += ",\"found\":[";
@@ -256,7 +253,7 @@ private:
         names_.reset();
         spares_.clear();
         phase_ = Phase::Name;
-        until_ = ctx.now + NAME_MS;
+        lasts(ctx, NAME_MS);
         ctx.changed();
     }
 
@@ -274,7 +271,7 @@ private:
         std::shuffle(left.begin(), left.end(), ctx.rng);
         spares_.assign(left.begin(), left.begin() + std::min<size_t>(left.size(), SPARES));
         phase_ = Phase::Reveal;
-        until_ = ctx.now + REVEAL_MS;
+        lasts(ctx, REVEAL_MS);
         ctx.changed();
     }
 
@@ -282,7 +279,6 @@ private:
     int round_ = 0;
     int list_ = 0;
     char letter_ = 'b';
-    uint32_t until_ = 0;
     std::vector<int> asked_;
     std::vector<int> spares_;
     PartyRules::Names names_;

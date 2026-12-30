@@ -52,7 +52,7 @@ name: Release
 #            folder to unzip at the top of a microSD card (card-games.yml).
 #            Every other game under wasm/ is compiled too, so one that no
 #            longer builds stops the release
-#   card-update  the script that updates a Raspberry Pi card and keeps its
+#   card-update  the updater people double-click in Windows, which keeps a card's
 #            players, run on made-up card images on Windows: the players'
 #            partition the same byte for byte, and every wrong update and
 #            wrong card refused (card-update.yml, tools/pi_update_test.py)
@@ -157,12 +157,12 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Releasing $TAG"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ steps.which.outputs.tag }}
           fetch-depth: 0     # as ci.yml's checks have it
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -323,7 +323,7 @@ jobs:
       ref: ${{ needs.checks.outputs.tag }}
       held-back: ${{ needs.checks.outputs.game-maker != 'true' }}
 
-  # The Pi cards are published with update-card.ps1, which writes over a card
+  # The cards are published with Update-Braino-Card.cmd, which writes over a card
   # that has players on it: it is run on made-up cards first.
   card-update:
     needs: checks
@@ -335,12 +335,12 @@ jobs:
     needs: checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.checks.outputs.tag }}
           fetch-depth: 0     # build_stamp.py wants real git history
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
@@ -348,7 +348,7 @@ jobs:
       # read by that tag alone, so saving one here stored 1.2 GB that no
       # other run could ever use.
       - name: Restore PlatformIO
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.platformio
@@ -363,7 +363,7 @@ jobs:
       # branch and commit are in a generated header rather than a -D
       # (tools/build_stamp.py), so objects are stable across commits.
       - name: Restore compiled objects
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .pio/build_cache
           key: objects-pages-${{ runner.os }}-${{ hashFiles('platformio.ini') }}-${{ github.sha }}
@@ -421,7 +421,7 @@ jobs:
       - name: Verify the checksums
         run: cd dist && sha256sum -c SHA256SUMS.txt
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-esp32
           path: dist/
@@ -443,40 +443,40 @@ jobs:
     needs: [checks, gate, gate-cards, android, esp32, esp32-qemu, pi, card, cardgames, gamemaker, card-update]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.checks.outputs.tag }}
 
       # The bytes the jobs above built and tested, never rebuilt here.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release-esp32
           path: dist
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: card-games
           path: cardgames
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: needs.checks.outputs.game-maker == 'true'
         with:
           name: game-maker-installer
           path: gamemaker
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: needs.checks.outputs.game-maker == 'true'
         with:
           name: game-maker-installer-fydeos
           path: gamemaker
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: braino-rg40xxv*
           path: cards/rg40xxv
           merge-multiple: true
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: braino-rpizero*
           path: cards/rpi
@@ -492,11 +492,13 @@ jobs:
           ls -l cards/rg40xxv cards/rpi cardgames
           for f in braino-rpizero2w.img.gz braino-rpizerow.img.gz \
                    braino-rpizero2w-update.zip braino-rpizero2w-update.sha256 \
-                   braino-rpizerow-update.zip braino-rpizerow-update.sha256 update-card.ps1; do
+                   braino-rpizerow-update.zip braino-rpizerow-update.sha256 Update-Braino-Card.cmd; do
             [ -s "cards/rpi/$f" ] || { echo "::error::cards/rpi/$f is missing"; exit 1; }
           done
           (cd cards/rpi && sha256sum -c braino-rpizero2w-update.sha256 braino-rpizerow-update.sha256)
           [ -n "$(ls cards/rg40xxv)" ] || { echo "::error::the RG40XX V card is missing"; exit 1; }
+          # One updater serves every card, so both releases carry the same file.
+          cmp cards/rpi/Update-Braino-Card.cmd cards/rg40xxv/Update-Braino-Card.cmd
           zip="$(ls cardgames/*-card-games.zip)"
           [ "$(basename "$zip")" = "braino-$VERSION-card-games.zip" ] \
             || { echo "::error::$zip is not this version's card games"; exit 1; }

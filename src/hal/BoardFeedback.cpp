@@ -11,6 +11,7 @@
 
 #include "BleBeacon.h"
 #include "BoardExpander.h"
+#include "PixelLed.h"
 
 /* Feedback that is not sound: the RGB case LED, and the two radio switches
  * that sit beside it as device-wide settings.
@@ -60,6 +61,10 @@ void Board::setRgb(bool red, bool green, bool blue) {
         driveExpanderRgb(red, green, blue);
         return;
     }
+#endif
+#if GUME_HAS_PIXEL_LED
+    PixelLed::show(red ? 255 : 0, green ? 255 : 0, blue ? 255 : 0);
+    return;
 #endif
     const uint8_t on = BOARD.rgb.commonAnode ? LOW : HIGH;
     const uint8_t off = BOARD.rgb.commonAnode ? HIGH : LOW;
@@ -119,6 +124,19 @@ void Board::setFindAlertEnabled(bool on) {
     prefs_.putBool("findRing", on);
 }
 
+bool Board::nearbyNewsShown() {
+    if (!nearbyNewsCached_) {
+        cachedNearbyNews_ = prefs_.getBool("nearbyNews", true);
+        nearbyNewsCached_ = true;
+    }
+    return cachedNearbyNews_;
+}
+void Board::setNearbyNewsShown(bool on) {
+    cachedNearbyNews_ = on;
+    nearbyNewsCached_ = true;
+    prefs_.putBool("nearbyNews", on);
+}
+
 /* ---------------------------------------------------------------- peer labels
  *
  * One blob, one RAM mirror, and nothing here is ever read by BleBeacon. See
@@ -160,6 +178,17 @@ const char* Board::peerName(const char* deviceId) {
         }
     }
     return nullptr;
+}
+
+bool Board::peerNameTaken(const char* name, const char* exceptId) {
+    loadPeerNames();
+    for (uint8_t i = 0; i < PEER_NAME_SLOTS; ++i) {
+        if (peerLabels_[i].name[0] != '\0' && strcmp(peerLabels_[i].name, name) == 0 &&
+            strncmp(peerLabels_[i].id, exceptId, sizeof(peerLabels_[i].id)) != 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool Board::setPeerName(const char* deviceId, const char* name) {
@@ -253,6 +282,13 @@ void Board::setRgbColor(uint8_t r, uint8_t g, uint8_t b) {
         return;
     }
 #endif
+#if GUME_HAS_PIXEL_LED
+    rgbR_ = r;
+    rgbG_ = g;
+    rgbB_ = b;
+    PixelLed::show(r, g, b);
+    return;
+#endif
     if (!rgbReady_) {
         attachRgbChannel(BOARD.rgb.r, RGB_CH_R);
         attachRgbChannel(BOARD.rgb.g, RGB_CH_G);
@@ -275,6 +311,9 @@ void Board::pulseRgb(uint8_t r, uint8_t g, uint8_t b, uint16_t ms) {
 
 void Board::tickRgb() {
     keepExpanderRgbDark(false);   // nothing, except on an expander while asleep
+#if GUME_HAS_PIXEL_LED
+    PixelLed::tick();
+#endif
     if (rgbHoldUntilMs_ == 0) return;
     if (millis() >= rgbHoldUntilMs_) {
         rgbHoldUntilMs_ = 0;

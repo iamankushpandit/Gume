@@ -411,8 +411,8 @@ Byte 7:     Flags (nearby flag, etc.)
 ### Nearby Play (Optional)
 
 **Off by default.** Requires two opt-ins:
-1. BLE beacon on (Settings → Beacon)
-2. Nearby on (Settings → Device → Nearby, or Nearby screen)
+1. BLE beacon on (Settings → Nearby → Beacon)
+2. Nearby on (Settings → Nearby → Nearby play)
 
 When on, appends to manufacturer data:
 - Open game index (1–30)
@@ -553,7 +553,7 @@ Before porting to a new board, create a hardware test app that exercises:
 **Test code:** System Info → Power tab shows all telemetry.
 
 ### BLE Test
-1. Turn beacon ON (Settings → Beacon)
+1. Turn beacon ON (Settings → Nearby → Beacon)
 2. Use phone BLE scanner to see device name (`Braino-<id>`)
 3. Decode manufacturer data (should be 9 bytes without Nearby)
 4. Turn Nearby ON; re-scan (should be 13 bytes with Nearby, containing game index + score)

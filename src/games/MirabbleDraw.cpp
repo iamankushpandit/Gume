@@ -9,6 +9,8 @@
 
 #include "MirabbleGame.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
+#include "engine/PeerNames.h"
 
 using Lang::tr;
 
@@ -421,6 +423,7 @@ void MirabbleGame::drawButtons(Ui::Renderer& tft, bool sure) const {
     } else {
         Ui::drawButton(tft, ACTION_RECT, tr("End"), Ui::panel(), Ui::outline(), Ui::text());
     }
+    Ui::setNextStop(tft, phase_ == Phase::Over ? ACTION_RECT : Rect{0, 0, 0, 0});   // never End
 }
 
 void MirabbleGame::drawResult(Ui::Renderer& tft) const {
@@ -509,8 +512,8 @@ void MirabbleGame::drawSeatRow(Ui::Renderer& tft, const Rect& r, const NearbySea
             case RowKind::Play: snprintf(label, sizeof(label), tr("Play %s"), who); break;
         }
     };
-    phrase(seat.name[0] != 0 ? seat.name : seat.deviceId,
-           seat.partnerName[0] != 0 ? seat.partnerName : seat.partner);
+    phrase(PeerNames::of(seat.name, seat.deviceId),
+           PeerNames::of(seat.partnerName, seat.partner));
     if (tft.textWidth(label, 2) > r.w - 12) phrase(seat.deviceId, seat.partner);
     if (!rowPressable(kind)) {
         /* Busy, so not a button: a flat fill, no outline, no shadow. */
@@ -546,6 +549,7 @@ void MirabbleGame::renderLobby(AppContext& host) {
     Ui::drawButton(tft, computerRect(),
                    savedBehind_ == Mode::Computer ? tr("Carry on: computer") : tr("Play the computer"),
                    Ui::panel(), Ui::outline(), Ui::text());
+    Ui::setNextStop(tft, savedBehind_ == Mode::Computer ? computerRect() : lobbyRowRect(0));
     Ui::drawChip(tft, levelChipRect(), tr("Level"), levelName(level_));
     for (uint8_t i = 0; i < seatCount_ && i < SEAT_ROWS; ++i) {
         drawSeatRow(tft, lobbyRowRect(static_cast<uint8_t>(i + 2)), seats_[i]);

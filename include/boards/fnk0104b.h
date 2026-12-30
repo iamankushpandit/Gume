@@ -28,6 +28,10 @@
  * Wire nor driver/i2s.h. */
 #define GUME_HAS_AUDIO_CODEC 1
 
+/* The status light is an addressable pixel (hal/PixelLed.h), not three pins.
+ * The only board so far, so no other image carries its driver. */
+#define GUME_HAS_PIXEL_LED 1
+
 /* Freenove FNK0104B -- 2.8-inch ESP32-S3 display board. ILI9341 240x320 IPS
  * panel, FT6336U CAPACITIVE touch over I2C, ES8311 audio codec with a speaker
  * connector, one WS2812 pixel, SDMMC card slot, and an MX1.25 battery header.
@@ -137,20 +141,16 @@ inline constexpr BoardProfile BOARD = {
         /* faceShapes       */ nullptr,
     },
 
-    /* No SD, deliberately, for now.
-     *
-     * The slot exists, but it is SDMMC 4-bit (CLK 38, CMD 40, D0 39, D1 41,
-     * D2 48, D3 47) and SdProfile describes an SPI card: cs/mosi/miso/sclk.
-     * Half-wiring it would be a lie in the profile. PIN_NONE is a supported
-     * configuration -- sdReady() is false and optional SD content simply is
-     * not loaded, which everything already has defaults for. An SDMMC backend
-     * is its own change. */
+    /* The slot is wired for SDMMC 4-bit: CLK 38, CMD 40, D0 39, D1 41, D2 48,
+     * D3 47. A microSD card also speaks SPI on the same contacts, with CMD as
+     * MOSI, D0 as MISO and D3 as CS; D1 and D2 are not used then. No card has
+     * been read on this board yet, nor on any other ESP32-S3 here. */
     SdProfile{
-        /* cs    */ PIN_NONE,
-        /* mosi  */ PIN_NONE,
-        /* miso  */ PIN_NONE,
-        /* sclk  */ PIN_NONE,
-        /* spiHz */ 0,
+        /* cs    */ 47,
+        /* mosi  */ 40,
+        /* miso  */ 39,
+        /* sclk  */ 38,
+        /* spiHz */ 16000000,
     },
 
     /* No Expand modules share this board's SD lines; nothing to look for. */
@@ -162,19 +162,16 @@ inline constexpr BoardProfile BOARD = {
         /* gpsBaud        */ 0,
     },
 
-    /* No RGB LED that this firmware can drive, for now.
-     *
-     * The board has ONE WS2812 addressable pixel on GPIO42 -- a timed
-     * bitstream, not three PWM channels, so RgbLedProfile cannot express it.
-     * PIN_NONE means beepOk()/beepError() become no-ops and the screen saver
-     * loses its rally colour; nothing else changes. A WS2812 driver behind the
-     * same feedback API is its own change. */
+    /* One WS2812 addressable pixel on GPIO42, from Freenove's own
+     * Sketch_02.1_LedPixel (one LED, green first). GPIO40 on their 3.5-inch
+     * FNK0104N: not one pin across the family. */
     RgbLedProfile{
         /* r           */ PIN_NONE,
         /* g           */ PIN_NONE,
         /* b           */ PIN_NONE,
         /* commonAnode */ false,
         /* expander    */ 0,
+        /* pixel       */ 42,
     },
 
     /* ES8311 codec on the SAME I2C bus as touch, at 0x18, plus a five-wire

@@ -11,6 +11,7 @@
 
 #include "engine/NearbyPlay.h"
 #include "engine/Savers.h"
+#include "hal/BleBeacon.h"
 #include "hal/Board.h"
 #include "hal/DevicePose.h"
 #include "hal/LevelReach.h"
@@ -20,7 +21,7 @@
 
 using Lang::tr;
 
-/* The tab bodies -- Device, Power and Sound -- and the geometry of their rows.
+/* The tab bodies -- Device, Nearby, Power and Sound -- and the geometry of their rows.
  *
  * Every row here is a Rect accessor plus a renderer that draws into it, and
  * the touch handler in SettingsApp.cpp reads the same accessor. That is the
@@ -32,24 +33,16 @@ using Lang::tr;
 
 /* Device tab: four rows of 30px, then the brightness slider.
  *
- * The second row is three to a line -- Light, Beacon and the NTP resync --
- * because those are the three shortest labels here and Language needed a
- * place: the grid is four rows by construction and the slider owns what is
- * under it. Reset keeps a slot of its own on the last row rather than sitting
+ * The second row is three to a line -- Network, the language and Light --
+ * and the third is the NTP resync beside the letter search, whose name needs
+ * two thirds of it. Reset has the last row to itself rather than sitting
  * beside a harmless toggle -- it is the one destructive control here.
  *
  * Language shows each language's own name and steps both ways, like the
  * theme: whoever landed on one they cannot read knows their own when it
  * comes round.
  *
- * The third row is in thirds too since issue 207: Network, Language and
- * Letters -- whether the launcher shows its A to Z letters -- the shortest
- * labels left, beside the language because both are about what the screens
- * show.
- *
- * Nearby is deliberately next to Beacon's row rather than beside it: it does
- * nothing unless Beacon is on, and reading downwards is the order you have to
- * turn them on in. */
+ * Everything about other consoles is on a tab of its own (issue 325). */
 /* ---- the shared grid -------------------------------------------------
  *
  * Every control on every tab sits on one grid, so a taller or wider panel
@@ -126,14 +119,30 @@ Rect SettingsApp::themeRect() const {
 Rect SettingsApp::layoutRect() const {
     return ScreenTurns::possible() ? gridCell(0, 1) : Rect{0, 0, 0, 0};
 }
-Rect SettingsApp::lightRect()   const { return gridThird(1, 0); }
-Rect SettingsApp::bleRect()     const { return gridThird(1, 1); }
-Rect SettingsApp::ntpSyncRect() const { return gridThird(1, 2); }
-Rect SettingsApp::wifiRect()    const { return gridThird(2, 0); }
-Rect SettingsApp::languageRect() const { return gridThird(2, 1); }
-Rect SettingsApp::lettersRect()  const { return gridThird(2, 2); }
-Rect SettingsApp::nearbyRect()  const { return gridCell(3, 0); }
-Rect SettingsApp::resetRect()   const { return gridCell(3, 1); }
+Rect SettingsApp::wifiRect()    const { return gridThird(1, 0); }
+Rect SettingsApp::languageRect() const { return gridThird(1, 1); }
+Rect SettingsApp::lightRect()   const { return gridThird(1, 2); }
+Rect SettingsApp::ntpSyncRect() const { return gridThird(2, 0); }
+Rect SettingsApp::lettersRect()  const {
+    const Rect from = gridThird(2, 1);
+    const Rect to = gridThird(2, 2);
+    return Rect{from.x, from.y, static_cast<int16_t>(to.x + to.w - from.x), from.h};
+}
+Rect SettingsApp::resetRect()   const { return gridWide(3); }
+
+/* Nearby tab: the beacon and what rides on it, then what to do about the
+ * consoles that are here, and the sentences under them. */
+Rect SettingsApp::bleRect()       const { return gridCell(0, 0); }
+Rect SettingsApp::nearbyRect()    const { return gridCell(0, 1); }
+Rect SettingsApp::newsRect()      const { return gridWide(1); }
+Rect SettingsApp::findAlertRect() const { return gridCell(2, 0); }
+Rect SettingsApp::whoIsHereRect() const { return gridCell(2, 1); }
+Rect SettingsApp::nearbyNotesRect() const {
+    const Rect above = whoIsHereRect();
+    const int16_t y = static_cast<int16_t>(above.y + above.h + 8);
+    return Rect{SETTINGS_MARGIN, y, static_cast<int16_t>(panelW_ - SETTINGS_MARGIN * 2),
+                static_cast<int16_t>(panelH_ - y)};
+}
 
 /* The brightness bar is pinned to the bottom rather than following the grid:
  * it is the only continuous control here and it reads as a footer. */
@@ -145,9 +154,9 @@ Rect SettingsApp::brightRect() const {
 
 /* Sound tab: NOT the shared four-row grid, and it cannot be.
  *
- * Every other tab stacks four plain buttons, which is exactly what
- * gridRowPitch() is sized for -- 34px on a 240 panel. This tab has those same
- * four controls PLUS a caption line above the slider and two lines of
+ * Every other tab stacks plain buttons, which is exactly what
+ * gridRowPitch() is sized for -- 34px on a 240 panel. This tab has buttons
+ * PLUS a caption line above the slider and two lines of
  * footnote, and a 44px slider band does not fit in a 34px row.
  *
  * It did not fit before either, and the panel showed it: the caption is drawn
@@ -162,8 +171,8 @@ Rect SettingsApp::brightRect() const {
  * So this tab measures its own bands, in the order they are drawn, each from
  * the one above it. The row height is still borrowed from the grid so the
  * buttons match the other tabs, and everything scales with the panel: on 240
- * that is mute 58-88, caption 92-104, track 104-136, tests 140-170, find alert
- * 174-204, footnotes at 212 and 228, ending 4px clear of the bottom.
+ * that is mute 58-88, caption 92-104, track 104-136, tests 140-170, footnotes
+ * at 178 and 194.
  *
  * Do not restate those numbers anywhere else. Derive them, as gen_screens.py
  * now does, or the next reader inherits the same lie. */
@@ -201,13 +210,6 @@ Rect SettingsApp::testVoiceRect() const {
     const Rect a = testCueRect();
     return Rect{static_cast<int16_t>(SETTINGS_MARGIN + a.w + SETTINGS_GAP),
                 a.y, a.w, a.h};
-}
-
-Rect SettingsApp::findAlertRect() const {
-    const Rect t = testCueRect();
-    return Rect{SETTINGS_MARGIN, static_cast<int16_t>(t.y + t.h + SOUND_GAP),
-                static_cast<int16_t>(panelW_ - SETTINGS_MARGIN * 2),
-                gridRowHeight()};
 }
 
 /* Power tab: four full-width rows, so the labels have room to say what the
@@ -341,9 +343,6 @@ void SettingsApp::renderDeviceTab(GameHost& host) {
     snprintf(label, sizeof(label), tr("Light: %s"), board.rgbEnabled() ? tr("On") : tr("Off"));
     Ui::drawButton(tft, lightRect(), label,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
-    snprintf(label, sizeof(label), tr("Beacon: %s"), board.bleBeaconEnabled() ? tr("On") : tr("Off"));
-    Ui::drawButton(tft, bleRect(), label,
-                   admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
     /* The ink of the fill, not white. A light accent -- High Contrast's cyan,
      * Pocket's lime -- wants black text, and white on it is barely there. */
     const uint16_t wifiFill = admin ? Ui::accent() : Ui::shade(Ui::panel(), 80);
@@ -355,17 +354,9 @@ void SettingsApp::renderDeviceTab(GameHost& host) {
     snprintf(label, sizeof(label), "< %s >", Lang::ownName(Lang::current()));
     Ui::drawButton(tft, languageRect(), label,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
-    snprintf(label, sizeof(label), tr("Letters: %s"), board.lettersShown() ? tr("On") : tr("Off"));
+    snprintf(label, sizeof(label), tr("Letter search: %s"), board.lettersShown() ? tr("On") : tr("Off"));
     Ui::drawButton(tft, lettersRect(), label,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
-    /* Greyed, not hidden, when the beacon is off: the control is what tells
-     * you the feature exists and what it depends on. */
-    const bool beaconOn = board.bleBeaconEnabled();
-    snprintf(label, sizeof(label), tr("Nearby: %s"),
-             !beaconOn ? tr("needs Beacon") : (NearbyPlay::enabled() ? tr("On") : tr("Off")));
-    const bool nearbyTextEnabled = admin && beaconOn;
-    Ui::drawButton(tft, nearbyRect(), label,
-                   admin ? Ui::panel() : Ui::surface(), Ui::outline(), nearbyTextEnabled ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
     const uint16_t resetFill = admin
         ? (confirmReset_ ? Ui::error() : Ui::shade(Ui::error(), 70))
         : Ui::shade(Ui::panel(), 80);
@@ -389,6 +380,59 @@ void SettingsApp::renderDeviceTab(GameHost& host) {
         tft.setTextDatum(TL_DATUM);
         Ui::drawLevel(tft, brightRect(), board.brightness(), Board::BRIGHTNESS_MIN, 100, admin);
     }
+}
+
+/* Everything about other consoles. With the beacon off the rest is greyed,
+ * not hidden, and says Off, because that is what it is: the controls are what
+ * tell an owner the feature exists, and the second sentence says why they do
+ * nothing. Who is here stays live -- Nearby itself says what is switched off. */
+void SettingsApp::renderNearbyTab(GameHost& host) {
+    Board& board = host.board();
+    Ui::Renderer& tft = host.display();
+    const bool admin = isAdmin(board);
+    const bool beaconOn = board.bleBeaconEnabled();
+    const uint16_t fill = admin ? Ui::panel() : Ui::surface();
+    const uint16_t ink = admin ? Ui::text() : Ui::muted();
+    const uint16_t riding = admin && beaconOn ? Ui::text() : Ui::muted();
+
+    char label[80];
+    snprintf(label, sizeof(label), tr("Beacon: %s"), beaconOn ? tr("On") : tr("Off"));
+    Ui::drawButton(tft, bleRect(), label, fill, Ui::outline(), ink, false, Ui::Type::Text);
+    snprintf(label, sizeof(label), tr("Nearby play: %s"),
+             beaconOn && NearbyPlay::enabled() ? tr("On") : tr("Off"));
+    Ui::drawButton(tft, nearbyRect(), label, fill, Ui::outline(), riding, false, Ui::Type::Text);
+
+    /* What the others play and score, told or not. Who is nearby, invitations,
+     * pokes and finds are told whatever it says. */
+    snprintf(label, sizeof(label), tr("Who is playing what: %s"),
+             beaconOn && board.nearbyNewsShown() ? tr("On") : tr("Off"));
+    Ui::drawButton(tft, newsRect(), label, fill, Ui::outline(), riding, false, Ui::Type::Text);
+
+    /* Whether a find from another console rings this one. Live while the
+     * sound is muted, deliberately: that is exactly the state in which it
+     * decides something -- an alert unmutes the console to ring and mutes it
+     * again afterwards, and this says whether it may. */
+    snprintf(label, sizeof(label), tr("Find alert: %s"),
+             board.findAlertEnabled() ? tr("Ring") : tr("Quiet"));
+    Ui::drawButton(tft, findAlertRect(), label, fill, Ui::outline(),
+                   Board::hasSound() ? riding : Ui::muted(), false, Ui::Type::Text);
+    const uint16_t openFill = admin ? Ui::accent() : Ui::shade(Ui::panel(), 80);
+    Ui::drawButton(tft, whoIsHereRect(), tr("Who is here"), openFill, Ui::outline(),
+                   admin ? Ui::onFill(openFill) : Ui::muted(), false, Ui::Type::Text);
+
+    const Rect notes = nearbyNotesRect();
+    tft.setTextColor(Ui::muted(), Ui::bg());
+    tft.setTextDatum(TL_DATUM);
+    if (!admin) {
+        tft.drawString(tr("Settings locked. Only Admin can change."), notes.x, notes.y, Ui::Type::Caption);
+        return;
+    }
+    tft.drawString(tr("Beacon lets consoles in the room see this one."), notes.x, notes.y,
+                   Ui::Type::Caption);
+    tft.drawString(tr("Turn it off and everything on this page is off."), notes.x,
+                   static_cast<int16_t>(notes.y + 16), Ui::Type::Caption);
+    snprintf(label, sizeof(label), tr("This console is %s."), BleBeacon::configured().deviceId);
+    tft.drawString(label, notes.x, static_cast<int16_t>(notes.y + 32), Ui::Type::Caption);
 }
 
 void SettingsApp::renderPowerTab(GameHost& host) {
@@ -570,7 +614,7 @@ void SettingsApp::renderSoundTab(GameHost& host) {
      * were at a fixed 190/206, which was under the buttons at 240 tall and
      * straight through them on a taller panel. */
     const int16_t soundFootY = static_cast<int16_t>(
-        findAlertRect().y + findAlertRect().h + SOUND_FOOT_GAP);
+        testCueRect().y + testCueRect().h + SOUND_FOOT_GAP);
 
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TL_DATUM);
@@ -600,20 +644,6 @@ void SettingsApp::renderSoundTab(GameHost& host) {
                    Ui::outline(), testInk, false, Ui::Type::Text);
     Ui::drawButton(tft, testVoiceRect(), tr("Say hello"), testFill,
                    Ui::outline(), testInk, false, Ui::Type::Text);
-
-    /* Whether a find from another console rings this one. It is on the Sound
-     * tab rather than beside Nearby because what it governs is noise, and
-     * because it is the switch an owner reaches for at bedtime.
-     *
-     * Live even while muted, deliberately -- unlike everything above it. Being
-     * muted is exactly the state in which this setting decides something: an
-     * alert unmutes the console to ring and mutes it again afterwards, and
-     * this is the switch that says whether it may. */
-    snprintf(label, sizeof(label), tr("Find alert: %s"),
-             board.findAlertEnabled() ? tr("Ring") : tr("Quiet"));
-    Ui::drawButton(tft, findAlertRect(), label,
-                   (admin && present) ? Ui::panel() : Ui::surface(), Ui::outline(),
-                   (admin && present) ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
 
     /* Two lines, and both are measured to fit 320px at font 1 -- the longest
      * of them is the not-admin one. Keep any replacement under about 52

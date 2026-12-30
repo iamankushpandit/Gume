@@ -32,6 +32,7 @@
 #include "HostInput.h"
 #include "HostLed.h"
 #include "HostPhones.h"
+#include "HostRuntime.h"
 #include "PhoneJoinCard.h"
 #include "hal/Watchdog.h"
 #include "ui/Ui.h"
@@ -57,6 +58,12 @@ constexpr int COLS = 5, ROWS = 3;
 int cellX(int c) { return 10 + c * 60; }
 int cellY(int r) { return 40 + r * 60; }
 constexpr int NEXT_X = 300, NEXT_Y = 230, LOCK_X = 200, LOCK_Y = 5;
+constexpr int PREV_X = 20, PREV_Y = 230;
+
+/* Whether the screen has a Prev as well, which makes it one with pages; and
+ * whether it is a game, whose Prev and Next are not pages. */
+bool prevShown = false;
+bool aGame = false;
 
 TFT_eSPI glass;
 
@@ -75,6 +82,7 @@ uint32_t cardNow = 0;
  * said to last; and what HostInput said, a frame at a time, about whether the
  * console has a press of its own (HostPhonesPress.cpp is phone_press_test's). */
 int phonesFramesLeft = 0;
+const char* keyWords = nullptr;   // a letter for each cell, once a case has set it
 bool phonesWant = false;        // one is waiting to go down
 constexpr int PHONES_FRAMES = 3;
 std::vector<bool> consoleBusy;
@@ -94,15 +102,18 @@ int TFT_eSPI::focusTargets(FocusBox* out, int max) const {
             b.y1 = static_cast<int16_t>(cellY(r) + 39);
             b.outline = 0xFFFF;   // drawn as a button: the ring reads no frame, which is empty here
             b.drawn = true;
+            static char label[ROWS * COLS][2];
+            label[n][0] = keyWords != nullptr ? keyWords[n] : '\0';
+            b.label = label[n];
             out[n++] = b;
         }
     }
     return n;
 }
 bool TFT_eSPI::pagerTarget(bool next, int16_t& fx, int16_t& fy) const {
-    fx = NEXT_X;
-    fy = NEXT_Y;
-    return next;   // a Next with no Prev: a page key works, a row's end turns nothing
+    fx = next ? NEXT_X : PREV_X;
+    fy = next ? NEXT_Y : PREV_Y;
+    return next || prevShown;   // a Next with no Prev: a page key works, a row's end turns nothing
 }
 bool TFT_eSPI::iconTarget(Icon icon, int16_t& fx, int16_t& fy) const {
     fx = LOCK_X;
@@ -116,6 +127,7 @@ bool TFT_eSPI::pageOnTarget(int16_t&, int16_t&) const { return false; }
 namespace {
 int namedC = -1, namedR = -1;
 uint32_t namedEpoch = 0;
+bool covered = false;   // the saver, sleep or the lock screen is over the screen
 const char* screenUp = "Test";
 }   // namespace
 bool TFT_eSPI::nextStopTarget(int16_t& fx, int16_t& fy) const {
@@ -149,6 +161,9 @@ int stickUses = 0;   // pushes of a stick told on as use of the console
 void noteLocalUse() { ++stickUses; }
 bool noteLocalInput(bool worksCard) { return card.pressed(cardNow, worksCard); }
 }   // namespace HostPhones
+namespace HostRuntime {
+bool gameUp() { return aGame; }
+}   // namespace HostRuntime
 namespace HostLed {
 void showBattery() {}
 }
@@ -164,11 +179,13 @@ const char* context() { return screenUp; }
 }
 namespace Ui {
 uint32_t nextStopEpoch() { return namedEpoch; }
+bool screenAway() { return covered; }
+bool wrapStops() { return false; }
 // The runtime counts its changes of screen; here a screen changes with its name.
 uint32_t screenEpoch() {
     static const char* seen = screenUp;
     static uint32_t changes = 0;
-    if (screenUp != seen) {
+    if (!covered && screenUp != seen) {
         seen = screenUp;
         ++changes;
     }
@@ -619,12 +636,38 @@ void namedControl() {
     CHECK(pressedCell(touches[0], 4, 2));   // OK was on the control it was pressed on
     CHECK(on(0, 0));                        // and the selector went on once it was let go
 
+    /* Issue 368: the launcher named the game just left, and the arrow pressed
+     * in that moment was taken back. Named and drawn, then named and not
+     * drawn yet, which is waited for. */
+    for (int row : {2, ROWS + 1}) {
+        toMiddle();
+        running = "an arrow as a control is named";
+        play({name(4, row), key(1, Dir::Right, true), key(2, Dir::Right, false)});
+        CHECK(on(3, 1));
+        CHECK(touches.empty() && homes == 0);
+    }
+
     running = "a new screen that names nothing";
     toMiddle();
     namedC = namedR = -1;
     play({Event{1, [] { screenUp = "Another"; }}});
     CHECK(on(0, 0));
     CHECK(touches.empty());
+
+    /* Issue 302: the lock screen is not another screen, so the selector is
+     * where it was once it has gone, whatever the screen named before it. */
+    running = "after the lock screen it is where it was";
+    toMiddle();
+    const Box before = ring;
+    CHECK(!on(0, 0));
+    play({name(4, 2)});
+    toMiddle();
+    play({Event{1, [] { covered = true; screenUp = "Locked"; }}});
+    play({Event{1, [] { covered = false; screenUp = "Another"; }}});
+    CHECK(ring.same(before));
+    CHECK(HostInput::overlay(now).selector);
+    CHECK(touches.empty());
+    namedC = namedR = -1;
 
     running = "after a finger, nothing comes up by itself";
     toMiddle();
@@ -643,6 +686,80 @@ void namedControl() {
     CHECK(touches.empty());
     touches.clear();
     namedC = namedR = -1;
+}
+
+/* Issue 398: a finger drawn quickly to the side, an arrow past the end of a
+ * row and a stick held against the side turn the page of a screen that has
+ * pages, and never press a game's own Prev or Next: the bar of an A opened
+ * the Z. L1 and R1 are keys for it and work in a game too. */
+void pagesOutsideGames() {
+    const auto atNext = [](const Press& p) { return p.x == NEXT_X && p.y == NEXT_Y; };
+    prevShown = true;
+    for (bool game : {false, true}) {
+        aGame = game;
+        toMiddle();
+        running = game ? "an arrow past the end of a row, in a game" : "an arrow past the end of a row";
+        for (int i = 0; i < 2; ++i) play({key(1, Dir::Right, true), key(2, Dir::Right, false)});
+        CHECK(on(4, 1));
+        play({key(1, Dir::Right, true), key(2, Dir::Right, false)});
+        if (game) {
+            CHECK(touches.empty() && on(4, 1));
+        } else {
+            CHECK(touches.size() == 1 && atNext(touches[0]) && on(0, 1));
+        }
+        running = game ? "the page key, in a game" : "the page key";
+        play({script(1, "next", 5)});
+        CHECK(touches.size() == 1 && atNext(touches[0]));
+
+        // In 400 ms frames the whole stroke falls between two looks at it.
+        if (frameLength > 20) continue;
+        running = game ? "a quick stroke to the side, in a game" : "a quick stroke to the side";
+        std::vector<Event> stroke{{1, [] { HostInput::mouseButton(true, 150, 120); }}};
+        for (int i = 1; i <= 5; ++i) {
+            stroke.push_back({static_cast<uint32_t>(1 + 25 * i), [i] { HostInput::mouseMove(150 - 20 * i, 120); }});
+        }
+        stroke.push_back({160, [] { HostInput::mouseButton(false, 50, 120); }});
+        play(stroke);
+        CHECK(touches.size() == 1);
+        CHECK(game ? pressedCell(touches[0], 2, 1) : atNext(touches[0]));
+    }
+    prevShown = aGame = false;
+}
+
+/* The same for a stick held over to the right for two seconds. */
+void stickAtTheSide() {
+    prevShown = true;
+    for (bool game : {false, true}) {
+        aGame = game;
+        running = game ? "a stick held against the side, in a game" : "a stick held against the side";
+        play({Event{1, [] { HostInput::stickAxis(0, 32767, now); }},
+              Event{4000, [] { HostInput::stickAxis(0, 0, now); }}});
+        CHECK(game ? touches.empty() : !touches.empty());
+        for (const Press& p : touches) CHECK(p.x == NEXT_X && p.y == NEXT_Y);
+    }
+    prevShown = aGame = false;
+}
+
+/* Every word on the panel turning into another is a new question, which puts
+ * the selector away -- but on the keyboard a console nearby is named on it is
+ * the first letter typed, and the next arrow goes on from that key. */
+void capitalsTurnSmall() {
+    running = "a letter typed in a name leaves the selector on its key";
+    for (const char* screen : {"Test", "Nearby"}) {
+        keyWords = "QWERTYUIOPASDFG";
+        screenUp = screen;
+        toMiddle();
+        play({Event{100, [] {}}, key(1, Dir::Right, true), key(60, Dir::Right, false), Event{2000, [] {}}});
+        const Box at = ring;
+        CHECK(HostInput::overlay(now).selector);
+        play({Event{1, [] { keyWords = "qwertyuiopasdfg"; }}, Event{200, [] {}}});
+        CHECK(HostInput::overlay(now).selector == (std::string(screen) == "Nearby"));
+        CHECK(ring.same(at));
+    }
+    keyWords = nullptr;
+    screenUp = "Test";
+    toMiddle();
+    touches.clear();
 }
 
 /* The firmware never hears of a stick, so a push of one is told on as use of
@@ -699,8 +816,12 @@ int main() {
             aTypedPressIsWaitedFor();
             joinCard();
             namedControl();
+            pagesOutsideGames();
+            capitalsTurnSmall();
         }
     }
+    frameLength = 20;
+    stickAtTheSide();
     aStickIsUse();
     std::printf("host_input_keys_test: all passed\n");
     return 0;

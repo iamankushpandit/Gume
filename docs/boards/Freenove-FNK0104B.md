@@ -20,10 +20,10 @@ board with the `s3diag` probe.
 
 Flashed with 5.10.0 and checked by the maintainer on 2026-09-11. Display,
 backlight, touch at all four rotations, battery sense and the whole audio path
-were confirmed on hardware. Two peripherals are switched off rather than
-broken: the status LED (a WS2812 pixel on GPIO42, which the firmware does not
-drive) and the SD slot (SDMMC, which the firmware does not speak). Details in
-the README's [FNK0104B section](../../README.md#freenove-fnk0104b-esp32-s3).
+were confirmed on hardware. The status LED, a WS2812 pixel on GPIO42, is driven
+since 5.17, and the microSD slot is read over SPI since 5.17; neither has been
+seen on a board yet. Details in the README's
+[FNK0104B section](../../README.md#freenove-fnk0104b-esp32-s3).
 
 ## Sources
 
@@ -74,8 +74,13 @@ documents, so these are linked, not copied.
 | 16 | Touch: I2C SDA |
 | 17 | Touch: interrupt |
 | 18 | Touch: reset |
+| 38 | SD card: SPI clock |
+| 39 | SD card: SPI MISO |
+| 40 | SD card: SPI MOSI |
+| 42 | RGB LED: one WS2812 pixel, all three colours |
 | 45 | Display: backlight |
 | 46 | Display: data/command |
+| 47 | SD card: chip select |
 
 ![GPIO use on the Freenove-FNK0104B](img/Freenove-FNK0104B-pins.png)
 

@@ -3,23 +3,25 @@
 [![CI](https://github.com/iamankushpandit/Gume/actions/workflows/ci.yml/badge.svg)](https://github.com/iamankushpandit/Gume/actions/workflows/ci.yml)
 [![Pages](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml/badge.svg)](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml)
 [![Flash in browser](https://img.shields.io/badge/flash%20in%20browser-Web%20Serial-6f42c1)](https://iamankushpandit.github.io/Gume/)
-[![Version](https://img.shields.io/badge/version-5.16.0--SNAPSHOT-9a6700)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-5.17.0--SNAPSHOT-9a6700)](CHANGELOG.md)
 [![Games](https://img.shields.io/badge/games-53-2d7d9a)](#the-games)
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-94.7%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-97.9%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
+[![The Braino film: different devices, same console](https://img.youtube.com/vi/wSSd0LfBNXs/maxresdefault.jpg)](https://www.youtube.com/watch?v=wSSd0LfBNXs)
+
+**Set it up:** [on a Raspberry Pi Zero](https://www.youtube.com/watch?v=TH2CZlMC_JU) (a minute and a half) and [on the Anbernic RG40XX V](https://www.youtube.com/watch?v=1CQ-U838KlI) (one minute).
+
 <p align="center">
-  <img src="site/assets/lineup.jpg" width="100%" alt="Six Braino consoles in printed cases of different colours and sizes, running Elements, Chess, Cursive, the home screen, Ludo and Sea Battle">
+  <img src="site/assets/devices-lineup5.jpg" width="100%" alt="Braino's four platforms, each on the home screen: an ESP32 board in a pink case, the Attaky Cyber Deck Plus, the Anbernic RG40XX V, and a television with a Raspberry Pi Zero; beside them a dashed outline: more to come">
 </p>
 <p align="center">
   <img src="site/assets/in-hand-flags.jpg" width="360" alt="A Braino console in a pink printed case on a table, showing the home screen">
 </p>
-
-[![The Braino launch video](https://img.youtube.com/vi/Iru9kjyrbL8/maxresdefault.jpg)](https://www.youtube.com/watch?v=Iru9kjyrbL8)
 
 **See it running.**
 
@@ -74,7 +76,7 @@ learning games and nothing else. One console, on multiple platforms:
 | **ESP32 touchscreen boards** | The Cheap Yellow Display family and its relatives, 2.8 to 4 inch, resistive or capacitive touch | [Install from the browser](https://iamankushpandit.github.io/Gume/), no toolchain. See [Which board do you have?](#which-board-do-you-have) |
 | **Attaky Cyber Deck Plus** | Attaky's handheld deck on the ESP32-S3 Attaky Core, with a keyboard and a gamepad | [Attaky's firmware store](https://fwstore.attaky.com/en/), or the [browser installer](https://iamankushpandit.github.io/Gume/) from 5.16.0. See [the Attaky Core](docs/boards/Attaky-Core.md) |
 | **Anbernic RG40XX V** | A handheld games console; Braino replaces its whole system | A card image that boots straight into Braino, from [the releases page](https://github.com/iamankushpandit/Gume/releases). See [the RG40XX V card](host/rg40xxv/README.md) |
-| **Raspberry Pi Zero** | A Zero W, Zero WH or Zero 2 W on a television, with phones in the room as remotes and as buzzers in group games; Braino is the whole card | A card image per board, from [the releases page](https://github.com/iamankushpandit/Gume/releases), and an update that keeps the players. Set up with a TV remote over HDMI-CEC, a USB keyboard, a USB gamepad or a phone (the phone not yet tried on a board). There is a 32-bit image for the Zero W and WH and a 64-bit one for the Zero 2 W. See [A Raspberry Pi Zero, on a television](#a-raspberry-pi-zero-on-a-television) |
+| **Raspberry Pi Zero** | A Zero W, Zero WH or Zero 2 W on a television, with phones in the room as remotes and as buzzers in group games; Braino is the whole card | A card image per board, from [the releases page](https://github.com/iamankushpandit/Gume/releases), and an update that keeps the players. Set up with a TV remote over HDMI-CEC, a USB keyboard, a USB gamepad or a phone. There is a 32-bit image for the Zero W and WH and a 64-bit one for the Zero 2 W. See [A Raspberry Pi Zero, on a television](#a-raspberry-pi-zero-on-a-television) |
 
 Braino also runs on two Android devices, the Meta Portal+ and the Samsung
 Galaxy Tab A, as an
@@ -99,8 +101,8 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 53 |
-| Flash | 3,475,913 / 3,670,016 bytes of the app partition (**94.7%**) |
-| RAM | 99,844 / 327,680 bytes (**30.5%**) |
+| Flash | 3,593,973 / 3,670,016 bytes of the app partition (**97.9%**) |
+| RAM | 103,612 / 327,680 bytes (**31.6%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -205,9 +207,10 @@ adds its own. The last stop, a small computer, opens About, Settings, Wi-Fi,
 Nearby and the other system screens, which sit after the games on a page of
 their own. On the Attaky Core and the Anbernic the arrow keys reach every
 letter like any other button. Where the letters are more in the way than
-useful -- a small touch panel -- **Settings → Device → Letters** switches them
-off: the tiles take their width, and the search moves to a magnifier at the
-start of the header's controls. The writing on the tiles is one size in
+useful -- a small touch panel -- **Settings → Device → Letter search**
+switches them off: the tiles take their width, and the search moves to a magnifier at the
+start of the header's controls. A new Attaky Core starts with them off,
+because it has a small screen and a keyboard to search with. The writing on the tiles is one size in
 portrait and landscape alike, chosen so that every name fits both ways.
 
 **Changing player.** The button at the top of the home screen has the name of
@@ -281,13 +284,16 @@ the left.
 **Sound works**, and it is the whole of the [sound vocabulary](#sound) —
 including the spoken "Let's play Braino!" at boot. This is the one board that
 plays it through a codec, the ES8311, rather than the ESP32's built-in DAC,
-and its volume is capped at 85%. **Two things do not work yet, and they are
-switched off rather than broken:**
+and its volume is capped at 85%.
 
-| Not working | Why | Issue |
-|---|---|---|
-| Status LED | One **WS2812** addressable pixel on GPIO42; `RgbLedProfile` describes three PWM channels. The colour half of the feedback is a no-op — the sounds still play — and the screen saver loses its rally colour | [#72](https://github.com/iamankushpandit/Gume/issues/72) |
-| SD card | The slot is **SDMMC 4-bit**; `SdProfile` describes an SPI card. Optional SD content is simply not loaded, which everything has defaults for | [#73](https://github.com/iamankushpandit/Gume/issues/73) |
+**The status light and the card slot are new in 5.17, and neither has been
+tried on this board yet.** The light is one WS2812 pixel on GPIO42, which most
+other boards do with three pins. It flashes green and red with the beeps and
+follows the rally in the screen saver, a quarter as bright as the pixel can go.
+
+The microSD slot is wired for SDMMC, and Braino reads it over SPI on the same
+contacts (CS 47, MOSI 40, MISO 39, SCLK 38), which is meant to let the board
+take [games from a card](#games-from-a-card) like the others.
 
 The battery **percentage** is correct. The firmware no longer shows a
 charging state on any board, so the old question of whether this board's
@@ -325,24 +331,25 @@ reports a permanent false pen-down. The profile says so (`irqUsable`) and the
 firmware gates on pressure alone, which is clean here: idle noise reads 10–20
 and a real press 2000+.
 
-**One peripheral is switched off rather than broken:** the SD slot, which
-nobody has measured on this board yet. `PIN_NONE` costs a feature the firmware
-already does without.
+The microSD slot is on the 2.8-inch board's pins (CS 5, MOSI 23, MISO 19,
+SCLK 18), so the board takes [games from a card](#games-from-a-card).
 
 **Sound is on.** The vendor schematic runs GPIO26 — ESP32 DAC channel 2 —
 into an onboard 8002-series amplifier whose shutdown input is IO4, active low.
 That pin is why the speaker was once silent with the DAC driving it correctly:
 an inherited profile declared IO4 as the green LED, so switching that "LED"
-off on every boot held the amplifier in shutdown. The green channel is
-therefore absent here. The volume ceiling of 75% is inherited from the
-2.8-inch board and has not yet been set by listening on this one.
+off on every boot held the amplifier in shutdown. The volume ceiling of 75% is
+inherited from the 2.8-inch board and has not yet been set by listening on this
+one.
 
-**The red and blue LED channels and battery sense on GPIO34 are inherited from
-the E32R28T-1 rather than measured here.** The display bus turning out
-identical pin for pin makes that evidence rather than hope — and "plausibly"
-is still exactly the reasoning that produced a backlight pin nobody had
-checked. They fail differently: a wrong LED pin is harmless and self-evident,
-while a wrong battery pin reports a percentage that is fiction and looks
+**The status light** is on the pins the maker's table gives, red 22, green 16
+and blue 17, since 5.17; no board has confirmed them with the console's
+`lights` command yet.
+
+**Battery sense on GPIO34 is inherited from the E32R28T-1 rather than measured
+here.** The display bus turning out identical pin for pin makes that evidence
+rather than hope — and "plausibly" is still exactly the reasoning that produced a backlight pin nobody had
+checked. A wrong battery pin reports a percentage that is fiction and looks
 entirely plausible. If you own one and can check the battery badge against a
 meter, that is the most useful thing you can send.
 
@@ -520,7 +527,7 @@ microSD card of 1 GB or more, a television with HDMI and a power supply,
   and is the buzzer in group games, and a remote as well once the four digits
   beside that code are typed into it. With no Wi-Fi network saved, the
   console makes one of its own and the code joins the phone to it, so a phone
-  can set the console up too (not yet tried on a board). The code is on the
+  can set the console up too. The code is on the
   television from the start, until a phone has used it or something else is
   pressed, and the console stays awake for it for up to half an hour. Then
   it goes to sleep like any console nobody is using: with only a phone to
@@ -534,11 +541,16 @@ instead, from the same release: `braino-rpizerow-update.zip` or
 `braino-rpizero2w-update.zip`, with its `.sha256`. It holds the card's boot
 partition and its system partition, byte for byte, and replaces only those;
 the third partition, `BRAINODATA`, where everything the players have is
-kept, is not written. On Windows, `update-card.ps1` from the same release
-does it, from PowerShell opened as administrator. It checks the update
-against its checksum, refuses a card that is not a Braino Pi card or is the
-other board's, and reads `BRAINODATA` before and after to show it did not
-change. On Linux and macOS the two parts are written to the card's first and
+kept, is not written. On Windows, download `Update-Braino-Card.cmd` from the
+same release and double-click it: it asks for administrator rights, shows the
+cards in the PC with a number beside yours, downloads the update for that
+board and asks before it writes. The PC's own disks are never listed. It
+checks the update against its checksum, refuses a card that is not a Braino Pi
+card or is the other board's, and reads `BRAINODATA` before and after to show
+it did not change. The same file updates an RG40XX V's card. If Windows blocks
+it, press *More info*, then *Run anyway*; or right-click the file, choose
+*Properties*, tick *Unblock* and press OK. On Linux and macOS the two parts
+are written to the card's first and
 second partitions with `dd`. Changes made by hand to `config.txt` on the
 boot partition are replaced too.
 
@@ -603,7 +615,7 @@ needs a small program of its own on the board, about 81 KB, and the only way
 to find that room is for the board's image to carry fewer built-in games. So
 the ESP32 images leave out two: **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
-and the card-game program in, the image is 94.7% of its space. Both are still listed on those boards:
+and the card-game program in, the image is 97.9% of its space. Both are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
 says the game is not on this console, that it was removed to optimize it, and
 which consoles it is now available on. Neither game is gone. Both are in the image of every console
@@ -824,6 +836,9 @@ them:
 - **The phone is a remote.** It has the arrows, OK, Back and Home, a number
   pad when the screen asks for a PIN, the phone's own keyboard when the
   screen asks for a name, and a touch pad that draws for Trace and Cursive.
+  In a group game the arrows, OK and Back are under the answers, on the same
+  page; a tap folds them into one line, and they fold by themselves where the
+  game needs the whole phone.
   A Raspberry Pi has no controls of its own, so it listens from the moment
   it starts.
 - **A phone types a code before it is the remote.** The join card and
@@ -840,9 +855,18 @@ them:
   seconds. The console's own controls are never made to wait.
 - **Group games** turn every phone into a buzzer and the television into
   the stage: Pin drop, Draw and guess, Bluff quiz, Spelling bee, Number
-  race, Which is more?, Name one and Quiz time. The first phone to join
+  race, Which is more?, Name one and Quiz time. **Their tile is the first on
+  the home screen.** With nobody in the room it shows a large code and three
+  steps -- scan it, type a name, the first to join picks a game -- each ticked
+  as it happens, and goes on to the games by itself; with somebody there it
+  starts at the games. The search finds the tile by any of the eight names,
+  and a console without HDMI has no such tile. The first phone to join
   leads: it picks the game, starts it and moves it on. Eight players fit,
-  and every one of them is on the television.
+  and every one of them is on the television. **The clock is a ring at the
+  top**, large enough to read from the sofa: it empties as the seconds go,
+  and turns red and grows for the last five. After the answer it counts down
+  to what comes next, and before each question the television says which one
+  it is. The phones show the same clock as a bar.
 - **Playing keeps the console awake.** Every answer in a group game, from
   a phone that has joined it, and every key a remote phone presses, counts
   as using the console, so the screen saver and the lock screen do not
@@ -855,6 +879,7 @@ them:
   time, the administrator's session ends and the game goes on.
 
 <p>
+  <img src="docs/screens/tv/start.png" width="420" alt="What the Group games tile opens: a large code, the three steps to join, and the eight games with a line each">
   <img src="docs/screens/tv/join.png" width="420" alt="The join card over the home screen on a television: a code to scan, the page's address, and Group games and Close">
   <img src="docs/screens/tv/join-own.png" width="420" alt="The join card on a console with no Wi-Fi network: the network it made, its password, the page's address, and one code that joins it">
   <img src="docs/screens/tv/games.png" width="420" alt="The eight group games on the television, each with a line on how it is played, and the four players along the foot">
@@ -901,7 +926,8 @@ addresses, as some campuses' do, no phone can join, and the card says there
 is no network for phones. Everything stays in the room: the phones talk to
 the console and the console asks the internet for nothing. A name given to
 join a group game is kept in memory only and gone about a minute after its
-phone leaves, and the code for the remote is kept in memory only: never
+phone leaves the page, or ten minutes after a phone that fell asleep or went
+out of range was last heard from, and the code for the remote is kept in memory only: never
 stored and never written to a log. The console
 says the same in About, on a **Phones in the room** page after the radios,
 with whether the page is up, how many phones have it open, and the code. The ESP32 boards and the
@@ -937,6 +963,10 @@ else made, from a microSD card, with nothing installed and no restart:
   was given to lose it, and the administrator sees it as *Waiting* in
   Expansions and gives it again. A listing that names its file's SHA-256
   must name this file, or the game is not played at all.
+- **A console remembers 32 games given from cards.** One more is refused as
+  the administrator ticks it, and a notice says why, until one of them is
+  taken back from the players who have it, with its card in the console. A
+  game whose SHA-256 the console's storage has no room for is refused too.
 - **Expansions** is the list of what the card brought: each game, what it
   needs, and whether this console plays it; for the administrator, which
   games wait to be given. A player sees only the games given to them; with
@@ -974,9 +1004,8 @@ else made, from a microSD card, with nothing installed and no restart:
 
 | Console | Where its card games come from | When it looks |
 |---|---|---|
-| E32R28T-1, ESP32-2432S028, E32R32P | The microSD slot | Every ten seconds, while the home screen is up |
+| E32R28T-1, ESP32-2432S028, E32R32P, E32R40T, FNK0104B | The microSD slot | Every ten seconds, while the home screen is up |
 | Attaky Core | The microSD slot of the module that has one | Every ten seconds, while the home screen is up |
-| E32R40T, FNK0104B | No slot the firmware can read yet, so none, and the console shows no card mark and no Expansions; the bench image (`env:wasmspike_e32r40t`) takes one over the USB cable (`tools/wasm_bench.py`) | -- |
 | Anbernic RG40XX V | `apps/` on the `BRAINODATA` partition of the card it starts from, and `apps/` at the top of a FAT32 or exFAT card in the second slot | Every two seconds, while the home screen is up; the second slot's card can be put in and taken out while Braino runs |
 | Raspberry Pi Zero | `apps/` at the top of a FAT32 or exFAT card in a USB card reader, or a USB stick, in its USB port; and `apps/` on the `BRAINODATA` partition of the card it starts from | Once, as it starts, and again when the administrator starts or stops playing |
 | Android tablets | `apps/` at the top of a microSD card in the tablet's own slot, or a USB stick, as Android mounts it; a tablet with neither has no card games. Saves go to Braino's own folder on the same card, `Android/data/io.github.iamankushpandit.braino/apps/`, which only the tablet reads and Android deletes with Braino; not yet checked on a tablet | Every two seconds, while the home screen is up; a card can be put in and taken out while Braino runs |
@@ -987,7 +1016,8 @@ shut in: it can draw, read the controls, play the console's sounds, keep
 files in its own folder and, with Nearby on, play another console the way
 the built-in games do. It cannot reach the internet, another game's files, a
 player's name or the console's settings, it is given a fixed amount of
-memory, and a game that stops answering is stopped. The
+memory, and a game that stops answering, or goes
+too deep for the console, is stopped. The
 [Privacy](#privacy) section says the same in full; how a game is written is
 in [docs/WASM_SPIKE.md](docs/WASM_SPIKE.md).
 
@@ -1044,13 +1074,12 @@ same job but not shipped.
    its own `saves` folder the first time it keeps something.
 3. **Put the card in the console.**
    - **An ESP32 board:** its microSD slot, or on the Attaky Core the slot of
-     a module that has one. The E32R40T and the FNK0104B have a slot Braino
-     cannot read yet, so they take no card. The game is on the
+     a module that has one. The game is on the
      administrator's launcher within ten seconds, at the home screen, while
      the administrator is the one playing: for anybody else a new game is
      not read until the administrator plays again.
-   - **The Anbernic RG40XX V:** the second slot. The first holds Braino
-     itself.
+   - **The Anbernic RG40XX V:** the second slot, on the right, marked
+     TF2/EXT. The first, on the left, holds Braino itself.
    - **A Raspberry Pi Zero:** its one slot holds Braino, so the card goes in
      a USB card reader, plugged into the port marked USB (not PWR) through
      an OTG adapter; a USB hub takes the reader and a gamepad together. A
@@ -1197,6 +1226,7 @@ One screen per game, in launcher order.
 </p>
 <p align="center">
   <img src="docs/screens/fractions.png" width="300" alt="Fractions">
+  <img src="docs/screens/fractions-pies.png" width="300" alt="Fractions: which pie is 2/4, each pie in a box of its own">
   <img src="docs/screens/money.png" width="300" alt="Money: a five and a one dollar note over a quarter and two dimes">
   <img src="docs/screens/money-picker.png" width="300" alt="Money: which money do you use? Six currencies to choose from">
   <img src="docs/screens/money-rupee.png" width="300" alt="Money: rupee notes and coins">
@@ -1410,6 +1440,7 @@ medium with them.
 <p align="center">
   <img src="docs/screens/settings-device.png" width="360" alt="Settings: device">
   <img src="docs/screens/settings-device-180.png" width="360" alt="Settings: the screen turned half a turn">
+  <img src="docs/screens/settings-nearby.png" width="360" alt="Settings: other consoles nearby">
   <img src="docs/screens/settings-power.png" width="360" alt="Settings: power and sleep">
   <img src="docs/screens/settings-sound.png" width="360" alt="Settings: sound and volume">
   <img src="docs/screens/settings-admin.png" width="360" alt="Settings: the admin PIN">
@@ -1427,11 +1458,22 @@ than Coast:
   <img src="docs/showcase/themes.gif" width="480" alt="The home screen in twenty-three of the themes in turn">
 </p>
 
-Four tabs. **Device** holds theme, the screen position, the case light, the BLE beacon,
-the NTP resync interval, the Network button, the [language](#languages), the
-Nearby switch, screen brightness, and a factory reset behind a two-tap confirm and the admin PIN. Nearby greys out and
-reads *needs Beacon* while the radio is off — it rides on that radio, and a
-switch that flips without doing anything is worse than one that says why.
+Five tabs. **Device** holds theme, the screen position, the Network button, the
+[language](#languages), the case light, the NTP resync interval, the letters on
+the home screen, screen brightness, and a factory reset on a row of its own,
+behind a two-tap confirm and the admin PIN.
+
+**Nearby** holds everything about other consoles: the [Beacon](#the-ble-beacon)
+switch, *Nearby play*, *Who is playing what*, *Find alert*, and *Who is here*, which opens the
+[Nearby](#nearby) screen. Under them it says what the beacon does and which
+four characters this console goes by. All of it rides on the beacon, so with
+that off the other switches are greyed and refuse a press. **Find alert**
+decides whether a *Find* from another console makes this one ring. It stays
+live while the console is muted, because muted is exactly the state it governs:
+on **Ring** a find briefly unmutes the console so it can answer and mutes it
+again afterwards; on **Quiet** the console still shows the notice and blinks
+its LED and never makes a sound. See [Find my Braino](#nearby).
+
 Automatic NTP resync is **1–24 hours**, default **6 hours**; boot-time sync and
 the Network screen's **Sync now** action stay immediate. **Power** holds
 the idle policy, its two delays and the hold-to-unlock guard — see [Screen
@@ -1461,13 +1503,6 @@ plays a note at the new level. On a board with no audio path at all the tab says
 rather than offering controls that do nothing — "this board cannot" and "you
 have muted it" are different things to tell an owner — though every supported
 board has one today. See [Sound](#sound).
-
-The tab's last row is **Find alert**, which decides whether a *Find* from
-another console makes this one ring. It is the one control here that stays live
-while the console is muted, because muted is exactly the state it governs: on
-**Ring** a find briefly unmutes the console so it can answer and mutes it again
-afterwards; on **Quiet** the console still shows the notice and blinks its LED
-and never makes a sound. See [Find my Braino](#nearby).
 
 **Admin** holds the PIN and **Recalibrate touch**. The calibration wizard runs
 on its own only when nothing is stored, which leaves one hole it cannot fill: a
@@ -1663,13 +1698,32 @@ adversary.
 
 <p align="center">
   <img src="docs/screens/nearby.png" width="420" alt="Nearby: who else is playing">
-  <img src="docs/screens/nearby-name.png" width="420" alt="Nearby: naming a device, locally">
+  <img src="docs/screens/nearby-pick.png" width="420" alt="Nearby: twelve ready-made names for a console, one of them already another's">
+  <img src="docs/screens/nearby-name.png" width="420" alt="Nearby: typing a name, on a keyboard made for a d-pad">
+  <img src="docs/screens/nearby-pick-tall.png" width="240" alt="Nearby: the ready-made names held upright">
+  <img src="docs/screens/nearby-name-tall.png" width="240" alt="Nearby: the keyboard held upright">
 </p>
 
 **Off by default.** Turned on, the console listens for other Brainos in range
 and shows who is there, which game they have open, and their best score for it.
 When somebody's score beats the record on this device, a
 [notice](#notices) says so for a few seconds.
+
+**The notices leave a game alone.** The console says who is nearby once, a few
+seconds after it starts. After that:
+
+| What happens | What a player sees |
+|---|---|
+| A console turns up that has not been heard for an hour or more | A notice within seconds |
+| One already known drops out and comes back | Nothing |
+| Somebody changes game, or beats a score | Kept for one notice, at most every fifteen minutes, and only if it is still so |
+| An invitation, a poke, a *Find* | A notice at once |
+
+An administrator who would rather nobody is told what others play switches
+**Settings → Nearby → Who is playing what** off (`set nearby_news off` on the
+serial console). It changes what this console says, not what it sends, and the
+list on the Nearby screen stays. Which consoles were heard, and when, is kept
+in memory only and is gone when the console is switched off.
 
 It is anonymous by construction. A peer is **four hex digits of its own
 Bluetooth MAC** — the same id already used to name the device — and the only
@@ -1734,7 +1788,7 @@ that works when you need it and one that does not:
 - **It will unmute a muted console, and mute it again afterwards.** A console
   that has been silenced is exactly the one you cannot find, so a find flips
   the switch to answer and puts it back the moment the alert ends. If you would
-  rather it never did that, **Settings > Sound > Find alert: Quiet** leaves the
+  rather it never did that, **Settings > Nearby > Find alert: Quiet** leaves the
   notice and the LED and takes the bell -- and with it the unmuting.
 - **It wakes the screen even from sleep**, arriving at the lock screen if you
   use hold-to-unlock, which is the screen that shows the wordmark and the
@@ -1746,8 +1800,13 @@ that works when you need it and one that does not:
   whom, and only the named console rings.
 
 **Naming a device.** A tag like `A4F2` says nothing about whose console it is,
-so the admin can label one -- up to 10 characters -- and the list and the poke
-notification then say the name instead. The **tag stays visible beside it**,
+so the admin can label one, and the list and the poke notification then say the
+name instead. **Twelve names are ready to pick with one press** -- Fox, Panda,
+Kitchen, School -- drawn in the console's language, with one that another
+console already has dimmed. *Type a name* opens a keyboard for anything else,
+up to 10 characters, laid out for a remote or a d-pad: an arrow past an edge
+comes in at the other side, Delete and OK end the rows of letters, and the
+digits are behind *123*. "Panda" takes 22 presses there instead of 41. The **tag stays visible beside it**,
 because the tag is what actually travels and what that console calls itself; if
 a label ends up on the wrong device, the tag is the only way to notice.
 
@@ -1760,8 +1819,9 @@ the list of what leaves the device is unchanged.
 
 Names are **global to the device and admin-only**: the other consoles in the
 room are the same consoles whoever is holding this one, and a label every
-player sees should not be writable by any player. Naming a peer with an empty
-name forgets it.
+player sees should not be writable by any player. OK on an empty name forgets
+the console's. A name typed earlier that is the same as a ready-made one
+is shown translated too.
 
 The list scrolls, with a scroll bar, once there are more peers than fit.
 
@@ -1772,7 +1832,8 @@ The list scrolls, with a scroll bar, once there are more peers than fit.
   <img src="docs/screens/timezone.png" width="360" alt="Time zone picker">
 </p>
 
-Wi-Fi exists **only** to set the clock. The time zone is detected from the
+Wi-Fi exists **only** to set the clock, and the check mark beside the time says
+that it has been checked since the console was started. The time zone is detected from the
 public IP at each start-up and Sync until a zone is picked; the picker overrides it with named zones carrying
 POSIX rules (`CST6CDT,M3.2.0,M11.1.0`), so daylight saving is handled without
 anyone touching it in March and November.
@@ -1936,7 +1997,7 @@ every square of every board too, so the board games play from the keys.
 
 A notice is a line or two that comes up by itself and goes again after a few
 seconds: the battery is low, there is a newer Braino, another console nearby
-has done something -- arrived, beaten a record, poked this one, asked it to a
+has done something -- arrived, changed game, beaten a record, poked this one, asked it to a
 game -- or a card of games has been put in or taken out. The offer of a tour,
 made once to the administrator of a console that was in use before there was
 a [first-time setup](#the-first-time-it-is-switched-on), is one too.
@@ -2098,7 +2159,7 @@ number centred inside it, so it does not shrink as the battery drops from 10%
 to 9%. The status rows around it are still laid out from its measured width,
 because a board with no battery sense shows no icon at all.
 
-At **15% or less** it turns red, and an exclamation mark stands beside the
+At **15% or less** it turns red, and an exclamation mark stands behind the
 number in place of the gauge, unless the console knows it is on the charger
 and shows its bolt there. A [notice](#notices) says so too, on whatever
 screen is open: *Battery low - time to charge*, and *Battery empty - plug in
@@ -2173,10 +2234,11 @@ and Quiz time, played on the television with phones as the controllers --
 answer phones in the room and add no request: the phones open a
 page Braino serves, which turns away any connection from outside a private
 network, a name given to join one is kept in memory only and gone about a
-minute after its phone leaves, and
+minute after its phone leaves the page, or ten minutes after a phone that fell
+asleep or went out of range was last heard from, and
 nothing leaves the room. It is not a fifth outbound flow, because
 Braino makes no request for it. The page listens only once somebody presses
-the phone button in a game, and stops again after ten minutes with no phone;
+the phone button or the Group games tile, and stops again after ten minutes with no phone;
 a television device with no other controls is the exception, and listens
 from start-up so a phone can be its remote. Being on the same network is not
 enough to drive the console: a phone becomes the remote only after typing the
@@ -2370,7 +2432,7 @@ Portal+ takes no cards and looks at no storage.
 
 ### The BLE beacon
 
-The beacon is **off by default** and opt-in from *Settings -> Device -> Beacon*. When it is
+The beacon is **off by default** and opt-in from *Settings -> Nearby -> Beacon*. When it is
 on, the launcher header shows the Bluetooth sign -- drawn **only** while the radio
 is genuinely advertising, so it is never a question of whether an icon looks
 greyed out. It stands with this console's tag at the head of the header's
@@ -2519,7 +2581,7 @@ owner should be able to see what it is transmitting, from the device itself.**
 
 ## Version
 
-Current release: **5.16.0-SNAPSHOT**. See
+Current release: **5.17.0-SNAPSHOT**. See
 [CHANGELOG.md](CHANGELOG.md) for what has changed since.
 
 ---
@@ -2605,7 +2667,7 @@ cmake --build build/host -j
 On the test bench, all 53 games, the launcher and every system screen run
 from the same code as on a board. The mouse is a finger on the glass, and a
 quick swipe left or right with it turns the page wherever there are Prev and
-Next buttons, as on an Android tablet. With a gamepad or the arrow
+Next buttons, as on an Android tablet, but never inside a game. With a gamepad or the arrow
 keys, a cursor moves and A or Enter presses. B or Escape goes Home, and L1 and
 R1 (PageUp, PageDown) turn the launcher's pages; R1 also goes on from a step
 of the first-time setup. Settings
@@ -2666,11 +2728,35 @@ one for the Zero 2 W. [host/rpizerow/README.md](host/rpizerow/README.md) and
 ### Diagnostics
 
 Some environments in `platformio.ini` are for the bench and not for players:
-hardware probes -- `bringup`, `batdiag`, `audiodiag`, `wifidiag`, `s3diag`,
-`diag4`, `diag32p` and their per-board copies -- and two builds of the whole
-console: `wasmspike`, which measures [games from a card](#games-from-a-card),
-and `qemu`, which runs in the emulator. Each environment declares which it is
-with `custom_env_kind`, and `tools/envs.py` is what every workflow asks:
+
+| Environment | Board | What it is for |
+|---|---|---|
+| `bringup`, `bringup_e32r32p` | E32R28T-1, E32R32P | Does the display, the touch and the SD card answer? |
+| `batdiag`, `batdiag_e32r32p` | E32R28T-1, E32R32P | Measuring the battery and its gauge against a meter |
+| `audiodiag`, `audiodiag_e32r32p` | E32R28T-1, E32R32P | The speaker: a sine, a sweep and every sound of the console |
+| `wifidiag` | any ESP32 | The Wi-Fi radio alone, with nothing else running |
+| `s3diag` | Freenove FNK0104B | Panel, touch and sound of that board |
+| `diag4` | E32R40T | Which bus, driver and backlight pin a 4-inch panel uses |
+| `diag32p` | E32R32P | The same probe on the 3.2-inch board's pins |
+| `wasmspike`, `wasmspike_e32r40t` | E32R28T-1, E32R40T | Measuring [games from a card](#games-from-a-card) |
+| `qemu` | none | Braino in the emulator, for the automatic tests |
+| `qemu_cards` | none | The same, taking games from a card over the cable, for the tests of games that go too deep |
+
+Build one yourself, with the board on USB:
+
+```bash
+pio run -e batdiag -t upload
+pio device monitor
+```
+
+To put Braino back, upload the board's own environment (`pio run -e app -t
+upload` for the E32R28T-1). GitHub builds none of these and no release
+carries one, except that the tests build `qemu` and `qemu_cards` for
+themselves. So a probe
+that nobody has built for a while may need a small repair first.
+
+Each environment declares which kind it is with `custom_env_kind`, and
+`tools/envs.py` is what every workflow asks:
 
 ```bash
 python tools/envs.py --product        # Braino!, one environment a board
@@ -2678,15 +2764,7 @@ python tools/envs.py --experimental   # Braino! for a board not offered yet
 python tools/envs.py --diagnostic     # the ones for the bench
 ```
 
-CI builds one of these when its own source or `platformio.ini` changes, and
-`qemu` whenever it has built a board's image to start in the emulator; nothing
-publishes one. Build the one you need by name:
-
-```bash
-pio run -e batdiag -t upload
-```
-
-An isolated Wi-Fi radio test, built with **no** display, touch or game code:
+The Wi-Fi probe is built with **no** display, touch or game code:
 
 ```bash
 pio run -e wifidiag -t upload
@@ -2716,12 +2794,12 @@ PIN: after `unlock <PIN>`,
 |---|---|
 | Settings | `set <key> <value>` for every setting the Settings and Wi-Fi screens offer: theme, language, brightness, layout, flip, sound, volume, saver, saver_style, sleep, idle, wakelock, deep_sleep (only where the device can suspend), kiosk (only on Android), light, beacon, nearby, ntp, ntp_hours, timezone |
 | Wi-Fi | `wifi "<network>" "<password>"`, `wifi clear` |
-| Players | `profiles` (list), `profile-add "<name>"`, `profile-rename <slot> "<name>"`, `profile-remove <slot>` |
-| Games per player | `games` (every game id), `games <slot>` (which are switched off), `game <slot|all> <game-id> on|off` |
+| Players | `profiles` (list), `profile-add "<name>"`, `profile-rename <slot> "<name>"`, `profile-remove <slot>`. `err limit`: the storage did not take the change, and the players are who they were |
+| Games per player | `games` (every game id), `games <slot>` (which are switched off), `game <slot\|all> <game-id> on\|off`. A game from a card is given only as Profiles gives one. `err refused`: the console refuses the game, cannot tell its id from another's, or finds it new while the administrator is not the player using the console. `err limit`: 32 games from cards are given already, or the storage has no room to keep its approval, and nothing is ticked; or, for the profile it names, the storage did not take the change |
 | A player's look | `look <slot>` (their theme and saver, or `console`), `look <slot> theme <name>`, `look <slot> saver <key>`, `look <slot> console` (back to the console's). Not for the administrator or Guest, who see the console's |
 | A notice | `notice "<words>"` shows the words as a [notice](#notices) for six seconds, to look at one on a panel; `notice ""` takes it down |
 | Levels | `level <game-id>` (the level the player in use has reached in that game; 0 if never set), `level <game-id> <1-63>` (put them on that level), `level <game-id>:<track> [<level>]` for a game that keeps more than one, tracks 0-3 |
-| Games from a card | In an image with card games: `wasm <name>` opens one for the player using the console -- only a game the launcher would give that player, anything for the administrator, nothing for Guest; a refusal leaves the game that is open as it was, and a game this console does not play opens the page that says why -- `wasm stop` goes Home. On a bench image only (`env:wasmspike*`, or a PC build with `-DBRAINO_CARD_BENCH=ON`), `wasm log <name>` and `wasm clear <name>` read and delete its measurements and `wasm-put <name> <offset> <hex>` writes part of a game over the cable (`tools/wasm_bench.py` sends a whole one); every other image keeps no log and answers `wasm-put` with `err bench`. `wasm` alone lists the apps folder and needs no PIN |
+| Games from a card | In an image with card games: `wasm <name>` opens one for the player using the console -- only a game the launcher would give that player, anything for the administrator, nothing for Guest; a refusal leaves the game that is open as it was, and a game this console does not play opens the page that says why. For a game that player may open, a console that is asleep or shows its saver is woken first, as by a touch, and nothing opens over the lock screen: hold its button, then send it again. Going idle ends the administrator's session, so a console that was the administrator's is Guest's by then: it answers `err hidden` and stays dark until somebody wakes it and picks the administrator again. `wasm stop` goes Home, or ends the game without lighting a console that is asleep or locked. On a bench image only (`env:wasmspike*`, or a PC build with `-DBRAINO_CARD_BENCH=ON`), `wasm log <name>` and `wasm clear <name>` read and delete its measurements and `wasm-put <name> <offset> <hex>` writes part of a game over the cable (`tools/wasm_bench.py` sends a whole one); every other image keeps no log and answers `wasm-put` with `err bench`. `wasm` alone lists the apps folder and needs no PIN |
 | Lights | `lights` blinks every light the firmware drives, one at a time and each for four seconds: the status LED's red, green and blue, then the lights of any module clipped on, and last of all every light at rest. The serial log names each step as it starts. `lights <step>` holds one step for twelve seconds, `lights off` stops |
 
 then `lock`. Every change goes through the same code the screens use, with the
@@ -2730,9 +2808,10 @@ removed, and Nearby needs the beacon. The password is never echoed, and three
 wrong PINs lock the console for 30 seconds. `game all <id> off` switches one
 game off for every player at once. A level set while that game is open, or
 kept to carry on, is where the next game of it starts (the reply says
-`applies="next visit"`); the one in progress keeps its own. Every game can be
-switched off, and the setting follows the game rather than its place in the
-launcher.
+`applies="next visit"`); the one in progress keeps its own. `saved="0"` is a
+level that lasts only until another player takes over, because it is Guest's
+or the storage did not take it. Every game can be switched off, and the
+setting follows the game rather than its place in the launcher.
 
 `python tools/ESP32_boardUtil.py` uses `identify` to say which board is on
 which port. To set up several boards at once, copy
@@ -2862,7 +2941,11 @@ request that changes only documents builds no board.
   that cannot be reached, a screen that cannot be left, a crash or a
   sanitizer's report fails the pull request. Each walk uses a port and a
   folder of its own, so two on one machine cannot press each other's
-  keys, and it waits for the program rather than for the clock.
+  keys, and it waits for the program rather than for the clock. The tests
+  themselves say only "press this, expect that": what starts Braino and
+  presses is a driver, one for each kind of machine, so a test is written
+  once ([docs/TESTING-A-PLATFORM.md](docs/TESTING-A-PLATFORM.md)). Today the
+  PC build has one.
 - **Every screen walked again, with card games on.** Every Linux card image
   runs games from a card, which the desktop program leaves out, so a second
   walk builds it the way the card images do and puts a card game in its
@@ -2895,14 +2978,15 @@ request that changes only documents builds no board.
   stopped from its launcher entries, and uninstalled twice -- keeping the
   model and the games, then deleting them -- until the home folder is as it
   was.
-- **The Raspberry Pi card update, run on made-up cards.** On a Windows
-  runner, `tools/pi_update_test.py` makes small card images with a players'
-  partition on them and updates them with the script a release ships. The
+- **The card updater, run on made-up cards.** On a Windows runner,
+  `tools/pi_update_test.py` makes small card images with a players'
+  partition on them and updates them with the file a release ships, started
+  as a double-click starts it. The
   players' partition must be the same byte for byte afterwards, and an
   update with a wrong checksum, the other board's update, a card that is not
-  Braino's and a card laid out another way must each be refused with nothing
-  written. It uses no real card, so finding one in a reader and locking it
-  are tried by hand.
+  Braino's, a card laid out another way and a disk of the computer's own must
+  each be refused with nothing written. It uses no real card, so finding one
+  in a reader, locking it and Windows' own questions are tried by hand.
 - **One required check, `verify`,** judges all of it, so a documentation-only
   change and a change to every board wait on the same name.
 
@@ -3022,6 +3106,9 @@ src/
                         pure, host-tested
     TourCard.h          the card on a page of the tour: where it goes and how
                         many lines it has room for; pure, host-tested
+    GroupGames.h        the group games' tile, first on the launcher where a
+                        console has HDMI
+    GroupGamesEsp32.cpp   a board's answer: there is none
     GameNeeds.cpp       what a game needs beyond pressing (drawing, dragging,
                         quick taps, typing, colour, a fast screen)
     Compatibility.h     the words for each need and the consoles that give
@@ -3048,6 +3135,7 @@ src/
     ScoreCatalog.cpp    derived scored-app catalog view
     NearbyPlay.cpp      anonymous peer scores, notifications, sharing switch
     NearbySession.cpp   games on nearby consoles: seats, invites, turns
+    PeerNames.h         the ready-made names for a console, and how one is drawn
     Progress.cpp        per-item mastery, spaced repetition
     Savers.cpp          the screen savers beside Pong: flip, analog, digital, bounce, stars
     ScreenArena.h       the static RAM the open system screen and game are built in
@@ -3072,9 +3160,10 @@ src/
     WasmPlay.cpp        the host API's storage, sound and nearby play
     WasmFiles*.cpp      where the games are: the card's /apps, else the data partition's
     WasmStack*.cpp      the interpreter's own native stack
+    WasmDepth.h         how deep an app may go before it is ended (pure, host-tested)
   games/                one .cpp/.h pair per game and per system app
-    SettingsApp.cpp    Settings: lifecycle, the four tabs, touch routing
-    SettingsPanels.cpp  the Device, Power and Sound tab bodies
+    SettingsApp.cpp    Settings: lifecycle, the five tabs, touch routing
+    SettingsPanels.cpp  the Device, Nearby, Power and Sound tab bodies
     SettingsPin.cpp     the admin PIN pad and the Admin tab
     CountryData.cpp     capitals, continents, difficulty tiers
     CountryDataTable.cpp  generated -- see tools/gen_country_facts.py
@@ -3151,6 +3240,8 @@ src/
     PlayAbilities.h     what this platform's controls do comfortably
     PlayAbilitiesEsp32.cpp  a board's: everything, it has a touchscreen
     BoardFeedback.cpp   RGB LED, BLE and Nearby toggles
+    PixelLed.cpp        the status LED where it is one WS2812 pixel (the
+                        FNK0104B); PixelCode.h is what it is sent
     AudioSynth.cpp      the synthesiser: script, oscillator, resonators (pure)
     BoardAudio.cpp      arming the synthesiser, and the task that runs it
     BoardAudioBackend.cpp  the hardware under it: codec, I2S, amp, DAC idle
@@ -3191,7 +3282,8 @@ src/
     LangFont.cpp        draws the letters the panel's own fonts lack
     LangStrings.cpp     the translations, generated from lang/*.po
     LangGlyphs.cpp      the letters themselves, generated by tools/gen_lang.py
-    Keypad.cpp          the one on-screen QWERTY keyboard, bottom-anchored
+    Keypad.cpp          the on-screen QWERTY keyboard, bottom-anchored
+    NamePad.h           naming a console: ready names, a keyboard for a d-pad
     TypingPanel.cpp     a text field with a clip-on keyboard typing: no keypad
     RowList.cpp         scrolling label/value list; fixed buffers, no heap
     ModeCards.cpp       the ways to play a game, a card with a picture for each
@@ -3274,6 +3366,7 @@ docs/
   STANDARDS-ALIGNMENT.md  self-assessed, intended alignment to standards
   CERTIFICATION.md      what certification programs ask for, and what is missing
   PORTING.md            adding a board: the two files, and the bring-up order
+  TESTING-A-PLATFORM.md giving a platform the tests there are: its driver
   LANGUAGES.md          the languages: correcting one, adding one, and putting
                         a game's words through them
   ANDROID-KIOSK.md      keeping an Android tablet on Braino: three levels, set up and undone

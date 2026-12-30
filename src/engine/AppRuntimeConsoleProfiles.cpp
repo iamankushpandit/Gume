@@ -40,10 +40,11 @@ using namespace ConsoleText;
  *
  * `level` is about the ACTIVE player, the same one a game asks about, so it
  * needs no slot and works for Guest -- whose level then lives in memory only,
- * as everything of Guest's does, and the reply says saved="0". The track
- * hangs off the id with a colon rather than being an argument of its own,
- * because `level money 2` would otherwise mean either "read track 2" or "set
- * level 2", and a tool should never have to guess which it sent.
+ * as everything of Guest's does, and the reply says saved="0". It says so too
+ * where the storage did not take the change. The track hangs off the id with
+ * a colon rather than being an argument of its own, because `level money 2`
+ * would otherwise mean either "read track 2" or "set level 2", and a tool
+ * should never have to guess which it sent.
  *
  * The same refusals the Profiles screen makes, plus two of its own:
  *   - the admin profile cannot be removed (ProfileApp never offers it);
@@ -52,6 +53,10 @@ using namespace ConsoleText;
  *     would pull a profile out from under a running game. Switch first.
  *   - two players cannot share a name (case-insensitive), so the tool can
  *     look players up by name and re-running it is harmless.
+ *   - a game from a card is given only as Profiles gives one: `err refused`
+ *     for one the console refuses, or a new one while the administrator is not
+ *     the player using it, and `err limit` where there is no room to keep its
+ *     approval (WasmShelf::roomFor()). Nothing is ticked then.
  *
  * `game all ...` is the classroom case: one game on or off for every player
  * at once. Guest always sees every game -- that is Board's rule, not ours.
@@ -144,7 +149,12 @@ void BrainoApp::cmdProfileAdd(int, char** argv, Print& out) {
         return;
     }
     const uint8_t idx = board_.addPlayer(name);
-    if (idx == 0xFF) { out.println("err full no free profile slot"); return; }
+    if (idx == 0xFF) {
+        out.println(board_.playerCount() < Board::MAX_PLAYERS
+                        ? "err limit not added: the storage did not take it"
+                        : "err full no free profile slot");
+        return;
+    }
     refreshAfterProfileChange();
     out.printf("ok profile=\"%u\" existed=\"0\"\n", (unsigned)idx);
 }
@@ -165,7 +175,10 @@ void BrainoApp::cmdProfileRename(int, char** argv, Print& out) {
         out.println("err exists another player already has that name");
         return;
     }
-    board_.setProfileName(slot, name);
+    if (!board_.setProfileName(slot, name)) {
+        out.printf("err limit profile %u not renamed: the storage did not take it\n", (unsigned)slot);
+        return;
+    }
     refreshAfterProfileChange();
     out.printf("ok profile=\"%u\" name=\"%s\"\n", (unsigned)slot, name);
 }
@@ -184,7 +197,10 @@ void BrainoApp::cmdProfileRemove(int, char** argv, Print& out) {
         out.println("err refused that player is active -- switch profile first");
         return;
     }
-    board_.removePlayer(slot);
+    if (!board_.removePlayer(slot)) {
+        out.printf("err limit profile %u not removed: the storage did not take it\n", (unsigned)slot);
+        return;
+    }
     refreshAfterProfileChange();
     out.printf("ok removed=\"%u\" count=\"%u\"\n", (unsigned)slot,
                (unsigned)board_.playerCount());
@@ -246,7 +262,10 @@ void BrainoApp::cmdGame(int, char** argv, Print& out) {
     if (!app) { out.println("err range unknown game id"); return; }
     bool on = false;
     if (!parseOnOff(argv[2], on)) { out.println("err usage game <slot|all> <game-id> on|off"); return; }
+    const uint8_t from = all ? 0 : slot;
+    const uint8_t to = all ? n : static_cast<uint8_t>(slot + 1);
 #if GUME_CARD_GAMES
+    bool gives = false;   // a game from a card, to somebody but the administrator
     if (WasmShelf::holds(*app)) {
         /* A game from the card is given only as the screens give one: not a
          * game the console refuses, whose file could be another by the time
@@ -263,23 +282,39 @@ void BrainoApp::cmdGame(int, char** argv, Print& out) {
                        app->id());
             return;
         }
+        /* A tick in the administrator's own list gives nothing. */
+        for (uint8_t p = from; on && p < to; ++p) gives = gives || !board_.isAdminProfile(p);
+        const CardGrant::Room room = WasmShelf::roomFor(*app);
+        if (gives && room != CardGrant::Room::Yes) {
+            out.printf("err limit %s not given: %s\n", app->id(), WasmShelf::whyNoRoom(room));
+            return;
+        }
     }
 #endif
-    const uint8_t from = all ? 0 : slot;
-    const uint8_t to = all ? n : static_cast<uint8_t>(slot + 1);
     /* Every game can be hidden: visibility is keyed by the game's id, with
-     * room for half as many games again. A table full of other games is the
-     * one refusal left, and it is said rather than answered ok for a change
-     * that did not happen. */
+     * room for half as many games again. What can still refuse is a list full
+     * of other games, or a storage that does not take the change, and either
+     * is said rather than answered ok for a change that did not happen. */
     for (uint8_t p = from; p < to; ++p) {
         if (!board_.setGameVisibleFor(app->visibilityKey(), p, on)) {
             refreshAfterProfileChange();
-            out.printf("err limit profile %u has no room for another game's setting\n",
+            out.printf("err limit profile %u not changed: its list has no room, or the storage did not take it\n",
                        (unsigned)p);
             return;
         }
     }
     refreshAfterProfileChange();
+#if GUME_CARD_GAMES
+    if (gives) {
+        /* Its file is approved now rather than in the next frame, so that the
+         * answer is what became of it: the storage may not have taken that. */
+        settleCardGames();
+        if (WasmShelf::waiting(*app)) {
+            out.printf("err limit %s not given: %s\n", app->id(), WasmShelf::whyNoRoom(CardGrant::Room::NoStorage));
+            return;
+        }
+    }
+#endif
     out.printf("ok game=\"%s\" visible=\"%d\" profiles=\"%u\"\n", app->id(), (int)on,
                (unsigned)(to - from));
 }
@@ -336,7 +371,7 @@ void BrainoApp::cmdLevel(int argc, char** argv, Print& out) {
                       keptHow(*app) != Game::Keep::No;
     out.printf("ok game=\"%s\" track=\"%u\" level=\"%u\" profile=\"%s\" saved=\"%d\" "
                "applies=\"%s\"\n",
-               app->id(), (unsigned)t, (unsigned)level, profile, (int)!board_.isGuest(),
+               app->id(), (unsigned)t, (unsigned)level, profile, (int)courseKept_,
                open ? "next visit" : "next start");
 }
 

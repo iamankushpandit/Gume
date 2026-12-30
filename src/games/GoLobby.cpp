@@ -8,10 +8,12 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "GoGame.h"
+#include "engine/PeerNames.h"
 
 #include <string.h>
 
 #include "ui/Lang.h"
+#include "ui/Stops.h"
 
 using Lang::tr;
 
@@ -69,8 +71,8 @@ GoGame::Row GoGame::rowFor(const NearbySeat& seat) {
 }
 
 void GoGame::rowLabel(const NearbySeat& seat, Row row, char* out, size_t len) {
-    const char* who = seat.name[0] != 0 ? seat.name : seat.deviceId;
-    const char* partner = seat.partnerName[0] != 0 ? seat.partnerName : seat.partner;
+    const char* who = PeerNames::of(seat.name, seat.deviceId);
+    const char* partner = PeerNames::of(seat.partnerName, seat.partner);
     switch (row) {
         case Row::Invites:
             /* With the game it would be: the answer plays their rules. */
@@ -217,6 +219,7 @@ void GoGame::renderLobby(AppContext& host) {
         Ui::drawButton(tft, lobbyRowRect(row), tr(shelved_ == kind ? CARRY_ON[row] : HERE[row]),
                        Ui::panel(), Ui::outline(), Ui::text());
     }
+    Ui::setNextStop(tft, lobbyRowRect(shelved_ == Mode::Computer ? 1 : 0));
     char label[144];   // three times the English, for a translation
     for (uint8_t i = 0; i < seatCount_; ++i) {
         const Rect r = lobbyRowRect(static_cast<uint8_t>(i + 2));

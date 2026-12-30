@@ -22,10 +22,13 @@ For each game it asks that
     resorts -- the program's ten-second alarm and a board's twelve-second
     watchdog -- whether the game was loading, in init() or in a frame, and
     that no one call held the console more than HELD_S,
+  * a game in make.DEEP is ended for its depth instead ("went too deep"),
+    and long before the three seconds,
   * the serial console still answers afterwards,
 
 except for the games in make.REFUSED, which wasm3 refuses as it reads them
-and which must say so ("[wasm] error") in that time instead,
+and which must say so ("[wasm] error") in that time instead, and those in
+make.DEEP_ON_A_BOARD, which must simply run here,
 
 and at the end that what one of them logged is a single line that cannot be
 taken for the console's own reply, and that the program leaves when asked,
@@ -181,7 +184,19 @@ def run(program, work, games):
             problems.append("%s: not opened (%s)" % (gid, opened))
             continue
         refused = gid in make.REFUSED
-        mark = "[wasm] error" if refused else "'%s' stopped answering" % gid
+        deep = gid in make.DEEP
+        if gid in make.DEEP_ON_A_BOARD:
+            # Its first frame is drawn, or it was ended after all.
+            time.sleep(1.0)
+            send("get theme")
+            answered = wait_for(lambda l: l.startswith("ok") or l.startswith("err ") or "going home" in l
+                                or "[wasm] error" in l, 10)
+            if not answered or not answered.startswith("ok"):
+                problems.append("%s: did not simply run (%s)" % (gid, answered))
+            print("%-11s runs here" % gid)
+            continue
+        mark = ("[wasm] error" if refused else "'%s' went too deep" % gid if deep
+                else "'%s' stopped answering" % gid)
         done = wait_for(lambda l: mark in l, LATEST_S + 10)
         took = time.time() - t0
         if not done:
@@ -195,7 +210,11 @@ def run(program, work, games):
             at = next(i for i in range(len(said_at) - 1, 0, -1) if said_at[i][1].startswith("[wasm] error"))
             held = said_at[at][0] - said_at[at - 1][0]
             longest = max(longest, held)
-            if held > HELD_S:
+            if deep:
+                if held > LIMIT_S:
+                    verdict = "SLOW TO END"
+                    problems.append("%s: took %.1f s to end for its depth" % (gid, held))
+            elif held > HELD_S:
                 verdict = "HELD %.1f s" % held
                 problems.append("%s: one call held the console %.1f s" % (gid, held))
             elif held < LIMIT_S - 0.5:

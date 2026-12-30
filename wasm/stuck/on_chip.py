@@ -1,0 +1,233 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+"""Games that go too deep, on the real chip's code: env:qemu_cards in
+Espressif's QEMU, no board needed.
+
+    pio run -e qemu_cards
+    python3 wasm/stuck/on_chip.py --build .pio/build/qemu_cards [--dir ~/esp-qemu] [<game.wasm> ...]
+
+wasm/stuck/check.py opens the same games on a PC, where wasm3's calls are
+jumps and a long function is no deeper than a short one. On an ESP32 every
+instruction keeps stack until its function returns (src/wasm/WasmDepth.h),
+and running past the end of it restarted the console. QEMU runs the
+firmware's own ESP32 code, window overflows and all, so it shows both.
+
+The games go over the serial console (`wasm-put`), each is run by the
+administrator with the stack a small board gives, and:
+
+  * each of make.DEEP and make.DEEP_ON_A_BOARD is ended with "went too deep",
+    the console goes home, still answers, and has not restarted;
+  * the longest function that tools/wasm_depth.py lets a game have, each .wasm
+    in released/ -- the games of past releases, which are on people's cards --
+    the duel and the keeper beside this folder, and each .wasm named on the
+    command line plays for a while and is not ended, and the stack it really
+    used is no more than tools/wasm_depth.py says with what a host function
+    may add, which is printed beside it.
+
+QEMU's time is not a board's, so nothing here is about speed.
+"""
+
+import argparse
+import glob
+import os
+import re
+import shutil
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path[:0] = [HERE, os.path.join(ROOT, "tools")]
+import esp32_qemu as emu   # noqa: E402  (path set just above)
+import make                # noqa: E402
+import wasm_depth          # noqa: E402
+
+CHUNK = 48                 # bytes a `wasm-put`: the console's line is 128 characters
+SILENT_S = 5               # a reply to a piece takes a tenth of a second
+SENDS = 3                  # how often one piece is sent at the most
+MOST_LOST = 3              # pieces with no reply in one run, before it fails
+PLAY_S = 25                # how long a game that must live is left to play
+STACK_KB = (wasm_depth.GAME_DEPTH + wasm_depth.KEEP_BACK) // 1024
+BLOCKS = 1000              # deepblocks as big as a board has the memory for
+
+OK_OR_ERR = re.compile(r"^(ok|err)\b")
+RAN = re.compile(r"native stack: deepest use (\d+) of (\d+) B")
+
+
+def command(run, line):
+    return emu.ask(run, line, OK_OR_ERR, "ok or err")
+
+
+def must(run, line):
+    said = command(run, line)
+    if not said.startswith("ok"):
+        emu.fail("`%s` was answered %r" % (line, said))
+    return said
+
+
+def answer(run, seconds):
+    """The console's next reply, or None if it says none in that time."""
+    until = time.time() + seconds
+    bad = run.judge or emu.TROUBLE
+    while time.time() < until:
+        line = run.next_line(until)
+        if line is None:
+            emu.fail("QEMU stopped while a game was being sent")
+        if line and bad.search(line):
+            emu.trouble(run, line, "%r while a game was being sent" % line)
+        if line and OK_OR_ERR.search(line):
+            return line
+    return None
+
+
+def put(run, name, at, piece, lost):
+    """One piece of a game's file, sent until the console has it.
+
+    Only this command may be said twice: the console adds a piece only where
+    the file ends (WasmFiles::writeChunk), and begins the file again at 0, so
+    the same piece again changes nothing. A piece that arrived damaged is no
+    line lost, and fails at once: the reply says the name and how far the
+    piece reached. Each silence is added to `lost`, and too many of them are
+    a fault on the port, not bad luck."""
+    line = "wasm-put %s %d %s" % (name, at, piece.hex())
+    wanted = 'ok put="%s" size="%d"' % (name, at + len(piece))
+    refused = "err put could not write at %d " % at
+    for sent in range(1, SENDS + 1):
+        run.type(line)
+        said = answer(run, SILENT_S)
+        if said is None:
+            lost.append((name, at))
+            emu.say("LOST: no reply to %s at %d within %d s, %d so far; an empty line next"
+                    % (name, at, SILENT_S, len(lost)))
+            if len(lost) > MOST_LOST:
+                emu.fail("%d pieces had no reply: more than bad luck on the serial port" % len(lost))
+            run.type("")            # ends the line if only its newline is missing
+            said = answer(run, SILENT_S)
+            emu.say("LOST: the empty line brought %s" % (repr(said) if said else "nothing; the piece goes again"))
+        if said is None:
+            continue
+        if said == wanted:
+            return
+        if sent > 1 and said.startswith(refused):
+            return                  # it had arrived, and its reply was lost
+        emu.fail("`wasm-put %s %d` was answered %r, not %r" % (name, at, said, wanted))
+    emu.no_answer("no reply to `wasm-put %s %d`, sent %d times" % (name, at, SENDS))
+
+
+def send(run, name, data, lost):
+    for at in range(0, len(data), CHUNK):
+        if at % (CHUNK * 100) == 0:
+            must(run, "unlock 0000")          # it lasts two minutes
+        put(run, name, at, data[at:at + CHUNK], lost)
+
+
+def longest():
+    """The longest line of instructions that is said to fit: were one of them
+    counted for less than it keeps, the console would end it."""
+    steps = 1
+    while wasm_depth.measure(make.long_line(steps + 1))["bytes"] <= wasm_depth.GAME_DEPTH:
+        steps += 1
+    return make.long_line(steps)
+
+
+def heard(run, since, text):
+    return any(text in line for line in run.seen[since:])
+
+
+def too_deep(run, name):
+    """The game is ended for its depth, and the console is still there."""
+    must(run, "unlock 0000")
+    since = len(run.seen)
+    run.type("wasm %s %d" % (name, STACK_KB))
+    emu.wait_for(run, re.compile(r"'%s' went too deep: ended, going home" % name), 60, "%s being ended" % name)
+    must(run, "get theme")
+    used = [RAN.search(line) for line in run.seen[since:] if RAN.search(line)]
+    emu.say("PASS: %s was ended for its depth (%s bytes of %s used) and the console carries on"
+            % ((name,) + (used[-1].groups() if used else ("?", "?"))))
+
+
+def plays(run, name, data):
+    """The game is not ended, and its depth is what was worked out."""
+    must(run, "unlock 0000")
+    since = len(run.seen)
+    said = command(run, "wasm %s %d" % (name, STACK_KB))
+    if not said.startswith("ok running"):
+        emu.fail("%s did not start: %r" % (name, said))
+    until = time.time() + PLAY_S
+    while time.time() < until:
+        if run.next_line(until) is None:
+            emu.fail("QEMU stopped while %s was playing" % name)
+    if heard(run, since, "going home"):
+        emu.fail("%s was ended; it must play" % name)
+    must(run, "unlock 0000")
+    must(run, "wasm stop")
+    used = [RAN.search(line) for line in run.seen[since:] if RAN.search(line)]
+    if not used:
+        emu.fail("%s: the console did not say how much stack it used" % name)
+    deepest, had = (int(n) for n in used[-1].groups())
+    thought = wasm_depth.measure(data)["bytes"]
+    emu.say("%s: %d bytes of %d used; tools/wasm_depth.py says %d, before what a host function adds"
+            % (name, deepest, had, thought))
+    if deepest > thought + wasm_depth.HOST_ROOM:
+        emu.fail("%s used %d bytes, more than worked out: tools/wasm_depth.py counts too low" % (name, deepest))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--build", required=True, help="a `pio run -e qemu_cards` build directory")
+    ap.add_argument("--dir", default=os.path.expanduser("~/esp-qemu"), help="where the emulator is kept")
+    ap.add_argument("games", nargs="*", help="games that must live, as .wasm files")
+    args = ap.parse_args()
+    binary = emu.qemu_path(os.path.abspath(args.dir))
+    if not os.path.isfile(binary):
+        emu.die("no emulator at %s -- run tools/esp32_qemu.py fetch first" % binary)
+    work = tempfile.mkdtemp(prefix="on-chip-")
+    run = None
+    try:
+        image = emu.merged_from_build(args.build, os.path.join(work, "merged.bin"))
+        run = emu.Qemu(binary, image, work)
+        emu.wait_for(run, re.compile(r"^\[boot\] build="), emu.CONSOLE_BOOT_SECONDS, "Braino's boot banner")
+        time.sleep(5)
+        must(run, "unlock 0000")
+        # A new console is left in its first-time setup: that session is the
+        # administrator's, and Guest, who has the console after it, is given
+        # no game from a card.
+        lost = []
+        deep = {name: make.GAMES[name][1] for name in sorted(make.DEEP | make.DEEP_ON_A_BOARD)}
+        deep["deepblocks"] = make.nested(BLOCKS)
+        for name, data in deep.items():
+            send(run, name, data, lost)
+            too_deep(run, name)
+        data = longest()
+        send(run, "longest", data, lost)
+        plays(run, "longest", data)
+        games = sorted(glob.glob(os.path.join(HERE, "released", "*.wasm")))
+        games += [os.path.join(ROOT, "wasm", n, n + ".wasm") for n in ("duel", "keeper")] + args.games
+        for path in games:
+            name = re.sub(r"[^a-z0-9]", "", os.path.splitext(os.path.basename(path))[0])
+            with open(path, "rb") as f:
+                data = f.read()
+            send(run, name, data, lost)
+            plays(run, name, data)
+        emu.say("PASS: %d games ended for their depth, %d played; %d pieces had no reply at first"
+                % (len(deep), len(games) + 1, len(lost)))
+        return 0
+    except emu.Failed as why:
+        emu.say("FAIL: %s" % why)
+        return 1
+    finally:
+        if run is not None:
+            run.stop()
+        shutil.rmtree(work, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

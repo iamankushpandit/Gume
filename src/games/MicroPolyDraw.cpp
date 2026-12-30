@@ -9,6 +9,8 @@
 
 #include "MicroPolyGame.h"
 #include "ui/Lang.h"
+#include "ui/Stops.h"
+#include "engine/PeerNames.h"
 
 using Lang::tr;
 
@@ -1037,6 +1039,7 @@ void MicroPolyGame::drawButtons(Ui::Renderer& tft, bool sure) const {
     } else {
         Ui::drawButton(tft, ACTION_RECT, tr("End game"), Ui::panel(), Ui::outline(), Ui::text());
     }
+    Ui::setNextStop(tft, state_.phase == Mp::Phase::Over ? ACTION_RECT : Rect{0, 0, 0, 0});   // never End game
 }
 
 // ---- the lobby -------------------------------------------------------------------------
@@ -1075,8 +1078,8 @@ void MicroPolyGame::drawSeatRow(Ui::Renderer& tft, const Rect& r, const NearbySe
             case RowKind::Play: snprintf(label, sizeof(label), tr("Play %s nearby"), who); break;
         }
     };
-    phrase(seat.name[0] != 0 ? seat.name : seat.deviceId,
-           seat.partnerName[0] != 0 ? seat.partnerName : seat.partner);
+    phrase(PeerNames::of(seat.name, seat.deviceId),
+           PeerNames::of(seat.partnerName, seat.partner));
     if (tft.textWidth(label, 2) > r.w - 12) phrase(seat.deviceId, seat.partner);
     if (tft.textWidth(label, Ui::Type::Text) > r.w - 12) {
         char fit[120];
@@ -1110,6 +1113,7 @@ void MicroPolyGame::renderLobby(AppContext& host) {
         Ui::drawButton(tft, startRect(), tr("Start Vepoly"), Ui::success(), Ui::outline(),
                        Ui::onFill(Ui::success()));
     }
+    Ui::setNextStop(tft, savedBehind_ ? carryOnRect() : startRect());
     for (uint8_t i = 0; i < seatCount_ && i < SEAT_ROWS; ++i) {
         drawSeatRow(tft, lobbyRowRect(i), seats_[i]);
     }

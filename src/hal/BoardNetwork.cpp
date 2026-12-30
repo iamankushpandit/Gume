@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "Board.h"
+#include "Clock.h"
 
 #include <HTTPClient.h>
 #include <WiFi.h>
@@ -91,6 +92,7 @@ Board::NetworkActivity Board::networkActivity(uint8_t newestFirstIndex) const {
 void Board::noteTimeSyncSuccess() {
     lastTimeSyncMs_ = millis();
     lastTimeSyncEpoch_ = time(nullptr);
+    Clock::noteChecked();
     trafficClockSet();
 }
 
@@ -816,14 +818,24 @@ void Board::tickTimeSync() {
             break;
 
         case TimeSyncState::Syncing:
-            if (clockLooksValid()) {
+            if (clockLooksValid() && !Clock::checked()) {
+                /* A date kept through the restart, and no server has answered
+                 * this start: nothing was synced, so nothing says it was. The
+                 * clock is good enough to go on with, and asking again every
+                 * few minutes would hold the loop each time on a network
+                 * that lets no time through; the next resync asks. */
+                Serial.println("[time] no answer; going on with the time kept from before");
+                logNetworkActivity("NTP no answer, kept time");
+                trafficClockSet();
+                timeSyncState_ = TimeSyncState::Synced;
+                lastResyncMs_ = now;
+            } else if (clockLooksValid()) {
                 struct tm t;
                 getLocalTime(&t, 0);
                 Serial.printf("[time] SYNCED %04d-%02d-%02d %02d:%02d:%02d (%s)\n",
                               t.tm_year + 1900, t.tm_mon + 1, t.tm_mday,
                               t.tm_hour, t.tm_min, t.tm_sec,
                               tzZoneChosen() ? tzZoneName(tzZoneIndex()) : "auto");
-                noteTimeSyncSuccess();
                 logNetworkActivity("SNTP sync ok");
                 timeSyncState_ = TimeSyncState::Synced;
                 lastResyncMs_ = now;
@@ -844,7 +856,7 @@ void Board::tickTimeSync() {
             }
             if (now - lastResyncMs_ >= ntpResyncIntervalMs()) {
                 lastResyncMs_ = now;
-                if (WiFi.status() == WL_CONNECTED) {
+                if (WiFi.status() == WL_CONNECTED && Clock::checked()) {
                     applyTimeConfig();
                 } else {
                     timeSyncState_ = TimeSyncState::Idle;

@@ -354,7 +354,7 @@ host adapts to `src/`.
 ## Input
 
 The first finger down is the FT6336U's one contact, followed until it lifts.
-On a screen with a Prev and a Next, it goes through `host/src/HostSwipe.h`
+On a screen with a Prev and a Next, a game's never among them, it goes through `host/src/HostSwipe.h`
 first, as the desktop's mouse does: a quick swipe left or right presses Next
 or Prev instead, and a tap there lands on the lift (`host/CLAUDE.md`, "A
 swipe turns the page").
@@ -373,7 +373,7 @@ A have none, so neither shows the phone control -- the owner's decision,
 in every game's top bar, and the group games behind it. Three things differ
 from a television device, all set in `HostPlatform::begin()`: no Remote
 tab, because the screen is touch and nothing needs a phone to reach it; no
-card at start; and **nothing listens until the phone button is pressed**
+card at start; and **nothing listens until the phone button or the Group games tile is pressed**
 (`onDemand`), and it stops again after ten minutes with no phone.
 
 **Phones join the network the tablet is on, and a tablet with HDMI and no

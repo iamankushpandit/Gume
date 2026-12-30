@@ -349,16 +349,18 @@ class Rehearsal:
         zipped = made(v + "-card-games.zip")
         found["card-games"] = dict(zipped, **{v + "-card-games.zip.sha256": sums(zipped)})
 
+        # One updater for every card, the same file on both releases.
+        updater = {"Update-Braino-Card.cmd": b"the updater"}
         update = made("braino-rg40xxv-update.zip")
         found["braino-rg40xxv"] = dict(
             update, **made("braino-rg40xxv.img.gz", "braino-rg40xxv.sha256",
-                           "write-card.ps1", "update-card.ps1"))
+                           "write-card.ps1"), **updater)
         found["braino-rg40xxv"]["braino-rg40xxv-update.sha256"] = sums(update)
         found["braino-rg40xxv-sources"] = made("braino-rg40xxv-sources.tar")
         for board in ("rpizerow", "rpizero2w"):
             name = "braino-" + board
             update = made(name + "-update.zip")
-            card = dict(update, **made(name + ".img.gz", name + ".sha256", "update-card.ps1"))
+            card = dict(update, **made(name + ".img.gz", name + ".sha256"), **updater)
             card[name + "-update.sha256"] = sums(update)
             found["%s-%s" % (name, SHA)] = card
             found["%s-sources-%s" % (name, SHA)] = made(name + "-sources.tar.gz")

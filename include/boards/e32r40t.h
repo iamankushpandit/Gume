@@ -49,18 +49,18 @@
  *   - Touch is an XPT2046 sharing the display's bus with its own CS on 33.
  *   - Its IRQ on 36 cannot be used; see irqUsable below.
  *
- * INHERITED from the E32R28T-1 rather than measured here: the RGB LED, the
- * speaker and battery sense. These began as PIN_NONE, which was right while
+ * INHERITED from the E32R28T-1 rather than measured here: the speaker and
+ * battery sense. These began as PIN_NONE, which was right while
  * nothing about the board was known -- but the display bus then turned out to
  * be identical to the 2.8-inch board's, pin for pin, which makes "same
  * reference PCB with a bigger panel" evidence rather than hope. Each is
  * flagged below with what would prove it wrong, because they fail differently:
- * a wrong LED or speaker pin drives a line something else may own, while a
+ * a wrong speaker pin drives a line something else may own, while a
  * wrong battery pin reports a percentage that is pure fiction and looks
  * entirely plausible.
  *
- * Still PIN_NONE: the SD slot, which nothing has needed yet and which shares a
- * bus with the peripheral header.
+ * The RGB LED and the SD slot are on the 2.8-inch board's pins, as the maker's
+ * table gives them. The slot shares its bus with the peripheral header.
  *
  * The display's own SPI pins are NOT here: TFT_eSPI is configured through -D
  * flags in platformio.ini, and BoardConfig.h cross-checks the two descriptions
@@ -154,13 +154,14 @@ inline constexpr BoardProfile BOARD = {
         /* faceShapes       */ nullptr,
     },
 
-    /* Not characterised on this board. See the header comment. */
+    /* The 2.8-inch board's slot, pin for pin: a card mounted here in 61 ms and
+     * its games played (docs/WASM_SPIKE.md, "On the board: E32R40T"). */
     SdProfile{
-        /* cs    */ PIN_NONE,
-        /* mosi  */ PIN_NONE,
-        /* miso  */ PIN_NONE,
-        /* sclk  */ PIN_NONE,
-        /* spiHz */ 0,
+        /* cs    */ 5,
+        /* mosi  */ 23,
+        /* miso  */ 19,
+        /* sclk  */ 18,
+        /* spiHz */ 16000000,
     },
 
     /* No Expand modules share this board's SD lines; nothing to look for. */
@@ -172,32 +173,22 @@ inline constexpr BoardProfile BOARD = {
         /* gpsBaud        */ 0,
     },
 
-    /* Red and blue are inherited from the E32R28T-1 and are still unverified
-     * on this board. Green is NOT: this board's green channel is PIN_NONE
-     * because IO4 is not an LED here at all.
+    /* LCDWIKI's table for this board: red IO22, green IO16, blue IO17, common
+     * anode, as on the 2.8- and 3.2-inch boards. The console's `lights` has
+     * not confirmed it on a board yet.
      *
-     * The inherited block claimed IO4 as green, and the previous version of
-     * this comment said "if this board disagrees with both, measure before
-     * believing either". It does disagree, and the LCDWIKI schematic and pin
-     * table for the E32R40T/E32N40T settle it: IO4 is `AUDIO_EN`, the
-     * active-low shutdown input of the onboard 8002-series power amplifier.
-     *
-     * That inheritance was not a cosmetic error. This LED is common anode, so
-     * "off" drives the pin HIGH -- and HIGH on an active-low shutdown pin
-     * holds the amplifier in shutdown. Board::begin() calls
-     * setRgb(false,false,false) on every boot, so the firmware was switching
-     * the speaker off as a side effect of turning off an LED that is not
-     * there. The DAC was driving GPIO26 correctly the whole time and nothing
-     * came out.
-     *
-     * Red and blue keep their inherited values; a wrong colour is harmless
-     * and self-evident, which is what the original comment was right about. */
+     * Until 5.17 red was 16 and green was left out, so a wrong answer lit
+     * green. Before that green was IO4, which is no LED: it is `AUDIO_EN`,
+     * the active-low shutdown input of the onboard power amplifier. An unlit
+     * common-anode line is driven HIGH, so switching that "LED" off at every
+     * boot switched the speaker off. Never put IO4 here. */
     RgbLedProfile{
-        /* r           */ 16,
-        /* g           */ PIN_NONE,
+        /* r           */ 22,
+        /* g           */ 16,
         /* b           */ 17,
         /* commonAnode */ true,
         /* expander    */ 0,
+        /* pixel       */ PIN_NONE,
     },
 
     /* Vendor-documented, not inferred. The LCDWIKI schematic for this board

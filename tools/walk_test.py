@@ -109,16 +109,9 @@ Exit status 1 if anything failed; every failure is listed at the end.
 from __future__ import annotations
 
 import argparse
-import base64
-import json
-import os
 import queue
 import re
 import shutil
-import signal
-import socket
-import struct
-import subprocess
 import sys
 import tempfile
 import threading
@@ -126,14 +119,14 @@ import time
 from collections import deque
 from pathlib import Path
 
-ARROWS = ("up", "down", "left", "right")
+# What a platform's emulator does for a test, and the PC's. Named here as well
+# because the other tests of the PC build are written on this file.
+from driver import (ANSWER_WAIT, ARROWS, FRAME, IDLE_VIEWS, RINGING, SCREEN_WAIT, START_WAIT,  # noqa: F401
+                    Driver, picture, until)
+from driver_pc import PAIRING_CODE, Console, Remote, free_port  # noqa: F401
+from walk_parts import Runner, part
+
 PARTY_GAMES = ("map", "draw", "bluff", "spell", "race", "more", "names", "quiz")
-# The code a phone types before the console takes its remote keys. The
-# program is given it (BRAINO_PHONE_CODE) rather than drawing one, so a run
-# can type it; it is a test value, not anybody's PIN. Only a build
-# configured with -DBRAINO_TEST_HOOKS=ON reads the variable, so that is the
-# build this walks.
-PAIRING_CODE = "5307"
 CONTENT = Path(__file__).resolve().parent.parent / "host" / "src" / "PartyContent.cpp"
 # The second console's panel: a small board's, and upright it is 240 across,
 # the narrowest screen there is.
@@ -164,10 +157,14 @@ SETUP_WAITS = (6, 16)
 # game that works by one can be broken by the other.
 #
 #     @plays("money", "keys")
+#     @part(covers="game:money", needs="keys controls")
 #     def money_by_keys(walk: "Walk"): ...
 #
 # The function is given the Walk with the app open and the selector on its
-# own controls, and should leave it on the app (Back is pressed after it).
+# own controls, and should leave it on the app (Back is pressed after it). It
+# is a part like any other (tools/walk_parts.py), so a platform that lacks
+# what it needs leaves it out and says so.
+#
 # tools/check_game_tests.py reads the @plays lines, one string id and one
 # string way each: an app in APP_REGISTRY without both plays, and with no
 # line in tools/game_tests_baseline.json, fails it, as an app with no host
@@ -182,6 +179,8 @@ def plays(app_id: str, way: str):
         raise ValueError(f"a play is by one of {PLAY_WAYS}, not {way!r}")
 
     def register(fn):
+        if way not in fn.part.needs or not {f"game:{app_id}", f"app:{app_id}"} & set(fn.part.covers):
+            raise ValueError(f"{fn.__name__} plays {app_id} by {way}, and its @part says otherwise")
         PLAYS.setdefault(app_id, {})[way] = fn
         return fn
     return register
@@ -214,434 +213,10 @@ def party_names(list_id: str, letter: str) -> list[str]:
     body = re.search(r"const char\* const " + lists[list_id] + r"\[\] = \{(.*?)\};", text, re.S).group(1)
     names = [w.split("|")[0] for w in re.findall(r'"([^"]+)"', body)]
     return [w for w in names if w[0].lower() == letter]
-# How long a screen may take to arrive. A wait on a condition ends as soon as
-# it is met, so a generous limit costs nothing when the program keeps up; it
-# matters only on a machine busy enough to stretch a frame to a second.
-SCREEN_WAIT = 30.0
-# The frame budget the firmware paces to: a pause for the screen to settle is
-# at least this many seconds and at least as many turns of the program's loop
-# as fit in it at this rate, so a busy machine stretches it rather than cuts
-# it short.
-FRAME = 0.02
-# Longest the program may take to answer one round trip, or to start.
-ANSWER_WAIT = 60.0
-START_WAIT = 300.0
-# A console read that changes nothing, needs no PIN and is answered in one
-# line: what Console.turn() asks to know the firmware's loop has run.
-TURN = "get sound"
-IDLE_VIEWS = ("ScreenSaver", "Asleep", "Locked")   # the screens going idle leads to
-# The panel going on or off, and when by the program's own clock
-# (src/hal/BoardPower.cpp); and for how many seconds a console that is looked
-# for rings (ALERT_MS in src/engine/NearbyPlay.h).
-PANEL = re.compile(r"^\[display\] (?:wake|sleep) #\d+ at (\d+)ms")
-RINGING = 20
-# The console's answer: a line of its own, because every line on the port is
-# one write (src/engine/ConsoleReply.h, src/hal/PowerLogLine.h), and every
-# tool that talks to a console reads it that way.
-REPLY = re.compile(r'^((?:ok|err) .*)$')
-# An answer inside a log line, straight after one of its closing quotes: a
-# line went to the port in pieces again. The answer is still taken, so the
-# walk goes on, and the walk fails for it.
-JOINED = re.compile(r'^\[.*[^=]"((?:ok|err) .*)$')
-
-
-def until(test, limit: float = SCREEN_WAIT) -> bool:
-    """Whether `test()` came true within `limit` seconds."""
-    end = time.monotonic() + limit
-    while not test():
-        if time.monotonic() > end:
-            return False
-        time.sleep(0.02)
-    return True
-
-
-def free_port() -> int:
-    """A TCP port nothing is listening on just now, as the program binds it:
-    on every address."""
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(("", 0))
-        return s.getsockname()[1]
-
-
-class Remote:
-    """A phone on the remote page: the WebSocket, and only what the page sends."""
-
-    def __init__(self, port: int):
-        self.sock = socket.create_connection(("127.0.0.1", port), timeout=5)
-        key = base64.b64encode(os.urandom(16)).decode()
-        self.sock.sendall((f"GET /ws HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\n"
-                           f"Connection: Upgrade\r\nSec-WebSocket-Key: {key}\r\n"
-                           f"Sec-WebSocket-Version: 13\r\n\r\n").encode())
-        head = b""
-        while b"\r\n\r\n" not in head:
-            head += self.sock.recv(1024)
-        if b" 101 " not in head:
-            raise RuntimeError(head.decode(errors="replace"))
-        self.sock.settimeout(None)
-        self.stage: dict = {}        # what the party game last told this phone
-        self.look: dict = {}         # the colours on the console's screen, as last told
-        self.answers = 0             # "you" messages: one for each hello the program has handled
-        self.paired = False          # whether the console takes this phone's remote keys
-        self.heard = threading.Condition()
-        self.open = True
-        threading.Thread(target=self._read, daemon=True).start()
-        self.send("hello 0")
-
-    def _read(self):
-        buf = b""
-        try:
-            while True:
-                more = self.sock.recv(4096)
-                if not more:
-                    return
-                buf += more
-                while len(buf) >= 2:
-                    size, at = buf[1] & 0x7F, 2
-                    if size == 126:
-                        size, at = int.from_bytes(buf[2:4], "big"), 4
-                    if len(buf) < at + size:
-                        break
-                    body, buf = buf[at:at + size], buf[at + size:]
-                    if body.startswith(b'{"t":"state"'):
-                        said = json.loads(body)
-                        self.stage = said.get("stage") or {}
-                        self.look = said.get("look") or self.look
-                    elif body.startswith(b'{"t":"paired"'):
-                        with self.heard:
-                            self.paired = True
-                            self.heard.notify_all()
-                    elif body.startswith(b'{"t":"you"'):
-                        with self.heard:
-                            self.paired = self.paired or bool(json.loads(body).get("paired"))
-                            self.answers += 1
-                            self.heard.notify_all()
-        except (OSError, ValueError):
-            pass
-        finally:
-            with self.heard:
-                self.open = False
-                self.heard.notify_all()
-
-    def sync(self):
-        """Until the program has handled everything this phone sent before.
-
-        The program reads a phone's messages on its main loop, all that have
-        arrived at once, and then reads the keys held (HostPlatform::service).
-        A press and its release that arrive between two turns of the loop are
-        read as nothing held at all, which is how a busy machine lost keys.
-        A hello is answered from that same loop, in order, so its answer says
-        the program has turned at least once since. Only for a phone that
-        has not taken a seat: a hello would drop a seated phone's token."""
-        with self.heard:
-            want = self.answers + 1
-        self.send("hello 0")
-        end = time.monotonic() + ANSWER_WAIT
-        with self.heard:
-            while self.answers < want:
-                left = end - time.monotonic()
-                if left <= 0 or not self.open:
-                    raise RuntimeError("the program stopped answering the remote page")
-                self.heard.wait(left)
-
-    def pair(self):
-        """Type the TV's code, as a phone does before it is the remote, and
-        wait for the console's answer to it: a "you" answering an earlier
-        hello can still arrive saying the phone is not paired."""
-        self.send(f"pair {PAIRING_CODE}")
-        end = time.monotonic() + ANSWER_WAIT
-        with self.heard:
-            while not self.paired:
-                left = end - time.monotonic()
-                if left <= 0 or not self.open:
-                    raise RuntimeError("the console did not take the pairing code")
-                self.heard.wait(left)
-
-    def send(self, text: str):
-        data = text.encode()
-        mask = os.urandom(4)
-        body = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
-        self.sock.sendall(struct.pack("!BB", 0x81, 0x80 | len(data)) + mask + body)
-
-
-class Console:
-    def __init__(self, binary: str, data: Path, panel: str, port: int | None = None, pose: str | None = None,
-                 log: Path | None = None, extra: dict | None = None):
-        self.data = data
-        self.log = log.open("w", encoding="utf-8") if log else None
-        self.state: dict = {"screen": "", "boxes": [], "sel": -1, "stage": 0, "back": 0, "more": [0, 0]}
-        self.size = (320, 240)       # what the screens are laid out on, as the program says
-        self.changed = time.monotonic()
-        self.turns = 0               # how often the program's loop was waited for: turn()
-        self.changes = 0             # walk lines read: a screen that changed and changed back still counts
-        self.lines: deque[str] = deque(maxlen=4000)
-        self.reply = ""
-        self.turning = False
-        self.bad: list[str] = []
-        self.saved: "queue.Queue[str]" = queue.Queue()
-        self.words: list[str] = []   # what the program drew, with BRAINO_WORDS_LOG (tools/walk_consoles_test.py)
-        # Only what this run says: a BRAINO_ variable left in the shell -- a
-        # shared BLE loopback folder, a cards folder, a data folder -- would
-        # join this program to another one, or to somebody's own console.
-        env = {k: v for k, v in os.environ.items() if not k.startswith("BRAINO_")}
-        env.update(SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", BRAINO_DATA_DIR=str(data),
-                   BRAINO_PANEL=panel, BRAINO_PHONES="listen", BRAINO_PHONE_CODE=PAIRING_CODE,
-                   BRAINO_WALK_LOG="1", BRAINO_SEED="7",
-                   # No interface has this name. A computer that is on Wi-Fi
-                   # through its own system would have the setup say so.
-                   BRAINO_WIFI_IFACE="no-radio",
-                   ASAN_OPTIONS="detect_leaks=0:abort_on_error=0:handle_abort=1", UBSAN_OPTIONS="print_stacktrace=1")
-        if pose:
-            env["BRAINO_POSE"] = pose   # a motion sensor: Settings offers Auto, the header a rotation lock
-        env.update(extra or {})         # what one caller says on top, by name
-        # A port chosen here can be taken by another program before this one
-        # binds it, so each try is checked against what the program says.
-        for attempt in range(1 if port else 5):
-            self.port = port or free_port()
-            env["BRAINO_PHONES_PORT"] = str(self.port)
-            self.proc = subprocess.Popen([binary], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                         stderr=subprocess.STDOUT, text=True, errors="replace")
-            # The port this try says it serves, -1 for none, or None once its
-            # output has ended. A queue a try, so the end of one that was
-            # killed is never read as the end of the next.
-            says: "queue.Queue[int | None]" = queue.Queue()
-            threading.Thread(target=self._read, args=(self.proc, says), daemon=True).start()
-            why = f"never served its remote page in {START_WAIT:.0f} seconds"
-            try:
-                serving = says.get(timeout=START_WAIT)
-                if serving is None:
-                    why = "stopped before it served its remote page"
-            except queue.Empty:
-                serving = None
-            if serving == self.port:
-                self.says = says        # and what it says next time, for restarts()
-                break
-            if serving is None:
-                try:
-                    why += f" (status {self.proc.wait(timeout=2)})"
-                except subprocess.TimeoutExpired:
-                    pass
-            self.proc.kill()
-            self.proc.wait()
-            if serving is None:
-                raise RuntimeError(f"the program {why}:\n" + "\n".join(self.lines))
-            print(f"  port {self.port} was taken; the program would have served {serving} instead", flush=True)
-            if port:
-                raise RuntimeError(f"port {port} is taken: leave out --port and a free one is chosen")
-            self.lines.clear()
-            self.bad.clear()
-        else:
-            raise RuntimeError("no free port could be kept for the remote page")
-        print(f"  remote page on port {self.port}", flush=True)
-        # Only a test build takes the code it is given (issue 57); any other
-        # draws its own, which no script can type.
-        if not any("the pairing code was fixed by BRAINO_PHONE_CODE" in line for line in self.lines):
-            self.proc.kill()
-            raise RuntimeError("this build draws its own pairing code: configure it with "
-                               "-DBRAINO_TEST_HOOKS=ON, which only a test build has")
-        self.remote = Remote(self.port)
-        self.remote.sync()
-        self.remote.pair()
-
-    def _read(self, proc: subprocess.Popen, says: "queue.Queue[int | None]"):
-        self._lines(proc, says)
-        says.put(None)                  # the program's output has ended
-
-    def _lines(self, proc: subprocess.Popen, says: "queue.Queue[int | None]"):
-        for line in proc.stdout:
-            if proc is not self.proc:
-                return                  # a try that lost its port, killed
-            line = line.rstrip("\n")
-            at = line.find("[walk] {")
-            if at >= 0:
-                try:
-                    self.state = json.loads(line[at + 7:])
-                    self.changed = time.monotonic()
-                    self.changes += 1
-                except ValueError:
-                    self.bad.append("unreadable walk line: " + line[:200])
-                continue
-            if line.startswith("[phones] serving the controller page on port "):
-                says.put(int(line.rsplit(" ", 1)[1]))
-            elif line.startswith("[phones] the page could not listen"):
-                says.put(-1)
-            elif line.startswith("[host] panel ") and ": laid out on " in line:
-                self.size = tuple(int(v) for v in line.rsplit(" ", 1)[1].split("x"))
-            elif line.startswith("[words] "):
-                self.words.append(line[8:])
-                continue
-            answer = REPLY.search(line)
-            if not answer:
-                answer = JOINED.search(line)
-                if answer:
-                    self.bad.append("a console reply inside a log line: " + line[:200])
-            if answer:
-                self.reply = answer.group(1)   # the serial console's one-line answer, for ask()
-                if self.turning:
-                    # turn()'s, one a frame: not worth a line of the program's log
-                    line = line[:answer.start(1)]
-                    if not line:
-                        continue
-            self.lines.append(line)
-            if self.log:
-                self.log.write(line + "\n")
-                self.log.flush()
-            if "[host] saved " in line:
-                self.saved.put(line.split("saved ", 1)[1].split(",")[0])
-            if any(w in line for w in ("ERROR: AddressSanitizer", "runtime error:", "pure virtual",
-                                       "terminate called")):
-                self.bad.append(line)
-
-    def restarts(self, act):
-        """Do `act`, which makes the program start itself again, and wait for
-        it to serve its page once more: the same process and the same port, so
-        only the phone has to come back. The press that does it never gets its
-        answer, which is what tells the two apart."""
-        try:
-            act()
-        except (RuntimeError, OSError):
-            pass
-        try:
-            serving = self.says.get(timeout=START_WAIT)
-        except queue.Empty:
-            raise RuntimeError("the program did not start again") from None
-        if serving is None:
-            raise RuntimeError("the program stopped instead of starting again")
-        if serving != self.port:
-            raise RuntimeError(f"started again, the program serves its page on {serving}, not {self.port}")
-        self.turning = False
-        self.remote = Remote(self.port)
-        self.remote.sync()
-        self.remote.pair()
-
-    def settle(self, quiet: float = 0.18, limit: float = 1.5):
-        """Until nothing about the screen has changed for `quiet` seconds and
-        for as many turns of the program's loop as fit in them at full speed.
-
-        In seconds alone, a busy machine read a screen before it had been
-        drawn: the program had not turned once in the pause. The limit, for
-        a screen that never stops changing, stretches the same way."""
-        turns = max(3, round(quiet / FRAME))
-        most = max(1, round(limit / FRAME))
-        start = time.monotonic()
-        seen, still, done = self.changes, 0, 0
-        while True:
-            self.turn()
-            done += 1
-            if self.changes != seen:
-                seen, still = self.changes, 0
-            else:
-                still += 1
-                if still >= turns and time.monotonic() - self.changed >= quiet:
-                    return
-            if done >= most and time.monotonic() - start >= limit:
-                return
-
-    def press(self, key: str, hold: float = 0.07):
-        """Down until it has been read held, then up until it has been read
-        let go: neither half can be lost to a slow frame, and the next press
-        of the same key is a new press.
-
-        An arrow is the host's alone (it moves the selector in
-        HostInput::stepFocus(), which takes each press once as it went
-        down, held or not by the time it looks: host/src/HostFrameTaps.h),
-        so once the host has read it held it stays down for `hold` and no
-        longer: held for two of the firmware's turns, an arrow can repeat
-        when the machine is busy. go() therefore works out its way again
-        after every arrow and presses until it arrives, and nothing else
-        walks a path by hand. Every other key reaches the
-        firmware, which reads it once a loop, so it is held for two of
-        those first."""
-        self.remote.send(f"key {key} 1")
-        self.remote.sync()
-        if key not in ARROWS:
-            self.turn(2)
-        time.sleep(hold)
-        self.remote.send(f"key {key} 0")
-        self.remote.sync()
-        if key not in ARROWS:
-            self.turn(2)
-        self.settle()
-
-    def touch(self, x: float, y: float, hold: float = 0.12):
-        """A finger on the phone's touch pad at (x, y), each 0..1 across and
-        down the television's screen, for `hold` seconds and lifted: the
-        page's "t d" and "t u", read held and let go as a key is."""
-        self.remote.send(f"t d {round(x * 1000)} {round(y * 1000)}")
-        self.remote.sync()
-        self.turn(2)
-        time.sleep(hold)
-        self.remote.send("t u")
-        self.remote.sync()
-        self.turn(2)
-        self.settle()
-
-    def tap(self, x: int, y: int, hold: float = 0.4):
-        """A finger on the glass at pixel (x, y) of the frame: the host's own
-        @tap, for a console started with BRAINO_HOST_COMMANDS. touch() is a
-        share of a screen that lies on its side, so on one held upright this
-        is the finger."""
-        self.command(f"@tap {x} {y} {int(hold * 1000)}")
-        self.turn(2)
-        time.sleep(hold)
-        self.turn(2)
-        self.settle()
-
-    def turn(self, times: int = 1):
-        """Until the firmware's loop has run once more, `times` over.
-
-        The remote's sync says the host has read a key; the firmware reads
-        what the host holds once a loop, at its top (BrainoApp::loop() polls
-        the touch first), and the host reads the phone from inside the
-        firmware's delay() as well, several times a slow frame. So a key
-        down and up within one firmware loop is no press to the firmware,
-        even though the host saw both: OK on a tile opened nothing. The
-        serial console is answered from that loop, one command a turn, so
-        the second of two answers comes from a loop that began after the
-        first was asked for -- a whole turn with the key as it was left. A
-        walk line is printed before the loop that answers, so by then every
-        screen the earlier turn drew has been read too."""
-        self.turning = True
-        self.turns += times
-        try:
-            for _ in range(times):
-                if not self.ask(TURN).startswith(("ok ", "err ")):
-                    raise RuntimeError("the program stopped answering its console")
-        finally:
-            self.turning = False
-
-    def command(self, text: str):
-        self.proc.stdin.write(text + "\n")
-        self.proc.stdin.flush()
-
-    def ask(self, text: str) -> str:
-        """A console command, and the reply line it gave (or "")."""
-        self.reply = ""
-        self.command(text)
-        end = time.monotonic() + ANSWER_WAIT
-        while time.monotonic() < end and not self.reply and self.proc.poll() is None:
-            time.sleep(0.005)
-        return self.reply
-
-    def panel_changes(self) -> list[int]:
-        """Every time the panel went on or off, in the program's own ms."""
-        return [int(m.group(1)) for m in map(PANEL.match, list(self.lines)) if m]
-
-    def shot(self, name: str, folder: Path | None):
-        if not folder:
-            return
-        while not self.saved.empty():
-            self.saved.get()
-        self.proc.send_signal(signal.SIGUSR1)
-        try:
-            path = self.saved.get(timeout=ANSWER_WAIT)
-            safe = "".join(c if c.isalnum() else "-" for c in name)
-            shutil.move(path, folder / f"{safe}.bmp")
-        except (queue.Empty, OSError):
-            pass
 
 
 class Walk:
-    def __init__(self, console: Console, shots: Path | None, pose: bool = False):
+    def __init__(self, console: Driver, shots: Path | None, pose: bool = False):
         self.c = console
         self.pose = pose
         self.guest_told = False          # Profiles says what Guest means once after a start
@@ -650,10 +225,11 @@ class Walk:
         self.checked = 0
         self.admin = False
         self.where = "start"
-        self.other: Console | None = None       # the second console in the room, once there are two
+        self.other: Driver | None = None       # the second console in the room, once there are two
         # who -> every tile that opened, by its words and by the name of the
         # screen it opened: About's icon is an i, and that is its first word
         self.opened: dict[str, set[str]] = {}
+        self.do = Runner(console)
         self.ids = app_ids()                    # a screen's title -> its app's id, for PLAYS
 
     # ------------------------------------------------------------ reporting
@@ -691,8 +267,8 @@ class Walk:
             if test():
                 self.c.settle()
                 return True
-            if self.c.proc.poll() is not None:
-                raise RuntimeError(f"the program stopped (status {self.c.proc.returncode})")
+            if self.c.stopped() is not None:
+                raise RuntimeError(f"the program stopped ({self.c.stopped()})")
             time.sleep(0.03)
         return False
 
@@ -721,7 +297,11 @@ class Walk:
         return None
 
     def wake(self) -> bool:
-        """The first arrow only brings the selector up."""
+        """The first arrow only brings the selector up. One the screen is
+        still placing is waited for: read before it stands, an arrow is judged
+        from a control it has left (issue 368)."""
+        if self.s.get("placing"):
+            self.wait(lambda: not self.s.get("placing"), 1.5)
         for _ in range(3):
             if self.s["sel"] >= 0:
                 return True
@@ -794,8 +374,8 @@ class Walk:
                 self.fail(f"from {boxes[start]['n'] or boxes[start]['b']!r} cannot reach {lost[:8]}")
                 break
         self.c.shot(name, self.shots)
-        if self.c.proc.poll() is not None:
-            raise RuntimeError(f"the program stopped on {name} (status {self.c.proc.returncode})")
+        if self.c.stopped() is not None:
+            raise RuntimeError(f"the program stopped on {name} ({self.c.stopped()})")
 
     @property
     def controls(self) -> set[str]:
@@ -841,6 +421,7 @@ class Walk:
         self.fail(f"Home does not lead to the launcher (on {self.s['screen']!r})")
 
     # --------------------------------------------------------------- the walk
+    @part(covers="setup app:wifi app:nearby idle", needs="keys controls cable second")
     def setup(self):
         self.at("First-time setup")
         self.wait_screen("Setup", limit=START_WAIT)   # the sanitizers make a slow start
@@ -1041,6 +622,68 @@ class Walk:
             if 'value="off"' not in self.c.ask("get " + key):
                 self.fail(f"Off leaves {key} on: {self.c.reply!r}")
 
+    def no_bar_over(self, page: str):
+        """A page with no top bar gets none painted over its heading: a notice
+        comes, goes, and leaves every pixel as it was."""
+        self.at(f"Naming a console nearby, a notice over {page}")
+        self.c.ask("unlock 0000")
+        notice_here(self, Path(tempfile.gettempdir()))
+        self.c.ask("lock")
+
+    def name_a_console(self, chip: str):
+        """The two pages a console is named on (issue 283), by keys: one press
+        picks a ready-made name; the keyboard goes round its edges and has its
+        digits behind 123; Cancel goes one step back, then to the list."""
+        def named(what: str) -> str | None:
+            again = next((n for n in self.names(False) if n.startswith("Rename ")), None)
+            if again is None:
+                self.fail(f"the console was given {what} and is not offered a new name ({self.names(False)})")
+            return again
+
+        def on() -> str:
+            return self.boxes[self.s["sel"]]["n"] if self.s["sel"] >= 0 else ""
+
+        self.check("Naming a console nearby, the ready-made names")
+        if self.find("Fox") < 0 or self.find("School") < 0:
+            self.fail(f"no ready-made names to pick ({self.names(False)})")
+            return
+        if on() != "Fox":
+            self.fail(f"the ready-made names come up on {on()!r}, not on the first")
+        self.no_bar_over("the ready-made names")
+        self.c.press("ok")
+        self.wait(lambda: self.find("Fox") < 0, 3)
+        again = named("a ready-made name")
+        if again is None or not self.choose(again):
+            return
+        self.choose("Type a name")
+        self.check("Naming a console nearby, the keyboard")
+        if on() != "Q":
+            self.fail(f"the keyboard comes up on {on()!r}, not on its first key")
+        self.no_bar_over("the keyboard")
+        for key, expect in (("left", "P"), ("right", "Q"), ("up", "123"), ("down", "Q")):
+            self.c.press(key)
+            if not self.wait(lambda: on() == expect, 2):
+                self.fail(f"{key} on the keyboard leads to {on()!r}, not {expect!r}")
+        # The capitals turn small under the ring, and back: it stays on the key.
+        for key, then in (("B", "b"), ("DEL", "DEL"), ("abc", "ABC"), ("ABC", "abc"), ("B", "b")):
+            self.choose(key)
+            self.c.settle(0.3)
+            if on() != then:
+                self.fail(f"{key!r} pressed on the keyboard leaves the ring on {on()!r}, not on {then!r}")
+        for key in ("o", "123", "7", "qwe"):       # small letters after the first
+            if not self.wait(lambda: self.find(key) >= 0, 2) or not self.choose(key):
+                self.fail(f"no {key!r} on the keyboard ({self.names(False)})")
+        self.choose("OK")
+        again = named("a typed name")
+        if again is None or not self.choose(again):
+            return
+        self.choose("Type a name")
+        self.choose("Cancel")
+        if self.find("Type a name") < 0:
+            self.fail("Cancel on the keyboard does not lead back to the ready-made names")
+        self.choose("Cancel")
+        named("a name, and then left alone,")
+
     def setup_names(self):
         """The second console comes into range: only then does Name them open
         Nearby's own screen, where the console is given a name, and Home comes
@@ -1062,12 +705,7 @@ class Walk:
             self.c.press("down")
         if chip:
             self.choose(chip)
-            self.check("Naming a console nearby, the keyboard")
-            for letter in "Bo":
-                self.choose(letter)
-            self.choose("OK")
-            if not any(n.startswith("Rename ") for n in self.names(False)):
-                self.fail(f"the console was given a name and is not offered a new one ({self.names(False)})")
+            self.name_a_console(chip)
             self.looked_for()
         else:
             self.fail(f"Nearby offers no Name for the console it hears ({self.names(False)})")
@@ -1154,6 +792,7 @@ class Walk:
                 return False
         return self.wait_screen("Nearby")
 
+    @part(covers="setup", needs="keys touch controls cable panels")
     def setup_upright(self):
         """A small console held upright, where the footer's four buttons are
         closer to each other than the room round a button that still counts as
@@ -1226,6 +865,7 @@ class Walk:
             self.fail(f"it was left, and is not over: {self.c.reply!r}")
         self.levels("with both questions passed by and the setup left")
 
+    @part(covers="setup app:settings cards", needs="keys controls cable")
     def set_up_again(self, titles: dict[str, str]):
         """Settings, the Admin tab, Set up again. Scores and other apps, one
         press, gives Ann those and no game from the card, whose tick would be
@@ -1304,6 +944,7 @@ class Walk:
         self.pin("0000")
         return self.wait(lambda: not self.pin_pad(), 3.0)
 
+    @part(covers="app:settings players", needs="keys touch controls cable")
     def admin_doors(self):
         """Issue 188's other two doors, by keys and by touch. Set up again
         asks the PIN as it opens, 0000 too, refuses a wrong one, and its Close
@@ -1363,10 +1004,7 @@ class Walk:
         self.home()
 
     def ground(self) -> str:
-        """What the theme on the screen is drawn on, as every phone is told it."""
-        self.c.turn(2)
-        self.c.remote.sync()
-        return self.c.remote.look.get("bg", "")
+        return self.c.ground()
 
     def shows(self, ground: str, where: str):
         if not until(lambda: self.ground() == ground):
@@ -1420,6 +1058,7 @@ class Walk:
             self.c.touch((box[0] + box[2]) / 2 / w, (box[1] + box[3]) / 2 / h)
             self.c.settle(0.25)
 
+    @part(covers="app:profiles players", needs="keys touch controls")
     def edit_is_admins(self):
         """Issue 188: a player is changed by the administrator alone, and
         only with the PIN given on this visit to the picker. The first pencil
@@ -1477,6 +1116,7 @@ class Walk:
             self.wait(lambda: self.find("Guest") >= 0, 3.0)
         self.home()
 
+    @part(covers="app:profiles players", needs="keys touch controls")
     def no_edit(self, player: str):
         """Issue 188: for a player or Guest the picker has no pencil and no
         Add Player for the selector to stop on, and a finger where they stand
@@ -1530,14 +1170,18 @@ class Walk:
         if not self.picker():
             return
         self.check(f"Choose your profile, choosing {player}", self.controls)
-        if admin and not self.admin:
+        if admin:
+            if not self.admin:
+                self.choose(player)
+                self.check("Admin PIN pad", set())
+                self.c.press("back")
+                if self.s["screen"] != "Profiles" or self.find("Guest") < 0:
+                    self.fail("Back on the PIN pad does not lead to the player list")
+                    self.picker()
+            # The PIN is asked every time, of the administrator too.
             self.choose(player)
-            self.check("Admin PIN pad", set())
-            self.c.press("back")
-            if self.s["screen"] != "Profiles" or self.find("Guest") < 0:
-                self.fail("Back on the PIN pad does not lead to the player list")
-                self.picker()
-            self.choose(player)
+            if not self.pin_pad():
+                self.fail(f"choosing {player}, already the administrator: {self.admin}, asked no PIN")
             self.pin("0000")
         else:
             self.choose(player)
@@ -1571,6 +1215,7 @@ class Walk:
             if self.tiles() == before:
                 return
 
+    @part(covers="games launcher selector", needs="keys controls")
     def games(self, who: str):
         seen = 0
         self.opened.setdefault(who, set())
@@ -1589,10 +1234,13 @@ class Walk:
         self.where = f"{tile} as {who}"
         if not self.choose(box):
             return
-        if not self.wait(lambda: self.s["screen"] != "Launcher"):
+        if not self.wait(lambda: self.s["screen"] != "Launcher" or self.s["stage"]):
             self.fail("its tile does not open it")
             return
         self.opened.setdefault(who, set()).add(tile)
+        if self.s["stage"]:          # the group games' tile: drawn over the launcher
+            self.group_tile(f"{tile} as {who}")
+            return
         time.sleep(1.9)              # the splash, which goes on by itself
         self.c.settle(0.3)
         title = self.s["screen"]
@@ -1611,7 +1259,7 @@ class Walk:
                 self.check(f"{tile} as {who}, after OK")
         for way, play in sorted(PLAYS.get(self.ids.get(title, ""), {}).items()):
             self.where = f"{tile} as {who}, played by {way}"
-            play(self)
+            self.do(play, self)
         self.where = f"{tile} as {who}"
         for _ in range(5):           # Back, as often as the screen is deep
             if self.s["screen"] == "Launcher":
@@ -1622,6 +1270,54 @@ class Walk:
             self.fail(f"Back does not lead out (on {self.s['screen']!r}: {self.names()})")
         self.home()
 
+    def group_tile(self, name: str):
+        """How to join the group games, with nobody in the room: every game can
+        be reached, nothing underneath can, and Back leads home."""
+        self.check(name)
+        if len(self.boxes) < len(PARTY_GAMES) + 1:
+            self.fail(f"it offers {len(self.boxes)} controls, not the games and End")
+        self.dead_ends()
+        self.c.press("back")
+        if not self.wait(lambda: not self.s["stage"] and self.s["screen"] == "Launcher"):
+            self.fail("Back does not lead home")
+
+    @part(covers="party launcher", needs="keys controls phones")
+    def party_tile(self):
+        """The group games by their tile (issue 326): first on the launcher, on
+        to the games by itself once somebody has joined, and straight to the
+        games when they are still there."""
+        self.at("The group games' tile")
+        first = next(self.pages())[1][:1]
+        if not first:
+            self.fail("there is no tile")
+            return
+        self.where = f"The first tile, {first[0][0]}"
+        self.choose(first[0][1])
+        if not self.wait(lambda: self.s["stage"] == 1):
+            self.fail("it does not open the group games")
+            return
+        self.c.settle(0.5)
+        joining = [b["b"] for b in self.boxes]
+        phone = Remote(self.c.port)
+        phone.sync()
+        want = phone.answers + 1
+        phone.send("name Player4")
+        if not until(lambda: phone.answers >= want):
+            self.fail("nobody could join")
+        if not self.wait(lambda: self.s["stage"] and [b["b"] for b in self.boxes] != joining, 20):
+            self.fail("it does not go on to the games once somebody has joined")
+        self.check("The group games, after the first has joined")
+        games = [b["b"] for b in self.boxes]
+        self.c.press("back")
+        self.wait(lambda: not self.s["stage"])
+        self.choose(first[0][1])
+        if not self.wait(lambda: self.s["stage"] == 1 and [b["b"] for b in self.boxes] == games):
+            self.fail("opened again with somebody there, it does not start at the games")
+        self.c.press("back")
+        self.wait(lambda: not self.s["stage"])
+        phone.sock.close()
+
+    @part(covers="launcher idle", needs="keys controls")
     def header_controls(self):
         self.home()
         self.at("The header's own controls")
@@ -1670,6 +1366,7 @@ class Walk:
                     self.fail(f"{arrow} from {box} leads nowhere and yet did something")
                     return
 
+    @part(covers="party selector", needs="keys controls phones")
     def party(self):
         self.home()
         self.at("Group games")
@@ -1715,6 +1412,7 @@ class Walk:
         if self.s["stage"]:
             self.fail("Back does not leave the party games")
 
+    @part(covers="party", needs="keys controls phones")
     def party_play(self):
         """Three phones play every party game to its scores, with the remote's
         arrows pressed all the way through."""
@@ -1723,7 +1421,7 @@ class Walk:
         phones = []
         for n in range(3):
             # One at a time, each seated before the next: the first seated leads.
-            phone = Remote(self.c.port)
+            phone = self.c.phone()
             phones.append(phone)
             phone.sync()
             want = phone.answers + 1
@@ -1745,7 +1443,7 @@ class Walk:
                 lead.send("choose 0")
                 until(lambda: lead.stage.get("ask") != asked or lead.stage.get("mode") != "lobby")
             lead.send("start")
-            seen, acted, limit, arrow = set(), {}, time.monotonic() + 240, 0
+            seen, acted, limit, arrow, drawn = set(), {}, time.monotonic() + 240, 0, 0
             while time.monotonic() < limit:
                 stages = [p.stage for p in phones]
                 if stages[0].get("mode") == "scores":
@@ -1766,7 +1464,11 @@ class Walk:
                             p.send(move)
                     if phase == "reveal":
                         time.sleep(0.3)
-                        lead.send("next")
+                        drawn += 1
+                        # Draw and guess goes on until it is ended: once more
+                        # than one drawing each, the leader ends it.
+                        lead.send("end" if game == "draw" and drawn > len(phones) else "next")
+                        until(lambda: lead.stage.get("phase") != "reveal")
                 self.c.press(ARROWS[arrow % 4])
                 arrow += 1
                 if not self.s["stage"]:
@@ -1774,6 +1476,8 @@ class Walk:
                     break
             else:
                 self.fail(f"never reached the scores (phone says {lead.stage})")
+            if seen and "ready" not in seen:
+                self.fail("no question was announced before it was asked")
             if lead.stage.get("mode") == "scores":
                 points = [p.stage.get("points", 0) for p in phones]
                 print(f"   {game}: {sorted(seen)}, points {points}", flush=True)
@@ -1830,6 +1534,7 @@ class Walk:
             return f"g name {choice}"
         return None
 
+    @part(covers="app:settings", needs="keys controls")
     def settings(self):
         self.home()
         self.at("Settings, by the gear")
@@ -1854,6 +1559,7 @@ class Walk:
         self.home()
 
 
+    @part(covers="app:profiles players", needs="keys controls")
     def players(self):
         """The administrator's screens in the player picker, and back out of each."""
         self.home()
@@ -1926,6 +1632,7 @@ class Walk:
             if f'value="{value}"' not in self.c.ask("get " + key):
                 self.fail(f"{when}, the {key} is not {value}: {self.c.reply!r}")
 
+    @part(covers="players", needs="keys controls")
     def pin_every_time(self):
         """README: the PIN is asked every time, even straight after it was
         typed -- being the administrator is no evidence of who holds the
@@ -1953,6 +1660,7 @@ class Walk:
         self.wait(lambda: self.find("Guest") >= 0, 3.0)
         self.home()
 
+    @part(covers="game:math storage", needs="keys controls")
     def practises(self, who: str):
         """A visit to Math's Practice: a level picked, a sum answered, Home.
         Practice is what writes a player's file, which guest_kept_nothing()
@@ -1984,6 +1692,7 @@ class Walk:
             self.fail(f"no sum to answer (with {self.names(False)})")
         self.home()
 
+    @part(covers="app:profiles players idle", needs="keys controls cable phones")
     def own_theme(self, player: str, slot: int):
         """README: the administrator may give a player a theme of their own,
         and the screen that asks for a profile is in the console's all the
@@ -2056,6 +1765,7 @@ class Walk:
         self.choose("Theme and saver")
         self.shows(own, "Theme and saver, opened again")
 
+    @part(covers="idle players", needs="keys controls cable")
     def idle_ends_admin(self):
         """README: a console put down is nobody's. Left alone as the
         administrator until the screen saver comes up by itself, it comes back
@@ -2089,6 +1799,7 @@ class Walk:
                      "look 1 theme console", "lock"):
             self.c.ask(line)
 
+    @part(covers="storage players app:settings", needs="keys controls cable restart stored")
     def reset_device(self, data: Path):
         """README and PRIVACY.md: Reset device erases every player, score and
         setting, and restarts. Two presses on the same button, then the admin
@@ -2165,6 +1876,7 @@ class Walk:
         self.c.ask("lock")
         print(f"  {len(keys)} settings and {len(held)} files before, {len(now)} and {len(left)} after", flush=True)
 
+    @part(covers="cable players", needs="cable")
     def console_gates(self, players: tuple[str, ...]):
         """The cable's console, as PRIVACY.md and README describe it: reads of
         the device are open and name nobody; every change, and every read of
@@ -2203,6 +1915,7 @@ class Walk:
         if not self.c.ask("unlock 0000").startswith("err lockout"):
             self.fail(f"after three wrong PINs the right one answered {self.c.reply!r}")
 
+    @part(covers="storage players", needs="stored")
     def guest_kept_nothing(self, data: Path):
         """README and PRIVACY.md: Guest stores nothing at all. Read once the
         program has stopped: no setting of Guest's slot and no file of
@@ -2226,6 +1939,7 @@ class Walk:
         print(f"  {len(keys)} settings and {len(files)} files kept; "
               f"{len(players)} of the players', none of Guest's", flush=True)
 
+    @part(covers="players storage", needs="keys controls cable restart")
     def after_restart(self):
         """README: boot never leaves the administrator active. The walk ended
         as the administrator; the console comes back as Guest, with no gear,
@@ -2355,9 +2069,7 @@ class WordSearchPlay:
         selector's, so it is left out."""
         walk = self.walk
         self.step("about to photograph the grid")
-        with tempfile.TemporaryDirectory() as tmp:
-            walk.c.shot("grid", Path(tmp))
-            shot = picture(Path(tmp) / "grid.bmp")
+        shot = walk.c.glass()
         return [self.inside(shot, box) for box in boxes], shot
 
     def inside(self, shot, box: list) -> list[bytes]:
@@ -2389,11 +2101,10 @@ class WordSearchPlay:
                 if pressed.is_set():
                     end = end or time.monotonic() + 3.0
                     since += 1
-                console.proc.send_signal(signal.SIGUSR1)
-                try:
-                    frames.put(Path(console.saved.get(timeout=ANSWER_WAIT)))
-                except queue.Empty:
+                path = console.snap_again()
+                if path is None:
                     break
+                frames.put(path)
                 time.sleep(0.05)             # twenty a second at most; pictures stay for 2.4
             frames.put(None)
         camera = threading.Thread(target=run, daemon=True)
@@ -2547,30 +2258,23 @@ def word_search_ways(walk: "Walk", game: WordSearchPlay):
 
 
 @plays("wordsearch", "keys")
+@part(covers="game:wordsearch", needs="keys controls picture")
 def word_search_by_keys(walk: "Walk"):
     word_search(walk, "keys")
 
 
 @plays("wordsearch", "touch")
+@part(covers="game:wordsearch", needs="touch controls picture")
 def word_search_by_touch(walk: "Walk"):
     word_search(walk, "touch")
 
 
-def stop(console: "Console", walk: "Walk") -> list[str]:
+def stop(console: "Driver", walk: "Walk") -> list[str]:
     """End the program, and fail the walk unless it ended cleanly."""
-    tail = list(console.lines)[-25:]
-    console.proc.send_signal(signal.SIGTERM)
-    try:
-        status = console.proc.wait(timeout=15)
-    except subprocess.TimeoutExpired:
-        console.proc.send_signal(signal.SIGABRT)   # a sanitizer build prints where it was
-        time.sleep(4)
-        console.proc.kill()
-        status = "none: it hung, and had to be killed"
-        tail = list(console.lines)[-45:]
+    wrong, tail = console.stop()
     walk.where = "exit"
-    if status != 0:
-        walk.fail(f"status {status}")
+    if wrong:
+        walk.fail(wrong)
     for line in console.bad:
         walk.fail(line)
     return tail
@@ -2594,6 +2298,7 @@ def card_titles(apps: Path) -> dict[str, str]:
     return found
 
 
+@part(covers="cards", needs="keys controls")
 def check_cards(walk: "Walk", titles: dict[str, str]):
     """The card games were the administrator's alone, and every one opened."""
     walk.where = "card games"
@@ -2607,6 +2312,7 @@ def check_cards(walk: "Walk", titles: dict[str, str]):
     print(f"  card games the administrator opened: {opened}", flush=True)
 
 
+@part(covers="launcher selector", needs="keys controls cable panels")
 def check_letters(walk: "Walk"):
     """The launcher's rail of letters by the remote's keys, on the smallest
     panel as the administrator, who has a stop for every letter there is:
@@ -2665,6 +2371,7 @@ def check_letters(walk: "Walk"):
     check_named_tile(walk, rail)
 
 
+@part(covers="launcher selector", needs="keys controls cable panels")
 def check_letters_off(walk: "Walk"):
     """The letters switched off from the cable (issue 207): no rail beside
     the tiles, and its search first among the header's controls. A page
@@ -2826,6 +2533,7 @@ def check_named_tile(walk: "Walk", rail):
     print(f"  four OKs on Next turned four pages, past {game!r}'s", flush=True)
 
 
+@part(covers="opening game:flags", needs="keys controls cable panels")
 def check_carry_on_upright(walk: "Walk"):
     """Carry on? stands the way its game does (issue 168). Flags is played
     upright, so on a console held upright the question in front of it is
@@ -2892,6 +2600,7 @@ RING_NOT_ON = (
 )
 
 
+@part(covers="selector games", needs="keys controls")
 def check_ring_on_answers(walk: "Walk"):
     """With a remote, a game comes up with the ring on what plays it, never on
     a control that changes what is kept (issue 176). Each game of
@@ -2956,6 +2665,7 @@ def check_ring_on_answers(walk: "Walk"):
     print("   no game came up with the ring on a control that changes what is kept", flush=True)
 
 
+@part(covers="selector game:mancala", needs="keys controls")
 def check_ring_while_computer_plays(walk: "Walk"):
     """With a remote, the ring stays on the board while the computer plays,
     and an OK there does nothing (issue 180). Mancala is opened by keys
@@ -3031,10 +2741,11 @@ def check_ring_while_computer_plays(walk: "Walk"):
 # A game's card is up for 1.5 s from when it is drawn: anything seen this soon
 # after the tile's OK is the card.
 SPLASH_SEEN = 1.3
-NO_SPLASH = {"About", "Expansions", "Nearby", "Profiles", "Scores", "Settings",
+NO_SPLASH = {"About", "Expansions", "Group games", "Nearby", "Profiles", "Scores", "Settings",
              "System Info", "Wi-Fi"}
 
 
+@part(covers="opening selector games", needs="keys controls")
 def check_splash_by_keys(walk: "Walk"):
     """With keys, OK while a game's opening card is up starts the game, as a
     touch on the card does (issue 179). Every game is opened by keys; while
@@ -3129,25 +2840,6 @@ def check_splash_by_keys(walk: "Walk"):
     if len(walk.failures) == failed:
         print(f"   OK started each of {tried} games from its splash", flush=True)
 
-def picture(path: Path) -> tuple[int, int, list[bytes]]:
-    """A photograph of the program's frame: its size, and its rows from the
-    top, three bytes a pixel."""
-    raw = path.read_bytes()
-    start, = struct.unpack_from("<I", raw, 10)
-    w, h, _, bits = struct.unpack_from("<iiHH", raw, 18)
-    step = bits // 8
-    pitch = (w * step + 3) & ~3
-    rows = []
-    for y in range(abs(h)):
-        row = raw[start + y * pitch:start + y * pitch + w * step]
-        if step == 4:
-            three = bytearray(3 * w)
-            for at in range(3):
-                three[at::3] = row[at::4]
-            row = bytes(three)
-        rows.append(row)
-    return w, abs(h), rows if h < 0 else rows[::-1]
-
 
 def differ(a, b) -> tuple[int, int, int, int] | None:
     """The box round every pixel two photographs do not share, the right and
@@ -3168,10 +2860,9 @@ def notice_here(walk: "Walk", folder: Path, words: str = NOTICE, rows: int | Non
     that can be pressed, and once it has gone every pixel is as it was -- in
     the top `rows` of the screen where something below them moves by itself.
     Held upright, the top of the screen is the left of the panel's picture."""
-    def shot(name: str):
+    def shot():
         walk.c.settle(0.3)
-        walk.c.shot(name, folder)
-        w, h, lines = picture(folder / f"{name}.bmp")
+        w, h, lines = walk.c.glass()
         scale = min(w // walk.c.size[0], h // walk.c.size[1])
         if rows and upright:
             lines = [line[:len(line) // w * rows * scale] for line in lines]
@@ -3179,17 +2870,20 @@ def notice_here(walk: "Walk", folder: Path, words: str = NOTICE, rows: int | Non
             lines = lines[:rows * scale]
         return w, h, lines
 
-    for _ in range(2):               # it is up for six seconds, which a busy machine can miss
+    # Twice where the first says nothing: it is up for six seconds, which a
+    # busy machine can miss, and the header's clock may turn between two
+    # pictures, which is a change that is not the notice's.
+    for last in (False, True):
         stops = [tuple(b["b"]) for b in walk.boxes]
-        before = shot("before")
+        before = shot()
         if not walk.c.ask(f'notice "{words}"').startswith("ok"):
             walk.fail(f"the console raised no notice: {walk.c.reply!r}")
             return False
-        during = shot("during")
+        during = shot()
         walk.c.ask('notice ""')
-        after = shot("after")
+        after = shot()
         box = differ(before, during)
-        if box is not None:
+        if box is not None and (last or differ(before, after) is None):
             break
     else:
         walk.fail("a notice is not shown")
@@ -3207,6 +2901,7 @@ def notice_here(walk: "Walk", folder: Path, words: str = NOTICE, rows: int | Non
     return not met and not marks
 
 
+@part(covers="game:elements selector", needs="keys controls picture")
 def check_elements_squares(walk: "Walk"):
     """On Elements' Explore a square picked and then left is as it was, to the
     pixel: its ring stands in the gutter round it, and a thin line of that
@@ -3235,31 +2930,117 @@ def check_elements_squares(walk: "Walk"):
         return
     cells = squares()                             # as drawn, so hydrogen first
     failed = len(walk.failures)
-    with tempfile.TemporaryDirectory() as tmp:
-        folder = Path(tmp)
 
-        def around(cell):
-            """The square and the pixels round it, as they are now."""
-            walk.c.settle(0.3)
-            walk.c.shot("square", folder)
-            w, h, rows = picture(folder / "square.bmp")
-            sx, sy = w / walk.c.size[0], h / walk.c.size[1]
-            x0, x1 = int((cell[0] - 1) * sx), int((cell[2] + 1) * sx) + 1
-            return [r[3 * x0:3 * x1] for r in rows[int((cell[1] - 1) * sy):int((cell[3] + 1) * sy) + 1]]
-        for name, z in (("oxygen", 8), ("phosphorus", 15), ("manganese", 25)):
-            walk.choose(cells[19 - 1])            # potassium: nowhere near either
-            before = around(cells[z - 1])
-            walk.choose(cells[z - 1])
-            picked = around(cells[z - 1])
-            walk.choose(cells[19 - 1])
-            if picked == before:
-                walk.fail(f"Elements: picking {name} changed nothing on its square")
-            elif around(cells[z - 1]) != before:
-                walk.fail(f"Elements: the ring of {name} left something on its square")
-            walk.checked += 1
+    def around(cell):
+        """The square and the pixels round it, as they are now."""
+        walk.c.settle(0.3)
+        w, h, rows = walk.c.glass()
+        sx, sy = w / walk.c.size[0], h / walk.c.size[1]
+        x0, x1 = int((cell[0] - 1) * sx), int((cell[2] + 1) * sx) + 1
+        return [r[3 * x0:3 * x1] for r in rows[int((cell[1] - 1) * sy):int((cell[3] + 1) * sy) + 1]]
+    for name, z in (("oxygen", 8), ("phosphorus", 15), ("manganese", 25)):
+        walk.choose(cells[19 - 1])            # potassium: nowhere near either
+        before = around(cells[z - 1])
+        walk.choose(cells[z - 1])
+        picked = around(cells[z - 1])
+        walk.choose(cells[19 - 1])
+        if picked == before:
+            walk.fail(f"Elements: picking {name} changed nothing on its square")
+        elif around(cells[z - 1]) != before:
+            walk.fail(f"Elements: the ring of {name} left something on its square")
+        walk.checked += 1
     walk.home()
     if len(walk.failures) == failed:
         print("   Elements' squares are as they were once their ring has gone", flush=True)
+
+
+def open_by_keys(walk: "Walk", game: str) -> bool:
+    """A game's tile chosen with the arrows, its splash passed, and a game
+    kept by an earlier step started again."""
+    walk.home()
+    for _, tiles in walk.pages():
+        box = next((b for n, b in tiles if n == game), None)
+        if box is not None:
+            break
+    if box is None or not walk.choose(box):
+        walk.fail(f"no {game} tile to open")
+        return False
+    if not walk.wait(lambda: walk.s["screen"] == game, 5):
+        walk.fail(f"{game} does not come up (on {walk.s['screen']!r})")
+        return False
+    time.sleep(1.9)                   # the splash, which goes on by itself
+    walk.c.settle(0.4)
+    if walk.find("New game") >= 0:
+        walk.choose("New game")
+        walk.c.settle(0.6)
+    return True
+
+
+@part(covers="selector game:fractions game:cinnamon game:mirabble", needs="keys controls cable")
+def check_answers_with_a_remote(walk: "Walk"):
+    """Whatever a game asks can be answered with a remote (issue 322).
+    Fractions' "Pick the matching pie" drew its four pies as bare circles, so
+    there was nothing to stop on and the only way out was Home; Cinnamon's
+    lit pad was no stop while it was lit; Mirabble's Show tiles, between two
+    players, was none either, nor was the Level chip in its lobby."""
+    walk.at("Every answer with a remote")
+    failed = len(walk.failures)
+
+    def own() -> list:
+        return [b for b in walk.boxes if not b["h"]]
+
+    walk.c.ask("level fractions 1")
+    if open_by_keys(walk, "Fractions"):
+        pies = 0
+        for question in range(1, 11):         # a level of eight, half of them pies to pick
+            stops = own()
+            if len(stops) != 4:
+                walk.fail(f"Fractions' question {question} has {len(stops)} answers to stop on, not 4 "
+                          f"({[b['n'] for b in stops]})")
+                break
+            # On the 320-wide canvas a pie's box is under 120, a written answer's over.
+            if all((b["b"][2] - b["b"][0]) * 320 < 120 * walk.c.size[0] for b in stops):
+                pies += 1                     # the pies' boxes; a written answer is wider
+            before = walk.boxes
+            if not walk.choose(stops[question % 4]["b"]):
+                break
+            if not walk.wait(lambda: walk.boxes is not before, 2):
+                walk.fail(f"Fractions' question {question} takes no answer from OK")
+                break
+            walk.c.press("ok", 0.12)          # any press goes on to the next
+            walk.c.settle(0.4)
+        else:
+            if pies < 2:
+                walk.fail(f"Fractions asked for a pie {pies} times in ten questions, so it was not tried")
+        walk.checked += 1
+
+    if open_by_keys(walk, "Cinnamon"):
+        least, end = 4, time.monotonic() + 4
+        while time.monotonic() < end:         # the colours to repeat, lit one after another
+            least = min(least, len(own()))
+            time.sleep(0.02)
+        if least < 4:
+            walk.fail(f"only {least} of Cinnamon's pads can be stopped on while one is lit")
+        walk.checked += 1
+
+    if open_by_keys(walk, "Mirabble"):
+        if walk.find("Level") < 0:
+            walk.fail(f"Mirabble's Level cannot be reached (has {walk.names(False)})")
+        elif walk.choose("Two players"):
+            walk.c.settle(0.5)
+            for turn in ("the first turn", "the turn after a pass"):   # each begins face down
+                if not walk.wait(lambda: walk.find("Show tiles") >= 0, 4):
+                    walk.fail(f"before {turn} Show tiles cannot be reached (has {walk.names(False)})")
+                    break
+                if not walk.choose("Show tiles") or not walk.wait(lambda: walk.find("Show tiles") < 0, 3):
+                    walk.fail(f"before {turn} Show tiles does nothing")
+                    break
+                if turn == "the first turn" and not (walk.choose("Swap") and walk.choose("Pass")):
+                    break
+        walk.checked += 1
+    walk.home()
+    if len(walk.failures) == failed:
+        print("   Fractions' pies, Cinnamon's pads and Mirabble's Show tiles all take the remote", flush=True)
 
 
 def notice_both_ways(walk: "Walk", folder: Path, where: str, rows: int | None = None):
@@ -3274,6 +3055,7 @@ def notice_both_ways(walk: "Walk", folder: Path, where: str, rows: int | None = 
         notice_here(walk, folder, rows=rows, upright=layout == "vertical")
 
 
+@part(covers="notices setup launcher app:profiles", needs="keys controls cable picture panels")
 def check_notices(walk: "Walk"):
     """A notice on every screen with no top bar -- the first-time setup and
     its tour, the launcher, each page of Profiles -- on a new console with the
@@ -3348,12 +3130,182 @@ def check_notices(walk: "Walk"):
         walk.wait_screen("Launcher")
 
 
+@part(covers="setup launcher", needs="keys controls")
 def check_apps_given(walk: "Walk"):
     """What Set up again's one button did give Ann: the apps it names."""
     walk.where = "Set up again, a player's games"
     for app in ("About", "Nearby", "Profiles", "Scores"):
         if app not in walk.opened.get("Ann", set()):
             walk.fail(f"Scores and other apps did not put {app} on Ann's launcher")
+
+
+@part(covers="app:settings app:nearby", needs="keys controls cable")
+def check_nearby_tab(walk: "Walk"):
+    """Settings' Nearby tab (issue 325), worked with the remote's keys and
+    read back over the cable: each switch does what it says with the beacon
+    on, the three that ride on it refuse with it off, Who is here opens Nearby,
+    and none of it is left on the tabs it came from."""
+    walk.at("Settings, the Nearby tab")
+    c = walk.c
+    c.ask("unlock 0000")
+
+    def is_on(key: str) -> bool:
+        return 'value="on"' in c.ask("get " + key)
+
+    def full(label: str) -> str:
+        return next((n for n in walk.names(False) if n.startswith(label + ": ")), "")
+
+    def press(label: str, key: str, moves: bool):
+        before = is_on(key)
+        if not (full(label) and walk.choose(full(label))):
+            walk.fail(f"{label} on the Nearby tab is not reached with the keys")
+        elif not walk.wait(lambda: (is_on(key) != before) is moves, 3):
+            walk.fail(f"{label} pressed: {key} was {before} and is {is_on(key)}")
+        elif not moves:
+            time.sleep(0.5)
+            if is_on(key) != before:
+                walk.fail(f"{label} changed {key} with the beacon off")
+
+    walk.be("Admin", admin=True)
+    if not walk.admin_tab("Who is here"):
+        walk.fail("Settings has no Nearby tab")
+        return
+    tabs = sum(n == "tab" for n in walk.names())
+    if tabs != 5:
+        walk.fail(f"Settings has {tabs} tabs, not five")
+    if is_on("beacon"):
+        press("Beacon", "beacon", True)
+    press("Nearby play", "nearby", False)
+    press("Who is playing what", "nearby_news", False)
+    press("Find alert", "find_alert", False)
+    press("Beacon", "beacon", True)
+    press("Nearby play", "nearby", True)
+    press("Who is playing what", "nearby_news", True)
+    press("Who is playing what", "nearby_news", True)
+    press("Find alert", "find_alert", True)
+    press("Find alert", "find_alert", True)
+    walk.check("Settings, the Nearby tab", walk.bar)
+    if not (walk.choose("Who is here") and walk.wait_screen("Nearby")):
+        walk.fail("Who is here does not open Nearby")
+    for beside, gone in (("Reset device", "Beacon"), ("Test sound", "Find alert")):
+        if not walk.admin_tab(beside):
+            walk.fail(f"no tab of Settings has {beside}")
+        elif full(gone):
+            walk.fail(f"{gone} is still beside {beside}")
+    walk.admin_tab("Who is here")
+    if is_on("beacon"):
+        press("Beacon", "beacon", True)
+    c.ask("lock")
+    walk.home()
+
+
+
+@part(covers="selector idle app:settings app:profiles games", needs="keys controls cable")
+def check_ring_after_changes(walk: "Walk"):
+    """With a remote, the ring stands on what goes on after every change of
+    screen (issue 302): on the first setting of each tab of Settings, on the
+    button of a screen just left, on a PIN pad's first key and then its OK, on
+    Carry on; and after the saver and the lock screen it is where it was."""
+    walk.at("The ring after each change of screen")
+    c = walk.c
+
+    def ring() -> str:
+        sel = walk.s["sel"]
+        if sel < 0:
+            return "(none)"
+        return ("(header) " if walk.boxes[sel]["h"] else "") + walk.boxes[sel]["n"]
+
+    def on(words: str, after: str):
+        if not walk.wait(lambda: ring() == words or ring().startswith(words + ":"), 2.0):
+            walk.fail(f"{after}: the ring is on {ring()!r}, not on {words!r}")
+
+    walk.be("Admin", admin=True)
+    walk.home()
+    walk.choose("gear", True)
+    if not walk.wait_screen("Settings"):
+        walk.fail("the gear does not open Settings")
+        return
+    theme = re.search(r'value="([^"]+)"', c.ask("get theme"))
+    on(f"< {theme.group(1)} >" if theme else "the theme", "Settings opened")
+    for first in ("Beacon", "When idle", "Sound", "Change admin PIN"):
+        c.press("tab")
+        on(first, f"the tab with {first}")
+    walk.choose("Change admin PIN")
+    on("1", "the PIN pad opened")
+    walk.go("5")
+    c.press("ok", 0.12)
+    on("5", "a digit of the PIN pressed")
+    for _ in range(3):
+        c.press("ok", 0.12)
+    on("OK", "four digits pressed")
+    walk.go("DEL")
+    for left in ("three", "two", "one", "no"):
+        c.press("ok", 0.12)
+        c.settle(0.3)
+        on("DEL", f"Delete, with {left} digits left")
+    walk.choose("Back")
+    on("Change admin PIN", "Back from the PIN pad")
+    walk.admin_tab("Network")
+    walk.choose("Network")
+    if walk.wait_screen("Wi-Fi"):
+        on("Scan Wi-Fi", "Wi-Fi opened")
+        zone = next((n for n in walk.names(False) if n not in ("Scan Wi-Fi", "Back", "Sync now", "---", "Forget")
+                     and not n.startswith("Auto time")), "")
+        if zone and walk.choose(zone):
+            walk.choose("Cancel")
+            on(zone, "Cancel in the time zones")
+        walk.choose("Back")
+        on("Network", "Back from Wi-Fi to Settings")
+    else:
+        walk.fail("Network does not open Wi-Fi")
+
+    walk.be("Guest")
+    was = re.search(r'value="(\d+)"', c.ask("get saver"))
+    for line in ("unlock 0000", "set idle saver", "set saver 30", "lock"):
+        c.ask(line)
+
+    def open_flags() -> bool:
+        walk.home()
+        for _, tiles in walk.pages():
+            box = next((b for n, b in tiles if n == "Flags"), None)
+            if box is not None:
+                walk.choose(box)
+                time.sleep(1.9)          # the splash, which goes on by itself
+                c.settle(0.4)
+                return walk.s["screen"] == "Flags"
+        return False
+
+    if open_flags():
+        first = walk.s["sel"]
+        c.press("ok", 0.12)              # the answer the ring came up on
+        c.settle(3.0)
+        if first < 0:
+            walk.fail("Flags opened by keys with no ring")
+        open_flags()
+        on("Carry on", "a game left in the middle opened again")
+        walk.choose("Carry on")
+        c.settle(0.6)
+        walk.wake()
+        c.press("down")
+        c.settle(0.3)
+        here = walk.boxes[walk.s["sel"]]["b"] if walk.s["sel"] >= 0 else None
+        if not walk.wait(lambda: walk.s["screen"] == "ScreenSaver", 60.0):
+            walk.fail("no screen saver after 30 seconds")
+        elif not walk.unlock():
+            walk.fail("the console does not come back from the saver")
+        elif not walk.wait(lambda: walk.s["sel"] >= 0 and walk.boxes[walk.s["sel"]]["b"] == here, 2.0):
+            walk.fail(f"after the saver and the lock the ring is on {ring()!r}, not where it was ({here})")
+        walk.home()
+        walk.choose("lock", True)
+        walk.wait_screen("Asleep")
+        time.sleep(0.5)
+        if walk.unlock() and not walk.wait(lambda: walk.s["sel"] >= 0 and not ring().startswith("(header)"), 2.0):
+            walk.fail(f"locked by the padlock, the ring comes back on {ring()!r}")
+    else:
+        walk.fail("no Flags tile to open")
+    for line in ("unlock 0000", f"set saver {was.group(1) if was else 120}", "set idle saver-then-sleep", "lock"):
+        c.ask(line)
+    walk.home()
 
 
 def main() -> int:
@@ -3392,13 +3344,14 @@ def main() -> int:
         other = Console(args.binary, beside, "%dx%d" % SMALL_PANEL, extra=extra | {"BRAINO_HOST_COMMANDS": "1"})
         console = other
         walk = Walk(other, args.shots, bool(args.pose))
+        do = walk.do
         try:
             # First and by itself, so that neither console is left alone long
             # enough to go idle while the other one is walked.
-            walk.setup_upright()
+            do(walk.setup_upright)
             console = Console(args.binary, data, args.panel, args.port, args.pose, args.program_log, extra)
             walk.c, walk.other = console, other
-            walk.setup()
+            do(walk.setup)
             stop(other, walk)
             walk.other = None
             if args.language:
@@ -3410,53 +3363,54 @@ def main() -> int:
                 walk.home()
                 if args.only in (None, "guest"):
                     walk.check("Launcher as Guest", walk.launcher_header)
-                    walk.header_controls()
-                    walk.games("Guest")
+                    do(walk.header_controls)
+                    do(walk.games, "Guest")
                 if args.only in (None, "party"):
-                    walk.party()
-                    walk.party_play()
+                    do(walk.party)
+                    do(walk.party_play)
+                    do(walk.party_tile)
                 if args.only in (None, "admin"):
                     walk.be("Admin", admin=True)
-                    walk.settings()
-                    walk.admin_doors()
-                    walk.pin_every_time()
-                    walk.players()
-                    walk.edit_is_admins()
-                    walk.set_up_again(titles)
-                    walk.games("Admin")
-                    walk.header_controls()      # locking ends the administrator's session
+                    do(walk.settings)
+                    do(walk.admin_doors)
+                    do(walk.pin_every_time)
+                    do(walk.players)
+                    do(walk.edit_is_admins)
+                    do(walk.set_up_again, titles)
+                    do(walk.games, "Admin")
+                    do(walk.header_controls)      # locking ends the administrator's session
                     walk.check("Launcher after the lock screen", walk.launcher_header)
                     walk.be("Ann")
-                    walk.header_controls()
-                    walk.games("Ann")
-                    check_apps_given(walk)
-                    walk.practises("Ann")
-                    walk.own_theme("Ann", 1)
-                    walk.no_edit("Ann")
+                    do(walk.header_controls)
+                    do(walk.games, "Ann")
+                    do(check_apps_given, walk)
+                    do(walk.practises, "Ann")
+                    do(walk.own_theme, "Ann", 1)
+                    do(walk.no_edit, "Ann")
                     walk.be("Guest")
-                    walk.practises("Guest")
-                    walk.no_edit("Guest")
+                    do(walk.practises, "Guest")
+                    do(walk.no_edit, "Guest")
                     walk.be("Admin", admin=True)
                     if titles:
-                        check_cards(walk, titles)
-                    walk.console_gates(("Ann",))   # last: it ends in the PIN's lockout
+                        do(check_cards, walk, titles)
+                    do(walk.console_gates, ("Ann",))   # last: it ends in the PIN's lockout
         except (RuntimeError, OSError) as e:
             walk.fail(str(e))
         finally:
-            if console is not other and other.proc.poll() is None:
-                other.proc.kill()
+            if console is not other:
+                other.kill()
         tail = stop(console, walk)
         # Once the program has stopped, what it kept; then the same data
         # folder started again, as a console is switched off and on.
         if args.only in (None, "admin"):
-            walk.guest_kept_nothing(data)
+            do(walk.guest_kept_nothing, data)
             try:
                 console = Console(args.binary, data, args.panel, None, args.pose, extra=extra)
                 walk.c = console
-                walk.after_restart()
+                do(walk.after_restart)
                 walk.be("Admin", admin=True)
-                walk.idle_ends_admin()
-                walk.reset_device(data)      # last: it leaves nothing to walk
+                do(walk.idle_ends_admin)
+                do(walk.reset_device, data)      # last: it leaves nothing to walk
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
             tail = stop(console, walk) or tail
@@ -3468,17 +3422,21 @@ def main() -> int:
                                   extra=extra | {"BRAINO_HOST_COMMANDS": "1"})
                 walk.c, walk.admin, walk.pose = console, False, False
                 walk.guest_told = False
-                check_notices(walk)
-                check_letters(walk)
-                check_letters_off(walk)
-                check_carry_on_upright(walk)
-                check_ring_on_answers(walk)
-                check_splash_by_keys(walk)
-                check_ring_while_computer_plays(walk)
-                check_elements_squares(walk)
+                do(check_notices, walk)
+                do(check_letters, walk)
+                do(check_letters_off, walk)
+                do(check_carry_on_upright, walk)
+                do(check_ring_on_answers, walk)
+                do(check_splash_by_keys, walk)
+                do(check_ring_while_computer_plays, walk)
+                do(check_elements_squares, walk)
+                do(check_answers_with_a_remote, walk)
+                do(check_nearby_tab, walk)
+                do(check_ring_after_changes, walk)
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
             tail = stop(console, walk) or tail
+        do.report()
         print(f"\n{walk.checked} screens checked, {len(walk.failures)} failures")
         for f in walk.failures:
             print("  FAIL", f)

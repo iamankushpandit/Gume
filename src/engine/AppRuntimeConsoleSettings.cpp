@@ -307,7 +307,7 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
              a.board_.setFindAlertEnabled(on);
              return nullptr;
          }},
-        /* The launcher's A to Z letters, as Settings' Letters button. */
+        /* The launcher's A to Z letters, as Settings' Letter search button. */
         {"letters", "on|off", nullptr,
          [](BrainoApp& a, char* o, size_t n) { onOff(o, n, a.board_.lettersShown()); },
          [](BrainoApp& a, const char* v) -> const char* {
@@ -340,6 +340,15 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
              // The same refusal Settings makes: Nearby rides on the beacon.
              if (on && !a.board_.bleBeaconEnabled()) return "refused the beacon is off";
              NearbyPlay::setEnabled(a.board_, on);
+             return nullptr;
+         }},
+        /* Settings' Who is playing what: the news of other consoles' games. */
+        {"nearby_news", "on|off", nullptr,
+         [](BrainoApp& a, char* o, size_t n) { onOff(o, n, a.board_.nearbyNewsShown()); },
+         [](BrainoApp& a, const char* v) -> const char* {
+             bool on = false;
+             if (!parseOnOff(v, on)) return "range nearby_news is on|off";
+             a.board_.setNearbyNewsShown(on);
              return nullptr;
          }},
         {"ntp", "on|off", nullptr,
