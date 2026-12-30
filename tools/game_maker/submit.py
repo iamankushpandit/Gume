@@ -113,6 +113,9 @@ def commit_message(spec, models, shapes):
 def _shapes_sentence(ran_checks):
     runs = next((r.get("runs") for r in ran_checks if r["name"] == "shapes" and r.get("runs")), None)
     if not runs:
+        if any(r["name"] == "player" and r["ok"] for r in ran_checks):
+            return ("Opened and pressed on every shape of console in the game maker's own\n"
+                    "player; not opened in the PC build.")
         return "Compiled and read by the tool; not opened in the PC build."
     played = sum(1 for r in runs if r["result"] == "played")
     dimmed = sum(1 for r in runs if r["result"] == "dimmed")

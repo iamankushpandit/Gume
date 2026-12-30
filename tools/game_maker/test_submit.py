@@ -44,7 +44,8 @@ def project(installed, faults):
     whose console test ends with `faults`."""
     kept = [(m, n, getattr(m, n)) for m, n in (
         (submit, "ROOT"), (scaffold, "ROOT"), (scaffold, "WORK"), (local, "INSTALLED"),
-        (card, "build"), (host, "test"), (checks, "checkers"))]
+        (card, "build"), (host, "test"), (checks, "checkers"),
+        (checks, "run_player"))]
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         for rel in ("NOTICE.md", ".github/pull_request_template.md"):
@@ -57,6 +58,7 @@ def project(installed, faults):
         card.build = lambda spec, source, log: ([], None)
         host.test = lambda spec, log: {"runs": [], "problems": [], "faults": list(faults)}
         checks.checkers = lambda: []
+        checks.run_player = lambda spec, log: []
         try:
             spec, _files = scaffold.create(SPEC, lambda _l: None)
             yield root, spec["id"]

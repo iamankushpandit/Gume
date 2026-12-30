@@ -158,6 +158,11 @@ def ends_with_this_process(proc):
     _jobs.append(job)
 
 
+class Cancelled(BaseException):
+    """The person pressed Stop. It is raised by whatever the work reports to,
+    and is no Exception, so nothing on the way takes it for a fault."""
+
+
 def run(argv, log, timeout=None, cwd=None, env=None, quiet=False):
     """A command, its output streamed to log() a line at a time.
     Returns (exit code, all output)."""
@@ -175,15 +180,20 @@ def run(argv, log, timeout=None, cwd=None, env=None, quiet=False):
         return 127, ""
     lines = []
     start = time.time()
-    for line in proc.stdout:
-        line = line.rstrip("\r\n")
-        lines.append(line)
-        if not quiet:
-            log(line)
-        if timeout and time.time() - start > timeout:
-            proc.kill()
-            lines.append("(stopped after %d s)" % timeout)
-            break
+    try:
+        for line in proc.stdout:
+            line = line.rstrip("\r\n")
+            lines.append(line)
+            if not quiet:
+                log(line)
+            if timeout and time.time() - start > timeout:
+                proc.kill()
+                lines.append("(stopped after %d s)" % timeout)
+                break
+    except Cancelled:
+        proc.kill()
+        proc.wait()
+        raise
     return proc.wait(), "\n".join(lines)
 
 

@@ -52,6 +52,7 @@ import local     # noqa: E402
 import model     # noqa: E402
 import needs as needs_mod  # noqa: E402
 import patch     # noqa: E402
+import player    # noqa: E402
 import scaffold  # noqa: E402
 
 ROOT = local.ROOT
@@ -71,16 +72,32 @@ def parse_source(answer):
     return best
 
 
+DIRECTIVES = ("include", "define", "undef", "if", "ifdef", "ifndef", "elif", "else", "endif", "")
+
+
+def _without_comments(text):
+    """The source as the compiler's first steps leave it: joined lines joined,
+    comments gone, and a string that looks like a comment kept."""
+    joined = re.sub(r"(?:\\|\?\?/)[ \t]*\r?\n", "", text)
+    return re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*.*?\*/',
+                  lambda m: m.group(0) if m.group(0)[0] in "\"'" else " ", joined, flags=re.S)
+
+
 def source_problems(text):
     """What a card game's source may not do, found before the compiler is
     asked: each is a sentence that says what to change."""
     out = []
-    plain = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    plain = re.sub(r"//[^\n]*", "", plain)
-    for inc in re.findall(r'^\s*#\s*include\s*([<"][^>"]+[>"])', plain, re.M):
-        if inc != '"../braino.h"':
+    plain = _without_comments(text)
+    for word, rest in re.findall(r"^\s*(?:#|%:|\?\?=)\s*(\w*)\s*(.*)$", plain, re.M):
+        if word == "include" and rest.strip() != '"../braino.h"':
             out.append('`#include %s`: the only header there is on the console is '
-                       '"../braino.h". There is no C library.' % inc)
+                       '"../braino.h". There is no C library.' % rest.strip())
+        elif word not in DIRECTIVES:
+            out.append("`#%s` cannot be used in a card game. Only #define and #if and their "
+                       "like can." % word)
+    # Either could put a file of this computer into a game somebody gave away.
+    if re.search(r"\b(asm|__asm|__asm__|_Pragma)\b", plain):
+        out.append("A card game is written in C alone: it cannot hold assembler or a _Pragma.")
     for name in ("init", "frame"):
         if 'BRAINO_EXPORT("%s")' % name not in plain:
             out.append('The game must define `BRAINO_EXPORT("%s") void %s(%s)`.'
@@ -133,7 +150,7 @@ def _repair_message(problems, name, text):
         % ("\n\n".join(problems), shown, name))
 
 
-def check(spec, log):
+def check(spec, log, tell=lambda *_a: None):
     """Everything the tool does to an answer once it is on disk. Returns
     (problems, built, untried): what the model has to mend; whether the game
     at least compiled into a card folder; and, where the game was not tried
@@ -142,15 +159,25 @@ def check(spec, log):
     problems = source_problems(path.read_text(encoding="utf-8"))
     if problems:
         return problems, False, None
+    tell("build")
     log("Compiling it to WebAssembly...")
     problems, dest = card.build(spec, path, lambda _l: None)
     if problems:
         log("  " + problems[0].splitlines()[0])
         return problems, False, None
+    tell("try")
+    log("  built. Opening it on every shape of console and pressing it...")
+    tried = player.test(spec, log, pictures=pictures(spec["id"]))
+    # The checks a person kept are not in this list: a change may be meant to
+    # end one, and only they can say so. make() hands them on.
+    problems = list(dict.fromkeys(p for r in tried["runs"] for p in r["problems"]))
+    for p in problems:
+        log("  " + p)
+    if problems:
+        return problems, True, None
     if not host.program():
-        log("  built. (No PC build with card games on this computer, so it was not opened.)")
-        return [], True, host.NO_PROGRAM
-    log("  built. Opening it on a console and pressing across it...")
+        return [], True, tried["fault"]
+    log("  Opening it in the PC build...")
     run = host.smoke(spec["id"], lambda _l: None)
     for p in run["problems"]:
         log("  " + p.splitlines()[0])
@@ -161,14 +188,64 @@ def check(spec, log):
     return run["problems"], True, " ".join(run["faults"]) or None
 
 
-def make(game_id, log, request=None, model_name=None, max_rounds=MAX_ROUNDS):
+def pictures(game_id):
+    """Where the last try left its pictures, one a shape."""
+    return scaffold.state_dir(game_id) / "pictures"
+
+
+def plain(problems):
+    """What went wrong, for somebody who does not read C."""
+    out = []
+    for p in problems:
+        first = p.splitlines()[0]
+        if p.startswith("The compiler said"):
+            out.append("What it wrote could not be built into a game.")
+        elif p.startswith(("Your answer", "Some edits")):
+            out.append("It answered with something that is not a game.")
+        elif re.search(r"braino_|BRAINO_|`|__heap_base|C library|_Pragma", first):
+            out.append("What it wrote asks for something no console has.")
+        else:
+            out.append(first)
+    return list(dict.fromkeys(out))
+
+
+def usual_seconds():
+    """How long a change took on this computer lately; None before the first."""
+    took = []
+    for path in (local.WORK / "games").glob("*/rounds.json"):
+        try:
+            took += [(r["when"], r["seconds"]) for r in json.loads(path.read_text(encoding="utf-8"))
+                     if r.get("ok")]
+        except (OSError, ValueError, KeyError):
+            continue
+    took = sorted(s for _w, s in sorted(took)[-7:])
+    if took:
+        return took[len(took) // 2]
+    return model.estimate(4000, EXPECT_TOKENS["source"])
+
+
+def make(game_id, log, request=None, model_name=None, max_rounds=MAX_ROUNDS, tell=lambda *_a: None):
     """Have the model write (or change) a scaffolded game until it passes.
 
     Returns a dict: ok, rounds, seconds, model, opened (the last answer was
-    opened in a console) or untried (why it was not), and a record per round.
+    opened in a console) or untried (why it was not), a record per round, and,
+    when it did not pass, plain: why, for somebody who does not read C.
+    tell(stage, done) hears "read", "write", "build" and "try" as they start.
+    Stopped by the person, it puts the game back as it was and says stopped.
     """
     spec = scaffold.load_spec(game_id)
     path = scaffold.source_path(game_id)
+    before = path.read_bytes()
+    try:
+        return _make(spec, path, log, request, model_name, max_rounds, tell)
+    except local.Cancelled:
+        path.write_bytes(before)
+        card.build(spec, path, lambda _l: None)
+        return {"ok": False, "stopped": True}
+
+
+def _make(spec, path, log, request, model_name, max_rounds, tell):
+    game_id = spec["id"]
     name = path.name
     if not model_name:
         model_name = model.choose(local.machine()["ram_gb"])
@@ -193,8 +270,9 @@ def make(game_id, log, request=None, model_name=None, max_rounds=MAX_ROUNDS):
         log("Round %d of %d: asking %s..." % (rnd, max_rounds, model.MODELS[model_name]["title"]))
         convo = [{"role": "system", "content": brief}, {"role": "user", "content": msg}]
         entry = {"round": rnd, "tokens": 0, "seconds": 0.0}
+        tell("read")
         try:
-            answer, stats = model.chat(model_name, convo, log,
+            answer, stats = model.chat(model_name, convo, log, tell=lambda done: tell("write", done),
                                        expect_tokens=EXPECT_TOKENS["repair" if rnd > 1 else "source"])
         except Exception as e:  # noqa: BLE001 -- shown to the maker, in words
             log("The model could not be reached: %s" % e)
@@ -232,7 +310,7 @@ def make(game_id, log, request=None, model_name=None, max_rounds=MAX_ROUNDS):
             continue
         path.write_text(scaffold.with_notice(str(path), source), encoding="utf-8", newline="\n")
 
-        problems, built, untried = check(spec, log)
+        problems, built, untried = check(spec, log, tell)
         record.update(opened=built and not untried, untried=untried)
         if built:
             shutil.copy2(path, good)
@@ -248,6 +326,7 @@ def make(game_id, log, request=None, model_name=None, max_rounds=MAX_ROUNDS):
         shutil.copy2(good, path)
         card.build(spec, path, lambda _l: None)
         record["problems"] = problems
+        record["plain"] = plain(problems)
     record["seconds"] = round(time.time() - started, 1)
     history = state / "rounds.json"
     past = json.loads(history.read_text(encoding="utf-8")) if history.exists() else []

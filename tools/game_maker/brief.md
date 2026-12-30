@@ -105,8 +105,8 @@ frame makes the screen flicker.
 - `braino_sound(BRAINO_TAP)` for a press, `BRAINO_CORRECT`, `BRAINO_WRONG`,
   `BRAINO_COIN` for a point, `BRAINO_LEVEL_UP`, `BRAINO_VICTORY`,
   `BRAINO_GAME_OVER`. One sound per event, never every frame.
-- `braino_score_best(score, 0)` offers a score and returns the best so far
-  (pass 1 instead of 0 when a lower score is better). `braino_score_get()`
+- `braino_score_best(score, 0)` offers a score and returns 1 when it is a new
+  best (pass 1 instead of 0 when a lower score is better). `braino_score_get()`
   reads the best. The console keeps it with the game, on the card.
 - To keep more than a score: `braino_store_save(slot, &thing, sizeof thing)`
   and `braino_store_load(slot, &thing, sizeof thing)` (returns the bytes

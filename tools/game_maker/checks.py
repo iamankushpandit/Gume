@@ -31,6 +31,9 @@ PLAIN = {
     "build": ("Your game compiles into a card game",
               "only the console's own calls, an init and a frame, and inside the size and "
               "memory a console gives a game"),
+    "player": ("It opens and answers on every shape of console",
+               "in the game maker's own player, which draws what a console draws"),
+    "kept": ("The checks you kept still hold", "what you pressed once, pressed again"),
     "shapes": ("Every shape of console does what your game's listing says",
                "the PC build plays it at every panel size, and shows it dimmed on a console "
                "that lacks something it needs"),
@@ -56,7 +59,7 @@ PLAIN = {
 }
 
 
-# What an installed copy (local.INSTALLED) runs besides the game's own two:
+# What an installed copy (local.INSTALLED) runs besides the game's own:
 # the checks that read the game's files. The others check the console's own
 # code and documents, which the copy leaves as the release had them; some
 # need git, which the copy has none of, and check_about.py asks GitHub, and
@@ -80,7 +83,7 @@ def describe(name):
 
 def listed():
     """Every check a game goes through, in the order they run."""
-    return [describe("build"), describe("shapes")] + [describe(n) for n in checkers()] \
+    return [describe(n) for n in ("build", "player", "kept", "shapes")] + [describe(n) for n in checkers()] \
         + ([dict(AT_SENDING)] if local.INSTALLED else [])
 
 
@@ -90,17 +93,32 @@ def run_python_check(name, log):
     return code == 0, out
 
 
+def run_player(spec, log):
+    """[player, kept]: the game in the maker's own player."""
+    import player
+    tried = player.test(spec, log)
+    if tried["fault"]:
+        return [dict(describe(n), ok=None, output=tried["fault"]) for n in ("player", "kept")]
+    lines = ["%s: %s" % (r["name"], " ".join(r["problems"]) or r["result"]) for r in tried["runs"]]
+    kept = ["%s: %s" % (c["say"], c["why"] or "holds") for c in tried["checks"]]
+    return [dict(describe("player"), output="\n".join(lines),
+                 ok=not any(r["problems"] for r in tried["runs"])),
+            dict(describe("kept"), output="\n".join(kept) or "None are kept with this game.",
+                 ok=all(c["ok"] for c in tried["checks"]))]
+
+
 def run_game(spec, log):
-    """The game's own two checks: [build, shapes]."""
+    """The game's own checks: [build, player, kept, shapes]."""
     import card
     import host
     import scaffold
     problems, _dest = card.build(spec, scaffold.source_path(spec["id"]), log)
     results = [dict(describe("build"), ok=not problems, output="\n".join(problems))]
     if problems:
-        results.append(dict(describe("shapes"), ok=False,
-                            output="Not tried: the game did not build."))
+        results += [dict(describe(n), ok=False, output="Not tried: the game did not build.")
+                    for n in ("player", "kept", "shapes")]
         return results
+    results += run_player(spec, log)
     tried = host.test(spec, log)
     lines = []
     for r in tried["runs"]:
