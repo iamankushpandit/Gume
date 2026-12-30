@@ -202,6 +202,7 @@ HELD_STEPS = (
     ("android.yml", "play", "tools/android_emulator.sh build", None),
     ("android.yml", "play", "tools/android_emulator.sh boot", None),
     ("android.yml", "play", "tools/walk_test.py", None),
+    ("card-games.yml", "build", "tools/game_maker/run_tests.py --all", None),
     ("card-games.yml", "build", "tools/pack_card_games.py", None),
     ("card-games.yml", "build", "sha256sum -c", None),
     ("esp32-qemu.yml", "load", "tools/esp32_qemu.py version", None),
@@ -693,6 +694,7 @@ HELD_TESTS = (
     ("cards", "wasm/sandbox/two_folders.py", ""),
     ("cards", "wasm/sandbox/wake.py", "{apps}/tapsquare"),
     ("cards", "wasm/stuck/check.py", ""),
+    ("cards", "tools/game_maker/cli.py", "test tapsquare --program {braino}"),
 )
 
 

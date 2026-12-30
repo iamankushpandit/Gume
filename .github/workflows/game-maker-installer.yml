@@ -143,7 +143,7 @@ jobs:
           $py = "$dir\.game-maker\runtime\python\python.exe"
           & $py "$dir\tools\game_maker\setup.py" --status
           if ($LASTEXITCODE -ne 0) { throw "The installed game maker's setup --status failed" }
-          foreach ($t in "test_needs.py", "test_patch.py", "test_setup.py") {
+          foreach ($t in "test_needs.py", "test_patch.py", "test_setup.py", "test_making.py") {
             & $py "$dir\tools\game_maker\$t"
             if ($LASTEXITCODE -ne 0) { throw "$t failed in the installed copy" }
           }

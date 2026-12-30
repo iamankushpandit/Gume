@@ -48,6 +48,12 @@ jobs:
           clang --version
           clang --print-targets | grep -q wasm32 || { echo "::error::this clang cannot make wasm32"; exit 1; }
 
+      # The maker of card games: every test it has, none passed over. Its games
+      # are compiled with the clang above and opened in its own player by the
+      # runner's Node; nothing is downloaded and no model is asked.
+      - name: Test the game maker
+        run: python3 tools/game_maker/run_tests.py --all
+
       - name: Build every game under wasm/ and pack the shipped ones
         run: python3 tools/pack_card_games.py --out dist-cards
 

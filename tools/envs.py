@@ -157,7 +157,9 @@ WALK_INPUTS = ("tools/pc_tests.py", "tools/walk_test.py", "tools/walk_consoles_t
                "tools/pi_crash_test.py", "tools/driver_pi.py",
                ".github/workflows/walk.yml",
                "wasm/braino.h", "wasm/tapsquare/", "wasm/sandbox/",
-               "tools/wasm_bench.py", "tools/check_identifiers.py")
+               "tools/wasm_bench.py", "tools/check_identifiers.py",
+               "tools/game_maker/", "tools/wasm_depth.py", "tools/envs.py",
+               "tools/gen_board_docs.py", "tools/card_inputs.py")
 
 # What the walks' scripts use in turn, and the two other workflows whose own
 # steps compile the PC build: ci.yml's `host` job, and Android's.
@@ -409,7 +411,8 @@ GAME_MAKER = ("tools/game_maker/", "tools/repo_files.py", "tools/check_licenses.
               "tools/app_registry_parser.py", "tools/envs.py", "tools/card_inputs.py", "tools/gen_board_docs.py",
               "src/hal/PlayAbilities.h", "src/engine/Compatibility.h", "src/wasm/CardGame.h",
               "src/wasm/WasmApp.cpp", "src/wasm/WasmGuard.h", "src/wasm/WasmDepth.h", "wasm/braino.h",
-              "host/consoles/", "host/src/HostPlatform.cpp", "include/boards/", "platformio.ini",
+              "host/consoles/", "host/src/HostPlatform.cpp", "include/boards/", "include/BoardConfig.h",
+              "platformio.ini",
               ".github/workflows/game-maker-installer.yml")
 
 

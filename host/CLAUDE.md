@@ -1972,6 +1972,8 @@ Environment variables, all off by default. **Configure with
   photographs after the theme changed, whatever the machine's speed.
   `@open <game-id>` opens an app through the runtime's public `openApp()`,
   as its tile would (splash, then `begin()`), and only between two frames
+  -- it answers a frame after it was asked, so nothing said to the console on
+  the next line is taken before the game is open --
   (`HostMain.cpp`), never from inside `delay()`. In a build with card games
   the id may be a game from the apps folder, which is looked at there and
   then. It answers `ok`, `dimmed` when this console does not play the game

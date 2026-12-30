@@ -102,7 +102,7 @@ class Game:
     """A card game, as far as a press on it and a picture of it go."""
 
     def __init__(self, boxes=TWO, answers=True, moves=False, flat=False, ink=False,
-                 error=None, dies=False):
+                 error=None, dies=False, late=0):
         self.boxes = boxes          # what it draws with braino_button()
         self.answers = answers      # whether pressing one changes anything
         self.moves = moves          # it changes with nothing pressed
@@ -110,6 +110,8 @@ class Game:
         self.ink = ink              # it is drawn on: ink where the finger is
         self.error = error          # what the runtime says instead of loading it
         self.dies = dies            # a press on it takes the program down
+        self.late = late            # seconds before a press shows, on a busy computer
+        self.due = []
         self.pressed = 0
         self.drawn = []
         self.pictures = 0
@@ -118,12 +120,14 @@ class Game:
         if self.ink:
             self.drawn.append((x, y))
         if self.answers and any(b[0] <= x <= b[2] and b[1] <= y <= b[3] for b in self.boxes):
-            self.pressed += 1
+            self.due.append(clock.time() + self.late)
 
     def paint(self, rows, scale):
         """Onto a picture's rows, three bytes a pixel: a band along the foot
         whose colour is how often it was pressed, and the ink."""
         self.pictures += 1
+        self.pressed += sum(1 for t in self.due if t <= clock.time())
+        self.due = [t for t in self.due if t > clock.time()]
         if self.flat:
             return
         colour = (self.pressed + (self.pictures if self.moves else 0)) % 250

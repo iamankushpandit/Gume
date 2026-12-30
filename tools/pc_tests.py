@@ -107,6 +107,11 @@ TESTS = [test for build, extra in ((PLAIN, POSE), (CARDS, APPS)) for test in (
     # seconds and the console go home and still answer. This is the one test
     # that wasm3 was really patched (tools/wasm3_patch.py).
     ("stuck", CARDS, 1, "wasm/stuck/check.py", "{braino} {out}"),
+    # The game maker opening a game in this very program: Tap Square on every
+    # shape of console, by a player it was given to, pressed the way each is
+    # held (issue 362). test_host.py proves the steps on a stand-in; this is
+    # the one place they meet the console.
+    ("game-maker", CARDS, 8, "tools/game_maker/cli.py", "test tapsquare --program {braino} --out {out}"),
 ]
 
 # What runs in their place when a change is to some games and nothing else
