@@ -212,6 +212,7 @@ HELD_STEPS = (
     ("esp32-qemu.yml", "console", "tools/esp32_qemu.py version", None),
     ("esp32-qemu.yml", "console", "tools/esp32_qemu.py fetch", None),
     ("esp32-qemu.yml", "console", "tools/esp32_qemu.py console", None),
+    ("esp32-qemu.yml", "console", "tools/esp32_qemu.py storage", None),
     ("esp32-qemu.yml", "console", "wasm/stuck/on_chip.py", None),
     ("esp32-qemu.yml", "console", "tools/esp32_qemu.py walk", None),
     ("pi-image.yml", "image", "tools/find_os_base.py", None),
@@ -660,6 +661,8 @@ def check_esp32_qemu(problems):
             ("tools/esp32_qemu.py load", "start every image (esp32_qemu.py load)"),
             ("tools/esp32_qemu.py console", "boot env:qemu to its console "
                                             "(esp32_qemu.py console)"),
+            ("tools/esp32_qemu.py storage", "fill the console's storage "
+                                            "(esp32_qemu.py storage)"),
             ("tools/esp32_qemu.py walk", "walk env:qemu's screens "
                                          "(esp32_qemu.py walk)"),
             ("--expect-commit", "tell the console check which commit to expect"),

@@ -30,7 +30,8 @@
  *   turn           nothing: answered once a turn of the firmware's loop, and
  *                  after what that turn said about its screen
  *
- * and the gamepad's keys, which are QemuKeys.cpp's.
+ * and the gamepad's keys, which are QemuKeys.cpp's, and the data storage
+ * filled up, which is QemuFiles.cpp's.
  *
  * X and Y are the screen as it shows now, the way the screendump shows it:
  * the inverse of BoardTouch.cpp's mapping for the panel model's rotation.
@@ -49,6 +50,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "QemuFiles.h"
 #include "QemuKeys.h"
 #include "QemuPanel.h"
 
@@ -162,8 +164,8 @@ void obey(const char* cmd) {
             }
         }
         reply("ok go");
-    } else if (cmd[0] != 0 && !GumeQemu::keyCommand(cmd, reply)) {
-        reply("err unknown: tap, hold, down, move, up, turn, still, key, keydown, keyup");
+    } else if (cmd[0] != 0 && !GumeQemu::keyCommand(cmd, reply) && !GumeQemu::fileCommand(cmd, reply)) {
+        reply("err unknown: tap, hold, down, move, up, turn, still, key, keydown, keyup, record, has, fill, empty");
     }
 }
 

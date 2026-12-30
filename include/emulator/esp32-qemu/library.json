@@ -1,14 +1,14 @@
 {
   "name": "BrainoEsp32Qemu",
   "version": "1.0.0",
-  "description": "env:qemu's panel, touch, keys and flash guard, for Espressif's QEMU only. No other environment names this library; see QemuPanel.h, QemuTouch.cpp, QemuKeys.cpp and QemuFlash.cpp.",
+  "description": "env:qemu's panel, touch, keys, flash guard and storage filler, for Espressif's QEMU only. No other environment names this library; see QemuPanel.h, QemuTouch.cpp, QemuKeys.cpp, QemuFlash.cpp and QemuFiles.cpp.",
   "license": "GPL-3.0-or-later",
   "frameworks": "arduino",
   "platforms": "espressif32",
   "build": {
     "srcDir": ".",
     "includeDir": ".",
-    "srcFilter": ["-<*>", "+<QemuTouch.cpp>", "+<QemuKeys.cpp>", "+<QemuFlash.cpp>"],
+    "srcFilter": ["-<*>", "+<QemuTouch.cpp>", "+<QemuKeys.cpp>", "+<QemuFlash.cpp>", "+<QemuFiles.cpp>"],
     "libArchive": false
   }
 }
