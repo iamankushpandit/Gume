@@ -337,17 +337,45 @@ def data_files(beside):
     return found
 
 
+def without_list(data):
+    """A .wasm less its list of files, and the SHA-256s that were in it. Every
+    other section stays as it is, byte for byte."""
+    out, listed, at = data[:8], [], 8
+    while at < len(data):
+        begins, size, shift = at, 0, 0
+        at += 1
+        while True:
+            if at >= len(data) or shift > 28:
+                raise CardError("The game.wasm is cut short; compile it again.")
+            size |= (data[at] & 0x7F) << shift
+            shift += 7
+            at += 1
+            if data[at - 1] < 0x80:
+                break
+        body = data[at:at + size]
+        at += size
+        if at > len(data):
+            raise CardError("The game.wasm is cut short; compile it again.")
+        name = bytes([len(FILES_SECTION)]) + FILES_SECTION
+        if data[begins] == 0 and body.startswith(name):
+            sums = body[len(name):]
+            listed = [sums[i:i + 32] for i in range(0, len(sums), 32)]
+        else:
+            out += data[begins:at]
+    return out, listed
+
+
 def attach_files(wasm, files):
     """Write each file's SHA-256 into the .wasm, in the section that
-    src/wasm/CardFiles.h reads. The administrator approves the .wasm, and so
-    these files with it."""
+    src/wasm/CardFiles.h reads, in place of any list it has. The administrator
+    approves the .wasm, and so these files with it. Returns what is new since
+    the last list, in words."""
+    data, before = without_list(Path(wasm).read_bytes())
     if not files:
-        return
-    data = Path(wasm).read_bytes()
-    if FILES_SECTION in data:
-        raise CardError("%s has a list of files already; compile it again." % wasm)
+        return []
     body = bytes([len(FILES_SECTION)]) + FILES_SECTION
-    body += b"".join(hashlib.sha256(Path(f).read_bytes()).digest() for f in files)
+    sums = [hashlib.sha256(Path(f).read_bytes()).digest() for f in files]
+    body += b"".join(sums)
     size, n = bytearray(), len(body)
     while True:
         size.append(n & 0x7F | (0x80 if n > 0x7F else 0))
@@ -355,6 +383,9 @@ def attach_files(wasm, files):
         if not n:
             break
     Path(wasm).write_bytes(data + b"\0" + bytes(size) + body)
+    news = ["%s is %s" % (Path(f).name, "new" if n >= len(before) else "changed")
+            for n, f in enumerate(files) if n >= len(before) or before[n] != sums[n]]
+    return news + ["data%d.bin is gone" % (n + 1) for n in range(len(files), len(before))]
 
 
 def copy_files(files, dest):
@@ -453,10 +484,11 @@ def main():
         files = data_files(where)
         if not files or not (where / "game.wasm").is_file():
             raise CardError("%s needs a game.wasm and a data1.bin." % where)
-        attach_files(where / "game.wasm", files)
+        news = attach_files(where / "game.wasm", files)
     except CardError as why:
         print(why)
         return 1
+    print("; ".join(news) + "." if news else "No data file has changed.")
     print("game.wasm names %d data file(s). Its game.txt says `api = %d`; a `sha256` line there has to be made "
           "again." % (len(files), limits()["api"]))
     return 0

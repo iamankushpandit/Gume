@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**220 promises: 181 proved by a test, 19 only by hand, 20 open.**
+**221 promises: 182 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -472,6 +472,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 219 | Every question of Body Systems' twelve levels has its right answers and no second one, names the part or the system it is about, its text fits where it is drawn, and its places are on the body and never under one another's letters | README, CHANGELOG (issue 286) | `body_systems_course_test.cpp` (every question of every level, many shuffles of each) | source | host | test |
 | 220 | Body Systems is played with a remote's keys and with a finger: each answer is reached, the first tap on a question shows on the answer or in the words at the foot and the question goes on, nothing travels on the body while its way is being put in order, and once it is answered the ring is on Next | README, CHANGELOG (issue 286) | `walk_test.py` (levels 5 and 12, both kinds of question) | PC | walk | test |
+
+## What a card game keeps on a small board
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 221 | A card game's best score is kept on a small board whose memory the game fills: held while it is open and written as it closes, never over a better one; and no file of a game's that could not be read is written over | README | `card_saves_test.cpp` | source | host | test |
 
 ## Checks and tests that guard how it works
 

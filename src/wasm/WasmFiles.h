@@ -107,8 +107,9 @@ int32_t dataRead(const char* name, uint8_t n, uint32_t at, uint8_t* dst, uint32_
 
 /* A game's own files, in its folder's saves/: what it stores goes with the
  * card and never onto the console. `file` is CardGame::saveName()'s. Read:
- * the bytes read, or -1. Only a game in a folder has them. Where on the
- * card is the platform's: apps/<id>/saves/ beside the code everywhere but
+ * the bytes read, or CardSaves::NOT_THERE, or NOT_READ where one may be there
+ * and could not be read now, which must not be taken for the first. Only a
+ * game in a folder has them. Where on the card is the platform's: apps/<id>/saves/ beside the code everywhere but
  * Android, which lets an app write a removable volume only inside its own
  * Android/data/<package>/, so there it is that folder's apps/<id>/saves/
  * on the same card (host/src/HostCardFolders.h, savesRoot()). A card with
