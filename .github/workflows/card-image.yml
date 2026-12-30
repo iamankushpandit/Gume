@@ -340,7 +340,7 @@ jobs:
               | xargs sha256sum >legal-info.sha256)
           fi
           # Either way: the licence Braino's row states, and a look that every
-          # licence text is in the bundle.
+          # licence text of Braino's own package is in the bundle.
           python3 tools/source_bundle.py "$L"
           # The commit that was checked out. GITHUB_SHA is the run's: started
           # by hand from main to finish a release, it names main's newest

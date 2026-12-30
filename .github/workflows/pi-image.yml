@@ -307,7 +307,7 @@ jobs:
             sh host/rpizero2w/os-base.sh sources ${{ matrix.board }} "$L"
           fi
           # Either way: the licence Braino's row states, and a look that every
-          # licence text is in the bundle.
+          # licence text of Braino's own package is in the bundle.
           python3 tools/source_bundle.py "$L"
           tar -C "$(dirname "$L")" -cf - legal-info \
             | gzip -1 >"$RUNNER_TEMP/braino-${{ matrix.board }}-sources.tar.gz"
