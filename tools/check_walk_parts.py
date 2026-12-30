@@ -330,6 +330,61 @@ def check_empty_runs(problems: list[str]):
             problems.append("--play of a game that is only opened does not fail")
 
 
+class HeldLine(walk_test.WordSearchPlay):
+    """Word Search with a list, as WordSearchCourse.h's tapStep() takes its
+    taps, on the grid that once failed: ARM is in it, and nobody hid it."""
+
+    GRID = ("TTGPCT", "FELFFO", "FARMFT", "XBAVAF", "NUTMRN")
+    HIDDEN = ("FARM", "ELF", "NUT")
+
+    class Marked(Exception):
+        pass
+
+    def __init__(self):
+        super().__init__(walk_test.Walk(Dumb(), None), "touch")
+        self.walk.wait = lambda *_: True
+        self.start = self.end = None
+
+    def cells(self) -> dict:
+        return {(r, c): (ch, [c, r, c, r]) for r, row in enumerate(self.GRID) for c, ch in enumerate(row)}
+
+    def photograph(self, boxes):
+        return [], []
+
+    def press(self, box):
+        c, r = box[:2]
+        if self.start is None:
+            self.start = (r, c)
+            return
+        if (r, c) in (self.start, self.end):
+            self.start = self.end = None
+            return
+        dr, dc = r - self.start[0], c - self.start[1]
+        if dr and dc and abs(dr) != abs(dc):
+            self.start, self.end = (r, c), None
+            return
+        far = max(abs(dr), abs(dc))
+        line = "".join(self.GRID[self.start[0] + dr * k // far][self.start[1] + dc * k // far] for k in range(far + 1))
+        if line in self.HIDDEN or line[::-1] in self.HIDDEN:
+            raise self.Marked(line)
+        self.end = (r, c)
+
+    def film(self, box, boxes):
+        self.press(box)
+
+
+def check_word_search(problems: list[str]):
+    """A word that was none leaves no line held that spoils the next one."""
+    play = HeldLine()
+    play.found = {(word, str(boxes)) for word, boxes in play.ends(play.cells()) if word == "FARM"}
+    with contextlib.redirect_stdout(io.StringIO()):
+        try:
+            play.find(check=False)
+        except HeldLine.Marked:
+            return
+    problems.append("Word Search's play marks no word after one that nobody hid: " + "; ".join(play.walk.failures))
+
+
 def main() -> int:
     problems: list[str] = []
     check_covers(problems)
@@ -340,6 +395,7 @@ def main() -> int:
     check_one_console(problems, source, found)
     check_runner(problems)
     check_empty_runs(problems)
+    check_word_search(problems)
     images = with_images()
     check_platforms(problems, images, PLATFORMS)
     # The rule itself, on a platform nobody has: it has to be refused.

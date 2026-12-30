@@ -2331,8 +2331,14 @@ class WordSearchPlay:
                 if not self.control("Check"):
                     break                    # the puzzle ended under a line of ours
             pictures = self.film(self.control("Check") if check else boxes[-1], boxes)
-            if pictures is None:
-                continue                     # not one of this grid's
+            if pictures is None:             # not one of this grid's
+                if not check:
+                    # The game holds the line for a longer one, and the next
+                    # word's first letter would move its end wherever the two
+                    # are in line. Its end pressed again lets go of it; Check
+                    # has done so where there is one.
+                    self.press(boxes[-1])
+                continue
             self.found.add((word, str(boxes)))
             out: list = []
             # The pictures end by themselves. A press on another letter ends them
