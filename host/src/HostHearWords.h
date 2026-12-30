@@ -38,6 +38,8 @@ inline const char* of(HearNearby::Words w, HearNearby::Can can) {
                 : Lang::key("Android needs its location switched on before an app may listen for other consoles.");
         case W::Never:
             return Lang::key("Braino never reads where you are.");
+        case W::Admin:
+            return Lang::key("The administrator can put this right in Settings.");
         case W::Button:
             return permission ? Lang::key("Allow listening") : Lang::key("Location settings");
         case W::About:
