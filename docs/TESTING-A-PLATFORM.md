@@ -69,6 +69,10 @@ new ability in `tools/driver.py`, answered by every driver.
    gives what its constructor takes from what `--on` was given. Stopped with
    `stop()` and made again from the same, a `Console` has what the last one
    stored: that is how a test switches a console off and on.
+   `stop()` asks the program once more first, so that a crash after the last
+   answer is seen, and `restarts()` tells a restart from a crash. Prove it by
+   killing the program, as `tools/pi_crash_test.py` and
+   `tools/android_crash_test.py` do.
 3. **Say what it cannot do.** `cannot` is a dictionary, the ability and the
    reason in words: `{"phones": "the emulator has no network a phone could
    join"}`. A test that needs one of them is left out, and the run prints it

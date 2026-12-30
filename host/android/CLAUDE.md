@@ -420,6 +420,13 @@ way by. A test's finger is Android's own (`adb shell input`), so the touch
 path is the one a player's finger takes. In every other build each function
 in that file is empty.
 
+**A crash is never a pass.** Android starts a home app that died again, so the
+driver asks once more before it ends the app, and where a test makes Braino
+start again (Reset device) it reads how Android says the old process ended:
+its own exit with status 0, which is `HostPlatform::restart()`, and nothing
+else. `tools/android_crash_test.py` kills and stops the app at those moments,
+in the same job.
+
 A change waits for the setup and Word Search alone. The long sections of the
 walk (`--only guest`, `admin`, `splash`, `small`, `party`) are a job each at
 night and before a release: `android.yml`'s `everything`, which `release.yml`
