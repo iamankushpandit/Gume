@@ -52,7 +52,7 @@ OUT = Path(anim.OUT)
 GAME = next(read_listing(folder / "game.txt") for folder, _, ships in samples()
             if ships and folder.name == "tapsquare")
 TILE = (GAME["title"], GAME["subtitle"], "Dice")   # WasmShelf gives every card game the die
-LEFT_OUT = {"State Flags", "State Maps"}           # dimmed on an ESP32 board
+LEFT_OUT = {"State Flags", "State Maps", "Body Systems"}           # dimmed on an ESP32 board
 
 # The picture, in output pixels: the console on the left, the steps and the
 # card on the right. The screen is the panel's 320x240, doubled.

@@ -16,6 +16,14 @@ In development on `dev`. Nothing here has shipped; the version carries the
   in another quiz. A quiz hidden from a player is not asked. It is played on the
   Raspberry Pi, the RG40XX V, Android and the PC build. The ESP32 boards have no
   room to spare for it: there its tile is dimmed, and says where it is played.
+- **A new game: Body Systems.** Human Body asks for the parts; this one is about
+  how they work together. Follow blood, food, air or a germ through the body by
+  tapping where it goes next, put the steps of a journey in order, find the system
+  that does a job and the part that does not belong. Twelve levels, each opened by
+  its system drawn over the body with something moving through it, and a line
+  saying why after every answer. Nothing is timed, and it is played with a finger, a
+  remote or a phone, lying down or upright. The ESP32 boards list it dimmed, for
+  want of room. Human Body is as it was.
 - **Fractions' pies can be chosen with a remote.** The arrows had nothing to stop
   on when the answers were pictures, so a player on a television was stuck.
   Every game a remote can play was checked for the same mistake: Mirabble's

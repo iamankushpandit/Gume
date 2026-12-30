@@ -12,6 +12,7 @@
 #include "GameBuild.h"
 #include "games/ColourNames.h"
 #include "games/AnimalsQuiz.h"
+#include "games/BodySystemsQuiz.h"
 #include "games/BotanyQuiz.h"
 #include "games/CalendarQuiz.h"
 #include "games/ColorMixQuiz.h"
@@ -91,6 +92,8 @@ constexpr Provider PROVIDERS[] = {
     GUME_QUIZ("botany", Subject::Living, 1, levels<BotanyCourse::LEVEL_COUNT>, BotanyQuiz::make,
               nullptr),
     GUME_QUIZ("humanbody", Subject::Living, 1, levels<HumanBodyCourse::LEVEL_COUNT>, HumanBodyQuiz::make,
+              nullptr),
+    GUME_QUIZ("bodysystems", Subject::Living, 1, levels<BodySystemsCourse::LEVEL_COUNT>, BodySystemsQuiz::make,
               nullptr),
     GUME_QUIZ("colormix", Subject::Science, 1, levels<ColorMixCourse::LEVEL_COUNT>, ColorMixQuiz::make,
               ColorMixQuiz::draw),

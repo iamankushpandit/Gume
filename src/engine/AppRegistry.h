@@ -106,7 +106,7 @@ struct AppDefinition {
     Game& game(GameInstances& games) const;
 };
 
-constexpr uint8_t PLAYABLE_APP_COUNT = 54;
+constexpr uint8_t PLAYABLE_APP_COUNT = 55;
 /* Where games from a card run (GUME_CARD_GAMES: every ESP32 board and the
  * Linux card images, and the Android build), two more: Expansions, which
  * lists what the card brought, and the entry with no tile that a card's game

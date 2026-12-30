@@ -734,6 +734,22 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
                 for (const auto& m : MARK) tft.fillRect(cx + m[0], cy + m[1], 2, 2, ink());
             }
             break;
+        case LauncherIcon::BodySystems: {
+            /* A heart with its beat drawn across it. Rule 5: Human Body's
+             * heart is a speck on a figure; here it is the whole icon, and
+             * the line runs out of it on both sides, which no other has.
+             * Rule 2: coral, and snow for the beat. */
+            tft.fillCircle(cx - 7, cy - 5, 8, coral());
+            tft.fillCircle(cx + 7, cy - 5, 8, coral());
+            tft.fillTriangle(cx - 14, cy, cx + 14, cy, cx, cy + 15, coral());
+            static constexpr int8_t BEAT[] = {-18, 1, -8, 1, -4, -7, 2, 8, 6, 1, 18, 1};
+            for (uint8_t i = 0; i + 3 < sizeof(BEAT); i += 2) {
+                for (int8_t k = 0; k < 3; ++k) {
+                    tft.drawLine(cx + BEAT[i], cy + BEAT[i + 1] + k, cx + BEAT[i + 2], cy + BEAT[i + 3] + k, snow());
+                }
+            }
+            break;
+        }
         case LauncherIcon::Profiles:
             tft.fillCircle(cx - 7, cy - 6, 6, snow());
             tft.fillCircle(cx - 7, cy + 8, 10, snow());

@@ -969,6 +969,25 @@ constexpr AppMetadata MIXBAG_METADATA = {
     1,
 };
 
+/* 54: BodySystemsGame */
+constexpr AppScoreInfo BODYSYSTEMS_SCORE = {
+    "bodysystems", "Body Systems", "bodysysBest", "pts", false
+};
+
+constexpr AppMetadata BODYSYSTEMS_METADATA = {
+    "bodysystems",
+    "Body Systems",
+    nullptr,
+    "How it works together.",
+    "Body Systems",
+    "Heart, lungs, nerves and more, as a team.",
+    &BODYSYSTEMS_SCORE,
+    LauncherIcon::BodySystems,
+    54,
+    true,
+    1,
+};
+
 }   // namespace
 
 const AppMetadata& memoryAppMetadata() {
@@ -1132,4 +1151,7 @@ const AppMetadata& animalsAppMetadata() {
 }
 const AppMetadata& mixBagAppMetadata() {
     return MIXBAG_METADATA;
+}
+const AppMetadata& bodySystemsAppMetadata() {
+    return BODYSYSTEMS_METADATA;
 }

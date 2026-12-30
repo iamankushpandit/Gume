@@ -1511,6 +1511,7 @@ COURSE_LEVELS = (
     ("spanish", "SpanishCourse.h", "LEVEL_COUNT", "of first words in Spanish"),
     ("botany", "BotanyCourse.h", "LEVEL_COUNT", "of plants"),
     ("humanbody", "HumanBodyCourse.h", "LEVEL_COUNT", "of the human body"),
+    ("bodysystems", "BodySystemsCourse.h", "LEVEL_COUNT", "of how the body works together"),
     ("animals", "AnimalsCourse.h", "LEVEL_COUNT", "of how animals live"),
     ("grewords", "GreCourse.h", "LEVEL_COUNT", "of vocabulary"),
     ("elements", "ElementsCourse.h", "LEVEL_COUNT", "of the periodic table"),

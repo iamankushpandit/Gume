@@ -254,11 +254,12 @@ def gear_icon(d, r, colour, bg=None):
     d.ellipse([cx - bore, cy - bore, cx + bore, cy + bore], fill=bg)
 
 
-def topbar(d, title, synced=True, bars=3, muted=False, w=W, notice=None, battery=72):
+def topbar(d, title, synced=True, bars=3, muted=False, w=W, notice=None, battery=72, clock=True):
     """Ui::drawTopBar. Takes a width because the firmware reads tft.width() at
     render time -- that is what lets the portrait mock-ups carry the same bar
     the device draws. A notice takes the title's place, and the clock and its
-    sync badge give way to it; every control stays where it is."""
+    sync badge give way to it; every control stays where it is. The clock gives
+    way as well where that lets the title be read whole: `clock` is False then."""
     d.rectangle([0, 0, w - 1, 29], fill=BAR)
     d.line([(0, 0), (w, 0)], fill=shade(BAR, 145))
     d.line([(0, 29), (w, 29)], fill=shade(BAR, 60))
@@ -287,7 +288,7 @@ def topbar(d, title, synced=True, bars=3, muted=False, w=W, notice=None, battery
     title_left = 86
     status_left = int(clock_right - d.textlength(t, font=F2))
     title_gap = status_left - title_left - 4
-    show_clock = title_gap >= 44                      # Ui::TOP_BAR_MIN_TITLE_W
+    show_clock = clock and title_gap >= 44            # Ui::TOP_BAR_MIN_TITLE_W
     title_max = title_gap if show_clock else clock_right - title_left - 4
     fitted = title
     while len(fitted) > 2 and d.textlength(fitted, font=F2) > title_max:
@@ -2484,6 +2485,15 @@ def launcher_icon(d, icon, cx, cy, fill):
         _idisc(d, cx, cy + 7, 8, ICON_SNOW)
         _idisc(d, cx - 6, cy + 9, 6, ICON_SNOW)
         _idisc(d, cx + 6, cy + 9, 6, ICON_SNOW)
+    elif icon == "BodySystems":
+        # A heart with its beat drawn across it (LauncherIcons.cpp).
+        _idisc(d, cx - 7, cy - 5, 8, ICON_CORAL)
+        _idisc(d, cx + 7, cy - 5, 8, ICON_CORAL)
+        d.polygon([(cx - 14, cy), (cx + 14, cy), (cx, cy + 15)], fill=ICON_CORAL)
+        beat = [(-18, 1), (-8, 1), (-4, -7), (2, 8), (6, 1), (18, 1)]
+        for (x0, y0), (x1, y1) in zip(beat, beat[1:]):
+            for k in range(3):
+                d.line([(cx + x0, cy + y0 + k), (cx + x1, cy + y1 + k)], fill=ICON_SNOW)
     elif icon == "Cursive":
         # A joined-up i on a writing line, its dot in amber.
         path = [(-16, 15), (-11, 12), (-7, 9), (-2, 6), (2, 2), (6, -2), (7, -1),
@@ -2755,7 +2765,19 @@ def launcher_grid(d, w, h, tall, cols, rows, fills, tiles=None, lit=None):
             tops = [mid + 1, mid + 11] if len(lines) == 2 else [mid + 6]
             for line, top in zip(lines, tops):
                 d.text((tx, top), line, font=F1, fill=on_fill_soft(fill))
+        if title in _left_out_titles():
+            # Ui::GreyRenderer: a game this board does without keeps its tile,
+            # in black, white and grey.
+            box = (x, y, x + tile_w, y + tile_h)
+            d._image.paste(d._image.crop(box).convert("L").convert("RGB"), box)
     return cols * rows
+
+
+def _left_out_titles():
+    """The titles of the games no ESP32 image carries (platformio.ini)."""
+    import console_games
+    out = set(console_games.esp32_left_out())
+    return {a.title for a in launcher_order()[0] if a.id in out}
 
 
 def on_fill(fill):
@@ -4810,6 +4832,414 @@ def humanbody_steps(answered=True):
     return _humanbody_screen(q, answers, "Small intestine", "Large intestine",
                              ("Level 9", "Correct 9", "Streak 0", "Best 21"), "intestines",
                              "Mouth, food pipe, stomach, small intestine, large intestine.", ERROR, goal=2)
+
+# --------------------------------------------------------------- Body Systems
+#
+# Mirrors src/games/BodySystemsLayout.h and BodySystemsDraw.cpp: one layout
+# for each way up, the body in the column on the left with room either side
+# for the lettered places, and the quiz beside it.
+
+BS_COL_W = 116
+BS_NAMES = ["BONES", "MUSCLES", "BREATHING", "BLOOD", "DIGESTION", "NERVES", "SENSES", "WATER",
+            "DEFENCES", "HORMONES"]
+BS_FINE = 4                 # how much finer than the picture the lines are drawn, then smoothed
+
+
+def _bs_565(v):
+    return ((v >> 11) * 255 // 31, (v >> 5 & 63) * 255 // 63, (v & 31) * 255 // 31)
+
+
+def _bs_tables():
+    """BodySystemsScene.cpp's own lines, ways and colours, read back."""
+    src = re.sub(r"//[^\n]*", "", (ROOT / "src" / "games" / "BodySystemsScene.cpp").read_text(encoding="utf-8"))
+
+    def body(name):
+        at = src.index(name)
+        return src[at:src.index("};", at)].split("= {", 1)[1]
+    pairs = lambda name: [(int(x) / 2, int(y)) for x, y in re.findall(r"\{(\d+), (\d+)\}", body(name))]
+    points, ways = pairs("TUBE_POINTS[]"), pairs("ROUTE_POINTS[]")
+    tubes = []
+    for m in re.finditer(r"\{(\d+), (\d+), (\d+), (\d+), (true|false), (true|false), BC::(\w+), ([^}]*)\}",
+                         body(" TUBES[]")):
+        first, count, r0, r1 = (int(v) for v in m.groups()[:4])
+        tubes.append((points[first:first + count], r0 / 10, r1 / 10, m[5] == "true", m[6] == "true", m[7],
+                      re.findall(r"BC::(\w+)", m[8])))
+    routes = [(ways[int(f):int(f) + int(n)], int(t)) for f, n, t in
+              re.findall(r"\{(\d+), (\d+), (\d+)\}", body(" ROUTES["))]
+    dots = [(int(x) / 2, int(y), int(r) / 10, m == "true") for x, y, r, m in
+            re.findall(r"\{(\d+), (\d+), (\d+), (true|false)\}", body(" DOTS[]"))]
+    looks = [(_bs_565(int(h, 16)), [o.lower() for o in re.findall(r"ORGAN_(\w+)", o)], int(a), int(n), int(d))
+             for h, o, a, n, d in re.findall(r"\{(0x\w+), (.*?),\s+(\d+), (\d+), (\d+)\}", body(" LOOKS["), re.S)]
+    layers = re.findall(r"BC::(\w+)", body(" LAYERS["))
+    assert len(looks) == len(routes) == len(layers) == len(BS_NAMES) and len(tubes) > 30, "read BodySystemsScene.cpp again"
+    return tubes, routes, dots, looks, layers
+
+
+BS_TUBES, BS_ROUTES, BS_DOTS, BS_LOOKS, BS_LAYERS = _bs_tables()
+BS_BACK = _bs_565(0x647F)
+
+
+def _bs_layout(tall):
+    if tall:
+        return dict(w=PW, h=PH, col=(4, 108, BS_COL_W, 188), head=(6, 33, 228), ask=(6, 53, 230, 53),
+                    row=(126, 109, 110, 41, 47), foot=(6, 298, 230, 19))
+    return dict(w=W, h=H, col=(4, 34, BS_COL_W, 202), head=(126, 33, 190), ask=(126, 53, 192, 54),
+                row=(126, 109, 190, 23, 27), foot=(126, 217, 190, 19))
+
+
+class _BsFigure:
+    """The figure's drawing functions, moved to this column for a while."""
+
+    def __init__(self, col):
+        self.at = (col[0] + (col[2] - HB_W) // 2, col[1] + (col[3] - HB_H) // 2)
+
+    def __enter__(self):
+        global HB_OX, HB_OY
+        self.kept = HB_OX, HB_OY
+        HB_OX, HB_OY = self.at
+        return self.at
+
+    def __exit__(self, *_):
+        global HB_OX, HB_OY
+        HB_OX, HB_OY = self.kept
+
+
+def _bs_curve(points):
+    """Curve::through(): a smooth line in short straight pieces."""
+    def blend(a, b, c, d, t):
+        return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)
+    out, n = [], len(points)
+    for i in range(n - 1):
+        four = [points[min(n - 1, max(0, i + k))] for k in (-1, 0, 1, 2)]
+        out += [tuple(blend(*(q[axis] for q in four), k / 5) for axis in (0, 1)) for k in range(5)]
+    return out + [points[-1]]
+
+
+def _bs_at(points, gone):
+    """Curve::at(): the place `gone` pixels along, and the piece that is on."""
+    for i, ((x0, y0), (x1, y1)) in enumerate(zip(points, points[1:])):
+        length = math.hypot(x1 - x0, y1 - y0)
+        if length and gone <= length:
+            return x0 + (x1 - x0) * gone / length, y0 + (y1 - y0) * gone / length, i
+        gone -= length
+    return (*points[-1], len(points) - 1)
+
+
+def _bs_strokes(d, pieces, colour):
+    """Round-ended strokes (x0, y0, x1, y1, radius) on the figure, smooth."""
+    x0 = min(min(p[0], p[2]) - p[4] for p in pieces) - 1
+    y0 = min(min(p[1], p[3]) - p[4] for p in pieces) - 1
+    x1 = max(max(p[0], p[2]) + p[4] for p in pieces) + 2
+    y1 = max(max(p[1], p[3]) + p[4] for p in pieces) + 2
+    left, top = math.floor(x0), math.floor(y0)
+    w, h = math.ceil(x1) - left, math.ceil(y1) - top
+    mask = Image.new("L", (w * BS_FINE, h * BS_FINE), 0)
+    m = ImageDraw.Draw(mask)
+    for ax, ay, bx, by, r in pieces:
+        ax, ay, bx, by = ((v + 0.5 - o) * BS_FINE for v, o in ((ax, left), (ay, top), (bx, left), (by, top)))
+        r *= BS_FINE
+        if (ax, ay) != (bx, by):
+            nx, ny = (ay - by), (bx - ax)
+            k = r / math.hypot(nx, ny)
+            m.polygon([(ax + nx * k, ay + ny * k), (bx + nx * k, by + ny * k),
+                       (bx - nx * k, by - ny * k), (ax - nx * k, ay - ny * k)], fill=255)
+        for x, y in ((ax, ay), (bx, by)):
+            m.ellipse([x - r, y - r, x + r, y + r], fill=255)
+    mask = mask.resize((w, h), Image.BOX)
+    d._image.paste(colour, (HB_OX + left, HB_OY + top), mask)
+
+
+def _bs_disc(d, x, y, r, colour):
+    _bs_strokes(d, [(x, y, x, y, r)], colour)
+
+
+def _bs_flesh():
+    return _hb_mix(PANEL, TEXT, 14)
+
+
+def _bs_body(d, col, skin=None):
+    x, y, w, h = col
+    d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 8, fill=PANEL)
+    _hb_body(d, 2 if skin else 1, skin or MUTED)
+    _hb_body(d, 0, _bs_flesh())
+
+
+def _bs_system(d, name, strong=100):
+    """drawSystem(): its bones or organs, its lines with a dark edge, its glands."""
+    hue, organs, first, count, depth = BS_LOOKS[BS_NAMES.index(name)]
+    ground = _bs_flesh()
+    shade = lambda c, deep: _hb_mix(ground, c, deep * strong // 100)
+    for part in HB_SKELETON if name == "BONES" else organs:
+        _hb_art(d, part, shade(hue, depth))
+    for edge in (True, False) if strong >= 60 else (False,):
+        grow = 0.5 if edge else 0
+        for points, r0, r1, mirror, vein, whose, seen in BS_TUBES:
+            if name not in seen:
+                continue
+            c = BS_BACK if vein else BS_LOOKS[BS_NAMES.index(whose)][0]
+            deep = 60 if whose != name else depth if name == "MUSCLES" else 100
+            line = _bs_curve(points)
+            n = len(line) - 1
+            for side in (0, 1) if mirror else (0,):
+                at = [(HB_MIRROR - x if side else x, y) for x, y in line]
+                _bs_strokes(d, [(*at[i], *at[i + 1], r0 + (r1 - r0) * (i + 0.5) / n + grow) for i in range(n)],
+                            _hb_mix(ground, (0, 0, 0), 40) if edge else shade(c, deep))
+        for x, y, r, mirror in BS_DOTS[first:first + count]:
+            for px in (x, HB_MIRROR - x) if mirror else (x,):
+                _bs_disc(d, px, y, r + grow, _hb_mix(ground, (0, 0, 0), 40) if edge else shade(hue, 100))
+
+
+def _bs_traveller(d, name, x, y, back=False):
+    """drawTraveller(): a disc with a rim and the sign of what it is."""
+    core = BS_BACK if back else BS_LOOKS[BS_NAMES.index(name)][0]
+    _bs_disc(d, x, y, 4.8, on_fill(_bs_flesh()))
+    _bs_disc(d, x, y, 3.8, core)
+    ink = on_fill(core)
+    if name == "BLOOD":
+        _bs_disc(d, x, y, 1.7, _hb_mix(core, (0, 0, 0), 45))
+        return
+    signs = {"BREATHING": [(-1.3, .9, -1.3, .9, 1.1), (1.5, .5, 1.5, .5, .8), (.2, -1.6, .2, -1.6, .9)],
+             "DIGESTION": [(-.8, .6, .8, .6, 1.7), (0, -1, .9, -2.5, .4)],
+             "NERVES": [(1, -2.3, -1.1, .2, .5), (-1.1, .2, 1.1, -.1, .5), (1.1, -.1, -1, 2.4, .5)]}
+    _bs_strokes(d, [(x + a, y + b, x + c, y + e, r) for a, b, c, e, r in signs[name]], ink)
+
+
+def _bs_round(d, name, gone):
+    """What travels in a system, `gone` pixels along its way."""
+    points, turn = BS_ROUTES[BS_NAMES.index(name)]
+    x, y, piece = _bs_at(_bs_curve(points), gone)
+    _bs_traveller(d, name, x, y, piece < turn * 5)
+
+
+def _bs_scene(d, col, level, at):
+    """paintBody() of a level's opening: `at` is how far what travels has
+    gone; on level 12 each system is lit in turn, and which one is said."""
+    one = {5: "BLOOD", 7: "NERVES"}.get(level)
+    if one:
+        _bs_body(d, col)
+        _bs_system(d, one)
+        _bs_round(d, one, at)
+        return None
+    lamp = "BLOOD"
+    _bs_body(d, col)
+    for name in BS_LAYERS:
+        if name != lamp:
+            _bs_system(d, name, 42)
+    _bs_system(d, lamp)
+    for name in ("BLOOD", "NERVES", "DIGESTION", "BREATHING"):
+        _bs_round(d, name, at)
+    return lamp
+
+
+def _bs_lines(d, text, x, y, w, f, step, ink, most):
+    for i, line in enumerate(_quiz_wrap(d, text, w, f)[:most]):
+        d.text((x, y + i * step), line, font=f, fill=ink)
+
+
+def _bs_opening(tall, level, name, intro, at=60):
+    L = _bs_layout(tall)
+    im, d = blank(L["w"], L["h"])
+    topbar(d, "Body Systems", w=L["w"], clock=False)
+    with _BsFigure(L["col"]):
+        lamp = _bs_scene(d, L["col"], level, at)
+    if lamp:
+        x, y = (6, 299) if tall else (126, 178)
+        d.ellipse([x, y + 1, x + 14, y + 15], fill=TEXT)
+        d.ellipse([x + 2, y + 3, x + 12, y + 13], fill=BS_LOOKS[BS_NAMES.index(lamp)][0])
+        d.text((x + 20, y), "Heart and blood", font=F2, fill=TEXT)
+    if tall:
+        d.text((8, 36), "Level %d" % level, font=F2, fill=MUTED)
+        d.text((8, 54), name, font=F4, fill=TEXT)
+        _bs_lines(d, intro, 126, 108, 112, F2, 17, TEXT, 8)
+        button(d, (126, 260, 110, 34), "Start", ACCENT, on_fill(ACCENT))
+    else:
+        d.text((126, 38), "Level %d" % level, font=F2, fill=MUTED)
+        d.text((126, 58), name, font=F4, fill=TEXT)
+        _bs_lines(d, intro, 126, 94, 192, F2, 17, TEXT, 5)
+        button(d, (126, 200, 190, 34), "Start", ACCENT, on_fill(ACCENT))
+    return im, d
+
+
+def _bs_head(d, L, level, goal, streak):
+    x, y, w = L["head"]
+    left = "Level %d" % level
+    d.text((x, y), left, font=F2, fill=TEXT)
+    level_dots(d, x + d.textlength(left, font=F2) + 7, y + 9, goal)
+    right = "Streak %d" % streak
+    d.text((x + w - d.textlength(right, font=F2), y), right, font=F2, fill=TEXT)
+
+
+def _bs_ask(d, L, text, right=None):
+    """The question, or once it is answered the fact with its mark."""
+    x, y, w, h = L["ask"]
+    lines = _quiz_wrap(d, text, w - (24 if right is not None else 8), F2)[:3]
+    top = y + (h - len(lines) * 17) // 2
+    if right is not None:
+        c = SUCCESS if right else ERROR
+        d.rectangle([x, y + 2, x + 2, y + h - 3], fill=c)
+        mx, my = x + 11, y + h // 2
+        if right:
+            d.line([(mx - 4, my), (mx - 1, my + 4), (mx + 5, my - 4)], fill=c, width=2)
+        else:
+            d.line([(mx - 4, my - 4), (mx + 4, my + 4)], fill=c, width=2)
+            d.line([(mx - 4, my + 4), (mx + 4, my - 4)], fill=c, width=2)
+    for i, line in enumerate(lines):
+        d.text((x + (22 if right is not None else 3), top + i * 17), line, font=F2, fill=TEXT)
+
+
+def _bs_rows(d, L, rows):
+    """The four answers: (words, state), a state a number tapped, "right",
+    "wrong" or None."""
+    x, y, w, h, step = L["row"]
+    for i, (words, state) in enumerate(rows):
+        r = (x, y + i * step, w, h)
+        fill = SUCCESS if state == "right" or isinstance(state, int) else ERROR if state == "wrong" else ACCENT
+        ink = on_fill(fill)
+        room = 14 if state is not None else 0       # BodySystemsLayout::MARK_ROOM
+        lines = _quiz_wrap(d, words, w - 12 - room, F2)[:2]
+        button(d, r, "", fill, ink)
+        cx = x + (w + room) // 2
+        for k, line in enumerate(lines):
+            d.text((cx - d.textlength(line, font=F2) / 2, r[1] + h / 2 - len(lines) * 8 + k * 16), line,
+                   font=F2, fill=ink)
+        mx, my = x + 11, r[1] + h // 2
+        if state is not None:
+            d.ellipse([mx - 7, my - 7, mx + 7, my + 7], fill=TEXT)
+        if isinstance(state, int):
+            d.text((mx - 3, my - 8), str(state), font=F2, fill=BG)
+        elif state == "right":
+            d.line([(mx - 4, my), (mx - 1, my + 3), (mx + 4, my - 3)], fill=BG, width=2)
+        elif state == "wrong":
+            d.line([(mx - 3, my - 3), (mx + 3, my + 3)], fill=BG, width=2)
+            d.line([(mx - 3, my + 3), (mx + 3, my - 3)], fill=BG, width=2)
+
+
+def _bs_pins(spots):
+    """BodySystemsLayout::pins(): where the four letters stand beside the
+    body, in its pixels: down the figure, one side and then the other."""
+    order = sorted(range(4), key=lambda i: spots[i][1])
+    side = {i: k % 2 for k, i in enumerate(order)}
+    if spots[order[0]][0] > spots[order[1]][0]:
+        side = {i: 1 - s for i, s in side.items()}
+    out, last = {}, [-99, -99]
+    for i in order:
+        s = side[i]
+        y = max(spots[i][1] - 9, last[s] + 22, -4)
+        last[s] = y
+        out[i] = (-17 if s == 0 else 79, y)
+    return out
+
+
+def _bs_map(d, L, spots, arts, hue, states):
+    pins = _bs_pins(spots)
+    letters = {i: "ABCD"[k] for k, i in enumerate(sorted(range(4), key=lambda i: spots[i][1]))}
+    with _BsFigure(L["col"]) as (ox, oy):
+        _bs_body(d, L["col"])
+        _bs_system(d, "NERVES", 60)
+        for a in arts:
+            _hb_art(d, a, hue)
+        for i in range(4):
+            px, py = pins[i]
+            x0 = px + 18 if px < 0 else px
+            for wide, dot, c in ((1.0, 3.1, BG), (0.5, 2.1, TEXT)):
+                _bs_strokes(d, [(x0, py + 9, *spots[i], wide), (*spots[i], *spots[i], dot)], c)
+        _bs_traveller(d, "NERVES", *(spots[1] if states[1] else (15, 72)))
+        for i in range(4):
+            px, py = pins[i]
+            fill = {None: ACCENT, "right": SUCCESS, "wrong": ERROR}[states[i]]
+            r = (ox + px, oy + py, 18, 18)
+            button(d, r, "", fill)
+            t = letters[i]
+            d.text((r[0] + 9 - d.textlength(t, font=F2) / 2, r[1] + 1), t, font=F2, fill=on_fill(fill))
+
+
+def _bs_journey(d, L, steps, found=False):
+    x, y = L["row"][:2]
+    for i, name in enumerate(steps):
+        last = i == len(steps) - 1
+        c = SUCCESS if found or not last else ACCENT
+        d.ellipse([x + 1, y + 3 + i * 17, x + 15, y + 17 + i * 17], fill=c)
+        t = str(i + 1)
+        d.text((x + 8 - d.textlength(t, font=F1) / 2, y + 6 + i * 17), t, font=F1, fill=on_fill(c))
+        d.text((x + 20, y + 2 + i * 17), "?" if last and not found else name, font=F2, fill=TEXT)
+
+
+def _bs_foot(d, L, hint=None):
+    x, y, w, h = L["foot"]
+    if hint is None:
+        button(d, (x, y, w, h), "Next", PANEL)
+    else:
+        d.text((x + (w - d.textlength(hint, font=F2)) / 2, y + 1), hint, font=F2, fill=MUTED)
+
+
+def bodysystems_open(tall=False, level=5, at=60):
+    """Body Systems: a level opens with its system drawn over the body."""
+    name, intro = {
+        5: ("Heart and blood", "Your heart sends blood to your lungs, and then all round your body."),
+        7: ("Nerves", "A touch sends a message to your brain, and your brain sends one back."),
+        12: ("All together", "Running, eating or being ill: your systems always work as a team."),
+    }[level]
+    return _bs_opening(tall, level, name, intro, at)[0]
+
+
+def bodysystems(tall=False, stage=1):
+    """Body Systems: put the blood's way in order (level 5)."""
+    L = _bs_layout(tall)
+    im, d = blank(L["w"], L["h"])
+    topbar(d, "Body Systems", w=L["w"], clock=False)
+    _bs_head(d, L, 5, 3 if stage < 4 else 4, 2 if stage < 4 else 3)
+    with _BsFigure(L["col"]):
+        _bs_body(d, L["col"])
+        _bs_system(d, "BLOOD")
+        if stage:
+            _bs_round(d, "BLOOD", (0, 128, 156, 170, 300)[stage])
+    names = ["Lungs", "Heart, left side", "Veins", "Heart, right side"]
+    rank = [3, 4, 1, 2]
+    _bs_ask(d, L, "Blood leaves your toes. Follow it round."
+            if stage < 4 else "One trip round takes a minute or less when you rest.", None if stage < 4 else True)
+    _bs_rows(d, L, [(n, r if r <= stage else None) for n, r in zip(names, rank)])
+    _bs_foot(d, L, "Tap them in order" if stage < 4 else None)
+    return im
+
+
+def bodysystems_next(tall=False, stage=0):
+    """Body Systems: tap the body where the message goes next (level 7)."""
+    L = _bs_layout(tall)
+    im, d = blank(L["w"], L["h"])
+    topbar(d, "Body Systems", w=L["w"], clock=False)
+    _bs_head(d, L, 7, 1 + (stage > 0), 5 + (stage > 0))
+    spots = [(20, 57), (40, 42), (40, 8), (31, 128)]
+    _bs_ask(d, L, "A feather touches your fingertip." if not stage else
+            "You feel the touch when the message reaches your brain.", True if stage else None)
+    _bs_map(d, L, spots, ["spinal_cord"], BS_LOOKS[5][0],
+            [None, "right" if stage else None, None, None])
+    _bs_journey(d, L, ["Fingertip", "Arm nerve", "Spinal cord"], bool(stage))
+    _bs_foot(d, L, None if stage else "Tap where it goes next")
+    return im
+
+
+def bodysystems_message():
+    return bodysystems_next()
+
+
+def bodysystems_team(tall=False, stage=1):
+    """Body Systems: which systems do this between them (level 12)."""
+    L = _bs_layout(tall)
+    im, d = blank(L["w"], L["h"])
+    topbar(d, "Body Systems", w=L["w"], clock=False)
+    _bs_head(d, L, 12, None, 4)
+    with _BsFigure(L["col"]):
+        _bs_body(d, L["col"])
+        for name in BS_LAYERS:
+            _bs_system(d, name, 58)
+        for name in ("BLOOD", "NERVES", "DIGESTION", "BREATHING"):
+            _bs_round(d, name, 60)
+    _bs_ask(d, L, "Tap two that bring oxygen to your legs.")
+    _bs_rows(d, L, [("Digestion", "wrong" if stage > 1 else None), ("Breathing", "right" if stage else None),
+                    ("Heart and blood", None), ("Bones", None)])
+    _bs_foot(d, L, "1 more to find")
+    return im
+
 
 ANIMALS_ANSWERS = ["Fish", "Mammal", "Bird", "Reptile"]
 
@@ -10503,6 +10933,9 @@ EXTRA_SCREENS = [
     ("humanbody-bones", humanbody_bones, "Human Body: the skeleton, one bone lit"),
     ("humanbody-steps", humanbody_steps, "Human Body: food's journey, in order"),
 
+    ("bodysystems", bodysystems, "Body Systems: the blood's way, put in order"),
+    ("bodysystems-open", bodysystems_open, "Body Systems: a level opens with its system over the body"),
+    ("bodysystems-next", bodysystems_message, "Body Systems: tap where the message goes next"),
     ("animals", animals, "Animals: what kind of animal is it?"),
     ("animals-answered", animals_answered, "Animals: the fact after an answer"),
     ("mixbag", mixbag, "Mix Bag: a question from the Space quiz"),

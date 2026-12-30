@@ -61,6 +61,7 @@
 #include "games/HumanBodyGame.h"
 #include "games/AnimalsGame.h"
 #include "games/MixBagGame.h"
+#include "games/BodySystemsGame.h"
 #include "games/StateFlagGame.h"
 #include "games/StateMapGame.h"
 #include "games/StatesGame.h"
@@ -114,7 +115,7 @@ namespace PlayableGames {
     MancalaGame, MosaicGame, MirabbleGame, MicroPolyGame, \
     SpanishGame, CrosswordGame, BotanyGame, HumanBodyGame, \
     AnimalsGame, \
-    MixBagGame
+    MixBagGame, BodySystemsGame
 constexpr size_t SIZE = SystemScreens::biggest<BRAINO_PLAYABLE_GAMES>();
 constexpr size_t ALIGN = SystemScreens::strictest<BRAINO_PLAYABLE_GAMES>();
 #undef BRAINO_PLAYABLE_GAMES

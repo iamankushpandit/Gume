@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**206 promises: 167 proved by a test, 19 only by hand, 20 open.**
+**208 promises: 169 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -165,7 +165,7 @@ the board images.
 | 90 | A right answer climbs one, a miss slips two, two right in three holds a player where they are | README, site | `course_test.cpp` (the ladder) | source | host | test |
 | 91 | Every question in a level comes up once before any repeats, and a missed one returns three questions later | README, site | `course_test.cpp` (the deck) | source | host | test |
 | 92 | A level too big to deal draws at random and never repeats within ten | README | `course_test.cpp`, `math_course_test.cpp` | source | host | test |
-| 93 | The wrong answers offered are the mistakes players make, never a second right answer, and every question fits where it is drawn | README | `math_course_test.cpp`, `multiplication_course_test.cpp`, `counting_course_test.cpp`, `fractions_course_test.cpp`, `percent_course_test.cpp`, `roman_course_test.cpp`, `money_course_test.cpp`, `time_course_test.cpp`, `calendar_course_test.cpp`, `number_line_course_test.cpp`, `shape_arith_course_test.cpp`, `shapes_course_test.cpp`, `fingers_course_test.cpp`, `color_mix_course_test.cpp`, `odd_one_course_test.cpp`, `sort_course_test.cpp`, `memory_course_test.cpp`, `cinnamon_course_test.cpp`, `flag_course_test.cpp`, `state_image_course_test.cpp`, `states_course_test.cpp`, `space_course_test.cpp`, `gre_course_test.cpp`, `elements_course_test.cpp`, `tracing_course_test.cpp`, `animals_course_test.cpp`, `botany_course_test.cpp`, `circuits_course_test.cpp`, `crossword_course_test.cpp`, `humanbody_course_test.cpp`, `pencil_math_course_test.cpp`, `spanish_course_test.cpp`, `word_search_course_test.cpp` | source | host | test |
+| 93 | The wrong answers offered are the mistakes players make, never a second right answer, and every question fits where it is drawn | README | `math_course_test.cpp`, `multiplication_course_test.cpp`, `counting_course_test.cpp`, `fractions_course_test.cpp`, `percent_course_test.cpp`, `roman_course_test.cpp`, `money_course_test.cpp`, `time_course_test.cpp`, `calendar_course_test.cpp`, `number_line_course_test.cpp`, `shape_arith_course_test.cpp`, `shapes_course_test.cpp`, `fingers_course_test.cpp`, `color_mix_course_test.cpp`, `odd_one_course_test.cpp`, `sort_course_test.cpp`, `memory_course_test.cpp`, `cinnamon_course_test.cpp`, `flag_course_test.cpp`, `state_image_course_test.cpp`, `states_course_test.cpp`, `space_course_test.cpp`, `gre_course_test.cpp`, `elements_course_test.cpp`, `tracing_course_test.cpp`, `animals_course_test.cpp`, `body_systems_course_test.cpp`, `botany_course_test.cpp`, `circuits_course_test.cpp`, `crossword_course_test.cpp`, `humanbody_course_test.cpp`, `pencil_math_course_test.cpp`, `spanish_course_test.cpp`, `word_search_course_test.cpp` | source | host | test |
 | 94 | A player's level in each game is kept between visits, and one player's never moves another's | README, site | none yet: a walk step setting a level with `level` as one player and reading it as another | — | — | open |
 | 95 | A step up is celebrated and a step down says nothing | README, site | none yet: the screens' cue on a ladder move | — | — | open |
 | 96 | The Scores app's practice history is kept thirty days, per player | README, PRIVACY, DATA-FLOWS | `practice_log_test.cpp` | source | host | test |
@@ -424,6 +424,13 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | 204 | Mix Bag asks every quiz a player has and never one hidden from them; its subjects take turns, no quiz comes twice running, a missed question comes back, and every question has one right answer among four; a quiz added later is asked with no change to Mix Bag, and one left out fails a check | README | `mix_bag_test.cpp`, `check_catalog.py` | source | host, checks | test |
 | 205 | Mix Bag ends at the fifth wrong answer in either mode, its two minutes leave out time away and the look at an answer, its score is the right answers, and its chart counts what was asked | README, CHANGELOG (issue 288) | `mix_bag_test.cpp`, `walk_test.py` (a game of each to its end by keys and by touch, and again on a small console held upright) | source, PC | host, walk | test |
 | 206 | Mix Bag has ten levels of its own, each asking every quiz one level harder, and changes no quiz's level; its answers are whole in their buttons in five languages | README, CHANGELOG (issue 288) | `mix_bag_test.cpp`, `answers_whole_test.cpp` | source | host | test |
+
+## Body Systems
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 207 | Every question of Body Systems' twelve levels has its right answers and no second one, its text fits where it is drawn, and its places are on the body and never under one another's letters | README, CHANGELOG (issue 286) | `body_systems_course_test.cpp` (every question of every level, many shuffles of each) | source | host | test |
+| 208 | Body Systems is played with a remote's keys and with a finger: each answer is reached, a wrong tap is marked and the question goes on, and once it is answered the ring is on Next | README, CHANGELOG (issue 286) | `walk_test.py` (levels 5 and 12, both kinds of question) | PC | walk | test |
 
 ## Checks and tests that guard how it works
 

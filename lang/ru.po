@@ -65,7 +65,7 @@ msgstr "Монеты и купюры."
 msgid "Coins, notes and change in six currencies."
 msgstr "Монеты, купюры и сдача в шести валютах."
 
-#: src/games/MoneyGame.cpp src/games/GreWordsGame.cpp src/games/MathGame.cpp src/games/MultiplicationGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp src/games/FractionGame.cpp src/games/SortGame.cpp src/games/ColorMixGame.cpp src/games/StatesGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/PercentCircleGame.cpp src/games/ElementsGame.cpp src/games/SpaceGame.cpp src/games/RomanGame.cpp src/games/CircuitsGame.cpp src/games/WordSearchGame.cpp src/games/MosaicGame.cpp src/games/SpanishGame.cpp src/games/CrosswordGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/AnimalsGame.cpp
+#: src/games/MoneyGame.cpp src/games/GreWordsGame.cpp src/games/MathGame.cpp src/games/MultiplicationGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp src/games/FractionGame.cpp src/games/SortGame.cpp src/games/ColorMixGame.cpp src/games/StatesGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/PercentCircleGame.cpp src/games/ElementsGame.cpp src/games/SpaceGame.cpp src/games/RomanGame.cpp src/games/CircuitsGame.cpp src/games/WordSearchGame.cpp src/games/MosaicGame.cpp src/games/SpanishGame.cpp src/games/CrosswordGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/AnimalsGame.cpp src/games/BodySystemsGame.cpp
 #, fuzzy
 msgid "pts"
 msgstr "очки"
@@ -955,6 +955,21 @@ msgstr "Все викторины сразу."
 msgid "Questions from every quiz, mixed together."
 msgstr "Вопросы из всех викторин вперемешку."
 
+#: src/games/BodySystemsGame.cpp
+#, fuzzy
+msgid "Body Systems"
+msgstr "Системы тела"
+
+#: src/games/BodySystemsGame.cpp
+#, fuzzy
+msgid "How it works together."
+msgstr "Всё работает вместе."
+
+#: src/games/BodySystemsGame.cpp
+#, fuzzy
+msgid "Heart, lungs, nerves and more, as a team."
+msgstr "Сердце, лёгкие, нервы: одна команда."
+
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Scores"
@@ -1060,7 +1075,7 @@ msgstr "Не сейчас"
 msgid "Prev"
 msgstr "Пред."
 
-#: src/engine/AppRuntimeLauncher.cpp src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/AboutApp.cpp src/games/CircuitsDraw.cpp src/games/GreWordsGame.cpp src/games/LetterTracerDraw.cpp src/games/OddOneOutModes.cpp src/games/ProfileDraw.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/games/WordSearchNoList.cpp src/ui/Ui.cpp src/wasm/ExpansionsApp.cpp host/src/HostParty.cpp host/src/HostTft.cpp
+#: src/engine/AppRuntimeLauncher.cpp src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/AboutApp.cpp src/games/BodySystemsDraw.cpp src/games/CircuitsDraw.cpp src/games/GreWordsGame.cpp src/games/LetterTracerDraw.cpp src/games/OddOneOutModes.cpp src/games/ProfileDraw.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/games/WordSearchNoList.cpp src/ui/Ui.cpp src/wasm/ExpansionsApp.cpp host/src/HostParty.cpp host/src/HostTft.cpp
 #, fuzzy
 msgid "Next"
 msgstr "След."
@@ -1561,7 +1576,7 @@ msgctxt "button"
 msgid "Close"
 msgstr "Закрыть"
 
-#: src/engine/SetupDraw.cpp src/games/LudoLobby.cpp src/games/LudoPanel.cpp src/games/MicroPolyRules.cpp host/src/HostParty.cpp
+#: src/engine/SetupDraw.cpp src/games/BodySystemsDraw.cpp src/games/LudoLobby.cpp src/games/LudoPanel.cpp src/games/MicroPolyRules.cpp host/src/HostParty.cpp
 #, fuzzy
 msgid "Start"
 msgstr "Начать"
@@ -3196,7 +3211,7 @@ msgstr "Что помогает рыбам дышать под водой?"
 msgid "Gills"
 msgstr "Жабры"
 
-#: src/games/AnimalsCourse.h src/games/HumanBodyCourse.h
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Lungs"
 msgstr "Лёгкие"
@@ -3391,12 +3406,12 @@ msgstr "Для чего кошке усы?"
 msgid "Feeling its way"
 msgstr "Ощупывание пути"
 
-#: src/games/AnimalsCourse.h
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h
 #, fuzzy
 msgid "Eating"
 msgstr "Еда"
 
-#: src/games/AnimalsCourse.h src/games/HumanBodyCourse.h
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Hearing"
 msgstr "Слух"
@@ -3476,7 +3491,7 @@ msgstr "Жир"
 msgid "Water"
 msgstr "Вода"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h src/games/SpaceCourse.h
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h src/games/SpaceCourse.h
 #, fuzzy
 msgid "Air"
 msgstr "Воздух"
@@ -3556,7 +3571,7 @@ msgstr "Для чего носорогу рог?"
 msgid "Defending itself"
 msgstr "Защита"
 
-#: src/games/AnimalsCourse.h src/games/HumanBodyCourse.h
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Breathing"
 msgstr "Дыхание"
@@ -4551,7 +4566,7 @@ msgstr "Дельфин — млекопитающее, поэтому ему н�
 msgid "What do fish take from water to breathe?"
 msgstr "Что рыбы берут из воды, чтобы дышать?"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/HumanBodyCourse.h src/games/SpaceCourse.h
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/HumanBodyCourse.h src/games/SpaceCourse.h
 #, fuzzy
 msgid "Oxygen"
 msgstr "Кислород"
@@ -7801,7 +7816,7 @@ msgstr "Не осталось ни одного"
 msgid "Very old"
 msgstr "Очень старый"
 
-#: src/games/AnimalsCourse.h src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
 #, fuzzy
 msgid "Asleep"
 msgstr "Спит"
@@ -9246,12 +9261,12 @@ msgstr "К какой группе животных относится %s?"
 msgid "What is a baby %s called?"
 msgstr "Как называют детёныша %s?"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MultiplicationCourse.h src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BodySystemsDraw.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MultiplicationCourse.h src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
 #, fuzzy
 msgid "Tap the answer"
 msgstr "Нажми на ответ"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
+#: src/games/AnimalsGame.cpp src/games/BodySystemsDraw.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
 #, fuzzy
 msgid "Level %u"
 msgstr "Уровень %u"
@@ -9261,7 +9276,7 @@ msgstr "Уровень %u"
 msgid "Correct %u"
 msgstr "Верно %u"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/FractionGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/TimeGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BodySystemsDraw.cpp src/games/BotanyGame.cpp src/games/FractionGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/TimeGame.cpp
 #, fuzzy
 msgid "Streak %u"
 msgstr "Серия %u"
@@ -9520,6 +9535,2036 @@ msgstr "%s не в игре"
 #, fuzzy
 msgid "%s gone quiet"
 msgstr "%s молчит"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Meet the systems"
+msgstr "Знакомство"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your body is a team of systems. Each has a job, and they help each other."
+msgstr "Тело — это команда систем. У каждой своя работа, и они помогают друг другу."
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Bones"
+msgstr "Кости"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bones hold you up, guard the soft parts and give muscles something to pull."
+msgstr "Кости держат тебя, берегут мягкие части и дают мышцам опору."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Muscles"
+msgstr "Мышцы"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your brain sends a message, a muscle pulls on a bone, and you move."
+msgstr "Мозг шлёт сигнал, мышца тянет кость, и ты двигаешься."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Air comes in, its oxygen goes into your blood, and used air goes out."
+msgstr "Воздух входит, кислород идёт в кровь, а старый воздух выходит."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Heart and blood"
+msgstr "Сердце и кровь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your heart sends blood to your lungs, and then all round your body."
+msgstr "Сердце гонит кровь в лёгкие, а потом по всему телу."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Digestion"
+msgstr "Пищеварение"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Food travels down a long tube, and your body takes what it needs."
+msgstr "Еда идёт по длинной трубке, и тело берёт то, что ему нужно."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Nerves"
+msgstr "Нервы"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A touch sends a message to your brain, and your brain sends one back."
+msgstr "Касание шлёт сигнал в мозг, а мозг шлёт ответ."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin and senses"
+msgstr "Кожа и чувства"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin, eyes, ears, nose and tongue tell your brain about the world."
+msgstr "Кожа, глаза, уши, нос и язык рассказывают мозгу о мире."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidneys and water"
+msgstr "Почки и вода"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidneys clean your blood. Waste and spare water leave as urine."
+msgstr "Почки чистят кровь. Лишнее выходит с мочой."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Defences"
+msgstr "Защита"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Germs try to get in. Your body blocks them, finds them and fights them."
+msgstr "Микробы хотят внутрь. Тело их не пускает, ищет и бьёт."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hormones"
+msgstr "Гормоны"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Glands put messages into your blood, and blood carries them everywhere."
+msgstr "Железы шлют сигналы в кровь, а кровь несёт их всюду."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "All together"
+msgstr "Все вместе"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Running, eating or being ill: your systems always work as a team."
+msgstr "Бежишь, ешь или болеешь — системы всегда работают вместе."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Skull"
+msgstr "Череп"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What guards your brain?"
+msgstr "Что бережёт твой мозг?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your skull is a helmet of bone round your brain."
+msgstr "Череп — это костяной шлем для мозга."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Ribs"
+msgstr "Рёбра"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes a cage round your lungs?"
+msgstr "Что стоит клеткой вокруг лёгких?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your ribs bend a little as you breathe, and guard your heart too."
+msgstr "Рёбра движутся, когда ты дышишь, и берегут сердце."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Spine"
+msgstr "Позвоночник"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What holds your back upright?"
+msgstr "Что держит спину прямо?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your spine is a stack of small bones called vertebrae."
+msgstr "Позвоночник — это стопка маленьких костей, позвонков."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thigh bone"
+msgstr "Бедренная кость"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which bone is your longest?"
+msgstr "Какая кость самая длинная?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your thigh bone, the femur, is your longest and strongest."
+msgstr "Бедренная кость самая длинная и самая крепкая."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Pelvis"
+msgstr "Таз"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What joins your legs to your spine?"
+msgstr "Что соединяет ноги с позвоночником?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your pelvis is a strong ring that passes your weight to your legs."
+msgstr "Таз — крепкое кольцо. Он передаёт твой вес ногам."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Bone marrow"
+msgstr "Костный мозг"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Where are new blood cells made?"
+msgstr "Где делаются новые клетки крови?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Marrow, the soft middle of some bones, makes blood cells all day."
+msgstr "Костный мозг внутри костей весь день делает кровь."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Biceps"
+msgstr "Бицепс"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What bends your arm?"
+msgstr "Что сгибает руку?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Muscles only pull. Your biceps pulls, and your arm bends."
+msgstr "Мышцы только тянут. Бицепс тянет, и рука сгибается."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Triceps"
+msgstr "Трицепс"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What straightens your arm?"
+msgstr "Что разгибает руку?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Biceps and triceps take turns: one pulls while the other rests."
+msgstr "Бицепс и трицепс по очереди: один тянет, другой отдыхает."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thigh muscle"
+msgstr "Мышца бедра"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What straightens your knee?"
+msgstr "Что разгибает колено?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The big muscles on the front of your thigh kick a ball."
+msgstr "Большие мышцы бедра бьют по мячу."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Calf muscle"
+msgstr "Икроножная мышца"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What lifts your heel?"
+msgstr "Что поднимает пятку?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your calf muscle pulls your heel up at every step."
+msgstr "Икра тянет пятку вверх при каждом шаге."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Tendon"
+msgstr "Сухожилие"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What ties a muscle to a bone?"
+msgstr "Что крепит мышцу к кости?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A muscle pulls its tendon, and the tendon pulls the bone."
+msgstr "Мышца тянет сухожилие, а сухожилие тянет кость."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Nose"
+msgstr "Нос"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What first warms and cleans air?"
+msgstr "Что первым греет и чистит воздух?"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Hairs and sticky mucus in your nose catch dust and germs."
+msgstr "Волоски и липкая слизь в носу ловят пыль и микробов."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Windpipe"
+msgstr "Трахея"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What carries air down your neck?"
+msgstr "Что ведёт воздух через шею?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Rings of springy cartilage keep your windpipe open."
+msgstr "Кольца из хряща не дают трахее закрыться."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Air tubes"
+msgstr "Бронхи"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What spreads air through your lungs?"
+msgstr "Что разносит воздух по лёгким?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The tubes branch like a tree, thinner and thinner."
+msgstr "Трубки ветвятся, как дерево, всё тоньше и тоньше."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Air sacs"
+msgstr "Альвеолы"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Where does oxygen enter your blood?"
+msgstr "Где кислород входит в кровь?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You have millions of air sacs. Their walls are very thin."
+msgstr "В лёгких миллионы пузырьков с очень тонкими стенками."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Diaphragm"
+msgstr "Диафрагма"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which muscle pulls air in?"
+msgstr "Какая мышца втягивает воздух?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It moves down under your lungs, and air rushes in."
+msgstr "Она опускается под лёгкими, и воздух входит."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Heart"
+msgstr "Сердце"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What pumps your blood?"
+msgstr "Что качает кровь?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your heart is a muscle about as big as your fist."
+msgstr "Сердце — это мышца размером с твой кулак."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Arteries"
+msgstr "Артерии"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What carries blood away from your heart?"
+msgstr "Что несёт кровь от сердца?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Artery walls are thick, because the heart pushes hard."
+msgstr "Стенки артерий толстые, ведь сердце толкает сильно."
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Veins"
+msgstr "Жилки"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What brings blood back to your heart?"
+msgstr "Что несёт кровь к сердцу?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Valves in many veins stop blood from slipping back."
+msgstr "Клапаны в венах не пускают кровь назад."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Capillaries"
+msgstr "Капилляры"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which blood vessels are thinnest?"
+msgstr "Какие сосуды самые тонкие?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Here oxygen and food pass from your blood to your cells."
+msgstr "Здесь кислород и еда идут из крови в клетки."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Red blood cells"
+msgstr "Красные клетки крови"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which cells carry oxygen for you?"
+msgstr "Какие клетки несут кислород?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Red blood cells carry oxygen, and they make blood red."
+msgstr "Красные клетки несут кислород, и от них кровь красная."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Platelets"
+msgstr "Тромбоциты"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "What helps a cut stop bleeding?"
+msgstr "Что помогает остановить кровь из пореза?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Platelets stick together and plug the cut."
+msgstr "Тромбоциты слипаются и закрывают порез."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Teeth"
+msgstr "Зубы"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What cuts and crushes your food?"
+msgstr "Что режет и давит еду?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Small pieces are easier to swallow and to digest."
+msgstr "Маленькие кусочки легче глотать и переваривать."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Food pipe"
+msgstr "Пищевод"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What takes food to your stomach?"
+msgstr "Что ведёт еду в желудок?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Its muscles push the food along in waves."
+msgstr "Его мышцы толкают еду волнами."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Stomach"
+msgstr "Желудок"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What mixes food with strong acid?"
+msgstr "Что мешает еду с кислотой?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The acid breaks food up and kills many germs."
+msgstr "Кислота разбивает еду и убивает много микробов."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Small intestine"
+msgstr "Тонкий кишечник"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Where does most food enter your blood?"
+msgstr "Где еда входит в кровь?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It is long and folded, so it can soak up a lot."
+msgstr "Она длинная, со складками, и впитывает очень много."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Large intestine"
+msgstr "Толстый кишечник"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What soaks up water at the end?"
+msgstr "Что впитывает воду в конце?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It takes back water. What is left becomes poo."
+msgstr "Она забирает воду. Остаток станет какашкой."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Liver"
+msgstr "Печень"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes bile to help with fat?"
+msgstr "Что делает желчь для жира?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Food never goes through your liver. It sends its bile in."
+msgstr "Еда не идёт через печень. Печень шлёт свою желчь."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Brain"
+msgstr "Мозг"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes the plans?"
+msgstr "Кто строит планы?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your brain takes in messages and decides what to do."
+msgstr "Мозг получает сигналы и решает, что делать."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Spinal cord"
+msgstr "Спинной мозг"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What runs down inside your spine?"
+msgstr "Что идёт внутри позвоночника?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Messages go up and down it, between brain and body."
+msgstr "По нему сигналы идут вверх и вниз, от мозга к телу."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Leg nerve"
+msgstr "Нерв ноги"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which nerve runs to your toes?"
+msgstr "Какой нерв идёт к пальцам ног?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerves branch out from your spinal cord to every part."
+msgstr "От спинного мозга нервы идут ко всем частям тела."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Reflex"
+msgstr "Рефлекс"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What moves you before you think?"
+msgstr "Что двигает тебя раньше мысли?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A reflex can turn round in your spinal cord, to be quick."
+msgstr "Рефлекс может повернуть в спинном мозге, так быстрее."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerve cell"
+msgstr "Нервная клетка"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which cell passes messages on?"
+msgstr "Какая клетка передаёт сигналы?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerve cells, called neurons, pass a message one to the next."
+msgstr "Нервные клетки, нейроны, передают сигнал друг другу."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Skin"
+msgstr "Кожа"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What feels touch all over you?"
+msgstr "Что чувствует касание по всему телу?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin is your biggest organ, and it keeps germs out."
+msgstr "Кожа — самый большой орган, и она не пускает микробов."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Eyes"
+msgstr "Глаза"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What turns light into messages?"
+msgstr "Что делает из света сигналы?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your brain turns the messages from your eyes into a picture."
+msgstr "Мозг складывает картинку из сигналов глаз."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Ears"
+msgstr "Уши"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What turns sound into messages?"
+msgstr "Что делает из звука сигналы?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your ears also help you to balance."
+msgstr "Уши ещё помогают держать равновесие."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Tongue"
+msgstr "Язык"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What tells sweet from salty?"
+msgstr "Что отличает сладкое от солёного?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Taste buds on your tongue taste. Your nose adds the flavour."
+msgstr "Язык чувствует вкус, а нос добавляет запах."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sweat glands"
+msgstr "Потовые железы"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What in your skin cools you down?"
+msgstr "Что в коже охлаждает тебя?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "As sweat dries, it takes heat away from your skin."
+msgstr "Пот высыхает и уносит тепло с кожи."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Kidneys"
+msgstr "Почки"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which two organs clean your blood?"
+msgstr "Какие два органа чистят кровь?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your kidneys clean all your blood many times a day."
+msgstr "Почки чистят всю кровь много раз в день."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Ureters"
+msgstr "Мочеточники"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What takes urine to your bladder?"
+msgstr "Что ведёт мочу в пузырь?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A thin tube runs down from each kidney."
+msgstr "От каждой почки вниз идёт тонкая трубка."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Bladder"
+msgstr "Мочевой пузырь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What stores your urine?"
+msgstr "Что хранит мочу?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It stretches as it fills, and tells your brain it is time."
+msgstr "Он растягивается и говорит мозгу, что пора."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidney filters"
+msgstr "Фильтры почек"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which tiny parts sieve your blood?"
+msgstr "Какие крошечные части цедят кровь?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Each kidney has about a million tiny filters."
+msgstr "В каждой почке около миллиона крошечных фильтров."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "White blood cells"
+msgstr "Белые клетки крови"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What hunts germs inside you?"
+msgstr "Кто ловит микробов внутри тебя?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Some white blood cells swallow germs whole."
+msgstr "Некоторые белые клетки глотают микробов целиком."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Tears"
+msgstr "Слёзы"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What washes germs from your eyes?"
+msgstr "Что смывает микробов с глаз?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tears wash your eyes, and can kill some germs."
+msgstr "Слёзы моют глаза и убивают часть микробов."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Mucus"
+msgstr "Слизь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What traps germs in your nose?"
+msgstr "Что ловит микробов в носу?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Mucus is sticky. You blow it out or swallow it, germs and all."
+msgstr "Слизь липкая. Её сморкают или глотают вместе с микробами."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lymph nodes"
+msgstr "Лимфоузлы"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What swells when germs are caught?"
+msgstr "Что опухает, когда ловит микробов?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lumps in your neck can be lymph nodes busy with a cold."
+msgstr "Шишки на шее — это лимфоузлы: они борются с простудой."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Antibodies"
+msgstr "Антитела"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What sticks to one kind of germ?"
+msgstr "Что липнет к одному виду микробов?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Each antibody fits one germ, as a key fits a lock."
+msgstr "Антитело подходит к микробу, как ключ к замку."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Pituitary"
+msgstr "Гипофиз"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which gland tells other glands what to do?"
+msgstr "Какая железа командует другими?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It is as small as a pea, and it helps you grow."
+msgstr "Он маленький, как горошина, и помогает тебе расти."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thyroid"
+msgstr "Щитовидная железа"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which gland sets how fast you use energy?"
+msgstr "Какая железа решает, как быстро тратить силы?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your thyroid is at the front of your neck, like a butterfly."
+msgstr "Она спереди на шее и похожа на бабочку."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Adrenal glands"
+msgstr "Надпочечники"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes adrenaline in a fright?"
+msgstr "Что делает адреналин при испуге?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Adrenaline makes your heart beat faster, ready to run."
+msgstr "От адреналина сердце бьётся быстрее: пора бежать."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Pancreas"
+msgstr "Поджелудочная"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes insulin?"
+msgstr "Что делает инсулин?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Insulin lets sugar go from your blood into your cells."
+msgstr "Инсулин пускает сахар из крови в клетки."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Pineal gland"
+msgstr "Шишковидная железа"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which gland helps you feel sleepy?"
+msgstr "Какая железа помогает заснуть?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It makes melatonin when it gets dark."
+msgstr "Она делает мелатонин, когда темнеет."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You stand up. Your weight goes down to the ground."
+msgstr "Ты встаёшь. Вес идёт вниз, к земле."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Each bone hands your weight to the next one down."
+msgstr "Каждая кость отдаёт вес той, что ниже."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Shin bone"
+msgstr "Большеберцовая кость"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Foot bones"
+msgstr "Кости стопы"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A broken bone mends itself."
+msgstr "Сломанная кость чинит себя."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A cast only holds the bone still. The bone does the mending."
+msgstr "Гипс только держит кость. Чинит себя она сама."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood clot forms"
+msgstr "Кровь густеет"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Soft bridge grows"
+msgstr "Растёт мягкий мостик"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hard bone grows"
+msgstr "Растёт твёрдая кость"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bone gets its shape"
+msgstr "Кость берёт форму"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You decide to bend your arm."
+msgstr "Ты решаешь согнуть руку."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The message takes far less than a second."
+msgstr "Сигнал идёт намного меньше секунды."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Arm nerve"
+msgstr "Нерв руки"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Forearm bone"
+msgstr "Кость предплечья"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You breathe in. Follow the air."
+msgstr "Ты вдыхаешь. Иди за воздухом."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Used air goes back out the same way."
+msgstr "Старый воздух выходит тем же путём."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Throat"
+msgstr "Горло"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood to the heart"
+msgstr "Кровь к сердцу"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "How does a breath begin?"
+msgstr "Как начинается вдох?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lungs cannot pull air in alone. The diaphragm does most of it."
+msgstr "Сами лёгкие не вдохнут. Главное делает диафрагма."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Diaphragm pulls down"
+msgstr "Диафрагма вниз"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Chest gets bigger"
+msgstr "Грудь шире"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Air rushes in"
+msgstr "Воздух входит"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Oxygen enters blood"
+msgstr "Кислород в крови"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood leaves your toes. Follow it round."
+msgstr "Кровь уходит от пальцев ног. Иди за ней."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "One trip round takes a minute or less when you rest."
+msgstr "В покое круг длится минуту или меньше."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Heart, right side"
+msgstr "Сердце справа"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Heart, left side"
+msgstr "Сердце слева"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood takes oxygen from your lungs to your toes."
+msgstr "Кровь несёт кислород от лёгких к пальцам ног."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Then veins bring the blood all the way back up."
+msgstr "Потом вены поднимают кровь обратно наверх."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Belly artery"
+msgstr "Артерия живота"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thigh artery"
+msgstr "Артерия бедра"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Toes"
+msgstr "Пальцы ног"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You eat an apple. Follow it down."
+msgstr "Ты ешь яблоко. Иди за ним."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The whole trip can take a day or more."
+msgstr "Весь путь может занять день или больше."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Mouth"
+msgstr "Рот"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What happens to one bite?"
+msgstr "Что будет с одним кусочком?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Digestion starts in your mouth, before you swallow."
+msgstr "Еда переваривается уже во рту, до глотка."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Teeth crush it"
+msgstr "Зубы жуют"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You swallow it"
+msgstr "Ты глотаешь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Acid breaks it up"
+msgstr "Кислота разбивает"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It goes into blood"
+msgstr "Идёт в кровь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A feather touches your fingertip."
+msgstr "Пёрышко касается пальца."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You feel the touch when the message reaches your brain."
+msgstr "Ты чувствуешь касание, когда сигнал дошёл до мозга."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Fingertip"
+msgstr "Кончик пальца"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hot! A reflex in your spinal cord saves your hand."
+msgstr "Горячо! Рефлекс спинного мозга спасает руку."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your hand is already moving when your brain feels it."
+msgstr "Рука уже движется, когда мозг чувствует боль."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin feels heat"
+msgstr "Коже горячо"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerve tells the cord"
+msgstr "Нерв зовёт спинной мозг"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Cord tells a muscle"
+msgstr "Спинной мозг — мышце"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hand jumps back"
+msgstr "Рука отскочила"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Brain feels pain"
+msgstr "Мозг чувствует боль"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You look at a star. Follow the light."
+msgstr "Ты смотришь на звезду. Иди за светом."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your eyes catch the light, but your brain does the seeing."
+msgstr "Глаза ловят свет, но видит мозг."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Pupil"
+msgstr "Зрачок"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Lens"
+msgstr "Хрусталик"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Retina"
+msgstr "Сетчатка"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eye nerve"
+msgstr "Нерв глаза"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A bell rings. Follow the sound."
+msgstr "Звенит звонок. Иди за звуком."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The three ear bones are the smallest in your body."
+msgstr "Три косточки в ухе — самые маленькие в теле."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Ear canal"
+msgstr "Слуховой проход"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Eardrum"
+msgstr "Барабанная перепонка"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Ear bones"
+msgstr "Слуховые косточки"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Cochlea"
+msgstr "Улитка"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hearing nerve"
+msgstr "Нерв уха"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Follow the waste out of your blood."
+msgstr "Иди за тем, что уходит из крови."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Most of the water your kidneys filter goes back to your blood."
+msgstr "Почти вся вода из почек идёт обратно в кровь."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidney"
+msgstr "Почка"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Ureter"
+msgstr "Мочеточник"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Out as urine"
+msgstr "Выходит моча"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Why do you get thirsty?"
+msgstr "Почему хочется пить?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thirst is your brain asking for water."
+msgstr "Жажда — это мозг просит воды."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You sweat a lot"
+msgstr "Ты сильно потеешь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood gets saltier"
+msgstr "Кровь солонее"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Brain notices"
+msgstr "Мозг замечает"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You feel thirsty"
+msgstr "Хочется пить"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You drink"
+msgstr "Ты пьёшь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A germ gets into a cut."
+msgstr "Микроб попал в порез."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Red and warm round a cut means blood is bringing help."
+msgstr "Порез красный и тёплый: кровь несёт помощь."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Germ gets in"
+msgstr "Микроб внутри"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood brings help"
+msgstr "Кровь несёт помощь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "White cells eat it"
+msgstr "Белые клетки едят его"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "New skin grows"
+msgstr "Растёт новая кожа"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your body meets a germ for the first time."
+msgstr "Тело встретило микроба в первый раз."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Next time, your body is ready much sooner."
+msgstr "В другой раз тело будет готово намного раньше."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "New germ comes"
+msgstr "Новый микроб"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "White cells learn it"
+msgstr "Клетки его изучают"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Antibodies made"
+msgstr "Готовы антитела"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Germ is beaten"
+msgstr "Микроб побеждён"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lymph washes a germ away from a cut finger."
+msgstr "Лимфа смывает микроба из пореза на пальце."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lymph is a clear liquid. Its nodes filter germs out."
+msgstr "Лимфа — прозрачная жидкость. Узлы её чистят."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Finger"
+msgstr "Палец"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lymph tube"
+msgstr "Лимфососуд"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Armpit node"
+msgstr "Узел подмышки"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Back to the blood"
+msgstr "Обратно в кровь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A loud bang gives you a fright."
+msgstr "Громкий звук пугает тебя."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "When the fright is over, your heart slows down again."
+msgstr "Когда испуг прошёл, сердце бьётся медленнее."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Heart beats fast"
+msgstr "Сердце стучит"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It is getting late."
+msgstr "Уже поздно."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bright light in the evening can keep you awake."
+msgstr "Яркий свет вечером мешает заснуть."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It gets dark"
+msgstr "Темнеет"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eyes tell the brain"
+msgstr "Глаза говорят мозгу"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Melatonin is made"
+msgstr "Готов мелатонин"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You feel sleepy"
+msgstr "Хочется спать"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You have eaten a sweet pear."
+msgstr "Съедена сладкая груша."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your cells burn the sugar for energy."
+msgstr "Клетки сжигают сахар, чтобы были силы."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sugar enters blood"
+msgstr "Сахар в крови"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Pancreas notices"
+msgstr "Железа замечает"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Insulin goes out"
+msgstr "Инсулин выходит"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Cells take sugar in"
+msgstr "Клетки берут сахар"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You run. Oxygen goes to your leg."
+msgstr "Ты бежишь. Кислород идёт в ногу."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Breathing brings it in, and blood takes it there."
+msgstr "Дыхание берёт его, а кровь несёт в ногу."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Leg artery"
+msgstr "Артерия ноги"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lunch gives your calf its energy."
+msgstr "Обед даёт силы икре."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Digestion takes the sugar out, and blood carries it."
+msgstr "Пищеварение берёт сахар, а кровь его несёт."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You catch a ball."
+msgstr "Ты ловишь мяч."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Senses, nerves, muscles and bones, all in under a second."
+msgstr "Чувства, нервы, мышцы и кости — меньше чем за секунду."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eyes see it"
+msgstr "Глаза видят"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Brain makes a plan"
+msgstr "Мозг решает"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerves carry it"
+msgstr "Нервы несут сигнал"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Muscles pull"
+msgstr "Мышцы тянут"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bones move"
+msgstr "Кости движутся"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system holds you up?"
+msgstr "Какая система держит тебя?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Without bones you would be as floppy as a jellyfish."
+msgstr "Без костей тело было бы мягким, как медуза."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system pulls on your bones?"
+msgstr "Какая система тянет кости?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Muscles pull, bones move. Each needs the other."
+msgstr "Мышцы тянут, кости движутся. Нужны и те и другие."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system brings in oxygen?"
+msgstr "Какая система даёт кислород?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Every part of you needs oxygen, every minute."
+msgstr "Всему телу нужен кислород, каждую минуту."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system carries things everywhere?"
+msgstr "Какая система всё разносит?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood carries oxygen, food, waste and messages."
+msgstr "Кровь несёт кислород, еду, отходы и сигналы."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system breaks up your lunch?"
+msgstr "Какая система разбивает обед?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Food must be very small before blood can carry it."
+msgstr "Еда должна стать крошечной, чтобы попасть в кровь."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system sends the fastest messages?"
+msgstr "Чьи сигналы самые быстрые?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Some nerve messages go faster than any animal can run."
+msgstr "Некоторые сигналы быстрее любого зверя."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system tells you that soup is hot?"
+msgstr "Какая система скажет, что суп горячий?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin and tongue feel the heat and warn your brain."
+msgstr "Кожа и язык чувствуют жар и говорят мозгу."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system makes urine?"
+msgstr "Какая система делает мочу?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Urine is waste and spare water from your blood."
+msgstr "Моча — это лишняя вода и отходы из крови."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system fights a cold?"
+msgstr "Какая система борется с простудой?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your defences can learn a germ and remember it."
+msgstr "Защита может изучить микроба и запомнить его."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system uses glands to help you grow?"
+msgstr "Какая система растит тебя с помощью желёз?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hormones are messages that travel in your blood."
+msgstr "Гормоны — это сигналы, которые плывут в крови."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two jobs your bones do."
+msgstr "Нажми две работы костей."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Guard soft parts"
+msgstr "Беречь мягкое"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Make blood cells"
+msgstr "Делать кровь"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Pump blood"
+msgstr "Качать кровь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Taste food"
+msgstr "Чувствовать вкус"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bones are alive. They grow, they mend and they make blood."
+msgstr "Кости живые: растут, чинятся и делают кровь."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "How does a muscle move a bone?"
+msgstr "Как мышца двигает кость?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It pulls"
+msgstr "Тянет"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It pushes"
+msgstr "Толкает"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It twists off"
+msgstr "Откручивает"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h
+#, fuzzy
+msgid "It melts"
+msgstr "Он растает"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Muscles can only pull, so many of them work in pairs."
+msgstr "Мышцы только тянут, поэтому работают парами."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two muscles that take turns."
+msgstr "Нажми две мышцы, что работают по очереди."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Biceps bends your arm, triceps straightens it again."
+msgstr "Бицепс сгибает руку, трицепс разгибает."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which gas does your body need to get rid of?"
+msgstr "От какого газа телу надо избавиться?"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h src/games/SpaceCourse.h
+#, fuzzy
+msgid "Carbon dioxide"
+msgstr "Углекислый газ"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/SpaceCourse.h
+#, fuzzy
+msgid "Nitrogen"
+msgstr "Азот"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Helium"
+msgstr "Гелий"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your cells make carbon dioxide, and you breathe it out."
+msgstr "Клетки делают углекислый газ, а ты его выдыхаешь."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two things your blood carries."
+msgstr "Нажми два, что несёт кровь."
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Sugar"
+msgstr "Сахар"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sounds"
+msgstr "Звуки"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thoughts"
+msgstr "Мысли"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood brings oxygen and sugar, and takes waste away."
+msgstr "Кровь несёт кислород и сахар и уносит отходы."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that help, but food never goes through."
+msgstr "Нажми два, что помогают, но еда туда не идёт."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "They send their juices into the small intestine."
+msgstr "Они шлют свой сок в тонкую кишку."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two parts that bones wrap round."
+msgstr "Нажми две части внутри костей."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The skull guards your brain, the spine your spinal cord."
+msgstr "Череп бережёт мозг, а позвоночник — спинной мозг."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Where does seeing happen in the end?"
+msgstr "Где на самом деле видят?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eyelid"
+msgstr "Веко"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The picture in your eye is upside down. Your brain turns it."
+msgstr "В глазу картинка вверх ногами. Мозг её переворачивает."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two more ways water leaves you."
+msgstr "Как ещё уходит вода? Нажми два."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Sweat"
+msgstr "Пот"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Breath"
+msgstr "Дыхание"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thinking"
+msgstr "Мысли"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Breathe on a cold window: the fog is water from your lungs."
+msgstr "Подыши на холодное окно: это вода из лёгких."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Dark yellow urine often means you should..."
+msgstr "Тёмная моча часто значит, что надо..."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Drink more"
+msgstr "Больше пить"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eat more"
+msgstr "Больше есть"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Run more"
+msgstr "Больше бегать"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sleep less"
+msgstr "Меньше спать"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "When you are short of water, your kidneys save it."
+msgstr "Когда воды мало, почки её берегут."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What teaches your body a germ safely?"
+msgstr "Что знакомит тело с микробом без вреда?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Vaccine"
+msgstr "Прививка"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Plaster"
+msgstr "Пластырь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Warm bath"
+msgstr "Тёплая ванна"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Cough sweet"
+msgstr "Леденец"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A vaccine shows your body a germ without the illness."
+msgstr "Прививка показывает телу микроба без болезни."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that keep germs out."
+msgstr "Нажми два, что не пускают микробов."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Washing your hands with soap helps your skin do its job."
+msgstr "Мыть руки с мылом — помогать своей коже."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What carries hormones round your body?"
+msgstr "Что разносит гормоны?"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Blood"
+msgstr "Кровь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hormones are slower than nerves, but they reach everywhere."
+msgstr "Гормоны медленнее нервов, но доходят всюду."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "When do you make most growth hormone?"
+msgstr "Когда больше всего гормона роста?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Reading"
+msgstr "Когда читаешь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sneezing"
+msgstr "Когда чихаешь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Deep sleep is when most growth hormone is made."
+msgstr "Гормон роста идёт больше всего в глубоком сне."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that bring oxygen to your legs."
+msgstr "Кто несёт кислород к ногам? Нажми два."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lungs take oxygen in, and blood carries it down."
+msgstr "Лёгкие берут кислород, а кровь несёт его вниз."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that send messages."
+msgstr "Нажми две, что шлют сигналы."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerves are quick. Hormones are slow, but they last longer."
+msgstr "Нервы быстрые. Гормоны медленные, но действуют дольше."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that take away waste."
+msgstr "Нажми две, что уносят отходы."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidneys make urine, and lungs breathe out carbon dioxide."
+msgstr "Почки делают мочу, а лёгкие выдыхают углекислый газ."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that turn an apple into energy for you."
+msgstr "Нажми две, что дают силы из яблока."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Digestion takes the sugar out. Blood delivers it."
+msgstr "Пищеварение берёт сахар. Кровь его разносит."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that close and clean a cut."
+msgstr "Нажми два, что закрывают и чистят порез."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Platelets close it, and white blood cells clean it."
+msgstr "Тромбоциты его закрывают, белые клетки чистят."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that keep you standing."
+msgstr "Нажми две, что держат тебя стоя."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bones hold you up, and muscles keep them in place."
+msgstr "Кости держат тебя, а мышцы держат кости."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap three that help you catch a ball."
+msgstr "Нажми три, чтобы поймать мяч."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eyes see it, nerves carry the plan, muscles do it."
+msgstr "Глаза видят, нервы несут план, мышцы делают."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that cool you after a run."
+msgstr "Нажми две, что охлаждают после бега."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your skin sweats, and warm blood comes up to it."
+msgstr "Кожа потеет, и тёплая кровь идёт к ней."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that make your heart race in a fright."
+msgstr "Нажми две, что гонят сердце при испуге."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerves call the adrenal glands, and adrenaline goes out."
+msgstr "Нервы зовут надпочечники, и выходит адреналин."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that keep the water in you right."
+msgstr "Нажми две, что следят за водой."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A hormone tells your kidneys how much water to keep."
+msgstr "Гормон говорит почкам, сколько воды оставить."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system is this part in?"
+msgstr "Из какой системы эта часть?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which one is not in this system?"
+msgstr "Что не из этой системы?"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Knee"
+msgstr "Колено"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "Not yet"
+msgstr "Ещё рано"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "Not that one"
+msgstr "Не это"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "Tap them in order"
+msgstr "Нажимай по порядку"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "Tap where it goes next"
+msgstr "Нажми, куда дальше"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "%u more to find"
+msgstr "Осталось: %u"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -9868,11 +11913,6 @@ msgstr "Что за линии видны на листе?"
 
 #: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Veins"
-msgstr "Жилки"
-
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Hairs"
 msgstr "Волоски"
 
@@ -10025,11 +12065,6 @@ msgstr "Лепестки — часть цветка, поэтому они ес
 #, fuzzy
 msgid "What do roots soak up from the soil?"
 msgstr "Что корни впитывают из почвы?"
-
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Sugar"
-msgstr "Сахар"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -10651,16 +12686,6 @@ msgstr "Без воды растение обвисает, то есть вян�
 msgid "Which gas do plants take in to make food?"
 msgstr "Какой газ растения поглощают, чтобы делать пищу?"
 
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h src/games/SpaceCourse.h
-#, fuzzy
-msgid "Carbon dioxide"
-msgstr "Углекислый газ"
-
-#: src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Helium"
-msgstr "Гелий"
-
 #: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Smoke"
@@ -11205,11 +13230,6 @@ msgstr "Лишняя вода вытекает, и корни не стоят в
 #, fuzzy
 msgid "Which mineral helps plants grow green leaves?"
 msgstr "Какой минерал помогает растениям растить зелёные листья?"
-
-#: src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/SpaceCourse.h
-#, fuzzy
-msgid "Nitrogen"
-msgstr "Азот"
 
 #: src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/MicroPolyGame.cpp
 #, fuzzy
@@ -11938,11 +13958,6 @@ msgstr "Он станет камнем"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
-msgid "It melts"
-msgstr "Он растает"
-
-#: src/games/BotanyCourse.h
-#, fuzzy
 msgid "Nothing ever"
 msgstr "Ничего"
 
@@ -12335,11 +14350,6 @@ msgstr "Что держит прямо мягкий зелёный стебел�
 #, fuzzy
 msgid "Water inside it"
 msgstr "Вода внутри него"
-
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Bones"
-msgstr "Кости"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -23613,11 +25623,6 @@ msgstr "Мышцы и движение"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Heart and blood"
-msgstr "Сердце и кровь"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Food and teeth"
 msgstr "Еда и зубы"
 
@@ -23638,11 +25643,6 @@ msgstr "Как быть здоровым"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Brain"
-msgstr "Мозг"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Run your body"
 msgstr "Управлять телом"
 
@@ -23650,11 +25650,6 @@ msgstr "Управлять телом"
 #, fuzzy
 msgid "Your brain thinks, feels and tells every part of you what to do."
 msgstr "Твой мозг думает, чувствует и говорит каждой части тела, что делать."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Eyes"
-msgstr "Глаза"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23668,11 +25663,6 @@ msgstr "Глаза впускают свет, а мозг превращает �
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Ears"
-msgstr "Уши"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Hear"
 msgstr "Слышать"
 
@@ -23683,28 +25673,13 @@ msgstr "Уши ловят звуки. А глубоко внутри они ещ
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Nose"
-msgstr "Нос"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Your nose smells, and it warms and cleans the air you breathe."
 msgstr "Нос чует запахи, а ещё согревает и очищает воздух, которым ты дышишь."
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Tongue"
-msgstr "Язык"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Your tongue tastes sweet, salty, sour and bitter things."
 msgstr "Язык чувствует сладкое, солёное, кислое и горькое."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Skin"
-msgstr "Кожа"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23715,16 +25690,6 @@ msgstr "Чувствовать касания"
 #, fuzzy
 msgid "Skin is your biggest organ. It feels touch and keeps germs out."
 msgstr "Кожа — твой самый большой орган. Она чувствует касания и не пускает микробов."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Heart"
-msgstr "Сердце"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Pump blood"
-msgstr "Качать кровь"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23743,11 +25708,6 @@ msgstr "Лёгкие вдыхают воздух и передают кисло�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Windpipe"
-msgstr "Трахея"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Carry air"
 msgstr "Проводить воздух"
 
@@ -23755,11 +25715,6 @@ msgstr "Проводить воздух"
 #, fuzzy
 msgid "Your windpipe carries air from your nose and mouth to your lungs."
 msgstr "Трахея проводит воздух из носа и рта в лёгкие."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Food pipe"
-msgstr "Пищевод"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23773,11 +25728,6 @@ msgstr "Пищевод проталкивает каждый кусочек вн
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Stomach"
-msgstr "Желудок"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Mash food"
 msgstr "Перемешивать еду"
 
@@ -23788,11 +25738,6 @@ msgstr "Желудок перемешивает еду с сильными со�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Liver"
-msgstr "Печень"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Make bile"
 msgstr "Делать желчь"
 
@@ -23800,11 +25745,6 @@ msgstr "Делать желчь"
 #, fuzzy
 msgid "Your liver makes bile for digesting fat, and cleans your blood."
 msgstr "Печень делает желчь, чтобы переваривать жир, и очищает кровь."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Kidneys"
-msgstr "Почки"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23833,11 +25773,6 @@ msgstr "Кишечник забирает из еды всё полезное, �
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Bladder"
-msgstr "Мочевой пузырь"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Hold urine"
 msgstr "Хранить мочу"
 
@@ -23848,11 +25783,6 @@ msgstr "Мочевой пузырь держит мочу, пока ты не с
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Spinal cord"
-msgstr "Спинной мозг"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Carry messages"
 msgstr "Передавать сигналы"
 
@@ -23860,11 +25790,6 @@ msgstr "Передавать сигналы"
 #, fuzzy
 msgid "Your spinal cord carries messages between brain and body."
 msgstr "Спинной мозг передаёт сигналы между мозгом и телом."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Skull"
-msgstr "Череп"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23933,11 +25858,6 @@ msgstr "Грудина держит передние концы рёбер."
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Ribs"
-msgstr "Рёбра"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Guard your lungs"
 msgstr "Защищать лёгкие"
 
@@ -23945,11 +25865,6 @@ msgstr "Защищать лёгкие"
 #, fuzzy
 msgid "Your ribs make a cage that guards your heart and lungs."
 msgstr "Рёбра образуют клетку, которая защищает сердце и лёгкие."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Spine"
-msgstr "Позвоночник"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23980,11 +25895,6 @@ msgstr "Кости предплечья"
 #, fuzzy
 msgid "Your forearm has two bones side by side: the radius and ulna."
 msgstr "В предплечье две кости рядом: лучевая и локтевая."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Pelvis"
-msgstr "Таз"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24043,11 +25953,6 @@ msgstr "Коленная чашечка, или надколенник, — ма
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Shin bone"
-msgstr "Большеберцовая кость"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Your shin bone, the tibia, carries your weight down to your foot."
 msgstr "Большеберцовая кость передаёт твой вес вниз, к стопе."
 
@@ -24063,11 +25968,6 @@ msgstr "Малоберцовая кость — тонкая кость рядо
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Foot bones"
-msgstr "Кости стопы"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Help you walk"
 msgstr "Помогать ходить"
 
@@ -24078,11 +25978,6 @@ msgstr "В каждой стопе 26 костей, которые вместе 
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Biceps"
-msgstr "Бицепс"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Bend your arm"
 msgstr "Сгибать руку"
 
@@ -24090,11 +25985,6 @@ msgstr "Сгибать руку"
 #, fuzzy
 msgid "Your biceps muscle pulls on a bone to bend your arm."
 msgstr "Бицепс тянет кость и сгибает руку."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Diaphragm"
-msgstr "Диафрагма"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24120,11 +26010,6 @@ msgstr "Выпрямлять ногу"
 #, fuzzy
 msgid "Your quadriceps, on the front of your thigh, straighten your knee."
 msgstr "Квадрицепс на передней стороне бедра выпрямляет колено."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Calf muscle"
-msgstr "Икроножная мышца"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24165,11 +26050,6 @@ msgstr "Бедро"
 #, fuzzy
 msgid "Your hip is a ball and socket joint that carries your weight."
 msgstr "Тазобедренный сустав шаровидный и держит твой вес."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Knee"
-msgstr "Колено"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24343,18 +26223,8 @@ msgstr "Что передаёт сигналы от органов чувств 
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Nerves"
-msgstr "Нервы"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Hair"
 msgstr "Волосы"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Muscles"
-msgstr "Мышцы"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24370,11 +26240,6 @@ msgstr "Что сметает пыль с глаз?"
 #, fuzzy
 msgid "Eyelashes"
 msgstr "Ресницы"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Teeth"
-msgstr "Зубы"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24630,11 +26495,6 @@ msgstr "По какой трубке еда идёт изо рта в желуд
 #, fuzzy
 msgid "Vein"
 msgstr "Вена"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Tendon"
-msgstr "Сухожилие"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -25273,11 +27133,6 @@ msgstr "Какая мышца разгибает руку?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Triceps"
-msgstr "Трицепс"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Biceps bends your arm and triceps straightens it: a team of two."
 msgstr "Бицепс сгибает руку, а трицепс разгибает: команда из двух."
 
@@ -25543,16 +27398,6 @@ msgstr "Как называются крошечные воздушные меш
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Air sacs"
-msgstr "Альвеолы"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Air tubes"
-msgstr "Бронхи"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Blood cells"
 msgstr "Клетки крови"
 
@@ -25640,11 +27485,6 @@ msgstr "Ногти на ногах"
 #, fuzzy
 msgid "Eyebrows"
 msgstr "Брови"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Hairs and sticky mucus in your nose catch dust and germs."
-msgstr "Волоски и липкая слизь в носу ловят пыль и микробов."
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -25763,11 +27603,6 @@ msgstr "Какие сосуды несут кровь от сердца?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Arteries"
-msgstr "Артерии"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Tendons"
 msgstr "Сухожилия"
 
@@ -25830,21 +27665,6 @@ msgstr "Помогают видеть"
 #, fuzzy
 msgid "When germs get in, your white blood cells hunt them down."
 msgstr "Когда микробы попадают внутрь, белые клетки крови охотятся на них."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "What helps a cut stop bleeding?"
-msgstr "Что помогает остановить кровь из пореза?"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Platelets"
-msgstr "Тромбоциты"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Tears"
-msgstr "Слёзы"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -25973,11 +27793,6 @@ msgstr "Как называются самые тонкие кровеносны
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Capillaries"
-msgstr "Капилляры"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Capillaries are thinner than a hair, and reach every part of you."
 msgstr "Капилляры тоньше волоса и доходят до каждой части тела."
 
@@ -26005,16 +27820,6 @@ msgstr "Желчь"
 #, fuzzy
 msgid "Plasma is mostly water. It carries food and waste round you."
 msgstr "Плазма — это в основном вода. Она разносит по телу питание и отходы."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Where are new blood cells made?"
-msgstr "Где делаются новые клетки крови?"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Bone marrow"
-msgstr "Костный мозг"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -26103,11 +27908,6 @@ msgstr "Где начинается пищеварение?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Mouth"
-msgstr "Рот"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Chewing and saliva start breaking food down in your mouth."
 msgstr "Жевание и слюна начинают расщеплять еду уже во рту."
 
@@ -26163,11 +27963,6 @@ msgstr "Сильные соки"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Blood"
-msgstr "Кровь"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Stomach juice is so strong that the stomach lines itself with slime."
 msgstr "Желудочный сок такой сильный, что желудок покрывает себя изнутри слизью."
 
@@ -26175,16 +27970,6 @@ msgstr "Желудочный сок такой сильный, что желуд
 #, fuzzy
 msgid "Where is most food taken into your blood?"
 msgstr "Где большая часть еды попадает в кровь?"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Small intestine"
-msgstr "Тонкий кишечник"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Large intestine"
-msgstr "Толстый кишечник"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -26493,11 +28278,6 @@ msgstr "Мозжечок"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Eardrum"
-msgstr "Барабанная перепонка"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "The cerebellum, at the back of your brain, keeps your moves smooth."
 msgstr "Мозжечок в задней части мозга делает твои движения плавными."
 
@@ -26655,11 +28435,6 @@ msgstr "Крошечные мышцы"
 #, fuzzy
 msgid "Cold blood"
 msgstr "Холодная кровь"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Sweat"
-msgstr "Пот"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -27588,21 +29363,6 @@ msgstr "Свет в глазу"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Pupil"
-msgstr "Зрачок"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Lens"
-msgstr "Хрусталик"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Retina"
-msgstr "Сетчатка"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Optic nerve"
 msgstr "Зрительный нерв"
 
@@ -27640,21 +29400,6 @@ msgstr "Звук в ухе"
 #, fuzzy
 msgid "Ear flap"
 msgstr "Ушная раковина"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Ear canal"
-msgstr "Слуховой проход"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Ear bones"
-msgstr "Слуховые косточки"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Cochlea"
-msgstr "Улитка"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy

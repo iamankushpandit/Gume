@@ -80,3 +80,4 @@ const AppMetadata& botanyAppMetadata();
 const AppMetadata& humanBodyAppMetadata();
 const AppMetadata& animalsAppMetadata();
 const AppMetadata& mixBagAppMetadata();
+const AppMetadata& bodySystemsAppMetadata();

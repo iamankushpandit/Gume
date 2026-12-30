@@ -65,7 +65,7 @@ msgstr "सिक्के और नोट।"
 msgid "Coins, notes and change in six currencies."
 msgstr "छह देशों के सिक्के, नोट और छुट्टे।"
 
-#: src/games/MoneyGame.cpp src/games/GreWordsGame.cpp src/games/MathGame.cpp src/games/MultiplicationGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp src/games/FractionGame.cpp src/games/SortGame.cpp src/games/ColorMixGame.cpp src/games/StatesGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/PercentCircleGame.cpp src/games/ElementsGame.cpp src/games/SpaceGame.cpp src/games/RomanGame.cpp src/games/CircuitsGame.cpp src/games/WordSearchGame.cpp src/games/MosaicGame.cpp src/games/SpanishGame.cpp src/games/CrosswordGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/AnimalsGame.cpp
+#: src/games/MoneyGame.cpp src/games/GreWordsGame.cpp src/games/MathGame.cpp src/games/MultiplicationGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp src/games/FractionGame.cpp src/games/SortGame.cpp src/games/ColorMixGame.cpp src/games/StatesGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/PercentCircleGame.cpp src/games/ElementsGame.cpp src/games/SpaceGame.cpp src/games/RomanGame.cpp src/games/CircuitsGame.cpp src/games/WordSearchGame.cpp src/games/MosaicGame.cpp src/games/SpanishGame.cpp src/games/CrosswordGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/AnimalsGame.cpp src/games/BodySystemsGame.cpp
 #, fuzzy
 msgid "pts"
 msgstr "अंक"
@@ -955,6 +955,21 @@ msgstr "सारे क्विज़ एक साथ।"
 msgid "Questions from every quiz, mixed together."
 msgstr "हर क्विज़ के सवाल, मिले-जुले।"
 
+#: src/games/BodySystemsGame.cpp
+#, fuzzy
+msgid "Body Systems"
+msgstr "शरीर के तंत्र"
+
+#: src/games/BodySystemsGame.cpp
+#, fuzzy
+msgid "How it works together."
+msgstr "सब साथ काम करते हैं।"
+
+#: src/games/BodySystemsGame.cpp
+#, fuzzy
+msgid "Heart, lungs, nerves and more, as a team."
+msgstr "दिल, फेफड़े, नसें: एक टीम।"
+
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Scores"
@@ -1060,7 +1075,7 @@ msgstr "अभी नहीं"
 msgid "Prev"
 msgstr "पीछे"
 
-#: src/engine/AppRuntimeLauncher.cpp src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/AboutApp.cpp src/games/CircuitsDraw.cpp src/games/GreWordsGame.cpp src/games/LetterTracerDraw.cpp src/games/OddOneOutModes.cpp src/games/ProfileDraw.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/games/WordSearchNoList.cpp src/ui/Ui.cpp src/wasm/ExpansionsApp.cpp host/src/HostParty.cpp host/src/HostTft.cpp
+#: src/engine/AppRuntimeLauncher.cpp src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/AboutApp.cpp src/games/BodySystemsDraw.cpp src/games/CircuitsDraw.cpp src/games/GreWordsGame.cpp src/games/LetterTracerDraw.cpp src/games/OddOneOutModes.cpp src/games/ProfileDraw.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/games/WordSearchNoList.cpp src/ui/Ui.cpp src/wasm/ExpansionsApp.cpp host/src/HostParty.cpp host/src/HostTft.cpp
 #, fuzzy
 msgid "Next"
 msgstr "आगे"
@@ -1561,7 +1576,7 @@ msgctxt "button"
 msgid "Close"
 msgstr "बंद करो"
 
-#: src/engine/SetupDraw.cpp src/games/LudoLobby.cpp src/games/LudoPanel.cpp src/games/MicroPolyRules.cpp host/src/HostParty.cpp
+#: src/engine/SetupDraw.cpp src/games/BodySystemsDraw.cpp src/games/LudoLobby.cpp src/games/LudoPanel.cpp src/games/MicroPolyRules.cpp host/src/HostParty.cpp
 #, fuzzy
 msgid "Start"
 msgstr "शुरू"
@@ -3196,7 +3211,7 @@ msgstr "मछलियाँ पानी के नीचे साँस ल�
 msgid "Gills"
 msgstr "गलफड़े"
 
-#: src/games/AnimalsCourse.h src/games/HumanBodyCourse.h
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Lungs"
 msgstr "फेफड़े"
@@ -3391,12 +3406,12 @@ msgstr "बिल्ली अपनी मूँछों का क्या �
 msgid "Feeling its way"
 msgstr "रास्ता टटोलना"
 
-#: src/games/AnimalsCourse.h
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h
 #, fuzzy
 msgid "Eating"
 msgstr "खाना"
 
-#: src/games/AnimalsCourse.h src/games/HumanBodyCourse.h
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Hearing"
 msgstr "सुनना"
@@ -3476,7 +3491,7 @@ msgstr "चर्बी"
 msgid "Water"
 msgstr "पानी"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h src/games/SpaceCourse.h
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h src/games/SpaceCourse.h
 #, fuzzy
 msgid "Air"
 msgstr "हवा"
@@ -3556,7 +3571,7 @@ msgstr "गैंडा अपने सींग का क्या करत�
 msgid "Defending itself"
 msgstr "अपनी रक्षा"
 
-#: src/games/AnimalsCourse.h src/games/HumanBodyCourse.h
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Breathing"
 msgstr "साँस लेना"
@@ -4551,7 +4566,7 @@ msgstr "डॉल्फ़िन स्तनधारी है, इसलि�
 msgid "What do fish take from water to breathe?"
 msgstr "मछलियाँ साँस लेने के लिए पानी से क्या लेती हैं?"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/HumanBodyCourse.h src/games/SpaceCourse.h
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/HumanBodyCourse.h src/games/SpaceCourse.h
 #, fuzzy
 msgid "Oxygen"
 msgstr "ऑक्सीजन"
@@ -7801,7 +7816,7 @@ msgstr "एक भी नहीं बचा"
 msgid "Very old"
 msgstr "बहुत पुराना"
 
-#: src/games/AnimalsCourse.h src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h src/games/SystemInfoApp.cpp src/hal/PowerLedger.cpp
 #, fuzzy
 msgid "Asleep"
 msgstr "सो रही"
@@ -9246,12 +9261,12 @@ msgstr "%s किस तरह का जानवर है?"
 msgid "What is a baby %s called?"
 msgstr "%s के बच्चे को क्या कहते हैं?"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MultiplicationCourse.h src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BodySystemsDraw.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MultiplicationCourse.h src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
 #, fuzzy
 msgid "Tap the answer"
 msgstr "जवाब दबाओ"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
+#: src/games/AnimalsGame.cpp src/games/BodySystemsDraw.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
 #, fuzzy
 msgid "Level %u"
 msgstr "स्तर %u"
@@ -9261,7 +9276,7 @@ msgstr "स्तर %u"
 msgid "Correct %u"
 msgstr "सही %u"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/FractionGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/TimeGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BodySystemsDraw.cpp src/games/BotanyGame.cpp src/games/FractionGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/TimeGame.cpp
 #, fuzzy
 msgid "Streak %u"
 msgstr "लगातार %u"
@@ -9520,6 +9535,2036 @@ msgstr "%s खेल में नहीं"
 #, fuzzy
 msgid "%s gone quiet"
 msgstr "%s चुप है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Meet the systems"
+msgstr "तंत्रों से मिलो"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your body is a team of systems. Each has a job, and they help each other."
+msgstr "तुम्हारा शरीर तंत्रों की टीम है। सबका अपना काम है, और सब मदद करते हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Bones"
+msgstr "हड्डियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bones hold you up, guard the soft parts and give muscles something to pull."
+msgstr "हड्डियाँ तुम्हें थामती हैं, नरम अंग बचाती हैं और पेशियों को सहारा देती हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Muscles"
+msgstr "मांसपेशियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your brain sends a message, a muscle pulls on a bone, and you move."
+msgstr "दिमाग संदेश भेजता है, पेशी हड्डी खींचती है, और तुम हिलते हो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Air comes in, its oxygen goes into your blood, and used air goes out."
+msgstr "हवा अंदर आती है, ऑक्सीजन खून में जाती है, और पुरानी हवा बाहर।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Heart and blood"
+msgstr "दिल और खून"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your heart sends blood to your lungs, and then all round your body."
+msgstr "दिल खून को फेफड़ों में भेजता है, फिर पूरे शरीर में।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Digestion"
+msgstr "पाचन"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Food travels down a long tube, and your body takes what it needs."
+msgstr "खाना एक लंबी नली से जाता है, और शरीर ज़रूरत की चीज़ें लेता है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Nerves"
+msgstr "तंत्रिकाएँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A touch sends a message to your brain, and your brain sends one back."
+msgstr "छूने से दिमाग को संदेश जाता है, और दिमाग जवाब भेजता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin and senses"
+msgstr "त्वचा और इंद्रियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin, eyes, ears, nose and tongue tell your brain about the world."
+msgstr "त्वचा, आँख, कान, नाक और जीभ दिमाग को दुनिया बताते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidneys and water"
+msgstr "गुर्दे और पानी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidneys clean your blood. Waste and spare water leave as urine."
+msgstr "गुर्दे खून साफ़ करते हैं। गंदगी और फालतू पानी पेशाब बनता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Defences"
+msgstr "बचाव"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Germs try to get in. Your body blocks them, finds them and fights them."
+msgstr "कीटाणु अंदर आना चाहते हैं। शरीर उन्हें रोकता, ढूँढता और लड़ता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hormones"
+msgstr "हार्मोन"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Glands put messages into your blood, and blood carries them everywhere."
+msgstr "ग्रंथियाँ खून में संदेश डालती हैं, और खून उन्हें सब जगह ले जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "All together"
+msgstr "सब मिलकर"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Running, eating or being ill: your systems always work as a team."
+msgstr "दौड़ना, खाना या बीमार होना: तंत्र हमेशा टीम में काम करते हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Skull"
+msgstr "खोपड़ी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What guards your brain?"
+msgstr "दिमाग को कौन बचाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your skull is a helmet of bone round your brain."
+msgstr "खोपड़ी दिमाग के लिए हड्डी का हेलमेट है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Ribs"
+msgstr "पसलियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes a cage round your lungs?"
+msgstr "फेफड़ों के चारों ओर पिंजरा कौन है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your ribs bend a little as you breathe, and guard your heart too."
+msgstr "साँस लेते समय पसलियाँ हिलती हैं, और दिल को भी बचाती हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Spine"
+msgstr "रीढ़"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What holds your back upright?"
+msgstr "पीठ को सीधा कौन रखता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your spine is a stack of small bones called vertebrae."
+msgstr "रीढ़ छोटी हड्डियों का ढेर है। इन्हें कशेरुका कहते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thigh bone"
+msgstr "जाँघ की हड्डी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which bone is your longest?"
+msgstr "सबसे लंबी हड्डी कौन सी है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your thigh bone, the femur, is your longest and strongest."
+msgstr "जाँघ की हड्डी, फीमर, सबसे लंबी और मज़बूत है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Pelvis"
+msgstr "श्रोणि"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What joins your legs to your spine?"
+msgstr "पैरों को रीढ़ से कौन जोड़ता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your pelvis is a strong ring that passes your weight to your legs."
+msgstr "श्रोणि मज़बूत घेरा है। वह वज़न पैरों को देती है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Bone marrow"
+msgstr "अस्थि मज्जा"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Where are new blood cells made?"
+msgstr "नई रक्त कोशिकाएँ कहाँ बनती हैं?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Marrow, the soft middle of some bones, makes blood cells all day."
+msgstr "कुछ हड्डियों के अंदर की मज्जा दिन भर खून बनाती है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Biceps"
+msgstr "बाइसेप्स"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What bends your arm?"
+msgstr "बाँह को कौन मोड़ता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Muscles only pull. Your biceps pulls, and your arm bends."
+msgstr "पेशी सिर्फ़ खींचती है। बाइसेप्स खींचता है, बाँह मुड़ती है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Triceps"
+msgstr "ट्राइसेप्स"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What straightens your arm?"
+msgstr "बाँह को सीधा कौन करता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Biceps and triceps take turns: one pulls while the other rests."
+msgstr "बाइसेप्स और ट्राइसेप्स बारी लेते हैं: एक खींचे, दूसरा आराम करे।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thigh muscle"
+msgstr "जाँघ की पेशी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What straightens your knee?"
+msgstr "घुटने को सीधा कौन करता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The big muscles on the front of your thigh kick a ball."
+msgstr "जाँघ की बड़ी पेशियाँ गेंद को किक मारती हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Calf muscle"
+msgstr "पिंडली की मांसपेशी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What lifts your heel?"
+msgstr "एड़ी को कौन उठाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your calf muscle pulls your heel up at every step."
+msgstr "पिंडली की पेशी हर कदम पर एड़ी उठाती है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Tendon"
+msgstr "कंडरा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What ties a muscle to a bone?"
+msgstr "पेशी को हड्डी से कौन बाँधता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A muscle pulls its tendon, and the tendon pulls the bone."
+msgstr "पेशी कंडरा को खींचती है, और कंडरा हड्डी को।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Nose"
+msgstr "नाक"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What first warms and cleans air?"
+msgstr "हवा को सबसे पहले कौन गर्म करता है?"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Hairs and sticky mucus in your nose catch dust and germs."
+msgstr "नाक के बाल और चिपचिपा बलगम धूल और कीटाणुओं को पकड़ लेते हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Windpipe"
+msgstr "श्वास नली"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What carries air down your neck?"
+msgstr "गले से हवा नीचे कौन ले जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Rings of springy cartilage keep your windpipe open."
+msgstr "उपास्थि के छल्ले श्वास नली को खुला रखते हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Air tubes"
+msgstr "वायु नलियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What spreads air through your lungs?"
+msgstr "फेफड़ों में हवा कौन फैलाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The tubes branch like a tree, thinner and thinner."
+msgstr "नलियाँ पेड़ जैसी बँटती हैं, और पतली होती जाती हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Air sacs"
+msgstr "वायु कोष"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Where does oxygen enter your blood?"
+msgstr "ऑक्सीजन खून में कहाँ जाती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You have millions of air sacs. Their walls are very thin."
+msgstr "तुम्हारे पास लाखों वायु थैलियाँ हैं, बहुत पतली दीवारों वाली।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Diaphragm"
+msgstr "डायाफ़्राम"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which muscle pulls air in?"
+msgstr "कौन सी पेशी हवा खींचती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It moves down under your lungs, and air rushes in."
+msgstr "यह फेफड़ों के नीचे सरकता है, और हवा अंदर आती है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Heart"
+msgstr "दिल"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What pumps your blood?"
+msgstr "खून को कौन पंप करता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your heart is a muscle about as big as your fist."
+msgstr "दिल एक पेशी है, तुम्हारी मुट्ठी जितनी।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Arteries"
+msgstr "धमनियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What carries blood away from your heart?"
+msgstr "दिल से खून दूर कौन ले जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Artery walls are thick, because the heart pushes hard."
+msgstr "धमनी की दीवार मोटी है, क्योंकि दिल ज़ोर से धकेलता है।"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Veins"
+msgstr "नसें"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What brings blood back to your heart?"
+msgstr "खून को दिल तक वापस कौन लाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Valves in many veins stop blood from slipping back."
+msgstr "कई शिराओं में वाल्व खून को वापस नहीं जाने देते।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Capillaries"
+msgstr "केशिकाएँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which blood vessels are thinnest?"
+msgstr "सबसे पतली नलियाँ कौन सी हैं?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Here oxygen and food pass from your blood to your cells."
+msgstr "यहाँ ऑक्सीजन और भोजन खून से कोशिकाओं में जाते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Red blood cells"
+msgstr "लाल रक्त कोशिकाएँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which cells carry oxygen for you?"
+msgstr "ऑक्सीजन कौन सी कोशिकाएँ ले जाती हैं?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Red blood cells carry oxygen, and they make blood red."
+msgstr "लाल कोशिकाएँ ऑक्सीजन ले जाती हैं और खून को लाल बनाती हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Platelets"
+msgstr "प्लेटलेट्स"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "What helps a cut stop bleeding?"
+msgstr "कटने पर खून रोकने में क्या मदद करता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Platelets stick together and plug the cut."
+msgstr "प्लेटलेट चिपककर घाव बंद करते हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Teeth"
+msgstr "दाँत"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What cuts and crushes your food?"
+msgstr "खाना कौन काटता और पीसता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Small pieces are easier to swallow and to digest."
+msgstr "छोटे टुकड़े निगलना और पचाना आसान है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Food pipe"
+msgstr "भोजन नली"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What takes food to your stomach?"
+msgstr "खाना पेट तक कौन ले जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Its muscles push the food along in waves."
+msgstr "इसकी पेशियाँ खाने को लहरों में धकेलती हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Stomach"
+msgstr "आमाशय"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What mixes food with strong acid?"
+msgstr "खाने में तेज़ अम्ल कौन मिलाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The acid breaks food up and kills many germs."
+msgstr "अम्ल खाना तोड़ता है और कई कीटाणु मारता है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Small intestine"
+msgstr "छोटी आँत"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Where does most food enter your blood?"
+msgstr "ज़्यादा खाना खून में कहाँ जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It is long and folded, so it can soak up a lot."
+msgstr "यह लंबी और मुड़ी हुई है, इसलिए बहुत सोखती है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Large intestine"
+msgstr "बड़ी आँत"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What soaks up water at the end?"
+msgstr "आखिर में पानी कौन सोखता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It takes back water. What is left becomes poo."
+msgstr "यह पानी वापस लेती है। बाकी मल बनता है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Liver"
+msgstr "जिगर"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes bile to help with fat?"
+msgstr "चर्बी के लिए पित्त कौन बनाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Food never goes through your liver. It sends its bile in."
+msgstr "खाना जिगर से नहीं गुज़रता। जिगर अपना पित्त भेजता है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Brain"
+msgstr "दिमाग"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes the plans?"
+msgstr "योजना कौन बनाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your brain takes in messages and decides what to do."
+msgstr "दिमाग संदेश लेता है और तय करता है क्या करना है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Spinal cord"
+msgstr "मेरुरज्जु"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What runs down inside your spine?"
+msgstr "रीढ़ के अंदर क्या जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Messages go up and down it, between brain and body."
+msgstr "इसमें दिमाग और शरीर के बीच संदेश आते-जाते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Leg nerve"
+msgstr "पैर की नस"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which nerve runs to your toes?"
+msgstr "पैर की उँगलियों तक कौन सी नस जाती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerves branch out from your spinal cord to every part."
+msgstr "मेरुरज्जु से नसें हर अंग तक जाती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Reflex"
+msgstr "प्रतिवर्त"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What moves you before you think?"
+msgstr "सोचने से पहले कौन हिलाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A reflex can turn round in your spinal cord, to be quick."
+msgstr "प्रतिवर्त मेरुरज्जु से ही लौट सकता है, ताकि जल्दी हो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerve cell"
+msgstr "नस की कोशिका"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which cell passes messages on?"
+msgstr "संदेश कौन सी कोशिका देती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerve cells, called neurons, pass a message one to the next."
+msgstr "नस की कोशिकाएँ, न्यूरॉन, एक-दूसरे को संदेश देती हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Skin"
+msgstr "त्वचा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What feels touch all over you?"
+msgstr "पूरे शरीर पर छूना कौन महसूस करता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin is your biggest organ, and it keeps germs out."
+msgstr "त्वचा सबसे बड़ा अंग है, और कीटाणु रोकती है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Eyes"
+msgstr "आँखें"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What turns light into messages?"
+msgstr "रोशनी को संदेश कौन बनाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your brain turns the messages from your eyes into a picture."
+msgstr "दिमाग आँखों के संदेशों से चित्र बनाता है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Ears"
+msgstr "कान"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What turns sound into messages?"
+msgstr "आवाज़ को संदेश कौन बनाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your ears also help you to balance."
+msgstr "कान तुम्हें संतुलन रखने में भी मदद करते हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Tongue"
+msgstr "जीभ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What tells sweet from salty?"
+msgstr "मीठा या नमकीन, कौन बताता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Taste buds on your tongue taste. Your nose adds the flavour."
+msgstr "जीभ स्वाद लेती है। नाक उसमें खुशबू जोड़ती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sweat glands"
+msgstr "पसीने की ग्रंथियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What in your skin cools you down?"
+msgstr "त्वचा में तुम्हें ठंडा कौन करता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "As sweat dries, it takes heat away from your skin."
+msgstr "पसीना सूखते समय त्वचा की गर्मी ले जाता है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Kidneys"
+msgstr "गुर्दे"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which two organs clean your blood?"
+msgstr "कौन से दो अंग खून साफ़ करते हैं?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your kidneys clean all your blood many times a day."
+msgstr "गुर्दे दिन में कई बार सारा खून साफ़ करते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Ureters"
+msgstr "मूत्र नलियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What takes urine to your bladder?"
+msgstr "पेशाब को मूत्राशय तक कौन ले जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A thin tube runs down from each kidney."
+msgstr "हर गुर्दे से एक पतली नली नीचे जाती है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Bladder"
+msgstr "मूत्राशय"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What stores your urine?"
+msgstr "पेशाब कौन जमा रखता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It stretches as it fills, and tells your brain it is time."
+msgstr "यह भरने पर फैलता है और दिमाग को बताता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidney filters"
+msgstr "गुर्दे की छलनियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which tiny parts sieve your blood?"
+msgstr "कौन से छोटे हिस्से खून छानते हैं?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Each kidney has about a million tiny filters."
+msgstr "हर गुर्दे में करीब दस लाख छोटी छलनियाँ हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "White blood cells"
+msgstr "सफ़ेद रक्त कोशिकाएँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What hunts germs inside you?"
+msgstr "शरीर में कीटाणु कौन पकड़ता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Some white blood cells swallow germs whole."
+msgstr "कुछ सफ़ेद कोशिकाएँ कीटाणु को पूरा निगल जाती हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Tears"
+msgstr "आँसू"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What washes germs from your eyes?"
+msgstr "आँखों से कीटाणु कौन धोता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tears wash your eyes, and can kill some germs."
+msgstr "आँसू आँखें धोते हैं और कुछ कीटाणु मारते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Mucus"
+msgstr "बलगम"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What traps germs in your nose?"
+msgstr "नाक में कीटाणु कौन पकड़ता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Mucus is sticky. You blow it out or swallow it, germs and all."
+msgstr "बलगम चिपचिपा है। कीटाणु उसी के साथ निकल जाते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lymph nodes"
+msgstr "लसीका गाँठें"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What swells when germs are caught?"
+msgstr "कीटाणु पकड़ने पर क्या सूजता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lumps in your neck can be lymph nodes busy with a cold."
+msgstr "गले की गाँठें ज़ुकाम से लड़ती लसीका गाँठें हो सकती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Antibodies"
+msgstr "एंटीबॉडी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What sticks to one kind of germ?"
+msgstr "एक ही तरह के कीटाणु से क्या चिपकता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Each antibody fits one germ, as a key fits a lock."
+msgstr "हर एंटीबॉडी एक कीटाणु पर बैठती है, जैसे ताले में चाबी।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Pituitary"
+msgstr "पीयूष ग्रंथि"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which gland tells other glands what to do?"
+msgstr "बाकी ग्रंथियों को कौन बताती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It is as small as a pea, and it helps you grow."
+msgstr "यह मटर जितनी छोटी है, और बढ़ने में मदद करती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thyroid"
+msgstr "थायरॉइड"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which gland sets how fast you use energy?"
+msgstr "ऊर्जा खर्च की रफ़्तार कौन तय करती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your thyroid is at the front of your neck, like a butterfly."
+msgstr "थायरॉइड गले में आगे है, तितली जैसी।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Adrenal glands"
+msgstr "अधिवृक्क ग्रंथियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes adrenaline in a fright?"
+msgstr "डर में एड्रेनालिन कौन बनाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Adrenaline makes your heart beat faster, ready to run."
+msgstr "एड्रेनालिन से दिल तेज़ धड़कता है, दौड़ने को तैयार।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Pancreas"
+msgstr "अग्न्याशय"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes insulin?"
+msgstr "इंसुलिन कौन बनाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Insulin lets sugar go from your blood into your cells."
+msgstr "इंसुलिन चीनी को खून से कोशिकाओं में जाने देता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Pineal gland"
+msgstr "पीनियल ग्रंथि"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which gland helps you feel sleepy?"
+msgstr "नींद लाने में कौन मदद करती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It makes melatonin when it gets dark."
+msgstr "अँधेरा होने पर यह मेलाटोनिन बनाती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You stand up. Your weight goes down to the ground."
+msgstr "तुम खड़े होते हो। वज़न ज़मीन तक जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Each bone hands your weight to the next one down."
+msgstr "हर हड्डी वज़न नीचे वाली हड्डी को देती है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Shin bone"
+msgstr "पिंडली की हड्डी"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Foot bones"
+msgstr "पैर की हड्डियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A broken bone mends itself."
+msgstr "टूटी हड्डी खुद जुड़ती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A cast only holds the bone still. The bone does the mending."
+msgstr "प्लास्टर हड्डी को बस थामता है। हड्डी खुद जुड़ती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood clot forms"
+msgstr "खून जमता है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Soft bridge grows"
+msgstr "नरम पुल बनता है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hard bone grows"
+msgstr "सख्त हड्डी बनती है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bone gets its shape"
+msgstr "हड्डी आकार लेती है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You decide to bend your arm."
+msgstr "तुम बाँह मोड़ना तय करते हो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The message takes far less than a second."
+msgstr "संदेश को एक सेकंड से बहुत कम लगता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Arm nerve"
+msgstr "बाँह की नस"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Forearm bone"
+msgstr "कलाई की ओर की हड्डी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You breathe in. Follow the air."
+msgstr "तुम साँस लेते हो। हवा के पीछे चलो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Used air goes back out the same way."
+msgstr "पुरानी हवा उसी रास्ते बाहर जाती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Throat"
+msgstr "गला"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood to the heart"
+msgstr "दिल को खून"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "How does a breath begin?"
+msgstr "साँस कैसे शुरू होती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lungs cannot pull air in alone. The diaphragm does most of it."
+msgstr "फेफड़े अकेले हवा नहीं खींचते। ज़्यादा काम डायाफ्राम करता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Diaphragm pulls down"
+msgstr "डायाफ्राम नीचे"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Chest gets bigger"
+msgstr "छाती फैलती है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Air rushes in"
+msgstr "हवा अंदर आती है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Oxygen enters blood"
+msgstr "खून में ऑक्सीजन"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood leaves your toes. Follow it round."
+msgstr "खून पैर की उँगलियों से चला। पीछे चलो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "One trip round takes a minute or less when you rest."
+msgstr "आराम में एक चक्कर एक मिनट या कम लेता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Heart, right side"
+msgstr "दिल, दायाँ हिस्सा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Heart, left side"
+msgstr "दिल, बायाँ हिस्सा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood takes oxygen from your lungs to your toes."
+msgstr "खून फेफड़ों से ऑक्सीजन पैर की उँगलियों तक ले जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Then veins bring the blood all the way back up."
+msgstr "फिर शिराएँ खून को वापस ऊपर लाती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Belly artery"
+msgstr "पेट की धमनी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thigh artery"
+msgstr "जाँघ की धमनी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Toes"
+msgstr "पैर की उँगलियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You eat an apple. Follow it down."
+msgstr "तुमने सेब खाया। उसके पीछे चलो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The whole trip can take a day or more."
+msgstr "पूरे सफ़र में एक दिन या ज़्यादा लग सकता है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Mouth"
+msgstr "मुँह"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What happens to one bite?"
+msgstr "एक कौर का क्या होता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Digestion starts in your mouth, before you swallow."
+msgstr "पाचन मुँह में ही शुरू होता है, निगलने से पहले।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Teeth crush it"
+msgstr "दाँत पीसते हैं"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You swallow it"
+msgstr "तुम निगलते हो"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Acid breaks it up"
+msgstr "अम्ल तोड़ता है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It goes into blood"
+msgstr "खून में जाता है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A feather touches your fingertip."
+msgstr "एक पंख उँगली को छूता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You feel the touch when the message reaches your brain."
+msgstr "संदेश दिमाग तक पहुँचे, तब छूना महसूस होता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Fingertip"
+msgstr "उँगली का सिरा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hot! A reflex in your spinal cord saves your hand."
+msgstr "गर्म! मेरुरज्जु का प्रतिवर्त हाथ बचाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your hand is already moving when your brain feels it."
+msgstr "दिमाग को पता चले, तब तक हाथ हिल चुका होता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin feels heat"
+msgstr "त्वचा को गर्मी लगी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerve tells the cord"
+msgstr "नस ने रज्जु को बताया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Cord tells a muscle"
+msgstr "रज्जु ने पेशी को बताया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hand jumps back"
+msgstr "हाथ पीछे हटा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Brain feels pain"
+msgstr "दिमाग को दर्द हुआ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You look at a star. Follow the light."
+msgstr "तुम तारा देखते हो। रोशनी के पीछे चलो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your eyes catch the light, but your brain does the seeing."
+msgstr "आँखें रोशनी पकड़ती हैं, पर देखता दिमाग है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Pupil"
+msgstr "पुतली"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Lens"
+msgstr "लेंस"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Retina"
+msgstr "रेटिना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eye nerve"
+msgstr "आँख की नस"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A bell rings. Follow the sound."
+msgstr "घंटी बजी। आवाज़ के पीछे चलो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The three ear bones are the smallest in your body."
+msgstr "कान की तीन हड्डियाँ शरीर में सबसे छोटी हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Ear canal"
+msgstr "कान की नली"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Eardrum"
+msgstr "कान का पर्दा"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Ear bones"
+msgstr "कान की हड्डियाँ"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Cochlea"
+msgstr "कॉक्लिया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hearing nerve"
+msgstr "कान की नस"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Follow the waste out of your blood."
+msgstr "खून से निकली गंदगी के पीछे चलो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Most of the water your kidneys filter goes back to your blood."
+msgstr "गुर्दे का छाना ज़्यादातर पानी खून में लौटता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidney"
+msgstr "गुर्दा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Ureter"
+msgstr "मूत्र नली"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Out as urine"
+msgstr "पेशाब बाहर"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Why do you get thirsty?"
+msgstr "प्यास क्यों लगती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thirst is your brain asking for water."
+msgstr "प्यास यानी दिमाग पानी माँग रहा है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You sweat a lot"
+msgstr "बहुत पसीना आया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood gets saltier"
+msgstr "खून नमकीन हुआ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Brain notices"
+msgstr "दिमाग ने जाना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You feel thirsty"
+msgstr "प्यास लगी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You drink"
+msgstr "तुमने पानी पिया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A germ gets into a cut."
+msgstr "कीटाणु घाव में घुसा।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Red and warm round a cut means blood is bringing help."
+msgstr "घाव के पास लाल और गर्म: खून मदद ला रहा है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Germ gets in"
+msgstr "कीटाणु अंदर आया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood brings help"
+msgstr "खून मदद लाया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "White cells eat it"
+msgstr "सफ़ेद ने उसे खाया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "New skin grows"
+msgstr "नई त्वचा बनी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your body meets a germ for the first time."
+msgstr "शरीर एक कीटाणु से पहली बार मिला।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Next time, your body is ready much sooner."
+msgstr "अगली बार शरीर बहुत जल्दी तैयार होगा।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "New germ comes"
+msgstr "नया कीटाणु आया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "White cells learn it"
+msgstr "सफ़ेद ने उसे सीखा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Antibodies made"
+msgstr "एंटीबॉडी बनीं"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Germ is beaten"
+msgstr "कीटाणु हारा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lymph washes a germ away from a cut finger."
+msgstr "लसीका कटी उँगली से कीटाणु बहाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lymph is a clear liquid. Its nodes filter germs out."
+msgstr "लसीका साफ़ द्रव है। गाँठें कीटाणु छानती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Finger"
+msgstr "उँगली"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lymph tube"
+msgstr "लसीका नली"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Armpit node"
+msgstr "बगल की गाँठ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Back to the blood"
+msgstr "वापस खून में"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A loud bang gives you a fright."
+msgstr "ज़ोर की आवाज़ से तुम डरे।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "When the fright is over, your heart slows down again."
+msgstr "डर जाने पर दिल फिर धीमा हो जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Heart beats fast"
+msgstr "दिल तेज़ धड़का"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It is getting late."
+msgstr "देर हो रही है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bright light in the evening can keep you awake."
+msgstr "शाम की तेज़ रोशनी नींद भगा सकती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It gets dark"
+msgstr "अँधेरा हुआ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eyes tell the brain"
+msgstr "आँखों ने बताया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Melatonin is made"
+msgstr "मेलाटोनिन बना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You feel sleepy"
+msgstr "नींद आई"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You have eaten a sweet pear."
+msgstr "तुमने मीठी नाशपाती खाई।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your cells burn the sugar for energy."
+msgstr "कोशिकाएँ ऊर्जा के लिए चीनी जलाती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sugar enters blood"
+msgstr "खून में चीनी आई"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Pancreas notices"
+msgstr "अग्न्याशय ने जाना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Insulin goes out"
+msgstr "इंसुलिन निकला"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Cells take sugar in"
+msgstr "कोशिकाओं ने चीनी ली"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You run. Oxygen goes to your leg."
+msgstr "तुम दौड़ते हो। ऑक्सीजन पैर तक जाती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Breathing brings it in, and blood takes it there."
+msgstr "साँस उसे लाती है, और खून पैर तक ले जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Leg artery"
+msgstr "पैर की धमनी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lunch gives your calf its energy."
+msgstr "खाना पिंडली को ऊर्जा देता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Digestion takes the sugar out, and blood carries it."
+msgstr "पाचन चीनी निकालता है, और खून ले जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You catch a ball."
+msgstr "तुमने गेंद पकड़ी।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Senses, nerves, muscles and bones, all in under a second."
+msgstr "इंद्रियाँ, नसें, पेशियाँ और हड्डियाँ, एक सेकंड से कम में।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eyes see it"
+msgstr "आँखों ने देखा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Brain makes a plan"
+msgstr "दिमाग ने सोचा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerves carry it"
+msgstr "नसें ले गईं"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Muscles pull"
+msgstr "पेशियों ने खींचा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bones move"
+msgstr "हड्डियाँ हिलीं"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system holds you up?"
+msgstr "तुम्हें कौन सा तंत्र थामता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Without bones you would be as floppy as a jellyfish."
+msgstr "हड्डियों के बिना तुम जेलीफ़िश जैसे ढीले होते।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system pulls on your bones?"
+msgstr "हड्डियों को कौन सा तंत्र खींचता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Muscles pull, bones move. Each needs the other."
+msgstr "पेशी खींचती है, हड्डी हिलती है। दोनों ज़रूरी हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system brings in oxygen?"
+msgstr "ऑक्सीजन कौन सा तंत्र लाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Every part of you needs oxygen, every minute."
+msgstr "हर अंग को हर मिनट ऑक्सीजन चाहिए।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system carries things everywhere?"
+msgstr "सब कुछ कौन सा तंत्र ले जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood carries oxygen, food, waste and messages."
+msgstr "खून ऑक्सीजन, भोजन, गंदगी और संदेश ले जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system breaks up your lunch?"
+msgstr "खाने को कौन सा तंत्र तोड़ता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Food must be very small before blood can carry it."
+msgstr "खून में जाने से पहले खाना बहुत छोटा होना चाहिए।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system sends the fastest messages?"
+msgstr "सबसे तेज़ संदेश कौन सा तंत्र भेजता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Some nerve messages go faster than any animal can run."
+msgstr "कुछ संदेश किसी भी जानवर की दौड़ से तेज़ हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system tells you that soup is hot?"
+msgstr "सूप गर्म है, कौन सा तंत्र बताता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin and tongue feel the heat and warn your brain."
+msgstr "त्वचा और जीभ गर्मी जानकर दिमाग को बताती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system makes urine?"
+msgstr "पेशाब कौन सा तंत्र बनाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Urine is waste and spare water from your blood."
+msgstr "पेशाब खून की गंदगी और फालतू पानी है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system fights a cold?"
+msgstr "ज़ुकाम से कौन सा तंत्र लड़ता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your defences can learn a germ and remember it."
+msgstr "शरीर का बचाव कीटाणु को सीखकर याद रख सकता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system uses glands to help you grow?"
+msgstr "ग्रंथियों से कौन सा तंत्र तुम्हें बढ़ाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hormones are messages that travel in your blood."
+msgstr "हार्मोन खून में चलने वाले संदेश हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two jobs your bones do."
+msgstr "हड्डियों के दो काम छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Guard soft parts"
+msgstr "नरम अंग बचाना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Make blood cells"
+msgstr "खून बनाना"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Pump blood"
+msgstr "खून पंप करना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Taste food"
+msgstr "स्वाद लेना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bones are alive. They grow, they mend and they make blood."
+msgstr "हड्डियाँ जीवित हैं: बढ़ती, जुड़ती और खून बनाती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "How does a muscle move a bone?"
+msgstr "पेशी हड्डी को कैसे हिलाती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It pulls"
+msgstr "खींचती है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It pushes"
+msgstr "धकेलती है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It twists off"
+msgstr "घुमाकर खोलती है"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h
+#, fuzzy
+msgid "It melts"
+msgstr "पिघल जाएगा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Muscles can only pull, so many of them work in pairs."
+msgstr "पेशी सिर्फ़ खींचती है, इसलिए कई जोड़ी में हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two muscles that take turns."
+msgstr "बारी लेने वाली दो पेशियाँ छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Biceps bends your arm, triceps straightens it again."
+msgstr "बाइसेप्स बाँह मोड़ता है, ट्राइसेप्स सीधी करता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which gas does your body need to get rid of?"
+msgstr "शरीर को कौन सी गैस निकालनी है?"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h src/games/SpaceCourse.h
+#, fuzzy
+msgid "Carbon dioxide"
+msgstr "कार्बन डाइऑक्साइड"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/SpaceCourse.h
+#, fuzzy
+msgid "Nitrogen"
+msgstr "नाइट्रोजन"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Helium"
+msgstr "हीलियम"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your cells make carbon dioxide, and you breathe it out."
+msgstr "कोशिकाएँ कार्बन डाइऑक्साइड बनाती हैं, साँस उसे निकालती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two things your blood carries."
+msgstr "खून जो ले जाता है, ऐसी दो चीज़ें छुओ।"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Sugar"
+msgstr "चीनी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sounds"
+msgstr "आवाज़ें"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thoughts"
+msgstr "विचार"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood brings oxygen and sugar, and takes waste away."
+msgstr "खून ऑक्सीजन और चीनी लाता है, गंदगी ले जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that help, but food never goes through."
+msgstr "ऐसे दो छुओ जो मदद करें, पर खाना न गुज़रे।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "They send their juices into the small intestine."
+msgstr "वे अपना रस छोटी आंत में भेजते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two parts that bones wrap round."
+msgstr "हड्डी से घिरे दो अंग छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The skull guards your brain, the spine your spinal cord."
+msgstr "खोपड़ी दिमाग को बचाती है, रीढ़ मेरुरज्जु को।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Where does seeing happen in the end?"
+msgstr "असल में देखना कहाँ होता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eyelid"
+msgstr "पलक"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The picture in your eye is upside down. Your brain turns it."
+msgstr "आँख में चित्र उल्टा बनता है। दिमाग उसे सीधा करता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two more ways water leaves you."
+msgstr "पानी निकलने के दो और रास्ते छुओ।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Sweat"
+msgstr "पसीना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Breath"
+msgstr "साँस"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thinking"
+msgstr "सोचना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Breathe on a cold window: the fog is water from your lungs."
+msgstr "ठंडे काँच पर साँस छोड़ो: वह फेफड़ों का पानी है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Dark yellow urine often means you should..."
+msgstr "गहरा पीला पेशाब अक्सर बताता है कि तुम..."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Drink more"
+msgstr "ज़्यादा पियो"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eat more"
+msgstr "ज़्यादा खाओ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Run more"
+msgstr "ज़्यादा दौड़ो"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sleep less"
+msgstr "कम सोओ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "When you are short of water, your kidneys save it."
+msgstr "पानी कम हो तो गुर्दे उसे बचाते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What teaches your body a germ safely?"
+msgstr "शरीर को कीटाणु की पहचान कौन कराता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Vaccine"
+msgstr "टीका"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Plaster"
+msgstr "पट्टी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Warm bath"
+msgstr "गर्म पानी से नहाना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Cough sweet"
+msgstr "खाँसी की गोली"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A vaccine shows your body a germ without the illness."
+msgstr "टीका बिना बीमारी के शरीर को कीटाणु दिखाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that keep germs out."
+msgstr "कीटाणु रोकने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Washing your hands with soap helps your skin do its job."
+msgstr "साबुन से हाथ धोने से त्वचा को मदद मिलती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What carries hormones round your body?"
+msgstr "हार्मोन को कौन ले जाता है?"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Blood"
+msgstr "खून"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hormones are slower than nerves, but they reach everywhere."
+msgstr "हार्मोन नसों से धीमे हैं, पर सब जगह पहुँचते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "When do you make most growth hormone?"
+msgstr "बढ़ने का हार्मोन सबसे ज़्यादा कब बनता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Reading"
+msgstr "पढ़ते समय"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sneezing"
+msgstr "छींकते समय"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Deep sleep is when most growth hormone is made."
+msgstr "यह सबसे ज़्यादा गहरी नींद में बनता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that bring oxygen to your legs."
+msgstr "पैरों तक ऑक्सीजन लाने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lungs take oxygen in, and blood carries it down."
+msgstr "फेफड़े ऑक्सीजन लेते हैं, खून नीचे ले जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that send messages."
+msgstr "संदेश भेजने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerves are quick. Hormones are slow, but they last longer."
+msgstr "नसें तेज़ हैं। हार्मोन धीमे हैं, पर देर तक रहते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that take away waste."
+msgstr "गंदगी निकालने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidneys make urine, and lungs breathe out carbon dioxide."
+msgstr "गुर्दे पेशाब बनाते हैं, फेफड़े कार्बन डाइऑक्साइड निकालते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that turn an apple into energy for you."
+msgstr "सेब से ऊर्जा बनाने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Digestion takes the sugar out. Blood delivers it."
+msgstr "पाचन चीनी निकालता है। खून पहुँचाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that close and clean a cut."
+msgstr "घाव बंद और साफ़ करने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Platelets close it, and white blood cells clean it."
+msgstr "प्लेटलेट घाव बंद करते हैं, सफ़ेद कोशिकाएँ साफ़ करती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that keep you standing."
+msgstr "तुम्हें खड़ा रखने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bones hold you up, and muscles keep them in place."
+msgstr "हड्डियाँ तुम्हें थामती हैं, पेशियाँ हड्डियों को।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap three that help you catch a ball."
+msgstr "गेंद पकड़ने में मदद करने वाले तीन छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eyes see it, nerves carry the plan, muscles do it."
+msgstr "आँखें देखती हैं, नसें योजना ले जाती हैं, पेशियाँ करती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that cool you after a run."
+msgstr "दौड़ने के बाद ठंडा करने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your skin sweats, and warm blood comes up to it."
+msgstr "त्वचा से पसीना आता है, और गर्म खून उस तक आता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that make your heart race in a fright."
+msgstr "डर में दिल दौड़ाने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerves call the adrenal glands, and adrenaline goes out."
+msgstr "नसें अधिवृक्क ग्रंथियों को बुलाती हैं, और एड्रेनालिन निकलता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that keep the water in you right."
+msgstr "शरीर का पानी सही रखने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A hormone tells your kidneys how much water to keep."
+msgstr "एक हार्मोन गुर्दों को बताता है कितना पानी रखना है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system is this part in?"
+msgstr "यह अंग किस तंत्र का है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which one is not in this system?"
+msgstr "कौन इस तंत्र का नहीं है?"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Knee"
+msgstr "घुटना"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "Not yet"
+msgstr "अभी नहीं"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "Not that one"
+msgstr "यह नहीं"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "Tap them in order"
+msgstr "क्रम से छुओ"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "Tap where it goes next"
+msgstr "आगे कहाँ जाएगा, छुओ"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "%u more to find"
+msgstr "%u और ढूँढो"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -9868,11 +11913,6 @@ msgstr "पत्ती पर दिखने वाली रेखाएँ �
 
 #: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Veins"
-msgstr "नसें"
-
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Hairs"
 msgstr "बाल"
 
@@ -10025,11 +12065,6 @@ msgstr "पंखुड़ियाँ फूल का भाग हैं, इ
 #, fuzzy
 msgid "What do roots soak up from the soil?"
 msgstr "जड़ें मिट्टी से क्या सोखती हैं?"
-
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Sugar"
-msgstr "चीनी"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -10651,16 +12686,6 @@ msgstr "पानी के बिना पौधा ढीला पड़ ज
 msgid "Which gas do plants take in to make food?"
 msgstr "भोजन बनाने के लिए पौधे कौन-सी गैस लेते हैं?"
 
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h src/games/SpaceCourse.h
-#, fuzzy
-msgid "Carbon dioxide"
-msgstr "कार्बन डाइऑक्साइड"
-
-#: src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Helium"
-msgstr "हीलियम"
-
 #: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Smoke"
@@ -11205,11 +13230,6 @@ msgstr "ज़्यादा पानी बह जाता है, ताक
 #, fuzzy
 msgid "Which mineral helps plants grow green leaves?"
 msgstr "कौन-सा खनिज पौधों को हरी पत्तियाँ उगाने में मदद करता है?"
-
-#: src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/SpaceCourse.h
-#, fuzzy
-msgid "Nitrogen"
-msgstr "नाइट्रोजन"
 
 #: src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/MicroPolyGame.cpp
 #, fuzzy
@@ -11938,11 +13958,6 @@ msgstr "पत्थर बन जाएगा"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
-msgid "It melts"
-msgstr "पिघल जाएगा"
-
-#: src/games/BotanyCourse.h
-#, fuzzy
 msgid "Nothing ever"
 msgstr "कभी कुछ नहीं"
 
@@ -12335,11 +14350,6 @@ msgstr "मुलायम हरे तने को सीधा कौन र
 #, fuzzy
 msgid "Water inside it"
 msgstr "उसके अंदर का पानी"
-
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Bones"
-msgstr "हड्डियाँ"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -23613,11 +25623,6 @@ msgstr "मांसपेशियाँ, हिलना"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Heart and blood"
-msgstr "दिल और खून"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Food and teeth"
 msgstr "भोजन और दाँत"
 
@@ -23638,11 +25643,6 @@ msgstr "स्वस्थ रहना"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Brain"
-msgstr "दिमाग"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Run your body"
 msgstr "शरीर चलाना"
 
@@ -23650,11 +25650,6 @@ msgstr "शरीर चलाना"
 #, fuzzy
 msgid "Your brain thinks, feels and tells every part of you what to do."
 msgstr "तुम्हारा दिमाग सोचता है, महसूस करता है और तुम्हारे हर हिस्से को बताता है कि क्या करना है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Eyes"
-msgstr "आँखें"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23668,11 +25663,6 @@ msgstr "तुम्हारी आँखें रोशनी लेती �
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Ears"
-msgstr "कान"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Hear"
 msgstr "सुनना"
 
@@ -23683,28 +25673,13 @@ msgstr "तुम्हारे कान आवाज़ें पकड़त
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Nose"
-msgstr "नाक"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Your nose smells, and it warms and cleans the air you breathe."
 msgstr "तुम्हारी नाक सूँघती है, और साँस की हवा को गर्म और साफ़ करती है।"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Tongue"
-msgstr "जीभ"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Your tongue tastes sweet, salty, sour and bitter things."
 msgstr "तुम्हारी जीभ मीठी, नमकीन, खट्टी और कड़वी चीज़ों का स्वाद लेती है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Skin"
-msgstr "त्वचा"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23715,16 +25690,6 @@ msgstr "छूना महसूस करना"
 #, fuzzy
 msgid "Skin is your biggest organ. It feels touch and keeps germs out."
 msgstr "त्वचा तुम्हारा सबसे बड़ा अंग है। वह छूना महसूस करती है और कीटाणुओं को बाहर रखती है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Heart"
-msgstr "दिल"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Pump blood"
-msgstr "खून पंप करना"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23743,11 +25708,6 @@ msgstr "तुम्हारे फेफड़े हवा लेते ह�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Windpipe"
-msgstr "श्वास नली"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Carry air"
 msgstr "हवा ले जाना"
 
@@ -23755,11 +25715,6 @@ msgstr "हवा ले जाना"
 #, fuzzy
 msgid "Your windpipe carries air from your nose and mouth to your lungs."
 msgstr "तुम्हारी श्वास नली हवा को नाक और मुँह से फेफड़ों तक ले जाती है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Food pipe"
-msgstr "भोजन नली"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23773,11 +25728,6 @@ msgstr "तुम्हारी भोजन नली हर कौर को 
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Stomach"
-msgstr "आमाशय"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Mash food"
 msgstr "खाना मथना"
 
@@ -23788,11 +25738,6 @@ msgstr "तुम्हारा आमाशय तेज़ रसों स�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Liver"
-msgstr "जिगर"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Make bile"
 msgstr "पित्त बनाना"
 
@@ -23800,11 +25745,6 @@ msgstr "पित्त बनाना"
 #, fuzzy
 msgid "Your liver makes bile for digesting fat, and cleans your blood."
 msgstr "तुम्हारा जिगर वसा पचाने के लिए पित्त बनाता है, और तुम्हारा खून साफ़ करता है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Kidneys"
-msgstr "गुर्दे"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23833,11 +25773,6 @@ msgstr "तुम्हारी आँतें गुज़रते भोज
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Bladder"
-msgstr "मूत्राशय"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Hold urine"
 msgstr "मूत्र रखना"
 
@@ -23848,11 +25783,6 @@ msgstr "तुम्हारा मूत्राशय मूत्र को
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Spinal cord"
-msgstr "मेरुरज्जु"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Carry messages"
 msgstr "संदेश ले जाना"
 
@@ -23860,11 +25790,6 @@ msgstr "संदेश ले जाना"
 #, fuzzy
 msgid "Your spinal cord carries messages between brain and body."
 msgstr "तुम्हारी मेरुरज्जु दिमाग और शरीर के बीच संदेश ले जाती है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Skull"
-msgstr "खोपड़ी"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23933,11 +25858,6 @@ msgstr "तुम्हारी उरोस्थि, स्टर्नम, �
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Ribs"
-msgstr "पसलियाँ"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Guard your lungs"
 msgstr "फेफड़ों की रक्षा करना"
 
@@ -23945,11 +25865,6 @@ msgstr "फेफड़ों की रक्षा करना"
 #, fuzzy
 msgid "Your ribs make a cage that guards your heart and lungs."
 msgstr "तुम्हारी पसलियाँ एक पिंजरा बनाती हैं जो दिल और फेफड़ों की रक्षा करता है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Spine"
-msgstr "रीढ़"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23980,11 +25895,6 @@ msgstr "अग्रबाहु की हड्डियाँ"
 #, fuzzy
 msgid "Your forearm has two bones side by side: the radius and ulna."
 msgstr "तुम्हारी अग्रबाहु में दो हड्डियाँ साथ-साथ होती हैं: रेडियस और अल्ना।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Pelvis"
-msgstr "श्रोणि"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24043,11 +25953,6 @@ msgstr "तुम्हारे घुटने की चपनी, पटे�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Shin bone"
-msgstr "पिंडली की हड्डी"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Your shin bone, the tibia, carries your weight down to your foot."
 msgstr "तुम्हारी पिंडली की हड्डी, टिबिया, तुम्हारा वज़न नीचे पैर तक ले जाती है।"
 
@@ -24063,11 +25968,6 @@ msgstr "तुम्हारी अनुजंघिका, फ़िबुल
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Foot bones"
-msgstr "पैर की हड्डियाँ"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Help you walk"
 msgstr "चलने में मदद करना"
 
@@ -24078,11 +25978,6 @@ msgstr "हर पैर में 26 हड्डियाँ होती ह�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Biceps"
-msgstr "बाइसेप्स"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Bend your arm"
 msgstr "बाँह मोड़ना"
 
@@ -24090,11 +25985,6 @@ msgstr "बाँह मोड़ना"
 #, fuzzy
 msgid "Your biceps muscle pulls on a bone to bend your arm."
 msgstr "तुम्हारी बाइसेप्स मांसपेशी बाँह मोड़ने के लिए एक हड्डी को खींचती है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Diaphragm"
-msgstr "डायाफ़्राम"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24120,11 +26010,6 @@ msgstr "पैर सीधा करना"
 #, fuzzy
 msgid "Your quadriceps, on the front of your thigh, straighten your knee."
 msgstr "तुम्हारी जाँघ के आगे की क्वाड्रिसेप्स तुम्हारे घुटने को सीधा करती है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Calf muscle"
-msgstr "पिंडली की मांसपेशी"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24165,11 +26050,6 @@ msgstr "कूल्हा"
 #, fuzzy
 msgid "Your hip is a ball and socket joint that carries your weight."
 msgstr "तुम्हारा कूल्हा गेंद-और-खाँचे वाला जोड़ है जो तुम्हारा वज़न उठाता है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Knee"
-msgstr "घुटना"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24343,18 +26223,8 @@ msgstr "इंद्रियों से दिमाग तक संदे�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Nerves"
-msgstr "तंत्रिकाएँ"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Hair"
 msgstr "बाल"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Muscles"
-msgstr "मांसपेशियाँ"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24370,11 +26240,6 @@ msgstr "तुम्हारी आँखों से धूल कौन ह�
 #, fuzzy
 msgid "Eyelashes"
 msgstr "बरौनियाँ"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Teeth"
-msgstr "दाँत"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24630,11 +26495,6 @@ msgstr "कौन-सी नली खाने को मुँह से आ�
 #, fuzzy
 msgid "Vein"
 msgstr "शिरा"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Tendon"
-msgstr "कंडरा"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -25273,11 +27133,6 @@ msgstr "कौन-सी मांसपेशी तुम्हारी ब�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Triceps"
-msgstr "ट्राइसेप्स"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Biceps bends your arm and triceps straightens it: a team of two."
 msgstr "बाइसेप्स बाँह मोड़ती है और ट्राइसेप्स उसे सीधा करती है: दो की एक टीम।"
 
@@ -25543,16 +27398,6 @@ msgstr "फेफड़ों की छोटी-छोटी हवा की 
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Air sacs"
-msgstr "वायु कोष"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Air tubes"
-msgstr "वायु नलियाँ"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Blood cells"
 msgstr "रक्त कोशिकाएँ"
 
@@ -25640,11 +27485,6 @@ msgstr "पैर के नाखून"
 #, fuzzy
 msgid "Eyebrows"
 msgstr "भौंहें"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Hairs and sticky mucus in your nose catch dust and germs."
-msgstr "नाक के बाल और चिपचिपा बलगम धूल और कीटाणुओं को पकड़ लेते हैं।"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -25763,11 +27603,6 @@ msgstr "कौन-सी नलियाँ खून को दिल से �
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Arteries"
-msgstr "धमनियाँ"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Tendons"
 msgstr "कंडराएँ"
 
@@ -25830,21 +27665,6 @@ msgstr "देखने में मदद"
 #, fuzzy
 msgid "When germs get in, your white blood cells hunt them down."
 msgstr "जब कीटाणु अंदर आते हैं, तो तुम्हारी सफ़ेद रक्त कोशिकाएँ उन्हें ढूँढ निकालती हैं।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "What helps a cut stop bleeding?"
-msgstr "कटने पर खून रोकने में क्या मदद करता है?"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Platelets"
-msgstr "प्लेटलेट्स"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Tears"
-msgstr "आँसू"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -25973,11 +27793,6 @@ msgstr "सबसे छोटी रक्त नलियों को क्�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Capillaries"
-msgstr "केशिकाएँ"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Capillaries are thinner than a hair, and reach every part of you."
 msgstr "केशिकाएँ बाल से भी पतली होती हैं, और तुम्हारे हर हिस्से तक पहुँचती हैं।"
 
@@ -26005,16 +27820,6 @@ msgstr "पित्त"
 #, fuzzy
 msgid "Plasma is mostly water. It carries food and waste round you."
 msgstr "प्लाज़्मा ज़्यादातर पानी है। वह भोजन और कचरे को शरीर में घुमाता है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Where are new blood cells made?"
-msgstr "नई रक्त कोशिकाएँ कहाँ बनती हैं?"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Bone marrow"
-msgstr "अस्थि मज्जा"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -26103,11 +27908,6 @@ msgstr "पाचन कहाँ से शुरू होता है?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Mouth"
-msgstr "मुँह"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Chewing and saliva start breaking food down in your mouth."
 msgstr "चबाना और लार मुँह में ही खाने को तोड़ना शुरू कर देते हैं।"
 
@@ -26163,11 +27963,6 @@ msgstr "तेज़ रस"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Blood"
-msgstr "खून"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Stomach juice is so strong that the stomach lines itself with slime."
 msgstr "आमाशय का रस इतना तेज़ होता है कि आमाशय अपने अंदर चिपचिपी परत चढ़ाकर रखता है।"
 
@@ -26175,16 +27970,6 @@ msgstr "आमाशय का रस इतना तेज़ होता ह
 #, fuzzy
 msgid "Where is most food taken into your blood?"
 msgstr "ज़्यादातर भोजन खून में कहाँ जाता है?"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Small intestine"
-msgstr "छोटी आँत"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Large intestine"
-msgstr "बड़ी आँत"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -26493,11 +28278,6 @@ msgstr "अनुमस्तिष्क"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Eardrum"
-msgstr "कान का पर्दा"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "The cerebellum, at the back of your brain, keeps your moves smooth."
 msgstr "अनुमस्तिष्क, दिमाग के पीछे, तुम्हारी हरकतों को सधा हुआ रखता है।"
 
@@ -26655,11 +28435,6 @@ msgstr "छोटी मांसपेशियाँ"
 #, fuzzy
 msgid "Cold blood"
 msgstr "ठंडा खून"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Sweat"
-msgstr "पसीना"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -27588,21 +29363,6 @@ msgstr "आँख में रोशनी जाते समय"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Pupil"
-msgstr "पुतली"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Lens"
-msgstr "लेंस"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Retina"
-msgstr "रेटिना"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Optic nerve"
 msgstr "दृष्टि तंत्रिका"
 
@@ -27640,21 +29400,6 @@ msgstr "कान में आवाज़ जाते समय"
 #, fuzzy
 msgid "Ear flap"
 msgstr "बाहरी कान"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Ear canal"
-msgstr "कान की नली"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Ear bones"
-msgstr "कान की हड्डियाँ"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Cochlea"
-msgstr "कॉक्लिया"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy

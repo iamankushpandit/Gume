@@ -2556,6 +2556,119 @@ def mixbag_upright(walk: "Walk"):
         walk.home()
 
 
+class BodySystemsPlay:
+    """Body Systems played off its own screen, three questions at each level it
+    is asked for. A wrong tap is only marked and the question goes on, so any
+    question ends by trying its answers; Next says that it has."""
+
+    LIMIT = 90.0
+
+    def __init__(self, walk: "Walk", way: str):
+        self.walk, self.way = walk, way
+        self.began, self.presses = time.monotonic(), 0
+
+    def control(self, name: str) -> list | None:
+        return next((b["b"] for b in self.walk.boxes if not b["h"] and b["n"] == name), None)
+
+    def press(self, box: list):
+        self.presses += 1
+        if self.walk.s["screen"] in IDLE_VIEWS:
+            raise PlayTooLong(f"the console went idle ({self.walk.s['screen']}) in the play")
+        if time.monotonic() - self.began > self.LIMIT and self.presses > 400:
+            raise PlayTooLong(f"not over after {self.presses} presses")
+        self.walk.press_box(self.way, box)
+
+    def open(self, level: int) -> bool:
+        """The game from its tile, at `level`, at the card the level opens with."""
+        walk = self.walk
+        for _ in range(3):
+            if walk.s["screen"] == "Launcher":
+                break
+            walk.c.press("back")
+            walk.wait(lambda: walk.s["screen"] == "Launcher", 3.0)
+        for line in ("unlock 0000", f"level bodysystems {level}", "lock"):
+            answer = walk.c.ask(line)
+            if not answer.startswith("ok"):
+                walk.fail(f"{line.split()[0]} answers {answer!r}")
+        tile = next((b for n, b in walk.tiles() if n.startswith("Body Systems")), None)
+        if tile is None:
+            walk.fail(f"no tile to open it again by (has {walk.names()})")
+            return False
+        walk.choose(tile)
+        if not walk.wait(lambda: self.control("New game") or self.control("Start")):
+            walk.fail(f"it does not open again (on {walk.s['screen']!r}: {walk.names()})")
+            return False
+        if self.control("New game"):
+            self.press(self.control("New game"))
+        if not walk.wait(lambda: self.control("Start")):
+            walk.fail(f"level {level} has no opening (has {walk.names()})")
+            return False
+        self.press(self.control("Start"))
+        return True
+
+    def answers(self) -> list[list]:
+        return [b["b"] for b in self.walk.boxes if not b["h"] and b["n"] not in ("Start", "Next")]
+
+    def question(self, level: int) -> str | None:
+        """One question, to its Next: what kind it was, by what it showed."""
+        walk = self.walk
+        if not walk.wait(lambda: len(self.answers()) == 4 and not self.control("Next")):
+            walk.fail(f"level {level} shows {len(self.answers())} answers, not four (has {walk.names()})")
+            return None
+        boxes = self.answers()
+        small = all(b[2] - b[0] < 100 for b in boxes)
+        taps = 0
+        for _ in range(4):               # an order takes four rounds at the most
+            for box in boxes:
+                if self.control("Next"):
+                    break
+                self.press(box)
+                taps += 1
+                walk.c.settle(0.05)
+        if not walk.wait(lambda: self.control("Next"), 5.0):
+            walk.fail(f"level {level}: every answer tried and no Next (has {walk.names()})")
+            return None
+        walk.checked += 1
+        if self.way == "keys" and not walk.wait(
+                lambda: walk.s["sel"] >= 0 and walk.boxes[walk.s["sel"]]["n"] == "Next", 3.0):
+            walk.fail(f"level {level}: once it is answered the ring is not on Next")
+        walk.c.shot(f"Body Systems, level {level} by {self.way}, answered", walk.shots)
+        self.press(self.control("Next"))
+        return "body" if small else "rows"
+
+
+def body_systems(walk: "Walk", way: str):
+    game, kinds = BodySystemsPlay(walk, way), set()
+    try:
+        for level in (5, 12):
+            if not game.open(level):
+                return
+            for _ in range(5):
+                kinds.add(game.question(level))
+        if "body" not in kinds:
+            # Four in nineteen at level 5: on until one is dealt.
+            for _ in range(20):
+                kinds.add(game.question(12))
+                if "body" in kinds:
+                    break
+        if None not in kinds and kinds != {"body", "rows"}:
+            walk.fail(f"only {sorted(kinds)} was asked in {game.presses} presses")
+    except PlayTooLong as why:
+        walk.fail(str(why))
+
+
+@plays("bodysystems", "keys")
+@part(covers="game:bodysystems", needs="keys controls cable")
+def body_systems_by_keys(walk: "Walk"):
+    body_systems(walk, "keys")
+
+
+@plays("bodysystems", "touch")
+@part(covers="game:bodysystems", needs="touch keys controls cable")
+def body_systems_by_touch(walk: "Walk"):
+    body_systems(walk, "touch")
+
+
 def stop(console: "Driver", walk: "Walk") -> list[str]:
     """End the program, and fail the walk unless it ended cleanly."""
     wrong, tail = console.stop()

@@ -153,7 +153,7 @@ that, so a label that overflows looks perfect in every mock-up.
 
 ## A quiz that is a course
 
-Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Pencil Math, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, Spanish, Botany, Human Body, Animals, GRE Words, Elements, Circuits, Word Search, Crossword, Trace and Cursive keep each player's level between visits and
+Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Pencil Math, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, Spanish, Botany, Human Body, Body Systems, Animals, GRE Words, Elements, Circuits, Word Search, Crossword, Trace and Cursive keep each player's level between visits and
 deal every question of a level before any comes back. The pieces are
 `../engine/Course.h` (`Course::Ladder`, `Course::QuestionDeck`) and, for each
 game, a pure `<Game>Course.h` that knows its levels: how many questions each
@@ -1385,6 +1385,39 @@ thirty days, all over `MixBagLayout.h`.
 - **The practice record's levels are subjects here** (`PracticeGames.cpp`,
   `subjects`), stored as the subject plus one, so `Quiz::Subject` is
   appended to and never reordered. Scores shows them by name.
+
+## Body Systems
+
+How the body's parts work as a team; Human Body, which names them one at a
+time, is another game and stays as it is. The two share one figure,
+`HumanBodyFigure.{h,cpp}`. `BodySystemsCourse.h` is the twelve levels, the
+questions, their wrong answers and the sentence said afterwards, pure and held
+by `test/host/body_systems_course_test.cpp`; `BodySystemsGame.cpp` is the
+flow, `BodySystemsDraw.cpp` the words and the answers,
+`BodySystemsScene.cpp` the body and what travels in it, and
+`BodySystemsLayout.h` every rectangle, both ways up.
+
+- **A fact here was looked up before it was written.** Add one only with a
+  page behind it, in words a young player says aloud.
+- **An answer that is put in order carries its number**, and right and wrong a
+  mark, so nothing is told by colour alone. The marks stand on the control's
+  edge, where the selector's ring goes: `repaintUnderRing()` puts them back.
+- **A system is lines with a width, not dots.** `TUBES` holds each vessel,
+  nerve and tube as a few points a curve goes through, in half pixels, one
+  side of the body with a flag for the other; `ROUTES` holds the way of what
+  travels in each system. `tools/gen_screens.py` reads both tables from the
+  source, so keep their shape. Move a line and look at the body at 1280x720.
+- **`paintBody()` is the only thing that paints the body, for any part of
+  it.** It paints the whole scene through a viewport and comes out the same
+  for a small box as for the whole, so a beat repaints only where the
+  traveller was and where it is. Add to the scene there, never on top of it.
+- **What travels never gives an answer away.** In a question about what comes
+  next it waits where the way has reached, and moves on once the answer is
+  found; in an order it stays away until the first right tap.
+- **Each traveller has a sign on it** -- a spark, bubbles, an apple -- so that
+  not only its colour says what it is.
+- **It is for large screens**, a television, the RG40XX V and a tablet: **no
+  ESP32 image carries it** (`[esp32_games_out]`), and a board lists it dimmed.
 
 ## Elements
 

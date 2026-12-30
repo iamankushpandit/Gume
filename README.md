@@ -4,7 +4,7 @@
 [![Pages](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml/badge.svg)](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml)
 [![Flash in browser](https://img.shields.io/badge/flash%20in%20browser-Web%20Serial-6f42c1)](https://iamankushpandit.github.io/Gume/)
 [![Version](https://img.shields.io/badge/version-5.17.0--SNAPSHOT-9a6700)](CHANGELOG.md)
-[![Games](https://img.shields.io/badge/games-54-2d7d9a)](#the-games)
+[![Games](https://img.shields.io/badge/games-55-2d7d9a)](#the-games)
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
@@ -66,7 +66,7 @@ questions, ideas and feedback, in public, where the next person finds them.
 What else is new, what was fixed and what to know before updating is in
 [CHANGELOG.md](CHANGELOG.md).
 
-A 54-game learning console for young players. Hand it over and it boots into
+A 55-game learning console for young players. Hand it over and it boots into
 learning games and nothing else. One console, on multiple platforms:
 
 ## Pick your device
@@ -100,9 +100,9 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 
 | | |
 |---|---|
-| Games | 54 |
-| Flash | 3,596,209 / 3,670,016 bytes of the app partition (**98.0%**) |
-| RAM | 103,644 / 327,680 bytes (**31.6%**) |
+| Games | 55 |
+| Flash | 3,596,981 / 3,670,016 bytes of the app partition (**98.0%**) |
+| RAM | 103,244 / 327,680 bytes (**31.5%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -551,6 +551,7 @@ No, and under it the kinds of console that do play it.
 | **Crossword** | typing | the RG40XX V |
 | **State Flags**, **State Maps** | room for their flags and outlines | the ESP32 boards and the Attaky deck, which leave them out |
 | **Mix Bag** | room for its questions | the ESP32 boards and the Attaky deck, which leave it out |
+| **Body Systems** | room for its questions and drawings | the ESP32 boards and the Attaky deck, which leave it out |
 
 A game also says whether it needs a colour screen (Color Mix, Shapes, Flags,
 State Flags, Mosaic, Ludo, Cinnamon) or a fast one (Trace, Cursive, Maze,
@@ -562,9 +563,9 @@ On a Raspberry Pi the phone is the controller, and its touch pad draws and
 its keyboard types, so Trace, Cursive and Crossword stay. Tablets and the
 PC build have a touchscreen or a mouse and play every game. The ESP32
 boards, the Attaky Core among them, have a touchscreen too and dim none, but
-their image leaves three games out.
+their image leaves four games out.
 
-**Why the ESP32 boards come without three of the games.** An ESP32
+**Why the ESP32 boards come without four of the games.** An ESP32
 board has 4 MB of flash, and Braino's part of it is 3.5 MB. The 53 games of 5.16,
 their maps, flags and word lists, five languages and the two radios filled
 99.6% of that, so nothing new fitted beside them. Running games from a card
@@ -572,17 +573,17 @@ needs a small program of its own on the board, about 81 KB, and the only way
 to find that room is for the board's image to carry fewer built-in games. So
 the ESP32 images leave out **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
-and the card-game program in, the image is 98.0% of its space. All three games are still listed on those boards:
+and the card-game program in, the image is 98.0% of its space. All four games are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
 says the game is not on this console, that it was removed to optimize it, and
 which consoles it is now available on. US States, the third of the set, stays
 on every board.
 
-**Mix Bag** is the third. It came after them, and a new game is made for the
-consoles where memory is not an issue, so the room that is left on a board
-stays for what every player there uses. None of the three is gone: they are in
-the image of the Raspberry Pi, the RG40XX V, the Android tablets and the PC
-build.
+**Mix Bag** and **Body Systems** are the other two. They came after them, and a
+new game is made for the consoles where memory is not an issue, so the room that
+is left on a board stays for what every player there uses. None of the four is
+gone: they are in the image of the Raspberry Pi, the RG40XX V, the Android tablets
+and the PC build.
 
 ### Numbers and early maths
 
@@ -615,6 +616,7 @@ build.
 | **Spanish** | First words of Spanish, both ways round: the Spanish word, pick what it means; the English, pick the Spanish. Ten levels, one topic each: hello and goodbye, the numbers to ten, colors, animals, family, food, the body, school and home, the days of the week, and all of them mixed. Every answer, right or wrong, is followed by the pair (*el perro = the dog*) and one line of grammar for the topic, such as a color coming after the thing it describes | An elementary-school vocabulary, 91 words with their accents, and the nouns with their article, because *el* or *la* is part of the word in Spanish. The wrong answers are the other words of the same topic, which are the ones a beginner mixes up. Each player's level is kept between visits and moves up or down with their answers, and every word comes up both ways before any repeats |
 | **Botany** | A whole course about plants: 390 questions over sixteen levels, each building on the last -- the parts of a plant (with a drawn plant and an arrow at its flower, leaf, stem or root) and what each part does; what plants need and why; seeds and growing; water's journey from root hairs to the leaves; making food from light; using food, day and night; flowers and pollen; fruits and seeds on the move; life cycles; plant groups, from flowering plants and conifers to ferns and mosses; plants and their habitats; food chains; the parts we eat (*Which part of a potato do we eat?*); plants in our lives; and amazing plants. Every answer, right or wrong, is followed by a line or two saying why | How a plant works as one living thing, and why: from naming its parts up through photosynthesis and respiration in simple words, water rising through a stem, pollination, seed dispersal and adaptations to desert, rainforest, pond and mountain. The wrong answers are the mistakes people make -- a potato is always offered as a root, and Spanish moss as a moss. Each player's level is kept between visits and moves up or down with their answers, and every question of a level comes up before any repeats |
 | **Human Body** | A whole course in how the body works, 325 questions over twelve levels that each build on the last: the five senses; what each organ does; where the organs are; the skeleton's sixteen main bones by name, the longest and the smallest, and how many there are; what bones do and the four kinds of bone; muscles, tendons, ligaments and joints, and how a move goes from brain to nerve to muscle to bone; breathing, step by step down to the air sacs; the heart, its chambers and valves, and what blood is made of; food's journey and the kinds of teeth; the brain, nerves, reflexes, and how seeing, hearing and touch reach the brain; skin, hair, healing and growing; and staying healthy, with true-or-false facts. A body outline stands beside every question, with its skeleton inside on the bones levels and for any bone or joint: where-is-it questions light a part to name, and every other question lights its part once answered. Every answer, right or wrong, is followed by a line saying why | The body as parts that each have a job and a place, the journeys of air, blood, food, light, sound and a touch put in order step by step, both ways round, and the habits that keep it well. The wrong answers are the real mix-ups: the parts nearest the lit one, the jobs of its neighbours, the other steps of the same journey. Each player's level is kept between visits and moves up or down with their answers, and every question of a level comes up before any repeats |
+| **Body Systems** | How the body's systems work as a team, 238 questions over twelve levels: meet the systems; bones; muscles; breathing; heart and blood; digestion; nerves; skin and senses; kidneys and water; defences; hormones; and all of them together. Each level opens with its system over the body in its own colour, with something travelling through it -- air, blood, food, a message. Then most questions are done with the hands: follow the blood, the food or a germ by tapping where it goes next on the body; put the steps of a journey in order; find the system for a job; find the part that does not belong. A wrong tap is marked and the question goes on, nothing is timed, and every answer is followed by a line saying why. Lying down and upright | The body as a team, where Human Body is its parts: which system does a job, what comes next in a journey, and what three systems do together to run, eat or fight a cold. The wrong answers are the real mix-ups: the neighbour on the way, the system that helps but does not do the job, the next step taken too early. Each player's level is kept between visits and moves up or down with their first try, and every question of a level comes up before any repeats |
 | **Animals** | A whole course on how animals live: 366 questions over fourteen levels, each building on the last. The six groups (*What kind of animal is a whale?*); babies and how parents care for them; body parts and their jobs; what makes a group a group, and the tricky ones -- whale, bat, penguin, platypus; how animals move and breathe; what they eat; their senses; homes and habitats; fitting in -- camouflage, hibernation, migration, keeping warm and cool; food chains and webs; life cycles of the frog, the butterfly and the chicken; how animals talk to each other; keeping animals safe -- endangered, extinct and how to help; and amazing animals. Every answer, right or wrong, is followed by one plain sentence saying why | How animals are sorted and why, and how each one's body, food and home fit together. The wrong answers are the mistakes players make -- a whale offered as a fish, a bat as a bird, a frog as a reptile -- and never a second right answer. Each player's level is kept between visits and moves up or down with their answers, and every question of a level comes up before any repeats |
 | **Elements** | **Explore** the real 118-cell periodic table, every square coloured by its family, with a key in the chart's empty corner that says in plain words what the colour means; tap the key to light up one group -- the gases, the liquids, the solids, or a family -- and dim the rest. A line goes round each family's whole area, as on a printed chart, a gas has a folded corner and a liquid waves along its foot, all with nothing picked, and a line under the chart says so. On a bigger screen each square also shows its atomic number, and on a television its name. Tap any square to read what it is and where you have met it, and to watch its atom: the nucleus with its protons and neutrons, and every electron going round on its own shell (silver's 2, 8, 18, 18 and 1); **Quiz** is a course of nine levels: the 26 famous elements' names, then their symbols and states, then where they sit and their protons; the 63 common elements the same ways, with families and which element comes next; then all 118, names and then places -- row, column and family; then all of it. **Level** follows the player, or pins the easy, common or whole table | The periodic table as a place rather than a list — a player who has never taken chemistry can find Oxygen on the chart, learn that Helium is what makes balloons float, and never be asked about an element they have not seen |
 | **Circuits** | A half-built circuit, a tray of parts and a Power button: fill the sockets, switch on, and see what the circuit does — bulbs glow bright or dim, live wires light up, a short circuit shows red. Twelve levels, from the first idea to the last: close the loop; find the gap that matters; what conducts (a coin, a nail) and what does not (an eraser, a stick); add a switch; add the bulb, and find out that wire alone is a short circuit; two bulbs on one path, then a path each; cells in a row, the right way round; a switch for one path only; resistors that protect a bulb from 6, 9 and 12 V; Ohm's law, read on an ammeter; and resistors side by side. A circuit that does not work is told why (*"Too dim: the bulbs share one path"*), and after three tries the course shows one way | What a circuit is, and then how to design one: closed loops, conductors and insulators, series and parallel, voltage, current and resistance, as far as *amps = volts / ohms*. The answer is built rather than picked from four, and it is judged by working the circuit out, so any design that does the job is right. Each player's level is kept |
@@ -681,7 +683,7 @@ comes up, just rarely.
 **Number Line**, **Calendar**, **Color Mix**, **Shapes**, **Odd One**,
 **Money**, **Fractions**, **Percent**, **Roman**, **Pencil Math**, **Sorting**, **Memory**,
 **Cinnamon**, **Flags**, **State Flags**, **State Maps**, **US States**,
-**Space**, **Spanish**, **Botany**, **Human Body**, **Animals**, **GRE Words**, **Elements**, **Circuits**, **Word Search**, **Crossword**, **Mix Bag**, **Trace** and **Cursive** are courses:
+**Space**, **Spanish**, **Botany**, **Human Body**, **Body Systems**, **Animals**, **GRE Words**, **Elements**, **Circuits**, **Word Search**, **Crossword**, **Mix Bag**, **Trace** and **Cursive** are courses:
 twelve levels of adding and taking away, twelve of times tables and division,
 seven of counting, eight of adding and taking away with shapes, six of numbers
 to ten on the hands, ten of reading a clock, nine on the number line, four of
@@ -692,7 +694,7 @@ of putting numbers in order, eight of
 remembering where cards are, six of repeating a sequence, nine of flags and
 capitals, five of state flags, five of state outlines, eight of states,
 capitals and postal codes, eight of the solar system and the sky, ten of
-first words in Spanish, sixteen of plants, twelve of the human body, fourteen of how animals live, six of vocabulary, nine of the periodic table, twelve of electric circuits, eight of word searches, eight of crosswords, ten of questions from every quiz, six stages of tracing letters, numbers
+first words in Spanish, sixteen of plants, twelve of the human body, twelve of how the body works together, fourteen of how animals live, six of vocabulary, nine of the periodic table, twelve of electric circuits, eight of word searches, eight of crosswords, ten of questions from every quiz, six stages of tracing letters, numbers
 and words, five stages of joined-up writing. Each
 player's level in each of them is kept between visits, so a player starts
 where they left off, not at the first level.
@@ -1240,6 +1242,8 @@ One screen per game, in launcher order.
   <img src="docs/screens/spanish-say.png" width="300" alt="Spanish: say it in Spanish">
   <img src="docs/screens/botany.png" width="300" alt="Botany: what is the arrow pointing at?">
   <img src="docs/screens/botany-eat.png" width="300" alt="Botany: which part of a potato do we eat?">
+  <img src="docs/screens/bodysystems.png" width="300" alt="Body Systems: the blood's way, put in order">
+  <img src="docs/screens/bodysystems-next.png" width="300" alt="Body Systems: tap where the message goes next">
   <img src="docs/screens/piano.png" width="300" alt="Piano: one octave">
 </p>
 <p align="center">
