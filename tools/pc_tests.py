@@ -78,6 +78,9 @@ TESTS = [test for build, extra in ((PLAIN, POSE), (CARDS, APPS)) for test in (
     # job, or the same check on ci.yml's product build would pass because it
     # looks for the wrong thing (issue 69).
     ("switches", PLAIN, 1, "tools/test_switches_test.py", "{braino} --expect honoured"),
+    # A Braino that dies on a Raspberry Pi card fails the card's tests: this
+    # program, started again by a stand-in for the card's init as it is there.
+    ("pi-crash", PLAIN, 1, "tools/pi_crash_test.py", "{braino}"),
     # What a phone may do (issue 72): one that never typed the television's
     # code changes nothing outside a game, and three wrong PINs from phones
     # start a wait nothing a phone sends gets round. How one gets there (issue
