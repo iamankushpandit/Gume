@@ -37982,6 +37982,11 @@ msgstr "Braino никогда не читает, где вы."
 
 #: host/src/HostHearWords.h
 #, fuzzy
+msgid "The administrator can put this right in Settings."
+msgstr "Администратор может исправить это в настройках."
+
+#: host/src/HostHearWords.h
+#, fuzzy
 msgid "Allow listening"
 msgstr "Разрешить слушать"
 

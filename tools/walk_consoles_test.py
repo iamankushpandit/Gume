@@ -344,6 +344,66 @@ class Start(Walk):
         answer.write_text("", encoding="utf-8")
         self.expect(self.wait(lambda: "Yes" in self.said() and self.find("Location settings") < 0, 15), True,
                     "that it listens again, by itself")
+        self.not_for_a_player(answer, off, count)
+
+    def not_for_a_player(self, answer: Path, off: str, count):
+        """Android's location page leads on to all of its settings, and Nearby
+        can be given to any player: Ann reads what is wrong and who can put it
+        right, and no press of Ann's reaches Android. The administrator's, on
+        the same screen, do."""
+        mend = "The administrator can put this right in Settings."
+        asked = "[hear] asked for the permission"
+        opened = "[hear] opened the location page"
+        spots = {}
+
+        def in_the_way(why: str, words: str, button: str, admin: bool):
+            """The first of the two draws the line for a player; the second
+            leaves it standing, so it is not said again."""
+            self.listen()
+            answer.write_text(why, encoding="utf-8")
+            there = self.wait(lambda: words in self.said() and (self.find(button) >= 0) == admin
+                              and (mend in self.said() or why != "location" if not admin
+                                   else mend not in self.said()), 15)
+            if not there:
+                self.fail(f"with {why} in the way it says {self.said()[-200:]!r}, with {self.names()}")
+
+        def switch():
+            """Nearby off and on again, by the screen's own switch."""
+            for now, then in (("On", "Off"), ("Off", "On")):
+                self.choose(f"Sharing: {now}")
+                self.expect(self.wait(lambda: self.find(f"Sharing: {then}") >= 0, 5), True, f"Sharing: {then}")
+
+        self.cable("profile-add Ann", "game 1 nearby on")
+        for player, admin in (("Admin", True), ("Ann", False)):
+            answer.write_text("", encoding="utf-8")
+            self.be(player, admin=admin)
+            for _, tiles in self.pages():
+                tile = next((box for name, box in tiles if name == "Nearby"), None)
+                if tile is not None:
+                    self.choose(tile)
+                    break
+            if not self.wait_screen("Nearby"):
+                self.fail(f"no tile opens Nearby for {player}")
+                return
+            self.at(f"Nearby as {player}, with location off")
+            before = count(asked), count(opened)
+            for why, words, button in (("location", off, "Location settings"),
+                                       ("permission", "Android needs you to allow location", "Allow listening")):
+                in_the_way(why, words, button, admin)
+                if admin and self.find(button) >= 0:
+                    spots[button] = self.boxes[self.find(button)]["b"]
+                    self.choose(button)
+                    self.c.settle(0.5)
+                elif button in spots:
+                    self.press_box("touch", spots[button])
+                    self.c.settle(0.5)
+            self.c.shot(f"{self.name}, Nearby as {player}", self.shots)
+            switch()
+            self.c.settle(1.0)
+            got = count(asked) - before[0], count(opened) - before[1]
+            want = (2, 1) if admin else (0, 0)
+            if got != want:
+                self.fail(f"Android's question came up {got[0]} times and its location page {got[1]}, not {want}")
 
     def anns_games(self):
         """The list Ann's games are given from, one by one. About is ticked,
