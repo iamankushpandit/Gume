@@ -2252,7 +2252,11 @@ memory with no output, and every flip is a no-op -- and sends Braino's
 output to the serial console as well as `braino.log`.
 `tools/pi_qemu_smoke.sh` types `identify` into that console until the
 reply comes, and fails unless it carries a `+linux-` version and, given
-`BRAINO_EXPECT_COMMIT`, that commit. Nothing on a card sets either: the
+`BRAINO_EXPECT_COMMIT`, that commit. **A crash there is a second start**:
+init starts Braino again within seconds and the new one answers, so the
+script, and `tools/driver_pi.py` while it plays the tests, fail on
+`braino: starting Braino` said twice; `tools/pi_crash_test.py` kills a
+program at each moment that could hide it. Nothing on a card sets either: the
 command line on the boot partition does not carry it, and a real board
 starts exactly as before. **Do not make `BRAINO_DISPLAY=none` reachable any
 other way**; a console that silently draws nowhere is a dark television

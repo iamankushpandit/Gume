@@ -84,7 +84,11 @@ It reads the YAML as text (the checks run without PyYAML) and checks:
       workflow, and `verify` needs and judges it; pi-image.yml's own publish,
       for a test tag, needs it too.
   tools/pi_qemu_smoke.sh
-    - starts Braino with braino.selftest=1 and waits for its `identify` reply.
+    - starts Braino with braino.selftest=1 and waits for its `identify` reply;
+      a Braino the card had to start again fails it.
+  tools/android_emulator.sh
+    - the emulator, its adb and the Android in it are each one named version,
+      held to its SHA-256, and nothing asks for the newest.
   esp32-qemu.yml / tools/esp32_qemu.py
     - callable, checking out the ref it is given; every image is started with
       `esp32_qemu.py load`, env:qemu with `esp32_qemu.py console` and then
@@ -530,6 +534,8 @@ def check_pi(problems):
             ("braino.selftest=1", "start Braino with braino.selftest=1"),
             ("identify", "ask Braino to identify itself"),
             ('ok v="1"', "wait for the identify reply"),
+            ('[ "$starts" -gt 1 ]', "fail when the card started Braino again, "
+                                    "which is how a crash shows there"),
             ("BRAINO_EXPECT_COMMIT", "compare the commit Braino reports")):
         if needle not in smoke:
             problems.append("tools/pi_qemu_smoke.sh does not %s" % why)
@@ -537,6 +543,22 @@ def check_pi(problems):
     if "braino.selftest=1" not in run or "BRAINO_DISPLAY=none" not in run:
         problems.append("braino-run does not start Braino without a display "
                         "under braino.selftest=1, which the QEMU boot needs")
+
+
+def check_android_pins(problems, script=None):
+    script = script or strip_comments(read("tools", "android_emulator.sh"))
+    pins = re.findall(r"^(\S+)\.zip \S+(?: \S+\))? ([0-9a-f]{64})$", script, re.M)
+    named = " ".join(name for name, _ in pins)
+    for what in ("emulator-linux_x64-", "platform-tools_r", "x86_64-30_r"):
+        if not re.search(re.escape(what) + r"\d", named):
+            problems.append("tools/android_emulator.sh: %s... is not one version "
+                            "with its SHA-256" % what)
+    if "sdkmanager" in script:
+        problems.append("tools/android_emulator.sh: sdkmanager installs the newest "
+                        "emulator there is, which nobody here has seen")
+    if "sha256sum -c" not in script:
+        problems.append("tools/android_emulator.sh: does not check what it downloaded")
+
 
 # Where a Raspberry Pi card's partitions are. The update that keeps the
 # players (tools/pack_pi_update.py, host/card-update/Update-Braino-Card.cmd) writes a
@@ -662,6 +684,7 @@ HELD_TESTS = (
     ("plain", "tools/walk_consoles_test.py", ""),
     ("plain", "tools/test_switches_test.py", "--expect honoured"),
     ("plain", "tools/phone_guard_test.py", ""),
+    ("plain", "tools/pi_crash_test.py", ""),
     ("cards", "tools/walk_test.py", "--apps {apps}"),
     ("cards", "tools/walk_consoles_test.py", "--apps {apps}"),
     ("cards", "tools/about_fit_test.py", ""),
@@ -884,6 +907,7 @@ def flow_problems():
     check_card_flow(problems, "pi-image.yml", "card-rpi-v[0-9]*")
     check_card_flow(problems, "card-image.yml", "card-rg40xxv-v[0-9]*")
     check_pi(problems)
+    check_android_pins(problems)
     check_pi_update(problems)
     check_esp32_qemu(problems)
     check_called(problems)

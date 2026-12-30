@@ -102,6 +102,4 @@ jobs:
         run: tools/android_emulator.sh boot
 
       - name: Play the shared tests on Android
-        run: |
-          PATH="$ANDROID_HOME/platform-tools:$PATH"
-          python tools/walk_test.py build/android-test/braino-test.apk --on android --play wordsearch
+        run: python tools/walk_test.py build/android-test/braino-test.apk --on android --play wordsearch

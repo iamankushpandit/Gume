@@ -3092,7 +3092,8 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           driver_esp32.py (env:qemu's),
                           driver_android.py (Google's emulator, started by
                           android_emulator.sh) and driver_pi.py (a Pi card
-                          in QEMU) +
+                          in QEMU; pi_crash_test.py kills a program to
+                          show that a crash there is seen) +
                           walk_parts.py (what each part covers and needs,
                           and the runner that leaves out and says so) +
                           check_walk_parts.py,
