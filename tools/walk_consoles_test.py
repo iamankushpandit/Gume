@@ -274,7 +274,7 @@ class Start(Walk):
         for _ in range(20):
             if self.step() == NEARBY:
                 break
-            self.choose(next((n for n in ("Start", "Keep 0000", "Yes") if self.find(n) >= 0), "Next"))
+            self.choose(next((n for n in ("Start", "Keep 0000", "Yes", "Next") if self.find(n) >= 0), "Skip"))
         if self.step() != NEARBY:
             self.fail(f"not on the Nearby step (on step {self.step()}, with {self.names()})")
             return

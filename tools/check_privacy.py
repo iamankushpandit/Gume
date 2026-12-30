@@ -2189,7 +2189,7 @@ def main():
         print("Test variables: %d, the pairing code's and the random seed's among" % len(_TEST_ONLY_VARIABLES))
         print("  them, are read only in a test build, and no image builds one or")
         print("  passes them on.")
-        print("Location: nothing calls a location service.")
+        print("Location: nothing asks where the device is; one file asks whether it is on.")
         print("Absent: no OTA and no GATT service anywhere; on the boards no web")
         print("  server, ESP-NOW, mDNS or access point. Time zone: the offset only.")
         print("Router host name: one fixed word, set before every station start.")
