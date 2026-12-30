@@ -206,6 +206,7 @@ STARTS = (
     ("host/consoles/anbernic-rg40xx-v.conf", True, True),
     ("tools/wasm3_patch.py", True, True),
     ("tools/source_bundle.py", True, True),
+    ("tools/image_news.py", True, True),
     ("host/rg40xxv/build.sh", True, False),
     (".github/workflows/card-image.yml", True, False),
     ("host/rpizero2w/build.sh", False, True),
