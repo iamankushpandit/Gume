@@ -337,6 +337,10 @@ SCREEN_CAPTIONS = {
     "humanbody-bones": "Human Body: the skeleton, one bone lit",
     "humanbody-steps": "Human Body: food's journey, in order",
 
+    "bodysystems": "Body Systems: the blood's way, put in order",
+    "bodysystems-open": "Body Systems: a level opens with its system over the body",
+    "bodysystems-next": "Body Systems: tap where the message goes next",
+
     "animals": "Animals: what kind of animal is it?",
     "animals-answered": "Animals: the fact after an answer",
     "mixbag": "Mix Bag: a question from the Space quiz",

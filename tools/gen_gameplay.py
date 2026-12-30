@@ -131,10 +131,10 @@ def quiz(fn, fill=None, ink=None, after=None):
 
 def launcher_wide():
     home = gs.launcher_wide()
-    with unanswered() as hits:
-        flag = gs.flags_country()
-    return ([(home, 1400)] + tap(home, flag, (82, 127), wait=0, after_ms=WAIT)[1:]
-            + tap(flag, gs.flags_country(), centre(hits[-1]), wait=0))
+    with unanswered(gs.BLUE, gs.WHITE) as hits:
+        animals = gs.animals()
+    return ([(home, 1400)] + tap(home, animals, (82, 77), wait=0, after_ms=WAIT)[1:]
+            + tap(animals, gs.animals_answered(), centre(hits[-1]), wait=0))
 
 
 def flags_country():
@@ -252,6 +252,21 @@ def humanbody():
     return (tap(gs.humanbody(), gs.humanbody(True), (264, 163))
             + tap(gs.humanbody_bones(), gs.humanbody_bones(True), (152, 163))
             + tap(gs.humanbody_steps(False), gs.humanbody_steps(), (264, 163)))
+
+def bodysystems():
+    """The level opens and the blood goes round, the way is put in order,
+    and a message is followed on the body."""
+    opening = [(gs.bodysystems_open(at=at), 110) for at in range(0, 216, 12)]
+    start = gs.bodysystems_open(at=216)
+    order = [gs.bodysystems(stage=s) for s in range(5)]
+    frames = opening + tap(start, order[0], (221, 217), wait=0, after_ms=600)[1:]
+    for n, row in enumerate((2, 3, 0, 1)):
+        frames += tap(order[n], order[n + 1], (221, 120 + 27 * row), wait=0,
+                      after_ms=250 if n < 3 else AFTER)[1:]
+    with gs._BsFigure(gs._bs_layout(False)["col"]) as (ox, oy):
+        px, py = gs._bs_pins([(20, 57), (40, 42), (40, 8), (31, 128)])[1]
+    return frames + tap(gs.bodysystems_next(), gs.bodysystems_next(stage=1), (ox + px + 9, oy + py + 9))
+
 
 def animals():
     return quiz(gs.animals, gs.BLUE, gs.WHITE, after=gs.animals_answered)
@@ -775,6 +790,8 @@ SEQUENCES = {
     "botany": botany,
 
     "humanbody": humanbody,
+
+    "bodysystems": bodysystems,
 
     "animals": animals,
     "mixbag": mixbag,

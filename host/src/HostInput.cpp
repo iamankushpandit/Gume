@@ -659,6 +659,13 @@ int stepFocus(uint32_t now) {
     int16_t sx0[16], sy0[16], sx1[16], sy1[16];
     const int owned = HostPhones::stops(sx0, sy0, sx1, sy1, 16);
     int count = owned > 0 ? owned : panel ? panel->focusTargets(raw, TFT_eSPI::MAX_FOCUS) : 0;
+    /* A pager is a Prev AND a Next, as below: the setup has a Next alone. */
+    int16_t prevX = 0, prevY = 0, nextX = 0, nextY = 0;
+    const bool paged = owned <= 0 && panel && panel->pagerTarget(false, prevX, prevY) &&
+                       panel->pagerTarget(true, nextX, nextY);
+    auto holds = [](const HostFocus::Box& b, int16_t x, int16_t y) {
+        return x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1;
+    };
     for (int i = 0; i < count; ++i) {
         boxes[i] = HostFocus::Box{};
         boxes[i].x0 = owned ? sx0[i] : raw[i].x0;
@@ -667,6 +674,7 @@ int stepFocus(uint32_t now) {
         boxes[i].y1 = owned ? sy1[i] : raw[i].y1;
         boxes[i].header = owned ? false : raw[i].header;
         boxes[i].tab = !owned && raw[i].label && std::strcmp(raw[i].label, "tab") == 0;
+        boxes[i].pager = paged && (holds(boxes[i], prevX, prevY) || holds(boxes[i], nextX, nextY));
     }
     if (walkLog) {
         const char* labels[TFT_eSPI::MAX_FOCUS];

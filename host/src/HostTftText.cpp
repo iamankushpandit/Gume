@@ -236,9 +236,13 @@ void TFT_eSPI::blendArt(int32_t x, int32_t y, int32_t dx, int32_t dy, const uint
     const int32_t ay = vpDatum_ ? y + vpY_ : y;
     const int32_t px = ax * scale_ + dx, py = ay * scale_ + dy;
     beginShape('M', px, py, w, h, color);
-    for (int32_t j = 0; j < h; ++j) {
+    /* Only the part inside the viewport: blendReal() would refuse the rest a
+     * pixel at a time, and a picture is often drawn through a small one. */
+    const int32_t i0 = std::max<int32_t>(0, vpX_ * scale_ - px), i1 = std::min(w, (vpX_ + vpW_) * scale_ - px);
+    const int32_t j0 = std::max<int32_t>(0, vpY_ * scale_ - py), j1 = std::min(h, (vpY_ + vpH_) * scale_ - py);
+    for (int32_t j = j0; j < j1; ++j) {
         const uint8_t* row = alpha + j * w;
-        for (int32_t i = 0; i < w; ++i) {
+        for (int32_t i = i0; i < i1; ++i) {
             if (row[i]) blendReal(px + i, py + j, color, row[i]);
         }
     }

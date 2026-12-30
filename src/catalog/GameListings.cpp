@@ -966,3 +966,22 @@ constexpr AppMetadata MIXBAG_METADATA = {
     true,
     1,
 };
+
+/* 54: BodySystemsGame */
+constexpr AppScoreInfo BODYSYSTEMS_SCORE = {
+    "bodysystems", "Body Systems", "bodysysBest", "pts", false
+};
+
+constexpr AppMetadata BODYSYSTEMS_METADATA = {
+    "bodysystems",
+    "Body Systems",
+    nullptr,
+    "How it works together.",
+    "Body Systems",
+    "Heart, lungs, nerves and more, as a team.",
+    &BODYSYSTEMS_SCORE,
+    LauncherIcon::BodySystems,
+    54,
+    true,
+    1,
+};

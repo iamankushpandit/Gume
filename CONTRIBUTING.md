@@ -1,7 +1,7 @@
 # Contributing
 
 GUme is the repository behind **Braino!**, a small firmware project with a
-large code surface: 54 built-in games, 8
+large code surface: 55 built-in games, 8
 system apps (10 where games from a card run), hardware drivers, generated screenshots, a web installer and CI.
 The repo includes explicit instructions and machine checks to keep that
 surface consistent. Read those instructions first; they are part of the

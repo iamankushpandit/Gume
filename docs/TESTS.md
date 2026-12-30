@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**218 promises: 179 proved by a test, 19 only by hand, 20 open.**
+**220 promises: 181 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -165,7 +165,7 @@ the board images.
 | 90 | A right answer climbs one, a miss slips two, two right in three holds a player where they are | README, site | `course_test.cpp` (the ladder) | source | host | test |
 | 91 | Every question in a level comes up once before any repeats, and a missed one returns three questions later | README, site | `course_test.cpp` (the deck) | source | host | test |
 | 92 | A level too big to deal draws at random and never repeats within ten | README | `course_test.cpp`, `math_course_test.cpp` | source | host | test |
-| 93 | The wrong answers offered are the mistakes players make, never a second right answer, and every question fits where it is drawn | README | `math_course_test.cpp`, `multiplication_course_test.cpp`, `counting_course_test.cpp`, `fractions_course_test.cpp`, `percent_course_test.cpp`, `roman_course_test.cpp`, `money_course_test.cpp`, `time_course_test.cpp`, `calendar_course_test.cpp`, `number_line_course_test.cpp`, `shape_arith_course_test.cpp`, `shapes_course_test.cpp`, `fingers_course_test.cpp`, `color_mix_course_test.cpp`, `odd_one_course_test.cpp`, `sort_course_test.cpp`, `memory_course_test.cpp`, `cinnamon_course_test.cpp`, `flag_course_test.cpp`, `state_image_course_test.cpp`, `states_course_test.cpp`, `space_course_test.cpp`, `gre_course_test.cpp`, `elements_course_test.cpp`, `tracing_course_test.cpp`, `animals_course_test.cpp`, `botany_course_test.cpp`, `circuits_course_test.cpp`, `crossword_course_test.cpp`, `humanbody_course_test.cpp`, `pencil_math_course_test.cpp`, `spanish_course_test.cpp`, `word_search_course_test.cpp` | source | host | test |
+| 93 | The wrong answers offered are the mistakes players make, never a second right answer, and every question fits where it is drawn | README | `math_course_test.cpp`, `multiplication_course_test.cpp`, `counting_course_test.cpp`, `fractions_course_test.cpp`, `percent_course_test.cpp`, `roman_course_test.cpp`, `money_course_test.cpp`, `time_course_test.cpp`, `calendar_course_test.cpp`, `number_line_course_test.cpp`, `shape_arith_course_test.cpp`, `shapes_course_test.cpp`, `fingers_course_test.cpp`, `color_mix_course_test.cpp`, `odd_one_course_test.cpp`, `sort_course_test.cpp`, `memory_course_test.cpp`, `cinnamon_course_test.cpp`, `flag_course_test.cpp`, `state_image_course_test.cpp`, `states_course_test.cpp`, `space_course_test.cpp`, `gre_course_test.cpp`, `elements_course_test.cpp`, `tracing_course_test.cpp`, `animals_course_test.cpp`, `body_systems_course_test.cpp`, `botany_course_test.cpp`, `circuits_course_test.cpp`, `crossword_course_test.cpp`, `humanbody_course_test.cpp`, `pencil_math_course_test.cpp`, `spanish_course_test.cpp`, `word_search_course_test.cpp` | source | host | test |
 | 94 | A player's level in each game is kept between visits, and one player's never moves another's | README, site | none yet: a walk step setting a level with `level` as one player and reading it as another | — | — | open |
 | 95 | A step up is celebrated and a step down says nothing | README, site | none yet: the screens' cue on a ladder move | — | — | open |
 | 96 | The Scores app's practice history is kept thirty days, per player | README, PRIVACY, DATA-FLOWS | `practice_log_test.cpp` | source | host | test |
@@ -465,6 +465,13 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 218 | On a tablet nothing is drawn over a line of words in a quiz: its prompt, its question or what it says of an answer | CHANGELOG (issue 436) | `quiz_fit_test.py`: every game that keeps a level opened with a tablet's text on a 1024x768 panel, on the PC build, in Hindi, whose letters are the tallest, at four levels and in each of the other four languages at one of those levels (another for each language), and a few questions of each answered; it fails when a box, a button or a picture covers more than a row of a line, Hindi's marks above and below it counted. It plays lying down only; a fault of English, Spanish, French or Russian at a level that language does not get, or on another size of panel, is found by hand with `--every-level` and `--panel` | PC | walk-cards | test |
+
+## Body Systems
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 219 | Every question of Body Systems' twelve levels has its right answers and no second one, names the part or the system it is about, its text fits where it is drawn, and its places are on the body and never under one another's letters | README, CHANGELOG (issue 286) | `body_systems_course_test.cpp` (every question of every level, many shuffles of each) | source | host | test |
+| 220 | Body Systems is played with a remote's keys and with a finger: each answer is reached, the first tap on a question shows on the answer or in the words at the foot and the question goes on, nothing travels on the body while its way is being put in order, and once it is answered the ring is on Next | README, CHANGELOG (issue 286) | `walk_test.py` (levels 5 and 12, both kinds of question) | PC | walk | test |
 
 ## Checks and tests that guard how it works
 
