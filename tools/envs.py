@@ -164,6 +164,7 @@ WALK_INPUTS = ("tools/pc_tests.py", "tools/walk_test.py", "tools/walk_consoles_t
 HOST_JOBS = ("tools/app_registry_parser.py", "wasm/stuck/",
              # Android's emulator, and the shared tests' driver for it
              "tools/android_emulator.sh", "tools/driver_android.py",
+             "tools/android_crash_test.py",
              ".github/workflows/ci.yml", ".github/workflows/android.yml")
 
 # What the jobs that build a board and start its image in the emulator run
