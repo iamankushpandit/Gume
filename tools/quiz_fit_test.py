@@ -19,7 +19,13 @@ the box under it on a board may run under that box there, as Fractions' did
 few questions, and reads what the program says of every text
 (BRAINO_FIT_LOG=1, host/src/HostFit.h):
 
-  under    a box, a button or a picture is drawn over part of it
+  under    a box, a button, a picture or another line's ground is drawn over
+           part of it, and it is still so when the frame is over
+
+Each game's covers are its own: one the same as an earlier game's, or as an
+earlier one of this game but of more rows, is said again. Words are allowed
+SLACK rows, and Spanish's marked letters MARK_ROWS (allowed(), below); nothing
+else is.
 
 Run it in Linux or WSL after building host/ with the test hooks
 (-DBRAINO_TEST_HOOKS=ON):
@@ -31,6 +37,10 @@ Hindi, whose letters are the tallest, has every game at every one of LEVELS.
 The other languages share them out, a level a game each, so that a run is
 minutes: a fault of one of those at a level it does not get here is found with
 --every-level. It plays lying down, on one size of panel (--panel for others).
+
+It does not see: words drawn over something (a line that runs onto a button
+drawn before it), words cut short or past the panel's edge, a level other than
+those four, or a question that did not come up in PRESSES presses.
 """
 
 import argparse
@@ -51,16 +61,29 @@ PRESSES = 3
 AT_ONCE = 3               # programs; this runs beside others in CI
 SLACK = 2                  # panel rows, under one of the canvas (3.2 here)
 
-# Games whose screens are right though more than that is logged: how many panel
-# rows or columns at most, in which languages, and why.
-EVERY = tuple(LANGUAGES)
-DRAWN_SO = {
-    "spanish": (6, EVERY, "it draws the accents itself, over the letters"),
-    "percent": (26, ("Hindi",), "the last question's words are cleared for the next one's"),
-    "mixbag": (10, ("Hindi",), "the count is cleared to be written again"),
-    "oddone": (60, EVERY, "\"Top level\" is cleared with the counts beside it and written again"),
-    "roman": (70, EVERY, "the same"),
-}
+def spanish_marks():
+    """The Spanish words with a mark on a letter, without it, as the log says
+    them. Spanish draws "manana", paints the top of the letter and draws the
+    mark there itself (drawWord()), so what the log says of these is right."""
+    course = (ROOT / "src/games/SpanishCourse.h").read_text(encoding="utf-8")
+    plain = str.maketrans("áéíóúñü", "aeiounu")
+    return {word.translate(plain) for word in re.findall(r'\{\d+, "([^"]*[áéíóúñü][^"]*)"', course)}
+
+
+# The only words that may have more than SLACK painted over them, by game: the
+# words, and how many of their rows. Said of any other words of that game, or
+# of more rows of these, it is a fault.
+MARKED = spanish_marks()
+MARK_ROWS = 6
+
+
+def allowed(game, text):
+    """How many rows of `text` may be painted over, in `game`."""
+    if game == "spanish" and text.split(" = ")[0] in MARKED:
+        return MARK_ROWS
+    return SLACK
+
+
 UNDER = re.compile(r'^\[fit\] under font=\d+ by=(\d+) "([^"]*)"')
 
 
@@ -131,8 +154,6 @@ def play(binary, panel, language, rounds, shots):
                     program.send("@open maze", "[host] @open")
                     program.settle()
                 last = game
-                known = DRAWN_SO.get(game) or (SLACK, (), "")
-                most = known[0] if language in known[1] else SLACK
                 program.send("unlock 0000", "ok unlocked")
                 program.send(f"level {game} {level}", "ok ")
                 line = program.send(f"@open {game}", "[host] @open")
@@ -152,7 +173,7 @@ def play(binary, panel, language, rounds, shots):
                         shutil.move(os.path.join(data, name + ".bmp"), os.path.join(shots, name + ".bmp"))
                 for text in program.lines[mark:]:
                     m = UNDER.match(text)
-                    if m and int(m.group(1)) > most:
+                    if m and int(m.group(1)) > allowed(game, m.group(2)):
                         found.append(f"{language} {game} level {level}: {text.strip()}")
         for game in pressed:
             if not pressed[game]:

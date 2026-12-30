@@ -14,7 +14,8 @@
 /* BRAINO_FIT_LOG=1, in a test build (HostTestEnv.h): says on the log every text that does not fit where it is
  * drawn. A translation is usually longer than its English, and looking at a
  * thousand photographs does not find the one label whose last letter is off
- * the panel; this does. Seven kinds, each logged once a run:
+ * the panel; this does. Seven kinds, each logged once until an app is opened with @open,
+ * and again when more of the same words is covered:
  *
  *   cut      Ui::fitted() shortened it: what was measured, and what was drawn
  *   short    Ui::shortenInto() did, with no mark
@@ -23,7 +24,9 @@
  *   over     it is drawn on top of other words nothing has painted out
  *   under    something drawn after it -- a button, or the ground of the next
  *            line -- covers part of it: a line run onto a control, or a
- *            Hindi line too close to the one above takes its feet off
+ *            Hindi line too close to the one above takes its feet off. Said at
+ *            the end of the frame, and not of words that by then are drawn
+ *            again, painted out whole or replaced by others in their place
  *   outline  it crosses an outline drawn before it: a panel's or a card's
  *            edge, with the text's ground painted over it
  *
@@ -41,6 +44,11 @@ extern const bool on;
  * build reads it. */
 extern const bool words;
 void wordsNow(const char* text);
+
+/** The firmware's frame is over: what is still covered now is what is seen. */
+void frameOver();
+/** An app was opened: what is logged from here is its own. */
+void opened();
 
 void filledNow(int32_t x, int32_t y, int32_t w, int32_t h);
 void outlinedNow(int32_t x, int32_t y, int32_t w, int32_t h);
