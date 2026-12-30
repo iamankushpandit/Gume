@@ -308,7 +308,15 @@ void CircuitsGame::drawTrayButton(Ui::Renderer& tft, uint8_t index) const {
     const char* name = part == Part::Switch      ? Lang::trc("a part's button", "Switch")
                        : Circuit::isCell(part) ? Lang::trc("a part's button", "Cell")
                                                : tr(CC::partName(part));
-    tft.drawString(name, d.cx + CL::HALF_ALONG + 3, d.cy + 1, Ui::Type::Caption);
+    /* Three pixels from the picture. A long word begins up to two nearer, so
+     * that it keeps off the frame, which is two pixels thick while picked. */
+    constexpr int16_t NEAREST = 2 * CL::HALF_ALONG + 2;
+    constexpr int16_t INSIDE = CL::TRAY_W - 2;
+    static_assert(INSIDE - NEAREST == CC::TRAY_NAME_ROOM, "the room the test measures names against is not the button's");
+    int16_t at = static_cast<int16_t>(INSIDE - tft.textWidth(name, Ui::Type::Caption));
+    if (at > NEAREST + 2) at = NEAREST + 2;
+    if (at < NEAREST) at = NEAREST;
+    tft.drawString(name, r.x + at, d.cy + 1, Ui::Type::Caption);
     tft.setTextDatum(TL_DATUM);
 }
 

@@ -320,12 +320,13 @@ constexpr Part partFor(char c) {
          : Part::Gap;
 }
 
-/* What a part is called on its button: six letters at most, and
- * TRAY_LETTERS in a translation, which is drawn narrower than the boards'
- * font. A switch, and a cell in Russian, is longer than that, so the button
- * has a form of its own ("a part's button" in lang/); the lesson's card says
- * the whole word. circuits_course_test.cpp holds every language to it. */
-constexpr uint8_t TRAY_LETTERS = 8;
+/* What a part is called on its button: six letters at most, and in a
+ * translation no wider than TRAY_NAME_ROOM, in pixels of the canvas, which is
+ * what is left between the part's picture and the button's frame. A switch,
+ * and a cell in Russian, is wider than that, so the button has a form of its
+ * own ("a part's button" in lang/); the lesson's card says the whole word.
+ * circuits_course_test.cpp measures every language. */
+constexpr int TRAY_NAME_ROOM = 38;
 inline const char* partName(Part p) {
     switch (p) {
         case Part::Wire: return Lang::key("Wire");
