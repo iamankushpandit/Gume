@@ -71,7 +71,7 @@ class Console:
     def __init__(self, goes_wrong, clock):
         self.goes_wrong, self.clock = goes_wrong, clock
         self.held, self.replies, self.sent, self.busy_with = "", [], 0, []
-        self.file = b""
+        self.file, self.presses = b"", 0
 
     def type(self, text):
         wrong = None
@@ -100,6 +100,9 @@ class Console:
         words = line.split()
         if words[0] == "unlock":
             return "ok unlocked=\"1\""
+        if words == ["wasm", "none"]:
+            self.presses += 1
+            return "err failed none did not start: read: no such app, or larger than 64 KB"
         name, at, piece = words[1], int(words[2]), words[3]
         if len(piece) % 2:
             return "err put offset in decimal, then 2 to 128 hex digits"
@@ -181,6 +184,13 @@ def main():
         fails("piece %d under another name" % n, {n: lambda text: text.replace("game", "gam")})
         fails("piece %d lost for good" % n, {n + i: "line" for i in range(on_chip.SENDS)})
     most = on_chip.MOST_LOST
+    for seconds, presses in ((on_chip.AWAKE_S, 0), (1, 2)):
+        usual, on_chip.AWAKE_S = on_chip.AWAKE_S, seconds
+        console, _, why = sent({})
+        on_chip.AWAKE_S = usual
+        if why or console.file != DATA or console.presses != presses:
+            wrong.append("a file sent for 2.7 s, a press due after %d: %d presses, not %d (%s)"
+                         % (seconds, console.presses, presses, why))
     arrives("every newline lost", {n: "newline" for n in range(pieces)}, 0)
     arrives("%d pieces lost" % most, {2 * i: "line" for i in range(most)}, most)
     fails("%d pieces lost" % (most + 1), {2 * i: "line" for i in range(most + 1)})
