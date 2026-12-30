@@ -45,16 +45,20 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import card_inputs  # noqa: E402
+import envs  # noqa: E402
 import find_os_base  # noqa: E402
+import image_news  # noqa: E402
 import repo_files  # noqa: E402
 import source_bundle  # noqa: E402
 
 ROOT = card_inputs.ROOT
-# workflow: (its paths, the boards it builds, its os-base.sh, the name of a base)
+# workflow: ({event: its paths}, the boards it builds, its os-base.sh, the name of a base)
 WORKFLOWS = {
-    "card-image.yml": (card_inputs.TRIGGER_PATHS, ("rg40xxv",),
+    "card-image.yml": ({"pull_request": card_inputs.PULL_REQUEST_PATHS,
+                        "push": card_inputs.TRIGGER_PATHS}, ("rg40xxv",),
                        "host/rg40xxv/os-base.sh", "rg40xxv-os-"),
-    "pi-image.yml": (card_inputs.PI_TRIGGER_PATHS, ("rpizero2w", "rpizerow"),
+    "pi-image.yml": ({"pull_request": card_inputs.PI_PULL_REQUEST_PATHS,
+                      "push": card_inputs.PI_TRIGGER_PATHS}, ("rpizero2w", "rpizerow"),
                      "host/rpizero2w/os-base.sh", "${{ matrix.board }}-os-"),
 }
 KEY = "${{ steps.base.outputs.key }}"
@@ -111,15 +115,15 @@ def check_workflow(name, problems):
     text = read(".github", "workflows", name)
 
     filters = paths_filters(text)
-    for event in ("pull_request", "push"):
+    for event, wanted in paths.items():
         got = filters.get(event)
         if got is None:
             problems.append("%s has no `paths:` filter on %s" % (name, event))
-        elif tuple(got) != paths:
+        elif tuple(got) != wanted:
             problems.append(
                 "%s's %s paths are not the ones in tools/card_inputs.py.\n"
                 "      workflow:  %s\n      expected:  %s"
-                % (name, event, ", ".join(got), ", ".join(paths)))
+                % (name, event, ", ".join(got), ", ".join(wanted)))
 
     match = re.search(r"^\s+BUILDROOT:\s*(\S+)\s*$", text, re.M)
     for board in boards:
@@ -177,6 +181,81 @@ def check_workflow(name, problems):
     if script.count('python3 "$CARD_INPUTS"') < 2:
         problems.append("%s must take its key and its list of OS inputs from "
                         "tools/card_inputs.py" % os_base)
+
+
+# What a pull request builds, by hand: (a path, the RG40XX V's image, the Pi's).
+STARTS = (
+    ("src/games/FlagGame.cpp", False, False),
+    ("src/engine/SetupScreen.cpp", False, False),
+    ("src/ui/Ui.cpp", False, False),
+    ("lang/hi.po", False, False),
+    ("host/src/HostLangStrings.cpp", False, False),
+    ("host/src/HostPartyQuiz.cpp", False, False),
+    ("host/src/HostFlagArt.cpp", False, False),
+    ("host/art/flags.bin", False, False),
+    ("host/rpizerow/README.md", False, False),
+    ("host/android/build.ps1", False, False),
+    ("src/hal/PowerProbeEsp32.cpp", False, False),
+    ("src/hal/SystemSuspend.h", True, True),
+    ("include/BoardProfile.h", True, True),
+    ("host/src/HostWifiOs.cpp", True, True),
+    ("host/shim/WiFi.h", True, True),
+    ("host/CMakeLists.txt", True, True),
+    ("host/third_party/stb/stb_truetype.h", True, True),
+    ("host/buildroot/package/braino-wasm3/braino-wasm3.mk", True, True),
+    ("host/consoles/anbernic-rg40xx-v.conf", True, True),
+    ("tools/wasm3_patch.py", True, True),
+    ("tools/source_bundle.py", True, True),
+    ("host/rg40xxv/build.sh", True, False),
+    (".github/workflows/card-image.yml", True, False),
+    ("host/rpizero2w/build.sh", False, True),
+    ("tools/pi_qemu_smoke.sh", False, True),
+    (".github/workflows/pi-image.yml", False, True),
+)
+# Built into an image, and read there by nothing that could stop it.
+READ_NOWHERE = ("LICENSE", "NOTICE.md")
+
+
+def check_pull_requests(problems):
+    """A pull request leaves an image out only for what the push builds and
+    some other job of a pull request builds or reads."""
+    files = repo_files.tracked(ROOT)
+    for path, *wanted in STARTS:
+        if path not in files:
+            problems.append("STARTS here names %s, which is not there" % path)
+        for (name, flow), want in zip(WORKFLOWS.items(), wanted):
+            if card_inputs.matches(flow[0]["pull_request"], path) != want:
+                problems.append("a pull request with %s alone must %sbuild %s's images"
+                                % (path, "" if want else "not ", name))
+    for name, (paths, boards, _, _) in WORKFLOWS.items():
+        for path in files:
+            pull, push = (card_inputs.matches(paths[event], path) for event in ("pull_request", "push"))
+            if pull and not push:
+                problems.append("%s builds a pull request for %s and not the push that merges it"
+                                % (name, path))
+            other = path.startswith(("host/rpizero", "host/android/", "host/web/"))
+            if push and not pull and not (other or path in READ_NOWHERE or envs.reaches_host([path])):
+                problems.append("%s: no job of a pull request builds %s" % (name, path))
+            if not pull and any(card_inputs.needs([path], board) == "full" for board in boards):
+                problems.append("%s: %s is part of the system, and a pull request with it "
+                                "builds no image" % (name, path))
+
+
+def check_news(problems):
+    """A push whose image broke is told in an issue, and nothing else is."""
+    problems.extend("tools/image_news.py " + wrong for wrong in image_news.trials())
+    for name in WORKFLOWS:
+        text = "\n".join(line for line in read(".github", "workflows", name).splitlines()
+                         if not line.lstrip().startswith("#"))
+        job = re.search(r"^  news:\n(.*?)(?=^  \S|\Z)", text, re.M | re.S)
+        for line in ("    needs: image\n",
+                     "    if: always() && (github.event_name == 'push' || github.event_name == "
+                     "'schedule') && " + KEPT_FROM + "\n",
+                     "      issues: write\n", "RESULT: ${{ needs.image.result }}\n",
+                     '        run: python3 tools/image_news.py "'):
+            if not job or line not in job.group(1):
+                problems.append("%s: its `news` job no longer tells of a broken image on dev "
+                                "(it has no line %r)" % (name, line.strip()))
 
 
 def check_rules(problems):
@@ -332,6 +411,8 @@ def main():
     check_libraries(problems)
     for name in WORKFLOWS:
         check_workflow(name, problems)
+    check_pull_requests(problems)
+    check_news(problems)
     check_rules(problems)
     check_esp32_only(problems)
     check_base_choice(problems)

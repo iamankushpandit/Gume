@@ -2889,7 +2889,7 @@ flowchart TB
     boards ~~~ host ~~~ games ~~~ pi
     pc ~~~ android ~~~ update ~~~ rg
   end
-  verify["<b>verify</b>: did it all pass?<br/>The dashed boxes run on<br/>their own, and it does<br/>not wait for them"]
+  verify["<b>verify</b>: did it all pass?<br/>The dashed boxes run on<br/>their own, for a change<br/>to the platform, and it<br/>does not wait for them"]
   dev(["<b>dev</b>: checked again,<br/>with every board"])
   hand["By hand, on real devices:<br/>touch, sound, radios,<br/>the RG40XX V's start"]
   prmain(["A pull request into <b>main</b>:<br/>the same checks"])
@@ -3055,10 +3055,15 @@ request that changes only documents builds no board.
 **The card images**
 
 - The Raspberry Pi's two images, 32- and 64-bit, are built from source with
-  Buildroot on every pull request that reaches what they are made of --
-  `src/`, `include/` or the Pi's trees under `host/` -- and on a push to
-  `dev` or `main`. Usually only Braino is built, on a system an earlier run
-  on `dev` or `main` stored, which takes three to five minutes; when the system
+  Buildroot on every push to `dev` or `main` that reaches what they are made
+  of. **A pull request builds them only when it changes the platform**: the
+  images' own trees, Braino's code for Linux, `src/hal/`, `include/`, a
+  library's version or the scripts that build them (`tools/card_inputs.py`).
+  A game, a screen or a translation is the same program on every console, and
+  the walk above has tried it. If an image then fails on `dev`, the run opens
+  an issue saying so, and closes it once the image is built again. Usually
+  only Braino is built, on a system an earlier run on `dev` or `main` stored,
+  which takes three to five minutes; when the system
   itself changed, and every Monday, everything is, in 70 to 100 minutes.
   The two run side by side, and nothing waits on them: they are not part of
   `verify`.
@@ -3069,7 +3074,7 @@ request that changes only documents builds no board.
   answer is not kept. The update that keeps the players is then taken out
   of that same image (`tools/pack_pi_update.py`): its boot and system
   partitions, byte for byte, with their checksums.
-- The RG40XX V's image is built when what it is made of changes, and in
+- The RG40XX V's image is built by the same rule, and in
   full once a week, so an upstream download that has vanished is found on a
   Monday. QEMU has no model of the RG40XX V, so its card is built and not
   booted; the Braino program on it is the one the Zero 2 W's image boots.

@@ -67,6 +67,13 @@ rebuilding at all.
 PI_TRIGGER_PATHS is the same for the Raspberry Pi images (pi-image.yml).
 ESP32_ONLY is what both leave out, and tools/envs.py with them.
 
+Those two are for a push to dev or main. A pull request builds an image only
+when it changes the platform (PULL_REQUEST_PATHS, PI_PULL_REQUEST_PATHS): a
+game, a screen or a translation is the same program on every console, the PC
+build walks it on every pull request, and the push that merges it builds and
+starts the images the same evening. One that fails there is told in an issue
+(tools/image_news.py).
+
 Every command is about the RG40XX V unless `--board` names another.
 
     python3 tools/card_inputs.py key            # the OS base's name
@@ -169,8 +176,8 @@ ESP32_ONLY = (
     "include/boards/e32r28t1.h",
 )
 
-# What card-image.yml's `paths:` filters must say, for both pull requests and
-# pushes, in this order. Everything the image is built from, and nothing else:
+# What card-image.yml's `paths:` filter must say for a push to dev or main, in
+# this order. Everything the image is built from, and nothing else:
 # a change to the README or to an ESP32 board does not start an image build.
 #   host/**                  the card's own tree, and Braino's PC sources
 #   src/**, include/**       Braino
@@ -182,7 +189,7 @@ ESP32_ONLY = (
 #   LICENSE, NOTICE.md       packed into the image's legal-info
 #   tools/find_os_base.py    which stored base a run may build on
 #   tools/source_bundle.py   what the source bundle says of Braino
-# and not the Markdown under host/, nor the muOS packer, which the image
+# and not the Markdown under host/ or src/, nor the muOS packer, which the image
 # never reads, nor what only an ESP32 compiles.
 TRIGGER_PATHS = (
     "host/**",
@@ -198,11 +205,12 @@ TRIGGER_PATHS = (
     "NOTICE.md",
     ".github/workflows/card-image.yml",
     "!host/**/*.md",
+    "!src/**/*.md",
     "!host/muos/**",
 ) + ESP32_ONLY
 
-# What pi-image.yml's `paths:` filters must say, for both pull requests and
-# pushes, in this order: everything the two Raspberry Pi images are built
+# What pi-image.yml's `paths:` filter must say for a push to dev or main, in
+# this order: everything the two Raspberry Pi images are built
 # from. The same reasoning as TRIGGER_PATHS, with the Pi's own exceptions:
 #   host/**                   both Pi trees, host/buildroot/, host/consoles/
 #                             and Braino's PC sources
@@ -215,11 +223,11 @@ TRIGGER_PATHS = (
 #   tools/driver_pi.py        and how the shared tests type at the console
 #                             then. Not tools/walk_test.py itself, which most
 #                             changes touch: the PC's walk tries its console
-#                             tests on every pull request, and this is hours
+#                             tests on every pull request
 #   LICENSE, NOTICE.md        packed into the image's legal-info
-# and not the Markdown under host/, nor the trees no Pi reads: the RG40XX V's,
-# muOS's packer, Android's and the web build's. A pull request that reaches
-# any of it builds both images and boots both in QEMU, as a release does.
+# and not the Markdown under host/ or src/, nor the trees no Pi reads: the RG40XX V's,
+# muOS's packer, Android's and the web build's. A push that reaches any of it
+# builds both images and boots both in QEMU, as a release does.
 #   tools/card_inputs.py, tools/find_os_base.py, tools/source_bundle.py
 #                             as for the RG40XX V
 PI_TRIGGER_PATHS = (
@@ -239,11 +247,73 @@ PI_TRIGGER_PATHS = (
     "NOTICE.md",
     ".github/workflows/pi-image.yml",
     "!host/**/*.md",
+    "!src/**/*.md",
     "!host/muos/**",
     "!host/rg40xxv/**",
     "!host/android/**",
     "!host/web/**",
 ) + ESP32_ONLY
+
+
+# What is the same on every console though it lies under host/: pictures,
+# translations, sounds and the group games. Drawn, said and played by the PC
+# build, so a pull request with nothing else builds no card image.
+CONTENT = (
+    "!host/art/**",
+    "!host/sound/**",
+    "!host/src/soundsets/**",
+    "!host/src/HostSoundSet*",
+    "!host/src/HostLang*",
+    "!host/src/HostParty*",
+    "!host/src/Party*",
+    "!host/src/Host*Art.*",
+)
+
+# What makes a pull request build the images: the platform, and nothing else.
+#   host/**           the images' own trees and Braino's code for Linux, but
+#                     what is only the other images', Android's, the browser's
+#                     or CONTENT
+#   src/hal/**, include/**   the interfaces each platform answers
+#   the wasm3 patch, and the scripts and the workflow that build an image
+# Every file here is in the longer list above; tools/check_card_inputs.py
+# holds that, and that whatever is only in the longer one is built or read by
+# a check on every pull request that touches it.
+PULL_REQUEST_PATHS = (
+    "host/**",
+    "src/hal/**",
+    "include/**",
+    "tools/wasm3_patch.py",
+    "tools/card_inputs.py",
+    "tools/find_os_base.py",
+    "tools/source_bundle.py",
+    ".github/workflows/card-image.yml",
+    "!host/**/*.md",
+    "!src/**/*.md",
+    "!host/muos/**",
+    "!host/rpizero2w/**",
+    "!host/rpizerow/**",
+    "!host/android/**",
+    "!host/web/**",
+) + CONTENT + ESP32_ONLY
+PI_PULL_REQUEST_PATHS = (
+    "host/**",
+    "src/hal/**",
+    "include/**",
+    "tools/wasm3_patch.py",
+    "tools/pi_qemu_smoke.sh",
+    "tools/driver_pi.py",
+    "tools/pack_pi_update.py",
+    "tools/card_inputs.py",
+    "tools/find_os_base.py",
+    "tools/source_bundle.py",
+    ".github/workflows/pi-image.yml",
+    "!host/**/*.md",
+    "!src/**/*.md",
+    "!host/muos/**",
+    "!host/rg40xxv/**",
+    "!host/android/**",
+    "!host/web/**",
+) + CONTENT + ESP32_ONLY
 
 
 def matches(patterns, path):
