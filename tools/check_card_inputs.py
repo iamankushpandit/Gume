@@ -26,6 +26,9 @@ drifting, and keeps a second list from growing anywhere else. For both:
   the Raspberry Pi's only after the image has answered in QEMU;
 - it has a weekly build, and that takes neither a base nor the kept sources;
 - its os-base.sh asks card_inputs.py rather than listing files;
+- its source bundle is put right and looked into by tools/source_bundle.py
+  before it is packed, which is tried here on a made-up one: a licence that
+  changed since the system was stored, a text that is missing or old;
 - every rule still matches a file, so the table cannot keep a rule for a file
   that has gone and look as if it covered something.
 
@@ -37,11 +40,14 @@ import fnmatch
 import os
 import re
 import sys
+import tarfile
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import card_inputs  # noqa: E402
 import find_os_base  # noqa: E402
 import repo_files  # noqa: E402
+import source_bundle  # noqa: E402
 
 ROOT = card_inputs.ROOT
 # workflow: (its paths, the boards it builds, its os-base.sh, the name of a base)
@@ -253,11 +259,76 @@ def check_licences(problems):
         if "^BRAINO_LICENSE_FILES = " not in text or "cp LICENSE NOTICE.md" in text:
             problems.append("%s: the source bundle of a build on a stored system does not take "
                             "its licences from BRAINO_LICENSE_FILES in braino.mk" % path)
+    for name in WORKFLOWS:
+        bundles = [step for _, step in steps(read(".github", "workflows", name))
+                   if "name: Collect the source bundle" in step]
+        after = bundles[0].split("\n          fi\n")[-1] if len(bundles) == 1 else ""
+        look, pack = after.find('\n          python3 tools/source_bundle.py "$L"\n'), after.find("tar -C ")
+        if not (after.startswith('          python3 tools/source_bundle.py "$L"\n') or 0 <= look < pack):
+            problems.append("%s packs its source bundle without tools/source_bundle.py having "
+                            "looked into it" % name)
+
+
+def write(top, path, content):
+    path = os.path.join(top, *path.split("/"))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as handle:
+        handle.write(content)
+
+
+def check_bundle(problems):
+    """tools/source_bundle.py on a made-up bundle, as a build on a stored
+    system leaves it: the row still says the licence of the day the system
+    was stored."""
+    def attempt(what, wanted, spoil=lambda legal: None, mend=True):
+        with tempfile.TemporaryDirectory() as top:
+            repo, legal = os.path.join(top, "repo"), os.path.join(top, "legal-info")
+            write(repo, source_bundle.PACKAGE, b"BRAINO_LICENSE = GPL-3.0-or-later, MIT (new)\n"
+                  b"BRAINO_LICENSE_FILES = LICENSE fonts/COPYING\n")
+            texts = {"LICENSE": b"the licence\n", "fonts/COPYING": b"the font's\n"}
+            for file, text in texts.items():
+                write(repo, file, text)
+                write(legal, "licenses/braino-abc1234/" + file, text)
+            write(legal, "licenses/braino-wasm3-0.5.0/LICENSE", b"MIT\n")
+            os.makedirs(os.path.join(legal, "sources", "braino-abc1234"))
+            with tarfile.open(os.path.join(legal, "sources", "braino-abc1234",
+                                           "braino-abc1234.tar.gz"), "w:gz") as archive:
+                for file in texts:
+                    archive.add(os.path.join(repo, file), "braino-abc1234/" + file)
+            other = b'"braino-wasm3","0.5.0","MIT","LICENSE","wasm3.tar.gz","https://x","libc [GPL]"\n'
+            write(legal, "manifest.csv",
+                  b'"PACKAGE","VERSION","LICENSE","LICENSE FILES","SOURCE ARCHIVE","SOURCE SITE",'
+                  b'"DEPENDENCIES WITH LICENSES"\n' + other +
+                  b'"braino","abc1234","GPL-3.0-or-later","LICENSE","braino-abc1234.tar.gz","","sdl2 [Zlib]"\n')
+            write(legal, "legal-info.sha256", b"0" * 64 + b"  manifest.csv\n")
+            if mend:
+                source_bundle.renew(legal, repo)
+            spoil(legal)
+            found = source_bundle.problems(legal, repo)
+            if (wanted is None and found) or (wanted and not any(wanted in f for f in found)):
+                problems.append("tools/source_bundle.py, %s: said %r" % (what, found))
+            with open(os.path.join(legal, "manifest.csv"), "rb") as handle:
+                now = handle.read()
+            if other not in now or b'"braino-abc1234.tar.gz","","sdl2 [Zlib]"\n' not in now:
+                problems.append("tools/source_bundle.py, %s: changed more of the manifest than "
+                                "Braino's licence" % what)
+
+    attempt("a licence changed since the system was stored", None)
+    attempt("the same, not put right", "for Braino's LICENSE, not", mend=False)
+    attempt("a licence text missing", "has no fonts/COPYING",
+            lambda legal: os.remove(os.path.join(legal, "licenses", "braino-abc1234", "fonts", "COPYING")))
+    attempt("an old licence text", "LICENSE is not this commit's",
+            lambda legal: write(legal, "licenses/braino-abc1234/LICENSE", b"older\n"))
+    attempt("an older version left in", "licenses/braino-0ld0ld0 is of no package",
+            lambda legal: write(legal, "licenses/braino-0ld0ld0/LICENSE", b"the licence\n"))
+    attempt("no source of Braino", "no archive of Braino's source",
+            lambda legal: os.remove(os.path.join(legal, "sources", "braino-abc1234", "braino-abc1234.tar.gz")))
 
 
 def main():
     problems = []
     check_licences(problems)
+    check_bundle(problems)
     check_libraries(problems)
     for name in WORKFLOWS:
         check_workflow(name, problems)

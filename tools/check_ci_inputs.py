@@ -26,7 +26,9 @@ asks them. The one list kept here is EXCEPT: the few files that need not, each
 with the reason.
 
 What it cannot see is a file a script reaches without naming it: one it finds
-by listing a folder, or whose name it puts together as it runs. Two kinds it
+by listing a folder, or whose name it puts together as it runs. Of those it
+knows one: the driver walk_test.py loads for `--on esp32`, read from the step
+that says so. Two kinds it
 sees and leaves alone: a checker (tools/check_*.py) that a script imports,
 because the plan job runs every one of them on every pull request, and
 Markdown, because no job runs it.
@@ -94,6 +96,10 @@ EXCEPT = {
         "words a release's notes, once the images are built and booted",
     ("pi-image", ".github/workflows/card-update.yml"):
         "ci.yml's card-update job runs it on every pull request",
+    ("pi-image", "tools/driver.py"):
+        "the walk runs driver_pi.py over it (pi_crash_test.py) on every change to it",
+    ("qemu", "host/CMakeLists.txt"):
+        "read for the games a Linux image leaves out, and the ESP32's driver asks about the boards",
 }
 
 # Tools whose code names files to say something about them, not to read them.
@@ -211,10 +217,21 @@ def outside_headers():
     return found
 
 
+def drivers(text):
+    """The drivers these steps play the shared tests through: walk_test.py
+    loads one by a name it puts together from `--on`, where following what it
+    names cannot see it."""
+    said = strip_comments(text)
+    for path in in_text(text):
+        if path.endswith(".sh"):
+            said += "\n" + strip_comments(read(path))
+    return {"tools/driver_%s.py" % platform for platform in re.findall(r"--on[ =](\w+)", said)}
+
+
 def runs(text, switch):
     """What these steps run, with what a build brings along. A card image
     runs the PC build's CMake files through Buildroot."""
-    start = in_text(text)
+    start = in_text(text) | drivers(text)
     if re.search(r"\bpio run\b", text):
         start |= set(re.findall(r"^\s+(?:pre|post):(\S+)", read("platformio.ini"), re.M))
     if switch in CARDS or re.search(r"\bcmake -S host\b", text):
@@ -345,6 +362,8 @@ def main():
     problems += saved_caches({path: read(path) for path in FILES
                               if path.startswith(".github/workflows/")})
     for job, switch, files in table:
+        problems += ["%s plays the tests through %s, which is not there" % (job, path)
+                     for path in sorted(files) if path not in FILES]
         starts = SWITCHES.get(switch) or CARDS.get(switch)
         if starts is None:
             problems.append("ci.yml's %s waits on plan's output %s, which SWITCHES here does not know"

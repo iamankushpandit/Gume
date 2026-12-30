@@ -457,7 +457,9 @@ bundle is what a release must offer beside the image.
   out and the bundle's `BRAINO-SOURCES.txt` says why: `linux-firmware`, of
   which the card carries three binary files with no source to offer, and the
   build machine's own tools, none of which is on the card. That leaves about
-  550 MB of the 1.4 GB legal-info writes.
+  550 MB of the 1.4 GB legal-info writes. Before it is packed,
+  `tools/source_bundle.py` looks that every licence text of Braino's is in it
+  and that `manifest.csv` says the same licence as `braino.mk`.
 
 - **The panel files' licence.** `anbernic,rg40xx*-panel.panel` come from
   ROCKNIX's tree, which states no licence for them. Confirm it with ROCKNIX.

@@ -182,6 +182,7 @@ BOARD_JOBS = ("tools/build_stamp.py", "tools/games_out.py", "tools/game_libs.py"
               # and the shared tests, played there through its driver
               "tools/walk_test.py", "tools/walk_parts.py", "tools/driver.py",
               "tools/driver_pc.py", "tools/driver_esp32.py",
+              "tools/console_games.py", "tools/repo_files.py", "tools/game_maker/needs.py",
               "host/src/PartyContent.cpp",
               ".github/workflows/esp32-qemu.yml", ".github/workflows/ci.yml")
 
