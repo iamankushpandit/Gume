@@ -238,15 +238,18 @@ def reads(run, lost):
     send(run, "tellerdata1", data, lost)
     must(run, "unlock 0000")
     since = len(run.seen)
-    run.type("wasm teller %d" % STACK_KB)
-    emu.wait_for(run, re.compile("app: " + sandbox.TOLD.decode()), 60, "the piece the game read")
+    said = command(run, "wasm teller %d" % STACK_KB)      # its reply comes after what the game logs
+    if not said.startswith("ok running") or not heard(run, since, "app: " + sandbox.TOLD.decode()):
+        emu.fail("the game did not read its piece: %r" % said)
     if not heard(run, since, "1 data file(s), %d B" % len(data)):
         emu.fail("the console did not say that it checked the game's file")
     must(run, "wasm stop")
     send(run, "tellerdata1", data[:-1] + b"!", lost)
     must(run, "unlock 0000")
-    run.type("wasm teller %d" % STACK_KB)
-    emu.wait_for(run, re.compile("is not the one it came with"), 60, "a changed file being refused")
+    since = len(run.seen)
+    said = command(run, "wasm teller %d" % STACK_KB)
+    if not said.startswith("err failed") or not heard(run, since, "is not the one it came with"):
+        emu.fail("a changed file was not refused: %r" % said)
     must(run, "get theme")
     emu.say("PASS: a game read a piece of its own file, and did not start with that file changed")
 
