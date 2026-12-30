@@ -54,16 +54,11 @@ LOOP = 10.0                   # seconds; each board's story fits inside it
 OUT_W = 1400                  # the still is 2000 wide; the page shows ~700
 
 
-def light_flags():
-    return gg.quiz(gs.flags_country) + gg.tap(gs.flags_capital(),
-                                              gs.flags_capital(True), (81, 198))
-
-
 # Board box and screen rect are in the still's pixels. The launcher, the tile
 # tapped (its centre in the launcher's own pixels) and the game it opens.
 BOARDS = (
     {"theme": "Light", "box": (200, 93, 494, 595), "screen": (216, 153, 263, 351),
-     "launcher": gs.launcher_tall, "tile": (62, 238), "game": light_flags,
+     "launcher": gs.launcher_tall, "tile": (62, 238), "game": gg.flags_country,
      "offset": 0.0},
     {"theme": "Dark", "box": (838, 55, 1161, 646), "screen": (851, 111, 298, 447),
      "launcher": gs.launcher_tall_dense, "tile": (56, 382), "game": gg.trace,
