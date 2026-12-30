@@ -174,8 +174,48 @@ def _flag_lines():
     return [" ".join(plain)] + [" ".join(linker[i:i + 2]) for i in range(0, len(linker), 2)]
 
 
-def create(spec, log=print):
-    """Scaffold a new game. Returns (the completed spec, the files written)."""
+def free_title(title):
+    """The title, with a number after it when the game would clash with one
+    that is here or in the firmware."""
+    most, n, tried = card.limits()["title_max"], 1, title
+    while title and (game_id_of(tried) in taken_ids() or source_dir(game_id_of(tried)).exists()):
+        n += 1
+        tail = " %d" % n
+        # The number has to reach the id, which is cut to its own length.
+        keep = min(most - len(tail), len(title))
+        while keep > 1 and not game_id_of(title[:keep] + tail).endswith(str(n)):
+            keep -= 1
+        tried = title[:keep].rstrip() + tail
+    return tried
+
+
+EXAMPLES = HERE / "examples"
+
+
+def examples():
+    """The games that work and are there to be changed: [{id, title, ...}]."""
+    out = []
+    for path in sorted(EXAMPLES.glob("*/example.json")):
+        out.append(dict(json.loads(path.read_text(encoding="utf-8")), id=path.parent.name))
+    return sorted(out, key=lambda e: e["place"])
+
+
+def from_example(example_id, log=print):
+    """A new game that starts as one of the examples."""
+    e = next((e for e in examples() if e["id"] == example_id), None)
+    if e is None:
+        raise ScaffoldError("There is no example called '%s'." % example_id)
+    spec = {k: e[k] for k in ("title", "subtitle", "blurb", "idea", "needs")}
+    spec["title"] = free_title(e["title"])
+    source = TEMPLATES / "game.c.tmpl" if e.get("template") else EXAMPLES / example_id / "game.c"
+    text = fill(without_notice(source.read_text(encoding="utf-8")),
+                {"TITLE": c_string(spec["title"]), "BLURB": spec["blurb"]})
+    return create(spec, log, source=text)
+
+
+def create(spec, log=print, source=None):
+    """Scaffold a new game, with the starting game as its source or the one
+    given. Returns (the completed spec, the files written)."""
     problems = validate(spec)
     if problems:
         raise ScaffoldError("\n".join(problems))
@@ -190,7 +230,7 @@ def create(spec, log=print):
                           # from GitHub's own page cannot be made executable, which
                           # check_scripts.py asks of every file that has one.
                           ("wasm/%s/build.sh" % gid, "build.sh.tmpl")):
-        body = fill((TEMPLATES / template).read_text(encoding="utf-8"), values)
+        body = source if source and rel.endswith(".c") else fill((TEMPLATES / template).read_text(encoding="utf-8"), values)
         (ROOT / rel).write_text(with_notice(rel, body), encoding="utf-8", newline="\n")
         written.append(rel)
         log("  wrote %s" % rel)

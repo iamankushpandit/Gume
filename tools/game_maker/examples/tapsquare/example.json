@@ -1,0 +1,2 @@
+{"place": 4, "mat": "green", "title": "Quick Square", "subtitle": "Before the time is up.", "blurb": "Press the square before time runs out.", "template": true,
+ "idea": "A square stands somewhere on the screen. Press it for a point and it moves. The player has twenty seconds.", "needs": []}

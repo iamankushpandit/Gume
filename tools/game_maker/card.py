@@ -34,6 +34,7 @@ Nothing here reads a number or a word from a list of its own where the
 firmware states it: test_card.py holds the flags to wasm/duel/build.sh.
 """
 
+import functools
 import hashlib
 import os
 import re
@@ -118,18 +119,37 @@ def _targets_wasm(clang):
     return "wasm32" in out.stdout
 
 
+_clang = {}                         # what $CLANG was -> the compiler found with it
+
+
 def find_clang():
     """A clang that can make wasm32, or None: $CLANG, the one the maker's
-    setup fetched with Emscripten (its LLVM), then the system's."""
+    setup fetched with Emscripten (its LLVM), then the system's. One that was
+    found is not looked for again; one that was not is, since setup may have
+    fetched it meanwhile."""
+    named = os.environ.get("CLANG")
+    if named not in _clang or not _clang[named].exists():
+        found = _look_for_clang()
+        if found is None:
+            return None
+        _clang[named] = Path(shutil.which(str(found)) or found)
+    return _clang[named]
+
+
+@functools.lru_cache(maxsize=1)
+def _on_path():
+    """The system's own, looked for once: a long PATH takes seconds to walk."""
+    names = ("clang", "clang-19", "clang-18", "clang-17", "clang-16", "clang-15")
+    return [Path(p) for p in map(shutil.which, names) if p]
+
+
+def _look_for_clang():
     exe = "clang.exe" if local.IS_WINDOWS else "clang"
     tried = []
     if os.environ.get("CLANG"):
         tried.append(Path(os.environ["CLANG"]))
     tried.append(local.EMSDK / "upstream" / "bin" / exe)
-    for name in ("clang", "clang-19", "clang-18", "clang-17", "clang-16", "clang-15"):
-        found = shutil.which(name)
-        if found:
-            tried.append(Path(found))
+    tried += _on_path()
     for c in tried:
         if (c.exists() or shutil.which(str(c))) and _targets_wasm(c):
             return c
