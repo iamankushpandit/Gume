@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-98.3%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-98.4%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -101,7 +101,7 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 54 |
-| Flash | 3,609,457 / 3,670,016 bytes of the app partition (**98.3%**) |
+| Flash | 3,613,029 / 3,670,016 bytes of the app partition (**98.4%**) |
 | RAM | 101,916 / 327,680 bytes (**31.1%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
@@ -572,7 +572,7 @@ needs a small program of its own on the board, about 81 KB, and the only way
 to find that room is for the board's image to carry fewer built-in games. So
 the ESP32 images leave out **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
-and the card-game program in, the image is 98.3% of its space. All three games are still listed on those boards:
+and the card-game program in, the image is 98.4% of its space. All three games are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
 says the game is not on this console, that it was removed to optimize it, and
 which consoles it is now available on. US States, the third of the set, stays
