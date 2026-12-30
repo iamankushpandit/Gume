@@ -747,10 +747,10 @@ def shapes():
         return gs._shape_screen(1, names, order, matched, "Level 1   Taps %d   Best 8" % taps)
 
     def row(i):
-        return (16 + 68, 58 + i * 43 + 19)
+        return (16 + 68, 64 + i * 43 + 19)
 
     def target(j):
-        return (168 + 68, 58 + order.index(j) * 43 + 19)
+        return (168 + 68, 64 + order.index(j) * 43 + 19)
     a, b, c = screen(set(), 0), screen({0}, 2), screen({0, 1}, 4)
     return (tap(a, a, row(0), after_ms=150) + tap(a, b, target(0), wait=0, after_ms=700)
             + tap(b, b, row(1), wait=0, after_ms=150) + tap(b, c, target(1), wait=0))

@@ -5613,7 +5613,7 @@ def _shape_screen(level, names, order, matched, stats):
     tight = level == 6   # Concave or convex: ShapesCourse::LEVELS
     cols = [(225, 60, 80), (42, 117, 213), (39, 157, 112), (244, 188, 48)]
     for i, (label, shape, concave) in enumerate(names):
-        r = (16, 58 + i * 43, 136, 38)
+        r = (16, 64 + i * 43, 136, 38)
         done = i in matched
         d.rounded_rectangle([r[0], r[1], r[0] + r[2], r[1] + r[3]], 6, fill=PANEL,
                             outline=(45, 154, 96) if done else OUTLINE)
@@ -5627,7 +5627,7 @@ def _shape_screen(level, names, order, matched, stats):
                        tag, font=F1, fill=MUTED)
         else:
             d.text((r[0] + (38 if tight else 42), r[1] + 12), "matched", font=F2, fill=TEXT)
-        t = (168, 58 + i * 43, 136, 38)
+        t = (168, 64 + i * 43, 136, 38)
         j = order[i]
         d.rounded_rectangle([t[0], t[1], t[0] + t[2], t[1] + t[3]], 6, fill=SURFACE,
                             outline=(214, 214, 214))
