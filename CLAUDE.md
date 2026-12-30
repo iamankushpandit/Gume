@@ -3146,7 +3146,13 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           model through llama.cpp writes the one C file
                           against wasm/braino.h; card.py compiles it,
                           reads the .wasm against the runtime's limits and
-                          packs apps/<id>/; host.py opens it in the PC
+                          packs apps/<id>/; player.py opens it on every
+                          shape in the maker's own player (web/console.js,
+                          braino.h read again in JavaScript, for the page
+                          and Node), so it needs no PC build; versions,
+                          checks a person keeps and one file to share;
+                          run_tests.py runs its tests, in card-games.yml;
+                          host.py opens it in the PC
                           build with card games on every shape of console;
                           a page on 127.0.0.1 only; adds nothing to the
                           firmware; never pushes; installer/ builds its
