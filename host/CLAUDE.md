@@ -29,11 +29,13 @@ python3 tools/run_host_tests.py go_rules_test # one
 
 The runner builds each test with the `g++` line written in its own header,
 so a new test states that line or fails. The card image is
-`.github/workflows/card-image.yml`: on changes under `host/`, `src/` or
-`include/`, on a `card-rg40xxv-*` test tag, in full every Monday, and on
+`.github/workflows/card-image.yml`: on a push to `dev` or `main` that
+changes `host/`, `src/` or `include/`, on a pull request that changes the
+platform (`PULL_REQUEST_PATHS` in `tools/card_inputs.py`; a game or a screen
+does not), on a `card-rg40xxv-*` test tag, in full every Monday, and on
 every release, where `release.yml` calls it and publishes nothing until it
 and every other image has passed. The Raspberry Pi images are
-`pi-image.yml`, the same way, on every pull request that reaches them too.
+`pi-image.yml`, on the same pushes and pull requests (`PI_PULL_REQUEST_PATHS`).
 Both build only Braino, on a stored OS base, unless a file of the OS moved
 (`tools/card_inputs.py`), and neither starts for a file only an ESP32
 compiles (`ESP32_ONLY` there).
