@@ -12,7 +12,7 @@
 /* What the Android build's own files share: the NativeActivity the system
  * started Braino in. The activity is the system's own
  * android.app.NativeActivity, and everything from here down is the same src/
- * and host/ every other host build compiles; the only Java is three small
+ * and host/ every other host build compiles; the only Java is a few small
  * classes in java/, for the Home key, Bluetooth's callbacks and the screen.
  *
  * Main thread only: android_main()'s thread, which is the firmware's loop. */
@@ -31,6 +31,10 @@ android_app* app();
  * wait). Delivers window and input events to HostPlatform. False once the
  * system has asked the activity to go. */
 bool pump(int timeoutMs);
+
+/* Android has just delivered something a Bluetooth scan heard, whoever sent
+ * it (HostHearNearbyAndroid.cpp). From any thread. */
+void bluetoothHeard();
 
 }   // namespace HostAndroid
 

@@ -14,6 +14,7 @@
 #include "hal/BleBeacon.h"
 #include "hal/Board.h"
 #include "hal/DevicePose.h"
+#include "hal/HearNearby.h"
 #include "hal/LevelReach.h"
 #include "hal/ScreenTurns.h"
 #include "hal/SoundSets.h"
@@ -139,8 +140,11 @@ Rect SettingsApp::nearbyRect()    const { return gridCell(0, 1); }
 Rect SettingsApp::newsRect()      const { return gridWide(1); }
 Rect SettingsApp::findAlertRect() const { return gridCell(2, 0); }
 Rect SettingsApp::whoIsHereRect() const { return gridCell(2, 1); }
+Rect SettingsApp::hearRect() const {
+    return shownHear_ == HearNearby::Can::Hear ? Rect{0, 0, 0, 0} : gridWide(3);
+}
 Rect SettingsApp::nearbyNotesRect() const {
-    const Rect above = whoIsHereRect();
+    const Rect above = shownHear_ == HearNearby::Can::Hear ? whoIsHereRect() : hearRect();
     const int16_t y = static_cast<int16_t>(above.y + above.h + 8);
     return Rect{SETTINGS_MARGIN, y, static_cast<int16_t>(panelW_ - SETTINGS_MARGIN * 2),
                 static_cast<int16_t>(panelH_ - y)};
@@ -457,6 +461,19 @@ void SettingsApp::renderNearbyTab(GameHost& host) {
     tft.setTextDatum(TL_DATUM);
     if (!admin) {
         tft.drawString(tr("Settings locked. Only Admin can change."), notes.x, notes.y, Ui::Type::Caption);
+        return;
+    }
+    if (shownHear_ != HearNearby::Can::Hear) {
+        /* On, and deaf: what is in the way says more than what the beacon
+         * does, and takes its place (issue 437). */
+        Ui::drawButton(tft, hearRect(), tr(HearNearby::words(HearNearby::Words::Button)), Ui::warning(),
+                       Ui::outline(), Ui::onFill(Ui::warning()), false, Ui::Type::Text);
+        tft.setTextColor(Ui::text(), Ui::bg());
+        tft.setTextDatum(TL_DATUM);
+        const int16_t y = Ui::drawLines(tft, tr(HearNearby::words(HearNearby::Words::Why)), notes.x, notes.y,
+                                        notes.w, 12, Ui::Type::Caption);
+        Ui::drawLines(tft, tr(HearNearby::words(HearNearby::Words::Never)), notes.x, y, notes.w, 12,
+                      Ui::Type::Caption);
         return;
     }
     tft.drawString(tr("Beacon lets consoles in the room see this one."), notes.x, notes.y,

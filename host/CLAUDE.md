@@ -1088,7 +1088,10 @@ is on a network, and is started for the clock before that -- so About does
 not say otherwise), `RadioDuty`,
 `DevicePose`, `LauncherText`, `PhoneLink`, `PlayAbilities`, `DataFiles`,
 `SystemFacts`, `ScreenTurns`, `ScreenPin` (nothing to pin on Linux; Android
-pins, `android/CLAUDE.md`), `PanelLamp`, `LevelReach` (both sliders reach the
+pins, `android/CLAUDE.md`), `HearNearby` (the radio is ours, so nothing is in
+the way of listening; Android puts location there. In a test build
+`BRAINO_HEAR=<file>` reads `permission`, `location` or `kind` from that file
+and says what a tablet would, for `walk_consoles_test.py`), `PanelLamp`, `LevelReach` (both sliders reach the
 whole device here, so Settings' captions are as on a board), `TypeZoom` (every size of text grows with a
 stretched game canvas alike; `BRAINO_TYPE_ZOOM=tablet` shows the Android
 tablets' sizes, from `TypeZoomTablet.h`), `SecretStore` (sealed, or in memory only where

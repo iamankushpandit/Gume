@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "BleScanner.h"
+#include "HearNearby.h"
 #include "Watchdog.h"
 
 #include <NimBLEDevice.h>
@@ -253,7 +254,41 @@ void stopScan() {
     Watchdog::Pause guard;
     NimBLEScan* scan = NimBLEDevice::getScan();
     scan->stop();
-    scan->setAdvertisedDeviceCallbacks(nullptr);
+    if (!scan->isScanning()) {
+        scan->setAdvertisedDeviceCallbacks(nullptr);
+    }
+}
+
+/* A stop the platform did not take is asked for again this much later. */
+constexpr uint32_t STOP_AGAIN_MS = 1000;
+uint32_t stoppedMs_ = 0;
+
+/* The scan as it should be now: running while it is wanted and the platform
+ * lets this console hear, and stopped otherwise (HearNearby, issue 437). The
+ * library restarts a duration-0 scan itself, but a host reset or a beacon
+ * toggle can still leave it down, so a start is asked for whenever it is. */
+void follow() {
+    if (!NimBLEDevice::getInitialized()) {
+        return;
+    }
+    const bool running = NimBLEDevice::getScan()->isScanning();
+    switch (HearNearby::next(enabled_, HearNearby::mayListenNow(), running)) {
+        case HearNearby::Step::Start:
+            startScan();
+            break;
+        case HearNearby::Step::Stop: {
+            const uint32_t now = millis();
+            if (stoppedMs_ != 0 && now - stoppedMs_ < STOP_AGAIN_MS) {
+                break;
+            }
+            stoppedMs_ = now == 0 ? 1 : now;
+            stopScan();
+            break;
+        }
+        case HearNearby::Step::Stay:
+            stoppedMs_ = 0;
+            break;
+    }
 }
 
 }   // namespace
@@ -262,19 +297,15 @@ void setEnabled(bool on) {
     if (on == enabled_) {
         /* Still worth a start attempt: the caller may be re-enabling after the
          * controller came up underneath us. */
-        if (on) {
-            startScan();
-        }
+        follow();
         return;
     }
     enabled_ = on;
-    if (on) {
-        startScan();
-    } else {
-        stopScan();
+    follow();
+    if (!on) {
         clear();
     }
-    Serial.printf("[ble] nearby scan %s\n", on ? "started" : "stopped");
+    Serial.printf("[ble] nearby scan %s\n", !on ? "stopped" : scanning() ? "started" : "waiting");
 }
 
 bool enabled() { return enabled_; }
@@ -284,13 +315,9 @@ bool scanning() {
 }
 
 void tick() {
+    follow();
     if (!enabled_) {
         return;
-    }
-    /* The library restarts a duration-0 scan itself, but a host reset or a
-     * beacon toggle can still leave it down. Re-arming here is idempotent. */
-    if (NimBLEDevice::getInitialized() && !NimBLEDevice::getScan()->isScanning()) {
-        startScan();
     }
 
     const uint32_t now = millis();

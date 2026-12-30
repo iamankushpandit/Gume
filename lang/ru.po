@@ -37935,6 +37935,61 @@ msgstr "Групповые игры"
 msgid "Play with phones."
 msgstr "Игра с телефонов."
 
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android wants location on before an app may listen. Braino never reads where you are."
+msgstr "Android требует включить геолокацию, чтобы приложение слушало. Braino никогда не читает, где вы."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "No, not allowed yet"
+msgstr "Нет, нужно разрешение"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "No, location is off"
+msgstr "Нет, геолокация выключена"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Not listening: not allowed yet."
+msgstr "Не слушаю: нет разрешения."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Not listening: location is off."
+msgstr "Не слушаю: геолокация выключена."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android needs you to allow location before an app may listen for other consoles."
+msgstr "Android просит разрешить геолокацию, чтобы приложение могло слушать другие консоли."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android's location is set to a kind this device does not have. An app may listen for other consoles once location is on."
+msgstr "Геолокация Android настроена на способ, которого нет в этом устройстве. Приложение сможет слушать другие консоли, когда она включится."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android needs its location switched on before an app may listen for other consoles."
+msgstr "Android просит включить геолокацию, чтобы приложение могло слушать другие консоли."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Braino never reads where you are."
+msgstr "Braino никогда не читает, где вы."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Allow listening"
+msgstr "Разрешить слушать"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Location settings"
+msgstr "Настройки геолокации"
+
 #: host/src/HostKioskWords.h
 #, fuzzy
 msgid "Keep on Braino"

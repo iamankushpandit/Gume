@@ -121,6 +121,7 @@ void SettingsApp::syncPanel(GameHost& host) {
 
 void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
     updateControls(host, touch);
+    watchHearing(host.board());
     /* The saver's preview moves every frame. A frame in which nothing else
      * changed asks for a render that draws the preview alone; any other
      * repaint draws it too, after the controls. */
@@ -128,6 +129,19 @@ void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
         previewOnly_ = true;
         markDirty();
     }
+}
+
+/* Nearby switched on or off, or Android's location switch or permission
+ * changed under it: the tab's last button and its sentences come or go. */
+void SettingsApp::watchHearing(Board& board) {
+    const HearNearby::Can now = board.bleBeaconEnabled() && NearbyPlay::enabled()
+                                    ? HearNearby::now()
+                                    : HearNearby::Can::Hear;
+    if (now == shownHear_) return;
+    shownHear_ = now;
+    if (tab_ != Tab::Nearby) return;
+    dirtyRect_ = Rect{0, 0, 0, 0};   // the whole body
+    markDirty();
 }
 
 void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
@@ -501,6 +515,12 @@ void SettingsApp::updateNearbyTab(GameHost& host, const TouchPoint& touch) {
         markControl(nearbyRect());
         markControl(newsRect());
         markControl(findAlertRect());
+        if (board.bleBeaconEnabled() && board.nearbyEnabled()) HearNearby::switchedOn();
+        return;
+    }
+    if (hearRect().w > 0 && hearRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        board.playSound(Sound::Tap);
+        HearNearby::fix();
         return;
     }
     if (whoIsHereRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
@@ -518,6 +538,7 @@ void SettingsApp::updateNearbyTab(GameHost& host, const TouchPoint& touch) {
     }
     if (play) {
         NearbyPlay::setEnabled(board, !NearbyPlay::enabled());
+        if (NearbyPlay::enabled()) HearNearby::switchedOn();
         markControl(nearbyRect());
         return;
     }

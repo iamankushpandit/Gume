@@ -6,6 +6,12 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+- **On Android, Nearby says when it cannot hear, and why** (issue 437). Android
+  lets an app listen for other consoles only while the device's location is
+  on. A Portal+ with it off said "Listening: Yes" for six days and heard
+  nobody. Nearby, Settings and the setup now say what is missing, with one
+  button to Android's question or page, and listening starts again by itself.
+  Braino never reads where the device is.
 - **A new game, Mix Bag: questions from every quiz, one after another** (issue
   288). A sum, then a clock, then a flag, each at the level the player has
   reached in that quiz. The fifth wrong answer ends the game. *Practice* has no

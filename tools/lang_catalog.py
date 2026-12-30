@@ -185,10 +185,11 @@ def wanted():
 # (host/src/HostParty*, Party*, HostPhones*), and so is their tile
 # (HostGroupGames.cpp): no board draws them. Nor
 # does a board say what Android's sliders cannot reach (HostLevelNotes.h),
-# or ask to keep a tablet on Braino (HostKioskWords.h), or name a set of
+# or ask to keep a tablet on Braino (HostKioskWords.h), or say that Android
+# will not let it hear other consoles (HostHearWords.h), or name a set of
 # sounds, since it carries one (HostSoundSetWords.h).
 GAME_FILE = re.compile(r"^src/games/(?!(About|Nearby|Profile|Progress|Scores|Settings|SystemInfo|Wifi))"
-                       r"|^host/src/(HostParty|HostGroupGames|Party|HostPhones|HostStage|HostLevelNotes|HostKioskWords|HostSoundSetWords)")
+                       r"|^host/src/(HostParty|HostGroupGames|Party|HostPhones|HostStage|HostLevelNotes|HostKioskWords|HostSoundSetWords|HostHearWords)")
 
 
 # What a file outside the games draws for one game alone: with the game out of

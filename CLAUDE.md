@@ -174,7 +174,7 @@ rule; the last group is the part only reading catches.
 | Every file carries its licence notice | `check_licenses.py` |
 | Every library a build compiles in -- `lib_deps`, Braino's Buildroot packages, FetchContent, `host/third_party/` -- is in `tools/third_party.py` at the pinned version, and README and NOTICE.md name it and its holders; so are the Arduino core and ESP-IDF under the ESP32 images and every part they bring (`ESP32_PARTS`); each has its licence texts in `tools/third_party/licences/` at the SHA-256 recorded, and each text is whole in the licence file a release carries or the game maker's installer does; and nothing is in a board's image that the list does not have | `check_credits.py`, and `check_credits.py --map .pio/build` after a build |
 | Every script run directly is 100755 in git: a `#!` file under `host/`, `tools/` or `wasm/`, a workflow's command, a Buildroot post-build or post-image script, a program in an image overlay; none starts with a byte-order mark, which hides the `#!` from Linux | `check_scripts.py` |
-| Only the four outbound flows; the update request is anonymous; Linux adds nothing underneath; no card image's packages, init scripts or overlay reach out (no time client, downloader, server, forwarding or upstream DNS; IPv6 compiled out); every call a card game can make is in `wasm/braino.h` and none reaches the network; the phone page answers a private network only and makes no request; the router is told one fixed name; no rulebook miscounts the flows; the beacon reaches no name; no log or console reply carries the Wi-Fi network's name or password but as a length; the phones' pairing code is never printed or stored, and it and the random seed are fixed by an environment variable only in a test build, which no image is or passes one on to; a call a card game makes reaches no player's name, setting, Wi-Fi detail or other game's file; System Info draws the beacon from the bytes that are sent; every image makes the update check, card games or not; every variable a test sets is read in a test build alone, and one a product build reads is on a list; nothing reads a location; no OTA or Bluetooth connection service anywhere, and no web server, ESP-NOW, mDNS or access point on a board; the time-zone lookup asks for the offset only | `check_privacy.py` |
+| Only the four outbound flows; the update request is anonymous; Linux adds nothing underneath; no card image's packages, init scripts or overlay reach out (no time client, downloader, server, forwarding or upstream DNS; IPv6 compiled out); every call a card game can make is in `wasm/braino.h` and none reaches the network; the phone page answers a private network only and makes no request; the router is told one fixed name; no rulebook miscounts the flows; the beacon reaches no name; no log or console reply carries the Wi-Fi network's name or password but as a length; the phones' pairing code is never printed or stored, and it and the random seed are fixed by an environment variable only in a test build, which no image is or passes one on to; a call a card game makes reaches no player's name, setting, Wi-Fi detail or other game's file; System Info draws the beacon from the bytes that are sent; every image makes the update check, card games or not; every variable a test sets is read in a test build alone, and one a product build reads is on a list; nothing reads a location, and the one Android file that asks whether location is on asks nothing else of it; no OTA or Bluetooth connection service anywhere, and no web server, ESP-NOW, mDNS or access point on a board; the time-zone lookup asks for the offset only | `check_privacy.py` |
 | No platform `#if` or SDL include under `src/` or `include/`; every platform interface has a host implementation and `host/cmake/BrainoSources.cmake` leaves out exactly the ESP32 ones; Attaky macros only in its header | `check_platforms.py` |
 | Only Progress reads how players get on: it is the administrator's app, the record is given to an administrator alone, no other file names it, and nothing of it is printed | `check_privacy.py` |
 | No image but the Attaky Core's carries an Attaky-only symbol, and no board's a sound set beside the default; an image without Mix Bag carries none of the quizzes' providers | `check_platforms.py --elf .pio/build`, after a build |
@@ -1141,7 +1141,7 @@ stay here:
   `src/` with one implementation per platform (`PanelSize`, `PowerProbe`,
   `SystemSuspend`, `SleepPower`, `PanelArt`, `TypeZoom`, `DevicePose`,
   `ScreenTurns`, `PanelLamp`, `SecretStore`, `LevelReach`,
-  `ScreenPin`). `tools/check_platforms.py`
+  `ScreenPin`, `HearNearby`). `tools/check_platforms.py`
   checks both, and that `host/cmake/BrainoSources.cmake` (the source list
   every host build shares) leaves out exactly the ESP32
   implementations.
@@ -2922,7 +2922,10 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           SecretStore (how the Wi-Fi password is
                           kept, for About), ScreenPin (keeping the screen
                           on Braino: Android's pinning and device owner;
-                          the answer is BoardKiosk), LauncherText (the launcher's writing sized
+                          the answer is BoardKiosk), HearNearby (whether the
+                          platform lets this console listen for others, and
+                          the words where Android does not; its decisions
+                          pure, host-tested), LauncherText (the launcher's writing sized
                           for one way up or both), PhoneLink (whether
                           phones are offered as controllers), SystemFacts
                           (what System Info says about the machine) -- each
