@@ -9,7 +9,7 @@
 
 #include "BotanyGame.h"
 #include "engine/AppRegistry.h"
-#include "TallNote.h"
+#include "KnowledgeLayout.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
@@ -64,73 +64,17 @@ uint8_t BotanyGame::level() const {
  * nearly-identical places. Landscape answers are Math's four rects; portrait
  * answers are four full-width rows, because an option such as "Hooking onto
  * fur" will not fit half a portrait row at font 2, and the fact after an
- * answer gets a third line there. Every draw and hit test asks layoutFor()
+ * answer gets a third line there. Every draw and hit test asks layoutNow()
  * with the canvas it has now, so a device pivoted mid-question redraws it the
  * other way up. */
 namespace {
-struct Layout {
-    int16_t panelX, panelY, panelW, panelH;   // the question panel
-    int16_t buttonX, buttonTop, buttonW, buttonH;
-    uint8_t cols;                             // answers per row
-    int16_t colStep, rowStep;
-    int16_t noteX;                            // the strip between panel and answers
-    uint8_t factLines;                        // lines of font 1 the fact may take there
-    int16_t headerW;                          // each half of the counters
-    bool centreNote;                          // the note centred in its strip, or at its top
-};
-
-constexpr Layout layoutFor(int16_t w, int16_t h, bool tall = false) {
-    Layout l = h > w
-        ? Layout{12, 66, static_cast<int16_t>(w - 24), 62,
-                 12, 168, static_cast<int16_t>(w - 24), 34, 1, 0, 38,
-                 12, 3, static_cast<int16_t>(w / 2 - 10), true}
-        : Layout{20, 66, 280, 58,
-                 18, 144, 132, 38, 2, 152, 46,
-                 14, 2, 150, false};
-    if (!tall) return l;
-    if (h > w) {            // see TallNote.h
-        l.buttonTop = TallNote::PORT_TOP;
-        l.buttonH = TallNote::PORT_H;
-        l.rowStep = TallNote::PORT_STEP;
-    } else {
-        l.panelH = TallNote::LAND_PANEL_H;
-        l.buttonTop = TallNote::LAND_TOP;
-        l.rowStep = TallNote::LAND_STEP;
-        l.centreNote = true;
-    }
-    return l;
-}
+using namespace KnowledgeLayout;
 
 /* The layout for the language of now. */
-Layout layoutNow(int16_t w, int16_t h) { return layoutFor(w, h, Lang::tall()); }
+Layout layoutNow(int16_t w, int16_t h) { return KnowledgeLayout::layoutNow(w, h, Ui::Type::Caption); }
 
-/* The note strip runs from the panel's bottom edge to the first answer, so
- * the panel may not grow downwards without the strip moving -- which is why
- * it is derived rather than typed in twice. */
-/* The counters' clear rect ends two rows above the question panel. It was
- * a typed-in 36 rows from y=33, which reached y=68 while the panel starts
- * at y=66: every answer redrew the counters and took the top of the panel
- * with them, so the question looked cut off under the header. Level is
- * font 2 at y=35 and Correct font 1 at y=52, 8 rows tall. */
-constexpr int16_t HEADER_Y = 33;
-constexpr int16_t headerH(const Layout& l) { return static_cast<int16_t>(l.panelY - 2 - HEADER_Y); }
-static_assert(HEADER_Y + headerH(layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT)) >= 52 + 8 &&
-                  HEADER_Y + headerH(layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH)) >= 52 + 8,
-              "the counters' clear rect does not cover Correct and Best");
-constexpr int16_t noteTop(const Layout& l) { return static_cast<int16_t>(l.panelY + l.panelH + 1); }
-constexpr int16_t noteH(const Layout& l) { return static_cast<int16_t>(l.buttonTop - noteTop(l) - 1); }
-
-constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
-constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
-static_assert(LAND.buttonTop + LAND.rowStep + LAND.buttonH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_HEIGHT &&
-                  PORT.buttonTop + 3 * PORT.rowStep + PORT.buttonH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH,
-              "the answers would leave the canvas");
-static_assert(LAND.panelH >= 3 * 18 && PORT.panelH >= 3 * 18,
-              "the question panel cannot hold three lines of font 2");
-/* Fact lines are 10px apart and font 1 is 8px tall. */
-static_assert(noteH(LAND) >= (LAND.factLines - 1) * 10 + 8 && noteH(PORT) >= (PORT.factLines - 1) * 10 + 8 &&
-                  noteH(LAND) >= 16 && noteH(PORT) >= 16,
-              "the note strip cannot hold its prompt or its fact");
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT, false, Ui::Type::Caption);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH, false, Ui::Type::Caption);
 /* The drawn plant sits at the left of the question panel, PLANT_W wide, and
  * a picture question is wrapped in what is left. */
 constexpr int16_t PLANT_W = 50;
@@ -152,20 +96,6 @@ static_assert(pictureTextW(PORT) >= 17 * 8 && pictureTextW(LAND) >= 25 * 8,
 static_assert(PORT.panelW - 16 >= 25 * 8 && PORT.noteX + 36 * 6 <= GAME_CANVAS_HEIGHT - PORT.noteX &&
                   PORT.buttonW - 10 >= 20 * 8,
               "the portrait layout is narrower than botany_course_test allows for");
-static_assert(LAND.factLines <= 3 && PORT.factLines <= 3, "drawNote() wraps into three lines at most");
-/* The same in a tall language, whose fact takes TallNote::rows(). */
-constexpr Layout TALL_LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT, true);
-constexpr Layout TALL_PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH, true);
-static_assert(noteH(TALL_LAND) >= TallNote::rows(TALL_LAND.factLines) &&
-                  noteH(TALL_PORT) >= TallNote::rows(TALL_PORT.factLines),
-              "a tall language's fact would run over the question or the answers");
-static_assert(TALL_LAND.buttonTop + TALL_LAND.rowStep + TALL_LAND.buttonH + Ui::BUTTON_SHADOW_DY <=
-                      GAME_CANVAS_HEIGHT &&
-                  TALL_PORT.buttonTop + 3 * TALL_PORT.rowStep + TALL_PORT.buttonH + Ui::BUTTON_SHADOW_DY <=
-                      GAME_CANVAS_WIDTH &&
-                  TALL_LAND.rowStep >= TALL_LAND.buttonH + Ui::BUTTON_SHADOW_DY &&
-                  TALL_PORT.rowStep >= TALL_PORT.buttonH + Ui::BUTTON_SHADOW_DY && TALL_LAND.panelH >= 3 * 18,
-              "a tall language's answers would leave the canvas or meet");
 }  // namespace
 
 Rect BotanyGame::answerRect(uint8_t index, int16_t w, int16_t h) const {

@@ -9,7 +9,7 @@
 
 #include "SpaceGame.h"
 #include "engine/AppRegistry.h"
-#include "TallNote.h"
+#include "KnowledgeLayout.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
@@ -59,79 +59,21 @@ uint8_t SpaceGame::level() const {
  * and in Caption it was the small print the owner found far too small. The
  * answers gave the strip 16 rows for it (34-row steps, 30-row buttons) and
  * every fact in SpaceCourse.h fits. Landscape keeps its strip one Caption
- * line high for now. Every draw and hit test asks layoutFor() with the canvas it has
+ * line high for now. Every draw and hit test asks layoutNow() with the canvas it has
  * now, so a device pivoted mid-question redraws it the other way up. */
 namespace {
-struct Layout {
-    int16_t panelX, panelY, panelW, panelH;   // the question panel
-    int16_t buttonX, buttonTop, buttonW, buttonH;
-    uint8_t cols;                             // answers per row
-    int16_t colStep, rowStep;
-    int16_t noteX;                            // the strip between panel and answers
-    uint8_t factLines;                        // lines the fact may take there
-    uint8_t factType;                         // and the role it is set in
-    int16_t headerW;                          // each half of the counters
-    bool centreNote;                          // the note centred in its strip, or at its top
-};
-
-constexpr Layout layoutFor(int16_t w, int16_t h, bool tall = false) {
-    Layout l = h > w
-        ? Layout{12, 66, static_cast<int16_t>(w - 24), 62,
-                 12, 184, static_cast<int16_t>(w - 24), 30, 1, 0, 34,
-                 12, 3, Ui::Type::Text, static_cast<int16_t>(w / 2 - 10), true}
-        : Layout{20, 66, 280, 58,
-                 18, 144, 132, 38, 2, 152, 46,
-                 14, 2, Ui::Type::Caption, 150, false};
-    if (!tall) return l;
-    if (h > w) {            // see TallNote.h
-        l.buttonTop = TallNote::PORT_TOP;
-        l.buttonH = TallNote::PORT_H;
-        l.rowStep = TallNote::PORT_STEP;
-    } else {
-        l.panelH = TallNote::LAND_PANEL_H;
-        l.buttonTop = TallNote::LAND_TOP;
-        l.rowStep = TallNote::LAND_STEP;
-        l.centreNote = true;
-    }
-    return l;
-}
+using namespace KnowledgeLayout;
 
 /* The layout for the language of now. */
-Layout layoutNow(int16_t w, int16_t h) { return layoutFor(w, h, Lang::tall()); }
+Layout layoutNow(int16_t w, int16_t h) { return KnowledgeLayout::layoutNow(w, h, Ui::Type::Text); }
 
-/* The note strip runs from the panel's bottom edge to the first answer, so
- * the panel may not grow downwards without the strip moving -- which is why
- * it is derived rather than typed in twice. */
-/* The counters' clear rect ends two rows above the question panel. It was
- * a typed-in 36 rows from y=33, which reached y=68 while the panel starts
- * at y=66: every answer redrew the counters and took the top of the panel
- * with them, so the question looked cut off under the header. Level is
- * font 2 at y=35 and Correct font 1 at y=52, 8 rows tall. */
-constexpr int16_t HEADER_Y = 33;
-constexpr int16_t headerH(const Layout& l) { return static_cast<int16_t>(l.panelY - 2 - HEADER_Y); }
-static_assert(HEADER_Y + headerH(layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT)) >= 52 + 8 &&
-                  HEADER_Y + headerH(layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH)) >= 52 + 8,
-              "the counters' clear rect does not cover Correct and Best");
-constexpr int16_t noteTop(const Layout& l) { return static_cast<int16_t>(l.panelY + l.panelH + 1); }
-constexpr int16_t noteH(const Layout& l) { return static_cast<int16_t>(l.buttonTop - noteTop(l) - 1); }
-
-constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
-constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
-static_assert(LAND.buttonTop + LAND.rowStep + LAND.buttonH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_HEIGHT &&
-                  PORT.buttonTop + 3 * PORT.rowStep + PORT.buttonH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH,
-              "the answers would leave the canvas");
-static_assert(LAND.panelH >= 3 * 18 && PORT.panelH >= 3 * 18,
-              "the question panel cannot hold three lines of font 2");
-/* A fact's lines are its role's height apart, plus 2 rows in Caption and 1
- * in Text -- drawNote() steps by the same. */
-constexpr int16_t factBlock(const Layout& l) {
-    return static_cast<int16_t>((l.factLines - 1) * (Ui::Type::height(l.factType) +
-                                                     (l.factType == Ui::Type::Text ? 1 : 2)) +
-                                Ui::Type::height(l.factType));
-}
-static_assert(noteH(LAND) >= factBlock(LAND) && noteH(PORT) >= factBlock(PORT) &&
-                  noteH(LAND) >= 16 && noteH(PORT) >= 16,
-              "the note strip cannot hold its prompt or its fact");
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT, false, Ui::Type::Text);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH, false, Ui::Type::Text);
+/* On a board set to Hindi a line of Text is 19 rows (Lang::lineHeight()), and
+ * the games are in English: three lines of fact are the strip's rows exactly,
+ * and stay Text. */
+static_assert(factRows(3, factPitch(Ui::Type::Text, 19), Ui::Type::Text) <= noteH(PORT),
+              "a fact in three lines would shrink to Caption on a board set to Hindi");
 /* What space_course_test.cpp holds the course to, against these: a question
  * in three lines of 36 characters (landscape) or 25 (portrait: 200px at
  * font 2's widest common advance, 8px), a fact in two lines of 48 (288px at
@@ -140,20 +82,6 @@ static_assert(noteH(LAND) >= factBlock(LAND) && noteH(PORT) >= factBlock(PORT) &
 static_assert(PORT.panelW - 16 >= 25 * 8 && PORT.noteX + 36 * 6 <= GAME_CANVAS_HEIGHT - PORT.noteX &&
                   PORT.buttonW - 10 >= 20 * 8,
               "the portrait layout is narrower than space_course_test allows for");
-static_assert(LAND.factLines <= 3 && PORT.factLines <= 3, "drawNote() wraps into three lines at most");
-/* The same in a tall language, whose fact takes TallNote::rows(). */
-constexpr Layout TALL_LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT, true);
-constexpr Layout TALL_PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH, true);
-static_assert(noteH(TALL_LAND) >= TallNote::rows(TALL_LAND.factLines) &&
-                  noteH(TALL_PORT) >= TallNote::rows(TALL_PORT.factLines),
-              "a tall language's fact would run over the question or the answers");
-static_assert(TALL_LAND.buttonTop + TALL_LAND.rowStep + TALL_LAND.buttonH + Ui::BUTTON_SHADOW_DY <=
-                      GAME_CANVAS_HEIGHT &&
-                  TALL_PORT.buttonTop + 3 * TALL_PORT.rowStep + TALL_PORT.buttonH + Ui::BUTTON_SHADOW_DY <=
-                      GAME_CANVAS_WIDTH &&
-                  TALL_LAND.rowStep >= TALL_LAND.buttonH + Ui::BUTTON_SHADOW_DY &&
-                  TALL_PORT.rowStep >= TALL_PORT.buttonH + Ui::BUTTON_SHADOW_DY && TALL_LAND.panelH >= 3 * 18,
-              "a tall language's answers would leave the canvas or meet");
 }  // namespace
 
 Rect SpaceGame::answerRect(uint8_t index, int16_t w, int16_t h) const {
@@ -358,19 +286,16 @@ void SpaceGame::drawNote(Ui::Renderer& tft) {
     char lines[3][Ui::WRAP_LINE_MAX];
     uint8_t type = l.factType;
     uint8_t needed = Ui::wrapLines(tft, tr(q_.fact), r.w, type, lines, l.factLines);
-    if (needed * Lang::lineHeight(type) > r.h) {    // three tall lines of Text
+    int16_t pitch = factPitch(type, Lang::lineHeight(type));
+    if (factRows(needed, pitch, type) > r.h) {      // three lines of tall letters
         type = Ui::Type::Caption;
         needed = Ui::wrapLines(tft, tr(q_.fact), r.w, type, lines, l.factLines);
+        pitch = factPitch(type, Lang::lineHeight(type));
     }
     const uint8_t shown = min<uint8_t>(needed, l.factLines);
-    const int16_t glyphH = Ui::Type::height(type);
-    /* A language whose letters stand taller than the font's cell gets its
-     * own line height. */
-    const int16_t pitch = max<int16_t>(static_cast<int16_t>(glyphH + (type == Ui::Type::Text ? 1 : 2)),
-                                       Lang::lineHeight(type));
     tft.setTextColor(Ui::readOn(selected_ == correctButton_ ? GREEN : RED, Ui::bg()), Ui::bg());
     for (uint8_t i = 0; i < shown; ++i) {
-        const int16_t top = l.centreNote ? static_cast<int16_t>(r.y + (r.h - (shown - 1) * pitch - glyphH) / 2) : r.y;
+        const int16_t top = l.centreNote ? static_cast<int16_t>(r.y + (r.h - factRows(shown, pitch, type)) / 2) : r.y;
         tft.drawString(lines[i], cx, static_cast<int16_t>(top + i * pitch), type);
     }
     tft.setTextDatum(TL_DATUM);
