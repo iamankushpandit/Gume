@@ -23,6 +23,7 @@
 
 #include "hal/TouchTypes.h"
 #include "wasm/CardBench.h"
+#include "wasm/CardSaves.h"
 #include "wasm/WasmLog.h"
 #include "wasm/WasmPicture.h"
 
@@ -62,6 +63,8 @@ enum class Ended : uint8_t { No, TooLong, TooDeep, TooBig };
 struct Run {
     bool ok = false;
     char error[96] = "";
+    CardSaves::Slots slots;   // what could not be read, and so is not written
+    CardSaves::Best best;     // the player's, held until it is on the card
     IM3Environment env = nullptr;
     IM3Runtime rt = nullptr;
     IM3Module mod = nullptr;
@@ -132,6 +135,12 @@ void settleRequests();
 /* Work on the card for a host function: on the console's stack, and not
  * charged to the game's three seconds (WasmGuard.h, CARD_WAIT_MS). */
 void cardWork(void (*fn)());
+
+/* The player's best score at this game (CardSaves.h): read before the game
+ * takes its memory, and written, if it is not on the card yet, once the game
+ * has given it back. */
+void readBest();
+void writeBest();
 
 /* One host function, as m3_LinkRawFunction() takes it. */
 struct Link {

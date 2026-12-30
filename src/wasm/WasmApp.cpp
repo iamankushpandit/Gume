@@ -511,6 +511,7 @@ void WasmApp::load(AppContext& host) {
 
 void WasmApp::start(AppContext& host) {
     unload();
+    writeBest();   // a game started over (update()): its memory is free now
     appName = open_;
     /* The name its tile shows (WasmShelf): "ant_storm" -> "Ant storm". */
     snprintf(title_, sizeof(title_), "%s", open_);
@@ -572,6 +573,7 @@ void WasmApp::start(AppContext& host) {
     logLine("---- %s.wasm, runtime wasm3 %s, area %dx%d", open_, M3_VERSION, run.aw, run.ah);
     logHeap("before load");
     restWifi(host);
+    readBest();
     /* The stack first, while the heap still has its one large block. How
      * much is WasmDepth::stackFor()'s, by what is free now: with the Wi-Fi
      * station stopped (restWifi() above) and the file freed once it is
@@ -895,7 +897,8 @@ void WasmApp::end(AppContext& host) {
                 static_cast<unsigned long>(millis() - run.startedMs));
     }
     giveBack();
-    wakeWifi(host);   // after it: starting takes memory the game had
+    writeBest();      // the first moment a small board has room for it
+    wakeWifi(host);   // after both: starting takes memory the game had
     if (run.log.appUnheard()) {
         logLine("app: %lu more lines not heard (%u a second at most)",
                 static_cast<unsigned long>(run.log.appUnheard()),

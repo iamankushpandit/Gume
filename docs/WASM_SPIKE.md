@@ -863,9 +863,16 @@ game that does not call it still says 1 and plays on 5.16.
   (`WasmBudget::cardFits()`); with less the piece is -1 and the card is left
   alone. A game's saves ask the same: they used to mount it whatever was left.
   The smallest boards have 21 KB for a game with a Wi-Fi network set up, so
-  there every piece is -1, and nothing is saved while a game of more than 4 KB
-  is open. Two ways out are to be tried on a board: room for one open file
+  there every piece is -1, and a game of more than 4 KB keeps nothing in its
+  own slots. Two ways out are to be tried on a board: room for one open file
   instead of two, which is 4 KB less, and reading the card without mounting it.
+- **The best score is kept there all the same** (`src/wasm/CardSaves.h`). It is
+  read before the game takes its memory, held while the game is open, and
+  written as it closes, unless the card then says a better one. A console
+  switched off before that loses it. The slots would need 2.5 KB held the same
+  way, and read as early: a game that is told its slot is empty and saves as it
+  closes would write over what the player had.
+- What could not be read is never written over, a score or a slot.
 - Every one of a game's files is read and written with `open()`. The core's
   `File` takes another 4 KB for each, and an allocation that throws.
 

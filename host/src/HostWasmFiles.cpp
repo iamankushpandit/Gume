@@ -19,6 +19,7 @@
 #include "wasm/WasmFiles.h"
 
 #include <dirent.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -38,6 +39,7 @@
 #include "wasm/CardBench.h"
 #include "wasm/CardFiles.h"
 #include "wasm/CardGame.h"
+#include "wasm/CardSaves.h"
 
 namespace {
 
@@ -444,14 +446,15 @@ int32_t WasmFiles::dataRead(const char* name, uint8_t n, uint32_t at, uint8_t* d
 }
 
 int32_t WasmFiles::saveRead(const char* name, const char* file, uint8_t* dst, uint32_t cap) {
-    if (!CardGame::validId(name) || !plainName(file)) return -1;
+    if (!CardGame::validId(name) || !plainName(file)) return CardSaves::NOT_READ;
     const std::string saves = savesOf(name);
-    if (saves.empty()) return -1;
+    if (saves.empty()) return CardSaves::NOT_READ;
     FILE* f = fopen((saves + "/" + file).c_str(), "rb");
-    if (!f) return -1;
+    if (!f) return errno == ENOENT ? CardSaves::NOT_THERE : CardSaves::NOT_READ;
     const size_t got = fread(dst, 1, cap, f);
+    const bool ok = got == cap || !ferror(f);
     fclose(f);
-    return static_cast<int32_t>(got);
+    return ok ? static_cast<int32_t>(got) : CardSaves::NOT_READ;
 }
 
 bool WasmFiles::saveWrite(const char* name, const char* file, const uint8_t* data, uint32_t len) {
