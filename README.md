@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-98.5%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-98.6%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -3242,6 +3242,7 @@ src/
     WasmFiles*.cpp      where the games are: the card's /apps, else the data partition's
     WasmStack*.cpp      the interpreter's own native stack
     WasmDepth.h         how deep an app may go before it is ended (pure, host-tested)
+    CardFiles.h         a game's data files, named in its game.wasm (pure, host-tested)
     WasmBudget.h        how much memory an app takes, and must leave (pure, host-tested)
   games/                one .cpp/.h pair per game and per system app; a quiz's
                         ...Quiz.h is how it is asked outside its own screen

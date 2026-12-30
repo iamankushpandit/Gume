@@ -64,7 +64,9 @@
 namespace CardGame {
 
 constexpr uint8_t FORMAT = 1;
-constexpr uint8_t API = 1;
+/* 2 added file_read() (5.17). A listing says the lowest number its game needs,
+ * so one that does not call it still says 1 and plays on 5.16. */
+constexpr uint8_t API = 2;
 constexpr size_t ID_MAX = 15;
 constexpr size_t LISTING_MAX = 1024;    // a game.txt longer than this is refused unread
 constexpr uint16_t MEMORY_DEFAULT_KB = 48;

@@ -186,6 +186,9 @@ public:
      * and they are safe from the loop and from a task at once. A card put in
      * or taken out is therefore seen at the next hold, with no reboot. */
     static bool sdHold();
+    /* Where it is while it is held, for open() and stat(): a file opened as
+     * the core's File takes 4 KB more, for a buffer of its own. */
+    static constexpr const char* SD_ROOT = "/sd";
     static void sdLetGo();
 
     bool hasTouchCalibration() const;

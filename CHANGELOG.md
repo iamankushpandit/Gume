@@ -54,12 +54,12 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The website's visit counter says which version was installed.** Every
   install click after 5.16.0 was still counted as 5.14.0.
 - **The 4-inch E32R40T and the Freenove FNK0104B take games from a card.**
-  Both have a microSD slot that Braino did not read. Expansions, the card in
-  the header and the tour's page about card games are there on them now.
+  Both have a microSD slot that Braino did not read.
+- **A game from a card can keep pictures and questions in files of its own.**
+  The administrator's approval covers them: with one changed, it does not start.
 - **A game from a card that needs more memory than the console has free is not
-  started.** The console goes home and says the game is too big, where a small
-  board could restart. Whoever makes a game is told beforehand how much of a
-  small board it fills.
+  started.** The console says it is too big, where a small board could restart.
+  Whoever makes a game is told beforehand.
 - **The 4-inch E32R40T's status light is on the pins its maker gives.** A wrong
   answer lit it green.
 - **The status light no longer comes on because there is no card.** An ESP32
@@ -133,8 +133,7 @@ In development on `dev`. Nothing here has shipped; the version carries the
   start.
 - **A game from a card that goes too deep is closed, and the console carries
   on.** It used to restart an ESP32 board. The console goes home and says the
-  game is too big for it. A game may use as much as before, and more on a board
-  with memory to spare; Tap Square needs a fifth less.
+  game is too big for it.
 - **Eight sets of sounds to choose from**, on the Raspberry Pi, the RG40XX V, a
   PC and an Android tablet: Smooth, the one there has always been and still the
   one a console starts with, and Wooden, Arcade, Bells, Bubbles, Strings, Space

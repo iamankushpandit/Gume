@@ -22,6 +22,7 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include "wasm/WasmBudget.h"
@@ -114,6 +115,35 @@ int main() {
 
     // What is refused: less than a console needs left while it is open, or
     // while it loads, whichever comes first.
+    // A card is opened under a game only where the radio's memory is left.
+    CHECK(cardFits(CARD + KEEP_FREE, CARD_BLOCK, KEEP_FREE));
+    CHECK(!cardFits(CARD + KEEP_FREE - 1, CARD_BLOCK, KEEP_FREE));
+    CHECK(!cardFits(CARD + KEEP_FREE, CARD_BLOCK - 1, KEEP_FREE));
+    CHECK(!cardFits(64 * 1024, CARD_BLOCK - 1, KEEP_FREE));   // enough, in pieces
+    CHECK(!cardFits(0, 0, KEEP_FREE));
+    CHECK(CARD_BLOCK == 6248 + 2 * 4136);   // Board::sdHold() asks for two files
+    // What wasm/braino.h tells whoever makes a game.
+    CHECK(CARD + KEEP_FREE == 17 * 1024 && SMALLEST_FREE == 21 * 1024);
+    // And it is asked before the card is touched, by all four that do: only a
+    // board could show one that is not.
+    {
+        const Bytes b = fileAt("src/wasm/WasmFilesEsp32.cpp");
+        const std::string source(b.begin(), b.end());
+        for (const char* one : {"dataHash", "dataRead", "saveRead", "saveWrite"}) {
+            const size_t at = source.find(std::string(" WasmFiles::") + one + "(");
+            CHECK(at != std::string::npos);
+            const size_t asks = source.find("roomToOpen(", at), holds = source.find("Hold hold;", at);
+            CHECK(asks != std::string::npos && holds != std::string::npos && asks < holds);
+        }
+        // A File is 4 KB more, which cardFits() does not count.
+        const size_t play = source.find("bool WasmFiles::dataHash("), end = source.find("lastReadFrom()", play);
+        CHECK(source.substr(play, end - play).find("File f ") == std::string::npos);
+        const Bytes a = fileAt("src/wasm/WasmApp.cpp");
+        const std::string app(a.begin(), a.end());
+        const size_t check = app.find("bool filesChecked("), hash = app.find("WasmFiles::dataHash(", check);
+        CHECK(hash != std::string::npos && app.substr(check, hash - check).find("Watchdog::Pause") != std::string::npos);
+    }
+
     // The file is read with the card open. Every game that is on people's cards
     // or in this repository can be, on the smallest board.
     CHECK(tap.file + CARD + KEEP_LOADING <= SMALLEST_FREE);
