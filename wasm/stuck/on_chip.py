@@ -59,6 +59,7 @@ import wasm_depth          # noqa: E402
 CHUNK = 48                 # bytes a `wasm-put`: the console's line is 128 characters
 SILENT_S = 15              # a reply takes a tenth of a second, on a busy computer seconds; past 12 the console restarts
 NUDGE_S = 2                # after this long an empty line goes, for a line whose end is stuck
+AWAKE_S = 120              # a file that takes longer to send: the console goes idle after five minutes
 SENDS = 3                  # how often one piece is sent at the most
 MOST_LOST = 12             # pieces with no reply in one run of some 2,000, before it fails: a few are luck
 PLAY_S = 25                # how long a game that must live is left to play
@@ -150,7 +151,18 @@ def put(run, name, at, piece, lost):
 
 
 def send(run, name, data, lost):
+    """A game's file, whole. On a computer so busy that it takes minutes, the
+    console is kept from going idle, which ends the administrator's session
+    and so hides the game: a game that is not there is asked for. That counts
+    as a press and opens nothing."""
+    pressed = time.time()
     for at in range(0, len(data), CHUNK):
+        if time.time() - pressed > AWAKE_S:
+            must(run, "unlock 0000")
+            said = command(run, "wasm none")
+            if not said.startswith("err failed none"):
+                emu.fail("the console could not be kept awake: `wasm none` was answered %r" % said)
+            pressed = time.time()
         if at % (CHUNK * 100) == 0:
             must(run, "unlock 0000")          # it lasts two minutes
         put(run, name, at, data[at:at + CHUNK], lost)
