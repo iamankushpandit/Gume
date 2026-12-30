@@ -3308,6 +3308,9 @@ src/
     SecretStoreEsp32.cpp  a board's: readable, in plain flash
     ScreenPin.h         keeping the screen on Braino, where a platform can pin it
     ScreenPinEsp32.cpp  a board's: nothing to pin
+    HearNearby.h        whether the platform lets this console hear the
+                        others, and the words where Android does not
+    HearNearbyEsp32.cpp  a board's: nothing is in the way
     BoardKiosk.cpp      the administrator's answer to keeping it on Braino
     ScreenOrientation.h which way up the screen is read and turned, from all of those (pure)
     DataFilesEsp32.cpp  a small file store on the spare flash partition
