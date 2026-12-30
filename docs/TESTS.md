@@ -496,6 +496,8 @@ wrong underneath. Named here so this page lists every one.
   part out, with the reason, where a platform cannot do it; every driver does
   all a test may ask, or says why not. A platform that builds an image and
   has neither a driver nor a stated reason fails it. No emulator is started.
+- `list_chips_test.cpp`: a chip that the edge of its list cuts takes a press on
+  the part that shows, so what the selector rings is never dead.
 - `check_screen_art.py`: a run of the mock-up generator on an unchanged tree
   changes no picture: the same pixels are not written again, and artwork or a
   font that is not the right one is refused.

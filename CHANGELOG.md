@@ -58,6 +58,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
   and opened another letter. Swipes turn pages outside the games only.
 - **A low battery reads "7!" and no longer "!7".** The exclamation mark stands
   behind the number.
+- **A button half under the edge of a list can be pressed.** With a remote the
+  selector stood on it and OK did nothing; it was *Rename* in Nearby, as soon as
+  a console had a name.
 - **The remote is under the answers in a group game.** Nobody goes from one page
   of the phone to the other and back for an arrow or OK: a small remote stands
   below the game, folds with a tap, and makes room by itself for drawing, the
