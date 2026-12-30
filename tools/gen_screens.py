@@ -7145,10 +7145,10 @@ def shapearith(answered=True):
         cx, cy = cell(rp, i)
         d.ellipse([cx - 10, cy - 10, cx + 10, cy + 10], fill=(249, 158, 158), outline=OUTLINE)
     msg = "Correct - tap for next" if answered else "How many are left?"
-    d.text((W / 2 - d.textlength(msg, font=F1) / 2, 162), msg, font=F1,
+    d.text((W / 2 - d.textlength(msg, font=F1) / 2, 165), msg, font=F1,
            fill=SUCCESS if answered else MUTED)
     for i, v in enumerate(["2", "3", "4", "5"]):
-        button(d, (15 + i * 76, 172, 62, 42), v,
+        button(d, (15 + i * 76, 178, 62, 42), v,
                SUCCESS if v == "3" else PANEL, ink_for(SUCCESS) if v == "3" else TEXT, F4)
     return im
 

@@ -416,9 +416,9 @@ static void collectNumberQuizzes() {
         }
     }
     {
-        /* ObjectAddGame.cpp:73-98: landscape 62 x 42, portrait 48 x 42; font 4
+        /* ObjectAddGame.cpp, layoutFor(): landscape 62 x 42, portrait 48 x 38; font 4
          * at ObjectAddGame.cpp:633. */
-        Quiz& q = quiz("shapearith", {{"landscape", 62, 42, 4}, {"portrait", 48, 42, 4}});
+        Quiz& q = quiz("shapearith", {{"landscape", 62, 42, 4}, {"portrait", 48, 38, 4}});
         for (uint8_t level = 1; level <= ShapeArithCourse::LEVEL_COUNT; ++level) {
             for (uint16_t item = 0; item < ShapeArithCourse::poolSize(level); ++item) {
                 for (uint32_t s = 0; s < 8; ++s) {
