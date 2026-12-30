@@ -158,6 +158,10 @@ CARDS = "inputs.card-games && !cancelled()"
 NOT_HELD_BACK = "!inputs.held-back"
 MAKER_ON = "needs.checks.outputs.game-maker == 'true'"
 NOT_A_DRAFT = "github.event.inputs.draft != 'true'"
+# The card workflows tell of a broken image themselves, after a push to dev or
+# main and after the weekly build.
+AFTER_A_PUSH = ("always() && (github.event_name == 'push' || github.event_name == 'schedule') && "
+                "(github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')")
 REACHES_PC = "needs.plan.outputs.host == 'true'"
 WALKED = "needs.plan.outputs.walk != 'none'"
 
@@ -169,9 +173,9 @@ HELD_JOBS = {
     "android.yml": {"build": None, "play": None},
     "card-games.yml": {"build": None},
     "esp32-qemu.yml": {"load": None, "console": None},
-    "pi-image.yml": {"image": None,
+    "pi-image.yml": {"image": None, "news": AFTER_A_PUSH,
                      "card-update": "startsWith(github.ref, 'refs/tags/card-rpi-')"},
-    "card-image.yml": {"image": None},
+    "card-image.yml": {"image": None, "news": AFTER_A_PUSH},
     "card-update.yml": {"update": None},
     "game-maker-installer.yml": {"state": None, "build": NOT_HELD_BACK,
                                  "fydeos": NOT_HELD_BACK},
@@ -223,6 +227,8 @@ HELD_STEPS = (
     ("card-image.yml", "image", "tools/find_os_base.py", None),
     ("card-image.yml", "image", "/build.sh 2>&1", None),
     ("card-image.yml", "image", "tools/source_bundle.py", None),
+    ("pi-image.yml", "news", "tools/image_news.py", None),
+    ("card-image.yml", "news", "tools/image_news.py", None),
     ("card-update.yml", "update", "tools/pi_update_test.py", None),
     ("game-maker-installer.yml", "build", "tools/game_maker/installer/build.py", None),
     ("game-maker-installer.yml", "build", "Get-FileHash $line[-1]", None),
@@ -504,8 +510,25 @@ def check_release(problems):
                             "only what the gated jobs built" % needle)
 
 
+def permissions(block):
+    """A job's own `permissions:`, as {what: read or write}."""
+    found = re.search(r"^    permissions:\n((?:      .*\n?)+)", block, re.M)
+    return dict(re.findall(r"^      ([\w-]+):\s*(\w+)", found.group(1), re.M)) if found else {}
+
+
 def check_card_flow(problems, name, versioned):
     text = strip_comments(read(".github", "workflows", name))
+    # GitHub starts nothing of a run in which a called workflow's job asks for
+    # more than the job that calls it has, even a job that would not run.
+    for caller, block in flow_jobs("release.yml").items():
+        if "uses: ./.github/workflows/" + name not in block:
+            continue
+        given = permissions(block)
+        for job, asked in ((job, permissions(b)) for job, b in jobs(text).items()):
+            for what, how in asked.items():
+                if given.get(what) not in (how, "write"):
+                    problems.append("release.yml: its %s job does not give %s's %s job `%s: %s`, so "
+                                    "GitHub would refuse to start the release" % (caller, name, job, what, how))
     on = re.search(r"^on:\n(.*?)(?=^\S)", text, re.M | re.S)
     if not on or not re.search(r"^  workflow_call:", on.group(1), re.M):
         problems.append("%s: not callable (no workflow_call), so release.yml "
@@ -988,6 +1011,8 @@ def switched_off():
                re.sub(r' "\$\{\{ needs\.%s\.result \}\}"(?! = )|^.*"\$\{\{ needs\.%s\.result \}\}" = .*$'
                       % (job, job), "", text, flags=re.M))
     for what, flow, was, now in (
+            ("release.yml: a card job may not write the issue its workflow asks to", "release.yml",
+             "      issues: write\n", ""),
             ("android.yml: a section left out", "android.yml", ', "--only party"', ""),
             ("android.yml: every job plays the same", "android.yml", "--on android ${{ matrix.part }}",
              "--on android --play wordsearch"),

@@ -210,16 +210,20 @@ slower.
 ### In CI
 
 `.github/workflows/card-image.yml` builds the same image on GitHub's runners
-when a pull request or a push to `dev` or `main` changes something the image
+when a push to `dev` or `main` changes something the image
 is built from -- `host/` (not its Markdown, not the muOS packer), `src/`,
-`include/`, the product mark, the licences -- and uploads two artifacts:
+`include/`, the product mark, the licences -- or a pull request changes the
+platform: this tree, Braino's code for Linux, `src/hal/`, `include/`, a
+library's version. It uploads two artifacts:
 `braino-rg40xxv` (the `.img.gz`, its checksums and `write-card.ps1`, and the
 update -- `braino-rg40xxv-update.zip`, its checksum and
 `Update-Braino-Card.cmd`) and
 `braino-rg40xxv-sources` (the source bundle below). A change to the README, to
 an ESP32 board or to the site starts nothing. Those paths are
-`TRIGGER_PATHS` in `tools/card_inputs.py`, and `tools/check_card_inputs.py`
-fails if the workflow's copy of them drifts.
+`TRIGGER_PATHS` and `PULL_REQUEST_PATHS` in `tools/card_inputs.py`, and
+`tools/check_card_inputs.py` fails if the workflow's copy of them drifts. An image that fails on `dev` or
+`main` is told in an issue, which the next run that passes closes
+(`tools/image_news.py`).
 
 **Most runs build only Braino.** A full build -- toolchain, glibc, kernel,
 U-Boot, every library -- takes 50 to 80 minutes on a runner (measured on

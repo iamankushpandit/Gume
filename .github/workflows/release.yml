@@ -283,10 +283,12 @@ jobs:
     needs: checks
     # pi-image.yml's own publish job, for a card-rpi-* test tag, asks for
     # contents: write; a called workflow may ask for no more than its caller
-    # gives, so this job gives it, although that job does not run here.
+    # gives, so this job gives it, although that job does not run here. The
+    # same for issues: write and its news job.
     permissions:
       contents: write
       actions: read
+      issues: write
     uses: ./.github/workflows/pi-image.yml
     with:
       ref: ${{ needs.checks.outputs.tag }}
@@ -294,11 +296,12 @@ jobs:
   card:
     needs: checks
     # As for pi: card-image.yml's test-build publish job asks for
-    # contents: write, and its image job reads the stored OS base with
-    # actions: read.
+    # contents: write, its news job for issues: write, and its image job
+    # reads the stored OS base with actions: read.
     permissions:
       contents: write
       actions: read
+      issues: write
     uses: ./.github/workflows/card-image.yml
     with:
       ref: ${{ needs.checks.outputs.tag }}
