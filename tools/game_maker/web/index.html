@@ -157,6 +157,7 @@
         <button onclick="post('/api/preview', {})">Try it on every console</button>
         <div id="playButtons"></div>
         <div class="problems" id="seeProblems"></div>
+        <div class="hint" style="white-space:pre-wrap" id="seeFaults"></div>
         <div id="shots"></div>
       </div>
 
@@ -291,6 +292,17 @@ function drawProgress(p, busy) {
   $("fileBar").style.width = (p.file && p.total ? Math.round(100 * p.got / p.total) : 0) + "%";
 }
 
+const PLAY_HINT = "It opens in a window of its own, set up as that console and played by a player the " +
+  "game was given to. Click to touch; the arrow keys are its d-pad or remote, Enter presses and Backspace " +
+  "goes Home. A television's window is smaller than the television. Close the window when you are done.";
+let playSays = PLAY_HINT;
+async function play(shape) {
+  const say = t => { playSays = t; if ($("playSays")) $("playSays").textContent = t; };
+  say("Opening it: the console is started, the game is given to a player, and the window follows...");
+  const r = await api("/api/play", {id: current, shape: shape});
+  say(r.error ? "It did not open. " + r.error : PLAY_HINT);
+}
+
 async function send() {
   const r = await api("/api/submit", {id: current, accepted: $("accept").checked});
   if (r.error) alert(r.error);
@@ -346,10 +358,10 @@ function render() {
   const g = S.games.find(x => x.id === current);
   if (!g) { pick(null); return; }
   $("gameTitle").textContent = g.title + " -- " + g.subtitle;
-  $("playButtons").innerHTML = S.pc_build ? "<h3>Play it</h3>" + S.screens.map(s =>
-    '<button class="quiet" onclick="post(\'/api/play\', {size: \'' + s.size + '\'})">' + s.size +
+  $("playButtons").innerHTML = S.pc_build ? "<h3>Play it</h3>" + S.shapes.map(s =>
+    '<button class="quiet" onclick="play(\'' + s.key + '\')">' + s.size +
     " <span style='font-size:12px'>(" + esc(s.devices.join(", ")) + ")</span></button>").join("") +
-    '<p class="hint">It opens in a window of its own, as the console: click to touch. Close the window when you are done.</p>' : "";
+    '<p class="hint" id="playSays">' + esc(playSays) + "</p>" : "";
   document.querySelectorAll(".gid").forEach(e => e.textContent = current);
   $("cardPath").textContent = g.card.replace(/\/apps\/[^/]+$/, "/apps");
   $("sourcePath").textContent = g.source;
@@ -357,11 +369,15 @@ function render() {
     ". A console without that shows it dimmed." : "Its listing asks nothing special of a console.";
   const pv = S.saved["preview_" + current];
   $("seeProblems").textContent = pv && pv.problems.length ? pv.problems.join("\n\n") : "";
+  $("seeFaults").textContent = pv && (pv.faults || []).length ?
+    "What could not be tried, which is no fault of the game:\n\n" + pv.faults.join("\n\n") : "";
   if (pv) {
     $("shots").innerHTML = pv.runs.map(r => "<h3>" + esc(r.name) + " &middot; " +
       (r.result === "played" ? '<span class="ok">Played</span>' + (r.area ? " in an area of " + esc(r.area) : "") :
        r.result === "dimmed" ? '<span class="ok">Shown dimmed, as its listing asks</span> <span class="hint">(no ' +
-         esc(r.lacks.join(", ").toLowerCase()) + ")</span>" : '<span class="bad">Failed</span>') +
+         esc(r.lacks.join(", ").toLowerCase()) + ")</span>" :
+       r.result === "untried" ? '<span class="bad">Not tried</span> <span class="hint">(no fault of the game)</span>' :
+         '<span class="bad">Failed</span>') +
       "</h3>" + (r.drive || []).map(d => '<p class="hint">' + esc(d.line) + ": " +
         d.presses.map(p => esc(p.what) + " (" + (p.answered === true ? "answered" :
           p.answered === false ? "no change" : "cannot tell") + ")").join("; ") + "</p>").join("") +
@@ -376,7 +392,8 @@ function render() {
   const r = S.result;
   if (r && r.id === current && r.step === "made" || r && r.id === current && r.step === "changed")
     $("madeHow").textContent = r.ok ? "Done in " + Math.round(r.seconds) + " s by " + r.model + ", in " + r.rounds.length +
-      " round(s). Now see it, or ask for a change." : "The model did not get there this time (" + (r.problems || [r.error]).join(" ").slice(0, 300) +
+      " round(s). " + (r.untried ? "It was compiled but not tried in a console, which is no fault of the game: " + r.untried + " " : "") +
+      "Now see it, or ask for a change." : "The model did not get there this time (" + (r.problems || [r.error]).join(" ").slice(0, 300) +
       "). The last version that built is kept. Try asking for something smaller.";
   if (r && r.id === current && r.step === "submit" && r.ok && r.zip)
     $("sendResult").innerHTML = "<p>Nothing has been sent. Your game and the text of its pull request are packed in</p>" +

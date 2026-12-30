@@ -36,7 +36,6 @@ sys.path.insert(0, str(HERE))
 import agent     # noqa: E402
 import card      # noqa: E402
 import checks    # noqa: E402
-import devices   # noqa: E402
 import host      # noqa: E402
 import local     # noqa: E402
 import model     # noqa: E402
@@ -126,7 +125,8 @@ def state():
         "compiler": card.find_clang() is not None,
         "pc_build": host.program() is not None,
         "can_build_pc": host.can_build(),
-        "screens": devices.screens(),
+        "shapes": [{k: s[k] for k in ("key", "size", "name", "devices")}
+                   for s in host.play_shapes()],
         "busy": JOB.name,
         "lines": len(JOB.lines),
         "result": JOB.result,
@@ -199,13 +199,11 @@ def job_preview(game_id):
         spec = scaffold.load_spec(game_id)
         problems, _dest = card.build(spec, scaffold.source_path(game_id), log)
         if problems:
-            res = {"runs": [], "problems": problems}
-        elif not _pc_build(log):
-            res = {"runs": [], "problems": ["There is no PC build with card games on this "
-                                            "computer, so the game was not opened."]}
+            res = {"runs": [], "problems": problems, "faults": []}
         else:
-            res = host.test(spec, log)
-        res.update(ok=not res["problems"], id=game_id, step="preview")
+            _pc_build(log)
+            res = host.test(spec, log)          # which says so where there is no PC build
+        res.update(ok=not res["problems"] and not res["faults"], id=game_id, step="preview")
         save(**{"preview_" + game_id: res})
         return res
     return run
@@ -310,13 +308,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/play":
             if gid not in known:
                 return self._send(404, {"error": "no such game"})
-            size = str(body.get("size", ""))
-            if size not in {s["size"] for s in devices.screens()}:
-                return self._send(400, {"error": "no such screen size"})
-            if not host.play(gid, size, JOB.log):
-                return self._send(409, {"error": "There is no PC build with card games on "
-                                                 "this computer to play it in."})
-            return self._send(200, {"ok": True})
+            shape = str(body.get("shape", ""))
+            if shape not in {s["key"] for s in host.play_shapes()}:
+                return self._send(400, {"error": "no such shape of console"})
+            why = host.play(gid, shape, JOB.log)
+            return self._send(409, {"error": why}) if why else self._send(200, {"ok": True})
         if path == "/api/setup":
             if not JOB.start("Getting this computer ready", job_setup()):
                 return self._send(409, {"error": "Busy with: %s" % JOB.name})

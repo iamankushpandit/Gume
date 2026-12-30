@@ -22,7 +22,10 @@ rather than rewriting what already works. After each answer the tool:
      the console's own calls, init and frame, inside the console's limits;
   4. packs the card folder, and -- where this computer has a PC build with
      card games -- opens the game in it and presses across its area, so a
-     trap, a call that never returns or an empty screen is caught here.
+     trap, a call that never returns or an empty screen is caught here. What
+     goes wrong with that test rather than with the game (host.py, a fault) is
+     told to the person and never to the model, which could only spoil a game
+     that has nothing wrong with it.
 
 The first round that passes wins. A round that fails puts its problems into
 the next; after MAX_ROUNDS (four) the last file that built is put back, so
@@ -131,31 +134,38 @@ def _repair_message(problems, name, text):
 
 
 def check(spec, log):
-    """Everything the tool does to an answer once it is on disk. Returns the
-    problems, and whether the game at least compiled into a card folder."""
+    """Everything the tool does to an answer once it is on disk. Returns
+    (problems, built, untried): what the model has to mend; whether the game
+    at least compiled into a card folder; and, where the game was not tried
+    in a console through no fault of its own, why."""
     path = scaffold.source_path(spec["id"])
     problems = source_problems(path.read_text(encoding="utf-8"))
     if problems:
-        return problems, False
+        return problems, False, None
     log("Compiling it to WebAssembly...")
     problems, dest = card.build(spec, path, lambda _l: None)
     if problems:
         log("  " + problems[0].splitlines()[0])
-        return problems, False
+        return problems, False, None
     if not host.program():
         log("  built. (No PC build with card games on this computer, so it was not opened.)")
-        return [], True
+        return [], True, host.NO_PROGRAM
     log("  built. Opening it on a console and pressing across it...")
-    problems = host.smoke(spec["id"], lambda _l: None)
-    for p in problems:
+    run = host.smoke(spec["id"], lambda _l: None)
+    for p in run["problems"]:
         log("  " + p.splitlines()[0])
-    return problems, True
+    if run["faults"]:
+        log("  " + host.NOT_THE_GAME)
+        for f in run["faults"]:
+            log("  " + f.splitlines()[0])
+    return run["problems"], True, " ".join(run["faults"]) or None
 
 
 def make(game_id, log, request=None, model_name=None, max_rounds=MAX_ROUNDS):
     """Have the model write (or change) a scaffolded game until it passes.
 
-    Returns a dict: ok, rounds, seconds, model, and a record per round.
+    Returns a dict: ok, rounds, seconds, model, opened (the last answer was
+    opened in a console) or untried (why it was not), and a record per round.
     """
     spec = scaffold.load_spec(game_id)
     path = scaffold.source_path(game_id)
@@ -169,7 +179,7 @@ def make(game_id, log, request=None, model_name=None, max_rounds=MAX_ROUNDS):
 
     started = time.time()
     record = {"model": os.environ.get("BRAINO_MODEL") or model.MODELS[model_name]["title"],
-              "rounds": [], "ok": False, "opened": bool(host.program())}
+              "rounds": [], "ok": False, "opened": False, "untried": None}
     problems = []
     first = model.estimate(4000, EXPECT_TOKENS["source"])
     if first:
@@ -222,7 +232,8 @@ def make(game_id, log, request=None, model_name=None, max_rounds=MAX_ROUNDS):
             continue
         path.write_text(scaffold.with_notice(str(path), source), encoding="utf-8", newline="\n")
 
-        problems, built = check(spec, log)
+        problems, built, untried = check(spec, log)
+        record.update(opened=built and not untried, untried=untried)
         if built:
             shutil.copy2(path, good)
         entry["result"] = "passed" if not problems else problems[0].splitlines()[0][:200]

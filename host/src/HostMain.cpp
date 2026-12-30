@@ -61,40 +61,68 @@ bool sha256SelfTest() {
     return std::memcmp(out, expected, sizeof(out)) == 0;
 }
 
-/* "@open <id>" (HostCommands.h): open the app as its tile would, between
- * two of the runtime's frames. openApp() is the launcher's own way in --
- * splash, then begin() -- so nothing about the game is skipped. A game from
- * a card is found on the shelf the launcher reads it from. The answer says
- * what the tile did: "ok", or "dimmed" for a game this console does not
- * play, which opens the Compatibility screen instead. */
-const AppDefinition* appCalled(const char* id) {
+const AppDefinition* builtInApp(const char* id) {
     for (uint8_t i = 0; i < APP_REGISTRY_COUNT; ++i) {
         if (std::strcmp(APP_REGISTRY[i].id(), id) == 0) return &APP_REGISTRY[i];
     }
-#if GUME_CARD_GAMES
-    /* The apps folder is looked at while the launcher is up; a driver may ask
-     * from any screen, so it is looked at now. The runtime says again next
-     * frame whether it is to be watched. */
-    WasmFiles::watch(true);
-    WasmShelf::sync();
-    for (uint8_t i = 0; i < WasmShelf::count(); ++i) {
-        if (std::strcmp(WasmShelf::at(i).id(), id) == 0) return &WasmShelf::at(i);
-    }
-#endif
     return nullptr;
 }
 
+#if GUME_CARD_GAMES
+/* On the shelf the launcher reads a card's games from. */
+const AppDefinition* cardGame(const char* id) {
+    for (uint8_t i = 0; i < WasmShelf::count(); ++i) {
+        if (std::strcmp(WasmShelf::at(i).id(), id) == 0) return &WasmShelf::at(i);
+    }
+    return nullptr;
+}
+#endif
+
+/* The answer says what the tile did: "ok", or "dimmed" for a game this
+ * console does not play, which opens the Compatibility screen instead. */
+void openAndSay(const char* id, const AppDefinition* found) {
+    const char* said = "unknown";
+    if (found != nullptr) {
+        said = found->playableHere() ? "ok" : "dimmed";
+        app.openApp(*found);
+    }
+    std::printf("[host] @open %s %s\n", id, said);
+}
+
+/* "@open <id>" (HostCommands.h): open the app as its tile would, between
+ * two of the runtime's frames. openApp() is the launcher's own way in --
+ * splash, then begin() -- so nothing about the game is skipped.
+ *
+ * An id that is not built in is a game from a card, and those take two
+ * frames. The apps folder is looked at while the launcher is up; a driver may
+ * ask from any screen, so it is looked at here, and the runtime says again
+ * next frame whether it is to be watched. The game is opened once that frame
+ * is over, because a game new to the shelf is given to nobody until the
+ * runtime has said, at the top of its frame, who may play it: that this
+ * player was given it, and that its file is the one that was given. Opened
+ * in the frame of the look, it was refused to the player it had been given
+ * to. One request at a time, so the answers come in the order asked. */
 void openRequested() {
+#if GUME_CARD_GAMES
+    static char looked[96] = "";   // the id last frame's look was made for
+    if (looked[0] != '\0') {
+        openAndSay(looked, cardGame(looked));
+        looked[0] = '\0';
+    }
+#endif
     char line[96];
     while (HostCommands::takeBetweenFrames(line, sizeof(line))) {
         const char* id = line + 5;   // past "open "
-        const AppDefinition* found = appCalled(id);
-        const char* said = "unknown";
-        if (found != nullptr) {
-            said = found->playableHere() ? "ok" : "dimmed";
-            app.openApp(*found);
+        const AppDefinition* found = builtInApp(id);
+#if GUME_CARD_GAMES
+        if (found == nullptr) {
+            WasmFiles::watch(true);
+            WasmShelf::sync();
+            std::snprintf(looked, sizeof(looked), "%s", id);
+            return;
         }
-        std::printf("[host] @open %s %s\n", id, said);
+#endif
+        openAndSay(id, found);
     }
 }
 

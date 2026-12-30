@@ -104,9 +104,9 @@ def run_game(spec, log):
     for r in tried["runs"]:
         lines.append("%s: %s" % (r["name"], r["result"]))
         lines += ["  " + line for line in host.describe(r)]
-    lines += tried["problems"]
-    results.append(dict(describe("shapes"), ok=bool(tried["runs"]) and not tried["problems"],
-                        output="\n".join(lines), runs=tried["runs"]))
+    lines += host.report(tried)
+    results.append(dict(describe("shapes"), output="\n".join(lines), runs=tried["runs"],
+                        ok=bool(tried["runs"]) and not tried["problems"] and not tried["faults"]))
     return results
 
 
