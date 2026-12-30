@@ -172,7 +172,8 @@ def too_big(run, name):
     run.type("wasm %s %d" % (name, STACK_KB))
     emu.wait_for(run, re.compile(r"'%s' is too big: ended, going home" % name), 60, "%s being refused" % name)
     must(run, "get theme")
-    if not heard(run, since, "[wasm] budget: "):
+    # By the sum beforehand, or by the heap: enough free, but in no one block.
+    if not heard(run, since, "[wasm] budget: ") and not heard(run, since, "load: memory allocation failed"):
         emu.fail("%s was refused for something else than its size" % name)
     left = [int(UNLOADED.search(line).group(1)) for line in run.seen if UNLOADED.search(line)]
     if len(left) < 2 or left[-1] < left[-2] - 256:
