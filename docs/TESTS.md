@@ -397,7 +397,6 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | 198 | The letters beside the games are switched by a button named Letter search, whole at 320 wide in five languages; a new Attaky Core starts with them off, any other new console with them on, and a console in use or with a choice keeps what it has | README, CHANGELOG (issue 293) | `start_levels_test.cpp` (each of the four cases); `check_lang.py` (the button's width) | source | host, plan | test |
 | 199 | With a remote or keys the selector stands on what goes on after every change of screen: the first setting of each tab, the button that opened the screen just left, a PIN pad's first key and then OK, Carry on; and after the saver and the lock screen it is where it was, on every console | CHANGELOG (issue 302) | `stop_placement_test.cpp` (when it is placed, and on which control where a screen names none, for the boards' selector and the Linux one); `walk_test.py` `check_ring_after_changes()` (Settings and its tabs, the PIN pad, Wi-Fi and back, Carry on?, the saver and the lock screen, the padlock) | source, PC | host, walk, walk-cards | test |
 | 200 | A console nearby is named with a remote in one press, from twelve ready-made names, or typed on a keyboard whose arrows go round its edges, with every letter and digit in reach; a name another console has cannot be picked; nothing on either page is off the panel or on another control | README, CHANGELOG (issue 283) | `name_pad_test.cpp` (both pages on nine panels, every key reached from every other, the presses three names take); `walk_test.py` `setup_names()` (a second console named by keys from the list, then renamed on the keyboard with a letter and a digit) | source, PC | host, walk, walk-cards | test |
-| 219 | Where Android will not let Braino hear other consoles -- no permission, location off, or on to a kind the device lacks -- Nearby, Settings and the setup say so and why, with one button to Android's question or page; the permission is asked only as Nearby is switched on, and listening starts again by itself | README, PRIVACY, CHANGELOG (issue 437) | `hear_nearby_test.cpp` (every case, and a stand-in for Android 9's Bluetooth service: location, permission and screen off, a restart under each, a stop that fails); `walk_consoles_test.py` (the three screens, the button and the way back, by a stand-in for Android) | source, PC | host, walk, walk-cards | test |
 
 ## The check mark beside the clock
 
@@ -495,6 +494,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 227 | On an ESP32 board a full storage never restarts the console: the record written longest ago makes room for the new one, a kept one is written again, and one that would have no room even so is refused with nothing lost; five players' records fit whole | README, CHANGELOG | `data_room_test.cpp`: what goes, what is refused, a year of five players; `esp32_qemu.py storage`: the ESP32's own code, its storage filled to the last block and written to again | source, ESP32 | host, esp32-qemu | test |
+
+## A tablet that may not listen
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 219 | Where Android will not let Braino hear other consoles -- no permission, location off, or on to a kind the device lacks -- Nearby, Settings and the setup say so and why, with one button to Android's question or page; the permission is asked only as Nearby is switched on, and listening starts again by itself | README, PRIVACY, CHANGELOG (issue 437) | `hear_nearby_test.cpp` (every case, and a stand-in for Android 9's Bluetooth service: location, permission and screen off, a restart under each, a stop that fails); `walk_consoles_test.py` (the three screens, the button and the way back, by a stand-in for Android) | source, PC | host, walk, walk-cards | test |
 
 ## Checks and tests that guard how it works
 
