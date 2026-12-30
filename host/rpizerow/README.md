@@ -89,7 +89,7 @@ commit, starts each in QEMU and fails unless both hold that commit.
 
 CI builds it beside the Zero 2 W's (`.github/workflows/pi-image.yml`, one job
 per board, on an OS base of its own when only Braino changed: the Zero 2 W's
-README says how), on a pull request that reaches it and on every release, which
+README says how), on a push that reaches it, on a pull request that changes the platform and on every release, which
 publishes it only once it has answered in QEMU, in the release
 `card-rpi-v<version>`. Write it as the Zero 2 W's README says.
 

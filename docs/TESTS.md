@@ -29,8 +29,8 @@ words, and the count below is the count of the rows.
 | android | `android.yml` | the Android build, compiled for both processors; then the setup and Word Search played in Google's emulator by `walk_test.py --on android`, the PC's own test; at night and before a release its sections `guest`, `admin`, `splash`, `small` and `party` as well, a job for each; and `android_crash_test.py`, which kills Braino there and fails unless the tests notice |
 | cardgames | `card-games.yml` | the card games built from source and packed |
 | card-update | `card-update.yml` | `pi_update_test.py`: the card updater, started as a double-click starts it, run on made-up card images, on Windows |
-| pi-image | `pi-image.yml` | both Raspberry Pi card images, each booted in QEMU by `pi_qemu_smoke.sh`, which then tries players, settings and the PIN over its console with `walk_test.py --on pi`, and fails if the card had to start Braino again |
-| card-image | `card-image.yml` | the RG40XX V card image. No emulator has that machine, so its program is tested as the PC build started with its profile, in walk above |
+| pi-image | `pi-image.yml` | on every push to `dev` or `main`, and on a pull request that changes the platform (`card_inputs.py`): both Raspberry Pi card images, each booted in QEMU by `pi_qemu_smoke.sh`, which then tries players, settings and the PIN over its console with `walk_test.py --on pi`, and fails if the card had to start Braino again |
+| card-image | `card-image.yml` | the RG40XX V card image, when the Pi's are built. No emulator has that machine, so its program is tested as the PC build started with its profile, in walk above |
 | nightly | `nightly.yml` | everything above on `dev`, once a night if it changed (`ready_to_release.py`), red when something failed; none before `nightly.yml` is on `main`, from which alone GitHub starts it; on Saturdays the walks three times over on a busy runner |
 | pages | `pages.yml` | the website, generated from the firmware |
 
@@ -552,7 +552,10 @@ wrong underneath. Named here so this page lists every one.
   games too big to start are what they are for with 90 to 130 KB free, in one
   piece or two, so a change of a few KB does not break the trial.
 - `check_scripts.py` and `check_card_inputs.py`: every script a card image or
-  a workflow runs can run; a card image is rebuilt when its inputs move, and
+  a workflow runs can run; a card image is rebuilt when its inputs move, by a
+  pull request only when it changes the platform, and then whatever is left
+  out there is built by another job of it; one that breaks on `dev` or `main`
+  is told in an issue (`image_news.py`); it is
   built only on a system this repository's own `dev` or `main` stored; and its
   source bundle is not packed until `source_bundle.py` has found every licence
   text of Braino's in it, this commit's, and the manifest saying the same.

@@ -22,10 +22,10 @@ name: Pi image
 #
 # Its own workflow, beside card-image.yml, for the same reason: it protects a
 # download, not the firmware, so it is not part of ci.yml's `verify`. It
-# runs on a pull request or a push to dev or
-# main that reaches anything the images are built from --
-# tools/card_inputs.py's PI_TRIGGER_PATHS, held there by
-# tools/check_card_inputs.py -- once a week in full, and by hand.
+# runs on a push to dev or main that reaches anything the images are built
+# from (tools/card_inputs.py's PI_TRIGGER_PATHS), on a pull request that
+# changes the platform (PI_PULL_REQUEST_PATHS; both held there by
+# tools/check_card_inputs.py), once a week in full, and by hand.
 #
 # release.yml CALLS it on the tag (workflow_call), and publishes the two
 # images as card-rpi-v<version> only once this and every other image and
@@ -44,25 +44,30 @@ on:
   pull_request:
     paths:
       - "host/**"
-      - "src/**"
+      - "src/hal/**"
       - "include/**"
-      - "tools/braino-badge.svg"
       - "tools/wasm3_patch.py"
-      - "wasm/braino.h"
       - "tools/pi_qemu_smoke.sh"
       - "tools/driver_pi.py"
       - "tools/pack_pi_update.py"
       - "tools/card_inputs.py"
       - "tools/find_os_base.py"
       - "tools/source_bundle.py"
-      - "LICENSE"
-      - "NOTICE.md"
       - ".github/workflows/pi-image.yml"
       - "!host/**/*.md"
+      - "!src/**/*.md"
       - "!host/muos/**"
       - "!host/rg40xxv/**"
       - "!host/android/**"
       - "!host/web/**"
+      - "!host/art/**"
+      - "!host/sound/**"
+      - "!host/src/soundsets/**"
+      - "!host/src/HostSoundSet*"
+      - "!host/src/HostLang*"
+      - "!host/src/HostParty*"
+      - "!host/src/Party*"
+      - "!host/src/Host*Art.*"
       - "!src/**/*Esp32.cpp"
       - "!src/hal/BoardAudioBackend.cpp"
       - "!src/hal/Watchdog.cpp"
@@ -96,6 +101,7 @@ on:
       - "NOTICE.md"
       - ".github/workflows/pi-image.yml"
       - "!host/**/*.md"
+      - "!src/**/*.md"
       - "!host/muos/**"
       - "!host/rg40xxv/**"
       - "!host/android/**"
@@ -362,6 +368,25 @@ jobs:
   card-update:
     if: startsWith(github.ref, 'refs/tags/card-rpi-')
     uses: ./.github/workflows/card-update.yml
+
+  # A pull request builds these images only for a change to the platform, so
+  # this is where a break by any other change is first seen, after the merge.
+  # Told in an issue, which is closed by the run that passes again.
+  news:
+    needs: image
+    if: always() && (github.event_name == 'push' || github.event_name == 'schedule') && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tell of an image that broke, or works again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.image.result }}
+        run: python3 tools/image_news.py "Raspberry Pi card images" "$RESULT"
 
   publish:
     needs: [image, card-update]

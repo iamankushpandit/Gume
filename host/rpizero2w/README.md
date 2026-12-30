@@ -280,9 +280,10 @@ starts each in QEMU and fails unless both hold that commit.
 
 ### In CI
 
-`.github/workflows/pi-image.yml` builds it on a pull request or a push to
+`.github/workflows/pi-image.yml` builds it on a push to
 `main` or `dev` that reaches anything the Pi images are built from
-(`tools/card_inputs.py`'s `PI_TRIGGER_PATHS`), in full every Monday, and
+(`tools/card_inputs.py`'s `PI_TRIGGER_PATHS`), on a pull request that changes
+the platform (`PI_PULL_REQUEST_PATHS`), in full every Monday, and
 `release.yml` calls it on every release.
 
 **Most runs build only Braino**, on an *OS base*: what a full build on `dev`
