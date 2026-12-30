@@ -189,6 +189,7 @@ ESP32_ONLY = (
 #   LICENSE, NOTICE.md       packed into the image's legal-info
 #   tools/find_os_base.py    which stored base a run may build on
 #   tools/source_bundle.py   what the source bundle says of Braino
+#   tools/image_news.py      what is said of an image that cannot be built
 # and not the Markdown under host/ or src/, nor the muOS packer, which the image
 # never reads, nor what only an ESP32 compiles.
 TRIGGER_PATHS = (
@@ -201,6 +202,7 @@ TRIGGER_PATHS = (
     "tools/card_inputs.py",
     "tools/find_os_base.py",
     "tools/source_bundle.py",
+    "tools/image_news.py",
     "LICENSE",
     "NOTICE.md",
     ".github/workflows/card-image.yml",
@@ -228,7 +230,8 @@ TRIGGER_PATHS = (
 # and not the Markdown under host/ or src/, nor the trees no Pi reads: the RG40XX V's,
 # muOS's packer, Android's and the web build's. A push that reaches any of it
 # builds both images and boots both in QEMU, as a release does.
-#   tools/card_inputs.py, tools/find_os_base.py, tools/source_bundle.py
+#   tools/card_inputs.py, tools/find_os_base.py, tools/source_bundle.py,
+#   tools/image_news.py
 #                             as for the RG40XX V
 PI_TRIGGER_PATHS = (
     "host/**",
@@ -243,6 +246,7 @@ PI_TRIGGER_PATHS = (
     "tools/card_inputs.py",
     "tools/find_os_base.py",
     "tools/source_bundle.py",
+    "tools/image_news.py",
     "LICENSE",
     "NOTICE.md",
     ".github/workflows/pi-image.yml",
@@ -286,6 +290,7 @@ PULL_REQUEST_PATHS = (
     "tools/card_inputs.py",
     "tools/find_os_base.py",
     "tools/source_bundle.py",
+    "tools/image_news.py",
     ".github/workflows/card-image.yml",
     "!host/**/*.md",
     "!src/**/*.md",
@@ -306,6 +311,7 @@ PI_PULL_REQUEST_PATHS = (
     "tools/card_inputs.py",
     "tools/find_os_base.py",
     "tools/source_bundle.py",
+    "tools/image_news.py",
     ".github/workflows/pi-image.yml",
     "!host/**/*.md",
     "!src/**/*.md",
