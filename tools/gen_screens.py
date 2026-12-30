@@ -1617,13 +1617,13 @@ def flags_country(goal=3):
     button(d, (132, 31, 56, 16), "Level 1", f=F1)
     level_dots(d, 193, 39, goal)
     goal_column(d, 249, 56, W - 4 - 249, goal, 1)
-    d.rectangle([78, 46, 242, 170], fill=WHITE, outline=OUTLINE)
+    d.rectangle([78, 50, 242, 174], fill=WHITE, outline=OUTLINE)
     f = art("mnf_flag_br")
-    if f: im.paste(f.resize((160, 120), Image.NEAREST), (80, 48), f.resize((160, 120), Image.NEAREST))
+    if f: im.paste(f.resize((160, 120), Image.NEAREST), (80, 52), f.resize((160, 120), Image.NEAREST))
     q = "Which country?"
-    d.text((W / 2 - d.textlength(q, font=F2) / 2, 170), q, font=F2, fill=TEXT)
+    d.text((W / 2 - d.textlength(q, font=F2) / 2, 174), q, font=F2, fill=TEXT)
     for i, (lab, ok) in enumerate([("Brazil", True), ("Argentina", 0), ("Portugal", 0), ("Colombia", 0)]):
-        button(d, (6 + (i % 2) * 158, 186 + (i // 2) * 27, 150, 25), lab,
+        button(d, (6 + (i % 2) * 158, 190 + (i // 2) * 25, 150, 23), lab,
                SUCCESS if ok else PANEL, ink_for(SUCCESS) if ok else TEXT)
     return im
 
@@ -1635,14 +1635,14 @@ def flags_capital(answered=False, goal=4):
     button(d, (132, 31, 56, 16), "Level 1", f=F1)
     level_dots(d, 193, 39, goal)
     goal_column(d, 249, 56, W - 4 - 249, goal, 1)
-    d.rectangle([78, 46, 242, 170], fill=WHITE, outline=OUTLINE)
+    d.rectangle([78, 50, 242, 174], fill=WHITE, outline=OUTLINE)
     f = art("mnf_flag_br")
-    if f: im.paste(f.resize((160, 120), Image.NEAREST), (80, 48), f.resize((160, 120), Image.NEAREST))
+    if f: im.paste(f.resize((160, 120), Image.NEAREST), (80, 52), f.resize((160, 120), Image.NEAREST))
     q = "Bonus! Capital of Brazil?"
-    d.text((W / 2 - d.textlength(q, font=F2) / 2, 170), q, font=F2, fill=GOLD)
+    d.text((W / 2 - d.textlength(q, font=F2) / 2, 174), q, font=F2, fill=GOLD)
     for i, lab in enumerate(["Brasilia", "Buenos Aires", "Lisbon", "Bogota"]):
         ok = answered and i == 0
-        button(d, (6 + (i % 2) * 158, 186 + (i // 2) * 27, 150, 25), lab,
+        button(d, (6 + (i % 2) * 158, 190 + (i // 2) * 25, 150, 23), lab,
                SUCCESS if ok else None, ink_for(SUCCESS) if ok else None)
     return im
 
@@ -1689,25 +1689,26 @@ def _state_header(d, title, score, capitals, goal, dots_y, words_x):
     goal_column(d, words_x, 56, W - 4 - words_x, goal, 1)
 
 
-def _which_state(d, answers, y=169):
+def _which_state(d, answers, y=169, top=186, tall=25):
     """The question and the four answers under a picture, on its side: the same
-    layoutFor() numbers in StateFlagGame.cpp and StateMapGame.cpp, and Flags',
-    but that a flag reaches further down and its question is a row lower."""
+    layoutFor() numbers in StateFlagGame.cpp and StateMapGame.cpp, and Flags'.
+    A flag reaches further down than a map, so its question and its answers
+    are lower and the answers less tall."""
     q = "Which state?"
     d.text((W / 2 - d.textlength(q, font=F2) / 2, y), q, font=F2, fill=TEXT)
     for i, lab in enumerate(answers):
-        button(d, (6 + (i % 2) * 158, 186 + (i // 2) * 27, 150, 25), lab,
+        button(d, (6 + (i % 2) * 158, top + (i // 2) * (tall + 2), 150, tall), lab,
                SUCCESS if i == 0 else PANEL, ink_for(SUCCESS) if i == 0 else TEXT)
 
 
 def stateflags(score="2/6", goal=3):
     im, d = blank(); _state_header(d, "State Flags", score, "+1", goal, 39, 247)
-    d.rectangle([78, 46, 241, 169], fill=WHITE, outline=OUTLINE)
+    d.rectangle([78, 50, 241, 173], fill=WHITE, outline=OUTLINE)
     f = art("mnf_state_flag_ca")
     if f:
         f2 = f.resize((f.width * 2, f.height * 2), Image.NEAREST)
-        im.paste(f2, (80 + (160 - f2.width) // 2, 48 + (120 - f2.height) // 2), f2)
-    _which_state(d, ["California", "Texas", "Alaska", "New York"], y=170)
+        im.paste(f2, (80 + (160 - f2.width) // 2, 52 + (120 - f2.height) // 2), f2)
+    _which_state(d, ["California", "Texas", "Alaska", "New York"], y=174, top=190, tall=23)
     return im
 
 

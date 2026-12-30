@@ -27,9 +27,8 @@ const char* FlagGame::title() const {
         : flagAppMetadata().title;
 }
 
-/* Two layouts, one per canvas (Game::playsInPortrait()). Landscape is the one
- * this screen always had, number for number: the flag in the middle and a 2x2
- * of answers under the prompt. Portrait keeps the flag card at the same size --
+/* Two layouts, one per canvas (Game::playsInPortrait()). Landscape is the
+ * flag in the middle and a 2x2 of answers under the prompt. Portrait keeps the flag card at the same size --
  * it is artwork at a whole multiple, and a smaller card would drop it to 1x on
  * a board whose canvas is its panel -- and stacks the four answers as
  * full-width rows, which on a 240-wide canvas are WIDER than landscape's
@@ -55,6 +54,15 @@ struct Layout {
 constexpr int16_t FLAG_W = 160;
 constexpr int16_t FLAG_H = 120;
 
+/* The level button, in the counters row of both canvases. */
+constexpr int16_t TIER_Y = 31;
+constexpr int16_t TIER_H = 16;
+constexpr int16_t TIER_FOOT = TIER_Y + TIER_H + Ui::BUTTON_SHADOW_DY;
+
+/* The flag's card, 2px outside the flag, begins under the button and its
+ * shadow. It began at 46 and covered the button's foot (issue 436). */
+constexpr int16_t LAND_FLAG_Y = TIER_FOOT + 2;
+
 /* Lying down, the prompt's strip is what is left between the flag's card,
  * which reaches 2px past the flag, and the first answer. It began at 166 once
  * and took the card's foot and the flag's last two rows with it. There is a row
@@ -63,8 +71,7 @@ constexpr int16_t FLAG_H = 120;
  * row above the middle, so that a "y" keeps its tail, and is drawn with no
  * ground: the strip has been cleared, and the ground of a Hindi line is taller
  * than the strip and cut into the flag. */
-constexpr int16_t LAND_FLAG_Y = 48;
-constexpr int16_t LAND_ANSWERS_Y = 186;
+constexpr int16_t LAND_ANSWERS_Y = 190;
 constexpr int16_t LAND_PROMPT_TOP = LAND_FLAG_Y + FLAG_H + 2 + 1;
 constexpr int16_t LAND_PROMPT_H = LAND_ANSWERS_Y - LAND_PROMPT_TOP;
 
@@ -77,8 +84,8 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
                  static_cast<int16_t>(w / 2 - 28 - 8 - 4), 18}
         : Layout{80, LAND_FLAG_Y,
                  LAND_PROMPT_TOP, LAND_PROMPT_H, LAND_PROMPT_TOP + LAND_PROMPT_H / 2 - 1, 1,
-                 6, LAND_ANSWERS_Y, 150, 25,
-                 2, 158, 27,
+                 6, LAND_ANSWERS_Y, 150, 23,
+                 2, 158, 25,
                  static_cast<int16_t>(80 - 2 - 8 - 2), 20};
 }
 
@@ -90,7 +97,7 @@ constexpr int16_t BONUS_W = 27;
  * clear rects must stop short of it, because the button is repainted only
  * when the level changes and a score change would otherwise wipe its ends. */
 constexpr Rect tierRectFor(int16_t w) {
-    return Rect{static_cast<int16_t>(w / 2 - 28), 31, 56, 16};
+    return Rect{static_cast<int16_t>(w / 2 - 28), TIER_Y, 56, TIER_H};
 }
 
 /* The dots: right of the level button, clear of its shadow. */
@@ -127,7 +134,9 @@ static_assert(LAND.flagY + FLAG_H + 2 < LAND.promptTop &&
                   LAND.promptY - 6 >= LAND.promptTop && LAND.promptY + 8 < LAND.buttonTop,
               "lying down, the prompt strip would erase the flag card or cut its own line");
 static_assert(PORT.promptH >= 2 * 8 + 2, "the portrait prompt strip cannot hold two lines of font 1");
-static_assert(PORT.flagY - 2 > 31 + 16 && PORT.flagX >= 10,
+static_assert(LAND.flagY - 2 >= TIER_FOOT,
+              "lying down, the flag card would cover the foot of the Level button");
+static_assert(PORT.flagY - 2 >= TIER_FOOT && PORT.flagX >= 10,
               "the portrait flag card would cover the counters row or crowd the edge");
 static_assert(8 + LAND.tallyW <= tierRectFor(GAME_CANVAS_WIDTH).x &&
                   8 + PORT.tallyW <= tierRectFor(GAME_CANVAS_HEIGHT).x,

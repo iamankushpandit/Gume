@@ -448,7 +448,7 @@ static void collectNumberQuizzes() {
         }
     }
     {
-        /* FractionGame.cpp:44-70: written answers landscape 132 x 30 at font 2,
+        /* FractionGame.cpp, layoutFor(): written answers landscape 132 x 30 at font 2,
          * portrait (240 - 36) / 2 = 102 x 44 at font 4 (Layout::buttonFont);
          * Left and Right landscape 104 x 34, portrait 100 x 52. Only Name the
          * pie and Written draw options as words (FractionGame.cpp:448-460). */
@@ -557,11 +557,11 @@ static std::string readFile(const char* path) {
 
 static void collectPlaces() {
     {
-        /* FlagGame.cpp:65-77: landscape 150 x 25, portrait 216 x 28; font 2
+        /* FlagGame.cpp, layoutFor(): landscape 150 x 23, portrait 216 x 28; font 2
          * at FlagGame.cpp:543, translated with tr(). The names are
          * CountryNameKeys.cpp's (mnf_name()'s English), the capitals
          * CountryDataTable.cpp's, for the countries in COUNTRY_FACTS. */
-        Quiz& q = quiz("flags", {{"landscape", 150, 25, 2}, {"portrait", 216, 28, 2}});
+        Quiz& q = quiz("flags", {{"landscape", 150, 23, 2}, {"portrait", 216, 28, 2}});
         const std::string facts = readFile("src/games/CountryDataTable.cpp");
         const std::string names = readFile("src/games/CountryNameKeys.cpp");
         CHECK(!facts.empty() && !names.empty(), "the country tables could not be read");
@@ -583,11 +583,11 @@ static void collectPlaces() {
     {
         /* The US states: StateData.cpp. Drawn untranslated. StatesGame.cpp:49-53:
          * landscape 150 x 36, portrait 216 x 34 (font 2, StatesGame.cpp:298;
-         * name, capital or postal code); StateFlagGame.cpp:51-57 and
-         * StateMapGame.cpp:47-53: landscape 150 x 25, portrait 216 x 28 (font
+         * name, capital or postal code); StateFlagGame.cpp and
+         * StateMapGame.cpp, layoutFor(): landscape 150 x 23 and 150 x 25, portrait 216 x 28 (font
          * 2; name or capital). */
         Quiz& states = quiz("states", {{"landscape", 150, 36, 2}, {"portrait", 216, 34, 2}});
-        Quiz& flags = quiz("stateflags", {{"landscape", 150, 25, 2}, {"portrait", 216, 28, 2}});
+        Quiz& flags = quiz("stateflags", {{"landscape", 150, 23, 2}, {"portrait", 216, 28, 2}});
         Quiz& maps = quiz("statemaps", {{"landscape", 150, 25, 2}, {"portrait", 216, 28, 2}});
         const std::string data = readFile("src/games/StateData.cpp");
         const std::regex row("\\{ \"([A-Z]{2})\", \"([^\"]*)\", \"([^\"]*)\", [0-9]+ \\}");
@@ -649,11 +649,11 @@ static void testChoose() {
     const ButtonText::Fit c = chooseEn(two, 216, 28, 2);
     CHECK(c.whole && c.font == 1 && c.lines == 1, "\"%s\" in 216 x 28: font %u, %u lines", two, c.font, c.lines);
     /* A name joined by hyphens breaks after one, which stays on the first
-     * line: Flags' 150 x 25, two lines of Caption. */
+     * line: Flags' 150 x 23, two lines of Caption. */
     const char* hy = "Saint-Vincent-et-les-Grenadines";
-    const ButtonText::Fit hf = chooseEn(hy, 150, 25, 2);
+    const ButtonText::Fit hf = chooseEn(hy, 150, 23, 2);
     CHECK(hf.whole && hf.font == 1 && hf.lines == 2 && hy[hf.breakAt - 1] == '-' && hf.firstEnd == hf.breakAt,
-          "\"%s\" in 150 x 25: font %u, %u lines at %zu, first %zu", hy, hf.font, hf.lines, hf.breakAt,
+          "\"%s\" in 150 x 23: font %u, %u lines at %zu, first %zu", hy, hf.font, hf.lines, hf.breakAt,
           hf.firstEnd);
     /* A word with no space and no room is cut, and says so. */
     const ButtonText::Fit cut = chooseEn("Pneumonoultramicroscopic", 60, 38, 2);
