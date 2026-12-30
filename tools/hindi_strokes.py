@@ -48,6 +48,8 @@ WHERE THIS TABLE IS NOT WHAT THE VIDEOS SHOW, on purpose:
   gha        the pen goes up to the line and down again without being lifted.
              Two runs of dots on one line cannot be followed, so the upright is
              a stroke of its own.
+  ru, roo    the sign hangs from the foot of ra there, as from any letter. Here
+             it is at ra's side, the form that print has.
   ta, sa     the upright is made longer after the line: a repair, left out.
 
 Before the videos the letters followed the "Hindi Varnamala Letter" worksheets

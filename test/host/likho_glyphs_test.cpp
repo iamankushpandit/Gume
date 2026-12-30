@@ -24,6 +24,9 @@
 // through the upright and on, wherever they stand, and no stroke ends where the
 // next goes straight on. Shra's loop and ri's tail run the way the
 // teacher writes them.
+// The strokes of every letter come in the order and run the way they are
+// listed here, and every sign of the barakhadi, every whole syllable and every
+// word begins with its letter's own strokes, whole, before the matra's.
 // Every word is there with what it means, those without a matra first, at
 // least twelve of each; the line over it is one stroke, and last but for a dot
 // below, unless a letter that is open on top (tha, dha) breaks it.
@@ -278,16 +281,17 @@ static void matras() {
 struct Word {
     const char *said, *means;
     int lines;
+    const char* spelled;   // its letters, each with its matras
 };
 static const Word PLAIN[] = {
-    {"ghar", "house", 1}, {"jal", "water", 1}, {"phal", "fruit", 1}, {"nal", "tap", 1}, {"bas", "bus", 1},
-    {"van", "forest", 1}, {"rath", "chariot", 2}, {"kamal", "lotus", 1}, {"namak", "salt", 1},
-    {"maTar", "peas", 1}, {"saRak", "road", 1}, {"kalam", "pen", 1}, {"shahad", "honey", 1}, {"batakh", "duck", 1}};
+    {"ghar", "house", 1, "gha ra"}, {"jal", "water", 1, "ja la"}, {"phal", "fruit", 1, "pha la"}, {"nal", "tap", 1, "na la"}, {"bas", "bus", 1, "ba sa"},
+    {"van", "forest", 1, "va na"}, {"rath", "chariot", 2, "ra tha"}, {"kamal", "lotus", 1, "ka ma la"}, {"namak", "salt", 1, "na ma ka"},
+    {"maTar", "peas", 1, "ma Ta ra"}, {"saRak", "road", 1, "sa Ra ka"}, {"kalam", "pen", 1, "ka la ma"}, {"shahad", "honey", 1, "sha ha da"}, {"batakh", "duck", 1, "ba ta kha"}};
 static const Word WITH_MATRA[] = {
-    {"maala", "necklace", 1}, {"naav", "boat", 1}, {"nadee", "river", 1}, {"paanee", "water", 1},
-    {"haathee", "elephant", 2}, {"kitaab", "book", 1}, {"chiRiya", "bird", 1}, {"gulaab", "rose", 1},
-    {"phool", "flower", 1}, {"doodh", "milk", 2}, {"seb", "apple", 1}, {"kela", "banana", 1}, {"pair", "foot", 1},
-    {"mor", "peacock", 1}, {"tota", "parrot", 1}, {"paudha", "plant", 2}, {"patang", "kite", 1}, {"chaand", "moon", 1}};
+    {"maala", "necklace", 1, "ma+aa la+aa"}, {"naav", "boat", 1, "na+aa va"}, {"nadee", "river", 1, "na da+ee"}, {"paanee", "water", 1, "pa+aa na+ee"},
+    {"haathee", "elephant", 2, "ha+aa tha+ee"}, {"kitaab", "book", 1, "ka+i ta+aa ba"}, {"chiRiya", "bird", 1, "cha+i Ra+i ya+aa"}, {"gulaab", "rose", 1, "ga+u la+aa ba"},
+    {"phool", "flower", 1, "pha+oo la"}, {"doodh", "milk", 2, "da+oo dha"}, {"seb", "apple", 1, "sa+e ba"}, {"kela", "banana", 1, "ka+e la+aa"}, {"pair", "foot", 1, "pa+ai ra"},
+    {"mor", "peacock", 1, "ma+o ra"}, {"tota", "parrot", 1, "ta+o ta+aa"}, {"paudha", "plant", 2, "pa+au dha+aa"}, {"patang", "kite", 1, "pa ta+am ga"}, {"chaand", "moon", 1, "cha+aa+an da"}};
 constexpr int PLAIN_WORDS = sizeof(PLAIN) / sizeof(PLAIN[0]), MATRA_WORDS = sizeof(WITH_MATRA) / sizeof(WITH_MATRA[0]);
 static_assert(PLAIN_WORDS >= 12 && MATRA_WORDS >= 12, "at least twelve words of each kind");
 
@@ -421,6 +425,139 @@ static void rows() {
     CHECK(at == LIKHO_SIGN_COUNT, "%d signs, not %u", at, LIKHO_SIGN_COUNT);
 }
 
+/* The order inside each letter, written from what the two videos show and the
+ * exceptions named in tools/hindi_strokes.py, not from the table. A letter for
+ * each stroke but the line on top: U an upright, written down; a dot; and for
+ * any other where it ends from where it began: R to the right, L to the left,
+ * D below. In the order of CONSONANTS and VOWELS. */
+static const char* const CONSONANT_ORDER[] = {
+    "UR", "RUD", "DU", "RU", "L.",  "RU", "RU", "URL", "DRU", "URD",
+    "D", "D", "L", "D", "RU", "L", "D",  "UL", "RU", "D", "RU", "UR",
+    "RU", "UR", "UDR", "RU", "RU",  "RU", "D", "UL", "UD",  "DU", "RUR", "DRU", "DR",
+    "UL", "URL", "UL", "ULL"};
+static const char* const VOWEL_ORDER[] = {
+    "DRU", "DRUU", "D", "DD", "L", "LR", "URLR", "RD", "RDR", "DRUUR", "DRUURR", "DRU.", "DRU.."};
+
+static char way(const LetterTracer::Stroke& s, int height) {
+    if (s.count == 1) return '.';
+    if (upright(s)) return 'U';
+    const int dx = s.pts[s.count * 2 - 2] - s.pts[0], dy = s.pts[s.count * 2 - 1] - s.pts[1];
+    if (abs(dx) * 5 > height) return dx > 0 ? 'R' : 'L';
+    return dy > 0 ? 'D' : '^';
+}
+
+static void order(uint8_t first, const char* const* sounds, const char* const* want, int count) {
+    int height = 0;   // of the set's letters: its longest upright
+    for (int n = 0; n < count; ++n) {
+        const LetterTracer::Glyph& g = LIKHO_GLYPHS[first + n];
+        for (uint8_t s = 0; s < g.strokeCount; ++s) {
+            if (upright(g.strokes[s]) && g.strokes[s].pts[3] - g.strokes[s].pts[1] > height) height = g.strokes[s].pts[3] - g.strokes[s].pts[1];
+        }
+    }
+    for (int n = 0; n < count; ++n) {
+        const LetterTracer::Glyph& g = LIKHO_GLYPHS[first + n];
+        char is[LetterTracer::MAX_STROKES + 1] = {};
+        for (int s = 0; s < g.strokeCount - 1 - afterLine(sounds[n]); ++s) is[s] = way(g.strokes[s], height);
+        CHECK(strcmp(is, want[n]) == 0, "%s: its strokes run %s, not %s", sounds[n], is, want[n]);
+    }
+}
+
+/* The letter's own strokes, without the line and what comes after it. */
+static LetterTracer::Glyph lettersOwn(const char* is) {
+    for (int n = 0; n < LIKHO_CONSONANT_COUNT; ++n) {
+        if (strcmp(CONSONANTS[n], is) != 0) continue;
+        const LetterTracer::Glyph& g = LIKHO_GLYPHS[LIKHO_CONSONANT_FIRST + n];
+        return {' ', g.strokes, static_cast<uint8_t>(g.strokeCount - 1 - afterLine(is))};
+    }
+    return {' ', nullptr, 0};
+}
+
+/* From stroke `at` on, a picture has the letter's strokes, one for one, each
+ * from its own start to its own end, moved and scaled. */
+static void beginsWith(const char* said, const char* letter, const LetterTracer::Glyph& g, int at) {
+    const LetterTracer::Glyph own = lettersOwn(letter);
+    CHECK(own.strokeCount > 0 && at + own.strokeCount < g.strokeCount, "%s: no room for %s in it", said, letter);
+    if (own.strokeCount == 0 || at + own.strokeCount >= g.strokeCount) return;
+    const LetterTracer::Glyph part = {' ', g.strokes + at, own.strokeCount};
+    const Extent a(own), b(part);
+    const bool wide = a.right - a.left > a.bottom - a.top;
+    const double k = wide ? double(b.right - b.left) / (a.right - a.left) : double(b.bottom - b.top) / (a.bottom - a.top);
+    const double near = 0.04 * k * (wide ? a.right - a.left : a.bottom - a.top) + 3;
+    for (uint8_t s = 0; s < own.strokeCount; ++s) {
+        const LetterTracer::Stroke &want = own.strokes[s], &is = part.strokes[s];
+        for (int end = 0; end < 2; ++end) {
+            const int16_t* p = want.pts + (end ? want.count * 2 - 2 : 0);
+            const int16_t* q = is.pts + (end ? is.count * 2 - 2 : 0);
+            const double off = hypot(b.left + (p[0] - a.left) * k - q[0], b.top + (p[1] - a.top) * k - q[1]);
+            CHECK(off <= near, "%s: stroke %d %s %.0f from where %s has it", said, at + s + 1, end ? "ends" : "begins", off, letter);
+        }
+    }
+}
+
+/* How many strokes a matra has. */
+static int strokesOf(const char* matra) {
+    if (!strcmp(matra, "au")) return 3;
+    return !strcmp(matra, "ai") || !strcmp(matra, "o") || !strcmp(matra, "an") || !strcmp(matra, "ah") ? 2 : 1;
+}
+
+static void letterFirst() {
+    for (int r = 0; r < LIKHO_ROW_COUNT; ++r) {
+        const LikhoRow& row = LIKHO_ROWS[r];
+        const char* letter = LIKHO_ROW_SOUNDS[row.first];
+        const int own = lettersOwn(letter).strokeCount;
+        for (int n = row.first; n < row.first + row.count; ++n) {
+            const LetterTracer::Glyph& g = LIKHO_ROW_GLYPHS[n];
+            int matra = LIKHO_ROW_ADDS[n] != nullptr ? strokesOf(LIKHO_ROW_ADDS[n]) : 0;
+            /* roo's sign, at ra's side, is two strokes. And the line of a
+             * letter open on top is in two pieces beside a short i. */
+            matra += strcmp(LIKHO_ROW_SOUNDS[n], "roo") == 0;
+            int body = g.strokeCount - afterLine(letter), lines = 0;
+            const int16_t y = g.strokes[body - 1].pts[1];
+            for (; body > 0 && isLine(g.strokes[body - 1]) && g.strokes[body - 1].pts[1] == y; --body) ++lines;
+            CHECK(body == own + matra && lines >= 1 && lines <= 2, "%s: %d strokes, not %d, under a line in %d", LIKHO_ROW_SOUNDS[n], body, own + matra, lines);
+            beginsWith(LIKHO_ROW_SOUNDS[n], letter, g, 0);
+        }
+    }
+    for (int n = 2; n < LIKHO_MATRA_COUNT; n += LIKHO_MATRA_STEPS) beginsWith(LIKHO_MATRA_SOUNDS[n], "ka", LIKHO_GLYPHS[LIKHO_MATRA_FIRST + n], 0);
+    for (int n = 0; n < PLAIN_WORDS + MATRA_WORDS; ++n) {
+        const Word& w = n < PLAIN_WORDS ? PLAIN[n] : WITH_MATRA[n - PLAIN_WORDS];
+        const LetterTracer::Glyph& g = LIKHO_GLYPHS[LIKHO_WORD_FIRST + n];
+        char spelled[48];
+        snprintf(spelled, sizeof(spelled), "%s", w.spelled);
+        int at = 0, late = 0;
+        for (char* syllable = strtok(spelled, " "); syllable != nullptr; syllable = strtok(nullptr, " ")) {
+            char* matra = strchr(syllable, '+');
+            if (matra != nullptr) *matra++ = 0;
+            beginsWith(w.said, syllable, g, at);
+            at += lettersOwn(syllable).strokeCount;
+            late += afterLine(syllable);
+            while (matra != nullptr) {
+                char* next = strchr(matra, '+');
+                if (next != nullptr) *next++ = 0;
+                at += strokesOf(matra);
+                matra = next;
+            }
+        }
+        CHECK(at + w.lines + late == g.strokeCount, "%s: %d strokes and its line are not its %u", w.said, at, g.strokeCount);
+    }
+}
+
+/* A reading is a key of the translations, the ri sign's apart from the others'
+ * (LetterTracer::syllable()). Two signs with one key would have one caption in
+ * Hindi too: ta with ri and tra with i did. */
+static void keysApart() {
+    auto ri = [](int n) { return LIKHO_ROW_ADDS[n] != nullptr && strcmp(LIKHO_ROW_ADDS[n], "ri") == 0; };
+    int shared = 0;
+    for (int a = 0; a < LIKHO_SIGN_COUNT; ++a) {
+        for (int b = 0; b < a; ++b) {
+            if (strcmp(LIKHO_ROW_SOUNDS[a], LIKHO_ROW_SOUNDS[b]) != 0) continue;
+            ++shared;
+            CHECK(ri(a) != ri(b), "signs %d and %d are both read %s, with one key", b, a, LIKHO_ROW_SOUNDS[a]);
+        }
+    }
+    CHECK(shared == 2, "%d pairs of signs are read alike, not tri and shri", shared);
+}
+
 int main() {
     letters("consonants", LIKHO_CONSONANT_FIRST, LIKHO_CONSONANT_COUNT, LIKHO_LETTER_SOUNDS + LIKHO_CONSONANT_FIRST, CONSONANTS,
             sizeof(CONSONANTS) / sizeof(CONSONANTS[0]));
@@ -438,6 +575,10 @@ int main() {
     settled();
     curves();
     rows();
+    order(LIKHO_CONSONANT_FIRST, LIKHO_LETTER_SOUNDS + LIKHO_CONSONANT_FIRST, CONSONANT_ORDER, sizeof(CONSONANT_ORDER) / sizeof(CONSONANT_ORDER[0]));
+    order(LIKHO_VOWEL_FIRST, LIKHO_LETTER_SOUNDS, VOWEL_ORDER, sizeof(VOWEL_ORDER) / sizeof(VOWEL_ORDER[0]));
+    letterFirst();
+    keysApart();
     CHECK(LIKHO_VOWEL_FIRST == 0 && LIKHO_CONSONANT_FIRST == LIKHO_VOWEL_COUNT && LIKHO_MATRA_FIRST == LIKHO_CONSONANT_COUNT + LIKHO_VOWEL_COUNT &&
               LIKHO_WORD_FIRST == LIKHO_MATRA_FIRST + LIKHO_MATRA_COUNT && LIKHO_GLYPH_COUNT == LIKHO_WORD_FIRST + LIKHO_WORD_COUNT,
           "the sets do not follow one another");
