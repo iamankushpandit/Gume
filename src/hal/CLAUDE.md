@@ -361,7 +361,14 @@ what the last look found, not a mount.
 - **A hold blocks**, tens of milliseconds for a mount, so it belongs in a
   screen's `begin()` or on a task (`WasmFiles`' look, every ten seconds
   while the launcher is up or the setup gives players their games, on a
-  board that has a slot), never in `update()` or `render()`.
+  board that has a slot), never in `update()` or `render()`. The one
+  exception is a game from a card reading a piece of its own data file or its
+  saves (`WasmFiles::dataRead()`, `saveRead()`, `saveWrite()`): the game asks
+  inside its frame, so the hold is there too. Each such call mounts, does one
+  piece of at most 4 KB and lets go before it returns; it asks
+  `WasmBudget::cardFits()` before the card is touched, and it runs through
+  `WasmRun::cardWork()`, which starts the watchdog again round it and charges
+  a call no more than five seconds of waiting. Nothing else may.
 - **Balance every hold**, on every return. `drawBmp()` and
   `ContentLoader` do it with a small struct whose destructor lets go.
 - **`SD.begin()` and `SD.end()` appear in `Board.cpp` and nowhere else.**

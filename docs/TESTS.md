@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**224 promises: 185 proved by a test, 19 only by hand, 20 open.**
+**225 promises: 186 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -481,6 +481,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | 222 | Likho teaches each of the thirteen vowel signs in steps -- the vowel, the sign beside a letter already there, the whole syllable, then other letters -- every sign written after its letter, the short i in one stroke, and no two letters are read alike | README | `likho_glyphs_test.cpp`, `tracing_press_test.cpp` (every stroke of a matra has its number, inside the letter's own strip) | source | host | test |
 | 223 | Likho's words are written a syllable at a time with the line over the whole word last but for a dot below, the words with no matra first, each with how it is read and what it means | README | `likho_glyphs_test.cpp`, `tracing_press_test.cpp` (every caption fits its place) | source | host | test |
 | 224 | Likho's barakhadi has a row for every letter but nga and nya, each with every matra Hindi writes on it; a row is done once every sign of it is written, and a player who leaves in the middle comes back to that sign | README | `likho_glyphs_test.cpp` (every row, its order, its line last and at one height), `likho_rows_test.cpp` (the rules, what is stored, every box on both ways up), `tracing_press_test.cpp` (a row picked, left, taken up and finished on the real screen) | source | host | test |
+
+## What a card game keeps on a small board
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 225 | A card game's best score is kept on a small board whose memory the game fills: held while it is open and written as it closes, never over a better one; and no file of a game's that could not be read is written over | README | `card_best_score_test.cpp` | source | host | test |
 
 ## Checks and tests that guard how it works
 
