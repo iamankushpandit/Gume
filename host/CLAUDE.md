@@ -703,7 +703,7 @@ the script runs as root and is handed the password (issue 57).
 modes, and the console says which one its screen wants
 (`HostPhonesType.cpp`, the `mode` in every state): the d-pad, a number
 pad where the screen's keyboard has only digits (a PIN), the phone's own
-keyboard where it has letters, and a touch pad in Trace and Cursive. Under a
+keyboard where it has letters, and a touch pad in Trace, Cursive and Likho. Under a
 group game there is a small remote too (`under()` in the page, issue 340):
 arrows, OK and Back, no Home, on a paired phone with a seat. It is fixed to
 the foot of the window and the page ends above it, so it never covers an

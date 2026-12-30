@@ -271,7 +271,7 @@ void LetterTracer::drawCaption(Ui::Renderer& tft) {
     const uint8_t need = Ui::wrapLines(tft, words, l.captionW, Ui::Type::Caption, lines, 2);
     const uint8_t n = static_cast<uint8_t>(glyphIndex_ - setFirstIndex());
     if (need > 2 && set().adds != nullptr && set().adds[n] != nullptr) {
-        words = Lang::trc("a Hindi syllable", set().names[n]);   // of "chha + aa = chhaa"
+        words = syllable(n);   // of "chha + aa = chhaa"
     } else if (need > 2 && set().meanings != nullptr) {
         /* "patang: cerf-volant" does not go in there. How the word is read is
          * the half that is about the letters, so it is the half that stays. */

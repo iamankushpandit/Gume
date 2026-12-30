@@ -3162,7 +3162,7 @@ def check_letters(walk: "Walk"):
     def on_a_tile() -> bool:
         return walk.boxes[walk.s["sel"]]["b"] in [box for _, box in walk.tiles()]
 
-    # The last page may have tiles in its top row alone, as it does with 55
+    # The last page may have tiles in its top row alone, as it does with 56
     # games: from a letter at the foot Left then goes along the bottom to
     # Next and Prev, and Up from there is a tile.
     for _ in range(4):
@@ -3195,12 +3195,33 @@ def check_letters_off(walk: "Walk"):
     """The letters switched off from the cable (issue 207): no rail beside
     the tiles, and its search first among the header's controls. A page
     turned by the remote's arrows and by a finger, the search opened from the
-    header by keys and by a finger, and the letters switched back on."""
+    header by keys and by a finger, and the letters switched back on --
+    whatever this found, or every launcher check after it fails as well."""
     walk.at("The launcher with its letters off")
+    try:
+        found = letters_off(walk)
+    finally:
+        on = [walk.c.ask(line) for line in ("unlock 0000", "set letters on", "lock")]
+    if not all(reply.startswith("ok") for reply in on):
+        walk.fail(f"the console does not switch the letters back on: {on}")
+        return
+    walk.home()
+    walk.c.settle(0.5)
+    if "search" in walk.names(True):
+        walk.fail("with the letters back on, the header still has a search")
+    if not any(not b["h"] and b["b"][0] > max(x[2] for _, x in walk.tiles()) and b["n"] not in ("Prev", "Next")
+               for b in walk.boxes):
+        walk.fail("with the letters back on, there is no rail beside the tiles")
+    if found:
+        print("  letters off: no rail, a page by keys and by touch, the search by both; back on", flush=True)
+
+
+def letters_off(walk: "Walk") -> bool:
+    """check_letters_off() while they are off: True when it came to its end."""
     for line in ("unlock 0000", "set letters off", "lock"):
         if not walk.c.ask(line).startswith("ok"):
             walk.fail(f"the console refused {line!r}: {walk.c.reply!r}")
-            return
+            return False
     walk.home()
     walk.c.settle(0.5)
     tiles = walk.tiles()
@@ -3211,12 +3232,12 @@ def check_letters_off(walk: "Walk"):
         walk.fail(f"with the letters off, beside the tiles: {beside}")
     if "search" not in walk.names(True):
         walk.fail(f"with the letters off, no search in the header (has {walk.names(True)})")
-        return
+        return False
     walk.check("Launcher, letters off", walk.launcher_header | {"search"})
     # A page by the arrows and OK, and back by a finger on Prev.
     if not walk.choose("Next") or not walk.wait(lambda: walk.tiles() != tiles, 3):
         walk.fail("Next by keys turns no page with the letters off")
-        return
+        return False
     prev = walk.boxes[walk.find("Prev")]["b"]
     walk.c.tap((prev[0] + prev[2]) // 2, (prev[1] + prev[3]) // 2)
     if not walk.wait(lambda: walk.tiles() == tiles, 3):
@@ -3224,26 +3245,14 @@ def check_letters_off(walk: "Walk"):
     # The search by the arrows and OK, then by a finger.
     if not walk.choose("search", header=True) or not walk.wait_screen("Search"):
         walk.fail(f"OK on the header's search does not open the search (on {walk.s['screen']!r})")
-        return
+        return False
     walk.home()
     box = walk.boxes[walk.find("search", header=True)]["b"]
     walk.c.tap((box[0] + box[2]) // 2, (box[1] + box[3]) // 2)
     if not walk.wait_screen("Search"):
         walk.fail(f"a finger on the header's search does not open it (on {walk.s['screen']!r})")
-        return
-    walk.home()
-    for line in ("unlock 0000", "set letters on", "lock"):
-        if not walk.c.ask(line).startswith("ok"):
-            walk.fail(f"the console refused {line!r}: {walk.c.reply!r}")
-            return
-    walk.home()
-    walk.c.settle(0.5)
-    if "search" in walk.names(True):
-        walk.fail("with the letters back on, the header still has a search")
-    if not any(not b["h"] and b["b"][0] > max(x[2] for _, x in walk.tiles()) and b["n"] not in ("Prev", "Next")
-               for b in walk.boxes):
-        walk.fail("with the letters back on, there is no rail beside the tiles")
-    print("  letters off: no rail, a page by keys and by touch, the search by both; back on", flush=True)
+        return False
+    return True
 
 
 KEYPAD_KEYS = set("1234567890QWERTYUIOPASDFGHJKLZXCVBNMqwertyuiopasdfghjklzxcvbnm") | {
@@ -3294,8 +3303,18 @@ def check_search_by_keys(walk: "Walk", rail):
 
 
 def check_named_tile(walk: "Walk", rail):
+    """named_tile(), and the launcher on its first page again whatever it
+    found: the next check turns to the page after."""
+    try:
+        named_tile(walk, rail)
+    finally:
+        for _ in walk.pages():
+            break
+
+
+def named_tile(walk: "Walk", rail):
     """The launcher names the game just left for the selector, on the page
-    Home shows and no other (issue 157). A game on the fourth page opened
+    Home shows and no other (issue 157). A game on a later page opened
     through the search comes back to the first page, and OK on Next then
     turns page after page: the ring never leaves Next for that game's tile
     when its page comes up, so OK never opens it."""
@@ -3310,11 +3329,16 @@ def check_named_tile(walk: "Walk", rail):
     # A tile is named by its words, and some are an icon's. One letter is
     # typed, the first of a game whose letter four games start with: the
     # host takes fewer than four cards beside a button for things to look
-    # at, and a match is a card.
-    game = next((name for name, _ in pages[3] if name in titles
-                 and sum(t[0].lower() == name[0].lower() for t in titles) >= 4), None)
+    # at, and a match is a card. Which page has such a game moves with every
+    # game added, so any of the second to the fifth will do, and the first of
+    # its letter is taken, which the matches begin with.
+    at, game = min(((page, name) for page in range(1, min(5, len(pages) - 1)) for name, _ in pages[page]
+                    if name in titles and sum(t[0].lower() == name[0].lower() for t in titles) >= 4),
+                   key=lambda found: sum(t[0].lower() == found[1][0].lower() and t.lower() < found[1].lower()
+                                         for t in titles), default=(0, None))
     if game is None:
-        walk.fail(f"no tile on the fourth page to search for ({[n for n, _ in pages[3]]})")
+        walk.fail(f"no tile on the second to the fifth page to search for "
+                  f"({[n for page in pages[1:5] for n, _ in page]})")
         return
     for _ in walk.pages():       # back to the first page
         break
@@ -3340,7 +3364,7 @@ def check_named_tile(walk: "Walk", rail):
         return
     if not walk.go("Next"):
         return
-    for page in range(1, 5):
+    for page in range(1, at + 2):
         walk.c.press("ok", 0.12)
         walk.c.settle(0.35)
         on = walk.boxes[walk.s["sel"]]["n"] if walk.s["sel"] >= 0 else "nothing"
@@ -3349,7 +3373,7 @@ def check_named_tile(walk: "Walk", rail):
                       f"{walk.s['screen']!r}, the selector on {on!r}, the tiles "
                       f"{[n for n, _ in walk.tiles()]}")
             return
-    print(f"  four OKs on Next turned four pages, past {game!r}'s", flush=True)
+    print(f"  {at + 1} OKs on Next turned {at + 1} pages, past {game!r}'s", flush=True)
 
 
 @part(covers="opening game:flags", needs="keys controls cable panels")

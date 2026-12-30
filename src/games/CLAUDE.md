@@ -1709,7 +1709,10 @@ too: when it is no longer one, take both away.
 - **A reading is a string like any other**: `Lang::key("ka")`, translated as it
   is drawn, because it is spelled for the reader of that language. A capital is
   the curled-back sound (Ta, not ta), and no two letters are read alike in any
-  language; `likho_glyphs_test.cpp` holds it for English.
+  language; `likho_glyphs_test.cpp` holds it for English. Two signs may be:
+  ta with the ri sign and tra with i are both *tri*, and Hindi spells them
+  apart, so the ri signs have a key of their own (`LetterTracer::syllable()`)
+  and the generator refuses one key for two signs.
 - **Every stroke of a letter has its number** (`Set::everyNumber`): where no
   arrow fits, the number stands alone, nearest its own stroke. A stroke that is
   one dot has none and is still counted: the last letter of the vowels goes 1 2 3, 6.

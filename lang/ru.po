@@ -29658,7 +29658,7 @@ msgstr "куу"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgctxt "a Hindi syllable"
+msgctxt "a Hindi syllable with ri"
 msgid "kri"
 msgstr "кри"
 
@@ -29806,7 +29806,7 @@ msgstr "гуу"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgctxt "a Hindi syllable"
+msgctxt "a Hindi syllable with ri"
 msgid "gri"
 msgstr "гри"
 
@@ -29883,7 +29883,7 @@ msgstr "гхуу"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgctxt "a Hindi syllable"
+msgctxt "a Hindi syllable with ri"
 msgid "ghri"
 msgstr "гхри"
 
@@ -30741,7 +30741,7 @@ msgstr "туу"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgctxt "a Hindi syllable"
+msgctxt "a Hindi syllable with ri"
 msgid "tri"
 msgstr "три"
 
@@ -30889,7 +30889,7 @@ msgstr "дуу"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgctxt "a Hindi syllable"
+msgctxt "a Hindi syllable with ri"
 msgid "dri"
 msgstr "дри"
 
@@ -30966,7 +30966,7 @@ msgstr "дхуу"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgctxt "a Hindi syllable"
+msgctxt "a Hindi syllable with ri"
 msgid "dhri"
 msgstr "дхри"
 
@@ -31043,7 +31043,7 @@ msgstr "нуу"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgctxt "a Hindi syllable"
+msgctxt "a Hindi syllable with ri"
 msgid "nri"
 msgstr "нри"
 
@@ -31120,7 +31120,7 @@ msgstr "пуу"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgctxt "a Hindi syllable"
+msgctxt "a Hindi syllable with ri"
 msgid "pri"
 msgstr "при"
 
@@ -31268,7 +31268,7 @@ msgstr "буу"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgctxt "a Hindi syllable"
+msgctxt "a Hindi syllable with ri"
 msgid "bri"
 msgstr "бри"
 
@@ -31345,7 +31345,7 @@ msgstr "бхуу"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgctxt "a Hindi syllable"
+msgctxt "a Hindi syllable with ri"
 msgid "bhri"
 msgstr "бхри"
 
@@ -31422,7 +31422,7 @@ msgstr "муу"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgctxt "a Hindi syllable"
+msgctxt "a Hindi syllable with ri"
 msgid "mri"
 msgstr "мри"
 
@@ -31712,7 +31712,7 @@ msgstr "вуу"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgctxt "a Hindi syllable"
+msgctxt "a Hindi syllable with ri"
 msgid "vri"
 msgstr "ври"
 
@@ -31789,7 +31789,7 @@ msgstr "шуу"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgctxt "a Hindi syllable"
+msgctxt "a Hindi syllable with ri"
 msgid "shri"
 msgstr "шри"
 
@@ -31937,7 +31937,7 @@ msgstr "суу"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgctxt "a Hindi syllable"
+msgctxt "a Hindi syllable with ri"
 msgid "sri"
 msgstr "сри"
 
@@ -32014,7 +32014,7 @@ msgstr "хуу"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
-msgctxt "a Hindi syllable"
+msgctxt "a Hindi syllable with ri"
 msgid "hri"
 msgstr "хри"
 
@@ -32135,6 +32135,12 @@ msgstr "тра"
 msgctxt "a Hindi syllable"
 msgid "traa"
 msgstr "траа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tri"
+msgstr "три"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy
@@ -32271,6 +32277,12 @@ msgstr "шра"
 msgctxt "a Hindi syllable"
 msgid "shraa"
 msgstr "шраа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shri"
+msgstr "шри"
 
 #: src/games/LikhoGlyphData.cpp
 #, fuzzy

@@ -249,6 +249,14 @@ const LetterTracer::Glyph* LetterTracer::paleGlyph() const {
  * and this reads them. Falling back to the label rather than to nothing means
  * a set that forgets its names shows something wrong rather than nothing at
  * all, which is easier to notice. */
+/* A letter with the ri sign may be read as another letter with i is, ta and tra
+ * for one, and Hindi spells the two apart. */
+const char* LetterTracer::syllable(uint8_t n) const {
+    const Set& s = set();
+    return strcmp(s.adds[n], "ri") == 0 ? Lang::trc("a Hindi syllable with ri", s.names[n])
+                                        : Lang::trc("a Hindi syllable", s.names[n]);
+}
+
 const char* LetterTracer::caption(char* buf, size_t len) const {
     if (sets_ != nullptr && setCount_ > 0 && sets_[setIndex_].names != nullptr) {
         const uint8_t n = static_cast<uint8_t>(glyphIndex_ - setFirstIndex());
@@ -262,8 +270,7 @@ const char* LetterTracer::caption(char* buf, size_t len) const {
             return buf;
         }
         if (n < s.count && s.adds != nullptr && s.adds[n] != nullptr) {
-            snprintf(buf, len, "%s + %s = %s", Lang::tr(s.names[0]), Lang::tr(s.adds[n]),
-                     Lang::trc("a Hindi syllable", s.names[n]));
+            snprintf(buf, len, "%s + %s = %s", Lang::tr(s.names[0]), Lang::tr(s.adds[n]), syllable(n));
             return buf;
         }
         /* How a letter is read is spelled as the player's language spells;

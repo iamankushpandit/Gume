@@ -328,6 +328,8 @@ private:
     /** What is being traced, as text: the letter, or the whole word. */
     static constexpr uint8_t CAPTION_MAX = 80;
     const char* caption(char* buf, size_t len) const;
+    /** How sign n of a barakhadi row is read, in the language that is up. */
+    const char* syllable(uint8_t n) const;
     void drawCaption(Ui::Renderer& tft);
     /** The finished shape, faintly, as the thing to aim at. */
     void drawGhost(Ui::Renderer& tft);
