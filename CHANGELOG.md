@@ -70,6 +70,8 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **A button half under the edge of a list can be pressed.** With a remote the
   selector stood on it and OK did nothing; it was *Rename* in Nearby, as soon as
   a console had a name.
+- **Which is more? keeps its dots off the figures.** The dots that say who
+  picked what stand at the foot of the card, below the words.
 - **Joining a Wi-Fi network no longer throws the phones out unasked.** With
   phones on the console's own network, picking another one or pressing Forget
   asks first, on the television and on the phone that is the remote. The
