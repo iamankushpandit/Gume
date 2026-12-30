@@ -1018,7 +1018,7 @@ def _wasm_link_issues(lines: list) -> list:
 _CARD_CALL_FILES = {
     "WasmPlay.cpp": {
         "Arduino.h", "stdio.h", "string.h", "wasm3.h", "engine/Game.h", "hal/Sound.h",
-        "wasm/CardFiles.h", "wasm/CardGame.h", "wasm/WasmFiles.h", "wasm/WasmRun.h", "wasm/WasmStack.h",
+        "wasm/CardFiles.h", "wasm/CardGame.h", "wasm/CardSaves.h", "wasm/WasmFiles.h", "wasm/WasmRun.h", "wasm/WasmStack.h",
         "../../wasm/braino.h"},
     "WasmDraw.cpp": {
         "Arduino.h", "string.h", "wasm3.h", "ui/Renderer.h", "ui/Ui.h",

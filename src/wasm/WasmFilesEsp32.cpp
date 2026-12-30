@@ -38,6 +38,7 @@
 #include "wasm/CardBench.h"
 #include "wasm/CardFiles.h"
 #include "wasm/CardGame.h"
+#include "wasm/CardSaves.h"
 
 #include <Arduino.h>
 #include <freertos/FreeRTOS.h>
@@ -45,6 +46,7 @@
 #include <freertos/task.h>
 #include <stdlib.h>
 
+#include <errno.h>
 #include <esp_heap_caps.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -504,16 +506,24 @@ int32_t WasmFiles::dataRead(const char* name, uint8_t n, uint32_t at, uint8_t* d
 }
 
 int32_t WasmFiles::saveRead(const char* name, const char* file, uint8_t* dst, uint32_t cap) {
-    if (!CardGame::validId(name) || !plainName(file) || !roomToOpen(name, WasmBudget::KEEP_FREE)) return -1;
+    if (!CardGame::validId(name) || !plainName(file) || !roomToOpen(name, WasmBudget::KEEP_FREE)) {
+        return CardSaves::NOT_READ;
+    }
     Hold hold;
     fs::FS* fs = folderOf(name);
-    if (!fs) return -1;
+    if (!fs) return CardSaves::NOT_READ;
     char path[PATH_MOST];
     snprintf(path, sizeof(path), "%s/apps/%s/saves/%s", rootOf(fs), name, file);
-    int32_t got = -1;
+    int32_t got = CardSaves::NOT_READ;
     {
+        errno = 0;
         OpenFile f(path, O_RDONLY);
-        if (f.fd >= 0) got = f.read(dst, cap);
+        if (f.fd >= 0) {
+            got = f.read(dst, cap);
+            if (got < 0) got = CardSaves::NOT_READ;
+        } else if (errno == ENOENT) {
+            got = CardSaves::NOT_THERE;
+        }
     }
     letGo(fs);
     return got;

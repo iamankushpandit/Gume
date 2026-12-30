@@ -940,7 +940,10 @@ else made, from a microSD card, with nothing installed and no restart:
   over another with the same name -- the game is new again: the players it
   was given to lose it, and the administrator sees it as *Waiting* in
   Expansions and gives it again. A listing that names its file's SHA-256
-  must name this file, or the game is not played at all.
+  must name this file, or the game is not played at all. A game that keeps
+  pictures or questions in files of its own, `data1.bin` and on, names them in
+  its `game.wasm`, so the same approval covers them: with one of them changed
+  or missing the game does not start.
 - **A console remembers 32 games given from cards.** One more is refused as
   the administrator ticks it, and a notice says why, until one of them is
   taken back from the players who have it, with its card in the console. A
@@ -959,7 +962,11 @@ else made, from a microSD card, with nothing installed and no restart:
   written into the game's own folder on the card, never into the console --
   not even a log of how it ran. Each console, and each player on it, has files
   of its own there: on another console the game starts afresh, and when the
-  card comes back its scores are there again. Scores lists a card game's best
+  card comes back its scores are there again. A small ESP32 board has too
+  little memory to open the card under most games, so it holds the best score
+  and writes it as the game closes; switched off before that, it is lost. What
+  else a game saves -- a level, a half-played board -- is not kept on such a
+  board while its Wi-Fi is set up. Scores lists a card game's best
   while its card is in. An Android tablet keeps a game's saves in another
   place on the same card, because Android lets an app write on a card only
   inside its own folder:
@@ -1027,8 +1034,8 @@ update check waits until the card game is closed.
 
 #### Putting a game on a card
 
-A game comes as a folder named after it, holding `game.txt` and
-`game.wasm`.
+A game comes as a folder named after it, holding `game.txt`, `game.wasm`
+and, where the game has any, its data files, `data1.bin` and on.
 
 **From 5.16.0, every release carries one ready to copy**:
 `braino-<version>-card-games.zip`, on the release's page beside the
@@ -3239,6 +3246,7 @@ src/
     WasmFiles*.cpp      where the games are: the card's /apps, else the data partition's
     WasmStack*.cpp      the interpreter's own native stack
     WasmDepth.h         how deep an app may go before it is ended (pure, host-tested)
+    CardSaves.h         the best score, held until there is room to write it (pure, host-tested)
     CardFiles.h         a game's data files, named in its game.wasm (pure, host-tested)
     WasmBudget.h        how much memory an app takes, and must leave (pure, host-tested)
   games/                one .cpp/.h pair per game and per system app; a quiz's

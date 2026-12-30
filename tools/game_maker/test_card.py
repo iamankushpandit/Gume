@@ -265,7 +265,22 @@ def test_data_files_go_with_the_game():
         tool = [sys.executable, str(HERE / "card.py"), "files", str(d)]
         assert subprocess.run(tool, capture_output=True).returncode == 0
         assert wasm.read_bytes() == plain + b"\0" + bytes([len(want)]) + want
-        assert subprocess.run(tool, capture_output=True).returncode == 1      # it has one already
+        # And run again after a change, the list is made anew: one list, and
+        # the game before it as it was.
+        first = wasm.read_bytes()
+        for one, two, said in ((b"one", b"two", "No data file has changed."), (b"ONE", b"two", "data1.bin is changed."),
+                               (b"ONE", None, "data2.bin is gone."), (b"ONE", b"2", "data2.bin is new.")):
+            (d / "data1.bin").write_bytes(one)
+            (d / "data2.bin").write_bytes(two) if two else (d / "data2.bin").unlink()
+            ran = subprocess.run(tool, capture_output=True, text=True)
+            assert ran.returncode == 0 and said in ran.stdout, ran
+            sums = b"".join(hashlib.sha256(t).digest() for t in (one, two) if t)
+            body = b"\x0cbraino.files" + sums
+            assert wasm.read_bytes() == plain + b"\0" + bytes([len(body)]) + body
+            assert said[0] != "N" or wasm.read_bytes() == first
+        # A cut file is refused and left as it is.
+        wasm.write_bytes(first[:-1])
+        assert subprocess.run(tool, capture_output=True).returncode == 1 and wasm.read_bytes() == first[:-1]
 
         def refused(why):
             try:
