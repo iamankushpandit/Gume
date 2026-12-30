@@ -80,6 +80,7 @@ def section(sid, body):
 
 I32 = 0x7F
 CALL, DROP, END, I32_CONST, LOCAL_GET, I32_STORE = 0x10, 0x1A, 0x0B, 0x41, 0x20, 0x36
+I32_LOAD = 0x28
 BIG = 2147483647
 SMALL = -2147483648
 
@@ -178,6 +179,56 @@ def keeper(mark):
     kept_now = const(KEPT_AT) + bytes([LOCAL_GET, 0, I32_STORE, 2, 0])
     wasm = module(DRAW_IMPORTS, b"", kept_now + call(STORE, 1, KEPT_AT, 4) + call(FILL, 0, 0, 12, 12, ALIVE))
     return wasm + section(0, name("sandbox") + mark.encode())
+
+
+DATA_AT = 8192    # what file_read() is asked to fill, past everything above
+READS = [(1, 0, 16), (1, 5000, 16), (2, 0, 4096),   # what there is, across a file and a whole piece
+         (1, 5990, 16), (1, 6000, 16), (1, BIG, 16),   # its last ten bytes, its end, far past it
+         (0, 0, 16), (3, 0, 16), (-1, 0, 16), (1, -1, 16), (1, 0, 0), (1, 0, 4097)]   # no such thing
+
+
+def into(i):
+    """Where read i goes: a place of its own, or it would see another's."""
+    n = READS[i][2]
+    return DATA_AT + 512 + 64 * i if n <= 16 else DATA_AT + 2048 + 8192 * (n > 4096)
+
+
+def data_file(n, size):
+    return bytes((i * 7 + n) & 0xFF for i in range(size))
+
+
+def reader(files):
+    """A game that makes each of READS as it starts, and keeps what each
+    answered (slot 2, four bytes a read) and the first 16 bytes each brought,
+    or left alone (slot 3). `files`: its data files' contents, named in it as
+    tools/game_maker/card.py names them, so the approval covers them."""
+    imports = DRAW_IMPORTS + [("file_read", 4, 1)]
+    init = b""
+    for i, (file, at, n) in enumerate(READS):
+        init += const(DATA_AT + 4 * i) + call(len(DRAW_IMPORTS), file, at, into(i), n)
+        init += bytes([I32_STORE, 2, 0])
+        for word in range(4):
+            init += const(DATA_AT + 128 + 16 * i + 4 * word) + const(into(i) + 4 * word)
+            init += bytes([I32_LOAD, 2, 0, I32_STORE, 2, 0])
+    init += call(STORE, 2, DATA_AT, 4 * len(READS)) + call(STORE, 3, DATA_AT + 128, 16 * len(READS))
+    wasm = module(imports, init, call(FILL, 0, 0, 12, 12, ALIVE))
+    return wasm + section(0, name("braino.files") + b"".join(hashlib.sha256(f).digest() for f in files))
+
+
+TOLD = b"read from the card in a piece"
+TOLD_AT = 4090    # across the 4 KB the board's file system deals in
+
+
+def told_file():
+    return b"." * TOLD_AT + TOLD + b"."
+
+
+def teller(data):
+    """A game that logs a piece of its data1.bin as it starts: for a bench
+    with no folders and no saves (wasm/stuck/on_chip.py)."""
+    wasm = module([("file_read", 4, 1), ("log", 2, 0)],
+                  call(0, 1, TOLD_AT, DATA_AT, len(TOLD)) + bytes([DROP]) + call(1, DATA_AT, len(TOLD)), b"")
+    return wasm + section(0, name("braino.files") + hashlib.sha256(data).digest())
 
 
 def game(apps, gid, title, wasm, needs=None, sha256=None):

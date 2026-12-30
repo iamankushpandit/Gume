@@ -79,6 +79,8 @@ struct Run {
      * game ever writes to the console's own storage. */
     bool cardKept = false;
     bool guest = false;
+    uint8_t files = 0;     // its data files, each checked as it opened (CardFiles.h)
+    bool saidNoFiles = false;   // asked for one with none named: said once in the log
     uint16_t player = 0;   // Board::playerCardId(); 0 for Guest
     char device[20] = "";
 

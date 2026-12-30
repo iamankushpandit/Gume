@@ -17,6 +17,7 @@
 #include <Arduino.h>
 #include <esp_heap_caps.h>
 #include "hal/Board.h"
+#include "hal/Watchdog.h"
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <stdarg.h>
@@ -33,6 +34,7 @@
 #include <mbedtls/sha256.h>
 
 #include "wasm/CardBench.h"
+#include "wasm/CardFiles.h"
 #include "wasm/CardGame.h"
 #include "wasm/WasmBudget.h"
 #include "wasm/WasmDepth.h"
@@ -200,6 +202,53 @@ bool enoughLeft(uint32_t keep) {
     if (left >= keep) return true;
     logLine("budget: leaves %u B, and %u must stay free", static_cast<unsigned>(left), static_cast<unsigned>(keep));
     return false;
+}
+
+/* Every data file is the one the game's own file names, which is the one the
+ * administrator gave: said here, once, and no file but these can be read
+ * (run.files). Before wasm3 has any memory, because a board mounts the card
+ * for it. */
+bool filesChecked(const char* game, const uint8_t* wasm, uint32_t bytes) {
+    const uint8_t* hashes = nullptr;
+    uint8_t count = 0;
+    if (!CardFiles::read(wasm, bytes, hashes, count)) {
+        fail("check", "the list of the game's files is damaged");
+        return false;
+    }
+    uint32_t left = CardFiles::TOTAL_MAX;
+    const uint32_t t0 = millis();
+    for (uint8_t n = 1; n <= count; ++n) {
+        uint8_t is[CardGrant::HASH_BYTES];
+        uint32_t size = 0;
+        /* The room as it was before: a card that would not open for want of
+         * it has given back what it took. */
+        const bool room = WasmBudget::cardFits(usableHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT),
+                                               WasmBudget::KEEP_LOADING);
+        bool read = false;
+        {
+            /* A megabyte from a slow card is seconds, and the game is loaded
+             * and started after it with nothing in between that restarts the
+             * watchdog's twelve. */
+            Watchdog::Pause slow;
+            read = WasmFiles::dataHash(game, n, left, is, size);
+        }
+        if (!read) {
+            fail("check", room ? "a file of the game's could not be read" : OUT_OF_MEMORY);
+            return false;
+        }
+        if (memcmp(is, hashes + (n - 1) * CardFiles::HASH, sizeof(is)) != 0) {
+            fail("check", "a file of the game's is not the one it came with");
+            return false;
+        }
+        left -= size;
+    }
+    if (count) {
+        logLine("%u data file(s), %lu B, checked in %lu ms", count,
+                static_cast<unsigned long>(CardFiles::TOTAL_MAX - left), static_cast<unsigned long>(millis() - t0));
+    }
+    run.files = count;
+    run.saidNoFiles = false;
+    return true;
 }
 
 /* __heap_base, read from the parsed module before it is loaded (and its
@@ -490,6 +539,7 @@ void WasmApp::start(AppContext& host) {
     if (CardBench::keepsLog()) WasmFiles::removeLog(open_);
     run.log.begin(CardBench::keepsLog(), millis());
     run.cardKept = WasmFiles::hasFolder(open_);
+    run.files = 0;
     /* A bare <name>.wasm -- no folder, no listing, nothing checked -- is a
      * bench's alone (CardBench.h). A product does not list one, and this
      * is the door a name typed on the serial console comes through too. */
@@ -586,6 +636,11 @@ void WasmApp::start(AppContext& host) {
      * between that look and a tap on the tile. */
     if (!WasmShelf::fileGiven(static_cast<GameHost&>(host).board(), open_, digest)) {
         fail("check", "the game's file is not the one the administrator gave");
+        markFullDirty();
+        return;
+    }
+
+    if (!filesChecked(open_, run.image, static_cast<uint32_t>(bytes))) {
         markFullDirty();
         return;
     }
