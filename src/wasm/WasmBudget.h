@@ -66,11 +66,24 @@ constexpr uint32_t KEEP_FREE = 2 * 1024;
  * beside what is made of it. */
 constexpr uint32_t KEEP_LOADING = 1 * 1024;
 
-/* What opening the card takes, given back as it is closed: the file is read
- * with it open, so for that moment both are held. Two files of a little over
- * 4 KB each and the card's own 4 KB. WORKED OUT, NOT MEASURED ON A BOARD, so
- * only the careful sum goes by it: the console refuses no game for it. */
-constexpr uint32_t CARD = 14 * 1024;
+/* What opening the card takes, given back as it is closed: a game's file is
+ * read with it open, so for that moment both are held. Nearly all of it is one
+ * block, CARD_BLOCK: 6,248 bytes and 4,136 for each of the two files that may
+ * be open (esp_vfs_fat_register() in the core's libfatfs.a). WORKED OUT, NOT
+ * MEASURED ON A BOARD, so whether a game is too big goes by it in the careful
+ * sum alone. The files are read with open() and not as the core's File, which
+ * takes 4 KB more for each (WasmFilesEsp32.cpp). */
+constexpr uint32_t CARD = 15 * 1024;
+constexpr uint32_t CARD_BLOCK = 14520;
+static_assert(CARD_BLOCK < CARD, "the block is most of what the card takes, not all");
+
+/* Whether the card can be opened with `free` bytes left, `largest` of them in
+ * one piece, and leave `keep`: KEEP_FREE while a game is open. Asked before a
+ * game's data file or save is touched, because opening the card with less
+ * takes what the radio needs. */
+constexpr bool cardFits(uint32_t free, uint32_t largest, uint32_t keep) {
+    return free >= CARD + keep && largest >= CARD_BLOCK;
+}
 
 /* wasm3's environment and runtime, its 1 KB of values among them. */
 constexpr uint32_t RUNTIME = 2360;

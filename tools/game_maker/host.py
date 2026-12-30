@@ -341,6 +341,7 @@ def _fresh(name, game_id):
     dest.mkdir(parents=True)
     for part in ("game.txt", "game.wasm"):
         shutil.copyfile(src / part, dest / part)
+    card.copy_files(sorted(src.glob("data*.bin")), dest)
     (dest / "saves").mkdir()
     return d
 

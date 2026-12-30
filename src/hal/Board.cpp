@@ -317,7 +317,7 @@ bool Board::sdHold() {
      * volume's own work area. Nothing here holds more than two at once: a
      * folder being walked (one) and an entry in it being read (two). */
     constexpr uint8_t SD_MAX_OPEN_FILES = 2;
-    sdSeen = SD.begin(SD_CS, bus, SD_HZ, "/sd", SD_MAX_OPEN_FILES);
+    sdSeen = SD.begin(SD_CS, bus, SD_HZ, SD_ROOT, SD_MAX_OPEN_FILES);
     if (!sdSeen) {
         SD.end();
         sdLock().unlock();

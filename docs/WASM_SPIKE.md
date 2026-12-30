@@ -84,9 +84,9 @@ Every line is behind `GUME_CARD_GAMES`.
 
 ### The host API
 
-Forty imports from module `braino`, all `i32`. The app exports `init()`
+Forty-one imports from module `braino`, all `i32`. The app exports `init()`
 and `frame(now_ms)` and is called once per console frame (20 ms pacing).
-These fourteen draw, read input and keep time; the other twenty-six are in
+These fourteen draw, read input and keep time; the other twenty-seven are in
 [What the built-in games do](#what-the-built-in-games-do-and-whether-an-app-can).
 
 | Import | What |
@@ -808,13 +808,13 @@ in `src/wasm/WasmBudget.h`:
 | The game's memory | its `__heap_base` in whole KB, and 1,080 | |
 | Its code, made ready to run | 3.1 for each byte in the file, in pages of 1,040 | 2.5 to 3.1 measured |
 | The file | its size, only while it loads | |
-| The card, open | 14 KB, only while the file is read | two open files and the card's own block, a little over 4 KB each; worked out, **not measured** |
+| The card, open | 15 KB, only while the file is read | one block of 14,520 bytes (6,248, and 4,136 for each of two open files, from the core's `libfatfs.a`) and small ones; worked out, **not measured** |
 | Left for the radio and the console | 2 KB; 1 KB while it loads | with 7 KB left by `getFreeHeap()`, so next to nothing, the 4-inch board's radio restarted it; 8.7 KB, so 2 KB, was enough |
 
 The costs were measured in QEMU on 29 December 2026 with five games, and the
 duel took the same on a 2.8-inch board. **What a small board has free with this
 version is not measured on a board**: the budget takes the least of that range.
-It leaves about 19 KB for a game's code and data together, and a file of 6 KB
+It leaves about 19 KB for a game's code and data together, and a file of 5 KB
 at the most, which is read with the card open.
 
 - **A game that fits is never refused.** The sum rounds up, by an eighth at the
@@ -827,7 +827,7 @@ at the most, which is read with the card open.
   that would leave too little is ended there: the console goes home and says
   "The game is too big for this console.", as it does when an allocation fails.
   What it had taken goes back before anything else, the Wi-Fi's start included.
-  The card's 14 KB refuses nothing on the console, not being measured.
+  The card's 15 KB refuses nothing on the console, not being measured.
 - **wasm3 itself crashed when it ran out of memory in the wrong place**: it
   lost a list there was no room to make longer, then walked it by the new
   count. `tools/wasm3_patch.py` has it keep the list and say so.
@@ -843,6 +843,31 @@ at the most, which is read with the card open.
   when it takes less than the console would refuse it by, when the console and
   the tool come to different sums, when more than 7 KB of `getFreeHeap()` are no
   use to a game, or when a game too big to start leaves anything behind.
+
+**What is too much to hold** (issue 335). `file_read(file, at, dst, len)`
+reads up to 4 KB of `data1.bin` to `data8.bin` in the game's own folder, 1 MB
+of them together at the most: a flag, a question, a level. It is API 2, and a
+game that does not call it still says 1 and plays on 5.16.
+
+- A file is a number, so nothing a game says is ever a path.
+- The packing tool writes the SHA-256 of each into the `game.wasm`, in a section
+  nothing runs (`src/wasm/CardFiles.h`). The administrator approves the
+  `game.wasm` by its own SHA-256, so the approval covers the files with nothing
+  more to keep: change one and the game does not start.
+- Each is read through and checked once, as the game opens. A piece read later
+  is not checked again: a card changed for another under an open game can give it
+  wrong data, which can spoil a picture and nothing else.
+- **On a board each piece mounts the card, which takes about 15 KB, not
+  measured on a board.** Before it is touched the console asks for that and the
+  radio's 2 KB, and for the mount's one block of 14,520 bytes
+  (`WasmBudget::cardFits()`); with less the piece is -1 and the card is left
+  alone. A game's saves ask the same: they used to mount it whatever was left.
+  The smallest boards have 21 KB for a game with a Wi-Fi network set up, so
+  there every piece is -1, and nothing is saved while a game of more than 4 KB
+  is open. Two ways out are to be tried on a board: room for one open file
+  instead of two, which is 4 KB less, and reading the card without mounting it.
+- Every one of a game's files is read and written with `open()`. The core's
+  `File` takes another 4 KB for each, and an allocation that throws.
 
 **A game that will not give the turn back.** Loading a game -- reading the
 module, the values its memory and tables start with, its start function --
