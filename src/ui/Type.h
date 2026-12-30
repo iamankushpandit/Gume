@@ -52,5 +52,10 @@ constexpr int16_t height(uint8_t role) {
     return role == Display ? 26 : role == Text ? 16 : 8;
 }
 
+/* Rows a Caption line needs clear over and under its cell: Hindi's vowel signs
+ * as a tablet draws them, the tallest there is (tools/quiz_fit_test.py). */
+constexpr int16_t CAPTION_OVER = 4;
+constexpr int16_t CAPTION_UNDER = 5;
+
 }  // namespace Type
 }  // namespace Ui

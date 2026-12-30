@@ -6203,7 +6203,7 @@ def colormix(answered=True):
 
     Geometry from ColorMixGame.cpp: the header on y=35, the line on
     (10, 52, 300, 18), swatches at (56, 78, 60, 44) and (204, 78, 60, 44)
-    with their names 12px under, buttons at (26 + col*148, 142 + row*44,
+    with their names 12px under, buttons at (26 + col*148, 148 + row*44,
     120, 34) filled with their own colour, and once answered a ring round
     the right one. Fills are ColorMixCourse's SWATCHES. The wrong buttons
     are mixes that share a colour with this one, as the course builds them.
@@ -6223,7 +6223,7 @@ def colormix(answered=True):
         d.text((x + 30 - d.textlength(name, font=F1) / 2, 130), name, font=F1, fill=TEXT)
     d.text((W / 2 - d.textlength("+", font=F4) / 2, 88), "+", font=F4, fill=TEXT)
     for i, lab in enumerate(["orange", "pink", "green", "purple"]):
-        x, y = 26 + (i % 2) * 148, 142 + (i // 2) * 44
+        x, y = 26 + (i % 2) * 148, 148 + (i // 2) * 44
         fill = sw[lab]
         ink = (0, 0, 0) if sum(fill) > 380 else (255, 255, 255)
         d.rounded_rectangle([x, y, x + 119, y + 33], 6, fill=fill, outline=OUTLINE)
