@@ -26,6 +26,7 @@ struct Box {
     int16_t x0 = 0, y0 = 0, x1 = 0, y1 = 0;   // inclusive
     bool header = false;                      // a header icon rather than part of the screen
     bool tab = false;                         // one of a tab strip
+    bool pager = false;                       // the Prev or Next of a screen in pages
     int cx() const { return (x0 + x1) / 2; }
     int cy() const { return (y0 + y1) / 2; }
     bool same(const Box& o) const { return x0 == o.x0 && y0 == o.y0 && x1 == o.x1 && y1 == o.y1; }
@@ -135,8 +136,13 @@ inline int step(const Box* boxes, int count, const Box& from, int dx, int dy) {
          * button under it was passed over for the gear, which is a step along
          * the header from anywhere in it. */
         const bool leaving = dy != 0 && b.header && !from.header;
+        /* And going across, Prev and Next come after the page they turn. A
+         * page with one game on it has nothing level with the letters at the
+         * foot of the launcher's rail: left from W went to Next, which is
+         * near, and never to the game, which is what the page is for. */
+        const bool turning = dx != 0 && b.pager && !from.pager && !shared;
         const int32_t score = along + 2 * across + (shared ? 0 : OFF_THE_LINE) +
-                              (leaving ? 2 * OFF_THE_LINE : 0);
+                              (leaving || turning ? 2 * OFF_THE_LINE : 0);
         if (best < 0 || score < bestScore) {
             best = i;
             bestScore = score;

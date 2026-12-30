@@ -114,6 +114,21 @@ int main() {
     CHECK(FocusMath::follow(covered, 1, gone) == 0);
     CHECK(FocusMath::follow(covered, 0, gone) == -1);
 
+    /* The launcher's last page of games with one game on it: the tile, Prev and
+     * Next under it, and W at the foot of the rail. Left from W is the tile,
+     * not Next; where a tile is level with the letter it is that one; and with
+     * nothing else across, Next is still where left goes. */
+    {
+        Box page[4] = {box(6, 56, 140, 106), box(10, 212, 69, 235), box(222, 212, 281, 235),
+                       box(292, 176, 315, 189)};
+        page[1].pager = page[2].pager = true;
+        CHECK(FocusMath::step(page, 4, page[3], -1, 0) == 0);
+        CHECK(FocusMath::step(page, 4, page[2], -1, 0) == 1);
+        CHECK(FocusMath::step(page + 1, 3, page[3], -1, 0) == 1);
+        Box full[5] = {page[0], page[1], page[2], page[3], box(146, 160, 280, 208)};
+        CHECK(FocusMath::step(full, 5, full[3], -1, 0) == 4);
+    }
+
     std::printf("focus_math_test: all checks passed\n");
     return 0;
 }
