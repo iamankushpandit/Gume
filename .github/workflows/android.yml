@@ -116,3 +116,7 @@ jobs:
 
       - name: Play the shared tests on Android
         run: python tools/walk_test.py build/android-test/braino-test.apk --on android ${{ matrix.part }}
+
+      # A Braino that dies must fail the step above, whenever it does.
+      - name: Kill it, and see that the tests notice
+        run: python tools/android_crash_test.py build/android-test/braino-test.apk

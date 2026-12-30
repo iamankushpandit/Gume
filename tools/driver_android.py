@@ -29,6 +29,7 @@ from __future__ import annotations
 import atexit
 import itertools
 import queue
+import re
 import shutil
 import struct
 import subprocess
@@ -38,18 +39,34 @@ import time
 from pathlib import Path
 
 import driver_pc
-from driver import START_WAIT
+from driver import ANSWER_WAIT, START_WAIT, TURN, until
 
+# ApplicationExitInfo's reasons for the two ends that are no crash: its own
+# exit, with the status HostPlatform's restart() leaves with, and `am
+# force-stop`, which is kill() here.
+ITS_OWN_END = (1, 0)
+FORCE_STOPPED = 10
 PACKAGE = "io.github.iamankushpandit.braino"
 ACTIVITY = f"{PACKAGE}/.BrainoActivity"
 # In the app's folder, as the app: the two pipes first, then what it says
-# until it ends, while what is typed here goes in.
+# until it ends, while what is typed here goes in. That second cat holds the
+# connection as well, and nobody would hear that the app had ended: it goes.
 BRIDGE = ("cd files; rm -f test-in test-out; mkfifo test-in test-out; echo bridge ready; "
-          "exec 3<&0; cat <&3 >test-in 2>/dev/null & exec cat test-out")
+          "exec 3<&0; cat <&3 >test-in 2>/dev/null & cat test-out; kill $!")
 
 
 def adb(*words: str, **more) -> subprocess.CompletedProcess:
     return subprocess.run(["adb", *words], check=True, capture_output=True, **more)
+
+
+def how_it_ended(said: str, pid: str) -> tuple[int, int] | None:
+    """What Android wrote down about the end of process `pid`, out of `dumpsys
+    activity exit-info`: its reason and the status it left with."""
+    for one in said.split("ApplicationExitInfo #")[1:]:
+        if re.search(rf"\bpid={pid}\b", one):
+            reason, status = (re.search(rf"\b{word}=(\d+)", one) for word in ("reason", "status"))
+            return (int(reason[1]), int(status[1])) if reason and status else None
+    return None
 
 
 def start(apk: str) -> tuple[str, Path]:
@@ -102,7 +119,27 @@ class Console(driver_pc.Console):
         if "bridge ready" not in proc.stdout.readline():
             raise RuntimeError("no way into the app's folder: it is not a debuggable test build")
         adb("shell", "am", "start", "-W", "-n", ACTIVITY)
+        self.pid = self.process()
         return proc
+
+    @staticmethod
+    def process() -> str:
+        """The number of the app's process, or "" while there is none. There
+        are two while Android writes down a crash: the one that is dying
+        still answers for about a second."""
+        return subprocess.run(["adb", "shell", "pidof", PACKAGE],
+                              capture_output=True, text=True).stdout.strip()
+
+    def end_of(self, pid: str) -> tuple[int, int] | None:
+        """how_it_ended(), once Android has written it down."""
+        end = time.monotonic() + ANSWER_WAIT
+        while time.monotonic() < end:
+            how = how_it_ended(adb("shell", "dumpsys", "activity", "exit-info", PACKAGE)
+                               .stdout.decode(errors="replace"), pid)
+            if how is not None:
+                return how
+            time.sleep(0.2)
+        return None
 
     def finger(self, x: float, y: float, hold: float):
         """A finger through Android's own input, as a player's comes: (x, y)
@@ -140,20 +177,25 @@ class Console(driver_pc.Console):
     def restarts(self, act):
         """The app ends its process, and Android starts it again at once, as
         the app in front: it is another process that says so. Here it is
-        started once more by hand, on two new pipes."""
-        def process() -> str:
-            return subprocess.run(["adb", "shell", "pidof", PACKAGE],
-                                  capture_output=True, text=True).stdout.strip()
-        ended, before = self.proc, process()
+        started once more by hand, on two new pipes. A crash ends it as well,
+        and is not that: Android says how each process of an app ended."""
+        ended, before = self.proc, self.pid
+        if self.process() != before:
+            raise RuntimeError("the app had ended before it was to start again")
         try:
             act()
         except (RuntimeError, OSError):
             pass                     # the press that does it never gets its answer
         end = time.monotonic() + START_WAIT
-        while process() == before:
+        while before in self.process().split():
             if time.monotonic() > end:
                 raise RuntimeError("the app did not end to start again")
             time.sleep(0.2)
+        how = self.end_of(before)
+        if how is None:
+            raise RuntimeError("Android does not say how the app ended")
+        if how != ITS_OWN_END:
+            raise RuntimeError(f"the app crashed instead of starting again: reason {how[0]}, status {how[1]}")
         if ended.poll() is None:
             ended.kill()
         self.says = queue.Queue()
@@ -176,7 +218,26 @@ class Console(driver_pc.Console):
 
     def stop(self) -> tuple[str | None, list[str]]:
         """Android ends an app without asking it: what can be wrong is that it
-        had ended by itself."""
-        wrong, tail = self.stopped(), list(self.lines)[-25:]
+        had ended by itself, or hangs. Asking once more finds one that hangs,
+        and Android says of the process started here whether it lived until
+        it was ended: a home app that crashed has been started again since,
+        and there may be another to talk to."""
+        pid = self.pid
+        try:
+            said = self.stopped() is None and self.ask(TURN)
+        except OSError:                  # nobody holds the pipe any more
+            said = ""
+        ended = self.stopped()
+        tail = list(self.lines)[-25:]
+        # One that is dying is left to die, or it would have been ended here.
+        # Android takes a moment to begin on a crash, so this is no single look.
+        how = self.end_of(pid) if until(lambda: self.process() != pid, 2) else None
         self.kill()
-        return (f"the app ended by itself: {wrong}" if wrong else None), tail
+        how = how or self.end_of(pid)
+        if how is None:
+            return "Android does not say how the app ended", tail
+        if how[0] != FORCE_STOPPED:
+            return f"the app ended by itself: reason {how[0]}, status {how[1]}", tail
+        if ended or not said:
+            return "the app no longer answers its console", tail
+        return None, tail
