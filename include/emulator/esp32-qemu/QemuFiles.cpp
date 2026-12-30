@@ -86,8 +86,9 @@ bool GumeQemu::fileCommand(const char* line, void (*say)(const char*)) {
         }
         const unsigned before = freeBlocks();
         const unsigned more = before > wanted ? before - wanted : 0;
-        /* With nothing to be left, one block more than there is. */
-        const bool fits = grow(more > AT_ONCE ? AT_ONCE : wanted == 0 ? more + 1 : more);
+        /* With nothing to be left, one block at a time at the end, until one
+         * has no room: what an append could not finish is taken back whole. */
+        const bool fits = grow(more > AT_ONCE ? AT_ONCE : wanted == 0 ? 1 : more);
         if (fits) {
             snprintf(answer, sizeof(answer), "ok fill %u", freeBlocks());
         } else {
