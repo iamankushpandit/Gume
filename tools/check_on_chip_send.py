@@ -169,7 +169,8 @@ def main():
 
     arrives("a port that loses nothing", {}, 0)
     for n in range(pieces):
-        for part in ("newline", "line", "reply"):
+        arrives("the newline of piece %d lost" % n, {n: "newline"}, 0)
+        for part in ("line", "reply"):
             arrives("the %s of piece %d lost" % (part, n), {n: part}, 1)
         arrives("piece %d lost twice" % n, {n: "line", n + 1: "line"}, 2)
         arrives("piece %d answered late" % n, {n: "late"}, 1)
@@ -180,8 +181,9 @@ def main():
         fails("piece %d under another name" % n, {n: lambda text: text.replace("game", "gam")})
         fails("piece %d lost for good" % n, {n + i: "line" for i in range(on_chip.SENDS)})
     most = on_chip.MOST_LOST
-    arrives("%d newlines lost" % most, {2 * i: "newline" for i in range(most)}, most)
-    fails("%d newlines lost" % (most + 1), {2 * i: "newline" for i in range(most + 1)})
+    arrives("every newline lost", {n: "newline" for n in range(pieces)}, 0)
+    arrives("%d pieces lost" % most, {2 * i: "line" for i in range(most)}, most)
+    fails("%d pieces lost" % (most + 1), {2 * i: "line" for i in range(most + 1)})
 
     # The games too big to start, on a console with more or less free than
     # today's and in one piece or two: each still does what it is for, with
