@@ -111,6 +111,30 @@ public:
          * lost. The dot a young player is actually aiming at keeps its own size
          * whatever this is; see NEXT_R. */
         uint8_t dotRadius;
+        /* A tab that is a picture of its letters, for letters the panel's
+         * fonts do not have (Likho's). Its points are tenths of a pixel from
+         * the tab's middle. Null for a tab that says `label`. */
+        const Glyph* tab = nullptr;
+        /* `names` say how a single letter is read, not what the word is: they
+         * are translated as they are drawn, and the copy beside the canvas
+         * shows the letter whole, never a part. */
+        bool lettersOnly = false;
+        /* A stroke whose arrow finds no room still gets its number, alone.
+         * For letters of many strokes (Likho), where a number left out makes
+         * the ones after it read as a mistake. */
+        bool everyNumber = false;
+        /* What stands on the canvas already while an entry is traced: the
+         * letter a matra goes on (Likho). One for each entry of this set, in
+         * the same box as its strokes; one with no strokes adds nothing. Null
+         * for a set where everything drawn is traced. */
+        const Glyph* pale = nullptr;
+        /* What each entry means, said after its name: "nadee: river". In
+         * English here, translated as it is drawn. */
+        const char* const* meanings = nullptr;
+        /* No numbered arrows: a word of a dozen strokes would be more numbers
+         * than word. The ball, the ring at a stroke's start and the guide
+         * arrow still say the order and the way. */
+        bool guideOnly = false;
     };
 
     using Hand = TracingHand::Hand;
@@ -126,10 +150,10 @@ public:
      * is 512 bytes of static RAM, which on this device is nothing; see
      * CLAUDE.md's memory rule on trading RAM for certainty. */
     static constexpr uint8_t MAX_POINTS = 128;
-    /* Eight. A single letter never needs more than three, and a cursive word
-     * is one stroke plus the marks on its i, j or t -- but a PRINTED word is
-     * every stroke of every letter, and 'kit' is already six. */
-    static constexpr uint8_t MAX_STROKES = 8;
+    /* A cursive word is one stroke plus the marks on its i, j or t, a printed
+     * word every stroke of every letter ('kit' is six), and a Hindi word of
+     * three letters with their matras twelve. */
+    static constexpr uint8_t MAX_STROKES = 12;
     static constexpr uint8_t DEFAULT_SPACING = 20;
     /** Four tabs is what the left column holds; see LetterTracerLayout.h. */
     static constexpr uint8_t MAX_SETS = 4;
@@ -156,10 +180,11 @@ public:
     void configure(const Glyph* glyphs, const Set* sets, uint8_t setCount,
                    int16_t coordW = 200, int16_t coordH = 200);
 
-    /* Back to the first letter of alphabet `set`, laid out for the hand this
+    /* Back to the first letter of alphabet `set`, or to the one `from` places
+     * after it, laid out for the hand this
      * player said they use -- or, while they have not said, with the question
      * up. Guest keeps nothing, so Guest is asked at every begin(). */
-    void begin(AppContext& host, uint8_t set, uint8_t aids);
+    void begin(AppContext& host, uint8_t set, uint8_t aids, uint8_t from = 0);
     /* The screen came back without begin(): the finger is long gone, and a
      * letter nobody has touched shows its way again. */
     void resume();
@@ -236,7 +261,7 @@ private:
     /** The set currently selected. */
     const Set& set() const { return sets_[setIndex_]; }
     /** Switch to set `i` and open it at its starting entry. */
-    void selectSet(uint8_t i);
+    void selectSet(uint8_t i, uint8_t from = 0);
     /** True when the current set spells its entries out of an alphabet. */
     bool spelled() const;
     /** The glyph being traced: from the table, or spelled into RAM. */
@@ -264,10 +289,13 @@ private:
     int16_t scaleX(int16_t nx) const;
     int16_t scaleY(int16_t ny) const;
     /** What is being traced, as text: the letter, or the whole word. */
+    static constexpr uint8_t CAPTION_MAX = 80;
     const char* caption(char* buf, size_t len) const;
     void drawCaption(Ui::Renderer& tft);
     /** The finished shape, faintly, as the thing to aim at. */
     void drawGhost(Ui::Renderer& tft);
+    /** What stands there already for this entry, or null. See Set::pale. */
+    const Glyph* paleGlyph() const;
     /* Decide where every arrow for this glyph goes. Called once per glyph,
      * from loadGlyph(); see LetterTracerArrows.cpp. */
     void planArrows();
@@ -313,6 +341,7 @@ private:
     void drawProgress(Ui::Renderer& tft);
     void drawCompleteStatus(Ui::Renderer& tft);
     void drawModeTabs(Ui::Renderer& tft);
+    void drawTabPicture(Ui::Renderer& tft, const Rect& r, const Glyph& g, uint16_t ink) const;
     void updatePulsePhase();
     void previousGlyph();
     void nextGlyph();

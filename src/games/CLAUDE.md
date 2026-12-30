@@ -162,7 +162,7 @@ canvases and both kinds of language: move a row there, never in one of them.
 
 ## A quiz that is a course
 
-Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Pencil Math, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, Spanish, Botany, Human Body, Body Systems, Animals, GRE Words, Elements, Circuits, Word Search, Crossword, Trace and Cursive keep each player's level between visits and
+Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Pencil Math, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, Spanish, Botany, Human Body, Body Systems, Animals, GRE Words, Elements, Circuits, Word Search, Crossword, Trace, Cursive and Likho keep each player's level between visits and
 deal every question of a level before any comes back. The pieces are
 `../engine/Course.h` (`Course::Ladder`, `Course::QuestionDeck`) and, for each
 game, a pure `<Game>Course.h` that knows its levels: how many questions each
@@ -1514,8 +1514,8 @@ size), `ElementsCard.cpp` (an element's card and its atom) and
 
 `LetterTracer` is the finger-tracing engine: waypoint resampling, hit testing,
 the pulsing next-dot, the side columns of controls, the progress bar. Trace
-(print) and Cursive are shells over it -- a glyph table, a list of alphabets,
-and a name. Add a third tracing game the same way; do not copy the engine.
+(print), Cursive and Likho (Hindi) are shells over it -- a glyph table, a list of alphabets,
+and a name. Add another tracing game the same way; do not copy the engine.
 It is five files: `LetterTracer.cpp` (logic), `LetterTracerDraw.cpp`
 (painting), `LetterTracerArrows.cpp` (where the arrows go),
 `LetterTracerWords.cpp` (printed words) and `LetterTracerCopy.cpp` (the copy
@@ -1660,6 +1660,54 @@ who has never held a pencil to joined writing would read it.
   Its word list is `KID_WORDS`, two and three letters, under
   `WORD_WIDTH_CAP` -- the cap is what sets how big every word is drawn, and a
   listed word over it fails the script rather than quietly vanishing.
+
+## Likho
+
+Hindi's letters, traced: a shell over `LetterTracer` like Cursive, with a
+glyph table generated from strokes this project drew. The name is a working
+one and stands in its listing alone. "First version" on the opening card is
+one flag there (`AppMetadata::firstVersion`), and the blurb beside it says it
+too: when it is no longer one, take both away.
+
+- **The strokes are data, `tools/hindi_strokes.py`, and a person who writes
+  Hindi has the last word on them.** Each letter is centre lines in the order
+  and the direction they are written, the line on top last in every letter,
+  full vowel, syllable and word (the maintainer's rule; a "+" in the table is
+  the only way past it, and the dot of Ra and Rha has it), and a curve in one
+  stroke, through the upright and on. The order
+  comes from two teachers who write by hand on video, one the letters and one
+  the matras (the maintainer's choice; order only, no drawing of theirs), named
+  at the top of that file with every letter written another way on purpose, and
+  `UNSEEN` is what neither shows. Edit it, run
+  `tools/gen_likho_glyphs.py`, and look at `tools/gen_hindi_sheet.py`'s sheet;
+  never edit `LikhoGlyphData`. No outline of a font is in it.
+- **Every matra is written after its consonant, the short i too**, which stands
+  before it: one stroke from the top of the consonant's upright, over to the
+  left and down. The line after both, in a word too.
+- **A matra has `LIKHO_MATRA_STEPS` screens**: the vowel, its sign beside a
+  letter that stands there already (`Set::pale`, drawn and not traced), the
+  whole syllable, and three more letters. Each says what it is as a sum,
+  *ka + aa = kaa*.
+- **A word is its syllables and then one line over all of it**, broken only
+  where a letter stands open on top (tha, dha, bha). Words have no numbered
+  arrows (`Set::guideOnly`): eleven of them in one picture is noise. Each has a
+  scale of its own, and those with no matra come first.
+- **A reading is a string like any other**: `Lang::key("ka")`, translated as it
+  is drawn, because it is spelled for the reader of that language. A capital is
+  the curled-back sound (Ta, not ta), and no two letters are read alike in any
+  language; `likho_glyphs_test.cpp` holds it for English.
+- **Every stroke of a letter has its number** (`Set::everyNumber`): where no
+  arrow fits, the number stands alone, nearest its own stroke. A stroke that is
+  one dot has none and is still counted: the last letter of the vowels goes 1 2 3, 6.
+- **The matras are three stages** (`TracingCourse.h`), because the count is of
+  one visit and they are 78 screens. Each opens at its own first matra
+  (`Stage::from`), and `LikhoGame.cpp` does not compile when one is missed.
+- **What a word means has a key of its own**, `Lang::keyOf("a word to write",
+  "duck")`: Animals has the same words to go inside a sentence.
+- **It asks for no finger** (`GameNeeds.cpp`), unlike Trace: the next dot is a
+  stop, so the RG40XX V's buttons trace it a dot at a time.
+- No ESP32 image carries it (`[esp32_games_out]`), so its strings are in the
+  Linux and Android tables alone, all but its listing.
 
 ## Cinnamon
 

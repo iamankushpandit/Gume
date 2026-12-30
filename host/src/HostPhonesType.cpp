@@ -22,6 +22,8 @@
 #include "HostPhonesState.h"
 
 #include "HostParty.h"
+#include "catalog/GameListings.h"
+#include "engine/AppRegistry.h"
 #include "hal/Watchdog.h"
 #include "ui/Lang.h"
 #include "ui/Ui.h"
@@ -91,6 +93,15 @@ const TFT_eSPI::FocusBox* pageKey(int n, char c, int attempt) {
     return findLabel(boxes, n, symbolKeys[(attempt + 1) % 2]);
 }
 
+/* The three games whose letters are traced, by the title the runtime calls the
+ * open screen by. */
+bool tracingGame(const char* open) {
+    for (const AppMetadata* game : {&traceAppMetadata(), &cursiveAppMetadata(), &likhoAppMetadata()}) {
+        if (open && std::strcmp(open, game->title) == 0) return true;
+    }
+    return false;
+}
+
 /* The controls on the screen as it is now, into `boxes`, and what the phones
  * should offer for them: the screen's keyboard has DEL, and letters or only
  * digits; the tracing games are drawn with a finger; everything else is the
@@ -109,8 +120,7 @@ int readScreen() {
             }
         }
     } else {
-        const char* app = Watchdog::context();
-        if (app && (std::strcmp(app, "Trace") == 0 || std::strcmp(app, "Cursive") == 0)) mode = "touch";
+        if (tracingGame(Watchdog::context())) mode = "touch";
     }
     const int look = static_cast<int>(Ui::currentTheme()) << 8 | static_cast<int>(Lang::current());
     if (std::strcmp(mode, modeNow) != 0 || look != lookNow) {

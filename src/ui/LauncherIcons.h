@@ -68,6 +68,7 @@ enum class LauncherIcon : uint8_t {
     Animals,
     MixBag,
     BodySystems,
+    Likho,
     Profiles,
     Scores,
     Settings,

@@ -22,6 +22,9 @@ struct Entry {
 constexpr Entry ENTRIES[] = {
     {"trace", PlayAbilities::DRAWING | PlayAbilities::FAST_SCREEN},
     {"cursive", PlayAbilities::DRAWING | PlayAbilities::FAST_SCREEN},
+    /* Traced with a finger, or a dot at a time with OK: it is for the
+     * RG40XX V as well, so it does not ask for drawing as Trace does. */
+    {"likho", PlayAbilities::FAST_SCREEN},
     {"maze", PlayAbilities::DRAGGING | PlayAbilities::FAST_SCREEN},
     {"whack", PlayAbilities::QUICK_TAPS | PlayAbilities::FAST_SCREEN},
     {"crossword", PlayAbilities::TYPING},

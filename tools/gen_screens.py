@@ -2301,6 +2301,47 @@ def cursive(fraction=0.45, **more):
     return im
 
 
+def _likho_strokes(tag):
+    """One glyph's strokes from LikhoGlyphData.cpp, in the table's own units."""
+    import re as _re
+    src = (ROOT / "src" / "games" / "LikhoGlyphData.cpp").read_text(encoding="utf-8")
+    names = _re.search(r"Stroke %s\[\] = \{(.*?)\};" % tag, src).group(1)
+    out = []
+    for name in _re.findall(r"\{(\w+), \d+\}", names):
+        v = [int(n) for n in _re.search(r"int16_t %s\[\] = \{([^}]*)\}" % name, src).group(1).split(",")]
+        out.append(list(zip(v[::2], v[1::2])))
+    return out
+
+
+def _likho_ways(tag):
+    """The same strokes in canvas pixels, and how far apart their dots are."""
+    import re as _re
+    hdr = (ROOT / "src" / "games" / "LikhoGlyphData.h").read_text(encoding="utf-8")
+    n = lambda what: int(_re.search(r"%s = (\d+)" % what, hdr).group(1))
+    box = n("LIKHO_COORD_W"), n("LIKHO_COORD_H")
+    m2p = _box_map(*box)
+    return [[m2p(x, y) for x, y in s] for s in _likho_strokes(tag)], n("LIKHO_SPACING") * _box_scale(*box)
+
+
+def likho(fraction=0.45, active=0, tag="C1", caption="ka", tab=0, **more):
+    """Likho: ka, the first letter of Hindi, on its way. The tabs are pictures,
+    LetterTracer::drawTabPicture()."""
+    im, d = blank(); topbar(d, "Likho")
+    _tracer_chrome(d, caption, [""] * 4, tab)
+    x, _, y0, w = _TL["tabs"]
+    for i, name in enumerate(("CONSONANT", "VOWEL", "MATRA", "WORD")):
+        cx, cy = x + w / 2, y0 + i * 26 + 11
+        for s in _likho_strokes("TAB_" + name):
+            d.line([(cx + px / 10, cy + py / 10) for px, py in s], fill=PANEL if i == tab else TEXT, width=1)
+    paths, spacing = _likho_ways(tag)
+    # The device also tries a number with no arrow where none fits; a letter
+    # that needs one cannot be shown here, because this does not place it.
+    if len(_plan_arrows(paths, [_resample(p, spacing) for p in paths], False)) != len(paths):
+        raise AssertionError("%s has a stroke this mock-up cannot number" % tag)
+    _tracer_canvas(im, paths, spacing, fraction, False, active=active, **more)
+    return im
+
+
 SKIN, SKIN_D, NAIL = (255, 182, 176), (156, 154, 152), (255, 220, 208)
 FLEN = [34, 46, 52, 46, 36]
 
@@ -2689,6 +2730,13 @@ def launcher_icon(d, icon, cx, cy, fill):
             d.line([(cx + x0, cy + y0), (cx + x1, cy + y1)], fill=ICON_SNOW)
             d.line([(cx + x0 + 1, cy + y0), (cx + x1 + 1, cy + y1)], fill=ICON_SNOW)
         _idisc(d, cx + 12, cy - 13, 3, ICON_AMBER)
+    elif icon == "Likho":
+        # Hindi's ka under its line, the line in the accent.
+        ka = [(-4, -4), (-7, -5), (-11, -3), (-13, 1), (-12, 4), (-10, 5), (-6, 6), (-3, 5), (0, 2),
+              (0, 0), (3, -3), (6, -5), (8, -5), (11, -3), (12, -1), (12, 2), (7, 8)]
+        d.line([(cx + x + 1, cy + y + 2) for x, y in ka], fill=ICON_SNOW, width=3)
+        d.rectangle([cx, cy - 10, cx + 2, cy + 15], fill=ICON_SNOW)
+        d.rectangle([cx - 16, cy - 13, cx + 17, cy - 11], fill=ICON_AMBER)
     elif icon == "HumanBody":
         # A whole figure with a heart on its chest.
         _idisc(d, cx, cy - 13, 5, ICON_SNOW)
@@ -8057,7 +8105,7 @@ def about_cards():
     from the shelf on the device; this one is illustrative, and as the
     administrator sees it (anybody else is told how many were given to
     players, since only those are read for them). The counter is
-    the E32R28T-1's: 54 games make eight game pages, the BOOT key a controls
+    the E32R28T-1's: 55 games make eight game pages, the BOOT key a controls
     page, and the phones page is stepped over. On a board a card game stops
     the Wi-Fi station while it is open (SleepPower::stationRestsForCardGames()),
     so the paragraph on what it cannot reach says so in its own two lines."""
@@ -11250,6 +11298,7 @@ EXTRA_SCREENS = [
     ("chess", chess, "Chess: legal moves ringed, captures beside the board"),
     ("seabattle", sea_battle, "Sea Battle: hunting the fleet, your sea beside it"),
     ("cursive", cursive, "Cursive: joined-up letters and easy words"),
+    ("likho", likho, "Likho: the first letter of Hindi"),
     ("ludo", ludo, "Ludo: a choice to make, the die beside the board"),
     ("ludo-lobby", ludo_lobby, "Ludo: who sits in each seat"),
     ("ludo-table", ludo_table, "Ludo: inviting consoles in the room"),

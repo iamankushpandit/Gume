@@ -21,7 +21,7 @@
  *     otherwise, Picture|Another, the same thing shown differently
  *     next)                       what comes after, once these are sure
  *
- * Trace and Cursive are not here: their record is letters finished, which are
+ * Trace, Cursive and Likho are not here: their record is letters finished, which are
  * neither right nor wrong, so nobody is ever stuck in them or sure of them.
  *
  * None is a game with nothing here that would honestly help: the rule then

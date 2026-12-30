@@ -45,7 +45,7 @@ from choose_tests import ALL, NOTHING
 ONE = ("src/games/ChessDraw.cpp", "docs/screens/chess.png", "CHANGELOG.md", "test/host/chess_rules_test.cpp")
 KNOWN = [
     (ONE, "chess"),
-    (("src/games/LetterTracer.cpp",), "cursive,trace"),
+    (("src/games/LetterTracer.cpp",), "cursive,likho,trace"),
     (ONE + ("src/games/LudoGame.cpp",), "chess,ludo"),
     (("src/games/LevelGoal.h",), ALL),            # most games draw it
     (("src/games/AboutApp.cpp",), ALL),           # a system app

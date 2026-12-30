@@ -19,7 +19,7 @@
  * three. A press held 150 ms by the clock was missed by the last of those, or
  * joined to the one before it: a PIN and a name came out short.
  *
- *   g++ -std=c++17 -O2 -Wall -Wextra -I src -I include -I host -I host/src -I host/shim -DGUME_BOARD_HEADER='"boards/host.h"' test/host/phone_press_test.cpp host/src/HostPhonesType.cpp host/src/HostPhonesPress.cpp host/src/HostPhonesGuard.cpp -o phone_press_test && ./phone_press_test
+ *   g++ -std=c++17 -O2 -Wall -Wextra -Wno-overloaded-virtual -I src -I include -I host -I host/src -I host/shim -DGUME_BOARD_HEADER='"boards/host.h"' test/host/phone_press_test.cpp src/catalog/GameListings.cpp host/src/HostPhonesType.cpp host/src/HostPhonesPress.cpp host/src/HostPhonesGuard.cpp -o phone_press_test && ./phone_press_test
  */
 
 #include <cstdio>
@@ -44,6 +44,7 @@ namespace {
 uint32_t frameLength = 0;
 int servicesAWait = 1;
 const char* running = "";
+const char* openGame = "Test";   // the screen that is up, by its title
 
 #define CHECK(cond)                                                                                   \
     do {                                                                                              \
@@ -327,7 +328,7 @@ bool readGrid(TFT_eSPI*, Box out[4]) {
 }   // namespace HostPhones
 
 namespace Watchdog {
-const char* context() { return "Test"; }
+const char* context() { return openGame; }
 }
 namespace Lang {
 const char* tr(const char* english) { return english; }
@@ -401,6 +402,19 @@ void aNameArrivesWhole() {
     play({}, 400 + 2 * frameLength);   // the screen has been read: what is typed is for this one
     play({types(1, "77")});
     CHECK(pressed.size() == 2 && pressed[0] == "7" && pressed[1] == "7");
+}
+
+/* A game that is traced is drawn with a finger on the phone too, by itself. */
+void aTracingGameIsDrawnWithAFinger() {
+    running = "what the phone offers";
+    show(Up::Canvas);
+    for (const char* game : {"Trace", "Math", "Cursive", "Chess", "Likho", "Test"}) {
+        openGame = game;
+        play({}, 400 + 2 * frameLength);
+        const std::string title = game;
+        const bool traced = title == "Trace" || title == "Cursive" || title == "Likho";
+        CHECK(std::strcmp(HostPhones::detail::remoteMode(), traced ? "touch" : "pad") == 0);
+    }
 }
 
 /* A PIN and its OK in one message, and the ways one is not taken. */
@@ -669,6 +683,7 @@ int main() {
             frameLength = ms;
             servicesAWait = services;
             aNameArrivesWhole();
+            aTracingGameIsDrawnWithAFinger();
             aPinArrivesWhole();
             quickTapsArriveOnce();
             aStrokeIsSeenFromEndToEnd();

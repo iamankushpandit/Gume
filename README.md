@@ -4,7 +4,7 @@
 [![Pages](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml/badge.svg)](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml)
 [![Flash in browser](https://img.shields.io/badge/flash%20in%20browser-Web%20Serial-6f42c1)](https://iamankushpandit.github.io/Gume/)
 [![Version](https://img.shields.io/badge/version-5.17.0--SNAPSHOT-9a6700)](CHANGELOG.md)
-[![Games](https://img.shields.io/badge/games-55-2d7d9a)](#the-games)
+[![Games](https://img.shields.io/badge/games-56-2d7d9a)](#the-games)
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
@@ -66,7 +66,7 @@ questions, ideas and feedback, in public, where the next person finds them.
 What else is new, what was fixed and what to know before updating is in
 [CHANGELOG.md](CHANGELOG.md).
 
-A 55-game learning console for young players. Hand it over and it boots into
+A 56-game learning console for young players. Hand it over and it boots into
 learning games and nothing else. One console, on multiple platforms:
 
 ## Pick your device
@@ -100,7 +100,7 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 
 | | |
 |---|---|
-| Games | 55 |
+| Games | 56 |
 | Flash | 3,614,689 / 3,670,016 bytes of the app partition (**98.5%**) |
 | RAM | 101,932 / 327,680 bytes (**31.1%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
@@ -552,10 +552,11 @@ No, and under it the kinds of console that do play it.
 | **State Flags**, **State Maps** | room for their flags and outlines | the ESP32 boards and the Attaky deck, which leave them out |
 | **Mix Bag** | room for its questions | the ESP32 boards and the Attaky deck, which leave it out |
 | **Body Systems** | room for its questions and drawings | the ESP32 boards and the Attaky deck, which leave it out |
+| **Likho** | room for its letters | the ESP32 boards and the Attaky deck, which leave it out |
 
 A game also says whether it needs a colour screen (Color Mix, Shapes, Flags,
-State Flags, Mosaic, Ludo, Cinnamon) or a fast one (Trace, Cursive, Maze,
-Whack, Cinnamon, Piano). Every console today has both. Odd One does not need
+State Flags, Mosaic, Ludo, Cinnamon) or a fast one (Trace, Cursive, Likho,
+Maze, Whack, Cinnamon, Piano). Every console today has both. Odd One does not need
 colour: where its odd card differs only by colour, it has a hole in its middle
 as well, drawn on a screen without colour and in the Colour-safe theme.
 
@@ -563,9 +564,9 @@ On a Raspberry Pi the phone is the controller, and its touch pad draws and
 its keyboard types, so Trace, Cursive and Crossword stay. Tablets and the
 PC build have a touchscreen or a mouse and play every game. The ESP32
 boards, the Attaky Core among them, have a touchscreen too and dim none, but
-their image leaves four games out.
+their image leaves five games out.
 
-**Why the ESP32 boards come without four of the games.** An ESP32
+**Why the ESP32 boards come without five of the games.** An ESP32
 board has 4 MB of flash, and Braino's part of it is 3.5 MB. The 53 games of 5.16,
 their maps, flags and word lists, five languages and the two radios filled
 99.6% of that, so nothing new fitted beside them. Running games from a card
@@ -573,15 +574,15 @@ needs a small program of its own on the board, about 81 KB, and the only way
 to find that room is for the board's image to carry fewer built-in games. So
 the ESP32 images leave out **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
-and the card-game program in, the image is 98.5% of its space. All four games are still listed on those boards:
+and the card-game program in, the image is 98.5% of its space. All five games are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
 says the game is not on this console, that it was removed to optimize it, and
 which consoles it is now available on. US States, the third of the set, stays
 on every board.
 
-**Mix Bag** and **Body Systems** are the other two. They came after them, and a
+**Mix Bag**, **Body Systems** and **Likho** are the other three. They came after them, and a
 new game is made for the consoles where memory is not an issue, so the room that
-is left on a board stays for what every player there uses. None of the four is
+is left on a board stays for what every player there uses. None of the five is
 gone: they are in the image of the Raspberry Pi, the RG40XX V, the Android tablets
 and the PC build.
 
@@ -652,6 +653,7 @@ letter, so what a player misses comes back: see
 | **Whack** | Tap the smiles before they vanish | Reaction time and visual scanning |
 | **Tic-Tac-Toe** | Two players | Turn-taking and blocking |
 | **Trace** | Trace uppercase, lowercase, digits and fifty-four short printed words following dots. A numbered arrow beside each stroke, outside the letter, shows where it starts and which way it goes, with an extra arrow at a sharp turn like the points of an M. Letters and digits begin where they begin in school, at the top, with the strokes in the order published handwriting guides give. The first time, each player says which hand they use, from pictures: a small copy of the letter then stands where that hand is not, green for what is done and yellow for where to go next, and all the buttons stand on the hand's side, where they sleep while somebody traces and for half a second after. Before the first touch a ball runs the whole way once. A press on the copy asks again; Cursive uses the same answer, and Guest is asked each time. Words are spelled out of the same lowercase letters, so a young player writes 'cat' with the strokes they practised on c, a and t. Six stages: capitals, small letters, numbers and words, each finished by tracing it through; then less help, with no arrows; then from memory, with only the start ring and the next dot. Every tab is open at every stage, and each player's stage is kept between visits | Letter formation and stroke order, with Again and Next controls so a player can repeat any character, then putting letters together into words |
+| **Likho** | Learn to write Hindi by tracing it. It is a first version. Four sets, each behind a picture of what is in it: the thirty-nine consonants, the thirteen vowels, the matras, which are the signs a vowel becomes beside a consonant, and thirty-two everyday words. Every letter is written stroke by stroke, with a numbered arrow beside each stroke; the line on top always comes last, but for the dot below ड़ and ढ़, and a curve is one stroke. The order of the strokes follows two teachers who write them by hand on video, one the letters and one the matras: their order and direction alone, none of their drawings. Neither shows the sign ँ, whose order is this project's own, and `tools/hindi_strokes.py` lists the few letters written another way on purpose. A matra comes in steps: the vowel, its sign beside a letter already there, the whole syllable, then the sign with other letters. Every matra is written after its letter, the short i too, although it stands before it. A word is written a syllable at a time, then one line over all of it, and its meaning stands beside how it is read: *ghar: house*. How a letter is read is spelled the way the console's language spells. It asks which hand a player uses, as Trace does, and keeps the same answer. Eight stages: consonants, vowels, matras in three parts, words, then less help, then from memory. Played on the Raspberry Pi, the RG40XX V and Android; left out of the ESP32 boards and the Attaky deck for room. | Writing Hindi by hand: the shape of each letter and the order of its strokes, how a vowel changes its form beside a consonant, and putting syllables together into words. Each player's stage is kept between visits |
 | **GRE Words** | **Study** flips a card to its meaning and an example; **Quiz** asks over six levels: pick the meaning, with the wrong ones another part of speech; pick it from four of the same part of speech; pick the word from its meaning; pick the word that fills the gap in its own sentence; tell a word from its look-alikes, the words beside it in the alphabet; and all of them mixed | 250 GRE-level words: uncommon ones, such as *laconic* and *ephemeral*, met more in books than in talk. Each player's level is kept between visits and moves up or down with their quiz answers, every word comes up before any repeats, and a word missed or marked *Didn't* comes back a few words later |
 | **Crossword** | A small crossword made fresh each time from everyday words, each asked by a clue a parent would give ("A pet that barks."). Press a word's squares, or the clue to go to the next word; a row of letter tiles under the grid holds that word's letters, shuffled, and pressing one puts it in the next square. A right word turns green and stays, a wrong one shows red and its letters go back. Eight levels: two crossing words, then three and four; extra tiles that are not in the word; five words; longer words; six; and a grid of seven. **Hint** fills a square. A puzzle finished with no more than one slip counts towards the level | Reading a short clue and spelling the answer: choosing the right letters among a few and putting them in order, with the crossing letters as a check. Each player's level is kept |
 | **Word Search** | Every word in the list is hidden in a grid of letters: drag from its first letter to its last, or tap one end and then the other. Eight levels, each a bigger grid or a new way for a word to run: across only in a 5×6 grid; down as well; longer words; the downward slant; both slants; backwards and upwards; every one of the eight ways; and an 8×10 grid of eight words. A line that is not a word flashes red, and **Hint** lights a word's first letter. A word found shows what it names: box after box along it the letter is scratched away, as on a scratch card, and a picture comes out from under it, so LEG is three legs. All 159 words have their own; a press brings the letters back at once, and one on another letter goes straight on with the next word. A puzzle cleared with no more than one slip counts towards the level, and six dots and a number say how many more the next level takes. **No list** deals the same grids and says how many words are hidden, an empty line for each, but not which: any real word of three letters or more counts, hidden there or not, and Done lights the ones that were missed; it has a level of its own. Two players can pass one console and take turns instead, over four words, each with a colour and a shape of their own: a word marked exactly is a point, one marked with extra letters goes to the other player, and two each is a draw. It plays upright as well as on its side, with the words under the grid | Visual scanning and spelling: holding a word in mind while the eye sweeps rows, columns and diagonals for it, and reading a word backwards. Each player's level is kept |
@@ -683,7 +685,7 @@ comes up, just rarely.
 **Number Line**, **Calendar**, **Color Mix**, **Shapes**, **Odd One**,
 **Money**, **Fractions**, **Percent**, **Roman**, **Pencil Math**, **Sorting**, **Memory**,
 **Cinnamon**, **Flags**, **State Flags**, **State Maps**, **US States**,
-**Space**, **Spanish**, **Botany**, **Human Body**, **Body Systems**, **Animals**, **GRE Words**, **Elements**, **Circuits**, **Word Search**, **Crossword**, **Mix Bag**, **Trace** and **Cursive** are courses:
+**Space**, **Spanish**, **Botany**, **Human Body**, **Body Systems**, **Animals**, **GRE Words**, **Elements**, **Circuits**, **Word Search**, **Crossword**, **Mix Bag**, **Trace**, **Cursive** and **Likho** are courses:
 twelve levels of adding and taking away, twelve of times tables and division,
 seven of counting, eight of adding and taking away with shapes, six of numbers
 to ten on the hands, ten of reading a clock, nine on the number line, four of
@@ -695,7 +697,7 @@ remembering where cards are, six of repeating a sequence, nine of flags and
 capitals, five of state flags, five of state outlines, eight of states,
 capitals and postal codes, eight of the solar system and the sky, ten of
 first words in Spanish, sixteen of plants, twelve of the human body, twelve of how the body works together, fourteen of how animals live, six of vocabulary, nine of the periodic table, twelve of electric circuits, eight of word searches, eight of crosswords, ten of questions from every quiz, six stages of tracing letters, numbers
-and words, five stages of joined-up writing. Each
+and words, five stages of joined-up writing, eight stages of writing Hindi. Each
 player's level in each of them is kept between visits, so a player starts
 where they left off, not at the first level.
 
@@ -713,8 +715,8 @@ some games a dot is more than one answer, and there the dots stand alone: a
 board cleared in few moves in Memory, a round sorted without a slip in
 Sorting, a row of four or more repeated in Cinnamon, a sum with every box
 right first time in Pencil Math, a round matched in Shapes, a whole puzzle in
-Crossword. At the highest level it says "Top level". Trace and Cursive go up
-by finishing letters and have no dots.
+Crossword. At the highest level it says "Top level". Trace, Cursive and Likho
+go up by finishing letters and have no dots.
 
 Within a level, every question comes up once before any comes back, in a new
 order each time round, and a question answered wrong comes back after three
@@ -804,7 +806,7 @@ them:
   that one keeps the console awake as well, for up to half an hour.
 - **The phone is a remote.** It has the arrows, OK, Back and Home, a number
   pad when the screen asks for a PIN, the phone's own keyboard when the
-  screen asks for a name, and a touch pad that draws for Trace and Cursive.
+  screen asks for a name, and a touch pad that draws for Trace, Cursive and Likho.
   In a group game the arrows, OK and Back are under the answers, on the same
   page; a tap folds them into one line, and they fold by themselves where the
   game needs the whole phone.
@@ -1275,6 +1277,7 @@ One screen per game, in launcher order.
   <img src="docs/screens/chess.png" width="300" alt="Chess: legal moves ringed, captures beside the board">
   <img src="docs/screens/seabattle.png" width="300" alt="Sea Battle: hunting the fleet, your sea beside it">
   <img src="docs/screens/cursive.png" width="300" alt="Cursive: tracing the word dog">
+  <img src="docs/screens/likho.png" width="300" alt="Likho: tracing ka, the first letter of Hindi">
 </p>
 <p align="center">
   <img src="docs/screens/signs.png" width="300" alt="Sign ABC: seven lessons, each opened by passing the last">
@@ -2699,7 +2702,7 @@ cmake --build build/host -j
 ./build/host/braino
 ```
 
-On the test bench, all 55 games, the launcher and every system screen run
+On the test bench, all 56 games, the launcher and every system screen run
 from the same code as on a board. The mouse is a finger on the glass, and a
 quick swipe left or right with it turns the page wherever there are Prev and
 Next buttons, as on an Android tablet, but never inside a game. With a gamepad or the arrow
@@ -3255,7 +3258,8 @@ src/
     MazeData.cpp        maze layouts kept out of the redraw logic
     StateData.cpp       50 US states: code, name, capital, tier
     TraceGlyphData.cpp  letter/number stroke guides
-    LetterTracer.cpp    finger-tracing engine shared by Trace and Cursive
+    LetterTracer.cpp    finger-tracing engine shared by Trace, Cursive and Likho
+    LikhoGlyphData.cpp  generated -- see tools/gen_likho_glyphs.py
     LetterTracerArrows.cpp  where the numbered direction arrows go
     LetterTracerWords.cpp   printed words spelled out of the alphabet
     LetterTracerCopy.cpp    the copy beside the letter, the ball, which hand
