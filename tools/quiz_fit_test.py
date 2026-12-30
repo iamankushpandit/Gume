@@ -15,9 +15,9 @@ A game is laid out for text of the boards' sizes. A tablet's text is grown
 with its panel and Hindi stands taller than its line, so a prompt that clears
 the box under it on a board may run under that box there, as Fractions' did
 (issue 436). This starts the PC build with the tablets' text zoom
-(BRAINO_TYPE_ZOOM=tablet) on a panel of 1024x768, opens each game at several
-levels in each language, answers a few questions, and reads what the
-program says of every text (BRAINO_FIT_LOG=1, host/src/HostFit.h):
+(BRAINO_TYPE_ZOOM=tablet) on a panel of 1024x768, opens each game, answers a
+few questions, and reads what the program says of every text
+(BRAINO_FIT_LOG=1, host/src/HostFit.h):
 
   under    a box, a button or a picture is drawn over part of it
 
@@ -25,7 +25,12 @@ Run it in Linux or WSL after building host/ with the test hooks
 (-DBRAINO_TEST_HOOKS=ON):
 
     python3 tools/quiz_fit_test.py build/walk/braino
-    python3 tools/quiz_fit_test.py build/walk/braino --games fractions --shots out/
+    python3 tools/quiz_fit_test.py build/walk/braino --games fractions --every-level --shots out/
+
+Hindi, whose letters are the tallest, has every game at every one of LEVELS.
+The other languages share them out, a level a game each, so that a run is
+minutes: a fault of one of those at a level it does not get here is found with
+--every-level. It plays lying down, on one size of panel (--panel for others).
 """
 
 import argparse
@@ -43,6 +48,7 @@ from about_fit_test import LANGUAGES, Program
 ROOT = Path(__file__).resolve().parent.parent
 LEVELS = (1, 3, 5, 9)      # a game with fewer opens at its highest
 PRESSES = 3
+AT_ONCE = 3               # programs; this runs beside others in CI
 SLACK = 2                  # panel rows, under one of the canvas (3.2 here)
 
 # Games whose screens are right though more than that is logged: how many panel
@@ -55,16 +61,18 @@ DRAWN_SO = {
     "oddone": (60, EVERY, "\"Top level\" is cleared with the counts beside it and written again"),
     "roman": (70, EVERY, "the same"),
 }
-# Faults this test found that nobody has mended. Take one out as it is mended,
-# and add none.
-KNOWN = {
-    "animals": (8, ("Hindi",), "what is said of an answer runs over the question's box and the answers"),
-    "botany": (8, ("Hindi",), "the same"),
-    "space": (8, ("Hindi",), "the same"),
-    "humanbody": (8, ("Hindi",), "the same"),
-}
-
 UNDER = re.compile(r'^\[fit\] under font=\d+ by=(\d+) "([^"]*)"')
+
+
+def shared(games):
+    """What is played: for each run of the program, its language and the games
+    at each level. Hindi at every level, in two halves; the others a level a
+    game, moved on by one from language to language and game to game."""
+    runs = [("Hindi", [(level, games) for level in half]) for half in (LEVELS[:2], LEVELS[2:])]
+    for n, language in enumerate(name for name in LANGUAGES if name != "Hindi"):
+        runs.append((language, [(level, [game for i, game in enumerate(games) if (i + n) % len(LEVELS) == at])
+                                for at, level in enumerate(LEVELS)]))
+    return runs
 
 
 def courses():
@@ -103,7 +111,7 @@ def press(program, step, least):
     return 1
 
 
-def play(binary, panel, language, games, levels, shots):
+def play(binary, panel, language, rounds, shots):
     data = tempfile.mkdtemp(prefix="quiz-fit-")
     program = Program(binary, panel, data, "tablet", BRAINO_TEXT="", BRAINO_TYPE_ZOOM="tablet",
                       BRAINO_WIFI_IFACE="no-radio")
@@ -113,17 +121,17 @@ def play(binary, panel, language, games, levels, shots):
         program.send("get sound", 'key="sound"', 120)
         for command in ("unlock 0000", "set setup done", "unlock 0000", "set language " + language):
             program.send(command, "ok")
-        pressed = dict.fromkeys(games, 0)
+        pressed = dict.fromkeys((game for _, games in rounds for game in games), 0)
         last = ""
         # Every game at one level, then at the next: a game that was left is
         # kept, and asked about, only until another is opened.
-        for level in levels:
+        for level, games in rounds:
             for game in games:
                 if game == last:
                     program.send("@open maze", "[host] @open")
                     program.settle()
                 last = game
-                known = KNOWN.get(game) or DRAWN_SO.get(game) or (SLACK, (), "")
+                known = DRAWN_SO.get(game) or (SLACK, (), "")
                 most = known[0] if language in known[1] else SLACK
                 program.send("unlock 0000", "ok unlocked")
                 program.send(f"level {game} {level}", "ok ")
@@ -146,7 +154,7 @@ def play(binary, panel, language, games, levels, shots):
                     m = UNDER.match(text)
                     if m and int(m.group(1)) > most:
                         found.append(f"{language} {game} level {level}: {text.strip()}")
-        for game in games:
+        for game in pressed:
             if not pressed[game]:
                 found.append(f"{language} {game}: nothing on it could be pressed, so nothing was tested")
         if program.proc.poll() is not None:
@@ -154,7 +162,7 @@ def play(binary, panel, language, games, levels, shots):
     finally:
         program.stop()
         shutil.rmtree(data, ignore_errors=True)
-    print(f"{language}: {len(games)} games at {len(levels)} levels, {len(found)} lines covered", flush=True)
+    print(f"{language}: {len(pressed)} games at levels {', '.join(str(n) for n, _ in rounds)}, {len(found)} lines covered", flush=True)
     return found
 
 
@@ -162,9 +170,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("binary", help="the PC build's braino")
     parser.add_argument("--panel", default="1024x768")
-    parser.add_argument("--languages", default=",".join(LANGUAGES))
+    parser.add_argument("--every-level", action="store_true", help="every language at every level")
     parser.add_argument("--games", help="these ids alone; otherwise every game that keeps a level")
-    parser.add_argument("--levels", default=",".join(str(n) for n in LEVELS))
     parser.add_argument("--shots", help="keep a picture after every press here")
     args = parser.parse_args()
     if args.shots:
@@ -178,11 +185,12 @@ def main():
         games = [game for game in games if game in wanted]
         if not games:
             return 0
-    levels = [int(n) for n in args.levels.split(",")]
     print(f"{len(games)} games: {' '.join(games)}", flush=True)
-    with ThreadPoolExecutor(3) as pool:
-        runs = [pool.submit(play, args.binary, args.panel, language, games, levels, args.shots)
-                for language in args.languages.split(",")]
+    plan = [(language, [(level, games) for level in LEVELS]) for language in LANGUAGES] \
+        if args.every_level else shared(games)
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        runs = [pool.submit(play, args.binary, args.panel, language, rounds, args.shots)
+                for language, rounds in plan]
         failed = [line for run in runs for line in run.result()]
     for line in failed:
         print("  " + line)
