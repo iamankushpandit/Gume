@@ -498,6 +498,17 @@ def check_agreement(problems, section, body, relative):
                 "platformio.ini [%s] says %s=%s but include/%s says %s=%s"
                 % (section, macro, found.group(1), relative, field, stated))
 
+    # TFT_eSPI's ST7789 sequence turns inversion on by itself, so
+    # invertColours only says it again. Issue 200's board was sent three
+    # builds, all inverted, because nobody knew.
+    if (re.search(r"-D\s*ST7789_DRIVER\b", body)
+            and labelled.get("invertColours") == "true"):
+        problems.append(
+            "platformio.ini [%s] is an ST7789 board and include/%s sets "
+            "invertColours, which changes nothing there: the driver inverts "
+            "by itself. Say -D TFT_INVERSION_OFF=1 for a panel that wants none"
+            % (section, relative))
+
 
 def main():
     problems = []

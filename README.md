@@ -417,10 +417,9 @@ listings, and nothing on it says which glass is inside: the owner who reported
 it in [issue 200](https://github.com/iamankushpandit/Gume/issues/200) and
 another owner in the same thread had the two controllers from the same
 supplier. The profile (`esp32-2432s028-st7789.h`) is the inverted profile
-with the display told the ST7789 sequence in BGR order -- witnessmenow's
-`CYD2USB` setup, which is what the reporter runs the board with -- plus the
-same runtime inversion the inverted-panel board uses, which that setup does
-not have. The two profiles differ in exactly one line, the driver. Every pin
+with the display told the ST7789 sequence in BGR order with inversion off --
+witnessmenow's `CYD2USB` setup, which is what the reporter runs the board
+with. Only the display's own settings differ. Every pin
 is the inverted board's, including the backlight on GPIO21, and so is
 everything measured there: no battery sense, DAC audio on GPIO26, the RGB
 LED order.
@@ -428,14 +427,10 @@ LED order.
 **Checked on hardware by the reporter, not by the maintainer, who does not
 own this glass.** Each build was handed to the reporter from the pull
 request's CI run, which attaches every product image to the run for exactly
-this. Touch and all four rotations are right. The colours took three builds
-and were settled by photographs: without inversion the panel drew every
-colour inverted, and with the order flipped it drew them inverted and
-red/blue exchanged -- the launcher's blue, teal and coral tiles came out
-blue, blue and yellow, and the Dark theme came out white. A written "the
-colours are swapped" cannot tell inversion from colour order, because
-inverted red is cyan; a photograph of the launcher can. The third build is
-what this paragraph will be updated against.
+this. Touch and all four rotations are right; the colours are not confirmed
+yet. Three builds drew every colour as its opposite: the display library
+turns inversion on by itself for this controller, and none of the three
+turned it off again. The fourth does, and waits for the reporter's photograph.
 
 ### E32R32P (3.2-inch ST7789P3)
 

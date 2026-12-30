@@ -40,23 +40,18 @@
  *
  * HOW THIS ONE WAS ESTABLISHED. Reported in issue 200 by an owner of the
  * board: the inverted image draws it correctly but washed out. Three builds
- * went to the reporter, and the answer came from their photographs, not
- * from the words:
+ * went to the reporter, and all three drew every colour as its opposite:
  *
- *   ST7789, BGR, no inversion     every colour inverted (described as
- *                                 "vivid but red is blue")
- *   ST7789, RGB, no inversion     inverted AND red/blue exchanged: the
- *                                 launcher's blue, teal and coral tiles
- *                                 drew blue, blue and yellow, and the
- *                                 Dark theme drew white where black is
- *   ST7789, BGR + invertColours   this file
+ *   BGR, inversion not mentioned   inverted
+ *   RGB, inversion not mentioned   inverted, and red and blue exchanged
+ *   BGR + invertColours            inverted, the same as the first
  *
- * The lesson is the inverted sibling's again: a report that the colours
- * are "swapped" cannot tell inversion from colour order, because inverted
- * red IS cyan. Ask for a photograph of the launcher, whose three tile
- * fills and two themes are known values, and read the mapping off it.
- * The maintainer does not own this glass; every display fact here is the
- * reporter's measurement, and the docs page says what was confirmed when.
+ * TFT_eSPI's ST7789 sequence turns inversion ON by itself as it ends, so
+ * "not mentioned" was on, and `invertColours` only sent the same command
+ * again. The panel wants it off, which is TFT_INVERSION_OFF in
+ * platformio.ini -- in the reporter's own configuration from the first day.
+ * The maintainer does not own this glass, and the build with it off is still
+ * to be confirmed by the reporter; the docs page says what was confirmed when.
  *
  * NOT TO BE CONFUSED WITH the Rv3 profile that existed until 5.10.0, which
  * also said ST7789 but put the backlight on IO27 and used rotation 1. That
@@ -85,7 +80,7 @@ inline constexpr BoardProfile BOARD = {
         /* portraitRotation     */ 0,
         /* backlightPin         */ 21,
         /* backlightActiveHigh  */ true,
-        /* invertColours        */ true,
+        /* invertColours        */ false,
     },
 
     /* Measured working on this board. */
@@ -171,6 +166,7 @@ inline constexpr BoardProfile BOARD = {
         /* b           */ 17,
         /* commonAnode */ true,
         /* expander    */ 0,
+        /* pixel       */ PIN_NONE,
     },
 
     /* GPIO26 (DAC channel 2) feeds an onboard SC8002B amplifier and the JST

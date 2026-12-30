@@ -1054,12 +1054,15 @@ ESP32-2432S028R. `docs/PORTING.md` is the checklist for adding a board.
 - **A colour report in words cannot tell inversion from colour order.**
   Inverted red is cyan, which a person calls "blue", so "red comes out blue"
   is read as the BGR bit and is just as likely the inversion. Issue 200's
-  board took three builds for that reason: the first report in words was
-  fitted to the wrong fault, and the photographs that followed fitted every
-  colour on the screen to inversion plus a red/blue swap at once. Ask for a
-  photograph of the launcher -- its three tile fills and the theme's bar
-  and text are known values -- and read the mapping off it before changing
-  a flag.
+  board was sent a build with the wrong order for that reason. Ask for a
+  photograph of the launcher or Color Mix, whose colours are known, and read
+  the mapping off it before changing a flag.
+- **TFT_eSPI's ST7789 sequence turns inversion on by itself.** So an ST7789
+  board that says nothing about inversion is inverted -- which is what the
+  E32R32P's panel wants, and why it is right -- and `invertColours` changes
+  nothing on one. A panel that wants none says `-D TFT_INVERSION_OFF=1`.
+  Issue 200's board was sent three builds, all inverted, before anybody read
+  the sequence; `check_boards.py` refuses `invertColours` on an ST7789 board.
 - **The boot log states what the board IS.** `[boot] device=...` is the
   firmware's own id (`Board::deviceId()`), never the MAC -- see "No identifiers
   in this repository". `board=` and `panel=` are compiled in and therefore
