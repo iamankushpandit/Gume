@@ -206,7 +206,7 @@ void ObjectAddGame::eraseShape(Ui::Renderer& tft, const Rect& panel, uint8_t cou
                                uint8_t idx) const {
     int16_t cx, cy, r;
     cell(layoutFor(tft.width(), tft.height()), panel, count, idx, cx, cy, r);
-    tft.fillRect(cx - r - 1, cy - r - 1, 2 * r + 3, 2 * r + 3, Ui::panel());
+    ShapeArithQuiz::eraseShape(tft, cx, cy, r, Ui::panel());
 }
 
 /* A new game is a new score, not a new start: the level is the player's,
