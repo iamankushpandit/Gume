@@ -11,6 +11,7 @@
 
 #include <stdint.h>
 
+struct Rect;
 class TFT_eSPI;
 namespace Ui {
 class Renderer;
@@ -105,8 +106,7 @@ bool drawPicture(TFT_eSPI& panel, uint8_t picture, float x, float y, float w, fl
  * it from the drawing the small one was made from (host/src/HostFlagArt.h).
  * False, with nothing drawn, for a picture the platform has no better one of
  * -- Sign ABC's hands -- and always on a board, whose pictures these are. */
-bool drawImage(Ui::Renderer& on, const void* image, int16_t x, int16_t y, int16_t w, int16_t h,
-               uint16_t ground, uint16_t ink);
+bool drawImage(Ui::Renderer& on, const void* image, const Rect& box, uint16_t ground, uint16_t ink);
 
 /* Whether the panel driver itself draws accents, Cyrillic and the Hindi
  * shapes of LangText.h. A board's driver has ASCII only, and

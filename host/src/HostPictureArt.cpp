@@ -38,6 +38,7 @@
 #include "map_n_flag.h"
 #include "ui/PanelArt.h"
 #include "ui/Renderer.h"
+#include "ui/Ui.h"
 
 using HostPictureArt::fill;
 
@@ -166,8 +167,8 @@ static const char* mapNFlagCode(const mnf_img_t* image, HostFlagArt::Kind& kind)
     return nullptr;
 }
 
-bool PanelArt::drawImage(Ui::Renderer& on, const void* image, int16_t x, int16_t y, int16_t w, int16_t h,
-                         uint16_t ground, uint16_t ink) {
+bool PanelArt::drawImage(Ui::Renderer& on, const void* image, const Rect& box, uint16_t ground,
+                         uint16_t ink) {
     Ui::Renderer* panel = on.physicalRenderer();
     const int fine = panel->finePixels();
     HostFlagArt::Kind kind = HostFlagArt::COUNTRY_FLAG;
@@ -177,10 +178,10 @@ bool PanelArt::drawImage(Ui::Renderer& on, const void* image, int16_t x, int16_t
     auto real = [fine](float origin, float at, float scale) {
         return static_cast<int>(std::lround((origin + at * scale) * fine));
     };
-    const int left = real(on.imageOriginX(), x, on.imageScaleX());
-    const int top = real(on.imageOriginY(), y, on.imageScaleY());
-    const int boxW = real(on.imageOriginX(), x + w, on.imageScaleX()) - left;
-    const int boxH = real(on.imageOriginY(), y + h, on.imageScaleY()) - top;
+    const int left = real(on.imageOriginX(), box.x, on.imageScaleX());
+    const int top = real(on.imageOriginY(), box.y, on.imageScaleY());
+    const int boxW = real(on.imageOriginX(), box.x + box.w, on.imageScaleX()) - left;
+    const int boxH = real(on.imageOriginY(), box.y + box.h, on.imageScaleY()) - top;
     int pw = 0, ph = 0;
     if (!HostFlagArt::fit(kind, code, boxW, boxH, pw, ph)) return false;
     auto wide = [](uint16_t c) {
