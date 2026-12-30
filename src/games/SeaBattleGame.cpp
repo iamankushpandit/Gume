@@ -9,6 +9,7 @@
 
 #include "SeaBattleGame.h"
 
+#include "engine/Heard.h"
 #include <esp_system.h>   // esp_random(), for laying out a fleet
 #include <string.h>
 
@@ -334,6 +335,7 @@ void SeaBattleGame::fireAt(AppContext& host, uint8_t cell) {
 
     if (us.hitsScored >= FLEET_CELLS) {
         won_ = true;
+        Heard::finished();
         host.playSound(Sound::Victory);
     } else {
         /* Hand over. The curtain is what makes two players on one console

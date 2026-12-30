@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "WhackAMoleGame.h"
+#include "engine/Heard.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
 
@@ -168,6 +169,7 @@ void WhackAMoleGame::recordMiss() {
     }
     if (missStreak_ >= 10) {
         gameOver_ = true;
+        Heard::finished();
         activeCell_ = -1;
         nextSpawnAt_ = 0;
     }

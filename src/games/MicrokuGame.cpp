@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "MicrokuGame.h"
+#include "engine/Heard.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
 
@@ -298,6 +299,7 @@ void MicrokuGame::update(AppContext& host, const TouchPoint& touch) {
         selected_ = -1;
         if (complete()) {
             solved_ = true;
+            Heard::finished();
             ++solvedThisRun_;
             if (host.saveBestScore(microkuAppMetadata().score->bestKey, size_, false)) {
                 bestSize_ = size_;

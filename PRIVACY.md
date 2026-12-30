@@ -45,6 +45,14 @@ All of this is kept on the device and nowhere else:
 - **Progress, for each player:** scores, the level reached in each game, how
   well each item is known in games that track it, saved games, a thirty-day
   practice history, and which games that player sees.
+- **How each player gets on, for the administrator:** for each game played, the
+  last eight weeks: how many questions, how many right, how many of those were
+  on harder levels, the level and the day it was last played, or how many games
+  were finished and won. No question and no answer is kept. The administrator
+  reads it in Progress, and it cannot be given to a player. It is only for the
+  administrator, and it never leaves the console: not to phones, not over
+  Bluetooth, not over the cable, and not into a log. It goes when the player is
+  removed and when the console is reset.
 - **Settings:** display, sound, sleep, time zone and similar choices; the
   Wi-Fi network name and password; and the administrator's PIN.
 - **Names for other consoles,** if the administrator gives any. They are
@@ -206,8 +214,8 @@ given to join a group game are never stored, and that what a phone types
 into a screen is kept, with whether the page is up just now, how many phones have
 it open, and the code.
 
-**Never:** player names, profile names, answers, practice history, the Wi-Fi
-password or any location. Braino does not read a location on any device.
+**Never:** player names, profile names, answers, practice history, how a player
+gets on, the Wi-Fi password or any location. Braino does not read a location on any device.
 
 ## Platform notes
 

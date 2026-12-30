@@ -14,7 +14,7 @@ Keep keepsGame() const;                                   // what leaving keeps
 void resume(AppContext& host, uint32_t awayMs);           // optional
 ```
 
-System/UI screens that genuinely need privileged access still subclass `Game` directly and keep the `GameHost&` signatures. Right now that list is exactly: Launcher, Settings, Wi-Fi, Profiles, Scores, About, System Info and Nearby, Expansions in `src/wasm`, and the runtime's own `CarryOnScreen`, `SplashScreen`, `SetupScreen`, `SearchScreen` and `CompatibilityScreen` in `src/engine`. Guard protected actions with `requireCapability()`. Profiles guards one more thing of its own: a change to a player is the administrator's, with the PIN given on that visit (`PickerEdit.h`, `ProfileApp::editAllowed()`; the root CLAUDE.md says why), and a new edit on that screen asks it.
+System/UI screens that genuinely need privileged access still subclass `Game` directly and keep the `GameHost&` signatures. Right now that list is exactly: Launcher, Settings, Wi-Fi, Profiles, Scores, Progress, About, System Info and Nearby, Expansions in `src/wasm`, and the runtime's own `CarryOnScreen`, `SplashScreen`, `SetupScreen`, `SearchScreen` and `CompatibilityScreen` in `src/engine`. Guard protected actions with `requireCapability()`. Profiles guards one more thing of its own: a change to a player is the administrator's, with the PIN given on that visit (`PickerEdit.h`, `ProfileApp::editAllowed()`; the root CLAUDE.md says why), and a new edit on that screen asks it.
 
 The runtime (`BrainoApp`, `src/engine/AppRuntime.cpp`) calls `begin()` -> `render()` -> `clearDirty()` on launch, then each frame calls `update()` and re-renders only when `needsRender()` is true. On leaving, `end()` is called once via `leaveActiveGame()`, before the next screen's `begin()`.
 
@@ -77,7 +77,7 @@ Inside `render()`, guard static chrome behind `if (needsFullRender())` and draw 
   key for exactly that reason.
 - Assume a fixed 320x240 landscape canvas **unless the app sets `followsLayout`**. That is the default and it is right for almost everything: the runtime forces landscape and scales the canvas up on a bigger panel, so a game gets free upscaling and never thinks about orientation. Piano and Chess are the exceptions.
 - **`followsLayout` is both halves or neither.** An app that sets it honours the owner's orientation AND draws through the raw renderer at the panel's real size, with touch delivered unmapped. Read `tft.width()`/`tft.height()` at render time; never `SCREEN_WIDTH`, `SCREEN_HEIGHT` or `GAME_CANVAS_*`. The two are decided by the same flag on purpose -- a game with real pixels to draw on and canvas coordinates to hit-test against lays a third of itself off the edge of a portrait panel, and the serial log looks perfectly healthy while it does.
-- System/UI apps (Settings, Wi-Fi, System Info, Profiles, Scores, About, Nearby, and any future app-style screens) read `tft.width()` / `tft.height()` at render time rather than the compile-time constants `SCREEN_WIDTH` / `SCREEN_HEIGHT`. Portrait is decided per screen, not owed by every one (the maintainer withdrew the blanket rule in issue 22; see "Rendering model" in the root CLAUDE.md). Use `Ui::drawTab()` + `Ui::drawTabBaseline()` for multi-section content; the tab strip adapts naturally when you divide `tft.width()` at render time.
+- System/UI apps (Settings, Wi-Fi, System Info, Profiles, Scores, Progress, About, Nearby, and any future app-style screens) read `tft.width()` / `tft.height()` at render time rather than the compile-time constants `SCREEN_WIDTH` / `SCREEN_HEIGHT`. Portrait is decided per screen, not owed by every one (the maintainer withdrew the blanket rule in issue 22; see "Rendering model" in the root CLAUDE.md). Use `Ui::drawTab()` + `Ui::drawTabBaseline()` for multi-section content; the tab strip adapts naturally when you divide `tft.width()` at render time.
 - Never read a setting from `board` more than once per screen change in a hot path. `Preferences` is flash-backed, so every getter is an NVS lookup. The frequently-read settings have write-through RAM mirrors in `Board`; add to those rather than reaching for a fresh getter each frame. Never call anything containing a `delay()` from `render()` or `update()`.
 - Don't rebuild content that didn't change. Scrolling changes an offset, not content. Gate expensive rebuilds behind a stale flag.
 - **A full redraw is the exception, and that applies to every game here.**
@@ -243,11 +243,21 @@ What each line is guarding against:
   digit as well).
   Noise around the answer does both of those, which is what these games had.
 
+## What Progress hears
+
+A course says nothing: `Course::Ladder::answer()` notes the answer and its
+level (`engine/Heard.h`), and the runtime puts it in the player's record. A
+game with an ending and no ladder calls `Heard::finished(What)` once, in the
+place its game ends -- `Won` or `Lost` when one person played the computer,
+`Finished` for everything else. A game that asks another game's question calls
+`Heard::answerOf(id, level, levels)` right before its own `answer()`. Nothing
+under this folder but `ProgressApp` reads the record.
+
 ## Adding a game
 
 The full checklist lives in the root `CLAUDE.md` under "Adding a game or an app": work through that, not this summary. It covers the docs, the screenshots and the verification steps, which is where things have actually been shipped broken. The code edits alone are:
 
-1. In `../catalog/GameListings.cpp`, add the game's listing: one `AppMetadata` block under a `/* <index>: <GameFile> */` line and a `...AppMetadata()` accessor, declared in `GameListings.h`. Never in the game's own `.cpp`: the catalogue is what every build lists, the game's code is what only some builds carry. Keep `id` stable; blurb must stay under ~46 chars. The listing also owns launcher icon, launcher index and default visibility, and last the game's own version: 1 for a new game, raised only when the game plays or looks so that a player would call it another version, never for a fix, with its row in `docs/GAME-VERSIONS.md` in the same commit (issue 191; `check_catalog.py` holds the two together). The splash and About show it; nothing sends it.
+1. In `../catalog/GameListings.cpp`, add the game's listing: one `AppMetadata` block under a `/* <index>: <GameFile> */` line and a `...AppMetadata()` accessor, a `LISTING()` line in `GameListings.h`. Never in the game's own `.cpp`: the catalogue is what every build lists, the game's code is what only some builds carry. Keep `id` stable; blurb must stay under ~46 chars. The listing also owns launcher icon, launcher index and default visibility, and last the game's own version: 1 for a new game, raised only when the game plays or looks so that a player would call it another version, never for a fix, with its row in `docs/GAME-VERSIONS.md` in the same commit (issue 191; `check_catalog.py` holds the two together). The splash and About show it; nothing sends it.
 2. If the game records a score, declare one `AppScoreInfo` there too and point the listing at it; the game reads it as `...AppMetadata().score`.
 2b. If it asks questions at levels, make it a course (above): the level from `courseLevel()`, never from the score.
 2c. `GameInstances.h`: add the game's class to the arena's list, and in `../engine/AppRegistry.cpp` the one-line accessor, written `Seat<NewGame, GameBuild::has("<id>")>::in(games)` like its neighbours. That form is what lets a build leave the game's code out and still list it; no file here reads `GUME_GAMES_OUT`, and `python tools/game_libs.py` shows which files it takes to be the game's. `tools/check_game_libs.py` holds all three, and that a game with a level shows how far the next one is.

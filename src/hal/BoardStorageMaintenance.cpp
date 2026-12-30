@@ -18,8 +18,8 @@ namespace {
 
 /* A player's own files (DataFiles.h): every one is named "p<slot>-<rest>", so
  * they are cleared and moved here with the player's NVS keys, without this
- * file knowing what any of them holds. Practice history is the only kind today
- * -- one file a game -- and a player holds at most PLAYER_FILES_MAX. */
+ * file knowing what any of them holds. There are two kinds today: practice
+ * history, one file a game, and how the player gets on, five files. A player holds at most PLAYER_FILES_MAX. */
 constexpr uint8_t PLAYER_FILES_MAX = 24;
 struct PlayerFiles {
     char rest[PLAYER_FILES_MAX][32];   // the part after "p<slot>-"

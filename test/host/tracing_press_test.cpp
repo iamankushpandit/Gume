@@ -83,15 +83,17 @@ const char* tr(const char* s) { return s; }
 
 namespace {
 AppScoreInfo score{};
-AppMetadata listing{};
-}   // namespace
-const AppMetadata& traceAppMetadata() {
-    listing.title = "T";
+AppMetadata listing() {
+    AppMetadata m{};
+    m.title = "T";
     score.bestKey = "best";
-    listing.score = &score;
-    return listing;
+    m.score = &score;
+    return m;
 }
-const AppMetadata& cursiveAppMetadata() { return traceAppMetadata(); }
+}   // namespace
+/* In place of catalog/GameListings.cpp's two. */
+extern const AppMetadata TRACE_METADATA = listing();
+extern const AppMetadata CURSIVE_METADATA = listing();
 
 namespace {
 
@@ -199,6 +201,9 @@ struct Player : AppContext {
     void goHome() override {}
     void relaunchActiveGame() override {}
     uint8_t courseLevel(uint8_t) override { return 1; }
+    uint8_t courseLevelOf(const char*, uint8_t) override { return 1; }
+    bool quizAt(uint8_t, Quiz::Source&) override { return false; }
+    uint8_t practiceDays(uint8_t, uint16_t*, Practice::Summary*) override { return 0; }
     void setCourseLevel(uint8_t, uint8_t) override {}
     uint8_t consolePlayerCount() override { return 0; }
     uint8_t consolePlayerActive() override { return 0; }

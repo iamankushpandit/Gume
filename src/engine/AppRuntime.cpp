@@ -610,6 +610,7 @@ void BrainoApp::loop() {
             activeGame_->update(*this, touch);
             updating_ = nullptr;
         }
+        tickProgress(touch.down);   // what the game says was answered or finished
         runDeferredMove();
         withdrawKeys();
         /* The runtime asks Carry on / New game on its own screen, drawn as
@@ -804,6 +805,8 @@ void BrainoApp::leaveActiveGame() {
     noteGameLeft();     // before end(): the question is about the game as it stood
     activeGame_->end(*this);
     if (practiceOn_) practiceEnd();   // a visit the game did not close is closed for it
+    noteProgress();     // a game may answer and leave in one frame
+    writeProgress();
     /* A system screen lives in the arena only while it is open: destroyed
      * here, after end(), and before the heap is compared below. See
      * engine/ScreenArena.h. */

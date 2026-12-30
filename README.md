@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-98.2%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-98.3%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -101,8 +101,8 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 54 |
-| Flash | 3,604,053 / 3,670,016 bytes of the app partition (**98.2%**) |
-| RAM | 103,388 / 327,680 bytes (**31.6%**) |
+| Flash | 3,609,457 / 3,670,016 bytes of the app partition (**98.3%**) |
+| RAM | 101,916 / 327,680 bytes (**31.1%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -572,7 +572,7 @@ needs a small program of its own on the board, about 81 KB, and the only way
 to find that room is for the board's image to carry fewer built-in games. So
 the ESP32 images leave out **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
-and the card-game program in, the image is 98.2% of its space. All three games are still listed on those boards:
+and the card-game program in, the image is 98.3% of its space. All three games are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
 says the game is not on this console, that it was removed to optimize it, and
 which consoles it is now available on. US States, the third of the set, stays
@@ -2019,7 +2019,7 @@ of the screen does not blink.
 
 ### Scores, Profiles, About and System Info
 
-Four more screens, all of them ordinary `Game` subclasses like everything else:
+Five more screens, all of them ordinary `Game` subclasses like everything else:
 
 - **Profiles** -- shown at boot; picks whose scores are being written. Carries
   the Braino! product mark at the top, the copyright line centred at its foot
@@ -2033,6 +2033,30 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
     — a small recognition for being on top.
   - **Practice** shows how the active player's
     [practice](#practice-at-one-level) is going, day by day.
+- **Progress** -- how each player is getting on, and what to do about it, for
+  the administrator alone. Scores is for players, if you give it to them;
+  Progress is only for you: it cannot be given to a player by any screen or over
+  the cable, no search finds it for one, and it closes when the administrator's
+  session ends.
+  - The first page is one player. At the top is **the one thing to do**: a game,
+    what to do with it, and why. Under it is a word for each of numbers, words,
+    the world, puzzles and board games.
+  - Press a subject for its own suggestion, the game that goes well, the one
+    that is hard, and the last four weeks in numbers. Press the game's name to
+    be told where to find it.
+  - *Getting better* and *finding it hard* compare the last two weeks with the
+    six before, each game with itself, and a right answer on a harder level
+    counts for more, so a player who has moved up a level is not told it went
+    worse. With fewer than twenty answers on either side it does not compare.
+    Practice at a level that is not the player's own is in the last four weeks'
+    numbers and in nothing else: easy answers there are not getting better.
+  - The suggestions are a short list of rules in `src/engine/PlayInsight.h`, over
+    a table of what each level teaches, what comes before it and what shows it
+    differently, in `src/engine/PlayTable.h`; both are tested. They name only
+    games this console plays, and say so when the player has not been given one.
+  - There are no marks and no comparing of players. The record holds counts,
+    never a question or an answer, fills in from ordinary play and from
+    Practice, and never leaves the console.
 - **About** -- what each game is for, in a parent's words, plus a **What the
   radios do** page. Every fact on that page is read from the running system
   rather than typed in: the playable app list comes from `AppRegistry`, the
@@ -2075,6 +2099,11 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
 <p align="center">
   <img src="docs/screens/scores-mine.png" width="360" alt="Scores: this player">
   <img src="docs/screens/scores-device.png" width="360" alt="Scores: device best">
+</p>
+
+<p align="center">
+  <img src="docs/screens/progress-player.png" width="360" alt="Progress, for the administrator: one thing to do, and a word for each subject">
+  <img src="docs/screens/progress-subject.png" width="360" alt="Progress: a subject's suggestion, what goes well and what is hard">
 </p>
 
 <p align="center">
@@ -2203,8 +2232,9 @@ researchers who would like to run one are invited to
 
 No accounts, analytics, telemetry, or personal-data collection. The optional
 Wi-Fi and Bluetooth LE features make only the limited exchanges described
-below, and each one is listed. Scores and mastery data live in the console's own
-storage and never leave it.
+below, and each one is listed. Scores, mastery data and the eight-week record
+behind [Progress](#scores-profiles-about-and-system-info), which only the
+administrator can open, live in the console's own storage and never leave it.
 
 Wi-Fi connects only to reach an NTP server, to ask `ip-api.com`
 to guess the time zone at each start-up until one is picked (the picker overrides it), and to make
@@ -3111,6 +3141,7 @@ src/
     AppRuntimeLock.cpp  hold-to-unlock guard on the way back
     AppRuntimePose.cpp  auto-rotate: the screen turns when the device does
     AppRuntimeKeep.cpp  the game a player left, kept until another opens
+    AppRuntimeProgress.cpp  what was played, into a player's weekly record
     AppRuntimePractice.cpp  each player's practice record, kept per game
     CarryOnScreen.cpp  the Carry on? / New game question on the way back in
     SplashScreen.cpp  the card every game opens with: icon, title, subtitle
@@ -3170,6 +3201,10 @@ src/
                         deals all of a level before anything repeats
     QuizQuestion.h      one question of any quiz, in one form (pure, host-tested)
     QuizProviders.cpp   which games give Mix Bag questions, or why not
+    Heard.h             the note a game leaves: an answer, or a game finished
+    PlayInsight.cpp     what Progress says of a record, and its rules (pure)
+    PlayTable.h         what each level teaches, and what goes with it (pure)
+    PlayRecord.cpp      eight weeks of play per game: how many, how right (pure)
     PracticeLog.cpp     thirty days of practice per level: right, wrong, time
     ContentLoader.cpp   optional SD-card config (everything has defaults)
   wasm/                 games from a card: WebAssembly games run by wasm3
