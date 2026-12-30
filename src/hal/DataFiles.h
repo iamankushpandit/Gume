@@ -43,7 +43,12 @@
  * letters, digits, '-', '_' and '.'). Whole files only: a read fills exactly
  * `len` bytes or fails, and a write replaces the file atomically (written
  * beside it, then renamed over it), so a power cut mid-write leaves the old
- * file, never half of the new one. */
+ * file, never half of the new one.
+ *
+ * A board's partition has room for every record there can be: five players
+ * with all of theirs are 80 files, 87 blocks of 112. Should something else
+ * fill it, write() makes room by giving up the player's record written longest ago,
+ * and refuses rather than let the file system run out (hal/DataRoom.h). */
 namespace DataFiles {
 
 /* Mounts on first use; cheap afterwards. False when there is nowhere to keep
@@ -66,7 +71,9 @@ void forEach(const char* prefix, void (*visit)(const char* name, void* ctx), voi
 /* Every file: factory reset. */
 void removeAll();
 
-/* For System Info. */
+/* For System Info. Both walk the whole file system: once a screen, never a
+ * frame. totalBytes() is 0 where the files share the device's own storage,
+ * which System Info shows by itself. */
 uint32_t usedBytes();
 uint32_t totalBytes();
 

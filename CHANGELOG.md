@@ -30,6 +30,8 @@ In development on `dev`. Nothing here has shipped; the version carries the
   are never compared. Scores is for players, if you give it to them; Progress is
   only for you, and it never leaves the console.
 
+- **An ESP32 board whose storage is full no longer restarts.** The oldest
+  practice record makes room; System Info shows how full it is.
 - **State Maps, Guess the Flag and State Flags show their Level button
   whole.** The picture's frame covered it.
 - **No words are cut on a tablet in Fractions, Color Mix, Shape & Color,
@@ -65,14 +67,12 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The status light no longer comes on because there is no card.** An ESP32
   board with an empty card slot lit it red at every start and left it on,
   whatever the Light setting said.
-- **A release now ends with a look at the live website**, which asks whether
-  every install button and download is there and is the new version.
-- **Release notes keep their pictures.** They are written in this file with the
-  words, and each release shows them as they were on its day.
+- **A release now ends with a look at the live website**, to see that
+  every install button and download gives the new version.
+- **Release notes keep their pictures.** They are written here with the
+  words, and each release shows them as on its day.
 - **A change is tested sooner.** The screen tests run side by side and a change
-  to one game plays that game; everything runs every night and before a release.
-  A changed board header now rebuilds the firmware by itself, and the bench
-  probes are built by hand, as the README says.
+  to one game plays that game; everything runs nightly and before a release.
 - **Drawing a line in Trace no longer turns the page.** On tablets and on a PC,
   a quick stroke to the side, such as the bar of an A, was taken for a swipe
   and opened another letter. Swipes turn pages outside the games only.

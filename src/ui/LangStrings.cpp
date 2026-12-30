@@ -793,6 +793,7 @@ constexpr char POOL_ES[] =
     "Aqu\207 no\000" // Not here
     "\000" // Commit
     "Enviado a esta consola.\000" // Sent to this console.
+    "Datos de los jugadores\000" // Players' records
     "De la tarjeta.\000" // From the card.
     "Cuatro cifras\000" // Four digits
     "Oc\206ano\000" // Ocean
@@ -1243,6 +1244,7 @@ constexpr char POOL_ES[] =
     "Aqu\207 31 d\207as; luego se borra\000" // Here, 31 days, then dropped
     "Bloqueo: %s\000" // Hold unlock: %s
     "\000" // Pong
+    "Lleno: se borra lo m\205s antiguo\000" // Full: oldest go first
     "Qui\206n est\205 aqu\207.\000" // Who else is here.
     "Se env\207a\000" // Sent
     "Carga del bucle\000" // Loop load
@@ -1998,6 +2000,7 @@ constexpr char POOL_FR[] =
     "Pas ici\000" // Not here
     "\000" // Commit
     "Envoy\206 \202 cette console.\000" // Sent to this console.
+    "Donn\206es des joueurs\000" // Players' records
     "De la carte.\000" // From the card.
     "Quatre chiffres\000" // Four digits
     "Oc\206an\000" // Ocean
@@ -2448,6 +2451,7 @@ constexpr char POOL_FR[] =
     "Ici 31 jours, puis effac\206\000" // Here, 31 days, then dropped
     "Verrou : %s\000" // Hold unlock: %s
     "\000" // Pong
+    "Plein : le plus ancien part\000" // Full: oldest go first
     "Qui est l\202.\000" // Who else is here.
     "Envoy\206\000" // Sent
     "Charge boucle\000" // Loop load
@@ -3203,6 +3207,7 @@ constexpr char POOL_HI[] =
     "\200\233\201\222 \231\233\207\265\000" // Not here
     "\227\210\211\217\000" // Commit
     "\243\226 \227\271\226\205\212 \215\221 \257\216\204\201 \251\200\201\214\000" // Sent to this console.
+    "\210\247\212\201\210\206\200\205\235 \227\230 \210\221\227\371\255\241\276\000" // Players' records
     "\227\201\241\276 \226\216\214\000" // From the card.
     "\223\201\221 \236\237\227 \223\201\210\233\270\000" // Four digits
     "\226\201\251\221\000" // Ocean
@@ -3653,6 +3658,7 @@ constexpr char POOL_HI[] =
     "\200\233\201\222 31 \210\202\231, \210\370\255\221 \210\211\217\201\000" // Here, 31 days, then dropped
     "\212\371\255\227: %s\000" // Hold unlock: %s
     "\215\205\235\251\000" // Pong
+    "\257\221\201: \215\245\221\201\231\216 \215\233\212\216 \233\217\371\276\251\216\000" // Full: oldest go first
     "\220\221 \227\371\235\231 \233\225\214\000" // Who else is here.
     "\257\216\204\203\216 \233\273\000" // Sent
     "\212\263\215 \227\201 \261\205\370\251\000" // Loop load
@@ -4408,6 +4414,7 @@ constexpr char POOL_RU[] =
     "\217\243 \245\242\243\257\272\000" // Not here
     "\214\254\252\252\246\260\000" // Commit
     "\220\260\255\256\236\240\251\243\253\254 \253\236 \273\260\261 \250\254\253\257\254\251\272.\000" // Sent to this console.
+    "\211\236\255\246\257\246 \246\241\256\254\250\254\240\000" // Players' records
     "\223 \250\236\256\260\271.\000" // From the card.
     "\217\261\244\253\254 \265\243\260\271\256\243 \264\246\262\256\271\000" // Four digits
     "\220\250\243\236\253\000" // Ocean
@@ -4858,6 +4865,7 @@ constexpr char POOL_RU[] =
     "\211\242\243\257\272 31 \242\243\253\272, \255\254\260\254\252 \253\243\260\000" // Here, 31 days, then dropped
     "\211\236\252\254\250: %s\000" // Hold unlock: %s
     "\221\254\253\241\000" // Pong
+    "\217\243\260 \252\243\257\260\236: \257\260\236\256\271\243 \261\242\236\251\275\274\260\257\275\000" // Full: oldest go first
     "\214\260\254 \243\267\276 \245\242\243\257\272.\000" // Who else is here.
     "\220\260\255\256\236\240\251\243\253\254\000" // Sent
     "\211\236\241\256\261\245\250\236 \264\246\250\251\236\000" // Loop load

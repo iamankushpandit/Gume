@@ -5611,6 +5611,7 @@ constexpr char POOL_ES[] =
     "\000" // bha
     "Dentro hay una plantita, con una reserva de alimento para empezar.\000" // Inside is a tiny plant, with a store of food to start it off.
     "Nubes\000" // Clouds
+    "Datos de los jugadores\000" // Players' records
     "9 V es demasiado. Protege la bombilla.\000" // 9 V is too much. Protect the bulb.
     "\204C\216mo se llama cuando un animal se confunde con lo que le rodea?\000" // What is it called when an animal blends in?
     "Bogot\212\000" // Bogota
@@ -9159,6 +9160,7 @@ constexpr char POOL_ES[] =
     "Aro gigante\000" // Titan arum
     "Pasar\000" // Pass
     "Los gl\216bulos rojos llevan ox\214geno y dan a la sangre su color.\000" // Red blood cells carry oxygen, and they make blood red.
+    "Lleno: se borra lo m\212s antiguo\000" // Full: oldest go first
     "\204Qu\213 bebida dulce hacen las flores para los insectos?\000" // What sweet drink do flowers make for insects?
     "tri\212ngulo\000" // triangle
     "\204Respiran las plantas?\000" // Do plants breathe?
@@ -14640,6 +14642,7 @@ constexpr char POOL_FR[] =
     "\000" // bha
     "Dedans, il y a une toute petite plante, avec une r\217serve de nourriture pour d\217marrer.\000" // Inside is a tiny plant, with a store of food to start it off.
     "Nuages\000" // Clouds
+    "Donn\217es des joueurs\000" // Players' records
     "9 V, c'est trop. Prot\216ge l'ampoule.\000" // 9 V is too much. Protect the bulb.
     "Comment appelle-t-on un animal qui se fond dans le d\217cor ?\000" // What is it called when an animal blends in?
     "\000" // Bogota
@@ -18188,6 +18191,7 @@ constexpr char POOL_FR[] =
     "L'arum titan\000" // Titan arum
     "Passer\000" // Pass
     "Les globules rouges portent l'oxyg\216ne et rendent le sang rouge.\000" // Red blood cells carry oxygen, and they make blood red.
+    "Plein : le plus ancien part\000" // Full: oldest go first
     "Quelle boisson sucr\217e les fleurs font-elles pour les insectes ?\000" // What sweet drink do flowers make for insects?
     "\000" // triangle
     "Les plantes respirent-elles ?\000" // Do plants breathe?
@@ -32697,6 +32701,7 @@ constexpr char POOL_RU[] =
     "\237\263\236\000" // bha
     "\204\253\261\260\256\246 \277 \250\256\254\266\243\265\253\254\243 \256\236\257\260\243\253\246\243 \246 \245\236\255\236\257 \255\246\267\246, \265\260\254\237\271 \254\253\254 \253\236\265\236\251\254 \256\236\257\260\246.\000" // Inside is a tiny plant, with a store of food to start it off.
     "\217\237\251\236\250\236\000" // Clouds
+    "\211\236\255\246\257\246 \246\241\256\254\250\254\240\000" // Players' records
     "9 \204 \277 \257\251\246\266\250\254\252 \252\253\254\241\254. \211\236\267\246\260\246 \251\236\252\255\261.\000" // 9 V is too much. Protect the bulb.
     "\213\236\250 \253\236\245\271\240\236\243\260\257\275, \250\254\241\242\236 \244\246\240\254\260\253\254\243 \257\251\246\240\236\243\260\257\275 \257 \262\254\253\254\252?\000" // What is it called when an animal blends in?
     "\203\254\241\254\260\236\000" // Bogota
@@ -36245,6 +36250,7 @@ constexpr char POOL_RU[] =
     "\202\252\254\256\262\254\262\236\251\251\261\257 \260\246\260\236\253\246\265\243\257\250\246\247\000" // Titan arum
     "\220\236\257\000" // Pass
     "\213\256\236\257\253\271\243 \250\251\243\260\250\246 \253\243\257\261\260 \250\246\257\251\254\256\254\242, \246 \254\260 \253\246\263 \250\256\254\240\272 \250\256\236\257\253\236\275.\000" // Red blood cells carry oxygen, and they make blood red.
+    "\216\243\260 \252\243\257\260\236: \257\260\236\256\271\243 \261\242\236\251\275\274\260\257\275\000" // Full: oldest go first
     "\213\236\250\254\247 \257\251\236\242\250\246\247 \253\236\255\246\260\254\250 \264\240\243\260\271 \242\243\251\236\274\260 \242\251\275 \253\236\257\243\250\254\252\271\263?\000" // What sweet drink do flowers make for insects?
     "\260\256\243\261\241\254\251\272\253\246\250\000" // triangle
     "\206\271\266\236\260 \251\246 \256\236\257\260\243\253\246\275?\000" // Do plants breathe?

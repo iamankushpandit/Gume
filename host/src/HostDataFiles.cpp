@@ -22,7 +22,6 @@
 
 #include <dirent.h>
 #include <sys/stat.h>
-#include <sys/statvfs.h>
 #include <unistd.h>
 
 #include <cerrno>
@@ -129,12 +128,6 @@ uint32_t DataFiles::usedBytes() {
     return total;
 }
 
-/* What the host's own disk would let this folder grow to, capped where a
- * board's partition is, so System Info reads the same kind of number. */
-uint32_t DataFiles::totalBytes() {
-    struct statvfs fs;
-    if (::statvfs(folder().c_str(), &fs) != 0) return 0;
-    const unsigned long long free = static_cast<unsigned long long>(fs.f_bavail) * fs.f_frsize;
-    const unsigned long long cap = 896ull * 1024;
-    return static_cast<uint32_t>(free < cap ? free : cap);
-}
+/* No partition of its own: the folder may grow as far as the disk, and that
+ * is in System Info already (SystemFacts::storage()). */
+uint32_t DataFiles::totalBytes() { return 0; }

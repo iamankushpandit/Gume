@@ -115,6 +115,9 @@ SOUND_SETS_SYMBOL = "SoundSets::"
 QEMU_ENV = "qemu"
 QEMU_FOLDER = "include/emulator/esp32-qemu"
 QEMU_LINK = re.compile(r"--wrap=")
+# The one call every ESP32 image wraps: src/hal/DataFilesEsp32.cpp mends the
+# core's littlefs, which divides by zero when the data partition is full.
+LFS_WRAP = "-Wl,--wrap=lfs_mount"
 # What only that folder defines: the panel model's namespace, the touch's
 # I2C wraps and the flash guard's.
 # And the screen said in words, which src/ holds behind a macro of its own
@@ -283,8 +286,14 @@ def without_comments(body):
                      if not line.lstrip().startswith(";"))
 
 
+def bodies_of_common(ini):
+    match = re.search(r"^\[common\]$.*?(?=^\[|\Z)", ini, re.M | re.S)
+    return match.group(0) if match else ""
+
+
 def check_qemu_confined(problems):
-    """Only env:qemu names the emulator's folder or wraps a call; it does
+    """Only env:qemu names the emulator's folder or wraps a call, but for the
+    one mend every ESP32 image has (LFS_WRAP); it does
     both; and nothing under src/ includes from that folder."""
     import envs  # tools/envs.py: the one reader of platformio.ini's envs
     ini = envs.read_ini()
@@ -301,6 +310,12 @@ def check_qemu_confined(problems):
     match = re.search(r"^\[env:%s\].*?(?=^\[|\Z)" % QEMU_ENV, ini, re.M | re.S)
     rest = ini[:match.start()] + ini[match.end():]
     rest = without_comments(rest)
+    if LFS_WRAP not in without_comments(bodies_of_common(ini)):
+        problems.append("platformio.ini's [common] no longer has %s; a full data "
+                        "partition restarts a board without it" % LFS_WRAP)
+    if "__wrap_lfs_mount" not in read("src/hal/DataFilesEsp32.cpp"):
+        problems.append("src/hal/DataFilesEsp32.cpp no longer defines __wrap_lfs_mount")
+    rest = rest.replace(LFS_WRAP, "", 1)
     if QEMU_FOLDER in rest:
         problems.append("platformio.ini names %s outside [env:%s]; the QEMU panel "
                         "and touch are that environment's alone" % (QEMU_FOLDER, QEMU_ENV))
