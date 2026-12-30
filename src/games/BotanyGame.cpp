@@ -9,6 +9,7 @@
 
 #include "BotanyGame.h"
 #include "engine/AppRegistry.h"
+#include "TallNote.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
@@ -78,15 +79,30 @@ struct Layout {
     bool centreNote;                          // the note centred in its strip, or at its top
 };
 
-constexpr Layout layoutFor(int16_t w, int16_t h) {
-    return h > w
+constexpr Layout layoutFor(int16_t w, int16_t h, bool tall = false) {
+    Layout l = h > w
         ? Layout{12, 66, static_cast<int16_t>(w - 24), 62,
                  12, 168, static_cast<int16_t>(w - 24), 34, 1, 0, 38,
                  12, 3, static_cast<int16_t>(w / 2 - 10), true}
         : Layout{20, 66, 280, 58,
                  18, 144, 132, 38, 2, 152, 46,
                  14, 2, 150, false};
+    if (!tall) return l;
+    if (h > w) {            // see TallNote.h
+        l.buttonTop = TallNote::PORT_TOP;
+        l.buttonH = TallNote::PORT_H;
+        l.rowStep = TallNote::PORT_STEP;
+    } else {
+        l.panelH = TallNote::LAND_PANEL_H;
+        l.buttonTop = TallNote::LAND_TOP;
+        l.rowStep = TallNote::LAND_STEP;
+        l.centreNote = true;
+    }
+    return l;
 }
+
+/* The layout for the language of now. */
+Layout layoutNow(int16_t w, int16_t h) { return layoutFor(w, h, Lang::tall()); }
 
 /* The note strip runs from the panel's bottom edge to the first answer, so
  * the panel may not grow downwards without the strip moving -- which is why
@@ -137,10 +153,23 @@ static_assert(PORT.panelW - 16 >= 25 * 8 && PORT.noteX + 36 * 6 <= GAME_CANVAS_H
                   PORT.buttonW - 10 >= 20 * 8,
               "the portrait layout is narrower than botany_course_test allows for");
 static_assert(LAND.factLines <= 3 && PORT.factLines <= 3, "drawNote() wraps into three lines at most");
+/* The same in a tall language, whose fact takes TallNote::rows(). */
+constexpr Layout TALL_LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT, true);
+constexpr Layout TALL_PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH, true);
+static_assert(noteH(TALL_LAND) >= TallNote::rows(TALL_LAND.factLines) &&
+                  noteH(TALL_PORT) >= TallNote::rows(TALL_PORT.factLines),
+              "a tall language's fact would run over the question or the answers");
+static_assert(TALL_LAND.buttonTop + TALL_LAND.rowStep + TALL_LAND.buttonH + Ui::BUTTON_SHADOW_DY <=
+                      GAME_CANVAS_HEIGHT &&
+                  TALL_PORT.buttonTop + 3 * TALL_PORT.rowStep + TALL_PORT.buttonH + Ui::BUTTON_SHADOW_DY <=
+                      GAME_CANVAS_WIDTH &&
+                  TALL_LAND.rowStep >= TALL_LAND.buttonH + Ui::BUTTON_SHADOW_DY &&
+                  TALL_PORT.rowStep >= TALL_PORT.buttonH + Ui::BUTTON_SHADOW_DY && TALL_LAND.panelH >= 3 * 18,
+              "a tall language's answers would leave the canvas or meet");
 }  // namespace
 
 Rect BotanyGame::answerRect(uint8_t index, int16_t w, int16_t h) const {
-    const Layout l = layoutFor(w, h);
+    const Layout l = layoutNow(w, h);
     const int16_t col = index % l.cols;
     const int16_t row = index / l.cols;
     return Rect{static_cast<int16_t>(l.buttonX + col * l.colStep),
@@ -148,12 +177,12 @@ Rect BotanyGame::answerRect(uint8_t index, int16_t w, int16_t h) const {
 }
 
 Rect BotanyGame::questionRect(int16_t w, int16_t h) const {
-    const Layout l = layoutFor(w, h);
+    const Layout l = layoutNow(w, h);
     return Rect{l.panelX, l.panelY, l.panelW, l.panelH};
 }
 
 Rect BotanyGame::noteRect(int16_t w, int16_t h) const {
-    const Layout l = layoutFor(w, h);
+    const Layout l = layoutNow(w, h);
     return Rect{l.noteX, noteTop(l), static_cast<int16_t>(w - 2 * l.noteX), noteH(l)};
 }
 
@@ -295,7 +324,7 @@ void BotanyGame::drawQuestion(Ui::Renderer& tft) {
     }
     const int16_t textX = picture ? static_cast<int16_t>(r.x + PLANT_INSET + PLANT_W + 6) : r.x;
     const int16_t textW = picture
-        ? pictureTextW(layoutFor(tft.width(), tft.height()))
+        ? pictureTextW(layoutNow(tft.width(), tft.height()))
         : static_cast<int16_t>(r.w - 16);
     const int16_t textCx = picture ? static_cast<int16_t>(textX + (textW + 8) / 2)
                                    : static_cast<int16_t>(r.x + r.w / 2);
@@ -373,7 +402,7 @@ void BotanyGame::drawPlant(Ui::Renderer& tft, const Rect& panel) {
  * whole before either is written rather than relying on an opaque background
  * colour behind the glyphs. */
 void BotanyGame::drawNote(Ui::Renderer& tft) {
-    const Layout l = layoutFor(tft.width(), tft.height());
+    const Layout l = layoutNow(tft.width(), tft.height());
     const Rect r = noteRect(tft.width(), tft.height());
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
     tft.setTextDatum(TC_DATUM);
@@ -409,7 +438,7 @@ void BotanyGame::drawNote(Ui::Renderer& tft) {
 void BotanyGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
     const int16_t w = tft.width(), h = tft.height();
-    const Layout l = layoutFor(w, h);
+    const Layout l = layoutNow(w, h);
 
     if (!drawnQuestion_) {
         drawQuestion(tft);
