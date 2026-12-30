@@ -1,0 +1,226 @@
+/*
+   SPDX-License-Identifier: GPL-3.0-or-later
+   SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+   Part of Braino! -- https://github.com/iamankushpandit/Gume
+   Free software under GPL-3.0-or-later. Reusing any part of this file, in
+   any work, must keep this notice, credit iamankushpandit as the
+   author, and stay under the same licence with corresponding source
+   offered. See LICENSE and NOTICE.md.
+*/
+
+:root{
+  --ground:#e9ecf1; --surface:#ffffff; --sunk:#f3f5f8; --ink:#12141a; --muted:#545b69; --line:#c9ced8; --edge:#7a8292;
+  --act:#ffd600; --act-ink:#12141a; --act-edge:#12141a; --link:#1b5fa8;
+  --good:#1a7a42; --bad:#b52b33; --good-soft:#dff2e6; --bad-soft:#fbe4e5; --note:#fff3b8;
+  --blue:#2070b8; --green:#1f8a4c; --red:#c4404a; --indigo:#3a3fb8;
+  --body:#262a34; --body-hi:#3d4351; --body-lo:#14161c; --shade:rgba(18,20,26,.22);
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --ground:#0b0c10; --surface:#181b22; --sunk:#101218; --ink:#f5f6f8; --muted:#a9b0bf; --line:#343a47; --edge:#7d8595;
+  --act-edge:#ffd600; --link:#8cc4ff; --good:#5fd38d; --bad:#ff8d92; --good-soft:#143022; --bad-soft:#3a191d; --note:#3a3210;
+  --blue:#1c5f9e; --green:#1a743f; --red:#a8353f; --indigo:#3237a0;
+  --body:#2b303b; --body-hi:#4a5161; --body-lo:#0d0f13; --shade:rgba(0,0,0,.5);
+  color-scheme:dark;
+}}
+:root[data-theme=dark]{
+  --ground:#0b0c10; --surface:#181b22; --sunk:#101218; --ink:#f5f6f8; --muted:#a9b0bf; --line:#343a47; --edge:#7d8595;
+  --act-edge:#ffd600; --link:#8cc4ff; --good:#5fd38d; --bad:#ff8d92; --good-soft:#143022; --bad-soft:#3a191d; --note:#3a3210;
+  --blue:#1c5f9e; --green:#1a743f; --red:#a8353f; --indigo:#3237a0;
+  --body:#2b303b; --body-hi:#4a5161; --body-lo:#0d0f13; --shade:rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+h1{font-size:34px;font-weight:800;letter-spacing:-.025em;line-height:1.1}
+h2{font-size:21px;font-weight:750;letter-spacing:-.012em;line-height:1.2}
+h3{font-size:16px;font-weight:700}
+.muted{color:var(--muted)} .small{font-size:14px}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Buttons are Braino's own tiles: flat, a light top edge, a dark foot. */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:9px 18px;border-radius:9px;border:1.5px solid var(--edge);
+     background:var(--surface);color:var(--ink);font-weight:650;cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--ink)}
+.btn.main{background:var(--act);color:var(--act-ink);border-color:var(--act-edge);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 3px 0 var(--shade);font-weight:750}
+.btn.main:active{transform:translateY(2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 1px 0 var(--shade)}
+.btn.plain{border-color:transparent;background:transparent}
+.btn.plain:hover{border-color:var(--edge)}
+.row.keep{flex-wrap:nowrap} .row.keep>b{white-space:nowrap}
+.btn.big{min-height:52px;font-size:18px;padding:11px 26px}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+
+header.top{display:flex;align-items:center;gap:14px;min-height:60px;padding:8px 22px;background:var(--surface);border-bottom:1px solid var(--line)}
+header.top .mark{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em;color:inherit;text-decoration:none}
+header.top .mark img{height:36px;display:block;background:#12141a;border-radius:8px;padding:4px 5px}
+header.top .name{font-weight:750;font-size:18px;letter-spacing:-.01em}
+header.top .gap{flex:1}
+header.top .bar{width:1px;height:26px;background:var(--line)}
+header.top .btn{min-height:40px;padding:6px 13px}
+
+.app{min-height:100%;display:flex;flex-direction:column}
+@media (min-width:901px){.app:has(#stage){height:100vh}.wsB{overflow:hidden}.stage{min-height:0!important}}
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+.page{width:100%;max-width:1120px;margin:0 auto;padding:44px 28px 56px}
+.page.narrow{max-width:760px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+
+textarea,input[type=text]{width:100%;border:1.5px solid var(--edge);border-radius:9px;background:var(--surface);padding:12px 14px;resize:none}
+textarea::placeholder,input::placeholder{color:var(--muted);opacity:1}
+label{font-weight:650}
+
+.bar-track{flex:none;height:14px;border-radius:7px;background:var(--sunk);border:1px solid var(--edge);overflow:hidden}
+.bar-fill{height:100%;background:var(--act);border-right:2px solid var(--act-edge)}
+
+/* The stage: the game's own colour, as its tile on the launcher has it */
+.stage{position:relative;overflow:hidden;background:var(--mat,var(--blue));color:#fff;display:flex;align-items:center;justify-content:center;min-height:320px}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 4px 0 rgba(255,255,255,.22),inset 0 -5px 0 rgba(0,0,0,.22)}
+.dev{position:relative;flex:none}
+.dev svg.body{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dev canvas{position:absolute;display:block;image-rendering:pixelated;background:#000}
+
+/* Which console it is running in */
+.pick{display:flex;gap:6px;align-items:stretch}
+.pick button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;min-width:78px;min-height:66px;padding:7px 8px 6px;border-radius:9px;border:1.5px solid transparent;background:transparent;color:inherit;cursor:pointer;font-size:13px;font-weight:600;line-height:1.15}
+.pick button svg{height:30px;width:auto;display:block}
+.pick button:hover{border-color:currentColor}
+.pick button[aria-pressed=true]{background:rgba(10,12,18,.55);border-color:#fff}
+
+.dash{border:2px dashed var(--edge);border-radius:10px;background:var(--sunk)}
+
+.thumb{display:block;width:100%;border-radius:5px;background:#000}
+.said{font-weight:600;line-height:1.3}
+
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
+.tag.good{color:var(--good)} .tag.bad{color:var(--bad)} .tag svg{width:18px;height:18px;stroke-width:2.6}
+
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.steps li{display:flex;gap:11px;align-items:center;color:var(--muted)}
+.steps li .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--edge);flex:none;display:grid;place-items:center}
+.steps li.done{color:var(--ink)} .steps li.done .dot{background:var(--good);border-color:var(--good);color:var(--surface)}
+.steps li.now{color:var(--ink);font-weight:700} .steps li.now .dot{border-color:var(--ink);background:var(--act)}
+.steps svg{width:14px;height:14px;stroke-width:3.4}
+@media (prefers-reduced-motion:no-preference){.steps li.now .dot{animation:beat 1.6s ease-in-out infinite}@keyframes beat{50%{transform:scale(.72)}}}
+
+details.log{font-size:14px} details.log summary{cursor:pointer;font-weight:650;padding:6px 0}
+details.log pre{margin:6px 0 0;padding:12px 14px;border-radius:9px;background:#0e1015;color:#dfe4ec;font:13px/1.5 ui-monospace,Consolas,monospace;overflow:auto;max-height:190px;white-space:pre-wrap}
+
+/* ---- B: the strip ---- */
+.wsB{flex:1;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.wsB .stage .pick{position:absolute;left:14px;top:50%;transform:translateY(-50%);flex-direction:column}
+.wsB .stage .acts{position:absolute;right:18px;top:50%;transform:translateY(-50%);display:grid;gap:10px;width:216px}
+.wsB .stage .acts .btn{justify-content:flex-start;border-color:transparent;width:100%;white-space:nowrap}
+.strip{display:flex;gap:0;align-items:stretch;background:var(--surface);border-top:1px solid var(--line);padding:16px 22px 18px;overflow-x:auto}
+.frame{flex:none;width:176px;padding:0;border:0;background:transparent;text-align:left;cursor:pointer;border-radius:9px;display:flex;flex-direction:column;gap:7px;position:relative}
+.frame .pic{border:3px solid transparent;border-radius:9px;padding:2px;display:block}
+.frame:hover .pic{border-color:var(--edge)}
+.frame.now .pic{border-color:var(--ink)}
+.frame .n{font-size:13px;color:var(--muted);font-weight:650}
+.frame .said{font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.join{flex:none;width:34px;display:grid;place-items:start center;padding-top:52px;color:var(--edge)}
+.nextframe{flex:1;min-width:380px;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr;gap:8px 14px;padding:12px 14px 14px;align-items:end}
+.nextframe label{grid-column:1/-1;font-size:18px;font-weight:750;letter-spacing:-.01em}
+.nextframe textarea{height:100%;min-height:78px}
+
+/* ---- start ---- */
+.startbox{display:grid;grid-template-columns:1fr;gap:12px}
+.startbox textarea{min-height:120px;font-size:19px;line-height:1.4}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.row.end{justify-content:space-between}
+.eg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:14px}
+.eg>button,.shelf .tile{display:block;width:100%;border:0;text-align:left;cursor:pointer;font:inherit;border-radius:12px;padding:10px 10px 13px;color:#fff;text-decoration:none;background:var(--mat);box-shadow:inset 0 3px 0 rgba(255,255,255,.25),inset 0 -4px 0 rgba(0,0,0,.22)}
+.eg>button:hover,.shelf .tile:hover{outline:3px solid var(--ink);outline-offset:2px}
+.eg b,.shelf .tile b{display:block;font-size:17px;margin:9px 4px 1px;letter-spacing:-.01em}
+.eg span,.shelf .tile span{display:block;font-size:14px;margin:0 4px;opacity:.95;line-height:1.35}
+
+/* ---- questions ---- */
+.choice{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.choice button{display:grid;gap:12px;justify-items:center;text-align:center;padding:20px 18px 18px;border-radius:12px;border:1.5px solid var(--edge);background:var(--surface);cursor:pointer}
+.choice button svg{width:100%;max-width:230px;height:auto}
+.choice button[aria-pressed=true]{border:3px solid var(--ink);padding:18.5px 16.5px 16.5px}
+.plays{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0;padding:0;list-style:none}
+.plays li{display:flex;gap:9px;align-items:center;font-weight:600}
+.plays li svg.k{height:28px;width:auto} .plays li.no{color:var(--muted)}
+
+/* ---- every console ---- */
+.all{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:22px}
+.one{border-radius:12px;overflow:hidden;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column}
+.one .mat{background:var(--mat);height:210px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.one .txt{padding:14px 16px 16px;display:grid;gap:6px}
+.one.failed{border:2.5px solid var(--bad)}
+
+/* ---- the card ---- */
+.cards{display:grid;gap:12px;margin:18px 0}
+.sd{display:grid;grid-template-columns:52px 1fr auto;gap:18px;align-items:center;text-align:left;padding:14px 18px;border-radius:12px;border:1.5px solid var(--edge);background:var(--surface);cursor:pointer;width:100%}
+.sd[aria-pressed=true]{border:3px solid var(--ink);padding:12.5px 16.5px}
+.sd>svg{width:46px;height:auto}
+ol.after{counter-reset:s;list-style:none;margin:16px 0 0;padding:0;display:grid;gap:14px}
+ol.after li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:14px}
+ol.after li::before{content:counter(s);width:32px;height:32px;border-radius:50%;background:var(--act);color:#12141a;border:1.5px solid var(--act-edge);font-weight:800;display:grid;place-items:center}
+
+.banner{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;padding:14px 22px;background:var(--bad-soft);border-top:1px solid var(--line)}
+.banner.good{background:var(--good-soft)}
+.workbox{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px;flex:1;min-width:420px;padding:12px 18px;align-content:center}
+.workbox .bar-track{grid-column:1/-1}
+
+@media (min-width:1700px){
+  body{font-size:18px} h1{font-size:42px} h2{font-size:24px} h3{font-size:18px}
+  .page{max-width:1340px;padding-top:64px} .page.narrow{max-width:880px}
+  .small,.tag,details.log{font-size:16px}
+  .frame{width:232px} .join{padding-top:70px} .nextframe label{font-size:21px} .frame .said{font-size:17px} .frame .n{font-size:15px}
+  .one .mat{height:270px} .all{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))} .pick button{min-width:96px;font-size:15px} .pick button svg{height:38px} .wsB .stage .acts{width:240px;right:28px}
+  .startbox textarea{font-size:23px;min-height:150px} .eg b,.shelf .tile b{font-size:20px} .eg span,.shelf .tile span{font-size:16px}
+}
+/* Narrow, which is also 200% zoom: one column, everything still there. */
+@media (max-width:900px){
+  .page{padding:26px 18px 40px} h1{font-size:28px}
+  header.top{padding:8px 14px;gap:8px;flex-wrap:wrap}
+  header.top .mark span,header.top .bar{display:none}
+  .stage{height:330px;min-height:330px;flex:none!important}
+  .wsB{grid-template-rows:auto auto auto} .wsB .stage .pick,.wsB .stage .acts{display:none}
+  .wide{display:none!important}
+  .strip{flex-wrap:wrap;row-gap:16px;padding:14px} .nextframe{order:-1;flex:none;width:100%;min-width:0;grid-template-columns:1fr} .strip .join.last{display:none}
+  .workbox{order:-1;flex:none;width:100%;min-width:0;grid-template-columns:1fr}
+  .frame{width:140px} .join{width:24px;padding-top:40px}
+  .banner{grid-template-columns:auto 1fr} .banner>:last-child{grid-column:2;justify-self:start} .choice{gap:10px} .choice button{padding:14px 10px}
+  .sd{grid-template-columns:40px 1fr}.sd .btn{grid-column:1/-1}
+  .narrowbar{display:flex!important}
+}
+.narrowbar{display:none;gap:8px;padding:10px 14px;background:var(--surface);border-top:1px solid var(--line);flex-wrap:wrap}
+.narrowbar .btn{flex:none;min-height:42px;padding:6px 12px}
+.narrowbar select{border:1.5px solid var(--edge);border-radius:9px;background:var(--surface);padding:6px 10px;min-height:42px}
+
+
+/* What the drawings did not need: a page that waits, asks and is read aloud */
+[hidden]{display:none!important}
+.unseen{position:absolute;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+button:disabled,.btn[aria-disabled=true]{opacity:.5;cursor:default}
+.stage canvas{cursor:pointer;touch-action:none}
+.stage .over{position:absolute;inset:auto 0 0 0;padding:10px 12px;background:rgba(10,12,18,.88);color:#fff;font-size:15px;display:grid;gap:8px;justify-items:start}
+.thumb{height:auto}
+.shelf>div{display:grid;gap:6px;align-content:start} .shelf .btn{min-height:34px;padding:3px 10px;font-size:14px;justify-self:start}
+.frame .back{align-self:flex-start;min-height:32px;padding:3px 10px;font-size:14px}
+.framebox{flex:none;display:flex;flex-direction:column;gap:6px}
+dialog{border:1.5px solid var(--edge);border-radius:14px;background:var(--surface);color:var(--ink);padding:24px;width:min(640px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto}
+dialog::backdrop{background:rgba(8,10,14,.6)}
+dialog h2{margin-bottom:10px} dialog .row{margin-top:18px}
+.ticks{display:grid;gap:8px;margin:12px 0;padding:0;list-style:none} .ticks label,.fields .ticks label{display:flex;gap:10px;align-items:center;font-weight:500}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--link);flex:none}
+.fields{display:grid;gap:14px} .fields label{display:grid;gap:6px}
+.terms{max-height:280px;overflow:auto;white-space:pre-wrap;background:var(--sunk);border:1px solid var(--line);border-radius:9px;padding:14px 16px;font-size:15px}
+.wrong{color:var(--bad);font-weight:650} .wrong:empty{display:none}
+code,.path{font-family:ui-monospace,Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+pre.path{white-space:pre-wrap;background:var(--sunk);border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin:8px 0}
+.checks{list-style:none;margin:20px 0 0;padding:0;display:grid} .checks li{display:grid;grid-template-columns:120px 1fr;gap:4px 14px;padding:12px 0;border-top:1px solid var(--line)}
+.checks pre{grid-column:2;margin:4px 0 0;white-space:pre-wrap;font-size:13px;background:var(--sunk);padding:10px 12px;border-radius:9px;overflow:auto;max-height:200px}
+.one .mat img{max-width:88%;max-height:84%;border:5px solid var(--body);border-radius:6px;background:#000}
+footer.foot{padding:14px 28px 22px;color:var(--muted);font-size:14px;display:flex;gap:18px;flex-wrap:wrap;align-items:center} footer.foot .btn{min-height:34px;padding:3px 10px;font-size:14px}
+@media (max-width:900px){.framebox .back{align-self:stretch}.checks li{grid-template-columns:1fr}.checks pre{grid-column:1}}
+.stage .nofont{position:absolute;left:18px;bottom:10px;color:#fff;font-size:14px}
+.row>.bar-track{flex:1}
