@@ -8,6 +8,7 @@ flags are held to wasm/duel/build.sh, where the firmware states them.
 """
 
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -16,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import agent     # noqa: E402
 import card      # noqa: E402
+import host      # noqa: E402
 import wasm_budget  # noqa: E402
 import wasm_depth  # noqa: E402  (tools/wasm_depth.py; card.py puts tools/ on the path)
 import scaffold  # noqa: E402
@@ -225,6 +227,63 @@ def test_parse_source():
     got = agent.parse_source(answer)
     assert got and got.startswith('#include "../braino.h"') and "FILE:" not in got
     assert agent.parse_source("```c\nint x;\n```") is None
+
+
+def test_data_files_go_with_the_game():
+    """Named in the .wasm, in order, so approving it approves them; and a
+    game that reads them says the API that has the call."""
+    import hashlib
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        for n, text in ((1, b"one"), (2, b"two")):
+            (d / ("data%d.bin" % n)).write_bytes(text)
+        wasm = d / "game.wasm"
+        plain = (ROOT / "wasm" / "stuck" / "released" / "tapsquare-5.16.0.wasm").read_bytes()
+        wasm.write_bytes(plain)
+        card.attach_files(wasm, card.data_files(d))
+        want = b"\x0cbraino.files" + hashlib.sha256(b"one").digest() + hashlib.sha256(b"two").digest()
+        assert wasm.read_bytes() == plain + b"\0" + bytes([len(want)]) + want
+        assert not card.problems_in(card.inspect(wasm))
+        dest = card.pack({"id": "t", "title": "T", "subtitle": "T.", "blurb": "T."}, wasm, d / "sd",
+                         card.data_files(d))
+        assert (dest / "data2.bin").read_bytes() == b"two" and "\napi = 1\n" in (dest / "game.txt").read_text()
+        assert card.api_for({"imports": [("braino", "file_read")]}) == 2 == card.limits()["api"]
+        # What the console is tried with has them too.
+        was, host.card.folder, host.RUNS = (host.card.folder, host.RUNS), lambda _id: dest, d / "runs"
+        try:
+            tried = host._fresh("one", "t") / "apps" / "t"
+        finally:
+            host.card.folder, host.RUNS = was
+        assert (tried / "data1.bin").read_bytes() == b"one" and (tried / "data2.bin").read_bytes() == b"two"
+        # The listing beside the source follows the game, up and down.
+        (d / "game.txt").write_text("# api = 7\nformat = 1\napi = 1\nid = t\n", encoding="utf-8")
+        for api in (2, 1):
+            card.keep_api(d / "t.c", api)
+            assert (d / "game.txt").read_text() == "# api = 7\nformat = 1\napi = %d\nid = t\n" % api
+        # A game compiled by hand gets the same list.
+        wasm.write_bytes(plain)
+        tool = [sys.executable, str(HERE / "card.py"), "files", str(d)]
+        assert subprocess.run(tool, capture_output=True).returncode == 0
+        assert wasm.read_bytes() == plain + b"\0" + bytes([len(want)]) + want
+        assert subprocess.run(tool, capture_output=True).returncode == 1      # it has one already
+
+        def refused(why):
+            try:
+                card.data_files(d)
+            except card.CardError:
+                return
+            raise AssertionError(why)
+
+        (d / "data1.bin").unlink()
+        refused("a gap in the numbers was taken")
+        for n in range(1, 9):
+            (d / ("data%d.bin" % n)).write_bytes(bytes(128 * 1024))
+        assert len(card.data_files(d)) == 8          # eight, and 1 MB to the byte
+        (d / "data8.bin").write_bytes(bytes(128 * 1024 + 1))
+        refused("a byte over 1 MB was taken")
+        (d / "data8.bin").write_bytes(b"8")
+        (d / "data9.bin").write_bytes(b"9")
+        refused("nine files were taken")
 
 
 def test_the_brief_names_only_real_calls():

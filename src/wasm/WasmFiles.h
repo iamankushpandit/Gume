@@ -93,6 +93,18 @@ bool hasFolder(const char* name);
  * folder has none, -1 if there is no such folder. */
 int32_t listingOf(const char* name, char* dst, uint32_t cap);
 
+/* The game's data file <n> (CardFiles.h), beside its code; on a bench, a bare
+ * <name>.wasm's is <name>data<n>.wasm, which `wasm-put` can write. Its
+ * SHA-256, worked out a piece at a time, and its size: false if it is not
+ * there, or is longer than `most`. */
+bool dataHash(const char* name, uint8_t n, uint32_t most, uint8_t (&out)[CardGrant::HASH_BYTES], uint32_t& bytes);
+/* `len` bytes of it from `at`, fewer where it ends; -1 if it cannot be read
+ * now. On a board that means the card is mounted for this piece, so a game
+ * that leaves too little memory for a mount and the radio
+ * (WasmBudget::cardFits()) gets -1 and the card is not touched. The saves
+ * below ask the same. */
+int32_t dataRead(const char* name, uint8_t n, uint32_t at, uint8_t* dst, uint32_t len);
+
 /* A game's own files, in its folder's saves/: what it stores goes with the
  * card and never onto the console. `file` is CardGame::saveName()'s. Read:
  * the bytes read, or -1. Only a game in a folder has them. Where on the
