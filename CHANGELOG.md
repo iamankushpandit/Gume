@@ -27,8 +27,8 @@ In development on `dev`. Nothing here has shipped; the version carries the
   map covered the bottom of it, and on a tablet half of the words.
 - **Guess the Flag and State Flags show it whole too.**
 - **No words are cut on a tablet in Fractions, Color Mix, Shape & Color and
-  Shape Arith**, nor, in Hindi, what Space, Botany, Human Body and Animals say
-  of an answer. Triangles taken away in Shape Arith leave no red lines.
+  Shape Arith**, nor, in Hindi, what Space, Botany, Human Body, Animals and Spanish
+  say of an answer, or Pencil Math's hints. Triangles taken away in Shape Arith leave no red lines.
 - **Fractions' pies can be chosen with a remote.** The arrows had nothing to stop
   on when the answers were pictures, so a player on a television was stuck.
   Every game a remote can play was checked for the same mistake: Mirabble's

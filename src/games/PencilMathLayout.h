@@ -110,6 +110,8 @@ static_assert(PORT.keyY + 2 * PORT.keyH + PORT.keyGap + Ui::BUTTON_SHADOW_DY <= 
 static_assert(LAND.keyW >= 28 && LAND.keyH >= 28 && PORT.keyW >= 28 && PORT.keyH >= 28,
               "a key is too small for a finger");
 static_assert(LAND.strip.h >= 32 && PORT.strip.h >= 32, "the strip cannot hold two lines of font 2");
+static_assert(LAND.strip.y + 40 <= GAME_CANVAS_HEIGHT && PORT.strip.y + 40 <= PORT.keyY,
+              "two lines of Hindi, 20 rows each with their marks, do not fit under the strip's top");
 static_assert(LAND.pick.h / 4 - 7 >= 32 && PORT.pick.h / 4 - 7 >= 50,
               "a choice is too short for its name, or upright for its two lines");
 

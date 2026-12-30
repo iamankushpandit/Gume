@@ -9,10 +9,10 @@
 
 #pragma once
 
-/* What Space, Botany, Animals and Human Body say of an answer, in a language
+/* What Space, Botany, Animals, Spanish and Human Body say of an answer, in a language
  * whose letters stand taller than their line (issue 436).
  *
- * The four are laid out alike: the question's box, a strip, four answers. The
+ * They are laid out alike: the question's box, a strip, four answers. The
  * strip is two lines of Caption high lying down, three held upright, at ten
  * rows a line. Hindi's lines are seventeen rows apart and reach over and under
  * their cells, so it ran over the box above it and the answers below. In such
@@ -32,7 +32,7 @@ constexpr int16_t rows(uint8_t lines) {
                                          Ui::Type::CAPTION_UNDER));
 }
 
-/* Space, Botany and Animals, lying down. */
+/* Space, Botany, Animals and Spanish, lying down. */
 constexpr int16_t LAND_PANEL_H = 56, LAND_TOP = 158, LAND_STEP = 41;
 /* And upright, where the answers are four rows of their own. */
 constexpr int16_t PORT_TOP = 184, PORT_H = 30, PORT_STEP = 34;
