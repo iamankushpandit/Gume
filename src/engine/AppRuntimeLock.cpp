@@ -347,6 +347,7 @@ uint8_t BrainoApp::lockProgressPercent(uint32_t nowMs) const {
 }
 
 void BrainoApp::enterLock() {
+    Ui::setScreenAway(true);   // first: see enterScreenSaver()
     board_.settleLevels();
     noticeOffPanel();
     board_.setRgbColor(0, 0, 0);
