@@ -86,7 +86,8 @@ enum class Words : uint8_t {
     Line,     // the same as a sentence of its own
     Why,      // what Android wants, a sentence that is wrapped
     Never,    // that Braino never reads where the device is
-    Button,   // what fix() does
+    Admin,    // for anybody else: who can put it right, and where
+    Button,   // what fix() does, for the administrator alone
     About,    // for About's page on the radios, whatever now() says
 };
 
@@ -98,7 +99,9 @@ const char* words(Words w);
 /** Somebody has just switched Nearby on: the only time Android's own
  * question about the permission comes up without being pressed for. */
 void switchedOn();
-/** The button: Android's question, or the page with the switch on it. */
+/** The button: Android's question, or the page with the switch on it, which
+ * leads on to all of Android's settings. So a screen that a player may be
+ * given asks isAdminProfile() before this and before switchedOn(). */
 void fix();
 
 }   // namespace HearNearby
