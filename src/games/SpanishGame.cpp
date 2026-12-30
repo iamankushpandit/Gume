@@ -9,6 +9,7 @@
 
 #include "SpanishGame.h"
 #include "engine/AppRegistry.h"
+#include "TallNote.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
@@ -116,17 +117,19 @@ void SpanishGame::begin(AppContext& host) {
     markDirty();
 }
 
-/* The same four rects Math, Space and Roman use. */
+/* The same four rects Math, Space and Roman use; in a language with tall
+ * letters, Space's there (TallNote.h), or the tip runs onto the answers. */
 Rect SpanishGame::answerRect(uint8_t index) const {
     const int16_t col = index % 2;
     const int16_t row = index / 2;
     return Rect{static_cast<int16_t>(18 + col * 152),
-                static_cast<int16_t>(144 + row * 46), 132, 38};
+                static_cast<int16_t>(Lang::tall() ? TallNote::LAND_TOP + row * TallNote::LAND_STEP : 144 + row * 46),
+                132, 38};
 }
 
 /* A line of prompt at font 2 over the word at font 4. */
 Rect SpanishGame::questionRect() const {
-    return Rect{20, 66, 280, 58};
+    return Rect{20, 66, 280, Lang::tall() ? TallNote::LAND_PANEL_H : int16_t{58}};
 }
 
 /* Derived from the panel above and the buttons below, never typed in. */
@@ -249,7 +252,7 @@ void SpanishGame::drawNote(Ui::Renderer& tft) {
             tft.setTextColor(Ui::muted(), Ui::bg());
         }
         tft.setTextDatum(TC_DATUM);
-        tft.drawString(prompt, cx, static_cast<int16_t>(r.y + 1), 2);
+        tft.drawString(prompt, cx, static_cast<int16_t>(r.y + (Lang::tall() ? 9 : 1)), 2);
         tft.setTextDatum(TL_DATUM);
         return;
     }
@@ -257,14 +260,16 @@ void SpanishGame::drawNote(Ui::Renderer& tft) {
     char pair[64];
     Es::pairLine(q_.word, pair, sizeof(pair));
     const uint16_t ink = Ui::readOn(selected_ == q_.correct ? Ui::success() : Ui::error(), Ui::bg());
-    drawWord(tft, pair, cx, static_cast<int16_t>(r.y + 4), 1, ink, Ui::bg());
+    /* A tall tip stands under the pair with its marks: 34 rows for the two. */
+    const bool tall = Lang::tall();
+    drawWord(tft, pair, cx, static_cast<int16_t>(r.y + (tall ? 6 : 4)), 1, ink, Ui::bg());
     tft.setTextColor(Ui::muted(), Ui::bg());
     tft.setTextDatum(TC_DATUM);
     /* The tip is written to fit one line in English; a translation is
      * fitted to the same room. */
     char tip[160];
     Ui::fitInto(tft, tr(Es::tipFor(q_.word)), tip, sizeof(tip), static_cast<int16_t>(r.w - 4), Ui::Type::Caption);
-    tft.drawString(tip, cx, static_cast<int16_t>(r.y + 10), Ui::Type::Caption);
+    tft.drawString(tip, cx, static_cast<int16_t>(r.y + (tall ? 17 : 10)), Ui::Type::Caption);
     tft.setTextDatum(TL_DATUM);
 }
 

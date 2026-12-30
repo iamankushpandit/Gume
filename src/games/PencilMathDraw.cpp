@@ -393,7 +393,10 @@ void PencilMathGame::drawKeys(Ui::Renderer& tft) {
 void PencilMathGame::drawStrip(Ui::Renderer& tft) {
     const PencilMathLayout::Layout l = layoutFor(static_cast<int16_t>(tft.width()),
                                               static_cast<int16_t>(tft.height()));
-    const Rect r = l.strip;
+    Rect r = l.strip;
+    /* Two lines of tall letters are two rows more than the strip (issue 436);
+     * there are that many free under it, both ways up. */
+    r.h = max<int16_t>(r.h, 2 * Lang::lineHeight(Ui::Type::Text));
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
 
     char sum[CC::TEXT_ROOM * 40];
@@ -485,7 +488,7 @@ void PencilMathGame::drawStrip(Ui::Renderer& tft) {
         n = Ui::wrapLines(tft, text, r.w, 1, lines, 3);
     }
     const uint8_t shown = n > 3 ? 3 : n;
-    const int16_t top = static_cast<int16_t>(r.y + (r.h - shown * lineH) / 2);
+    const int16_t top = static_cast<int16_t>(r.y + (r.h - shown * lineH) / 2 + Lang::above(font));
     tft.setTextDatum(TC_DATUM);
     tft.setTextColor(Ui::readOn(colour, Ui::bg()), Ui::bg());
     for (uint8_t i = 0; i < shown; ++i) {
