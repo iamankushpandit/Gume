@@ -122,7 +122,7 @@ LFS_WRAP = "-Wl,--wrap=lfs_mount"
 # I2C wraps and the flash guard's.
 # And the screen said in words, which src/ holds behind a macro of its own
 # (engine/AppRuntimeControlsLog.cpp): a player's name is on some screens.
-QEMU_SYMBOLS = ("GumeQemu", "__wrap_i2c", "__wrap_spi_flash", "__wrap_esp_random",
+QEMU_SYMBOLS = ("GumeQemu", "__wrap_i2c", "__wrap_lfs_file", "__wrap_spi_flash", "__wrap_esp_random",
                 "gumeSayControls", "sayControls", "Focus::noteText")
 SAYS_CONTROLS = "GUME_SAYS_CONTROLS"
 QEMU_PROFILE = "include/emulator/esp32-qemu.h"

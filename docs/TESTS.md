@@ -493,7 +493,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 227 | On an ESP32 board a full storage never restarts the console: the record written longest ago makes room for the new one, a kept one is written again, and one that would have no room even so is refused with nothing lost; five players' records fit whole | README, CHANGELOG | `data_room_test.cpp`: what goes, what is refused, a year of five players; `esp32_qemu.py storage`: the ESP32's own code, its storage filled to the last block and written to again | source, ESP32 | host, esp32-qemu | test |
+| 227 | On an ESP32 board a full storage never restarts the console: the record written longest ago makes room for the new one, a kept one is written again, and one that would have no room even so is refused with nothing lost; five players' records fit whole | README, CHANGELOG | `data_room_test.cpp`: what goes, what is refused, a year of five players; `esp32_qemu.py storage`: the ESP32's own code, its storage filled to the last block and written to again, and a record whose last bytes the flash refuses never takes the place of the whole one | source, ESP32 | host, esp32-qemu | test |
 
 ## A tablet that may not listen
 
