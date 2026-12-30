@@ -1661,7 +1661,7 @@ constexpr char POOL_ES[] =
     "Las semillas del pino crecen bajo las escamas de sus pi\215as de madera.\000" // Pine seeds grow under the scales of its woody cones.
     "Lista\000" // Ready
     "Encu\213ntralo en el mapa.\000" // Find it on the world map.
-    "6 ohmios\000" // 6 ohm
+    "\000" // 6 ohm
     "Millares\000" // Thousands
     "Tit\212n\000" // Titan
     "\000" // Georgia
@@ -2337,7 +2337,7 @@ constexpr char POOL_ES[] =
     "\204Cu\212l de estos vive cerca del Polo Norte o del Polo Sur?\000" // Which of these lives near the North or South Pole?
     "Jaque mate\000" // Checkmate
     "Forma %s   Tienes %s\000" // Make %s   Built %s
-    "2 ohmios\000" // 2 ohm
+    "\000" // 2 ohm
     "D\214a de cometas: avanza a %s.\000" // Kite day: advance to %s.
     "Rana\000" // Frog
     "048P\000" // Progress
@@ -4857,7 +4857,7 @@ constexpr char POOL_ES[] =
     "\204Qu\213 es un \216rgano?\000" // What is an organ?
     "No hay aire\000" // There is no air
     "En ning\217n sitio\000" // Nowhere
-    "4 ohmios\000" // 4 ohm
+    "\000" // 4 ohm
     "Plantar flores\000" // Grow flowers
     "\204Qu\213 sistema hace la orina?\000" // Which system makes urine?
     "El horizonte\000" // The horizon
@@ -5763,7 +5763,7 @@ constexpr char POOL_ES[] =
     "\000" // vau
     "%u neutrones\000" // %u neutrons
     "%s: toca un plato\000" // %s: tap a plate
-    "1 ohmio\000" // 1 ohm
+    "\000" // 1 ohm
     "Cuenta con las dos manos.\000" // Count on two hands.
     "Para nadar\000" // Swimming
     "Daca\000" // Dhaka
@@ -6593,6 +6593,7 @@ constexpr char POOL_ES[] =
     "Tablas hasta 81\000" // Tables to 81
     "En un \212rbol\000" // In a tree
     "Semillas y crecimiento\000" // Seeds and growing
+    "Interr.\000" // Switch
     "Sin Cerca: ni juego ni marca.\000" // Nearby off: no game, no score.
     "Es %s - toca para seguir\000" // It is %s - tap for the next
     "Los peces viven en el agua y respiran con branquias. El tibur\216n y el caballito de mar son peces.\000" // Fish live in water and breathe with gills. A shark and a seahorse are both fish.
@@ -6608,7 +6609,7 @@ constexpr char POOL_ES[] =
     "Las vainas del altramuz se secan y se abren retorci\213ndose, lanzando lejos sus semillas.\000" // Lupin pods dry and twist open, throwing their seeds away.
     "Quita los estornudos\000" // Stops sneezes
     "\204Qu\213 porcentaje es?\000" // What percent is it?
-    "12 ohmios\000" // 12 ohm
+    "\000" // 12 ohm
     "Los cactus silvestres crecen en Am\213rica, sobre todo en sitios c\212lidos y secos.\000" // Wild cacti grow in the Americas, mostly in hot, dry places.
     "%d jugadores. %s empieza el juego.\000" // %d players. %s starts the game.
     "Elige un nivel\000" // Pick any level
@@ -15621,6 +15622,7 @@ constexpr char POOL_FR[] =
     "Tables jusqu'\212 81\000" // Tables to 81
     "Dans un arbre\000" // In a tree
     "Graines et croissance\000" // Seeds and growing
+    "Interr.\000" // Switch
     "Proches arr\220t\217 : ni jeu ni score.\000" // Nearby off: no game, no score.
     "C'est %s - touche pour la suite\000" // It is %s - tap for the next
     "Les poissons vivent dans l'eau et respirent avec des branchies. Le requin et l'hippocampe sont des poissons.\000" // Fish live in water and breathe with gills. A shark and a seahorse are both fish.
@@ -33677,6 +33679,7 @@ constexpr char POOL_RU[] =
     "\223\236\237\251\246\264\236 \242\254 81\000" // Tables to 81
     "\216\236 \242\243\256\243\240\243\000" // In a tree
     "\222\243\252\243\253\236 \246 \256\254\257\260\000" // Seeds and growing
+    "\204\271\250\251.\000" // Switch
     "\221\275\242\254\252 \240\271\250\251\274\265\243\253\254: \253\246 \246\241\256\271, \253\246 \257\265\276\260\236.\000" // Nearby off: no game, no score.
     "\233\260\254 %s \277 \253\236\244\252\246, \242\236\251\272\266\243\000" // It is %s - tap for the next
     "\221\271\237\271 \244\246\240\261\260 \240 \240\254\242\243 \246 \242\271\266\236\260 \244\236\237\256\236\252\246. \202\250\261\251\236 \246 \252\254\256\257\250\254\247 \250\254\253\276\250 \277 \254\237\243 \256\271\237\271.\000" // Fish live in water and breathe with gills. A shark and a seahorse are both fish.
