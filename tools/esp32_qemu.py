@@ -346,9 +346,11 @@ class Qemu:
 
     With screen=True it also has the panel and the second UART: no window,
     QEMU's machine protocol on a port of its own (for screendump), and UART1
-    on another, where env:qemu's touch takes its taps (QemuTouch.cpp)."""
+    on another, where env:qemu's touch takes its taps (QemuTouch.cpp).
+    With reboots=True the chip starts again after a reset, as a board does,
+    instead of QEMU ending there."""
 
-    def __init__(self, binary, image, work, screen=False):
+    def __init__(self, binary, image, work, screen=False, reboots=False):
         with open(image, "rb") as handle:
             data = handle.read()
         self.chip, size_mb = image_facts(data)
@@ -378,6 +380,8 @@ class Qemu:
                             % self.qmp_port]
         self.command += ["-global", "driver=%s,property=wdt_disable,value=true"
                          % WATCHDOG_TIMERS[self.chip]]
+        if reboots:
+            self.command.remove("-no-reboot")
         say("%s, %d MB of flash: %s" % (self.chip, size_mb, " ".join(self.command)))
         self.started = time.time()
         self.proc = subprocess.Popen(self.command, stdin=subprocess.PIPE,

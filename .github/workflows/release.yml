@@ -28,7 +28,8 @@ name: Release
 #            card image is built, and a card game in the apps folder for the
 #            administrator to open (walk.yml with card-games: true, ci.yml's
 #            walk-cards)
-#   android  Android compiles for both processors (android.yml). Nothing of
+#   android  Android compiles for both processors (android.yml). Then
+#            the shared tests play it in Google's emulator. Nothing of
 #            it is published: Android is in CI and not in CD
 #   esp32    every product environment (tools/envs.py --product), packed by
 #            tools/pack_release.py and its checksums verified
@@ -41,9 +42,10 @@ name: Release
 #            esp32-qemu). Not tested, because QEMU has none of them: the real
 #            panel and its SPI timing, resistive touch, sound, the radios, the
 #            SD card and the battery
-#   pi       both Raspberry Pi images, 32- and 64-bit, built from source and
-#            booted in QEMU until Braino answers `identify` on its serial
-#            console with this commit (pi-image.yml)
+#   pi       both Raspberry Pi images, 32- and 64-bit: Braino from the tag, on
+#            a system a run of dev or main stored, or all from source when
+#            none fits; booted in QEMU until Braino answers `identify` on its
+#            serial console with this commit (pi-image.yml)
 #   card     the RG40XX V's card image (card-image.yml). QEMU has no such
 #            machine, so it is built and not started; its program is the one
 #            the Zero 2 W's image starts
@@ -275,6 +277,7 @@ jobs:
     uses: ./.github/workflows/android.yml
     with:
       ref: ${{ needs.checks.outputs.tag }}
+      everything: true
 
   pi:
     needs: checks

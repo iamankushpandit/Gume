@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+name: Everything, at night
+
+# A pull request runs only the tests its change can reach
+# (tools/choose_tests.py). So everything runs together once a night, on dev,
+# if dev has changed since it last did -- and whenever somebody asks whether
+# dev is ready to release, by starting this from the Actions page. The answer
+# is at the top of the run. It publishes nothing, and release.yml still builds
+# and tests everything from the tag.
+#
+# GitHub starts a schedule only from the default branch, main.
+
+on:
+  schedule:
+    - cron: "17 7 * * *"      # every night
+    - cron: "17 10 * * 6"     # Saturdays: the timing tests, below
+  workflow_dispatch:
+    inputs:
+      timing:
+        description: "Run the screen tests three times over, on a busy computer, instead"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  ready:
+    if: github.event.schedule != '17 10 * * 6' && !inputs.timing
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write          # to start the workflows it asks about
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: dev
+
+      - name: Is dev ready to release? Start what has not run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ready_to_release.py --start
+
+  # A test that fails once and passes when it is run again costs a whole round
+  # and hides real faults (issue 368). Three times each, eight at once on four
+  # processors, so that the computer is busier than any pull request makes it;
+  # the end of the log lists every test that did not pass each time.
+  timing:
+    if: github.event.schedule == '17 10 * * 6' || inputs.timing
+    uses: ./.github/workflows/walk.yml
+    with:
+      ref: dev
+      repeat: 3
+      at-once: 8
+  timing-cards:
+    if: github.event.schedule == '17 10 * * 6' || inputs.timing
+    uses: ./.github/workflows/walk.yml
+    with:
+      ref: dev
+      card-games: true
+      repeat: 3
+      at-once: 8

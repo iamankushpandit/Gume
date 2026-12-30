@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**201 promises: 162 proved by a test, 19 only by hand, 20 open.**
+**203 promises: 164 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -22,15 +22,16 @@ words, and the count below is the count of the rows.
 |---|---|---|
 | plan | `ci.yml` | every `tools/check_*.py`, on every pull request |
 | host | `ci.yml` | `run_host_tests.py`: every `test/host/*_test.cpp`, built with the line it states; `test_switches_test.py` on the PC build |
-| walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then short starts as a Raspberry Pi, as a console in use and as a computer already on Wi-Fi with `walk_consoles_test.py`, then `about_fit_test.py`, `phone_guard_test.py` and `test_switches_test.py` |
-| walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, then `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
+| walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then short starts as a Raspberry Pi, as an Anbernic RG40XX V, as a console in use and as a computer already on Wi-Fi with `walk_consoles_test.py`, `phone_guard_test.py` and `test_switches_test.py`, side by side (`pc_tests.py`), as much of it as the change reaches (`choose_tests.py`) |
+| walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, `about_fit_test.py`, `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
 | build | `ci.yml` | every ESP32 image, and `check_platforms.py --elf` and `check_credits.py --map` on each |
-| esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py`; card games that go too deep sent to `env:qemu_cards`, by `wasm/stuck/on_chip.py` |
-| android | `android.yml` | the Android build, compiled for both processors |
+| esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py`; then the setup and Word Search played by `walk_test.py --on esp32`, the PC's own test; card games that go too deep sent to `env:qemu_cards`, by `wasm/stuck/on_chip.py` |
+| android | `android.yml` | the Android build, compiled for both processors; then the setup and Word Search played in Google's emulator by `walk_test.py --on android`, the PC's own test; at night and before a release its sections `guest`, `admin`, `splash`, `small` and `party` as well, a job for each |
 | cardgames | `card-games.yml` | the card games built from source and packed |
 | card-update | `card-update.yml` | `pi_update_test.py`: the card updater, started as a double-click starts it, run on made-up card images, on Windows |
-| pi-image | `pi-image.yml` | both Raspberry Pi card images, each booted in QEMU by `pi_qemu_smoke.sh` |
-| card-image | `card-image.yml` | the RG40XX V card image |
+| pi-image | `pi-image.yml` | both Raspberry Pi card images, each booted in QEMU by `pi_qemu_smoke.sh`, which then tries players, settings and the PIN over its console with `walk_test.py --on pi`, and fails if the card had to start Braino again |
+| card-image | `card-image.yml` | the RG40XX V card image. No emulator has that machine, so its program is tested as the PC build started with its profile, in walk above |
+| nightly | `nightly.yml` | everything above on `dev`, once a night if it changed (`ready_to_release.py`), red when something failed; none before `nightly.yml` is on `main`, from which alone GitHub starts it; on Saturdays the walks three times over on a busy runner |
 | pages | `pages.yml` | the website, generated from the firmware |
 
 The platforms column says where a test proves the promise: *source* is a rule
@@ -231,7 +232,7 @@ the board images.
 | 137 | The version says which device it is for after the `+`, and the update check uses the plain version | README | `check_docs.py` | source | plan | test |
 | 138 | Code made for the Attaky Core is in no other image | README | `check_platforms.py --elf` | ESP32 | build | test |
 | 139 | One `src/` for every platform, with an implementation of each interface per platform | README, site | `check_platforms.py`, `check_linux_images.py` | source | plan | test |
-| 140 | The Pi image boots and Braino answers with that image's version | README, site | `pi_qemu_smoke.sh` | Pi | pi-image | test |
+| 140 | The Pi image boots and Braino answers with that image's version | README, site | `pi_qemu_smoke.sh`; that a crash there is seen, `pi_crash_test.py` | Pi | pi-image | test |
 | 141 | The RG40XX V card starts straight into Braino and is nothing but Braino; the original card restores the handheld | README, site | By hand: boot the card, then the handheld's own card | RG40XX V | card-image | hand |
 | 142 | On Android, Home and Back lead to Braino and sleep is the tablet's | site | By hand: on the Tab A and the Portal+ | Android | android | hand |
 | 143 | Android compiles for both processors, from the same `src/` | README, site | `android.yml` | Android | android | test |
@@ -404,6 +405,18 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 201 | The check mark beside the clock means a time server has answered since the console was started: a console that kept its time through a restart, or that nobody answered, shows the exclamation mark | README | `internet_requests_test.cpp` (`markWaitsForAnAnswer`): the firmware's own network code with a date already set, asked for two days with no answer, then answered | source | host | test |
 
+## Which tests a change runs
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 202 | A change leaves out only the tests it cannot reach, the run says which and why, and a release leaves out none | README, CONTRIBUTING | `check_choose_tests.py`, `check_release_gate.py` | CI | plan | test |
+
+## What a build is made of
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 203 | A changed board header builds every source file again, on a developer's machine and from the objects CI keeps | PORTING | `check_boards.py` (the hash moves for the boards that read the header and no other) | ESP32 | plan | test |
+
 ## Checks and tests that guard how it works
 
 These hold no promise of their own; they keep the pieces above from going
@@ -465,14 +478,26 @@ wrong underneath. Named here so this page lists every one.
   the serial port loses a line or a reply, nothing but a piece of a file is ever
   sent twice, and a port that loses more than three pieces fails the run.
 - `check_scripts.py` and `check_card_inputs.py`: every script a card image or
-  a workflow runs can run, and the card image is rebuilt when its inputs move.
+  a workflow runs can run; a card image is rebuilt when its inputs move, and
+  built only on a system this repository's own `dev` or `main` stored.
 - `check_ci_inputs.py`: a change to what a job runs -- a script, what it uses,
   the workflow itself -- starts that job, so no check is skipped over a change
-  to itself; and every action the workflows use runs on Node.js 24.
+  to itself; every action the workflows use runs on Node.js 24; and only a push
+  to `main` or `dev` saves the toolchains or the compiled objects.
+- `check_choose_tests.py`: shared code and any unknown file walk everything, each
+  game's own files walk that game, documents walk nothing; a test left out that
+  plays the changed game is found; a pull request into another branch than
+  `dev` and a bundle run everything; a night that finds a fault ends red; a walk
+  that ran nothing of what it was asked for fails; a result counts a
+  second time only from a pull request of this repository that passed with
+  exactly the same files.
 - `check_walk_parts.py`: every part of the walk names the game, app or shared
   screen it covers and what it needs, and is run by the runner that leaves a
   part out, with the reason, where a platform cannot do it; every driver does
-  all a test may ask, or says why not. No emulator is started for it.
+  all a test may ask, or says why not. A platform that builds an image and
+  has neither a driver nor a stated reason fails it. No emulator is started.
+- `list_chips_test.cpp`: a chip that the edge of its list cuts takes a press on
+  the part that shows, so what the selector rings is never dead.
 - `check_screen_art.py`: a run of the mock-up generator on an unchanged tree
   changes no picture: the same pixels are not written again, and artwork or a
   font that is not the right one is refused.

@@ -145,6 +145,13 @@ public:
             return LangFont::draw(tft_, text, x, y, font, textSize_, datum_, fg_, bg_);
         }
         tft_.setTextSize(textSize_);
+#if GUME_SAYS_CONTROLS
+        const int32_t wide = tft_.textWidth(text, font);
+        const int32_t high = tft_.fontHeight(font);
+        const int32_t left = datum_ % 3;   // 0 left, 1 centre, 2 right, in the three rows above the baselines
+        const int32_t top = datum_ / 3;
+        Focus::noteText(text, x + (1 - left) * wide / 2, y + (1 - top) * high / 2);
+#endif
         return static_cast<int16_t>(tft_.drawString(text, x, y, font));
     }
     int16_t textWidth(const char* text, uint8_t font = 2) override {

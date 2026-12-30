@@ -2883,7 +2883,11 @@ request that changes only documents builds no board.
   are kept with the run. The chip's own watchdogs are switched off there,
   because on a busy machine the emulator's clock runs late and they reset a
   console that is well; a hang is found by Braino's stall line and by the
-  check's time limits instead. **What still needs a board:**
+  check's time limits instead. Last, Word Search is played there by the very
+  test that plays it on the PC, once by keys and once by touch; the setup is
+  gone through first, and whatever that chip lacks -- phones, radios, a
+  speaker -- is listed as left out, with the reason. **What still needs a
+  board:**
   the real panel's controller and its SPI timing, resistive touch and its
   calibration, sound, the radios, the SD card and the battery, none of which the emulator has (`tools/esp32_qemu.py`).
 - **Every host test.** The rules of the games, the courses, the audio
@@ -2901,26 +2905,53 @@ request that changes only documents builds no board.
   keys, and it waits for the program rather than for the clock. The tests
   themselves say only "press this, expect that": what starts Braino and
   presses is a driver, one for each kind of machine, so a test is written
-  once ([docs/TESTING-A-PLATFORM.md](docs/TESTING-A-PLATFORM.md)). Today the
-  PC build has one.
+  once ([docs/TESTING-A-PLATFORM.md](docs/TESTING-A-PLATFORM.md)). The PC build
+  has one and the emulated ESP32 has one.
 - **Every screen walked again, with card games on.** Every Linux card image
   runs games from a card, which the desktop program leaves out, so a second
   walk builds it the way the card images do and puts a card game in its
   apps folder: Tap Square, the game maker's starting game, compiled from
   `wasm/tapsquare/`. It fails unless the administrator's launcher offers
   the game and it opens and is left like any other, and unless Guest's and
-  a player's launcher do not offer it. Both walks run when a change reaches
-  the PC build or the walk itself.
+  a player's launcher do not offer it.
+- **Only what the change can reach.** Both walks run when a change reaches
+  the PC build or the walk itself. A change to shared code, or to a file the
+  checks do not know, walks every screen. A change to one game walks that
+  game, the screens every game shares and any other test that plays it. A
+  change to documents walks nothing. Only a pull request into `dev` is
+  measured this way: one into another branch, and a bundle of several
+  (`integration/...`), is tested whole, because its result stays with it when
+  it is pointed at `dev`. The top of each run says in plain words what runs, what is left
+  out and why (`tools/choose_tests.py`), and a push to `dev` does not walk
+  again what its pull request has just passed with. **Everything runs
+  together every night** on `dev`, if it has changed, and always before a
+  release. A night that finds a fault ends red. GitHub starts a nightly run
+  from `main` alone, so there is none until the release that brings
+  `nightly.yml` to `main`; until then `ci.yml`, started by hand on `dev`, walks
+  everything.
+- **Side by side.** The tests of the PC build share one runner, four at a
+  time (`tools/pc_tests.py`), because most of their time is waiting for the
+  console. Once a week each runs three times on a computer kept busier than
+  usual, and any that does not pass every time is named, so that it is
+  mended rather than run again.
 - **Started as the consoles that lack something.** After each walk
   `tools/walk_consoles_test.py` starts the same program as a Raspberry Pi,
-  whose only screen is a television, and with card games on as a Meta
-  Portal+, which takes no cards. It fails if the first is asked or offered
+  whose only screen is a television, as an Anbernic RG40XX V on a panel of
+  its size, and with card games on as a Meta Portal+, which takes no cards.
+  No emulator has the RG40XX V, so this start is its test. It fails if the first is asked or offered
   which way up its screen is, or if the second shows Expansions, a card's
   game or About's page about them.
 - **The Android build.** The same `src/` is compiled for both Android
   processors with the NDK, and the Java beside it against the SDK. Its
-  compiler refuses things the others let through. Nothing is packed or
-  published from it: the APK is built by hand.
+  compiler refuses things the others let through. Then it is compiled once
+  more for the processor of Google's Android emulator, and Word Search is
+  played there by the test that plays it on the PC, with a finger's touch
+  going through Android itself. That app is thrown away with the machine it
+  ran on. At night and before a release the rest of the walk is played there
+  too, in five parts side by side: every game as Guest, the administrator's
+  screens, the group games, the opening cards and the ring. The longest takes
+  about half an hour, so a change does not wait for them.
+  Nothing is published: the APK for a tablet is built by hand.
 - **Every game from a card.** Each game under `wasm/` is compiled from its C
   source, and the ones a release ships are packed as they go on a card
   (`tools/pack_card_games.py`). One that no longer builds fails the pull
@@ -2952,10 +2983,11 @@ request that changes only documents builds no board.
 - The Raspberry Pi's two images, 32- and 64-bit, are built from source with
   Buildroot on every pull request that reaches what they are made of --
   `src/`, `include/` or the Pi's trees under `host/` -- and on a push to
-  `dev` or `main`. That adds about an hour to such a pull request, the two
-  images side by side, though nothing waits on it: it is not part of
-  `verify`. A compiler cache kept from `dev` and `main` should shorten it;
-  by how much has not been measured on GitHub yet.
+  `dev` or `main`. Usually only Braino is built, on a system an earlier run
+  on `dev` or `main` stored, which takes three to five minutes; when the system
+  itself changed, and every Monday, everything is, in 70 to 100 minutes.
+  The two run side by side, and nothing waits on them: they are not part of
+  `verify`.
 - Each Raspberry Pi image is then **booted in QEMU until Braino answers**:
   the kernel starts, the read-only system mounts, the image's own scripts
   run, Braino starts with no screen, and it replies to `identify` on its
@@ -3004,8 +3036,10 @@ request that changes only documents builds no board.
 virtual screen that takes taps, and nothing else a player sees, touches or
 hears: not the board's own panel or touch, no sound, no Wi-Fi or
 Bluetooth, no battery, no SD card. The RG40XX V's card is built and not
-started. Android is compiled and never published: the APK is built by
-hand. All of them are checked on the devices before a release.
+started. A Raspberry Pi card is started, and its console tried over the
+serial port, but the emulator has no television, Wi-Fi or sound for it.
+Android's emulator is not the Portal+ or the Tab A: no Bluetooth, no sound,
+no turning. All of them are checked on the devices before a release.
 
 ## Layout of the code
 
@@ -3038,6 +3072,8 @@ src/
     AppRuntimeLauncherTiles.cpp  one tile's icon and labels
     AppRuntimeLauncherRail.cpp  the A-Z rail, and the one text size
     AppRuntimeSelector.cpp  the d-pad's selector, on a board with keys
+    AppRuntimeControlsLog.cpp  the screen in words, for a test in the
+                        emulator alone; in no image for a board
     AppRuntimeScreenSaver.cpp  screen saver and panel sleep/wake
     AppRuntimeLock.cpp  hold-to-unlock guard on the way back
     AppRuntimePose.cpp  auto-rotate: the screen turns when the device does
@@ -3232,6 +3268,7 @@ src/
     GreyRenderer.h      a dimmed tile in black, white and grey (host-tested)
     ButtonText.h        the size and lines a button's label takes so it is whole
     LetterRail.h        the A-Z rail's arithmetic (pure, host-tested)
+    ListChips.h         where a list's chips take a press (pure, host-tested)
     FocusRecorder.cpp   the controls on the panel, as drawn, for the selector
     FocusMath.h         where the selector goes next (shared with host/)
     Ui.cpp              theme, widgets, badges, map-n-flag blitting

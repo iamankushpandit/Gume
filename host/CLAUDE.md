@@ -34,6 +34,9 @@ so a new test states that line or fails. The card image is
 every release, where `release.yml` calls it and publishes nothing until it
 and every other image has passed. The Raspberry Pi images are
 `pi-image.yml`, the same way, on every pull request that reaches them too.
+Both build only Braino, on a stored OS base, unless a file of the OS moved
+(`tools/card_inputs.py`), and neither starts for a file only an ESP32
+compiles (`ESP32_ONLY` there).
 
 A mouse click is a finger on the glass, and a quick swipe of it left or right
 turns the page (see "A swipe turns the page" below). With a gamepad, the left stick moves a
@@ -778,7 +781,7 @@ judged were still waiting their turn for a frame after it. So:
 
 `tools/phone_guard_test.py` tries all of it on the PC build, from a phone
 that never types the code and from one that has, and fails on the program
-as it was before (`walk.yml`, after the walk). Two of its scenarios are the
+as it was before (`walk.yml`, through `tools/pc_tests.py`). Two of its scenarios are the
 join card's: `card`, how long the one at start stays, with the console kept
 awake for it, and the console's own keys on one asked for, and `moved`, the
 network phones use going while the console is on, over a radio that only
@@ -1686,6 +1689,11 @@ cmake --build build/walk --target braino -j
 python3 tools/walk_test.py build/walk/braino --shots out/
 ```
 
+The walk is in sections (`--only guest`, and so on; `SECTIONS`), each from a
+new console and each complete by itself, and `--games chess,ludo` opens those
+games' tiles alone. `python3 tools/pc_tests.py build/walk/braino` runs every
+section and every other test of the PC build side by side, as CI does.
+
 `--pose landscape` gives the program a motion sensor (`BRAINO_POSE`), so every
 header must also offer the rotation lock, and pressing it must turn Auto off
 and on again (read back with the console's `get auto_rotate`).
@@ -1742,7 +1750,8 @@ for `BRAINO_TEXT=board` with `BRAINO_FIT_LOG=1`, whose lines `--program-log`
 keeps. It walks with no console profile. **`tools/walk_consoles_test.py`
 starts the consoles that lack something**, on the walk's own `Console` and
 `Walk`: the Raspberry Pi Zero 2 W's profile, with Portrait and a half turn
-already in its `nvs.txt`, and, with `--apps`, the Meta Portal+'s. It reads
+already in its `nvs.txt`, the RG40XX V's on a 640x480 panel (no emulator has
+that machine, so this is its test), and, with `--apps`, the Meta Portal+'s. It reads
 what the setup, the tour, Settings, the launcher, a player's list and About
 say, and fails on an orientation or a card's games where there are none --
 and, on a start with no profile, on not finding them where there are. A
@@ -2243,7 +2252,11 @@ memory with no output, and every flip is a no-op -- and sends Braino's
 output to the serial console as well as `braino.log`.
 `tools/pi_qemu_smoke.sh` types `identify` into that console until the
 reply comes, and fails unless it carries a `+linux-` version and, given
-`BRAINO_EXPECT_COMMIT`, that commit. Nothing on a card sets either: the
+`BRAINO_EXPECT_COMMIT`, that commit. **A crash there is a second start**:
+init starts Braino again within seconds and the new one answers, so the
+script, and `tools/driver_pi.py` while it plays the tests, fail on
+`braino: starting Braino` said twice; `tools/pi_crash_test.py` kills a
+program at each moment that could hide it. Nothing on a card sets either: the
 command line on the boot partition does not carry it, and a real board
 starts exactly as before. **Do not make `BRAINO_DISPLAY=none` reachable any
 other way**; a console that silently draws nowhere is a dark television

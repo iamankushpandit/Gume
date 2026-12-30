@@ -33,6 +33,9 @@ Markdown, because no job runs it.
 
 It also holds every workflow to actions that run on a Node.js GitHub still
 has (ACTIONS): one that GitHub stops running stops every job that uses it.
+And no run but a push to main or dev may save the toolchains or the compiled
+objects: a pull request's copy is one only it can read, and at a gigabyte each
+they push out the ones every run reads.
 
     python tools/check_ci_inputs.py
     python tools/check_ci_inputs.py --list     # what each job runs, and why
@@ -47,7 +50,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import card_inputs                                    # noqa: E402
+import choose_tests                                   # noqa: E402
 import envs                                           # noqa: E402
+import game_libs                                      # noqa: E402
 import repo_files                                     # noqa: E402
 from check_release_gate import jobs, strip_comments   # noqa: E402
 
@@ -73,9 +78,11 @@ ACTIONS = {
 # What a job runs and need not be started by: (the job's switch, the file).
 # A switch is one of plan's outputs, or a card workflow.
 EXCEPT = {
-    ("host", "tools/run_host_tests.py"):
+    ("walk", "tools/run_host_tests.py"):
         "the host job runs every host test on every pull request",
     ("host", "tools/game_libs.py"):
+        "run by a PC build that leaves games out, and no job makes one",
+    ("walk", "tools/game_libs.py"):
         "run by a PC build that leaves games out, and no job makes one",
     ("card-image", "tools/game_libs.py"):
         "run by a build that leaves games out, and no card image does",
@@ -217,34 +224,24 @@ def runs(text, switch):
     return follow(start, switch)
 
 
-def matches(patterns, path):
-    """GitHub's `paths:`: the last pattern that matches decides, `!` is no."""
-    verdict = False
-    for pattern in patterns:
-        wanted = not pattern.startswith("!")
-        parts = re.split(r"(\*\*/|\*\*|\*)", pattern.lstrip("!"))
-        glob_re = "".join({"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*"}.get(p, re.escape(p)) for p in parts)
-        if re.fullmatch(glob_re, path):
-            verdict = wanted
-    return verdict
-
-
 @functools.lru_cache(maxsize=None)
 def environments(path):
     return tuple(envs.for_changes([path]))
 
 
 KINDS = envs.classify()
+LIBRARIES = game_libs.libraries()
 # Each of plan's outputs a job may wait on, and what makes it say yes.
 SWITCHES = {
     "envs": lambda path: bool(environments(path)),
     "qemu": lambda path: any(KINDS[env] in envs.FIRMWARE_KINDS for env in environments(path)),
     "host": lambda path: envs.reaches_host([path]),
+    "walk": lambda path: choose_tests.walk([path], LIBRARIES)[0] != choose_tests.NOTHING,
     "gamemaker": lambda path: envs.reaches_game_maker([path]),
 }
 CARDS = {
-    "card-image": lambda path: matches(card_inputs.TRIGGER_PATHS, path),
-    "pi-image": lambda path: matches(card_inputs.PI_TRIGGER_PATHS, path),
+    "card-image": lambda path: card_inputs.matches(card_inputs.TRIGGER_PATHS, path),
+    "pi-image": lambda path: card_inputs.matches(card_inputs.PI_TRIGGER_PATHS, path),
 }
 
 
@@ -268,6 +265,8 @@ def skippable():
         for switch in sorted(set(re.findall(r"\bneeds\.plan\.outputs\.(\w+)", block)) - set(by_switch)):
             unread.append("ci.yml's %s uses plan's output %s, but not in an if: of one line, so what "
                           "it is skipped by is not known" % (name, switch))
+        if name == "verify":               # it reads the answers; it is never left out by one
+            unread = [u for u in unread if not u.startswith("ci.yml's verify uses")]
         called = re.search(r"^    uses: \./(\S+)", head, re.M)
         for switch, text in by_switch.items():
             found.append((name, switch, dict(
@@ -304,10 +303,47 @@ def old_actions():
     return problems
 
 
+# What only a push to main or dev may save: the paths, and the condition that
+# says so. pages.yml runs on main and nowhere else, which its triggers say.
+BIG_CACHES = ("~/.platformio", ".pio/build_cache")
+PUSHED = ("github.event_name == 'push' && "
+          "(github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')")
+MAIN_ONLY = ".github/workflows/pages.yml"
+
+
+def saved_caches(texts):
+    """The steps that could save a large cache from a pull request.
+
+    texts is {path: the workflow}. actions/cache saves as its job ends, and
+    actions/cache/save where it stands; actions/cache/restore never does.
+    """
+    problems = []
+    for path, text in sorted(texts.items()):
+        if path == MAIN_ONLY:
+            if not re.search(r"^on:\n  push:\n    branches: \[main\]\n  workflow_dispatch:\n\n",
+                             strip_comments(text), re.M):
+                problems.append("%s saves the toolchains, and no longer runs on main alone" % path)
+            continue
+        for step in re.split(r"^(?=      - )", strip_comments(text), flags=re.M):
+            if not re.search(r"uses:\s*actions/cache(?:/save)?@", step):
+                continue
+            big = [each for each in BIG_CACHES if each in step]
+            when = re.search(r"^        if: (.*)$", step, re.M)
+            when = when.group(1).strip() if when else ""
+            only = when == PUSHED or when.endswith(" && " + PUSHED)
+            if big and (not only or "||" in when[:-len(PUSHED)]):
+                name = re.search(r"name: (.*)", step)
+                problems.append("%s, step '%s', may save %s from a pull request: only a push to main "
+                                "or dev may" % (path, name.group(1) if name else "?", " and ".join(big)))
+    return problems
+
+
 def main():
     used, count = set(), 0
     table, problems = skippable()
     problems += old_actions()
+    problems += saved_caches({path: read(path) for path in FILES
+                              if path.startswith(".github/workflows/")})
     for job, switch, files in table:
         starts = SWITCHES.get(switch) or CARDS.get(switch)
         if starts is None:

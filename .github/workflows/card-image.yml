@@ -54,11 +54,26 @@ on:
       - "tools/wasm3_patch.py"
       - "wasm/braino.h"
       - "tools/card_inputs.py"
+      - "tools/find_os_base.py"
       - "LICENSE"
       - "NOTICE.md"
       - ".github/workflows/card-image.yml"
       - "!host/**/*.md"
       - "!host/muos/**"
+      - "!src/**/*Esp32.cpp"
+      - "!src/hal/BoardAudioBackend.cpp"
+      - "!src/hal/Watchdog.cpp"
+      - "!src/hal/modules/*.cpp"
+      - "!src/ui/LangGlyphs.cpp"
+      - "!src/ui/LangStrings.cpp"
+      - "!src/audiodiag.cpp"
+      - "!src/battery_diag.cpp"
+      - "!src/diag4.cpp"
+      - "!src/s3_diag.cpp"
+      - "!src/wifi_diag.cpp"
+      - "!include/emulator/**"
+      - "!include/boards/**"
+      - "include/boards/e32r28t1.h"
   push:
     branches: [main, dev]
     paths:
@@ -69,11 +84,26 @@ on:
       - "tools/wasm3_patch.py"
       - "wasm/braino.h"
       - "tools/card_inputs.py"
+      - "tools/find_os_base.py"
       - "LICENSE"
       - "NOTICE.md"
       - ".github/workflows/card-image.yml"
       - "!host/**/*.md"
       - "!host/muos/**"
+      - "!src/**/*Esp32.cpp"
+      - "!src/hal/BoardAudioBackend.cpp"
+      - "!src/hal/Watchdog.cpp"
+      - "!src/hal/modules/*.cpp"
+      - "!src/ui/LangGlyphs.cpp"
+      - "!src/ui/LangStrings.cpp"
+      - "!src/audiodiag.cpp"
+      - "!src/battery_diag.cpp"
+      - "!src/diag4.cpp"
+      - "!src/s3_diag.cpp"
+      - "!src/wifi_diag.cpp"
+      - "!include/emulator/**"
+      - "!include/boards/**"
+      - "include/boards/e32r28t1.h"
     # Path filters do not apply to tags: a tag always builds.
     tags: ["card-rg40xxv-*"]
   # Once a week, a FULL build from source on the default branch, ignoring any
@@ -167,42 +197,16 @@ jobs:
       # full.
       #
       # WHICH files are the OS is tools/card_inputs.py's to say, and nobody
-      # else's; `os-base.sh key` asks it. Its docstring has the rules, and
-      # `python3 tools/card_inputs.py explain` lists every file's kind.
+      # else's. Its docstring has the rules, and `python3 tools/card_inputs.py
+      # explain` lists every file's kind. tools/find_os_base.py asks it for the
+      # key and GitHub for the base, for this card and the Raspberry Pi's.
       - name: Look for a stored OS base
         id: base
         env:
           GH_TOKEN: ${{ github.token }}
           REPO_ID: ${{ github.repository_id }}
           FORCE_FULL: ${{ inputs.full && 'true' || '' }}
-        run: |
-          key=$(sh host/rg40xxv/os-base.sh key)
-          echo "key=$key" >>"$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ] || [ -n "$FORCE_FULL" ]; then
-            echo "Full build asked for ($GITHUB_EVENT_NAME): ignoring any stored OS base $key and building everything."
-            echo "run=" >>"$GITHUB_OUTPUT"
-            echo "### Full build: asked for (OS base \`$key\` ignored)" >>"$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          # The newest such base, with its age in days.
-          found=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=rg40xxv-os-$key&per_page=100" \
-            --jq "[.artifacts[] | select(.expired == false
-                     and .workflow_run.head_repository_id == $REPO_ID
-                     and (.workflow_run.head_branch == \"dev\" or .workflow_run.head_branch == \"main\"))]
-                  | sort_by(.created_at) | last
-                  | if . == null then empty
-                    else \"\(.workflow_run.id) \(((now - (.created_at | fromdateiso8601)) / 86400) | floor)\" end")
-          run=${found% *}
-          age=${found#* }
-          echo "run=$run" >>"$GITHUB_OUTPUT"
-          echo "age=$age" >>"$GITHUB_OUTPUT"
-          if [ -n "$run" ]; then
-            echo "OS base $key, stored by run $run $age days ago: building Braino on top of it."
-            echo "### Braino on a stored OS base \`$key\` (run $run, $age days old)" >>"$GITHUB_STEP_SUMMARY"
-          else
-            echo "No stored OS base $key: building everything."
-            echo "### Full build: no stored OS base \`$key\` -- an OS input changed, or none was stored yet" >>"$GITHUB_STEP_SUMMARY"
-          fi
+        run: python3 tools/find_os_base.py rg40xxv
 
       - name: Fetch the OS base
         if: steps.base.outputs.run != ''
@@ -252,9 +256,10 @@ jobs:
       # whose caches every branch can read; one saved by a pull request is
       # visible to that pull request alone. Keyed on the OS base's key, so
       # one definition of the OS names both; a key with no cache yet starts
-      # from the newest, and downloads only what changed.
+      # from the newest, and downloads only what changed. The weekly build takes
+      # none: it is there to find a source that can no longer be downloaded.
       - name: Restore the downloaded sources
-        if: steps.base.outputs.run == ''
+        if: steps.base.outputs.run == '' && github.event_name != 'schedule'
         uses: actions/cache/restore@v6
         with:
           path: ~/braino-rg40xxv/dl
@@ -325,7 +330,9 @@ jobs:
             mkdir -p "$L/sources/braino-$new" "$L/licenses/braino-$new"
             git archive --format=tar.gz --prefix="braino-$new/" \
               -o "$L/sources/braino-$new/braino-$new.tar.gz" HEAD
-            cp LICENSE NOTICE.md "$L/licenses/braino-$new/"
+            # Every licence of what is compiled into Braino, by the package's own list.
+            sed -n 's/^BRAINO_LICENSE_FILES = //p' host/buildroot/package/braino/braino.mk | tr ' ' '\n' \
+              | while read -r file; do install -D -m 644 "$file" "$L/licenses/braino-$new/$file"; done
             sed -i "/^\"braino\",/s/$old/$new/g" "$L/manifest.csv"
             (cd "$L" && find . -type f ! -name legal-info.sha256 | sed 's|^\./||' | LC_ALL=C sort \
               | xargs sha256sum >legal-info.sha256)

@@ -44,10 +44,19 @@ In development on `dev`. Nothing here has shipped; the version carries the
   whatever the Light setting said.
 - **A release now ends with a look at the live website**, which asks whether
   every install button and download is there and is the new version.
+- **The Raspberry Pi images are checked in minutes.** A change to Braino is
+  built on a stored system instead of building the system again, and each image
+  is still started in an emulator before anybody can download it.
 - **Release notes keep their pictures.** They are written in this file with the
   words, and each release shows them as they were on its day.
 - **The checks no longer lean on a part GitHub is retiring.** Every action the
   workflows use runs on Node.js 24, and a check refuses an older one.
+- **A change is tested sooner.** The screen tests run side by side, a change to
+  one game plays that game and the shared screens, and each run says at the top
+  what it left out and why. Everything runs every night and before a release.
+- **A changed board header rebuilds the firmware.** The build did not notice
+  one by itself, so an image could have kept a board's old pins. No published
+  image was touched by this.
 - **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
   were built whenever `platformio.ini` changed. The README lists each one and
   how to build it yourself.
@@ -56,6 +65,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
   and opened another letter. Swipes turn pages outside the games only.
 - **A low battery reads "7!" and no longer "!7".** The exclamation mark stands
   behind the number.
+- **A button half under the edge of a list can be pressed.** With a remote the
+  selector stood on it and OK did nothing; it was *Rename* in Nearby, as soon as
+  a console had a name.
 - **The remote is under the answers in a group game.** Nobody goes from one page
   of the phone to the other and back for an arrow or OK: a small remote stands
   below the game, folds with a tap, and makes room by itself for drawing, the

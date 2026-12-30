@@ -63,8 +63,13 @@ in Linux or WSL after building host/ that way:
 
     python3 tools/walk_test.py build/host/braino
     python3 tools/walk_test.py build/host/braino --only party --shots out/
+    python3 tools/walk_test.py build/host/braino --only small --only splash
     python3 tools/walk_test.py build/host/braino --only guest --pose landscape
     python3 tools/walk_test.py build/host/braino --only guest --language Spanish --shots out/
+
+--only takes a section of the walk (SECTIONS), and may be given again. Each
+starts from a new console and stands by itself, so CI runs them side by side
+(tools/pc_tests.py), and together they are the whole walk.
 
 --language sets the console's language once the setup is done, which is how
 every game is seen in a translation; only the Guest walk finds its way by
@@ -109,6 +114,7 @@ Exit status 1 if anything failed; every failure is listed at the end.
 from __future__ import annotations
 
 import argparse
+import importlib
 import queue
 import re
 import shutil
@@ -170,7 +176,26 @@ SETUP_WAITS = (6, 16)
 # line in tools/game_tests_baseline.json, fails it, as an app with no host
 # test does. The root CLAUDE.md's "Adding a game or an app", step 16.
 PLAYS: dict[str, dict[str, object]] = {}
+# The sections of the walk, for --only. The first six are on a console at a
+# television's size and begin with the setup; the last two on a small one.
+SECTIONS = {"setup": "the first-time setup, which the next five begin with",
+            "guest": "every game and app, as Guest",
+            "party": "the group games",
+            "admin": "the administrator's screens, players, the cable, a restart and Reset device",
+            "admin-games": "every game and app, as the administrator",
+            "player-games": "every game and app, as a player given some of them",
+            "small": "notices, letters and the ring on the smallest panel",
+            "splash": "every game started from its splash"}
+SMALL = {"small", "splash"}
 PLAY_WAYS = ("keys", "touch")
+
+
+# What each section cannot have been walked without: the part it is for, as the
+# runner names it. A run asked for a section that ran none of it fails, because
+# a walk that opened nothing has no failures either.
+AT_LEAST = {"setup": "setup", "guest": "games Guest", "party": "party", "admin": "settings",
+            "admin-games": "games Admin", "player-games": "games Ann", "small": "check_notices",
+            "splash": "check_splash_by_keys"}
 
 
 def plays(app_id: str, way: str):
@@ -196,8 +221,12 @@ def app_ids() -> dict[str, str]:
     ids = {}
     for a in playable_apps() + system_apps():
         ids[a.title] = a.id
-        if getattr(a, "screen_title", None):
-            ids.setdefault(a.screen_title, a.id)
+        for other in (getattr(a, "screen_title", None), getattr(a, "label", None)):
+            if other:
+                ids.setdefault(other, a.id)
+    # A tile is named after the first words drawn on it, and these icons are
+    # letters. One missing here fails Walk.games().
+    ids.update({"A": "trace", "n": "spanish", "8": "elements", "Aa": "grewords", "i": "about"})
     return ids
 
 
@@ -231,6 +260,8 @@ class Walk:
         self.opened: dict[str, set[str]] = {}
         self.do = Runner(console)
         self.ids = app_ids()                    # a screen's title -> its app's id, for PLAYS
+        self.chosen: set[str] | None = None     # --games: the ids of the games to open, or all
+        self.tile_names: set[str] = set()       # every tile there can be, or none to check no names
 
     # ------------------------------------------------------------ reporting
     def fail(self, what: str):
@@ -380,7 +411,8 @@ class Walk:
     @property
     def controls(self) -> set[str]:
         """The header's controls every screen with one has."""
-        return {"lock", "speaker", "phone"} | ({"rotate"} if self.pose else set())
+        return ({"lock"} | ({"speaker"} if self.c.can("sound") else set()) | ({"phone"} if self.c.can("phones") else set())
+                | ({"rotate"} if self.pose else set()))
 
     @property
     def bar(self) -> set[str]:
@@ -389,6 +421,19 @@ class Walk:
     @property
     def launcher_header(self) -> set[str]:
         return {"name"} | self.controls | ({"gear"} if self.admin else set())
+
+    def hold_to_unlock(self):
+        """The lock screen's one button, held: by OK, or by a finger where
+        the platform's keys do not work it."""
+        if self.c.can("unlock"):
+            self.wake()
+            self.c.press("ok", 3.5)
+            return
+        button = next((b["b"] for b in self.boxes if not b["h"]), None)
+        if button is None:
+            self.fail("the lock screen has no button to hold")
+            return
+        self.c.tap((button[0] + button[2]) // 2, (button[1] + button[3]) // 2, 2.0)
 
     def unlock(self) -> bool:
         """Out of the saver, sleep and the lock screen, to the screen under
@@ -399,8 +444,7 @@ class Walk:
                 return True
             self.admin = False
             if screen == "Locked":
-                self.wake()
-                self.c.press("ok", 3.5)
+                self.hold_to_unlock()
             else:
                 self.c.press("ok")
             self.wait(lambda: self.s["screen"] != screen, 3.0)
@@ -421,7 +465,7 @@ class Walk:
         self.fail(f"Home does not lead to the launcher (on {self.s['screen']!r})")
 
     # --------------------------------------------------------------- the walk
-    @part(covers="setup app:wifi app:nearby idle", needs="keys controls cable second")
+    @part(covers="setup", needs="keys controls cable")
     def setup(self):
         self.at("First-time setup")
         self.wait_screen("Setup", limit=START_WAIT)   # the sanitizers make a slow start
@@ -429,7 +473,7 @@ class Walk:
         self.where = "First-time setup"
         self.check("Setup, first question")
         answer = {1: self.setup_language, 5: self.setup_pin, 6: self.setup_wifi, 8: self.setup_sound,
-                  9: self.setup_look, 12: self.setup_nearby}
+                  9: self.setup_look, 12: lambda: self.do(self.setup_nearby)}
         if self.pose:
             answer[3] = self.setup_turning
         met: set[int] = set()
@@ -451,14 +495,18 @@ class Walk:
         self.where = "First-time setup"
         if self.s["screen"] == "Setup":
             self.fail(f"the setup does not end (controls {self.names()})")
-        # The time zone is asked only with a network, so setup_wifi() is what
-        # meets it, and setup_nearby() the step that names the consoles. A PC
-        # has no screen to pin, so there the question of a tablet is a fault.
+        # The time zone is asked only with a network, so setup_network() is what
+        # meets it, and setup_nearby() the step that names the consoles. Only a
+        # tablet has a screen to pin, so anywhere else that question is a fault.
         for step, what in sorted((SETUP_ASKS | SETUP_MUST | SETUP_TELLS).items()):
+            if step == 8 and not self.c.can("sound"):
+                self.do.leave_out("setup_sound", self.c.cannot["sound"])
+                continue
             if step not in met and step not in (7, 16, KIOSK_STEP):
                 self.fail(f"never came to {what} (step {step})")
-        if KIOSK_STEP in met:
-            self.fail("asks about keeping a tablet on Braino, on a console that is not one")
+        if (KIOSK_STEP in met) != self.c.tablet:
+            self.fail("never asks whether to keep this tablet on Braino" if self.c.tablet
+                      else "asks about keeping a tablet on Braino, on a console that is not one")
         self.levels("after Next on both questions")
 
     def step(self) -> int:
@@ -521,15 +569,20 @@ class Walk:
     def setup_wifi(self):
         """With no network there is nothing for Next to go on with, and the page
         key does nothing either (walk_consoles_test.py has a console that is on
-        one already, with none set up here). Once one is set up -- over the cable here, and
-        nothing answers to its name -- Next goes on, to the time zone, which is
-        asked only now. It is forgotten again, so that the rest of the walk has
-        a console with no network, and only Skip goes on from here."""
+        one already, with none set up here)."""
         before = self.names()
         self.c.press("next")
         if self.step() != 6 or self.names() != before:
             self.fail(f"with no network, the page key goes on (to step {self.step()}, with {self.names(False)})")
             return
+        self.do(self.setup_network)
+
+    @part(covers="setup app:wifi", needs="keys controls cable radios")
+    def setup_network(self):
+        """Once a network is set up -- over the cable here, and nothing answers
+        to its name -- Next goes on, to the time zone, which is asked only now.
+        It is forgotten again, so that the rest of the walk has a console with
+        no network, and only Skip goes on from here."""
         for line in ("unlock 0000", 'wifi "Example" "not a password"', "lock"):
             if not self.c.ask(line).startswith("ok"):
                 self.fail(f"the console refused {line.split()[0]}: {self.c.reply!r}")
@@ -557,6 +610,10 @@ class Walk:
             if f'value="{want}"' not in self.c.ask("get sound"):
                 self.fail(f"the header's speaker did not turn the sound {want}")
             self.asking(8)
+        self.do(self.setup_volume)
+
+    @part(covers="setup", needs="keys controls cable sound")
+    def setup_volume(self):
         self.step_level("the sound step")
 
     def setup_look(self):
@@ -570,15 +627,17 @@ class Walk:
             out.append(int(m.group(1)) if m else -1)
         return out
 
-    def step_level(self, where: str) -> None:
+    def step_level(self, where: str, silent: bool = False) -> bool:
         """A level is a minus and a plus with a bar between them that is no
         stop (issue 185): one arrow goes from the minus to the plus and one
         back -- Right and Left lying down, whichever the frame turns them to
-        upright -- and each press is one step of the level, at once."""
+        upright -- and each press is one step of the level, at once. Whether
+        one stepped; `silent` is a console with no speaker, whose volume does
+        nothing, and whoever asks then says whether another level did."""
         less, more = self.find("-"), self.find("+")
         if less < 0 or more < 0:
             self.fail(f"{where}: no minus and plus beside the level (has {self.names()})")
-            return
+            return False
         if more not in self.boxes[less]["to"] or less not in self.boxes[more]["to"]:
             self.fail(f"{where}: no arrow leads from the minus to the plus and back, past the bar")
         was = self.level_values()
@@ -587,7 +646,7 @@ class Walk:
         self.choose("+")
         back = self.level_values()
         moved = [k for k in range(2) if back[k] > low[k] and low[k] <= was[k]]
-        if not moved and 'value="off"' not in self.c.ask("get sound"):
+        if not moved and not silent and 'value="off"' not in self.c.ask("get sound"):
             self.fail(f"{where}: the minus and the plus did not step a level ({was}, {low}, {back})")
         # A step is on the tens, so a level of 42 does not come back by its
         # buttons: put it back as it was, for the checks of what is kept.
@@ -597,7 +656,9 @@ class Walk:
             for line in lines + ["lock"]:
                 if not self.c.ask(line).startswith("ok"):
                     self.fail(f"{where}: the console refused {line!r}: {self.c.reply!r}")
+        return bool(moved)
 
+    @part(covers="setup app:nearby", needs="keys controls cable radios")
     def setup_nearby(self):
         """Nearby switched on brings the step that names the consoles in the
         room. It is switched off again before the setup goes on, so that the
@@ -610,8 +671,10 @@ class Walk:
             return
         self.check("Setup, naming the consoles nearby")
         self.asking(16, answered=False)
-        if self.other is not None:
-            self.setup_names()
+        if self.other is None and self.c.can("second"):
+            self.do.leave_out("setup_names", "no second console was started for this walk")
+        else:
+            self.do(self.setup_names)
         self.choose("Back")
         if self.step() != 12:
             self.fail(f"Back does not lead to the step about Nearby (on step {self.step()})")
@@ -684,6 +747,7 @@ class Walk:
         self.choose("Cancel")
         named("a name, and then left alone,")
 
+    @part(covers="setup app:nearby idle", needs="keys controls cable second picture")
     def setup_names(self):
         """The second console comes into range: only then does Name them open
         Nearby's own screen, where the console is given a name, and Home comes
@@ -873,7 +937,8 @@ class Walk:
         named. Each is in the list where games go one by one. And it shows the
         sound and the brightness the console has by then, not a new one's."""
         self.at("Set up again")
-        for line in ("unlock 0000", "set volume 30", "set brightness 80", "lock"):
+        volume = ("set volume 30",) if self.c.can("sound") else ()
+        for line in ("unlock 0000", *volume, "set brightness 80", "lock"):
             if not self.c.ask(line).startswith("ok"):
                 self.fail(f"the console refused {line!r}: {self.c.reply!r}")
         if not self.again():
@@ -1191,8 +1256,12 @@ class Walk:
         self.check(f"Launcher as {player}", self.launcher_header)
 
     def tiles(self) -> list[tuple]:
-        """The launcher's tiles, each its words and its box: much taller than a button."""
-        return [(b["n"], b["b"]) for b in self.boxes if not b["h"] and b["b"][3] - b["b"][1] >= 36]
+        """The launcher's tiles, each its words and its box: much taller than
+        a button. In the order they stand, a row at a time: the program lists
+        its controls in no order it promises, and the same page came back in
+        another one on the emulated ESP32."""
+        return sorted(((b["n"], b["b"]) for b in self.boxes if not b["h"] and b["b"][3] - b["b"][1] >= 36),
+                      key=lambda tile: (tile[1][1], tile[1][0]))
 
     def pages(self):
         """Every launcher page, from the first, by the remote's own page key."""
@@ -1223,12 +1292,39 @@ class Walk:
             self.at(f"Launcher page {page} as {who}: {', '.join(n for n, _ in tiles)}")
             self.check(f"Launcher page {page} as {who}", self.launcher_header)
             for tile in tiles:
+                if self.tile_names and tile[0] not in self.tile_names:
+                    self.fail(f"the tile {tile[0]!r} is no app's name: add its icon's letters to app_ids()")
+                if not self.wanted(tile[0]):
+                    continue
                 seen += 1
                 if [t for t in self.tiles()] != tiles:
                     self.fail(f"coming back from an app turned the page ({[n for n, _ in self.tiles()]})")
                     break
                 self.app(*tile, who)
         print(f"  opened {seen}", flush=True)
+        if self.chosen and who == "Admin":      # who is shown every game
+            missing = self.chosen - {self.ids.get(name) for name in self.opened[who]}
+            if missing:
+                self.fail(f"never opened {', '.join(sorted(missing))}")
+
+    def wanted(self, tile: str) -> bool:
+        """Whether this walk opens that tile: --games may name only some."""
+        return self.chosen is None or self.ids.get(tile) in self.chosen
+
+    def play_one(self, app_id: str):
+        """Find one game's tile and give it everything games() gives it."""
+        title = next((t for t, i in self.ids.items() if i == app_id), None)
+        self.opened.setdefault("Guest", set())
+        for _, tiles in self.pages():
+            tile = next((t for t in tiles if title and t[0].startswith(title)), None)
+            if tile:
+                before = len(self.do.took)
+                self.app(*tile, "Guest")
+                ran = {name for name, _ in self.do.took[before:]}
+                if not ran & {play.__name__ for play in PLAYS.get(app_id, {}).values()}:
+                    self.fail(f"{app_id!r} was asked for by --play and only opened, not played")
+                return
+        self.fail(f"no tile for {app_id!r}")
 
     def app(self, tile: str, box: list, who: str):
         self.where = f"{tile} as {who}"
@@ -1298,7 +1394,7 @@ class Walk:
             return
         self.c.settle(0.5)
         joining = [b["b"] for b in self.boxes]
-        phone = Remote(self.c.port)
+        phone = self.c.phone()
         phone.sync()
         want = phone.answers + 1
         phone.send("name Player4")
@@ -1317,12 +1413,11 @@ class Walk:
         self.wait(lambda: not self.s["stage"])
         phone.sock.close()
 
-    @part(covers="launcher idle", needs="keys controls")
+    @part(covers="launcher idle", needs="keys controls cable")
     def header_controls(self):
         self.home()
         self.at("The header's own controls")
-        self.choose("speaker", True)
-        self.choose("speaker", True)
+        self.do(self.header_speaker)
         if self.pose:
             for want in ("off", "on"):
                 self.choose("rotate", True)
@@ -1330,13 +1425,7 @@ class Walk:
                     self.fail(f"the rotation lock did not turn Auto {want}")
                 if "rotate" not in self.names(True):
                     self.fail("the rotation lock left the header when pressed")
-        self.choose("phone", True)
-        if not self.wait(lambda: self.s["stage"] == 1):
-            self.fail("the phone control shows no card")
-        self.check("Join card")
-        self.c.press("back")
-        if not self.wait(lambda: self.s["stage"] == 0):
-            self.fail("Back does not put the join card away")
+        self.do(self.join_card)
         self.choose("lock", True)
         if self.wait_screen("Asleep"):
             time.sleep(1.5)             # the press that locked it must not wake it
@@ -1346,10 +1435,29 @@ class Walk:
         if self.wait_screen("Locked"):
             self.check("Lock screen")
             self.where = "Lock screen"
-            self.wake()
-            self.c.press("ok", 3.5)
+            self.hold_to_unlock()
             self.wait_screen("Launcher")
             self.admin = False           # going idle ends the administrator's session
+
+    @part(covers="launcher", needs="keys controls cable sound")
+    def header_speaker(self):
+        was = self.c.ask("get sound")
+        self.choose("speaker", True)
+        if self.c.ask("get sound") == was:
+            self.fail(f"the header's speaker changed nothing: {was!r}")
+        self.choose("speaker", True)
+        if self.c.ask("get sound") != was:
+            self.fail(f"the header's speaker, pressed again, did not put the sound back: {self.c.reply!r}")
+
+    @part(covers="launcher party", needs="keys controls phones")
+    def join_card(self):
+        self.choose("phone", True)
+        if not self.wait(lambda: self.s["stage"] == 1):
+            self.fail("the phone control shows no card")
+        self.check("Join card")
+        self.c.press("back")
+        if not self.wait(lambda: self.s["stage"] == 0):
+            self.fail("Back does not put the join card away")
 
     def dead_ends(self):
         """On a screen over the firmware's, an arrow that leads nowhere does
@@ -1534,7 +1642,7 @@ class Walk:
             return f"g name {choice}"
         return None
 
-    @part(covers="app:settings", needs="keys controls")
+    @part(covers="app:settings", needs="keys controls cable")
     def settings(self):
         self.home()
         self.at("Settings, by the gear")
@@ -1542,10 +1650,11 @@ class Walk:
         if not self.wait(lambda: self.s["screen"] != "Launcher"):
             self.fail("the gear does not open Settings")
             return
+        stepped = 0
         for i in range(sum(n == "tab" for n in self.names())):
             self.check(f"Settings, tab {i + 1}", self.bar)
             if self.find("+") >= 0:
-                self.step_level(f"Settings, tab {i + 1}")
+                stepped += self.step_level(f"Settings, tab {i + 1}", silent=not self.c.can("sound"))
             for label in ("Change admin PIN",):
                 if self.find(label) >= 0:
                     self.choose(label)
@@ -1556,6 +1665,8 @@ class Walk:
                     if self.find(label) < 0:
                         self.fail("Back on the new PIN pad does not lead to Settings")
             self.c.press("tab")
+        if not stepped:
+            self.fail("no level of Settings' steps by its minus and plus")
         self.home()
 
 
@@ -1625,10 +1736,17 @@ class Walk:
                 self.fail(f"a new console has {key} {reply!r}, not off")
         self.levels("on a new console")
 
+    def dimmed(self, title: str) -> bool:
+        """A game shown and not played here: its tile opens what it needs."""
+        return self.ids.get(title) in self.c.dimmed
+
     def levels(self, when: str, volume: str = "42", brightness: str = "62"):
         """The sound and the brightness the console has. Not told otherwise,
         those of a new one: the middles of 0 to 85 and of 25 to 100."""
         for key, value in (("volume", volume), ("brightness", brightness)):
+            if key == "volume" and not self.c.can("sound"):
+                self.do.leave_out("the volume " + when, self.c.cannot["sound"])
+                continue
             if f'value="{value}"' not in self.c.ask("get " + key):
                 self.fail(f"{when}, the {key} is not {value}: {self.c.reply!r}")
 
@@ -1692,7 +1810,7 @@ class Walk:
             self.fail(f"no sum to answer (with {self.names(False)})")
         self.home()
 
-    @part(covers="app:profiles players idle", needs="keys controls cable phones")
+    @part(covers="app:profiles players idle", needs="keys controls cable theme")
     def own_theme(self, player: str, slot: int):
         """README: the administrator may give a player a theme of their own,
         and the screen that asks for a profile is in the console's all the
@@ -1765,16 +1883,10 @@ class Walk:
         self.choose("Theme and saver")
         self.shows(own, "Theme and saver, opened again")
 
-    @part(covers="idle players", needs="keys controls cable")
-    def idle_ends_admin(self):
-        """README: a console put down is nobody's. Left alone as the
-        administrator until the screen saver comes up by itself, it comes back
-        as Guest -- by the clock, not by the padlock header_controls() presses.
-        A theme being picked for a player goes with the session."""
-        self.home()
-        self.at("Left alone as the administrator")
-        consoles = self.ground()
-        self.try_theme()
+    def left_alone(self, back=lambda where: None):
+        """The administrator's console until the screen saver comes up by
+        itself, and Guest's once it is back. back() looks at the lock screen
+        and at the first screen after it."""
         was = re.search(r'value="(\d+)"', self.c.ask("get saver"))
         for line in ("unlock 0000", "set idle saver", "set saver 30", "lock"):
             if not self.c.ask(line).startswith("ok"):
@@ -1784,10 +1896,10 @@ class Walk:
             return
         self.c.press("ok")
         if self.wait_screen("Locked"):
-            self.shows(consoles, "The lock screen, over a theme being picked")
+            back("The lock screen")
         if not self.unlock():
             self.fail(f"the console does not come back from the saver (on {self.s['screen']!r})")
-        self.shows(consoles, "Choose your profile, over a theme being picked")
+        back("The screen after it")
         self.admin = False
         self.home()
         if self.wait_screen("Launcher"):
@@ -1795,26 +1907,51 @@ class Walk:
         reply = self.c.ask("unlock 0000") and self.c.ask("profiles")
         if 'active="guest"' not in reply:
             self.fail(f"after the screen saver the console is not Guest's: {reply!r}")
-        for line in (f"set saver {was.group(1) if was else 120}", "set idle saver-then-sleep",
-                     "look 1 theme console", "lock"):
+        for line in (f"set saver {was.group(1) if was else 120}", "set idle saver-then-sleep", "lock"):
             self.c.ask(line)
 
-    @part(covers="storage players app:settings", needs="keys controls cable restart stored")
-    def reset_device(self, data: Path):
+    @part(covers="idle players", needs="keys controls cable")
+    def idle_ends_admin(self):
+        """README: a console put down is nobody's. Left alone as the
+        administrator until the screen saver comes up by itself, it comes back
+        as Guest -- by the clock, not by the padlock header_controls() presses."""
+        self.home()
+        self.at("Left alone as the administrator")
+        self.left_alone()
+
+    @part(covers="idle players", needs="keys controls cable theme")
+    def idle_ends_a_theme(self):
+        """A theme being picked for a player goes with the session too."""
+        self.home()
+        self.at("Left alone over a theme being picked")
+        consoles = self.ground()
+        self.try_theme()
+        self.left_alone(lambda where: self.shows(consoles, where + ", over a theme being picked"))
+        for line in ("unlock 0000", "look 1 theme console", "lock"):
+            self.c.ask(line)
+
+    @part(covers="storage players app:settings", needs="keys controls cable restart")
+    def reset_device(self, data: Path | None):
         """README and PRIVACY.md: Reset device erases every player, score and
         setting, and restarts. Two presses on the same button, then the admin
         PIN (issue 188: a wrong one erases nothing); then the console is the
-        one it was new, and nothing of the players is left in its data folder."""
+        one it was new, and nothing of the players is left in its data folder,
+        where the platform has one to look in (`data`)."""
         self.be("Admin", admin=True)
         self.at("Reset device")
-        nvs, files = data / "nvs.txt", data / "files"
+        if data is None:
+            self.do.leave_out("reset_device's look at what is stored", self.c.cannot["stored"])
+        nvs, files = (data / "nvs.txt", data / "files") if data else (None, None)
 
         def kept() -> tuple[set[str], list[str]]:
+            if data is None:
+                return set(), []
             lines = nvs.read_text(encoding="utf-8").splitlines() if nvs.is_file() else []
             return ({line.split("\t")[1] for line in lines if line.count("\t") >= 2},
                     sorted(p.name for p in files.iterdir()) if files.is_dir() else [])
 
-        for line in ("unlock 0000", "set sound off", "set volume 30", "set brightness 80"):
+        quieter = ("set volume 30",) if self.c.can("sound") else ()
+        for line in ("unlock 0000", "set sound off", *quieter, "set brightness 80"):
             if not self.c.ask(line).startswith("ok"):
                 self.fail(f"the console refused {line!r}: {self.c.reply!r}")
         if not re.search(r"\bann\b", self.c.ask("profiles"), re.I):
@@ -1822,7 +1959,7 @@ class Walk:
         self.c.ask("lock")
         keys, held = kept()
         theirs = {k for k in keys if re.match(r"p[1-4]_", k)}
-        if not theirs or not held:
+        if data and (not theirs or not held):
             self.fail(f"nothing of a player's is stored, so this proves nothing: {sorted(keys)[:20]}, {held}")
         self.home()
         self.choose("gear", True)
@@ -1874,7 +2011,42 @@ class Walk:
         if not self.c.ask("profiles").startswith("ok") or re.search(r"\bann\b", self.c.reply, re.I):
             self.fail(f"the player is still there, or the PIN is not a new console's: {self.c.reply!r}")
         self.c.ask("lock")
-        print(f"  {len(keys)} settings and {len(held)} files before, {len(now)} and {len(left)} after", flush=True)
+        if data:
+            print(f"  {len(keys)} settings and {len(held)} files before, {len(now)} and {len(left)} after", flush=True)
+
+    @part(covers="cable players app:settings", needs="cable")
+    def console_players(self):
+        """A bench sets a console up from the cable: a player is added, given
+        a game or not, renamed and removed, and a setting is kept. What it
+        did is read back, never taken from the answer to doing it. Ann is
+        left there, for the parts after this one."""
+        self.at("Players from the cable")
+        self.c.ask("unlock 0000")
+        for name in ("Ann", "Zed"):       # a name that is there already is no error
+            self.cable_does(f'profile-add "{name}"', "profiles", f'="{name}"')
+        slot = re.search(r' p(\d)="Zed"', self.c.ask("profiles"))
+        if not slot:
+            self.fail(f"the player added has no slot: {self.c.reply!r}")
+        else:
+            at = slot.group(1)
+            hidden = r'hidden="([^"]*,)?math[,"]'
+            self.cable_does(f"game {at} math off", f"games {at}", hidden)
+            self.cable_does(f"game {at} math on", f"games {at}", hidden, there=False)
+            self.cable_does(f'profile-rename {at} "Zoe"', "profiles", '="Zoe"')
+            self.cable_does(f"profile-remove {at}", "profiles", '="Zoe"', there=False)
+        was = re.search(r'value="(\d+)"', self.c.ask("get brightness"))
+        self.cable_does("set brightness 80", "get brightness", 'value="80"')
+        if was:
+            self.cable_does(f"set brightness {was.group(1)}", "get brightness", was.group(0))
+        self.c.ask("lock")
+
+    def cable_does(self, line: str, read: str, want: str, there: bool = True):
+        """`line` is taken, and then `read` answers with `want` in it, or
+        without it."""
+        if not self.c.ask(line).startswith("ok"):
+            self.fail(f"the console refused {line!r}: {self.c.reply!r}")
+        elif not self.c.ask(read).startswith("ok") or bool(re.search(want, self.c.reply)) != there:
+            self.fail(f"after {line!r}, {read!r} says {self.c.reply!r}")
 
     @part(covers="cable players", needs="cable")
     def console_gates(self, players: tuple[str, ...]):
@@ -1916,10 +2088,11 @@ class Walk:
             self.fail(f"after three wrong PINs the right one answered {self.c.reply!r}")
 
     @part(covers="storage players", needs="stored")
-    def guest_kept_nothing(self, data: Path):
+    def guest_kept_nothing(self, data: Path, player_too: bool):
         """README and PRIVACY.md: Guest stores nothing at all. Read once the
         program has stopped: no setting of Guest's slot and no file of
-        Guest's, beside the files the players' visits did write."""
+        Guest's, beside the files the players' visits did write where a
+        section had a player's visit that writes one (`player_too`)."""
         self.where = "Guest stores nothing"
         guest = f"p{GUEST_SLOT}"
         nvs = data / "nvs.txt"
@@ -1933,7 +2106,7 @@ class Walk:
             if name.startswith(guest + "-"):
                 self.fail(f"Guest has a file: files/{name}")
         players = [n for n in files if re.match(r"p[0-4]-", n)]
-        if not players:
+        if player_too and not players:
             self.fail("no player's visit wrote a file either, so this proves nothing: "
                       f"files/ holds {sorted(files)[:10]}")
         print(f"  {len(keys)} settings and {len(files)} files kept; "
@@ -1999,7 +2172,7 @@ class WordSearchPlay:
         spent, turns = time.monotonic() - self.began, self.walk.c.turns - self.turns + self.steps
         if self.walk.s["screen"] in IDLE_VIEWS:
             raise PlayTooLong(f"the console went idle ({self.walk.s['screen']}) {spent:.0f} s into the play, {doing}")
-        if spent > self.LIMIT and turns > self.LIMIT / FRAME:
+        if spent > self.LIMIT * self.walk.c.patience and turns > self.LIMIT / FRAME:
             raise PlayTooLong(f"not over after {spent:.0f} s and {turns} turns, {doing}")
 
     def press(self, box: list):
@@ -2212,9 +2385,14 @@ class WordSearchPlay:
         ys = range(int(foot - 107 * unit), int(foot - 2 * unit))
         strips = [rows[y][3 * int(x + 4 * unit):3 * int(x + 48 * unit)] for y in ys]
         beyond = [rows[y][3 * int(x + 58 * unit):3 * int(x + 58 * unit) + 3] for y in ys]
-        lines = [len(set(s[i:i + 3] for i in range(0, len(s), 3))) == 1 for s in strips]
         ground = max(set(strips), key=strips.count)
-        lines = [one and s != ground and b == ground[:3] for one, s, b in zip(lines, strips, beyond)]
+
+        def near(one: bytes, other: bytes) -> bool:
+            # A shade apart is the same colour: Android's own picture rounds
+            # the pixels of one line differently.
+            return all(abs(a - b) <= 4 for a, b in zip(one, other))
+        lines = [near(s, s[:3] * (len(s) // 3)) and not near(s, ground) and near(b, ground[:3])
+                 for s, b in zip(strips, beyond)]
         return sum(now and not before for now, before in zip(lines, [False] + lines))
 
 
@@ -2234,6 +2412,7 @@ def word_search_ways(walk: "Walk", game: WordSearchPlay):
     hides = game.waiting() if dealt else 0
     wants = re.search(r"LEVELS\[\] = \{\s*\{[^,]*, *\d+, *\d+, *(\d+)", WORD_SEARCH.read_text(encoding="utf-8"))
     if dealt and (wants is None or hides != int(wants.group(1))):
+        walk.c.shot(f"Word Search by {game.way}, the empty lines miscounted", walk.shots)
         walk.fail(f"level 1 with no list shows {hides} empty lines, not one for each hidden word")
     if dealt and game.find(check=True):
         # A word of the game's that nobody hid here fills no line, so on to the next.
@@ -2299,17 +2478,39 @@ def card_titles(apps: Path) -> dict[str, str]:
 
 
 @part(covers="cards", needs="keys controls")
-def check_cards(walk: "Walk", titles: dict[str, str]):
-    """The card games were the administrator's alone, and every one opened."""
-    walk.where = "card games"
+def check_cards(walk: "Walk", titles: dict[str, str], who: str):
+    """Once `who` has opened every tile: the card games are the
+    administrator's alone, and each of them opened."""
+    walk.where = f"card games as {who}"
+    if not walk.opened.get(who):
+        walk.fail("no tile was opened, so this proves nothing")
+        return
     for folder, title in titles.items():
-        if title not in walk.opened.get("Admin", set()):
+        if who == "Admin" and title not in walk.opened[who]:
             walk.fail(f"the administrator's launcher did not offer and open {title!r} (apps/{folder})")
-        for who in ("Guest", "Ann"):
-            if title in walk.opened.get(who, set()):
-                walk.fail(f"{who}'s launcher offered {title!r}, which nobody gave them")
-    opened = sorted(walk.opened.get("Admin", set()) & set(titles.values()))
-    print(f"  card games the administrator opened: {opened}", flush=True)
+        elif who != "Admin" and title in walk.opened[who]:
+            walk.fail(f"{who}'s launcher offered {title!r}, which nobody gave them")
+    print(f"  card games {who} opened: {sorted(walk.opened[who] & set(titles.values()))}", flush=True)
+
+
+def add_ann(walk: "Walk"):
+    """The player the sections about a player need, added over the cable."""
+    for line in ("unlock 0000", 'profile-add "Ann"', "lock"):
+        if not walk.c.ask(line).startswith("ok"):
+            walk.fail(f"the console refused {line!r}: {walk.c.reply!r}")
+    walk.c.settle(0.4)
+
+
+def set_up_as_admin(walk: "Walk"):
+    """A console just started, or in its setup: past it, as the administrator."""
+    if not walk.wait_screen("Setup", "Launcher", "Profiles", limit=START_WAIT):
+        return False
+    for line in ("unlock 0000", "set setup done", "lock"):
+        if not walk.c.ask(line).startswith("ok"):
+            walk.fail(f"the console refused {line!r}: {walk.c.reply!r}")
+    walk.c.settle(0.4)
+    walk.be("Admin", admin=True)
+    return True
 
 
 @part(covers="launcher selector", needs="keys controls cable panels")
@@ -2320,13 +2521,8 @@ def check_letters(walk: "Walk"):
     stop is reached, a letter and the search do what a finger there does, and
     Left goes back to the tiles."""
     walk.at("The letters down the side of the launcher")
-    if not walk.wait_screen("Setup", "Launcher", "Profiles", limit=START_WAIT):
+    if not set_up_as_admin(walk):
         return
-    for line in ("unlock 0000", "set setup done", "lock"):
-        if not walk.c.ask(line).startswith("ok"):
-            walk.fail(f"the console refused {line!r}: {walk.c.reply!r}")
-    walk.c.settle(0.4)
-    walk.be("Admin", admin=True)
     for _ in walk.pages():       # to the first page
         break
 
@@ -2371,7 +2567,7 @@ def check_letters(walk: "Walk"):
     check_named_tile(walk, rail)
 
 
-@part(covers="launcher selector", needs="keys controls cable panels")
+@part(covers="launcher selector", needs="keys touch controls cable panels")
 def check_letters_off(walk: "Walk"):
     """The letters switched off from the cable (issue 207): no rail beside
     the tiles, and its search first among the header's controls. A page
@@ -2614,7 +2810,7 @@ def check_ring_on_answers(walk: "Walk"):
     titles = {n for _, tiles in walk.pages() for n, _ in tiles}
     opened, failed = 0, len(walk.failures)
     for game, never in RING_NOT_ON:
-        if game not in titles:
+        if game not in titles or walk.dimmed(game):
             continue
         opened += 1
         walk.where = f"the ring in {game}"
@@ -2761,7 +2957,8 @@ def check_splash_by_keys(walk: "Walk"):
     see it then tries that game again, and only a card seen is judged."""
     walk.at("OK on a game's splash")
     walk.home()
-    games = [(p, n) for p, tiles in walk.pages() for n, _ in tiles if n not in NO_SPLASH]
+    games = [(p, n) for p, tiles in walk.pages() for n, _ in tiles
+             if n not in NO_SPLASH and walk.wanted(n) and not walk.dimmed(n)]
     tried, failed = 0, len(walk.failures)
 
     def own() -> list:
@@ -2824,7 +3021,7 @@ def check_splash_by_keys(walk: "Walk"):
         tried += 1
         walk.c.settle(0.3)
         walk.home()
-    if tried < 10:
+    if tried < max(1, min(10, len(games) // 2)):
         walk.fail(f"only {tried} splashes were seen in time")
     # The OK that started Tic-Tac-Toe did not also play its first square:
     # opened again, it does not ask whether to carry on.
@@ -3139,7 +3336,7 @@ def check_apps_given(walk: "Walk"):
             walk.fail(f"Scores and other apps did not put {app} on Ann's launcher")
 
 
-@part(covers="app:settings app:nearby", needs="keys controls cable")
+@part(covers="app:settings app:nearby", needs="keys controls cable radios")
 def check_nearby_tab(walk: "Walk"):
     """Settings' Nearby tab (issue 325), worked with the remote's keys and
     read back over the cable: each switch does what it says with the beacon
@@ -3308,14 +3505,128 @@ def check_ring_after_changes(walk: "Walk"):
     walk.home()
 
 
+def one_console(args) -> int:
+    """The walk on a platform that has one console and no folder of its own to
+    read (--on): the parts of it that ask for no more, in the same order. What
+    the platform cannot do is left out by name, as everywhere."""
+    kind = importlib.import_module("driver_" + args.on)
+    began = time.monotonic()
+    program = kind.start(args.binary)
+    console = kind.Console(*program, log=args.program_log)
+    print(f"  {console.platform}: started in {time.monotonic() - began:.0f} s", flush=True)
+    walk = Walk(console, args.shots, console.tilts)
+    if getattr(args, "games", None):
+        walk.chosen = set(args.games.split(","))
+    do, tail = walk.do, []
+    # One word, or a list of them.
+    asked = [args.only] if isinstance(args.only, str) else list(args.only or ())
+    begun: list[tuple[str, int]] = []        # each section, and how many parts had run before it
+
+    def want(section: str) -> bool:
+        if section in asked:
+            begun.append((section, len(do.took)))
+        return section in asked
+    try:
+        do(walk.setup)
+        if console.can("controls"):
+            walk.home()
+        if args.play:
+            for app_id in args.play.split(","):
+                walk.play_one(app_id)
+        if want("guest"):
+            walk.check("Launcher as Guest", walk.launcher_header)
+            do(walk.header_controls)
+            do(walk.games, "Guest")
+        if want("small"):            # as on the PC's small panel, which this one is
+            do(check_ring_on_answers, walk)
+            do(check_ring_while_computer_plays, walk)
+            do(check_elements_squares, walk)
+            do(check_answers_with_a_remote, walk)
+            do(check_nearby_tab, walk)
+            do(check_ring_after_changes, walk)
+        if want("splash"):
+            do(check_splash_by_keys, walk)
+        if want("party"):
+            do(walk.party)
+            do(walk.party_play)
+            do(walk.party_tile)
+        if want("admin"):
+            walk.be("Admin", admin=True)
+            do(walk.settings)
+            do(walk.admin_doors)
+            do(walk.pin_every_time)
+            do(walk.players)
+            do(walk.edit_is_admins)
+            do(walk.set_up_again, {})
+            walk.be("Ann")
+            do(walk.header_controls)
+            do.leave_out("check_apps_given", "Ann's launcher is not opened tile by tile in this walk; Guest's is")
+            do(walk.practises, "Ann")
+            do(walk.own_theme, "Ann", 1)
+            do(walk.no_edit, "Ann")
+        begun.append(("", len(do.took)))
+        do(walk.console_players)
+        if "admin" in asked:
+            walk.be("Admin", admin=True)   # before the wrong PINs, whose wait is the phones' too
+        do(walk.console_gates, ("Ann",))   # last: it ends in the PIN's lockout
+        if "admin" in asked:
+            # Switched off as the administrator, and on again with what it has stored.
+            stop(console, walk)
+            again = args.program_log and args.program_log.with_suffix(".again.log")
+            console = walk.c = kind.Console(*program, log=again)
+            do(walk.after_restart)
+            walk.be("Admin", admin=True)
+            do(walk.idle_ends_admin)
+            walk.be("Admin", admin=True)
+            do(walk.idle_ends_a_theme)
+            do(walk.reset_device, None)     # last: it leaves nothing to walk
+    except (RuntimeError, OSError) as e:
+        walk.fail(str(e))
+    ran = {name for (name, before), (_, after) in zip(begun, begun[1:]) if after > before}
+    for section in asked:
+        if section != "setup" and section not in ran:
+            walk.fail(f"--only {section} ran nothing here")
+    do.leave_out("check_cards", "this walk is given no card with games on it")
+    tail = stop(console, walk)
+    do.never_asked()
+    return finish(walk, tail)
+
+
+def walked_nothing(walk: "Walk", sections):
+    """Fail for every section that was asked for and ran nothing."""
+    ran = {name for name, _ in walk.do.took}
+    for section in sections:
+        if AT_LEAST[section] not in ran:
+            walk.where = "The walk"
+            walk.fail(f"it was asked for {section!r} and ran none of it")
+
+
+def finish(walk: "Walk", tail: list[str]) -> int:
+    walk.do.report()
+    if not walk.do.took:
+        walk.fail("not one part was run, so this walk says nothing")
+    print(f"\n{walk.checked} screens checked, {len(walk.failures)} failures")
+    for f in walk.failures:
+        print("  FAIL", f)
+    if walk.failures:
+        print("the program's last lines:")
+        print("\n".join("    " + t[:200] for t in tail))
+    return 1 if walk.failures else 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("binary")
+    ap.add_argument("binary", help="the program; with --on, what that platform's driver starts")
+    ap.add_argument("--on", choices=sorted(p.stem[7:] for p in Path(__file__).parent.glob("driver_*.py")
+                                           if p.stem != "driver_pc"),
+                    help="walk another platform than the PC build, through its driver (tools/driver_<it>.py)")
+    ap.add_argument("--play", metavar="IDS", help="with --on, only these games, by their ids and commas")
     ap.add_argument("--panel", default="1280x720")
     ap.add_argument("--port", type=int,
                     help="the remote page's port; by default a free one, chosen for this run")
     ap.add_argument("--shots", type=Path, help="keep a picture of every screen checked here")
-    ap.add_argument("--only", choices=("setup", "guest", "party", "admin"))
+    ap.add_argument("--only", choices=SECTIONS, action="append", help="one section; may be given again")
+    ap.add_argument("--games", help="open only these games' tiles, by their ids and commas")
     ap.add_argument("--pose", help="BRAINO_POSE for the program: a motion sensor, so a rotation lock")
     ap.add_argument("--program-log", type=Path,
                     help="write every line the program prints here; with --fit, its [fit] lines too")
@@ -3327,8 +3638,15 @@ def main() -> int:
                     help="a folder of card games to put in the run's apps folder, for a build with card games on")
     args = ap.parse_args()
     titles = card_titles(args.apps) if args.apps else {}
+
+    def want(*sections: str) -> bool:
+        return args.only is None or bool(set(sections) & set(args.only))
     if args.shots:
         args.shots.mkdir(parents=True, exist_ok=True)
+    if args.on:
+        if args.games and (unknown := set(args.games.split(",")) - set(Walk(None, None, False).ids.values())):
+            ap.error(f"no game called {', '.join(sorted(unknown))}")
+        return one_console(args)
     # Folders of this run's own, beside the pictures when there are any so each
     # is moved rather than copied, and gone afterwards: what each console
     # stores, and the air between the two.
@@ -3341,49 +3659,72 @@ def main() -> int:
         extra = {"BRAINO_BLE_LOOPBACK": str(air)}
         if args.fit:
             extra |= {"BRAINO_FIT_LOG": "1", "BRAINO_TEXT": "board"}
-        other = Console(args.binary, beside, "%dx%d" % SMALL_PANEL, extra=extra | {"BRAINO_HOST_COMMANDS": "1"})
-        console = other
-        walk = Walk(other, args.shots, bool(args.pose))
+        console, walk, tail = None, Walk(None, args.shots, bool(args.pose)), []
+        if walk.ids and not args.language:
+            walk.tile_names = set(walk.ids) | set(titles.values()) | {"Expansions", "Group games"}
+        if args.games:
+            walk.chosen = set(args.games.split(","))
+            unknown = walk.chosen - set(walk.ids.values())
+            if unknown:
+                ap.error(f"no game called {', '.join(sorted(unknown))}")
         do = walk.do
-        try:
-            # First and by itself, so that neither console is left alone long
-            # enough to go idle while the other one is walked.
-            do(walk.setup_upright)
-            console = Console(args.binary, data, args.panel, args.port, args.pose, args.program_log, extra)
-            walk.c, walk.other = console, other
-            do(walk.setup)
-            stop(other, walk)
-            walk.other = None
-            if args.language:
-                for line in ("unlock 0000", "set language " + args.language, "lock"):
-                    if not console.ask(line).startswith("ok"):
-                        walk.fail(f"the console refused {line.split()[0]}: {console.reply!r}")
-                console.settle(0.4)
-            if args.only != "setup":
+        if want(*(set(SECTIONS) - SMALL)):
+            other = Console(args.binary, beside, "%dx%d" % SMALL_PANEL, extra=extra | {"BRAINO_HOST_COMMANDS": "1"})
+            console = walk.c = do.driver = other
+            try:
+                # First and by itself, so that neither console is left alone long
+                # enough to go idle while the other one is walked.
+                do(walk.setup_upright)
+                console = Console(args.binary, data, args.panel, args.port, args.pose, args.program_log, extra)
+                walk.c, walk.other = console, other
+                do(walk.setup)
+                stop(other, walk)
+                walk.other = None
+                if args.language:
+                    for line in ("unlock 0000", "set language " + args.language, "lock"):
+                        if not console.ask(line).startswith("ok"):
+                            walk.fail(f"the console refused {line.split()[0]}: {console.reply!r}")
+                    console.settle(0.4)
                 walk.home()
-                if args.only in (None, "guest"):
+                if want("guest"):
                     walk.check("Launcher as Guest", walk.launcher_header)
                     do(walk.header_controls)
                     do(walk.games, "Guest")
-                if args.only in (None, "party"):
+                    if titles and not args.games:
+                        do(check_cards, walk, titles, "Guest")
+                if want("party"):
                     do(walk.party)
                     do(walk.party_play)
                     do(walk.party_tile)
-                if args.only in (None, "admin"):
+                if want("admin", "admin-games", "player-games"):
                     walk.be("Admin", admin=True)
+                if want("admin"):
                     do(walk.settings)
                     do(walk.admin_doors)
                     do(walk.pin_every_time)
                     do(walk.players)
                     do(walk.edit_is_admins)
-                    do(walk.set_up_again, titles)
+                elif want("player-games"):        # else the players part has added Ann
+                    add_ann(walk)
+                if want("admin", "player-games"):
+                    do(walk.set_up_again, titles)     # it gives Ann what check_apps_given looks for
+                if want("admin-games"):
                     do(walk.games, "Admin")
+                    if titles and not args.games:
+                        do(check_cards, walk, titles, "Admin")
+                if want("admin"):
                     do(walk.header_controls)      # locking ends the administrator's session
                     walk.check("Launcher after the lock screen", walk.launcher_header)
+                if want("admin", "player-games"):
                     walk.be("Ann")
+                if want("admin"):
                     do(walk.header_controls)
+                if want("player-games"):
                     do(walk.games, "Ann")
                     do(check_apps_given, walk)
+                    if titles:
+                        do(check_cards, walk, titles, "Ann")
+                if want("admin"):
                     do(walk.practises, "Ann")
                     do(walk.own_theme, "Ann", 1)
                     do(walk.no_edit, "Ann")
@@ -3391,59 +3732,57 @@ def main() -> int:
                     do(walk.practises, "Guest")
                     do(walk.no_edit, "Guest")
                     walk.be("Admin", admin=True)
-                    if titles:
-                        do(check_cards, walk, titles)
+                    do(walk.console_players)
                     do(walk.console_gates, ("Ann",))   # last: it ends in the PIN's lockout
-        except (RuntimeError, OSError) as e:
-            walk.fail(str(e))
-        finally:
-            if console is not other:
-                other.kill()
-        tail = stop(console, walk)
-        # Once the program has stopped, what it kept; then the same data
-        # folder started again, as a console is switched off and on.
-        if args.only in (None, "admin"):
-            do(walk.guest_kept_nothing, data)
-            try:
-                console = Console(args.binary, data, args.panel, None, args.pose, extra=extra)
-                walk.c = console
-                do(walk.after_restart)
-                walk.be("Admin", admin=True)
-                do(walk.idle_ends_admin)
-                do(walk.reset_device, data)      # last: it leaves nothing to walk
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
-            tail = stop(console, walk) or tail
-        if args.only in (None, "admin"):
+            finally:
+                if console is not other:
+                    other.kill()
+            tail = stop(console, walk)
+            # Once the program has stopped, what it kept; then the same data
+            # folder started again, as a console is switched off and on.
+            do(walk.guest_kept_nothing, data, want("admin"))
+            if want("admin"):
+                try:
+                    console = Console(args.binary, data, args.panel, None, args.pose, extra=extra)
+                    walk.c = console
+                    do(walk.after_restart)
+                    walk.be("Admin", admin=True)
+                    do(walk.idle_ends_admin)
+                    walk.be("Admin", admin=True)
+                    do(walk.idle_ends_a_theme)
+                    do(walk.reset_device, data)      # last: it leaves nothing to walk
+                except (RuntimeError, OSError) as e:
+                    walk.fail(str(e))
+                tail = stop(console, walk) or tail
+        if want(*SMALL):
             try:
                 small = Path(tmp) / "small"
                 small.mkdir()
                 console = Console(args.binary, small, "%dx%d" % SMALL_PANEL,
                                   extra=extra | {"BRAINO_HOST_COMMANDS": "1"})
                 walk.c, walk.admin, walk.pose = console, False, False
+                do.driver = console
                 walk.guest_told = False
-                do(check_notices, walk)
-                do(check_letters, walk)
-                do(check_letters_off, walk)
-                do(check_carry_on_upright, walk)
-                do(check_ring_on_answers, walk)
-                do(check_splash_by_keys, walk)
-                do(check_ring_while_computer_plays, walk)
-                do(check_elements_squares, walk)
-                do(check_answers_with_a_remote, walk)
-                do(check_nearby_tab, walk)
-                do(check_ring_after_changes, walk)
+                if want("small"):
+                    do(check_notices, walk)
+                    do(check_letters, walk)
+                    do(check_letters_off, walk)
+                    do(check_carry_on_upright, walk)
+                    do(check_ring_on_answers, walk)
+                    do(check_ring_while_computer_plays, walk)
+                    do(check_elements_squares, walk)
+                    do(check_answers_with_a_remote, walk)
+                    do(check_nearby_tab, walk)
+                    do(check_ring_after_changes, walk)
+                if want("splash") and (want("small") or set_up_as_admin(walk)):
+                    do(check_splash_by_keys, walk)
             except (RuntimeError, OSError) as e:
                 walk.fail(str(e))
             tail = stop(console, walk) or tail
-        do.report()
-        print(f"\n{walk.checked} screens checked, {len(walk.failures)} failures")
-        for f in walk.failures:
-            print("  FAIL", f)
-        if walk.failures:
-            print("the program's last lines:")
-            print("\n".join("    " + t[:200] for t in tail))
-        return 1 if walk.failures else 0
+        walked_nothing(walk, args.only or SECTIONS)
+        return finish(walk, tail)
 
 
 if __name__ == "__main__":

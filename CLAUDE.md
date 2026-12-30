@@ -178,11 +178,12 @@ rule; the last group is the part only reading catches.
 | No image but the Attaky Core's carries an Attaky-only symbol | `check_platforms.py --elf .pio/build`, after a build |
 | The emulator walk tells a dimmed tile from a game whatever the console's clock does meanwhile, waits for the answers the firmware gives, judges every line said while it waits, and reads a panic to its end, with each core's backtrace | `check_emulator_walk.py` |
 | A game sent to the emulated ESP32 arrives whole or the run fails: a `wasm-put` with no reply is asked again, never a command that changes anything else, each time is in the log, and more than three in a run fail it | `check_on_chip_send.py` |
-| The QEMU panel, touch and flash guard are `env:qemu`'s alone: only it names `include/emulator/esp32-qemu/` or wraps a call, nothing under `src/` includes it, and no product image carries its symbols | `check_platforms.py`, and `--elf` after a build |
+| The QEMU panel, touch, keys, fixed random numbers and flash guard, and the screen's controls said in words (`GUME_SAYS_CONTROLS`), are `env:qemu`'s alone: only it names `include/emulator/esp32-qemu/` or wraps a call, nothing under `src/` includes it, and no product image carries its symbols | `check_platforms.py`, and `--elf` after a build |
 | Nothing is published until every image is built and every emulator test has passed: `release.yml`'s one publishing job needs the checks, both walks (as built, and with card games on), Android, the ESP32 builds, the ESP32 images started in QEMU, both card workflows, the card games, the game maker's installers and the Pi card update run on made-up cards; the Pi images must answer `identify` in QEMU; every ESP32 image must start as far as its app in QEMU and `env:qemu` answer `identify` and walk every screen, in a pull request (`verify` judges it) and a release; the site waits for every release; the card workflows refuse a versioned card; the checks run every checker, `check_game_tests.py` among them, and skip none but `check_about.py` | `check_release_gate.py` |
-| The card workflows' trigger paths and Buildroot version match `card_inputs.py` and `build.sh` | `check_card_inputs.py` |
+| The card workflows' trigger paths and Buildroot version match `card_inputs.py` and `build.sh`; what they leave out as the ESP32's alone is exactly what the PC build does not compile; an OS base is taken only from a run of `dev` or `main` of this repository and stored only by one, the Raspberry Pi's only after its image answered in QEMU; a weekly build uses none | `check_card_inputs.py` |
 | A change to what a job of CI runs starts that job: each script its steps name, what that script uses, the headers a build takes from outside `src/` and the job's own workflow, for every job a pull request may skip (the board builds, the emulator's walk, the PC build, both walks, Android, the game maker's installers) and both card workflows | `check_ci_inputs.py` |
 | Every action a workflow uses runs on Node.js 24 | `check_ci_inputs.py` |
+| A change leaves out only the screen tests it cannot reach: shared code, and any file nobody has said anything about, walks everything; one game's files walk that game; a result counts a second time only from a pull request of this repository that passed with exactly the same files | `check_choose_tests.py` |
 | No check a pull request or a release waits for is switched off: no step or job of one has a condition it may not have, lets a failure through or has lost its command, and `verify` needs and judges every job of `ci.yml`. A release carries the game maker's installers when `PUBLISH_GAME_MAKER` says so and not otherwise, and the documents agree | `check_release_gate.py` |
 | A release that stopped part-way is finished whole by starting it again, a draft of it becomes the release, a card never becomes the newest release, and nothing is made while GitHub does not answer or a file does not match its checksum: `publish`'s own steps, taken from `release.yml` and run against a stand-in for GitHub | `check_release_run.py` (in Linux or WSL; on Windows it says it did not run) |
 | Every host test states its build line, builds and passes | `run_host_tests.py` |
@@ -198,7 +199,7 @@ rule; the last group is the part only reading catches.
 
 | A card game's screen is there again after the lock screen and the saver, whether it exports `redraw()`, draws everything every frame or neither; one slow save does not end a game, and a game that does nothing but save is stopped | `wasm/sandbox/wake.py` (the `walk-cards` job), `wasm_picture_test.cpp`, `wasm_guard_test.cpp` |
 | Every game and app in `APP_REGISTRY` has a host test naming it (`// Covers: <id>`), counted only if `docs/TESTS.md`, where it exists, names it in a `test` row, and a play in `walk_test.py` by keys and by touch (`@plays`); the ones from before the rule are a list that may only shrink, checked against the list as git first saw it | `check_game_tests.py` |
-| Every part of the walk says which game, app or shared screen it covers and what it needs of a platform, and is run by the runner that leaves out, by name and with the reason, what a platform cannot do; every platform's driver does all that a test may ask, or says why not | `check_walk_parts.py` |
+| Every part of the walk says which game, app or shared screen it covers and what it needs of a platform, and is run by the runner that leaves out, by name and with the reason, what a platform cannot do; every platform's driver does all that a test may ask, or says why not; a platform that builds an image has a driver or a stated reason it has none (`PLATFORMS` in the checker) | `check_walk_parts.py` |
 | The pin tables and diagrams in `docs/boards/` match the profiles | `gen_board_docs.py --check` |
 | `gen_screens.py` rewrites no picture that did not change, and takes map-n-flag at the pinned commit and Windows' fonts or stops (that a mock-up is up to date is still for whoever changed the screen to see) | `check_screen_art.py` |
 | Every environment says whether it is product, experimental or diagnostic | `envs.py` |
@@ -754,6 +755,31 @@ What follows from the classification:
   break nobody sees before the merge. `check_ci_inputs.py` follows the steps
   of every job that may be skipped and fails on such a file; it cannot see
   one a script finds by listing a folder.
+- **A change runs the screen tests it can reach, and everything runs in the
+  night and before a release** (the owner's rules on issue 307).
+  `tools/choose_tests.py` decides in `plan` and says at the top of the run,
+  in plain words, what runs, what is left out and why. Shared code, and a
+  path nobody has said anything about, walks everything. A change to files
+  that `tools/game_libs.py` gives to some games alone walks those games and
+  the screens every game shares (`GAME_TESTS` in `tools/pc_tests.py`). A push
+  to `dev` with exactly the files its pull request passed with is not walked
+  again; when GitHub cannot be asked, it is. `verify` takes a missing walk
+  only when `plan` said there was nothing to walk. `nightly.yml` runs
+  `tools/ready_to_release.py --start`, which starts every board, every screen
+  and both kinds of card image on `dev`'s newest commit unless they have run
+  on it; started by hand from the Actions page it answers whether `dev` is
+  ready to release. **`release.yml` never asks what to leave out.** GitHub
+  runs a schedule from `main` alone.
+- **The PC build's tests run side by side on one runner.** `tools/pc_tests.py`
+  is the one list of them, for the build as it is and with card games on: the
+  sections of `walk_test.py` (`SECTIONS`, each from a new console, so none
+  needs another), the scenarios of `phone_guard_test.py` in three parts, and
+  the rest. A new test of the PC build is a line there, not a step in
+  `walk.yml`; `check_release_gate.py` fails when a section, a scenario or a
+  test a release rests on is not on it. On Saturdays every one runs three
+  times, eight at once on four processors, and those that did not pass each
+  time are listed (issue 368): such a test is mended, never run again until
+  it passes.
 - **The PC build is walked on every pull request that reaches it, and on
   every release tag before anything is published** (the owner's rule of
   2026-12-21: every image built and run in an emulator before a release).
@@ -771,8 +797,9 @@ What follows from the classification:
   both gates, and `check_release_gate.py` fails if either is dropped.
   Both walks run as a console that turns and takes whatever cards the build
   does, so each is followed by `walk_consoles_test.py`: a short start from
-  the Raspberry Pi's profile and, with card games on, the Meta Portal+'s,
-  checking what must be missing. **A new thing a console may lack gets its
+  the Raspberry Pi's profile, the RG40XX V's (which no emulator has, so this
+  is its test) and, with card games on, the Meta Portal+'s, checking what
+  must be missing. **A new thing a console may lack gets its
   check there**, beside the start with no profile that shows it is found
   where it should be.
   Each walk takes a free port and a data folder of its own and waits on
@@ -837,8 +864,8 @@ What follows from the classification:
   A new check in that file gets a case there, and the test never names a
   real disk. `pi-image.yml` runs on every pull request that reaches `src/`, `include/` or
   the Pi trees (`card_inputs.PI_TRIGGER_PATHS`, held by
-  `check_card_inputs.py`), about an hour per image, the two in parallel and
-  outside `verify`. **Every ESP32 image is started in QEMU** too
+  `check_card_inputs.py`), 3 to 5 minutes per image on a stored OS base and
+  70 to 100 minutes when the OS changed, the two in parallel and outside `verify`. **Every ESP32 image is started in QEMU** too
   (Espressif's fork, the release pinned with its SHA-256 in
   `tools/esp32_qemu.py`; the owner's decision of 2026-12-22 on issue 34),
   by `esp32-qemu.yml`, which `ci.yml` calls after its builds -- `verify`
@@ -872,10 +899,14 @@ What follows from the classification:
   replacing "no Android in CI"). `ci.yml`'s `android` job compiles
   `libbraino.so` for both processors with the runner's NDK and the Java
   against its SDK, when the diff reaches the PC build, and `verify` judges
-  it. It packs, signs, keeps and publishes nothing: the APK stays a hand
+  it. It keeps and publishes nothing: the APK stays a hand
   build, no release carries one, and no workflow may attach one. It is there
   because the NDK's Clang refuses what GCC lets through -- the arenas' size
-  was a constexpr of 2^53 calls that only Clang gave up on.
+  was a constexpr of 2^53 calls that only Clang gave up on. Its `play` job
+  runs the shared tests in Google's emulator (`tools/android_emulator.sh`,
+  `tools/driver_android.py`): an app for that emulator's processor alone,
+  with the test hooks no other Android build may have
+  (`check_privacy.py`), gone with the runner.
 - **Each environment builds in its own job, in parallel.** `ci.yml` is eleven
   jobs with `walk`, `walk-cards`, `esp32-qemu`, `android`, `cardgames`, `gamemaker` and `card-update`; the other four: `plan` runs every repository check, asks `envs.py` what to build and
   installs all the toolchains once into the one cache it alone saves; `build`
@@ -927,20 +958,31 @@ What follows from the classification:
   tarball is found on a Monday rather than on the day an OS change needs it.
   It is not part of `verify`: it takes an hour when the OS changed, and it
   protects a download rather than the firmware.
-- **The card image rebuilds the OS only when an OS input changed.** A full
-  build is 50-80 minutes; Braino on a stored OS base is about two and a half.
+- **A card image rebuilds the OS only when an OS input changed**, the
+  RG40XX V's and both Raspberry Pi's alike. A full build of the RG40XX V's is
+  50-80 minutes and of a Pi's 70 to 100; Braino on a stored OS base is about two
+  and a half, and three to five on a Pi's.
   **`tools/card_inputs.py` is the one definition of which files are the OS**
-  -- every file in `host/rg40xxv/` but Braino's package, the boot menu, the
+  -- every file in the board's tree but Braino's package (its `Config.in`
+  apart: it names libraries), the boot menu, the
   card layout, `post-image.sh` and the overlay's contents (its file names
-  count) -- and of the workflow's trigger paths. The base is named after the
-  hash it prints, the download cache is keyed on the same hash, and
-  `tools/check_card_inputs.py` fails if the workflow's paths or Buildroot
+  count) -- and of the workflows' trigger paths. A base is named after the
+  hash it prints, the RG40XX V's download cache is keyed on the same hash,
+  `tools/find_os_base.py` says which stored base may be used (only one a run
+  of `dev` or `main` here stored), and
+  `tools/check_card_inputs.py` fails if a workflow's paths or Buildroot
   version drift from it or if anything else starts keeping a list. Never key
   the base on `src/`, `host/src/` or a date. A push to `main` or `dev` is
   never cancelled, because the full build after an OS change is the run that
   stores the next base, and a push that finds a base over 60 days old stores
   it again so it does not expire. `host/rg40xxv/README.md` ("In CI") has the
   detail.
+- **A file only an ESP32 compiles starts no Linux build.** `ESP32_ONLY` in
+  `tools/card_inputs.py` is that list -- the ESP32 implementations, the bench
+  probes, the boards' own translations, the Attaky Core's modules and the
+  board headers -- and both card workflows, the PC build, the two walks and
+  Android leave it out. `check_card_inputs.py` holds it to
+  `host/cmake/BrainoSources.cmake`, file by file.
 - **GitHub builds no diagnostic** (the owner's decision of 25 December
   2026), except that `esp32-qemu.yml` builds `qemu` and
   `qemu_cards` for the emulator's tests itself. A change to `platformio.ini` built twelve probes nobody downloaded.
@@ -1004,8 +1046,8 @@ need it:
   .pio/build/qemu_cards` can send games that go too deep to the ESP32's own
   code. The PC build cannot show that: there wasm3's calls are jumps.
 - `pio run -e qemu` -- the whole console for Espressif's QEMU, not for a
-  board: the 2.8-inch board's firmware with no battery sense, no SD slot
-  and no speaker, and its touch declared capacitive so the calibration
+  board: the 2.8-inch board's firmware with no battery sense, no SD slot,
+  no speaker and no BOOT key, and its touch declared capacitive so the calibration
   wizard is not waited on (`include/emulator/esp32-qemu.h`, a board-style
   profile over `e32r28t1.h`; it reports `+qemu`). Three pieces in
   `include/emulator/esp32-qemu/`, a library only this environment names,
@@ -1019,11 +1061,20 @@ need it:
   where `ESP.getSketchSize()` would hash all of it again with QEMU's
   register-at-a-time SHA peripheral (3.7 s, on System Info's first
   frame). The speaker is taken away because QEMU has no
-  I2S and every cue stalled the loop. Nothing under `src/` knows any of
-  it exists, and `check_platforms.py` holds that. `python
+  I2S and every cue stalled the loop. `QemuKeys.cpp` is what a test needs
+  and no board of this kind has: the Attaky Core's clip-on gamepad, answered
+  at its I2C addresses from `key a` on UART1, so the module's own driver, the
+  jobs and the selector run as they do there; and random numbers that are the
+  same every run. **`src/` knows one thing for it, `GUME_SAYS_CONTROLS`**
+  (`engine/AppRuntimeControlsLog.cpp`): the controls on the screen in words,
+  a player's name among them, so it is set in the emulator's profile alone,
+  and an image that set it would not link. Nothing else under `src/` knows
+  any of this exists. `check_platforms.py` holds all of it, `--elf` on every
+  board's image. `python
   tools/esp32_qemu.py console --build .pio/build/qemu` boots it until
-  Braino answers `identify`, and `walk` opens every screen; CI does both
-  in `esp32-qemu.yml`. Never flash it to a board.
+  Braino answers `identify`, and `walk` opens every screen;
+  `tools/walk_test.py .pio/build/qemu --on esp32 --play wordsearch` plays the
+  PC's own tests there. CI does all three in `esp32-qemu.yml`. Never flash it to a board.
 
 ### Every build is stamped, and nothing about the stamp is a `-D`
 
@@ -2589,7 +2640,8 @@ include/boards/           one header per supported board -- the ONLY place
                           in the tree that names a GPIO
 include/emulator/         esp32-qemu.h: env:qemu's profile, a board for
                           Espressif's QEMU rather than a real one;
-                          esp32-qemu/: its panel, touch and flash guard
+                          esp32-qemu/: its panel, touch, keys and flash
+                          guard
 include/AppVersion.h      the version and the product's name
 include/UpdateChannel.h   the update check's one compiled-in address
 src/main.cpp              bringup entrypoint + normal app setup/loop
@@ -2627,7 +2679,9 @@ src/engine/               Game, LauncherApp, GameCatalog, AppRegistry,
                           notice is up, and where it goes),
                           AppRuntimeIdentity,
                           AppRuntimeSelector (the d-pad's selector, on a
-                          board with keys), AppRuntimeLights (the
+                          board with keys), AppRuntimeControlsLog (the
+                          screen in words, for a test in the emulator
+                          alone), AppRuntimeLights (the
                           console's light test),
                           AppRuntimeConsole (+Settings, +Profiles),
                           AppRuntimeContext (the calls every screen makes,
@@ -3015,11 +3069,20 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           build_stamp.py,
                           envs.py (which environments are the product and
                           which are bench probes -- the only list),
-                          card_inputs.py (which files of the card image
-                          are the OS -- the only list) +
+                          card_inputs.py (which files of each card image
+                          are the OS, and which only an ESP32 compiles --
+                          the only lists) + find_os_base.py (which stored
+                          base a run may build on) +
                           check_card_inputs.py,
                           check_ci_inputs.py (a change to what a CI job
                           runs starts that job),
+                          choose_tests.py (how much of the PC build a change
+                          walks, and why, in plain words) +
+                          check_choose_tests.py,
+                          pc_tests.py (every test of the PC build, run side
+                          by side -- the only list),
+                          ready_to_release.py (has everything run on dev's
+                          newest commit; the night starts what has not),
                           build_pi_images.sh (both Raspberry Pi card images
                           from one commit, never one without the other),
                           about_fit_test.py (every About screen of the PC
@@ -3028,7 +3091,12 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           walk_test.py (every screen of the PC build walked
                           with a remote's keys; run before handing anybody a
                           Linux image) over driver.py (what a test may ask
-                          of a platform) + driver_pc.py (the PC build's) +
+                          of a platform) + driver_pc.py (the PC build's) and
+                          driver_esp32.py (env:qemu's),
+                          driver_android.py (Google's emulator, started by
+                          android_emulator.sh) and driver_pi.py (a Pi card
+                          in QEMU; pi_crash_test.py kills a program to
+                          show that a crash there is seen) +
                           walk_parts.py (what each part covers and needs,
                           and the runner that leaves out and says so) +
                           check_walk_parts.py,
@@ -3152,7 +3220,8 @@ site/                     index.template.html — the GitHub Pages landing page;
                           esp32-qemu.yml (every ESP32 image started in
                           QEMU as far as its app, and env:qemu booted to
                           its serial console and walked screen by screen),
-                          android.yml (Android compiled,
+                          android.yml (Android compiled, and played in
+                          Google's emulator,
                           nothing kept), card-games.yml (every game
                           under wasm/ built from source, the shipped ones
                           packed) and game-maker-installer.yml (the game
@@ -3166,7 +3235,9 @@ site/                     index.template.html — the GitHub Pages landing page;
                           builds the RG40XX V's card image and its source
                           bundle -- Braino alone, on an OS base a full build
                           on dev or main stored, unless the OS changed --
-                          and also runs in full once a week
+                          and also runs in full once a week;
+                          nightly.yml runs everything on dev once a night
+                          if it changed, and the timing tests on Saturdays
 docs/                     SD_CONTENT_SPEC.md, PORTING.md, screens/,
                           LANGUAGES.md (correcting a language, adding one,
                           converting a game, and what it costs in flash),
@@ -3239,7 +3310,7 @@ is one run, from the tag's commit, of jobs that one `publish` job needs:
 | `checks` | the tag is `v<BRAINO_VERSION>`, no snapshot, no `+`; every `tools/check_*.py`; `check_about.py --release` (the live About box must match `.github/about.json`) |
 | `gate` | `walk.yml`: the PC build with the sanitizers, every screen walked, every host test |
 | `gate-cards` | `walk.yml` with `card-games: true`: the same walk of the PC build with card games on, as the Linux card images are built, opening a card game as the administrator |
-| `android` | `android.yml`: Android compiles for both processors; nothing of it is kept |
+| `android` | `android.yml`: Android compiles for both processors, and the shared tests play Word Search in Google's emulator; nothing of it is kept |
 | `esp32` | every product environment (`tools/envs.py --product`, never a list in the YAML), packed by `tools/pack_release.py`, its checksums verified |
 | `esp32-qemu` | `esp32-qemu.yml`: every image `esp32` packed, started in Espressif's QEMU until the bootloader has verified the app and the app has started; `env:qemu` booted until Braino answers `identify` with this commit, then every game and system app opened on QEMU's panel and photographed. The real panel's SPI timing, resistive touch, sound, the radios, the SD card and the battery are not tested |
 | `pi` | `pi-image.yml`: both Raspberry Pi images built and booted in QEMU until Braino answers `identify` with this commit |

@@ -1376,8 +1376,8 @@ def files_run(program, work):
     said = c.ask("wasm sbxwhole")
     expect("a game whose files are its own opens", said == 'ok running="sbxwhole"', said)
     kept = Card.kept(card, "sbxwhole")
-    answers = next((v for k, v in kept.items() if k.endswith("2") or "-2" in k), b"")
-    brought = next((v for k, v in kept.items() if k.endswith("3") or "-3" in k), b"")
+    answers = next((v for k, v in kept.items() if k.endswith("2.sav")), b"")
+    brought = next((v for k, v in kept.items() if k.endswith("3.sav")), b"")
     want, pieces = [], b""
     for file, at, n in make.READS:
         data = files[file - 1] if file in (1, 2) else None

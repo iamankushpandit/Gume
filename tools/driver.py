@@ -15,6 +15,8 @@ of a remote page, a serial port or an emulator, and a new platform brings one
 file, its driver, and is given the tests there are. How to write one is
 docs/TESTING-A-PLATFORM.md.
 
+    phone()           another phone on the console's page
+    ground()          the colour the theme on the screen is drawn on
     press(key)        a key of the remote, down and up again
     touch(x, y)       a finger, as a share of the screen across and down
     tap(x, y)         a finger, at a pixel of the frame
@@ -23,7 +25,8 @@ docs/TESTING-A-PLATFORM.md.
     ask(text)         a command to the serial console, and its answer
     turn(), settle()  wait for the program, by its own turns and never by a clock
     restarts(act)     do `act`, which makes the program start itself again
-    stop()            end it, and say what went wrong with it, if anything
+    stop()            end it, and say what went wrong with it, if anything; a
+                      Console made again from the same has what this one stored
 
 `state` is the last line the program said about its screen, one JSON object a
 change: {"screen": its name, "boxes": [{"n": words, "b": [x0, y0, x1, y1],
@@ -33,7 +36,8 @@ goes on, "stage": a group game is up, "back": ..., "more": ...}.
 
 Not every platform can do everything. ABILITIES names what a test may need;
 a driver says in `cannot` which of them it lacks and why, in words a reader
-of the run understands, and has all the others. tools/walk_parts.py leaves a
+of the run understands, and has all the others. The cable it may not lack:
+turn() and settle() wait for the program by asking its console. tools/walk_parts.py leaves a
 test out by that, and says so.
 """
 
@@ -59,8 +63,12 @@ ABILITIES = {
     "restart": "the program can be started again on what it has stored",
     "stored": "the test can read what the program has stored",
     "phones": "phones join, as remotes and as players in a group game",
+    "theme": "the test can ask which theme the screen is in",
     "panels": "the test chooses the panel's size and which way up it is",
     "second": "a second console can be started within earshot of the first",
+    "radios": "Wi-Fi and Bluetooth can be switched on",
+    "sound": "a speaker, so a volume to set",
+    "unlock": "the lock screen opens by a key held down, as well as by a finger",
 }
 
 # How long a screen may take to arrive. A wait on a condition ends as soon as
@@ -111,8 +119,15 @@ def until(test, limit: float = SCREEN_WAIT) -> bool:
 
 def picture(path: Path) -> tuple[int, int, list[bytes]]:
     """A photograph of the program's frame: its size, and its rows from the
-    top, three bytes a pixel."""
+    top, three bytes a pixel, blue first. It is a BMP, or the PPM an emulator
+    writes, whose red comes first."""
     raw = path.read_bytes()
+    if raw.startswith(b"P6"):
+        _, w, h, _ = raw[:40].split(maxsplit=4)[:4]
+        w, h = int(w), int(h)
+        dots = bytearray(raw[len(raw) - 3 * w * h:])
+        dots[0::3], dots[2::3] = dots[2::3], dots[0::3]
+        return w, h, [bytes(dots[3 * w * y:3 * w * (y + 1)]) for y in range(h)]
     start, = struct.unpack_from("<I", raw, 10)
     w, h, _, bits = struct.unpack_from("<iiHH", raw, 18)
     step = bits // 8
@@ -136,6 +151,11 @@ class Driver:
 
     platform = ""                    # its name in a run's log and in docs/TESTS.md
     cannot: dict[str, str] = {}      # an ability it lacks: why
+    patience = 1                     # how many times longer than on a PC a play may take
+    tilts = False                    # it knows which way up it is held, so its header has the rotation lock
+    tablet = False                   # the setup asks whether to keep it on Braino (ScreenPin::available())
+
+    dimmed: frozenset[str] = frozenset()   # the games its launcher shows and does not play, by id
 
     def __init__(self):
         self.state: dict = {"screen": "", "boxes": [], "sel": -1, "placing": 0, "stage": 0, "back": 0, "more": [0, 0]}
@@ -181,6 +201,16 @@ class Driver:
     def snap_again(self) -> Path | None:
         """snap(), for a caller that takes one after another and reads each."""
         return self.snap()
+
+    def phone(self):
+        """Another phone on the console's page, not paired and with no seat:
+        driver_pc.py's Remote, or one that does what it does."""
+        raise NotImplementedError
+
+    def ground(self) -> str:
+        """What the theme on the screen is drawn on, to compare with another
+        answer of this."""
+        raise NotImplementedError
 
     def stopped(self) -> str | None:
         """How the program ended, or None while it runs."""

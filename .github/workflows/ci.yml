@@ -39,6 +39,7 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  actions: read     # which runs have passed already (tools/choose_tests.py)
 
 # A new push to a pull request makes the run for the old one worthless, so it
 # is cancelled. Pushes to main and dev are not: each is a commit that reached
@@ -93,6 +94,7 @@ jobs:
     outputs:
       envs: ${{ steps.scope.outputs.envs }}
       host: ${{ steps.scope.outputs.host }}
+      walk: ${{ steps.scope.outputs.walk }}
       qemu: ${{ steps.scope.outputs.qemu }}
       gamemaker: ${{ steps.scope.outputs.gamemaker }}
     steps:
@@ -116,6 +118,14 @@ jobs:
       #   host  whether the PC build of host/ is reached. The host TESTS run
       #         regardless; see the host job.
       #
+      #   walk  how much of the PC build is walked: `all`, the ids of some
+      #         games when nothing else changed, or `none`. It comes from
+      #         tools/choose_tests.py, which also says at the top of the run
+      #         what runs, what is left out and why. A push to dev that
+      #         brings exactly the files its pull request passed with is not
+      #         walked a second time; a run started by hand or in the night
+      #         (nightly.yml) walks everything, and so does a release.
+      #
       # A change to what a job below runs -- a script its steps name, what
       # that uses, the workflow it is in -- reaches that job as well, and
       # tools/check_ci_inputs.py fails when envs.py's lists miss one.
@@ -138,16 +148,19 @@ jobs:
         id: scope
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
         run: |
           set -euo pipefail
+          # A file that was moved is there under both its names.
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.number }}/files" --jq '.[].filename' > "$RUNNER_TEMP/changed.txt"
+            gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.number }}/files" --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/changed.txt"
           else
             # A first push to a branch has no `before` commit to diff against.
             before="${{ github.event.before }}"
             zero=0000000000000000000000000000000000000000
             if [ -n "$before" ] && [ "$before" != "$zero" ] && git cat-file -e "$before^{commit}" 2>/dev/null; then
-              git diff --name-only "$before" "${{ github.sha }}" > "$RUNNER_TEMP/changed.txt"
+              git diff --name-only --no-renames "$before" "${{ github.sha }}" > "$RUNNER_TEMP/changed.txt"
             else
               echo platformio.ini > "$RUNNER_TEMP/changed.txt"   # unknown scope: build the lot
             fi
@@ -155,8 +168,11 @@ jobs:
           echo "Files considered:"
           sed 's/^/  /' "$RUNNER_TEMP/changed.txt"
 
+          # A pull request into any branch but dev, and a bundle of several,
+          # is tested whole, like a push: choose_tests.whole() has the reason.
+          WHOLE="$(python tools/choose_tests.py --event "${{ github.event_name }}" --base "$BASE" --head "$HEAD" --whole)"
           WITH_PRODUCT=""
-          if [ "${{ github.event_name }}" != "pull_request" ]; then
+          if [ "${{ github.event_name }}" != "pull_request" ] || [ "$WHOLE" = true ]; then
             WITH_PRODUCT="--with-product"
           fi
           # The build job's matrix: one {env, board, name} per environment,
@@ -176,16 +192,29 @@ jobs:
           QEMU="$(printf '%s' "$ENVS" | python -c 'import json, sys; print(json.dumps([t for t in json.load(sys.stdin) if t["kind"] in ("product", "experimental")]))')"
           echo "Images to start in QEMU: $QEMU"
           echo "qemu=$QEMU" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python tools/choose_tests.py --event workflow_dispatch --everything < "$RUNNER_TEMP/changed.txt"
+          else
+            python tools/choose_tests.py --event "${{ github.event_name }}" --branch "$GITHUB_REF_NAME" --base "$BASE" --head "$HEAD" \
+              --tree "$(git rev-parse 'HEAD^{tree}')" --repo "$GITHUB_REPOSITORY" < "$RUNNER_TEMP/changed.txt"
+          fi
           echo "args=$(python tools/envs.py --for-changes $WITH_PRODUCT --pio-args < "$RUNNER_TEMP/changed.txt")" >> "$GITHUB_OUTPUT"
 
-      # The toolchains, ONCE. This job installs every package the chosen
-      # environments need and is the only job that saves this cache; the
-      # build jobs restore it read-only. Seven jobs each caching their own
-      # ~/.platformio would be seven copies of roughly a gigabyte against the
-      # repository's 10 GB cache, and eviction would quietly make runs slow
-      # again. The ESP32-S3 toolchain lives in the same cache as the ESP32 one.
+      # The toolchains, ONCE, and only on a push to main or dev. This job
+      # installs every package the chosen environments need and is the only
+      # job that saves this cache; the build jobs restore it read-only. Seven
+      # jobs each caching their own ~/.platformio would be seven copies of
+      # roughly a gigabyte against the repository's 10 GB cache, and eviction
+      # would quietly make runs slow again. The ESP32-S3 toolchain lives in
+      # the same cache as the ESP32 one.
+      #
+      # A pull request saves none, because only that pull request could read
+      # it: on 2026-12-29 three that had changed platformio.ini held 3.5 GB of
+      # the 10. Its build jobs restore dev's or main's, and pio fetches
+      # whatever the changed file asks for that is not in it.
+      # check_ci_inputs.py holds every workflow to this.
       - name: Cache PlatformIO
-        if: steps.scope.outputs.envs != '[]'
+        if: steps.scope.outputs.envs != '[]' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
         uses: actions/cache@v6
         with:
           path: |
@@ -195,7 +224,7 @@ jobs:
           restore-keys: pio-${{ runner.os }}-
 
       - name: Install PlatformIO
-        if: steps.scope.outputs.envs != '[]'
+        if: steps.scope.outputs.envs != '[]' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
         run: pip install --upgrade platformio
 
       - name: Validate Python tools for syntax errors
@@ -335,8 +364,9 @@ jobs:
 
       # Download every toolchain and library the chosen environments need, so
       # the cache above holds all of them and no build job downloads anything.
+      # For that cache alone, so where it is not saved this does not run.
       - name: Install the toolchains the builds will need
-        if: steps.scope.outputs.envs != '[]'
+        if: steps.scope.outputs.envs != '[]' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
         run: pio pkg install ${{ steps.scope.outputs.args }}
 
   build:
@@ -361,8 +391,9 @@ jobs:
         with:
           python-version: "3.11"
 
-      # Read-only: `plan` installed and saved it. Restoring the exact key
-      # first means a hit is the complete set, not a partial older one.
+      # Read-only: `plan` saved it on a push to main or dev. The exact key is
+      # the complete set. A pull request that changed platformio.ini has no
+      # such key and starts from the newest older one.
       - name: Restore PlatformIO
         uses: actions/cache/restore@v6
         with:
@@ -566,17 +597,20 @@ jobs:
   # anything.
   walk:
     needs: plan
-    if: needs.plan.outputs.host == 'true'
+    if: needs.plan.outputs.walk != 'none'
     uses: ./.github/workflows/walk.yml
+    with:
+      games: ${{ needs.plan.outputs.walk }}
 
   # The same walk with card games compiled in, which every Linux card image
   # ships and the plain walk never builds. Its own job, beside `walk`, so the
   # two run at once.
   walk-cards:
     needs: plan
-    if: needs.plan.outputs.host == 'true'
+    if: needs.plan.outputs.walk != 'none'
     uses: ./.github/workflows/walk.yml
     with:
+      games: ${{ needs.plan.outputs.walk }}
       card-games: true
 
   # Every ESP32 image `build` just packed, started in Espressif's QEMU until
@@ -600,6 +634,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.host == 'true'
     uses: ./.github/workflows/android.yml
+    with:
+      # Started by hand, or by the night (tools/ready_to_release.py).
+      everything: ${{ github.event_name == 'workflow_dispatch' }}
 
   # The card games, built from source and packed (card-games.yml), on every
   # pull request: a minute's work, and the one thing that notices a change
@@ -658,11 +695,14 @@ jobs:
           echo "card-update: ${{ needs.card-update.result }}"
           # plan must succeed. build may be skipped (nothing needed
           # building), and esp32-qemu with it; host runs on every pull request, and is skipped only
-          # if plan failed; walk and walk-cards are skipped when the diff
-          # does not reach the PC build, and so is android. cardgames and
+          # if plan failed; android is skipped when the diff does not reach
+          # the PC build. walk and walk-cards may be skipped only when plan
+          # said that there is nothing to walk. cardgames and
           # card-update run on every pull request. gamemaker is skipped when the change does
           # not reach the game maker. None may fail or be cancelled.
           [ "${{ needs.plan.result }}" = "success" ] || exit 1
+          [ "${{ needs.walk.result }}" = "success" ] || [ "${{ needs.plan.outputs.walk }}" = "none" ] || exit 1
+          [ "${{ needs.walk-cards.result }}" = "success" ] || [ "${{ needs.plan.outputs.walk }}" = "none" ] || exit 1
           for result in "${{ needs.build.result }}" "${{ needs.esp32-qemu.result }}" "${{ needs.host.result }}" "${{ needs.walk.result }}" "${{ needs.walk-cards.result }}" "${{ needs.android.result }}" "${{ needs.cardgames.result }}" "${{ needs.gamemaker.result }}" "${{ needs.card-update.result }}"; do
             case "$result" in
               success|skipped) ;;

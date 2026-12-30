@@ -20,12 +20,12 @@ name: Pi image
 # host/card-update/Update-Braino-Card.cmd writes over the same two and never the
 # third, BRAINODATA, where the players are.
 #
-# Its own workflow, beside card-image.yml, for the same reason: a full build
-# is about an hour and protects a download, not the firmware, so it is not
-# part of ci.yml's `verify`. It runs on a pull request or a push to dev or
+# Its own workflow, beside card-image.yml, for the same reason: it protects a
+# download, not the firmware, so it is not part of ci.yml's `verify`. It
+# runs on a pull request or a push to dev or
 # main that reaches anything the images are built from --
 # tools/card_inputs.py's PI_TRIGGER_PATHS, held there by
-# tools/check_card_inputs.py -- and by hand.
+# tools/check_card_inputs.py -- once a week in full, and by hand.
 #
 # release.yml CALLS it on the tag (workflow_call), and publishes the two
 # images as card-rpi-v<version> only once this and every other image and
@@ -35,11 +35,11 @@ name: Pi image
 # board; the Zero 2 W's has not yet, and the release notes say so until it
 # has.
 #
-# It keeps no OS base, unlike the RG40XX V's card. What keeps a run
-# reasonable is two caches, both saved only from dev and main so every
-# branch can read them: the downloaded sources, and a compiler cache
-# (BRAINO_CCACHE, which build.sh turns into Buildroot's ccache). A pull
-# request starts from dev's.
+# Two layers, as the RG40XX V's card: a full build on dev or main stores its
+# output without Braino as an "OS base" (host/rpizero2w/os-base.sh, for both
+# boards), and any later run whose OS is the same builds only Braino on top
+# of it. card-image.yml's comments say why each step of that is as it is.
+# Whichever way an image was built, it boots in QEMU before it is uploaded.
 on:
   pull_request:
     paths:
@@ -50,7 +50,10 @@ on:
       - "tools/wasm3_patch.py"
       - "wasm/braino.h"
       - "tools/pi_qemu_smoke.sh"
+      - "tools/driver_pi.py"
       - "tools/pack_pi_update.py"
+      - "tools/card_inputs.py"
+      - "tools/find_os_base.py"
       - "LICENSE"
       - "NOTICE.md"
       - ".github/workflows/pi-image.yml"
@@ -59,6 +62,20 @@ on:
       - "!host/rg40xxv/**"
       - "!host/android/**"
       - "!host/web/**"
+      - "!src/**/*Esp32.cpp"
+      - "!src/hal/BoardAudioBackend.cpp"
+      - "!src/hal/Watchdog.cpp"
+      - "!src/hal/modules/*.cpp"
+      - "!src/ui/LangGlyphs.cpp"
+      - "!src/ui/LangStrings.cpp"
+      - "!src/audiodiag.cpp"
+      - "!src/battery_diag.cpp"
+      - "!src/diag4.cpp"
+      - "!src/s3_diag.cpp"
+      - "!src/wifi_diag.cpp"
+      - "!include/emulator/**"
+      - "!include/boards/**"
+      - "include/boards/e32r28t1.h"
   push:
     branches: [main, dev]
     paths:
@@ -69,7 +86,10 @@ on:
       - "tools/wasm3_patch.py"
       - "wasm/braino.h"
       - "tools/pi_qemu_smoke.sh"
+      - "tools/driver_pi.py"
       - "tools/pack_pi_update.py"
+      - "tools/card_inputs.py"
+      - "tools/find_os_base.py"
       - "LICENSE"
       - "NOTICE.md"
       - ".github/workflows/pi-image.yml"
@@ -78,9 +98,33 @@ on:
       - "!host/rg40xxv/**"
       - "!host/android/**"
       - "!host/web/**"
+      - "!src/**/*Esp32.cpp"
+      - "!src/hal/BoardAudioBackend.cpp"
+      - "!src/hal/Watchdog.cpp"
+      - "!src/hal/modules/*.cpp"
+      - "!src/ui/LangGlyphs.cpp"
+      - "!src/ui/LangStrings.cpp"
+      - "!src/audiodiag.cpp"
+      - "!src/battery_diag.cpp"
+      - "!src/diag4.cpp"
+      - "!src/s3_diag.cpp"
+      - "!src/wifi_diag.cpp"
+      - "!include/emulator/**"
+      - "!include/boards/**"
+      - "include/boards/e32r28t1.h"
     # Path filters do not apply to tags: a tag always builds.
     tags: ["card-rpi-*"]
+  # Once a week, everything from source: what finds a source tarball that has
+  # gone, on a Monday rather than on the day an OS change needs it. It also
+  # stores a fresh base.
+  schedule:
+    - cron: "47 6 * * 1"
   workflow_dispatch:
+    inputs:
+      full:
+        description: "Build everything from source, ignoring any stored OS base"
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       ref:
@@ -88,8 +132,10 @@ on:
         type: string
         default: ""
 
+# As card-image.yml's: a push to dev or main is never cancelled, because the
+# full build after an OS change is the one that stores the next base.
 concurrency:
-  group: pi-image-${{ github.workflow_ref }}-${{ inputs.ref || github.ref }}
+  group: pi-image-${{ github.event_name == 'schedule' && 'weekly' || format('{0}-{1}', github.workflow_ref, inputs.ref || github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -109,6 +155,8 @@ jobs:
     name: image (${{ matrix.board }})
     permissions:
       contents: read
+      # To find and download the OS base another run stored.
+      actions: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -119,9 +167,6 @@ jobs:
         run: |
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "short=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
-          echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
-          # build.sh turns this into Buildroot's ccache (BR2_CCACHE).
-          echo "BRAINO_CCACHE=$HOME/braino-ccache-${{ matrix.board }}" >> "$GITHUB_ENV"
 
       - name: Install what Buildroot and QEMU need from the host
         run: |
@@ -129,12 +174,6 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential bc cpio file rsync unzip wget python3 xz-utils git zstd \
             qemu-system-arm qemu-utils device-tree-compiler
-
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
-            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup
-          df -h /
 
       - name: Fetch Buildroot
         run: |
@@ -144,30 +183,57 @@ jobs:
           echo "$BUILDROOT_SHA256  $BUILDROOT.tar.xz" | sha256sum -c -
           tar -xf "$BUILDROOT.tar.xz"
 
-      # Every source tarball a build downloads. Keyed on the defconfig, so a
-      # new kernel or package version starts from the newest and downloads
-      # only what changed.
-      - name: Restore the downloaded sources
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/braino-${{ matrix.board }}/dl
-          key: pi-dl-${{ matrix.board }}-${{ hashFiles(format('host/{0}/configs/*', matrix.board), 'host/buildroot/package/*/*.mk') }}
-          restore-keys: pi-dl-${{ matrix.board }}-
+      # Only a base from a push to dev or main of this repository is used: it
+      # goes into published images. tools/find_os_base.py is that rule.
+      - name: Look for a stored OS base
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_ID: ${{ github.repository_id }}
+          FORCE_FULL: ${{ inputs.full && 'true' || '' }}
+        run: python3 tools/find_os_base.py ${{ matrix.board }}
 
-      # The compiler cache: what builds on dev or main compiled, the cross
-      # toolchain's own included, so a build that changes only Braino
-      # compiles little but Braino. Buildroot still runs every package's
-      # configure and install, so it is shorter, not short. One key a week
-      # per board, saved by the first push to dev or main that week and
-      # restored from the newest: the repository's caches are evicted past
-      # 10 GB (CLAUDE.md, "The caches are sized to fit"), so this is not
-      # saved per commit, and ccache keeps each under 1 GB.
-      - name: Restore the compiler cache
-        uses: actions/cache/restore@v6
+      - name: Fetch the OS base
+        if: steps.base.outputs.run != ''
+        uses: actions/download-artifact@v8
         with:
-          path: ${{ env.BRAINO_CCACHE }}
-          key: pi-ccache-${{ matrix.board }}-${{ steps.commit.outputs.week }}
-          restore-keys: pi-ccache-${{ matrix.board }}-
+          name: ${{ matrix.board }}-os-${{ steps.base.outputs.key }}
+          run-id: ${{ steps.base.outputs.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/base
+
+      # An artifact lasts 90 days at most; storing the same bytes again starts
+      # them over.
+      - name: Keep the OS base from expiring
+        if: steps.base.outputs.run != '' && steps.base.outputs.age >= 60 && github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.board }}-os-${{ steps.base.outputs.key }}
+          path: ${{ runner.temp }}/base/os-base.tar.zst
+          retention-days: 90
+          compression-level: 0
+
+      - name: Unpack the OS base
+        if: steps.base.outputs.run != ''
+        run: |
+          mkdir -p "$HOME/braino-${{ matrix.board }}"
+          zstd -dc "$RUNNER_TEMP/base/os-base.tar.zst" | tar -C "$HOME/braino-${{ matrix.board }}" -xf -
+          rm -rf "$RUNNER_TEMP/base"
+          sh host/rpizero2w/os-base.sh settle ${{ matrix.board }}
+          du -sh "$HOME/braino-${{ matrix.board }}/out"
+
+      # A full build and its source bundle need more than a fresh runner has
+      # free. Removing these takes one to four minutes, so only then.
+      - name: Free disk space
+        if: steps.base.outputs.run == ''
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup
+          df -h /
+
+      # The downloaded sources are not kept: 1.2 GB for each board and branch,
+      # where everything this repository keeps between runs has 10 GB, and
+      # only the rare full build reads them.
 
       # Buildroot's whole output goes to the log as it runs, and to a file
       # uploaded if the build fails (as card-image.yml).
@@ -175,11 +241,9 @@ jobs:
         run: |
           set -o pipefail
           export BR2_DL_DIR="$HOME/braino-${{ matrix.board }}/dl"
-          mkdir -p "$BRAINO_CCACHE"
           echo "Building the Pi card image; Buildroot's full output follows."
           host/${{ matrix.board }}/build.sh 2>&1 | tee "$RUNNER_TEMP/build.log"
           ls -l "$HOME/braino-${{ matrix.board }}/out/images"
-          du -sh "$BRAINO_CCACHE"
 
       - name: Keep the build log
         if: failure()
@@ -188,20 +252,6 @@ jobs:
           name: pi-image-build-log-${{ matrix.board }}
           path: ${{ runner.temp }}/build.log
           retention-days: 7
-
-      - name: Save the downloaded sources
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
-        uses: actions/cache/save@v6
-        with:
-          path: ~/braino-${{ matrix.board }}/dl
-          key: pi-dl-${{ matrix.board }}-${{ hashFiles(format('host/{0}/configs/*', matrix.board), 'host/buildroot/package/*/*.mk') }}
-
-      - name: Save the compiler cache
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
-        uses: actions/cache/save@v6
-        with:
-          path: ${{ env.BRAINO_CCACHE }}
-          key: pi-ccache-${{ matrix.board }}-${{ steps.commit.outputs.week }}
 
       # The emulator test, and a gate: QEMU's raspi3b and raspi0 are the
       # boards' processors, but they have no HDMI, no Wi-Fi and no GPU
@@ -236,16 +286,26 @@ jobs:
 
       # The corresponding source, as card-image.yml collects it: every
       # package's source and licence, and Buildroot itself. The Wi-Fi
-      # firmware has no source to offer; its licence is in licenses/.
+      # firmware has no source to offer; its licence is in licenses/. A build on
+      # a base takes the base's bundle and puts this commit's Braino into it.
       - name: Collect the source bundle
+        env:
+          FROM_BASE: ${{ steps.base.outputs.run }}
         run: |
-          set -eu
+          set -euo pipefail
           export BR2_DL_DIR="$HOME/braino-${{ matrix.board }}/dl"
-          host/${{ matrix.board }}/build.sh legal-info
-          L="$HOME/braino-${{ matrix.board }}/out/legal-info"
-          rm -rf "$L/host-sources"
-          cp "$HOME/braino-rg40xxv/$BUILDROOT.tar.xz" "$L/"
-          tar -C "$(dirname "$L")" -czf "$RUNNER_TEMP/braino-${{ matrix.board }}-sources.tar.gz" legal-info
+          L="$HOME/braino-${{ matrix.board }}/legal-info"
+          if [ -z "$FROM_BASE" ]; then
+            host/${{ matrix.board }}/build.sh legal-info
+            rm -rf "$L"
+            mv "$HOME/braino-${{ matrix.board }}/out/legal-info" "$L"
+            rm -rf "$L/host-sources"
+            cp "$HOME/braino-rg40xxv/$BUILDROOT.tar.xz" "$L/"
+          else
+            sh host/rpizero2w/os-base.sh sources ${{ matrix.board }} "$L"
+          fi
+          tar -C "$(dirname "$L")" -cf - legal-info \
+            | gzip -1 >"$RUNNER_TEMP/braino-${{ matrix.board }}-sources.tar.gz"
 
       # Named for the board and the commit; release.yml's publish job takes
       # every braino-rpizero* artifact of its run.
@@ -267,6 +327,25 @@ jobs:
           name: braino-${{ matrix.board }}-sources-${{ steps.commit.outputs.sha }}
           path: ${{ runner.temp }}/braino-${{ matrix.board }}-sources.tar.gz
           retention-days: 30
+          compression-level: 0
+
+      # After the start in QEMU, so a base is only ever stored from an image
+      # whose Braino answered.
+      - name: Cut the build down to the OS base
+        if: steps.base.outputs.run == '' && (github.event_name == 'push' || github.event_name == 'schedule') && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
+        run: |
+          sh host/rpizero2w/os-base.sh trim ${{ matrix.board }}
+          tar -C "$HOME/braino-${{ matrix.board }}" -cf - out legal-info | zstd -T0 -3 -q -o "$RUNNER_TEMP/os-base.tar.zst"
+          ls -l "$RUNNER_TEMP/os-base.tar.zst"
+
+      - name: Store the OS base
+        if: steps.base.outputs.run == '' && (github.event_name == 'push' || github.event_name == 'schedule') && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.board }}-os-${{ steps.base.outputs.key }}
+          path: ${{ runner.temp }}/os-base.tar.zst
+          retention-days: 90
+          compression-level: 0
 
   # A test build only: a card-rpi-* tag that is not card-rpi-v<version>,
   # published as a pre-release. A versioned card is release.yml's to publish,

@@ -205,7 +205,7 @@ bool enoughLeft(uint32_t keep) {
  * administrator gave: said here, once, and no file but these can be read
  * (run.files). Before wasm3 has any memory, because a board mounts the card
  * for it. */
-bool filesChecked(const uint8_t* wasm, uint32_t bytes) {
+bool filesChecked(const char* game, const uint8_t* wasm, uint32_t bytes) {
     const uint8_t* hashes = nullptr;
     uint8_t count = 0;
     if (!CardFiles::read(wasm, bytes, hashes, count)) {
@@ -217,7 +217,7 @@ bool filesChecked(const uint8_t* wasm, uint32_t bytes) {
     for (uint8_t n = 1; n <= count; ++n) {
         uint8_t is[CardGrant::HASH_BYTES];
         uint32_t size = 0;
-        if (!WasmFiles::dataHash(open_, n, left, is, size)) {
+        if (!WasmFiles::dataHash(game, n, left, is, size)) {
             fail("check", "a file of the game's could not be read");
             return false;
         }
@@ -599,7 +599,7 @@ void WasmApp::load(AppContext& host) {
         return;
     }
 
-    if (!filesChecked(run.image, static_cast<uint32_t>(bytes))) {
+    if (!filesChecked(open_, run.image, static_cast<uint32_t>(bytes))) {
         markFullDirty();
         return;
     }
