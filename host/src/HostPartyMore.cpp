@@ -170,22 +170,24 @@ public:
             const bool right = shown && i == more();
             c.roundRect(cx, top, cw, ch, ch * 0.12f, right ? HostStage::GOOD : HostStage::CARD);
             const uint32_t ink = right ? HostStage::GROUND : HostStage::INK;
-            /* The name in the middle of its card; once the figures are up,
-             * higher, with the figure under it. */
+            /* The name in the middle of its card. Once the figures are up it
+             * is higher, by as much as it has lines, with the figure under it:
+             * the dots of who picked it have the foot of the card to
+             * themselves (issue 416). */
             const float lead = ch * 0.18f;
             const std::string name = capital(Lang::tr(fact(i).name));
             const HostStage::Paragraph fit = c.fit(name, cw * 0.88f, ch * 0.1f, lead, 2);
-            const float nameY = top + (shown ? ch * 0.32f : ch * 0.5f + ch * 0.05f - fit.depth() / 2);
+            const float nameY = top + (shown ? ch * 0.34f - fit.depth() * 2 / 3 : ch * 0.5f + ch * 0.05f - fit.depth() / 2);
             c.paragraph(cx + cw * 0.06f, nameY, cw * 0.88f, name, ch * 0.1f, lead, ink, Align::Centre, 2);
             if (shown) {
-                c.text(cx + cw / 2, nameY + fit.depth() + lead + ch * 0.2f, amount(fact(i), true),
+                c.text(cx + cw / 2, nameY + fit.depth() + ch * 0.24f, amount(fact(i), true),
                        ch * 0.12f, right ? HostStage::GROUND : HostStage::ACCENT, Align::Centre, cw * 0.9f);
             }
             /* Who picked it: a dot in each player's colour. */
             float dx = cx + cw / 2 - picks(i, ctx) * ch * 0.08f + ch * 0.08f;
             for (int s = 0; s < PartyRules::MAX; ++s) {
                 if (!ctx.room.valid(s) || pick_[s] != i || !shown) continue;
-                c.disc(dx, top + ch * 0.86f, ch * 0.06f, HostStage::seatColour(s));
+                c.disc(dx, top + ch * 0.87f, ch * 0.06f, HostStage::seatColour(s));
                 dx += ch * 0.16f;
             }
         }
