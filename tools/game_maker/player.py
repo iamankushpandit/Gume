@@ -125,10 +125,28 @@ def save_checks(game_id, rows):
     path = checks_path(game_id)
     rows = clean_checks(rows)
     if rows:
-        path.write_text(json.dumps({"checks": rows}, indent=1) + "\n", encoding="utf-8", newline="\n")
+        local.write_text(path, json.dumps({"checks": rows}, indent=1) + "\n")
     elif path.exists():
         path.unlink()
     return rows
+
+
+def add_check(game_id, row):
+    """One more check kept with the game; all of them."""
+    new, had = clean_checks([row]), load_checks(game_id)
+    if not new:
+        raise ValueError("That is not a check.")
+    if len(had) >= MOST_CHECKS:
+        raise ValueError("A game keeps %d checks. Take one away first." % MOST_CHECKS)
+    return had if new[0] in had else save_checks(game_id, had + new)
+
+
+def drop_check(game_id, row):
+    """One check less; one that is not there is gone already."""
+    old = clean_checks([row])
+    if not old:
+        raise ValueError("That is not a check.")
+    return save_checks(game_id, [c for c in load_checks(game_id) if c != old[0]])
 
 
 def _lines(job, log):

@@ -384,7 +384,7 @@ function card(g) {
 
 /* Sharing, and offering it to everyone */
 function sharing(g) {
-  return head(g) + page(`${link("g/" + g.id, ico("back") + "Back to the game", "plain")}<h1 style="margin-top:10px">Share ${esc(g.title)}</h1><div class="card" style="margin-top:24px;display:grid;gap:12px"><h2>Give it to somebody</h2><p>One file with the whole game in it${g.kept.length ? " and your checks" : ""}. They open it in their own game maker and can play it, change it or put it on a card.</p><div><a class="btn main" href="/save/${g.id}.braino-game" download>Save ${g.id}.braino-game</a></div></div>
+  return head(g) + page(`${link("g/" + g.id, ico("back") + "Back to the game", "plain")}<h1 style="margin-top:10px">Share ${esc(g.title)}</h1><div class="card" style="margin-top:24px;display:grid;gap:12px"><h2>Give it to somebody</h2><p>One file with the whole game in it: its name, its C code, the game built, a picture${g.kept.length ? ", and your checks with the words you gave them" : ""}. What you typed to have it made is not in it. They open it in their own game maker and can play it, change it or put it on a card.</p><div><a class="btn main" href="/save/${g.id}.braino-game" download>Save ${g.id}.braino-game</a></div></div>
     <div class="card" style="margin-top:18px;display:grid;gap:12px"><h2>Offer it to everyone</h2><p>Your game can become one of the games Braino! offers. Somebody reads it first. You see the terms before anything is packed, and nothing is sent from here.</p><div>${link("g/" + g.id + "/offer", "Read the terms")}</div></div>`, "narrow");
 }
 let terms = null;
@@ -395,7 +395,7 @@ function offer(g) {
   const row = c => `<li>${c.ok === undefined ? '<span class="tag">To do</span>' : c.ok ? `<span class="tag good">${ico("check")}Passed</span>` : c.ok === null ? '<span class="tag">Not run here</span>' : `<span class="tag bad">${ico("cross")}Not yet</span>`}<span><b>${esc(c.title)}</b><br><span class="muted">${esc(c.detail)}</span></span>${c.ok === false ? `<pre>${esc(c.output)}</pre>` : ""}</li>`;
   const sent = !r ? "" : !r.ok ? `<p class="wrong" role="alert">${esc(r.why)}</p>` : r.zip
     ? `<h2 style="margin-top:26px">It is packed. Nothing has been sent.</h2><pre class="path">${esc(r.zip)}</pre><ol>${r.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>`
-    : `<h2 style="margin-top:26px">It is ready. Nothing has been sent.</h2><p>It is on the branch <code>${esc(r.branch)}</code>. These two commands send it; the second needs GitHub's <code>gh</code>.</p>${r.send.map(c => `<pre class="path">${esc(c)}</pre>`).join("")}<p class="muted">The words of the pull request are in <code>${esc(r.body_file)}</code>.</p>`;
+    : `<h2 style="margin-top:26px">It is ready. Nothing has been sent.</h2><p>It is on the branch <code>${esc(r.branch)}</code>. These two commands send it${/Windows/.test(navigator.userAgent) ? ", typed in PowerShell" : ""}; the second needs GitHub's <code>gh</code>.</p>${r.send.map(c => `<pre class="path">${esc(c)}</pre>`).join("")}<p class="muted">The words of the pull request are in <code>${esc(r.body_file)}</code>.</p>`;
   return head(g) + page(`${link("g/" + g.id + "/share", ico("back") + "Share", "plain")}<h1 style="margin-top:10px">Offer ${esc(g.title)} to everyone</h1>
     <h2 style="margin:24px 0 10px">The terms</h2><div class="terms" tabindex="0">${terms ? esc(terms.text.replace(/([^\n])\n(?=[^\s*#>-])/g, "$1 ")) : "Reading them..."}</div>
     ${terms ? `<p class="muted small" style="margin-top:6px">From ${esc(terms.source)}, which you can also <a href="${esc(terms.url)}" target="_blank" rel="noopener">read on GitHub</a>.</p><p style="margin-top:14px"><label style="display:flex;gap:10px"><input type="checkbox" id="accept"> ${esc(terms.box)}</label></p>` : ""}
@@ -431,7 +431,7 @@ function draw() {
   if (same) app.querySelectorAll("details").forEach((d, i) => { d.open = d.open || open[i]; });
   document.title = (g ? g.title + " - " : "") + "Braino! game maker";
 
-  const wants = g && !sub ? [g.id, showing || g.now, shape].join("/") : "";
+  const wants = S.setup.ready && g && !sub ? [g.id, showing || g.now, shape].join("/") : "";
   if (stage && stage.key !== wants) { stage.close(); stage = null; }
   if (wants && !stage && (showing || g.now)) stage = new Stage(g, showing || g.now, S.consoles.find(c => c.key === shape));
   if (stage) { $("stage").append(stage.el); place_stage(); }
@@ -516,7 +516,8 @@ const DO = {
   mendkept: () => mend("Mend this, and change nothing else. " + result.kept.map(c => c.say + ". " + c.why).join(" ")),
   async dropkept() {
     const g = game(), gone_ = result.kept.map(c => c.say);
-    if (await ask("/api/keep", {id: g.id, checks: g.kept.filter(c => !gone_.includes(c.say))})) { dismissed = result; draw(); }
+    for (const c of g.kept.filter(c => gone_.includes(c.say))) if (!await ask("/api/keep", {id: g.id, drop: c})) return;
+    dismissed = result; draw();
   },
   keep() {
     const g = game(), p = stage && stage.played, said = [...new Set(stage ? stage.said : [])];
@@ -532,11 +533,11 @@ const DO = {
     const sees = [...document.querySelectorAll("[data-word]")].filter(b => b.checked).map(b => b.dataset.word), say = $("checksay").value.trim();
     if (!say || !sees.length) { $("checkwrong").textContent = say ? "Tick at least one thing the screen has to say." : "Say in a few words what this shows."; return; }
     const g = game();
-    if (await ask("/api/keep", {id: g.id, checks: g.kept.concat([Object.assign({say, sees}, DO.kept_now)])})) $("box").close();
+    if (await ask("/api/keep", {id: g.id, add: Object.assign({say, sees}, DO.kept_now)})) $("box").close();
   },
   async unkeep(i) {
     const g = game();
-    if (await ask("/api/keep", {id: g.id, checks: g.kept.filter((c, n) => n !== +i)})) DO.keep();
+    if (await ask("/api/keep", {id: g.id, drop: g.kept[+i]})) DO.keep();
   },
   try: () => ask("/api/preview", {id: idNow()}),
   mendevery() {

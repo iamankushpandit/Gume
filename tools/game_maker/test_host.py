@@ -41,6 +41,7 @@ import drive     # noqa: E402
 import host      # noqa: E402
 import maker     # noqa: E402
 import scaffold  # noqa: E402
+import versions   # noqa: E402
 import stand_in  # noqa: E402
 from stand_in import FOUR, Game  # noqa: E402
 
@@ -445,7 +446,8 @@ def test_a_window_is_the_console_at_a_size_that_fits_a_desk():
 def test_the_page_offers_each_console_and_says_why_one_did_not_open():
     asked = []
 
-    def play(gid, key, _log):
+    def play(gid, key, _log, files):
+        assert files == {"game.wasm": b"kept"}
         asked.append((gid, key))
         return None if key == keys[0] else "The console refused the game."
 
@@ -465,6 +467,7 @@ def test_the_page_offers_each_console_and_says_why_one_did_not_open():
 
     try:
         with changed(maker, ALLOWED_HOSTS={"127.0.0.1:%d" % port}), changed(host, play=play), \
+                changed(versions, card_files=lambda _gid: {"game.wasm": b"kept"}), \
                 changed(scaffold, made_games=lambda: [(GAME, scaffold.load_spec(GAME))]):
             offered = ask("/api/state")[1]["shapes"]
             keys = [s["key"] for s in offered]

@@ -50,6 +50,8 @@ sys.path.append(str(ROOT / "tools"))
 import wasm_budget     # noqa: E402
 import wasm_depth  # noqa: E402  (tools/wasm_depth.py; path set just above)
 
+import walls       # noqa: E402
+
 CARD = local.WORK / "card"          # .game-maker/card/apps/<id>/: copy `apps` to a card
 
 # What every game from a card is compiled with; wasm/duel/build.sh says why
@@ -157,7 +159,8 @@ def _look_for_clang():
 
 
 def compile_game(source, out, log=lambda _l: None):
-    """source (a .c beside ../braino.h) -> out (.wasm). (ok, compiler output)."""
+    """source (a .c beside ../braino.h) -> out (.wasm). (ok, compiler output).
+    The compiler sees the source and braino.h and no other file (walls.py)."""
     clang = find_clang()
     if not clang:
         return False, ("No clang that can make WebAssembly was found. Run the game maker's "
@@ -165,16 +168,12 @@ def compile_game(source, out, log=lambda _l: None):
                        "or name one in CLANG.")
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    argv = [str(clang)] + FLAGS + WARNINGS + ["-o", str(out), str(source)]
-    log("$ " + " ".join(argv))
+    log("$ %s %s -o %s %s" % (clang.name, " ".join(FLAGS + WARNINGS), out.name, Path(source).name))
+    out.unlink(missing_ok=True)
     try:
-        done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8",
-                              errors="replace", timeout=300, cwd=str(Path(source).parent),
-                              **local.no_window())
+        return walls.compile(clang, source, out, FLAGS, WARNINGS)
     except (OSError, subprocess.SubprocessError) as e:
         return False, "The compiler could not be run: %s" % e
-    text = (done.stdout + done.stderr).strip()
-    return done.returncode == 0 and out.exists(), text
 
 
 def compiler_errors(output, name):
@@ -219,10 +218,19 @@ def _limits(data, at):
 def inspect(path):
     """What a .wasm asks of a console: its imports, its exports, the pages of
     memory it declares, where its own data ends (__heap_base), and how much of
-    the console's stack its longest way through takes."""
+    the console's stack its longest way through takes. The file may be
+    somebody else's, so one that is damaged is said to be, whatever is wrong
+    with it."""
     data = Path(path).read_bytes()
+    try:
+        return _inspect(path, data)
+    except (IndexError, ValueError, KeyError, RecursionError, MemoryError, OverflowError) as e:
+        raise CardError("%s is damaged, or no console could run it" % Path(path).name) from e
+
+
+def _inspect(path, data):
     if data[:8] != b"\0asm\x01\0\0\0":
-        raise CardError("%s is not a WebAssembly file" % path)
+        raise CardError("%s is not a WebAssembly file" % Path(path).name)
     info = {"bytes": len(data), "imports": [], "exports": {}, "pages": 0, "heap_base": None,
             "sha256": hashlib.sha256(data).hexdigest(), "depth": None,
             "too_deep": wasm_depth.problem(data)}

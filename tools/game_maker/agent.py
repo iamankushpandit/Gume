@@ -28,8 +28,10 @@ rather than rewriting what already works. After each answer the tool:
      that has nothing wrong with it.
 
 The first round that passes wins. A round that fails puts its problems into
-the next; after MAX_ROUNDS (four) the last file that built is put back, so
-the game in the tree always builds. Nothing is sent anywhere but 127.0.0.1.
+the next; after MAX_ROUNDS (four), or a Stop, or anything else that ends it
+early, the game is put back whole as it was before the first (versions.trying),
+so what is in the tree is always a game that passed. Nothing is sent anywhere
+but 127.0.0.1.
 
 The console itself is never rebuilt: a game is a file on a card, so a round
 costs the model's writing and about a second of compiling.
@@ -38,7 +40,6 @@ costs the model's writing and about a second of compiling.
 import json
 import os
 import re
-import shutil
 import sys
 import time
 from pathlib import Path
@@ -54,6 +55,8 @@ import needs as needs_mod  # noqa: E402
 import patch     # noqa: E402
 import player    # noqa: E402
 import scaffold  # noqa: E402
+import versions  # noqa: E402
+import walls     # noqa: E402
 
 ROOT = local.ROOT
 MAX_ROUNDS = 4
@@ -72,34 +75,12 @@ def parse_source(answer):
     return best
 
 
-DIRECTIVES = ("include", "define", "undef", "if", "ifdef", "ifndef", "elif", "else", "endif", "")
-
-
-def _without_comments(text):
-    """The source as the compiler's first steps leave it: joined lines joined,
-    comments gone, and a string that looks like a comment kept."""
-    joined = re.sub(r"(?:\\|\?\?/)[ \t]*\r?\n", "", text)
-    return re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*.*?\*/',
-                  lambda m: m.group(0) if m.group(0)[0] in "\"'" else " ", joined, flags=re.S)
-
-
 def source_problems(text):
     """What a card game's source may not do, found before the compiler is
     asked: each is a sentence that says what to change."""
-    out = []
-    plain = _without_comments(text)
-    for word, rest in re.findall(r"^\s*(?:#|%:|\?\?=)\s*(\w*)\s*(.*)$", plain, re.M):
-        if word == "include" and rest.strip() != '"../braino.h"':
-            out.append('`#include %s`: the only header there is on the console is '
-                       '"../braino.h". There is no C library.' % rest.strip())
-        elif word not in DIRECTIVES:
-            out.append("`#%s` cannot be used in a card game. Only #define and #if and their "
-                       "like can." % word)
-    # Either could put a file of this computer into a game somebody gave away.
-    if re.search(r"\b(asm|__asm|__asm__|_Pragma)\b", plain):
-        out.append("A card game is written in C alone: it cannot hold assembler or a _Pragma.")
+    out = walls.problems(text)
     for name in ("init", "frame"):
-        if 'BRAINO_EXPORT("%s")' % name not in plain:
+        if 'BRAINO_EXPORT("%s")' % name not in text:
             out.append('The game must define `BRAINO_EXPORT("%s") void %s(%s)`.'
                        % (name, name, "int32_t now" if name == "frame" else "void"))
     return out
@@ -216,7 +197,7 @@ def usual_seconds():
         try:
             took += [(r["when"], r["seconds"]) for r in json.loads(path.read_text(encoding="utf-8"))
                      if r.get("ok")]
-        except (OSError, ValueError, KeyError):
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
     took = sorted(s for _w, s in sorted(took)[-7:])
     if took:
@@ -234,13 +215,15 @@ def make(game_id, log, request=None, model_name=None, max_rounds=MAX_ROUNDS, tel
     Stopped by the person, it puts the game back as it was and says stopped.
     """
     spec = scaffold.load_spec(game_id)
-    path = scaffold.source_path(game_id)
-    before = path.read_bytes()
     try:
-        return _make(spec, path, log, request, model_name, max_rounds, tell)
+        with versions.trying(game_id) as attempt:
+            record = _make(spec, scaffold.source_path(game_id), log, request, model_name, max_rounds, tell)
+            if record["ok"]:
+                attempt.keep()
+            else:
+                log("Putting the game back as it was.")
+        return record
     except local.Cancelled:
-        path.write_bytes(before)
-        card.build(spec, path, lambda _l: None)
         return {"ok": False, "stopped": True}
 
 
@@ -251,8 +234,6 @@ def _make(spec, path, log, request, model_name, max_rounds, tell):
         model_name = model.choose(local.machine()["ram_gb"])
     brief = (HERE / "brief.md").read_text(encoding="utf-8").split("\n<!-- SPDX", 1)[0]
     state = scaffold.state_dir(game_id)
-    good = state / "last-good.c"
-    shutil.copy2(path, good)                # what the tree had: it built
 
     started = time.time()
     record = {"model": os.environ.get("BRAINO_MODEL") or model.MODELS[model_name]["title"],
@@ -312,8 +293,6 @@ def _make(spec, path, log, request, model_name, max_rounds, tell):
 
         problems, built, untried = check(spec, log, tell)
         record.update(opened=built and not untried, untried=untried)
-        if built:
-            shutil.copy2(path, good)
         entry["result"] = "passed" if not problems else problems[0].splitlines()[0][:200]
         record["rounds"].append(entry)
         if not problems:
@@ -322,14 +301,21 @@ def _make(spec, path, log, request, model_name, max_rounds, tell):
             break
 
     if not record["ok"]:
-        log("Putting back the last version that built.")
-        shutil.copy2(good, path)
-        card.build(spec, path, lambda _l: None)
         record["problems"] = problems
         record["plain"] = plain(problems)
     record["seconds"] = round(time.time() - started, 1)
-    history = state / "rounds.json"
-    past = json.loads(history.read_text(encoding="utf-8")) if history.exists() else []
-    past.append(dict(record, when=time.strftime("%Y-%m-%d %H:%M"), request=request))
-    history.write_text(json.dumps(past, indent=1), encoding="utf-8")
+    _remember(state / "rounds.json", dict(record, when=time.strftime("%Y-%m-%d %H:%M"), request=request))
     return record
+
+
+def _remember(path, entry):
+    """Add to the notes of what was asked for. They are only notes: damaged
+    ones start again, and a disk with no room for them ends nothing."""
+    try:
+        past = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        past = []
+    try:
+        local.write_text(path, json.dumps((past if isinstance(past, list) else []) + [entry], indent=1))
+    except OSError:
+        pass

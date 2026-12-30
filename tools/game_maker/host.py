@@ -423,17 +423,17 @@ def _free_port():
         return s.getsockname()[1]
 
 
-def _fresh(name, game_id):
+def _fresh(name, game_id, files=None):
     """An empty data folder for one run -- a new console every time -- with a
-    copy of the game's card folder in it, so a run never writes into the
-    folder that will be copied to a card."""
+    copy of the game's card folder in it, or of `files` ({name: bytes}), so a
+    run never writes into the folder the game is made in."""
     d = RUNS / name
     shutil.rmtree(d, ignore_errors=True)
     src = card.folder(game_id)
     dest = d / "apps" / game_id
     dest.mkdir(parents=True)
     for part in ("game.txt", "game.wasm"):
-        shutil.copyfile(src / part, dest / part)
+        (dest / part).write_bytes(files[part] if files else (src / part).read_bytes())
     card.copy_files(sorted(src.glob("data*.bin")), dest)
     (dest / "saves").mkdir()
     return d
@@ -1001,16 +1001,17 @@ def window_panel(shape):
     return "%dx%d" % (2 * (w // scale), 2 * (h // scale))
 
 
-def play(game_id, key, log):
+def play(game_id, key, log, files=None):
     """Open the game in the PC build's own window, as the shape of console
     `key` names, to be played by hand by a player it was given to. Returns
-    None once the console has opened it, or why it did not."""
+    None once the console has opened it, or why it did not. `files` is what a
+    card would hold, where that is not the folder the game is made in."""
     if not program():
         return NO_PROGRAM
     shape = next((s for s in play_shapes() if s["key"] == key), None)
     if shape is None:
         return "There is no shape of console called '%s'." % key
-    if not (card.folder(game_id) / "game.wasm").exists():
+    if not files and not (card.folder(game_id) / "game.wasm").exists():
         return "The game has not been built yet, so there is nothing to play."
     log("Opening %s on %s..." % (game_id, shape["name"]))
     with _opening:
@@ -1018,7 +1019,7 @@ def play(game_id, key, log):
         if before:
             before.close()
         try:
-            dimmed = _play_in_window(game_id, shape, log)
+            dimmed = _play_in_window(game_id, shape, log, files)
         except Untried as e:
             return str(e)
     log("Opened it in a window of its own%s, for the player %s. Close the window when you are "
@@ -1026,7 +1027,7 @@ def play(game_id, key, log):
     return None
 
 
-def _play_in_window(game_id, shape, log):
+def _play_in_window(game_id, shape, log, files=None):
     """Two runs of one console: the first out of sight, in which the player is
     made, given the game and chosen, and then the window. A player who is not
     the administrator is still the one chosen when a console starts again.
@@ -1036,7 +1037,7 @@ def _play_in_window(game_id, shape, log):
     # pointer and the keyboard are the remote.
     env = dict(_profile_env(shape), BRAINO_PHONES="0")
     panel = window_panel(shape)
-    data = _fresh("%s-play-%s" % (game_id, shape["key"]), game_id)
+    data = _fresh("%s-play-%s" % (game_id, shape["key"]), game_id, files)
     hidden = Console(panel, log, data, env)
     try:
         _begin(hidden)

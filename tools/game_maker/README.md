@@ -71,17 +71,39 @@ leaves the game as it was.
   (`checks.json`) and go with it.
 - **Put it on a card** writes `apps/<id>/` to the card you choose, reads it
   back, and leaves every other file on the card and the game's `saves/` alone.
-  A card is a removable drive; one that is not FAT32 is refused, because no
-  console reads it. A zip is there for a computer that cannot see the card.
-- **Share it** saves `<id>.braino-game`: the source, the checks and a picture in
-  one file, which somebody else's game maker opens. Nothing compiled is in it,
-  and no name but the game's. A file from somebody else is read with doubt
-  (`share.py`): only those four members, up to a size, through the same rules
-  every game's source goes through, and it is built afresh.
+  A card is a removable drive. On Windows one that is not FAT32 is refused,
+  because no console reads it; elsewhere look at the card yourself. A zip is there for a computer that cannot see the card.
+- **Share it** saves `<id>.braino-game`, which somebody else's game maker
+  opens: what the game is called and its two sentences, its source, the game
+  built, a picture, and the checks with the words that were typed for them.
+  What was typed to have the game made is not in it. A file from somebody else
+  is read with doubt (`share.py`): only those five members, up to a size.
+  Opening it compiles nothing. The game in it is held to everything a console
+  asks of a card game, and is played shut in, as from a card; its source is
+  built only once you ask for a change, behind the walls below.
+
+A card, a zip, a shared file and a console's window are always given the
+version the game is. A change is made beside it, and only one that was built,
+opened and pressed without a fault takes its place; after any other, a Stop or a full
+disk, every file is what it was.
 
 The page is light or dark with the computer, or as you choose; it holds at 200%
 zoom, and all of it works from the keyboard and with a screen reader. It asks
 nothing of any other place, and its own server's header forbids it to.
+
+## What the compiler may see
+
+A C compiler reads whatever file a source names, and a source can come from the
+model or from somebody else. So every source goes to it one way, `walls.py`:
+
+1. It is read first, token by token, and refused if it asks for anything a game
+   has no use for: a header other than `braino.h`, assembler, a pragma, glued
+   words (`##`), or the name of a file. No program has been started yet.
+2. The preprocessor then runs in a file system of its own, which holds the
+   source, `braino.h` and the compiler's own headers. Any other name, another
+   computer's included, is answered "not there".
+3. What came out is read again with every macro opened up.
+4. That text, which can no longer name a file, is what is compiled.
 
 ## What a game needs
 
@@ -161,11 +183,16 @@ to every system:
 card game has, drawn into a picture in memory with the console's own two fonts
 (TFT_eSPI's, read from the copy setup downloads; without it a bar stands for
 each word). The page runs it in a worker, which it ends when a game does not
-come back within three seconds; `web/try-game.js` runs it in Node, which is how
+come back within three seconds. It has the memory a console would give it and
+no more (`web/memory.js` looks at every place the game reads or writes), and
+its saves are a console's: four places of 512 bytes, zeroes where nothing was
+saved. `web/try-game.js` runs it in Node, which is how
 `player.py` opens a game on every shape, presses what it draws fourteen times
 and says what it found: an empty screen, nothing to press, a press nothing
 answers, a button or a word past the edge, a button the arrows cannot get to, a
-loop that never ends, a trap.
+loop that never ends, a trap, a save no console keeps, or a call that thinks
+for more than a second of this computer's own time, which a console, many times
+slower, would end at its three.
 
 It is not the console, and the page says so. It draws where a console draws,
 and holds a game to the same area on each shape, but its colours are a
@@ -487,7 +514,8 @@ instead (llama-server, or Ollama's OpenAI-compatible API), with
    memory, the three-second rule, no C library, no internet) and the game as
    it is.
 4. **The tool checks every answer** (`agent.py`): the notice is put back;
-   the source is read for what a card game may not do; it is compiled; the
+   the source is read for what a card game may not do; it is compiled where
+   no other file can be seen; the
    `.wasm` is read without running it -- only the console's own calls,
    `init` and `frame`, inside the size and memory limits; the card folder is
    packed; the game is opened and pressed in the maker's own player on every
@@ -644,7 +672,7 @@ Each choice, why, and what was turned down.
 | `setup.py` | everything else setup does, the same on every system, and the installed game maker's first start (`test_setup.py`) |
 | `installer/` | the Windows installer: `build.py` stages it and runs Inno Setup on `braino-game-maker.iss`; and the FydeOS one: `build_fydeos.py` packs the repository under `fydeos/install.sh`, whose `open.sh`, `stop.sh` and `uninstall.sh` are the launcher entries and the uninstaller, tried by `fydeos/try-in-debian.sh` |
 | `start.sh`, `start-windows.cmd`, `maker.py`, `web/` | the page, on 127.0.0.1 only |
-| `web/maker.js`, `web/maker.css` | the page; `web/console.js` is the maker's own player, `web/player-worker.js` runs it for the page and `web/try-game.js` in Node |
+| `web/maker.js`, `web/maker.css` | the page; `web/console.js` is the maker's own player, `web/memory.js` holds a game to a console's memory, `web/player-worker.js` runs it for the page and `web/try-game.js` in Node |
 | `player.py` | a game on every shape in that player, and the checks kept with it (`test_player.py`) |
 | `fonts.py` | the console's two fonts, out of the library setup downloads |
 | `versions.py`, `share.py`, `removable.py`, `idea.py` | earlier versions, one file to give away, the cards in this computer, and what the first words say (`test_making.py`, with the page's own answers) |
@@ -654,6 +682,7 @@ Each choice, why, and what was turned down.
 | `needs.py` | what a game can need and which consoles give it, read from the firmware (`test_needs.py`) |
 | `scaffold.py`, `templates/` | a new game's folder and its starting game; removes them too |
 | `card.py` | the compiler and its flags, reading a `.wasm`, the listing and the card folder (`test_card.py`) |
+| `walls.py` | what the compiler may see of this computer: the game, `braino.h` and nothing (`test_walls.py`) |
 | `brief.md`, `model.py`, `agent.py`, `patch.py` | the brief, the model server, the loop and the repairs (`test_loop.py`, `test_patch.py`) |
 | `devices.py` | every panel size, from the board profiles |
 | `host.py` | the PC build with card games: building it, and a game on every shape, opened by a player it was given (`test_host.py`, on `stand_in.py`, a console that is a script) |

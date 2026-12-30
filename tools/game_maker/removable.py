@@ -14,12 +14,10 @@ written, the players' saves/ in it is left alone, and what was written is read
 back before anybody is told it is there.
 """
 
-import hashlib
 import os
 import shutil
 from pathlib import Path
 
-import card
 import local
 
 
@@ -77,19 +75,16 @@ def listed():
     return out
 
 
-def _sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def write(game_id, at):
-    """The game onto the card mounted at `at`, one of listed()'s."""
+def write(game_id, at, files):
+    """The game, as versions.card_files() has it, onto the card mounted at
+    `at`, one of listed()'s."""
     here = next((c for c in listed() if c["at"] == at), None)
     if here is None:
         raise CardProblem("That card is not in this computer any more. Put it back in and try again.")
     if not here["fits"]:
         raise CardProblem("That card is formatted as %s, and a console reads FAT32. Format it as "
                           "FAT32 first; that empties it." % here["kind"])
-    src, dest = card.folder(game_id), Path(at) / "apps" / game_id
+    dest = Path(at) / "apps" / game_id
     try:
         (dest / "saves").mkdir(parents=True, exist_ok=True)
         # The game first and its listing last: a card pulled out half way has
@@ -97,11 +92,11 @@ def write(game_id, at):
         for name in ("game.wasm", "game.txt"):
             part = dest / (name + ".new")
             with open(part, "wb") as f:
-                f.write((src / name).read_bytes())
+                f.write(files[name])
                 f.flush()
                 os.fsync(f.fileno())
             part.replace(dest / name)
-            if _sha(dest / name) != _sha(src / name):
+            if (dest / name).read_bytes() != files[name]:
                 raise CardProblem("What was read back from the card is not what was written. "
                                   "Try another card.")
     except OSError as e:

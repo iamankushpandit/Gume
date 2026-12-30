@@ -158,7 +158,7 @@ WALK_INPUTS = ("tools/pc_tests.py", "tools/walk_test.py", "tools/walk_consoles_t
                ".github/workflows/walk.yml",
                "wasm/braino.h", "wasm/tapsquare/", "wasm/sandbox/",
                "tools/wasm_bench.py", "tools/check_identifiers.py",
-               "tools/game_maker/", "tools/wasm_depth.py", "tools/envs.py",
+               "tools/game_maker/", "tools/wasm_depth.py", "tools/wasm_budget.py", "tools/envs.py",
                "tools/gen_board_docs.py", "tools/card_inputs.py")
 
 # What the walks' scripts use in turn, and the two other workflows whose own
@@ -440,7 +440,8 @@ GAME_MAKER = ("tools/game_maker/", "tools/repo_files.py", "tools/check_licenses.
               "tools/wasm_budget.py", "src/wasm/WasmBudget.h", "src/wasm/CardFiles.h",
               "tools/app_registry_parser.py", "tools/envs.py", "tools/card_inputs.py", "tools/gen_board_docs.py",
               "src/hal/PlayAbilities.h", "src/engine/Compatibility.h", "src/wasm/CardGame.h",
-              "src/wasm/WasmApp.cpp", "src/wasm/WasmGuard.h", "src/wasm/WasmDepth.h", "wasm/braino.h",
+              "src/wasm/WasmApp.cpp", "src/wasm/WasmGuard.h", "src/wasm/WasmDepth.h", "src/wasm/WasmPlay.cpp", "wasm/braino.h",
+              "wasm/duel/build.sh", "wasm/stuck/released/",
               "host/consoles/", "host/src/HostPlatform.cpp", "include/boards/", "include/BoardConfig.h",
               "platformio.ini",
               ".github/workflows/game-maker-installer.yml")

@@ -71,6 +71,7 @@ class Job:
         self.about = {}          # what it is for: the game, the words, how long it usually takes
         self.started = 0.0
         self.stopping = False
+        self.decided = False     # what it made is kept: too late to stop
         self.thread = None
 
     def log(self, line):
@@ -90,11 +91,26 @@ class Job:
         self.stop_here()
 
     def stop(self):
-        if not self.name:
-            return False
-        self.stopping = True
+        with self.lock:
+            if not self.name or self.decided:
+                return False
+            self.stopping = True
         model.stop()             # while the model reads, nothing else would hear of it
         return True
+
+    def decide(self):
+        """The last moment to stop: from here on what was made is the game, and
+        nobody is told that it is as it was."""
+        with self.lock:
+            if self.stopping:
+                raise local.Cancelled
+            self.decided = True
+
+    def while_idle(self, fn):
+        """fn(), with no work begun until it is over; None where there is some
+        already. For what is done at once. fn must not log."""
+        with self.lock:
+            return None if self.name else (fn(),)
 
     def now(self):
         if not self.name:
@@ -111,7 +127,7 @@ class Job:
             self.progress = None
             self.about = about
             self.started = time.time()
-            self.stopping = False
+            self.stopping = self.decided = False
         self.log("== %s ==" % name)
 
         def run():
@@ -141,7 +157,8 @@ STATE = local.WORK / "page.json"
 
 def saved():
     try:
-        return json.loads(STATE.read_text(encoding="utf-8"))
+        data = json.loads(STATE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
     except (OSError, ValueError):
         return {}
 
@@ -149,8 +166,7 @@ def saved():
 def save(**kw):
     data = saved()
     data.update(kw)
-    STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    local.write_text(STATE, json.dumps(data, indent=1))
 
 
 _room = {}
@@ -159,9 +175,9 @@ _room = {}
 def room(game_id):
     """How much of what a console gives a game this one takes, in percent:
     the fullest of its file, its memory and its depth."""
-    path = card.folder(game_id) / "game.wasm"
     try:
-        key = path.stat().st_mtime_ns
+        path = versions.kept(game_id) / "game.wasm"
+        key = (str(path), path.stat().st_mtime_ns)
         if _room.get(game_id, (0, 0))[0] != key:
             info, lim = card.inspect(path), card.limits()
             parts = (info["bytes"] / lim["file_bytes"], (info["heap_base"] or 0) / lim["memory_bytes"],
@@ -173,8 +189,10 @@ def room(game_id):
 
 
 def game_state(gid, spec):
-    if not versions.listed(gid) and (card.folder(gid) / "game.wasm").exists():
-        versions.add(spec, spec.get("idea") or spec["blurb"])       # made before versions were kept
+    def first():                    # a game made before versions were kept
+        if not versions.listed(gid) and (card.folder(gid) / "game.wasm").exists():
+            versions.add(spec, spec.get("idea") or spec["blurb"])
+    JOB.while_idle(first)
     return {"id": gid, "title": spec["title"], "subtitle": spec["subtitle"], "blurb": spec["blurb"],
             "idea": spec.get("idea", ""), "mat": spec.get("mat", "blue"),
             "needs": spec.get("needs", []), "better_with": spec.get("better_with", []),
@@ -278,14 +296,20 @@ def _mat():
     return MATS[len(scaffold.made_games()) % len(MATS)]
 
 
-def _first_version(spec, said, log):
-    """Build a game that has just been put here and keep it as version 1.
-    Why it could not be, or None."""
-    problems, _dest = card.build(spec, scaffold.source_path(spec["id"]), log)
-    if problems:
-        return " ".join(agent.plain(problems))
-    player.test(spec, log, only=1, pictures=agent.pictures(spec["id"]))
-    versions.add(spec, said, _picture(spec["id"]))
+def _first_version(spec, said, log, built=False):
+    """Build a game that has just been put here, unless it came built, and
+    keep it as version 1. Why it could not be, or None; a game that could not
+    be, or was stopped on the way, is not left behind."""
+    problems = ["It was not finished."]
+    try:
+        problems = [] if built else card.build(spec, scaffold.source_path(spec["id"]), log)[0]
+        if problems:
+            return " ".join(agent.plain(problems))
+        player.test(spec, log, only=1, pictures=agent.pictures(spec["id"]))
+        versions.add(spec, said, _picture(spec["id"]))
+    finally:
+        if not versions.listed(spec["id"]):
+            scaffold.remove(spec["id"], lambda _l: None)
     save(last_game=spec["id"])
     return None
 
@@ -300,11 +324,14 @@ def _write(game_id, request, said, log, step):
     if not model.start(model.choose(local.machine()["ram_gb"]), log):
         JOB.stop_here()
         return {"ok": False, "why": "What writes the game did not start. Start the game maker again."}
-    res = agent.make(game_id, log, request=request, tell=JOB.tell)
-    if res["ok"]:
-        spec = scaffold.load_spec(game_id)
-        res["version"] = versions.add(spec, said, _picture(game_id))
-        res["kept"] = [c for c in player.test(spec, log)["checks"] if not c["ok"]]
+    with versions.trying(game_id) as attempt:
+        res = agent.make(game_id, log, request=request, tell=JOB.tell)
+        if res["ok"]:
+            spec = scaffold.load_spec(game_id)
+            res["kept"] = [c for c in player.test(spec, log)["checks"] if not c["ok"]]
+            JOB.decide()
+            res["version"] = versions.add(spec, said, _picture(game_id))
+            attempt.keep()
     return dict(res, step=step)
 
 
@@ -326,7 +353,7 @@ def job_open(data):
             return {"ok": False, "why": str(e), "step": "opened"}
         spec["mat"] = _mat()
         scaffold.save_spec(spec)
-        why = _first_version(spec, "As it was given to you", log)
+        why = _first_version(spec, "As it was given to you", log, built=True)
         return {"ok": not why, "why": why, "id": spec["id"], "step": "opened"}
     return run
 
@@ -338,17 +365,14 @@ def job_change(game_id, request):
 
 
 def job_preview(game_id):
-    """The game on every shape of console (host.test)."""
+    """The game on every shape of console (host.test), as it was kept: nothing
+    is built for it, so a game somebody gave is not either."""
     def run(log):
         spec = scaffold.load_spec(game_id)
-        problems, _dest = card.build(spec, scaffold.source_path(game_id), log)
-        if problems:
-            res = {"runs": [], "problems": problems, "faults": []}
-            own = {"runs": [], "checks": [], "problems": agent.plain(problems), "fault": None}
-        else:
-            own = player.test(spec, log, pictures=agent.pictures(game_id))
-            _pc_build(log)
-            res = host.test(spec, log)          # which says so where there is no PC build
+        versions.kept(game_id)
+        own = player.test(spec, log, pictures=agent.pictures(game_id))
+        _pc_build(log)
+        res = host.test(spec, log)              # which says so where there is no PC build
         # No PC build is not a fault where the maker's own player has tried it.
         res["faults"] = [f for f in res["faults"] if f != host.NO_PROGRAM or own["fault"]]
         res.update(ok=not res["problems"] and not res["faults"] and not own["problems"],
@@ -361,7 +385,8 @@ def job_preview(game_id):
 def job_checks(game_id):
     def run(log):
         _pc_build(log)
-        results = checks.run_all(log, scaffold.load_spec(game_id))
+        with versions.trying(game_id):          # it builds the game again, to see that it can be
+            results = checks.run_all(log, scaffold.load_spec(game_id))
         save(**{"checks_" + game_id: results, "checked_" + game_id: checks.print_of(game_id)})
         return {"ok": not checks.failed(results), "checks": results, "id": game_id,
                 "step": "checks"}
@@ -373,6 +398,9 @@ def job_submit(game_id, accepted):
         # Results of the game as it was before a change say nothing of it now.
         same = saved().get("checked_" + game_id) == checks.print_of(game_id)
         ran = saved().get("checks_" + game_id) if same else None
+        if accepted and ran is None:
+            with versions.trying(game_id):
+                ran = checks.run_all(log, scaffold.load_spec(game_id))
         res = submit.prepare(game_id, log, accepted, ran_checks=ran)
         return dict(res, id=game_id, step="submit")
     return run
@@ -384,7 +412,7 @@ def job_remove(game_id):
         # Nor may a new game of the same name start with what this one's tries said.
         kept = {k: v for k, v in saved().items()
                 if k not in [n + game_id for n in ("preview_", "checks_", "checked_")]}
-        STATE.write_text(json.dumps(kept, indent=1), encoding="utf-8")
+        local.write_text(STATE, json.dumps(kept, indent=1))
         return {"ok": True, "id": game_id, "step": "removed"}
     return run
 
@@ -410,7 +438,7 @@ def game_file(path):
     if which == "try":
         folder, names = agent.pictures(gid), {s["key"] + ".png" for s in player.shapes({})}
     elif which == "now":
-        folder, names = card.folder(gid), {"game.wasm"}
+        folder, names = versions.folder(gid) / str(versions.now(gid)), {"game.wasm"}
     else:
         folder, names = versions.folder(gid) / which, set(versions.KEPT)
     return folder / name if name in names and (folder / name).is_file() else None
@@ -432,10 +460,10 @@ def example_picture(path):
 
 def card_zip(game_id):
     """apps/<id>/ as a card has it, for a computer that cannot see the card."""
-    out, folder = io.BytesIO(), card.folder(game_id)
+    out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        for name in ("game.txt", "game.wasm"):
-            z.write(folder / name, "apps/%s/%s" % (game_id, name))
+        for name, data in sorted(versions.card_files(game_id).items()):
+            share.put(z, "apps/%s/%s" % (game_id, name), data)
     return out.getvalue()
 
 
@@ -502,8 +530,10 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/save/([a-z0-9]{1,32})(\.braino-game|-card\.zip)", url.path)
         if m and m.group(1) in {g for g, _s in scaffold.made_games()}:
             gid = m.group(1)
-            data = card_zip(gid) if m.group(2) == "-card.zip" else \
-                share.pack(gid, versions.folder(gid) / str(versions.now(gid)) / "picture.png")
+            try:
+                data = card_zip(gid) if m.group(2) == "-card.zip" else share.pack(gid)
+            except (OSError, card.CardError) as e:
+                return self._send(409, {"error": str(e)})
             return self._send(200, data, "application/octet-stream", gid + m.group(2))
         if url.path == "/api/state":
             return self._send(200, state())
@@ -572,7 +602,11 @@ class Handler(BaseHTTPRequestHandler):
             shape = str(body.get("shape", ""))
             if shape not in {s["key"] for s in host.play_shapes()}:
                 return self._send(400, {"error": "no such shape of console"})
-            why = host.play(gid, shape, JOB.log)
+            try:
+                files = versions.card_files(gid)
+            except (OSError, card.CardError) as e:
+                return self._send(409, {"error": str(e)})
+            why = host.play(gid, shape, JOB.log, files)
             return self._send(409, {"error": why}) if why else self._send(200, {"ok": True})
         if path == "/api/setup":
             if not JOB.start("Getting this computer ready", job_setup()):
@@ -605,16 +639,25 @@ class Handler(BaseHTTPRequestHandler):
         """What is done at once, and only while the game is not being changed."""
         if gid not in known:
             return self._send(404, {"error": "no such game"})
-        if path != "/api/card" and JOB.name:
-            return self._send(409, {"error": "Busy with: %s" % JOB.name})
+        def keep():
+            """One check more or one less, never the whole list: another tab
+            may have kept one since this one was drawn."""
+            if "add" in body:
+                return player.add_check(gid, body["add"])
+            return player.drop_check(gid, body.get("drop"))
         try:
-            if path == "/api/card":
-                return self._send(200, {"ok": True, "at": removable.write(gid, str(body.get("at", "")))})
+            if path == "/api/card":         # the kept version, whatever is being made meanwhile
+                return self._send(200, {"ok": True, "at": removable.write(
+                    gid, str(body.get("at", "")), versions.card_files(gid))})
             if path == "/api/go-back":
-                versions.go_back(gid, int(body.get("n", 0)))
-                return self._send(200, {"ok": True})
-            return self._send(200, {"ok": True, "kept": player.save_checks(gid, body.get("checks"))})
-        except (removable.CardProblem, FileNotFoundError, ValueError, TypeError) as e:
+                n = int(body.get("n", 0))
+                done = JOB.while_idle(lambda: versions.go_back(gid, n))
+            else:
+                done = JOB.while_idle(keep)
+            if done is None:
+                return self._send(409, {"error": "Busy with: %s" % JOB.name})
+            return self._send(200, {"ok": True, "kept": player.load_checks(gid)})
+        except (removable.CardProblem, card.CardError, OSError, ValueError, TypeError) as e:
             return self._send(400, {"error": str(e)})
 
 
@@ -657,6 +700,7 @@ def main():
         print("The game maker could not start: port %d is in use by another program (%s). "
               "Set BRAINO_MAKER_PORT to another number." % (PORT, e), flush=True)
         return 1
+    versions.mend_after_a_stop()
     print("Braino game maker: %s  (Ctrl+C to stop)" % url, flush=True)
     if "--no-browser" not in sys.argv:
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
