@@ -36,6 +36,7 @@
 
 #include "hal/DataFiles.h"
 #include "wasm/CardBench.h"
+#include "wasm/CardFiles.h"
 #include "wasm/CardGame.h"
 
 #include <Arduino.h>
@@ -269,14 +270,11 @@ int32_t WasmFiles::listingRead(char* dst, uint32_t cap) {
 /* On the look's own task, a card's game only when a card has arrived (the
  * look lists a card once, not every ten seconds): 256 bytes at a time, so
  * the task's stack holds it. */
-bool WasmFiles::codeHash(uint8_t (&out)[CardGrant::HASH_BYTES]) {
-    if (visitingFs == nullptr || visiting[0] == 0) return false;
-    File f = openCode(visitingFs, visiting);
-    if (!f) return false;
-    const uint32_t size = static_cast<uint32_t>(f.size());
+namespace {
+bool hashFile(File& f, uint32_t size, uint8_t (&out)[CardGrant::HASH_BYTES]) {
     mbedtls_sha256_context c;
     mbedtls_sha256_init(&c);
-    bool ok = size > 0 && size <= CODE_MAX && mbedtls_sha256_starts_ret(&c, 0) == 0;
+    bool ok = mbedtls_sha256_starts_ret(&c, 0) == 0;
     uint8_t buf[256];
     for (uint32_t at = 0; ok && at < size;) {
         const size_t want = size - at < sizeof(buf) ? size - at : sizeof(buf);
@@ -285,6 +283,16 @@ bool WasmFiles::codeHash(uint8_t (&out)[CardGrant::HASH_BYTES]) {
     }
     ok = ok && mbedtls_sha256_finish_ret(&c, out) == 0;
     mbedtls_sha256_free(&c);
+    return ok;
+}
+}   // namespace
+
+bool WasmFiles::codeHash(uint8_t (&out)[CardGrant::HASH_BYTES]) {
+    if (visitingFs == nullptr || visiting[0] == 0) return false;
+    File f = openCode(visitingFs, visiting);
+    if (!f) return false;
+    const uint32_t size = static_cast<uint32_t>(f.size());
+    const bool ok = size > 0 && size <= CODE_MAX && hashFile(f, size, out);
     f.close();
     return ok;
 }
@@ -363,6 +371,53 @@ int32_t WasmFiles::listingOf(const char* name, char* dst, uint32_t cap) {
         got = static_cast<int32_t>(f.read(reinterpret_cast<uint8_t*>(dst), cap));
         f.close();
     }
+    letGo(fs);
+    return got;
+}
+
+namespace {
+/* Leaves `fs` held when it answers a file. */
+File openData(const char* name, uint8_t n, fs::FS*& fs) {
+    char file[12], path[64];
+    if (!CardFiles::nameOf(n, file)) return File();
+    fs = CardGame::validId(name) ? folderOf(name) : nullptr;
+    if (fs) {
+        snprintf(path, sizeof(path), "/apps/%s/%s", name, file);
+    } else {
+        if (!CardBench::lists(false) || (fs = logStore()) == nullptr) return File();
+        snprintf(path, sizeof(path), "/apps/%sdata%u.wasm", name, static_cast<unsigned>(n));
+    }
+    File f = fs->open(path, FILE_READ);
+    if (!f) letGo(fs);
+    return f;
+}
+}   // namespace
+
+bool WasmFiles::dataHash(const char* name, uint8_t n, uint32_t most, uint8_t (&out)[CardGrant::HASH_BYTES],
+                         uint32_t& bytes) {
+    Hold hold;
+    fs::FS* fs = nullptr;
+    File f = openData(name, n, fs);
+    if (!f) return false;
+    bytes = static_cast<uint32_t>(f.size());
+    const bool ok = bytes <= most && hashFile(f, bytes, out);
+    f.close();
+    letGo(fs);
+    return ok;
+}
+
+int32_t WasmFiles::dataRead(const char* name, uint8_t n, uint32_t at, uint8_t* dst, uint32_t len) {
+    Hold hold;
+    fs::FS* fs = nullptr;
+    File f = openData(name, n, fs);
+    if (!f) return -1;
+    const uint32_t size = static_cast<uint32_t>(f.size());
+    int32_t got = 0;
+    if (at < size) {
+        const uint32_t want = size - at < len ? size - at : len;
+        got = f.seek(at) && f.read(dst, want) == want ? static_cast<int32_t>(want) : -1;
+    }
+    f.close();
     letGo(fs);
     return got;
 }

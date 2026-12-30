@@ -28,6 +28,11 @@ which holds `apps/` ready to unzip at the top of a card); the packed copy
 adds `memory` and the `sha256` of its `game.wasm`, which the console checks
 before it runs the game.
 
+A game may have files of its own beside those, `data1.bin` to `data8.bin`,
+1 MB together at the most, which it reads a piece at a time. The SHA-256 of
+each is written into the `game.wasm` as it is packed, so they are approved
+with it, and a game with one of them changed or missing does not start.
+
 On a board the card is mounted for each read and given back, so a card may
 be put in or taken out while the console is on; the RG40XX V and an Android
 tablet watch for it too. A Raspberry Pi reads its cards once, as it starts,

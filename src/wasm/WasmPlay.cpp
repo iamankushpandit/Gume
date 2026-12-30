@@ -47,6 +47,7 @@
 
 #include "engine/Game.h"
 #include "hal/Sound.h"
+#include "wasm/CardFiles.h"
 #include "wasm/CardGame.h"
 #include "wasm/WasmFiles.h"
 #include "wasm/WasmRun.h"
@@ -167,6 +168,27 @@ bool tagFrom(const char* s, char (&out)[5]) {
     }
     out[4] = 0;
     return true;
+}
+
+/* ---- the game's data files --------------------------------------------- */
+
+m3ApiRawFunction(h_file_read) {
+    m3ApiReturnType(int32_t);
+    m3ApiGetArg(int32_t, file);
+    m3ApiGetArg(int32_t, at);
+    m3ApiGetArgMem(void*, dst);
+    m3ApiGetArg(int32_t, len);
+    if (file < 1 || file > run.files || at < 0 || len <= 0 || len > CardFiles::PIECE_MAX) m3ApiReturn(-1);
+    m3ApiCheckMem(dst, static_cast<uint32_t>(len));
+    p.ptr = dst;
+    p.a = file;
+    p.b = at;
+    p.c = len;
+    cardWork([] {
+        p.result = WasmFiles::dataRead(appName, static_cast<uint8_t>(p.a), static_cast<uint32_t>(p.b),
+                                       static_cast<uint8_t*>(p.ptr), static_cast<uint32_t>(p.c));
+    });
+    m3ApiReturn(p.result);
 }
 
 /* ---- storage --------------------------------------------------------- */
@@ -491,6 +513,7 @@ m3ApiRawFunction(h_go_home) {
 }  // namespace
 
 const Link PLAY_LINKS[] = {
+    {"file_read", "i(iiii)", &h_file_read},
     {"store_load", "i(iii)", &h_store_load},
     {"store_save", "v(iii)", &h_store_save},
     {"console_load", "i(ii)", &h_console_load},

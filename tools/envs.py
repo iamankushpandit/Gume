@@ -167,7 +167,7 @@ BOARD_JOBS = ("tools/build_stamp.py", "tools/games_out.py", "tools/game_libs.py"
               "tools/pack_release.py", "tools/third_party.py",
               "tools/envs.py", "tools/esp32_qemu.py",
               "tools/wasm_depth.py", "tools/wasm_budget.py", "wasm/stuck/", "wasm/stress/stress.wasm",
-              ".github/workflows/esp32-qemu.yml", ".github/workflows/ci.yml")
+              "wasm/sandbox/make.py", ".github/workflows/esp32-qemu.yml", ".github/workflows/ci.yml")
 
 # A bringup environment builds the whole tree with -D CYD_BRINGUP_ONLY, so its
 # build_src_filter names no file of its own. What is actually distinct about it
@@ -388,7 +388,7 @@ def reaches_host(paths, with_product=False):
 GAME_MAKER = ("tools/game_maker/", "tools/repo_files.py", "tools/check_licenses.py",
               "tools/check_identifiers.py", "include/AppVersion.h", "tools/braino-badge.svg",
               "tools/third_party.py", "tools/third_party/licences/", "tools/wasm_depth.py",
-              "tools/wasm_budget.py", "src/wasm/WasmBudget.h",
+              "tools/wasm_budget.py", "src/wasm/WasmBudget.h", "src/wasm/CardFiles.h",
               "tools/app_registry_parser.py", "tools/envs.py", "tools/gen_board_docs.py",
               "src/hal/PlayAbilities.h", "src/engine/Compatibility.h", "src/wasm/CardGame.h",
               "src/wasm/WasmApp.cpp", "src/wasm/WasmGuard.h", "src/wasm/WasmDepth.h", "wasm/braino.h",

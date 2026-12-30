@@ -34,11 +34,15 @@ administrator with the stack a small board gives, and:
     may add, which is printed beside it. The memory it takes is no more than
     tools/wasm_budget.py says, and what the console worked out is the same.
 
+  * a game reads a piece of its own data file, and is not started once that
+    file is another.
+
 QEMU's time is not a board's, so nothing here is about speed.
 """
 
 import argparse
 import glob
+import importlib.util
 import os
 import re
 import shutil
@@ -222,6 +226,31 @@ def plays(run, name, data):
         emu.fail("%s took %d bytes, more than worked out: src/wasm/WasmBudget.h counts too low" % (name, held))
 
 
+def reads(run, lost):
+    """A game reads a piece of its own data file, and does not start once that
+    file is another: the board's own file code, on the data partition. The
+    card slot is not there in QEMU."""
+    spec = importlib.util.spec_from_file_location("sandbox_make", os.path.join(ROOT, "wasm", "sandbox", "make.py"))
+    sandbox = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sandbox)
+    data = sandbox.told_file()
+    send(run, "teller", sandbox.teller(data), lost)
+    send(run, "tellerdata1", data, lost)
+    must(run, "unlock 0000")
+    since = len(run.seen)
+    run.type("wasm teller %d" % STACK_KB)
+    emu.wait_for(run, re.compile("app: " + sandbox.TOLD.decode()), 60, "the piece the game read")
+    if not heard(run, since, "1 data file(s), %d B" % len(data)):
+        emu.fail("the console did not say that it checked the game's file")
+    must(run, "wasm stop")
+    send(run, "tellerdata1", data[:-1] + b"!", lost)
+    must(run, "unlock 0000")
+    run.type("wasm teller %d" % STACK_KB)
+    emu.wait_for(run, re.compile("is not the one it came with"), 60, "a changed file being refused")
+    must(run, "get theme")
+    emu.say("PASS: a game read a piece of its own file, and did not start with that file changed")
+
+
 def usable(run):
     """What ESP.getFreeHeap() counts and no game can use is no more than the
     budget takes off the figures measured on boards."""
@@ -272,6 +301,7 @@ def main():
                 data = f.read()
             send(run, name, data, lost)
             plays(run, name, data)
+        reads(run, lost)
         usable(run)
         emu.say("PASS: %d games ended for their depth, %d not started for their size, %d played; "
                 "%d pieces had no reply at first" % (len(deep), len(BIG), len(games) + 1, len(lost)))

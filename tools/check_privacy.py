@@ -1018,7 +1018,7 @@ def _wasm_link_issues(lines: list) -> list:
 _CARD_CALL_FILES = {
     "WasmPlay.cpp": {
         "Arduino.h", "stdio.h", "string.h", "wasm3.h", "engine/Game.h", "hal/Sound.h",
-        "wasm/CardGame.h", "wasm/WasmFiles.h", "wasm/WasmRun.h", "wasm/WasmStack.h",
+        "wasm/CardFiles.h", "wasm/CardGame.h", "wasm/WasmFiles.h", "wasm/WasmRun.h", "wasm/WasmStack.h",
         "../../wasm/braino.h"},
     "WasmDraw.cpp": {
         "Arduino.h", "string.h", "wasm3.h", "ui/Renderer.h", "ui/Ui.h",
@@ -1038,6 +1038,11 @@ _CARD_OUT_OF_REACH = re.compile(
     r"DataFiles|loadBlob|saveBlob|loadConsoleBlob|profileName|activeProfile)\b")
 
 
+# What h_file_read() asks before a data file is read: a number that is one of
+# the files the game's own game.wasm names, each checked as it opened.
+_CARD_FILE_CHECKED = "if (file < 1 || file > run.files ||"
+
+
 def check_card_games_read_nothing_of_the_console() -> list:
     """A card game cannot read a player's name, a setting, the Wi-Fi details
     or another game's files.
@@ -1048,7 +1053,8 @@ def check_card_games_read_nothing_of_the_console() -> list:
     includes only what is listed there; each asks the console (run.host) only
     for _CARD_HOST_CALLS; and a file is only ever one of this game's own
     saves, `appName` being the folder the runtime opened and p.file a name
-    CardGame::saveName() made.
+    CardGame::saveName() made -- or one of the data files it was packed with,
+    known by a number no higher than the count checked as the game opened.
     """
     found = []
     folder = REPO_ROOT / "src" / "wasm"
@@ -1077,6 +1083,9 @@ def check_card_games_read_nothing_of_the_console() -> list:
                     found.append("%s:%d: a card game's call reaches %s"
                                  % (_rel(path), number, m.group(0)))
             for call in re.finditer(r"\bWasmFiles\s*::\s*(\w+)\s*(\([^;]*)?", code):
+                if (call.group(1) == "dataRead" and _CARD_FILE_CHECKED in text and
+                        re.match(r"\(\s*appName\s*,\s*static_cast<uint8_t>\(p\.a\)\s*,", call.group(2) or "")):
+                    continue
                 if (call.group(1) not in ("saveRead", "saveWrite") or
                         not re.match(r"\(\s*appName\s*,\s*p\.file\s*,", call.group(2) or "")):
                     found.append("%s:%d: a card game's call opens something other than its own "

@@ -27,7 +27,7 @@ A product build (the first form) must
 and a bench build (--bench) must list and run sbxbare, still add no key to
 nvs.txt for it, and keep sbxlog's log under WasmLog::FILE_MAX (8 KB).
 
-WHO MAY OPEN ONE, AND WHEN, is six more runs of a product, each in a folder
+WHO MAY OPEN ONE, AND WHEN, is seven more runs of a product, each in a folder
 of its own with games that write the time into their own saves/ every frame,
 so the folder that is moving is the game that is running.
 
@@ -94,6 +94,14 @@ so the folder that is moving is the game that is running.
       `err hidden` for any game, and nothing is lit, lock screen or none;
     * `wasm stop` ends the game that is open under any of it and lights
       nothing, and the hold on the lock screen then leads Home.
+
+  files/    A player's games with data files of their own, read a piece at a
+            time (braino_file_read()):
+    * a piece is what the file has there, short at its end and none past it;
+      a file the game was not packed with, a place before its start and a
+      piece too long are -1, and touch nothing;
+    * a game with a file changed, gone or cut short does not start, although
+      its game.wasm is the one that was given, and nothing says it did.
 
 tools/wasm_bench.py is held to leaving the console locked however it ends,
 and to writing the log of an app the console would not run, and a log that
@@ -1344,6 +1352,50 @@ def covered_run(program, work):
 
 # ---- the bench tool -----------------------------------------------------------
 
+def files_run(program, work):
+    """Games with data files."""
+    expect = Expect("files")
+    apps = os.path.join(work, "apps")
+    files = [make.data_file(1, 6000), make.data_file(2, 5000)]
+    games = {"sbxwhole": files, "sbxswap": [files[0], files[0]], "sbxgone": files[:1],
+             "sbxcut": [files[0], files[1][:-1]]}
+    for gid, there in games.items():
+        make.game(apps, gid, gid[3:].title(), make.reader(files))
+        for n, data in enumerate(there, 1):
+            with open(os.path.join(apps, gid, "data%d.bin" % n), "wb") as f:
+                f.write(data)
+    seed(work, ["Admin", "Tester"], 1, {1: list(games)})
+    card = types.SimpleNamespace(apps=apps)
+    c = Console(program, work, BRAINO_WALK_LOG="1")
+    expect("the PC build starts", c.ask("get sound", 90) is not None)
+    c.wait_screen("Profiles")
+    c.host("@open none")
+    c.turn()
+    c.ask("unlock 0000")
+    mark = c.mark()
+    said = c.ask("wasm sbxwhole")
+    expect("a game whose files are its own opens", said == 'ok running="sbxwhole"', said)
+    kept = Card.kept(card, "sbxwhole")
+    answers = next((v for k, v in kept.items() if k.endswith("2") or "-2" in k), b"")
+    brought = next((v for k, v in kept.items() if k.endswith("3") or "-3" in k), b"")
+    want, pieces = [], b""
+    for file, at, n in make.READS:
+        data = files[file - 1] if file in (1, 2) else None
+        ok = data is not None and at >= 0 and 0 < n <= 4096
+        piece = data[at:at + n] if ok else b""
+        want.append(len(piece) if ok else -1)
+        pieces += piece[:16].ljust(16, b"\0")
+    expect("each piece is as long as the file has it there", list(struct.unpack("<%di" % (len(answers) // 4), answers)) == want,
+           (sorted(kept), answers.hex(), want))
+    expect("and is what the file has there", brought == pieces, brought.hex())
+    expect("the log says its files were checked", c.said("2 data file(s), 11000 B", mark))
+    for gid in ("sbxswap", "sbxgone", "sbxcut"):
+        c.ask("wasm stop")
+        said = c.ask("wasm %s" % gid)
+        expect("%s does not start" % gid, refused(said, "failed") and not Card.kept(card, gid), said)
+    return expect.problems + c.quit(os.path.join(work, "run.log"))
+
+
 def bench_tool():
     """tools/wasm_bench.py against a console that is only a table of answers:
     however it ends, `lock` is the last thing it sends and the port is shut;
@@ -1467,7 +1519,8 @@ def main():
     problems = edges(program, work, bench)
     if not bench:
         for name, run in (("player", player_run), ("guest", guest_run), ("giving", giving_run),
-                          ("full", full_run), ("unkept", unkept_run), ("covered", covered_run)):
+                          ("full", full_run), ("unkept", unkept_run), ("covered", covered_run),
+                          ("files", files_run)):
             print("-- %s" % name, flush=True)
             folder = os.path.join(work, name)
             os.makedirs(folder)

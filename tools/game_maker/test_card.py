@@ -223,6 +223,33 @@ def test_parse_source():
     assert agent.parse_source("```c\nint x;\n```") is None
 
 
+def test_data_files_go_with_the_game():
+    """Named in the .wasm, in order, so approving it approves them; and a
+    game that reads them says the API that has the call."""
+    import hashlib
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        for n, text in ((1, b"one"), (2, b"two")):
+            (d / ("data%d.bin" % n)).write_bytes(text)
+        wasm = d / "game.wasm"
+        plain = (ROOT / "wasm" / "stuck" / "released" / "tapsquare-5.16.0.wasm").read_bytes()
+        wasm.write_bytes(plain)
+        card.attach_files(wasm, card.data_files(d))
+        want = b"\x0cbraino.files" + hashlib.sha256(b"one").digest() + hashlib.sha256(b"two").digest()
+        assert wasm.read_bytes() == plain + b"\0" + bytes([len(want)]) + want
+        assert not card.problems_in(card.inspect(wasm))
+        dest = card.pack({"id": "t", "title": "T", "subtitle": "T.", "blurb": "T."}, wasm, d / "sd",
+                         card.data_files(d))
+        assert (dest / "data2.bin").read_bytes() == b"two" and "\napi = 1\n" in (dest / "game.txt").read_text()
+        assert card.api_for({"imports": [("braino", "file_read")]}) == 2 == card.limits()["api"]
+        (d / "data1.bin").unlink()
+        try:
+            card.data_files(d)
+            raise AssertionError("a gap in the numbers was taken")
+        except card.CardError:
+            pass
+
+
 def test_the_brief_names_only_real_calls():
     brief = (HERE / "brief.md").read_text(encoding="utf-8")
     header = (ROOT / "wasm" / "braino.h").read_text(encoding="utf-8")

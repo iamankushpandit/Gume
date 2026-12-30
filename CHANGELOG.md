@@ -30,6 +30,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The 4-inch E32R40T and the Freenove FNK0104B take games from a card.**
   Both have a microSD slot that Braino did not read. Expansions, the card in
   the header and the tour's page about card games are there on them now.
+- **A game from a card can keep pictures and questions in files of its own**
+  and read them a piece at a time. The administrator's approval covers them: if
+  one is changed, the game does not start.
 - **A game from a card that needs more memory than the console has free is not
   started.** The console goes home and says the game is too big, where a small
   board could restart. Whoever makes a game is told beforehand how much of a

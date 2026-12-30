@@ -3118,6 +3118,7 @@ src/
     WasmFiles*.cpp      where the games are: the card's /apps, else the data partition's
     WasmStack*.cpp      the interpreter's own native stack
     WasmDepth.h         how deep an app may go before it is ended (pure, host-tested)
+    CardFiles.h         a game's data files, named in its game.wasm (pure, host-tested)
     WasmBudget.h        how much memory an app takes, and must leave (pure, host-tested)
   games/                one .cpp/.h pair per game and per system app
     SettingsApp.cpp    Settings: lifecycle, the five tabs, touch routing

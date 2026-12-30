@@ -93,7 +93,7 @@ def read_listing(path):
             "memory": got.get("memory"), "sha256": got.get("sha256")}
 
 
-def listing_problems(folder, spec):
+def listing_problems(folder, spec, api):
     lim, found = card.limits(), []
     if spec["id"] != folder.name:
         found.append("its id is '%s', not the folder's name '%s'" % (spec["id"], folder.name))
@@ -104,9 +104,9 @@ def listing_problems(folder, spec):
             found.append("it has no %s" % field)
         elif len(spec[field]) > lim[field + "_max"]:
             found.append("its %s is longer than %d characters" % (field, lim[field + "_max"]))
-    if spec["format"] != str(lim["format"]) or spec["api"] != str(lim["api"]):
-        found.append("it says format %s, api %s; the console reads format %d, api %d"
-                     % (spec["format"], spec["api"], lim["format"], lim["api"]))
+    if spec["format"] != str(lim["format"]) or spec["api"] != str(api):
+        found.append("it says format %s, api %s; it is format %d and needs api %d"
+                     % (spec["format"], spec["api"], lim["format"], api))
     if spec["memory"] or spec["sha256"]:
         found.append("the copy kept beside the source names no memory or sha256: "
                      "they are the built file's, and this tool adds them")
@@ -130,6 +130,12 @@ def build_all(out, log=print):
         if not ok:
             problems.append("%s: does not compile:\n%s" % (rel, said))
             continue
+        try:
+            files = card.data_files(folder)
+            card.attach_files(built, files)
+        except card.CardError as why:
+            problems.append("%s: %s" % (rel, why))
+            continue
         info = card.inspect(built)
         # Its size and its depth are what a small board is short of: the file
         # and the memory come out of its heap, the depth out of its stack.
@@ -140,7 +146,7 @@ def build_all(out, log=print):
         if not shipped:
             continue
         spec = read_listing(folder / "game.txt")
-        found = listing_problems(folder, spec) + card.problems_in(info)
+        found = listing_problems(folder, spec, card.api_for(info)) + card.problems_in(info)
         # A release's games are for every console, so for the smallest.
         if info["too_big"]:
             found.append(info["too_big"])
@@ -150,7 +156,9 @@ def build_all(out, log=print):
         dest = out / "apps" / spec["id"]
         dest.mkdir(parents=True, exist_ok=True)
         (dest / "game.wasm").write_bytes(built.read_bytes())
-        listing = notice + "\n" + card.listing_text(spec, card.memory_kb(info), info["sha256"])
+        card.copy_files(files, dest)
+        listing = notice + "\n" + card.listing_text(spec, card.memory_kb(info), info["sha256"],
+                                                      card.api_for(info))
         if len(listing.encode("utf-8")) > card.limits()["listing_max"]:
             problems.append("%s: game.txt with its notice is longer than a console reads" % rel)
             continue
@@ -163,7 +171,7 @@ def zip_apps(out, packed, name):
     path = out / name
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for dest in sorted(packed):
-            for part in ("game.txt", "game.wasm"):
+            for part in ["game.txt", "game.wasm"] + sorted(p.name for p in dest.glob("data*.bin")):
                 entry = zipfile.ZipInfo("apps/%s/%s" % (dest.name, part), ZIP_TIME)
                 entry.compress_type = zipfile.ZIP_DEFLATED
                 entry.external_attr = 0o644 << 16

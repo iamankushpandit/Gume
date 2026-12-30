@@ -140,6 +140,16 @@ BRAINO_IMPORT("mark")       void braino_mark(const char* s, int32_t len);
  * nothing Guest saves is kept (the console slot excepted, as for every game
  * across consoles). No name of anybody's is ever given to an app. */
 
+/* What is too much to hold, a piece at a time: pictures, questions, levels.
+ * Put data1.bin to data8.bin beside the game's source, 1 MB together at the
+ * most, and they are packed with it. Reads `len` bytes, 4096 at the most, of
+ * data<file>.bin from `at`, and returns how many there were: fewer, or 0, at
+ * the end of the file, -1 when it cannot be read now. Always be ready for -1:
+ * the card may be out, and a small board needs about 14 KB free to read its
+ * card at all, so a game that fills one gets -1 there every time. Reading takes
+ * tens of milliseconds on a board: once a question, never every frame. API 2. */
+BRAINO_IMPORT("file_read")    int32_t braino_file_read(int32_t file, int32_t at, void* dst, int32_t len);
+
 /* Four slots of at most 512 bytes. A load fills `len` bytes only if that
  * many were saved: give it the same size the save did. */
 BRAINO_IMPORT("store_load")   int32_t braino_store_load(int32_t slot, void* dst, int32_t len);

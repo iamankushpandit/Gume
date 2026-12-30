@@ -36,6 +36,7 @@
 #include "HostCardFolders.h"
 #include "HostConsole.h"
 #include "wasm/CardBench.h"
+#include "wasm/CardFiles.h"
 #include "wasm/CardGame.h"
 
 namespace {
@@ -405,6 +406,40 @@ bool madeFrom(const std::string& from, const std::string& path) {
     return true;
 }
 }   // namespace
+
+namespace {
+/* The game's data file <n>, or empty: beside its code, wherever that is. */
+std::string dataOf(const char* name, uint8_t n) {
+    char file[12];
+    const std::string& dir = folderOf(name);
+    if (dir.empty() || !CardFiles::nameOf(n, file)) return std::string();
+    if (WasmFiles::hasFolder(name)) return dir + "/" + name + "/" + file;
+    return CardBench::lists(false) ? dir + "/" + name + "data" + std::to_string(n) + ".wasm" : std::string();
+}
+}  // namespace
+
+bool WasmFiles::dataHash(const char* name, uint8_t n, uint32_t most, uint8_t (&out)[CardGrant::HASH_BYTES],
+                         uint32_t& bytes) {
+    const std::string path = dataOf(name, n);
+    if (path.empty() || !isFile(path, &bytes) || bytes > most) return false;
+    FILE* f = fopen(path.c_str(), "rb");
+    if (!f) return false;
+    std::vector<uint8_t> all(bytes);
+    const bool whole = fread(all.data(), 1, bytes, f) == bytes;
+    fclose(f);
+    return whole && mbedtls_sha256(all.data(), all.size(), out, 0) == 0;
+}
+
+int32_t WasmFiles::dataRead(const char* name, uint8_t n, uint32_t at, uint8_t* dst, uint32_t len) {
+    const std::string path = dataOf(name, n);
+    FILE* f = path.empty() ? nullptr : fopen(path.c_str(), "rb");
+    if (!f) return -1;
+    size_t got = 0;
+    const bool ok = fseek(f, static_cast<long>(at), SEEK_SET) == 0 &&
+                    ((got = fread(dst, 1, len, f)) == len || !ferror(f));
+    fclose(f);
+    return ok ? static_cast<int32_t>(got) : -1;
+}
 
 int32_t WasmFiles::saveRead(const char* name, const char* file, uint8_t* dst, uint32_t cap) {
     if (!CardGame::validId(name) || !plainName(file)) return -1;

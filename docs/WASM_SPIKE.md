@@ -84,9 +84,9 @@ Every line is behind `GUME_CARD_GAMES`.
 
 ### The host API
 
-Forty imports from module `braino`, all `i32`. The app exports `init()`
+Forty-one imports from module `braino`, all `i32`. The app exports `init()`
 and `frame(now_ms)` and is called once per console frame (20 ms pacing).
-These fourteen draw, read input and keep time; the other twenty-six are in
+These fourteen draw, read input and keep time; the other twenty-seven are in
 [What the built-in games do](#what-the-built-in-games-do-and-whether-an-app-can).
 
 | Import | What |
@@ -833,6 +833,24 @@ It leaves about 19 KB for a game's code and data together.
   when it takes less than the console would refuse it by, when the console and
   the tool come to different sums, when more than 7 KB of `getFreeHeap()` are no
   use to a game, or when a game too big to start leaves anything behind.
+
+**What is too much to hold** (issue 335). `file_read(file, at, dst, len)`
+reads up to 4 KB of `data1.bin` to `data8.bin` in the game's own folder, 1 MB
+of them together at the most: a flag, a question, a level. It is API 2, and a
+game that does not call it still says 1 and plays on 5.16.
+
+- A file is a number, so nothing a game says is ever a path.
+- The packing tool writes the SHA-256 of each into the `game.wasm`, in a section
+  nothing runs (`src/wasm/CardFiles.h`). The administrator approves the
+  `game.wasm` by its own SHA-256, so the approval covers the files with nothing
+  more to keep: change one and the game does not start.
+- Each is read through and checked once, as the game opens. A piece read later
+  is not checked again: a card changed for another under an open game can give it
+  wrong data, which can spoil a picture and nothing else.
+- **On a board each piece mounts the card, which takes about 14 KB, not
+  measured on a board for this.** A game that fills the smallest board leaves
+  about 5 KB, so there every piece is -1. What it needs is a way to read the
+  card without mounting it; that has to be tried on a board.
 
 **A game that will not give the turn back.** Loading a game -- reading the
 module, the values its memory and tables start with, its start function --
