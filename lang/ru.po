@@ -21020,7 +21020,7 @@ msgstr "%s — слишком мало. Нужно %s."
 #, fuzzy
 msgctxt "a part's button"
 msgid "Switch"
-msgstr "Выкл."
+msgstr "Ключ"
 
 #: src/games/CircuitsDraw.cpp
 #, fuzzy
