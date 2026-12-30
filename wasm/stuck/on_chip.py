@@ -58,10 +58,12 @@ import wasm_depth          # noqa: E402
 
 CHUNK = 48                 # bytes a `wasm-put`: the console's line is 128 characters
 SILENT_S = 15              # a reply takes a tenth of a second, on a busy computer seconds; past 12 the console restarts
+NUDGE_S = 2                # after this long an empty line goes, for a line whose end is stuck
 SENDS = 3                  # how often one piece is sent at the most
 MOST_LOST = 12             # pieces with no reply in one run of some 2,000, before it fails: a few are luck
 PLAY_S = 25                # how long a game that must live is left to play
 STACK_KB = (wasm_depth.GAME_DEPTH + wasm_depth.KEEP_BACK) // 1024
+HELD = []                  # pieces an empty line brought
 MARGIN = 6 * 1024          # how far each game too big is from doing what another is for
 BLOCKS = 1000              # deepblocks as big as a board has the memory for
 
@@ -109,6 +111,11 @@ def put(run, name, at, piece, lost):
     piece reached. Each silence is added to `lost`, and too many of them are
     a fault on the port, not bad luck.
 
+    The end of a line can stay behind in the emulator's port while the console
+    has nothing to do: 13 pieces of 80 once, each answered at once when an
+    empty line followed, however long it had waited. So one follows soon. An
+    empty line does nothing by itself, and a piece it brings was not lost.
+
     A console that was only slow answers every copy it was sent. The answers
     still to come are taken here, or the next command would get one as its own."""
     line = "wasm-put %s %d %s" % (name, at, piece.hex())
@@ -116,17 +123,18 @@ def put(run, name, at, piece, lost):
     refused = "err put could not write at %d " % at
     for sent in range(1, SENDS + 1):
         run.type(line)
-        said = answer(run, SILENT_S)
+        said = answer(run, NUDGE_S)
+        if said is None:
+            run.type("")            # ends the line if only its newline is missing
+            said = answer(run, SILENT_S - NUDGE_S)
+            if said is not None:
+                HELD.append((name, at))
         if said is None:
             lost.append((name, at))
-            emu.say("LOST: no reply to %s at %d within %d s, %d so far; an empty line next"
+            emu.say("LOST: no reply to %s at %d within %d s, %d so far; the piece goes again"
                     % (name, at, SILENT_S, len(lost)))
             if len(lost) > MOST_LOST:
                 emu.fail("%d pieces had no reply: more than bad luck on the serial port" % len(lost))
-            run.type("")            # ends the line if only its newline is missing
-            said = answer(run, SILENT_S)
-            emu.say("LOST: the empty line brought %s" % (repr(said) if said else "nothing; the piece goes again"))
-        if said is None:
             continue
         # Refused, it had arrived, and its reply was lost or late.
         if said == wanted or (sent > 1 and said.startswith(refused)):
@@ -355,7 +363,8 @@ def main():
             plays(run, name, data)
         usable(run)
         emu.say("PASS: %d games ended for their depth, %d not started for their size, %d played; "
-                "%d pieces had no reply at first" % (len(deep), len(big), len(games) + 1, len(lost)))
+                "%d pieces were sent again, %d needed an empty line"
+                % (len(deep), len(big), len(games) + 1, len(lost), len(HELD)))
         return 0
     except emu.Failed as why:
         emu.say("FAIL: %s" % why)
