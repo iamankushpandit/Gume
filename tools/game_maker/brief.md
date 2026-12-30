@@ -112,9 +112,12 @@ frame makes the screen flicker.
   best (pass 1 instead of 0 when a lower score is better). `braino_score_get()`
   reads the best. The console keeps it with the game, on the card.
 - To keep more than a score: `braino_store_save(slot, &thing, sizeof thing)`
-  and `braino_store_load(slot, &thing, sizeof thing)` (returns the bytes
-  read, 0 the first time). `slot` is 0 to 3; at most 512 bytes each. Save
-  when something is decided (a level cleared), never every frame.
+  and `braino_store_load(slot, &thing, sizeof thing)`. `slot` is 0 to 3; at
+  most 512 bytes each. The first time, before anything was saved, the load
+  fills `thing` with zeroes, and what it returns is the same either way. So
+  keep a mark in it: `thing.saved = 1` before every save, and after the load
+  `if (!thing.saved)` set what a new player starts with. Save when something
+  is decided (a level cleared), never every frame.
 - `braino_random(n)` gives a number from 0 to n - 1.
 - A game cannot reach the internet, files outside its own folder, or another
   game. There is no call for any of it; do not invent one.

@@ -395,6 +395,7 @@ WEB = {"/": ("web/index.html", "text/html; charset=utf-8"),
        "/maker.css": ("web/maker.css", "text/css; charset=utf-8"),
        "/maker.js": ("web/maker.js", "text/javascript; charset=utf-8"),
        "/console.js": ("web/console.js", "text/javascript; charset=utf-8"),
+       "/memory.js": ("web/memory.js", "text/javascript; charset=utf-8"),
        "/player-worker.js": ("web/player-worker.js", "text/javascript; charset=utf-8")}
 KINDS = {".wasm": "application/wasm", ".png": "image/png", ".bmp": "image/bmp"}
 

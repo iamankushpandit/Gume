@@ -18,17 +18,24 @@
  *
  * What it cannot show is in the maker's README, "The maker's own player".
  *
+ * It also holds a game to what a console gives it: its own memory and no more
+ * (memory.js), and so long for each call.
+ *
  * It is a plain script, not a module, so that a worker, Node and a page opened
  * from a file can all load it: everything is in one global, BrainoConsole. */
 "use strict";
 (function (root) {
 
+const {fence} = typeof require === "function" ? require("./memory.js") : root.BrainoMemory;
+
 const LIMIT = 32767;              // WasmClip::sane()
 const IMAGE_SIDE = 4096;
+const CALL_MS = 3000;             // WasmGuard.h, LIMIT_MS; player.py gives its tries less
+const SLOTS = 4, MOST_KEPT = 512; // WasmPlay.cpp, BLOB_SLOTS and BLOB_MAX
 const BAR = 30;                   // TOP_BAR_HEIGHT, include/BoardConfig.h
 
 class GameStopped extends Error {
-  /* kind: "memory", "trap", "range", "home", "deep" */
+  /* kind: "memory", "trap", "range", "home", "deep", "slow" */
   constructor(kind, words) { super(words); this.kind = kind; }
 }
 
@@ -179,9 +186,16 @@ class Game {
     this.now = 0;
     this.sounds = 0;
     this.left = false;            // the game asked for the launcher
+    this.lost = false;            // it saved something a console does not keep
+    this.clock = o.clock || (() => performance.now());
+    this.callMs = o.callMs || CALL_MS;
   }
   open(bytes) {
-    const module = new WebAssembly.Module(bytes);
+    let module = new WebAssembly.Module(bytes), held;     // it throws where this is no game at all
+    try { held = fence(bytes); }
+    catch (e) { throw new GameStopped("range", "No console would run this game: " + e.message + "."); }
+    module = new WebAssembly.Module(held.bytes);
+    this.memory = held.limit;
     const calls = this._calls();
     for (const i of WebAssembly.Module.imports(module))
       if (i.module !== "braino" || !(i.name in calls))
@@ -200,6 +214,7 @@ class Game {
     if (this.exports.redraw) this._call("redraw");
   }
   _call(name, arg) {
+    const from = this.clock();
     try { this.exports[name](arg | 0); }
     catch (e) {
       if (e instanceof GameStopped) throw e;
@@ -212,11 +227,15 @@ class Game {
         throw new GameStopped("trap", "The game divided by zero.");
       throw new GameStopped("trap", "The game stopped by itself: " + said + ".");
     }
+    const took = this.clock() - from;
+    if (took > this.callMs)
+      throw new GameStopped("slow", "The game thought for " + (took / 1000).toFixed(1) + " seconds at once. A console " +
+        "is slower than this computer, and ends a game that keeps it waiting for " + CALL_MS / 1000 + ".");
   }
   _mem(at, len) {
     const buf = this.exports.memory ? this.exports.memory.buffer : new ArrayBuffer(0);
     at >>>= 0;
-    if (len < 0 || at + len > buf.byteLength)
+    if (len < 0 || at + len > Math.min(this.memory, buf.byteLength))
       throw new GameStopped("memory", "The game gave the console a place outside its own memory.");
     return new DataView(buf, at, len);
   }
@@ -233,10 +252,13 @@ class Game {
   _calls() {
     const a = this.area, me = this;
     const copy = v => Array.from(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
+    // As WasmPlay.cpp has it: what was saved, zeroes where there is less, and
+    // always the length that was asked for. A size or a place no console has
+    // is nothing loaded and nothing saved.
+    const fits = (slot, len) => slot >= 0 && slot < SLOTS && len > 0 && len <= MOST_KEPT;
     const load = (saved, dst, len) => {
       const v = me._mem(dst, len);
-      if (!saved || saved.length !== len) return 0;
-      saved.forEach((b, i) => v.setUint8(i, b));
+      for (let i = 0; i < len; i++) v.setUint8(i, saved && i < saved.length ? saved[i] : 0);
       return len;
     };
     const image = (x, y, w, h, at, key) => {
@@ -276,10 +298,10 @@ class Game {
       keys: () => 0,
       log(at, len) { if (len >= 0) me.onLog(me._text(at, len, 64)); },
       mark() {},
-      store_load(slot, dst, len) { me._slot(slot, len); return load(me.keep.slots[slot], dst, len); },
-      store_save(slot, src, len) { me._slot(slot, len); me.keep.slots[slot] = copy(me._mem(src, len)); },
-      console_load(dst, len) { me._slot(0, len); return load(me.keep.shared, dst, len); },
-      console_save(src, len) { me._slot(0, len); me.keep.shared = copy(me._mem(src, len)); },
+      store_load: (slot, dst, len) => fits(slot, len) ? load(me.keep.slots[slot], dst, len) : 0,
+      store_save(slot, src, len) { if (fits(slot, len)) me.keep.slots[slot] = copy(me._mem(src, len)); else me.lost = true; },
+      console_load: (dst, len) => fits(0, len) ? load(me.keep.shared, dst, len) : 0,
+      console_save(src, len) { if (fits(0, len)) me.keep.shared = copy(me._mem(src, len)); else me.lost = true; },
       console_clear() { delete me.keep.shared; },
       score_get: () => me.keep.best || 0,
       score_best(v, low) {
@@ -301,10 +323,6 @@ class Game {
       near_self: () => 0,
       near_fresh_session: (low, bits) => (Math.floor(me.random() * (64 >> bits)) << bits) | low,
     };
-  }
-  _slot(slot, len) {
-    if (slot < 0 || slot > 3 || len < 0 || len > 512)
-      throw new GameStopped("range", "The game saved more than a console keeps: four places of 512 bytes.");
   }
 }
 

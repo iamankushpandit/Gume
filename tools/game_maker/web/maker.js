@@ -145,16 +145,20 @@ class Stage {
     this.worker.onerror = () => this.stopped("The game could not be opened.");
     this.worker.postMessage({open: {wasm: this.wasm, w: this.c.w, h: this.c.h, fonts, keep: this.keep,
       keys: this.c.how === "keys", seed: 1 + Math.floor(Math.random() * 1e9)}});
-    // A console ends a game that does not come back within three seconds.
-    this.asked = this.heard = 0;
+    // A console ends a game that does not come back within three seconds. They
+    // are counted while the page is looked at, from when the worker is there.
+    this.here = this.waits = false; this.quiet = 0;
     this.watch = setInterval(() => {
-      if (document.hidden) { this.asked = this.heard; return; }
-      if (this.asked > this.heard + 3) this.stopped("The game never came back from a loop. A console would have ended it.");
-      else if (this.worker) this.worker.postMessage({ping: ++this.asked});
-    }, 1000);
+      if (document.hidden || !this.here || !this.worker) return;
+      if (this.waits) {
+        this.quiet += 250;
+        if (this.quiet > 3000) this.stopped("The game never came back from a loop. A console would have ended it.");
+      } else { this.waits = true; this.quiet = 0; this.worker.postMessage({ping: 1}); }
+    }, 250);
   }
   hear(d) {
-    if (d.pong) { this.heard = d.pong; return; }
+    if (d.here) { this.here = true; return; }
+    if (d.pong) { this.waits = false; return; }
     if (d.stopped) { this.stopped(d.stopped); return; }
     this.said = d.said; this.played = d.played; this.ring = d.ring;
     const c = this.canvas.getContext("2d");

@@ -12,9 +12,10 @@
  *
  * In:  {open: {wasm, w, h, fonts, seed, keep, keys}}, {down|move: [x, y]},
  *      {up: 1}, {way: "left"}, {press: 1}, {ping: n}
- * Out: {frame, w, h, ring, said, played}, {stopped: "why"}, {pong: n} */
+ * Out: {here: 1} once, {frame, w, h, ring, said, played}, {stopped: "why"}, {pong: n} */
 "use strict";
-importScripts("/console.js");
+importScripts("/memory.js", "/console.js");
+postMessage({here: 1});
 const {Session, GameStopped, nextStop} = BrainoConsole;
 
 let s = null, seed = 1, at = -1, drawn = -1, timer = 0, last = 0;

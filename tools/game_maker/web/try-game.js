@@ -22,6 +22,10 @@ const zlib = require("zlib");
 const {Session, GameStopped, nextStop, replay} = require("./console.js");
 
 const PRESSES = 14, AFTER_PRESS = 45;
+/* How long one call may think here, in the processor's own time, so that a
+ * busy computer does not blame a game. A console ends a call at three seconds
+ * and is many times slower than any computer this runs on. */
+const HELD_TO = {callMs: 1000, clock: () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; }};
 
 function crc(buf) {
   let c = ~0;
@@ -68,7 +72,7 @@ function reached(stops) {
 }
 
 function tryShape(bytes, shape, fonts, out) {
-  const s = new Session(bytes, shape.w, shape.h, {fonts, seed: 7});
+  const s = new Session(bytes, shape.w, shape.h, {fonts, seed: 7, ...HELD_TO});
   s.run(20);
   if (!s.area.painted || blank(s.area)) out.problems.push("The screen stays empty.");
   const times = new Map(), lost = new Set();
@@ -106,6 +110,7 @@ function tryShape(bytes, shape, fonts, out) {
   else if (!out.presses && shape.how === "keys") out.problems.push("Nothing on the screen is a button, so the arrows have nowhere to go.");
   else if (out.presses && !out.answered) out.problems.push("Nothing happens when a button is pressed.");
   if (s.area.cut.length) out.problems.push("Past the edge of the screen: " + s.area.cut.join(", ") + ".");
+  if (s.game.lost) out.problems.push("The game saved more than a console keeps, so it is not kept: four places of 512 bytes.");
   if (shape.picture) fs.writeFileSync(shape.picture, out.shot || png(s.area));
   s.game.wake();
   s.run(50);
@@ -130,6 +135,6 @@ for (const shape of job.shapes) {
   let why;
   const shape = job.shapes[0];
   say({start: "check"});
-  try { why = replay(new Session(bytes, shape.w, shape.h, {fonts, seed: check.seed}), check); } catch (e) { why = words(e) || "The game went back to the home screen."; }
+  try { why = replay(new Session(bytes, shape.w, shape.h, {fonts, seed: check.seed, ...HELD_TO}), check); } catch (e) { why = words(e) || "The game went back to the home screen."; }
   say({check: i, why});
 });
