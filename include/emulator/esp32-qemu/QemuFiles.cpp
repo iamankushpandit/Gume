@@ -105,8 +105,8 @@ bool GumeQemu::fileCommand(const char* line, void (*say)(const char*)) {
             say("err cut: the flash was never asked for the last bytes");
             return true;
         }
-        snprintf(answer, sizeof(answer), "ok %s %s %s free=%u ms=%lu", cut ? "cut" : "record", name,
-                 kept ? "kept" : "refused", freeBlocks(), took);
+        snprintf(answer, sizeof(answer), "ok %s %s %s ms=%lu", cut ? "cut" : "record", name,
+                 kept ? "kept" : "refused", took);
     } else if (strncmp(line, "has ", 4) == 0) {
         snprintf(path, sizeof(path), "/%s", line + 4);
         bool whole = false;
