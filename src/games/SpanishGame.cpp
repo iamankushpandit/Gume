@@ -237,7 +237,9 @@ void SpanishGame::drawQuestion(Ui::Renderer& tft) {
  * one. Cleared whole first, since the two are different heights. */
 void SpanishGame::drawNote(Ui::Renderer& tft) {
     const Rect r = noteRect();
-    tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
+    /* To the answers' first row: a tablet's letters are larger, and the tail
+     * of a tip's g or comma reaches the row the strip leaves free there. */
+    tft.fillRect(r.x, r.y, r.w, r.h + 1, Ui::bg());
     const int16_t cx = static_cast<int16_t>(r.x + r.w / 2);
 
     if (!answered_) {
