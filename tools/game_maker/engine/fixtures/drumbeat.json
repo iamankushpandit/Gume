@@ -24,7 +24,7 @@
   {
    "kind": "lost",
    "picture": "drum",
-   "words": ["{score} beats played"],
+   "words": ["Beats played: {score}"],
    "buttons": [{"label": "Again", "goes": "again"}]
   }
  ],

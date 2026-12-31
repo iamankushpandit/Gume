@@ -18,7 +18,7 @@ name: Game engine
 # Before it is handed on, the engine is compiled for this computer and its
 # example games are played to their won and their lost pages on five shapes of
 # screen (tools/game_maker/engine/test_engine.py), and the images themselves
-# are put on a card and played in Braino's PC build, by touch, upright, on a
+# are put on a card and played in Braino's PC build, by touch, on a
 # large panel and by keys (tools/game_maker/engine/play.py).
 #
 # On every pull request and every push to main or dev, where the first job says

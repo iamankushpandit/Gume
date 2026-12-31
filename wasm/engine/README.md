@@ -23,7 +23,8 @@ makes a game needs a compiler.
   remote and a phone find it as a finger does. Tracing and following a finger
   are for a finger.
 - **Everything is laid out from the size of the area**, lying or upright, 320
-  wide or a television. Nothing is drawn over the top or the foot of it.
+  wide or a television. (A console gives a game from a card a lying area only,
+  so upright is tried in `test_engine.py` and nowhere else.) Nothing is drawn over the top or the foot of it.
 - **A long function costs a small board its stack.** An instruction keeps its
   place there until its function returns, so depth is the length of the
   functions one inside the other. `build.py` refuses an image deeper than every

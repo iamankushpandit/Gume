@@ -24,7 +24,7 @@
   {
    "kind": "lost",
    "picture": "rain",
-   "words": ["The rain won.", "You caught {score} stars."],
+   "words": ["The rain won.", "Stars caught: {score}"],
    "buttons": [{"label": "Again", "goes": "again"}]
   }
  ],

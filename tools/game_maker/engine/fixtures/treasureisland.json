@@ -18,7 +18,7 @@
   {
    "kind": "end",
    "picture": "gold",
-   "words": ["You found the gold!", "{score} things found"],
+   "words": ["You found the gold!", "Things found: {score}"],
    "buttons": [{"label": "Again", "goes": "again"}]
   },
   {

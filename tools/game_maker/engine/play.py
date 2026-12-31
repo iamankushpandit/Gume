@@ -14,7 +14,7 @@ from a card, its pictures looked at and its screen pressed, by nothing else.
 
 <braino> is built with -DBRAINO_CARD_GAMES=ON -DBRAINO_TEST_HOOKS=ON, <images>
 is what build.py made. Each game is put on a card, given to a player, opened,
-and pressed until one of its last pages is up: by touch lying down, upright and
+and pressed until one of its last pages is up: by touch, by touch
 on a large panel, and by a remote's keys. In the first of them the lock screen
 covers it in the middle of a round, and it has to be there again after. That a
 game can be won is test_engine.py's to show; here somebody presses at random,
@@ -37,8 +37,9 @@ import wake           # noqa: E402
 from rig import RGB, Rig          # noqa: E402
 from test_engine import Player    # noqa: E402
 
-RUNS = (("lying", "320x240", "horizontal", False), ("upright", "320x240", "vertical", False),
-        ("large", "960x600", "horizontal", False), ("keys", "320x240", "horizontal", True))
+# A console lays a game from a card out lying, whatever its Settings say, so there
+# is no upright one to play here: test_engine.py has those.
+RUNS = (("lying", "320x240", False), ("large", "960x600", False), ("keys", "320x240", True))
 SECONDS = 480
 CARD = 5             # games on one card; a console lists no more than eight (WasmFiles::MAX_FOUND)
 
@@ -257,12 +258,10 @@ def by_keys(d):
 
 def one_card(program, images, folder, run, games):
     """What went wrong with these games, on one card in one console."""
-    name, size, layout, keys = run
+    name, size, keys = run
     os.makedirs(folder, exist_ok=True)
     wasm = {d["id"]: (d["title"], packs.game_wasm(d, images)) for d in games}
     console = wake.Console(program, folder, wasm, {"BRAINO_PANEL": size, "BRAINO_SEED": "7", "BRAINO_WALK_LOG": "1"})
-    console.send("set layout " + layout)
-    console.reply()
     bad = []
     for d in games:
         if not console.open(d["id"]):
@@ -285,7 +284,7 @@ def main():
     for run in RUNS:
         if asked and run[0] not in asked:
             continue
-        some = [d for d in games if not run[3] or by_keys(d)]
+        some = [d for d in games if not run[2] or by_keys(d)]
         for i in range(0, len(some), CARD):
             folder = os.path.join(os.path.abspath(work), "%s-%d" % (run[0], i // CARD + 1))
             bad += one_card(program, images, folder, run, some[i:i + CARD])

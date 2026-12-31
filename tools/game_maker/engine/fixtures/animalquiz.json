@@ -15,13 +15,13 @@
   {
    "kind": "end",
    "picture": "trophy",
-   "words": ["{score} right answers"],
+   "words": ["Right answers: {score}"],
    "buttons": [{"label": "Again", "goes": "again"}]
   },
   {
    "kind": "lost",
    "picture": "sad_face",
-   "words": ["No hearts left.", "{score} right answers"],
+   "words": ["No hearts left.", "Right answers: {score}"],
    "buttons": [{"label": "Again", "goes": "again"}]
   }
  ],
