@@ -27,7 +27,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from describe import ROOT, check, draw, edit, history, letters, parts, pictures, ready, shape, start, strokes  # noqa: E402
+from describe import ROOT, check, colours, draw, edit, history, letters, parts, pictures, ready, shape, start, strokes  # noqa: E402
 
 FIXTURES = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((HERE / "describe/fixtures").glob("*.json"))}
 DRAGON, FRENCH, DIVER, FROG = (FIXTURES[n] for n in ("dragon_stars", "french_writing", "sea_diver", "frog_puddles"))
@@ -230,6 +230,9 @@ class Start(unittest.TestCase):
         frog, puddle, star = game["move"]["things"]
         self.assertEqual((puddle["picture"], puddle["moves"], puddle["touch"], puddle["away"]), ("puddle", "along", "life", "point"))
         self.assertEqual((game["numbers"]["goal"], game["numbers"]["lives"], game["subtitle"]), (20, 3, "Tap to jump."))
+        home = start.game("move", player="fox", others=[{"name": "home", "is": "place"}], steer=parts.JUMP)
+        self.assertEqual([p.get("picture") for p in home["pages"] if p["kind"] == "end"], ["house"])
+        self.assertNotIn("win", [t["touch"] for t in home["move"]["things"]])
         for word in ("", "x" * 60, "puddle", "Star", "a b"):
             for some in (("move",), ("choose", "move"), ("move", "story", "trace")):
                 game = start.game(some[0], some[1:], player=word, others=[{"name": word, "is": i} for i in ("good", "place")], steer=parts.JUMP)
@@ -240,6 +243,9 @@ class Start(unittest.TestCase):
         for game in (DRAGON, start.game("move", player="fox")):
             jumps = edit.change(game, [{"set": "/move/steer", "to": parts.JUMP}], settle=True).game
             self.assertIn("ground", jumps["move"])
+            for behind in colours.NAMES:       # whatever is behind it, the ground offered is seen
+                seen = [f for f in check.faults(put(FROG, ("/look/ground", behind), ("/move/ground", behind))) if f.path == "/move/ground"]
+                self.assertGreater(colours.contrast(seen[0].fix[0]["to"], behind), 1.5, behind)
             for steer in ("side to side", "follow finger", "tap to rise"):
                 back = edit.change(jumps, [{"set": "/move/steer", "to": steer}], settle=True).game
                 self.assertNotIn("ground", back["move"])
