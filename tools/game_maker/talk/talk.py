@@ -39,6 +39,7 @@ from .brain import Slot
 from .wording import Wording
 
 BANK = json.loads((Path(__file__).resolve().parent / "questions.json").read_text(encoding="utf-8"))
+SERVICES = json.loads((Path(__file__).resolve().parent / "services.json").read_text(encoding="utf-8"))["countries"]
 MOST = 4                # questions, however much is not said
 REST = 20 * 60          # seconds of nothing, after which an adult is asked for again
 TRUST = 0.6             # over this the matcher's word stands against the model's
@@ -399,7 +400,7 @@ class Talk:
             self._put = None
         self._go("care")
         keys = ("care", "care_now", "care_adult")
-        self._event("care", lines=[lines.fill(k) for k in keys], button=lines.fill("care_button"))
+        self._event("care", lines=[lines.fill(k) for k in keys], button=lines.fill("care_button"), services=SERVICES)
         self._say(*keys, kind="care", slow=True)
 
     def _away(self):

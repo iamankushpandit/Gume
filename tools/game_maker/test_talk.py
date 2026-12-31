@@ -1,3 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
 """The talk, without a model: python tools/game_maker/test_talk.py
 
 Both games of the storyboard from the first word to the finished one, what the
@@ -219,6 +228,14 @@ def test_the_lines():
     assert not used - set(lines.LINES)
     asked = set(re.findall(r'(?:_say|fill)\(\s*"(\w+)"', "".join(p.read_text(encoding="utf-8") for p in (HERE / "talk").glob("*.py"))))
     assert not asked - set(lines.LINES), asked - set(lines.LINES)
+
+
+def test_who_to_call():
+    """Every number says where it was read, and none is made up of nothing."""
+    assert len(talking.SERVICES) >= 10
+    for c in talking.SERVICES:
+        for one in ([c["emergency"]] if c.get("emergency") else []) + c["lines"]:
+            assert one["source"].startswith("https://") and re.fullmatch(r"[\d +()/-]*\d(?: or \d+)*", one["number"]), one
 
 
 # ---- the tables: these figures may only rise, but are of sentences they know

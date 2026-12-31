@@ -1,0 +1,239 @@
+{
+ "about": "Who to call, by country, shown beside the fixed care text. Each number was read on the page named as its source, on the day in `checked`; one that could not be read there is left out, never filled in from memory. Before a release a person opens every source again. Missing so far: a line for the United Kingdom; the emergency number for Spain, for Portugal and for Brazil (only the ambulance's was read).",
+ "checked": "2026-12-30",
+ "countries": [
+  {
+   "code": "GB",
+   "name": "United Kingdom",
+   "emergency": {
+    "number": "999",
+    "source": "https://www.nhs.uk/nhs-services/urgent-and-emergency-care-services/when-to-call-999/"
+   },
+   "lines": []
+  },
+  {
+   "code": "IE",
+   "name": "Ireland",
+   "emergency": {
+    "number": "112 or 999",
+    "source": "https://www2.hse.ie/emergencies/when-to-call-112-or-999/"
+   },
+   "lines": [
+    {
+     "name": "Childline",
+     "number": "1800 66 66 66",
+     "for": "young people",
+     "hours": "24/7, every day",
+     "source": "https://www.childline.ie/"
+    }
+   ]
+  },
+  {
+   "code": "US",
+   "name": "United States",
+   "emergency": {
+    "number": "911",
+    "source": "https://transition.fcc.gov/pshs/services/911-services/consumer.html"
+   },
+   "lines": [
+    {
+     "name": "Childhelp National Child Abuse Hotline",
+     "number": "800-422-4453",
+     "for": "everybody",
+     "hours": "",
+     "source": "https://www.childhelphotline.org/"
+    },
+    {
+     "name": "988 Suicide & Crisis Lifeline",
+     "number": "988",
+     "for": "everybody",
+     "hours": "24/7/365",
+     "source": "https://988lifeline.org/"
+    }
+   ]
+  },
+  {
+   "code": "CA",
+   "name": "Canada",
+   "emergency": {
+    "number": "911",
+    "source": "https://parks.canada.ca/voyage-travel/securite-safety/urgence-emergency"
+   },
+   "lines": [
+    {
+     "name": "Kids Help Phone",
+     "number": "1-800-668-6868",
+     "for": "young people",
+     "hours": "24/7, English or French",
+     "source": "https://kidshelpphone.ca/call"
+    }
+   ]
+  },
+  {
+   "code": "AU",
+   "name": "Australia",
+   "emergency": {
+    "number": "000",
+    "source": "https://kids.triplezero.gov.au/about/"
+   },
+   "lines": [
+    {
+     "name": "Kids Helpline",
+     "number": "1800 55 1800",
+     "for": "young people",
+     "hours": "24/7, every day and night",
+     "source": "https://kidshelpline.com.au/"
+    }
+   ]
+  },
+  {
+   "code": "NZ",
+   "name": "New Zealand",
+   "emergency": {
+    "number": "111",
+    "source": "https://www.police.govt.nz/call-111"
+   },
+   "lines": [
+    {
+     "name": "Youthline",
+     "number": "0800 376 633",
+     "for": "everybody",
+     "hours": "24 hours a day, 7 days a week",
+     "source": "https://youthline.co.nz/get-help/helpline/"
+    }
+   ]
+  },
+  {
+   "code": "IN",
+   "name": "India",
+   "emergency": {
+    "number": "112",
+    "source": "https://www.childlineindia.org/"
+   },
+   "lines": [
+    {
+     "name": "CHILDLINE",
+     "number": "1098",
+     "for": "everybody",
+     "hours": "",
+     "source": "https://www.childlineindia.org/"
+    }
+   ]
+  },
+  {
+   "code": "FR",
+   "name": "France",
+   "emergency": {
+    "number": "112",
+    "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954?lang=en"
+   },
+   "lines": [
+    {
+     "name": "119 Enfance en danger",
+     "number": "119",
+     "for": "everybody",
+     "hours": "24h/24, 7j/7, gratuit",
+     "source": "https://www.allo119.gouv.fr/"
+    }
+   ]
+  },
+  {
+   "code": "DE",
+   "name": "Germany",
+   "emergency": {
+    "number": "112",
+    "source": "https://www.bundesregierung.de/breg-de/leichte-sprache/112-euro-notrufnummer-2260296"
+   },
+   "lines": [
+    {
+     "name": "Kinder- und Jugendtelefon (Nummer gegen Kummer)",
+     "number": "116 111",
+     "for": "young people",
+     "hours": "Montags bis samstags von 14-20 Uhr",
+     "source": "https://www.nummergegenkummer.de/"
+    },
+    {
+     "name": "Elterntelefon (Nummer gegen Kummer)",
+     "number": "0800 111 0550",
+     "for": "adults",
+     "hours": "Mo, Mi, Fr 9-17 Uhr; Di, Do 9-19 Uhr",
+     "source": "https://www.nummergegenkummer.de/"
+    }
+   ]
+  },
+  {
+   "code": "ES",
+   "name": "Spain",
+   "lines": [
+    {
+     "name": "Fundacion ANAR, Telefono de ayuda a ninos y adolescentes",
+     "number": "900 20 20 10",
+     "for": "young people",
+     "hours": "",
+     "source": "https://www.anar.org/actualidad/noticias/anar-ofrece-el-tfno-900-20-20-10-para-los-ninos-as-andaluces-que-esten-sufriendo-por-cualquier-motivo/"
+    }
+   ]
+  },
+  {
+   "code": "MX",
+   "name": "Mexico",
+   "emergency": {
+    "number": "911",
+    "source": "https://www.gob.mx/segob/articulos/que-es-9-1-1"
+   },
+   "lines": [
+    {
+     "name": "Linea de la Vida",
+     "number": "800 911 2000",
+     "for": "everybody",
+     "hours": "24 horas del dia, 365 dias del ano; gratuito",
+     "source": "https://www.gob.mx/conasama/articulos/linea-de-la-vida-800-911-2000"
+    }
+   ]
+  },
+  {
+   "code": "BR",
+   "name": "Brazil",
+   "lines": [
+    {
+     "name": "Disque 100",
+     "number": "100",
+     "for": "everybody",
+     "hours": "diariamente, 24h, incluindo sabados, domingos e feriados; gratuito",
+     "source": "https://www.gov.br/mdh/pt-br/campanha/direitoshumanosparatodos/disque-100-e-ligue-180"
+    }
+   ]
+  },
+  {
+   "code": "PT",
+   "name": "Portugal",
+   "lines": [
+    {
+     "name": "SOS Crianca (IAC)",
+     "number": "116 111",
+     "for": "young people",
+     "hours": "",
+     "source": "https://www.iacrianca.pt/intervencao/sos-crianca/"
+    }
+   ]
+  },
+  {
+   "code": "ZA",
+   "name": "South Africa",
+   "emergency": {
+    "number": "10111",
+    "note": "police; 112 from a cell phone is on a provincial page only",
+    "source": "https://www.gov.za/faq/justice-and-crime-prevention/where-can-i-find-organisation-offers-assistance-victims-violence"
+   },
+   "lines": [
+    {
+     "name": "Childline South Africa",
+     "number": "116",
+     "for": "everybody",
+     "hours": "",
+     "source": "https://www.gov.za/faq/justice-and-crime-prevention/where-can-i-find-organisation-offers-assistance-victims-violence"
+    }
+   ]
+  }
+ ]
+}
