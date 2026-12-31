@@ -1,0 +1,198 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+"""The real talk behind the page's server, with stand-ins for the AI and the
+voice, and a game written onto a folder that stands for a card.
+
+    python tools/game_maker/test_talk_live.py
+
+Needs talk/, describe/ and voice/, here or copied into .game-maker/parts; says
+so and passes when they are not there. BRAINO_ENGINE names a folder of the
+engine's images: with them the game's own file is made and written too.
+"""
+
+import json
+import os
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+WORK = HERE.parent.parent / ".game-maker"
+if not (HERE / "talk").is_dir():
+    sys.path.append(str(WORK / "parts"))
+sys.path.insert(0, str(HERE))
+
+import sdcards                                  # noqa: E402
+import talk_server                              # noqa: E402
+from talk_api import Refused                    # noqa: E402
+from test_talk_server import Base as Served     # noqa: E402
+
+try:
+    import talk_live
+    import voice
+    from talk.stand_in import StandIn
+except ImportError as missing:
+    talk_live, WHY = None, "not here yet: %s" % missing
+ENGINE = Path(os.environ.get("BRAINO_ENGINE") or WORK / "engine")
+IMAGES = any(ENGINE.glob("bge-*.wasm"))
+SHIPPED = (HERE.parent.parent / "wasm" / "stuck" / "released" / "tapsquare-5.16.0.wasm").read_bytes()
+ASKED = {"id": "tapped", "title": "Tapped", "subtitle": "Tap it.", "blurb": "Tap the square."}
+
+
+class ACard(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.at = self.dir.name
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def test_only_its_own_folder_and_the_saves_stay(self):
+        saves = Path(self.at, "apps", "tapped", "saves")
+        saves.mkdir(parents=True)
+        (saves / "p1.bin").write_bytes(b"best")
+        Path(self.at, "mine.txt").write_text("mine")
+        self.assertEqual(sdcards.write(self.at, ASKED, SHIPPED, self.at), "apps/tapped")
+        self.assertEqual((saves / "p1.bin").read_bytes(), b"best")
+        self.assertEqual((saves.parent / "game.wasm").read_bytes(), SHIPPED)
+        self.assertIn("title = Tapped", (saves.parent / "game.txt").read_text())
+        self.assertEqual(sorted(p.name for p in Path(self.at).iterdir()), ["apps", "mine.txt"])
+        self.assertEqual(sorted(p.name for p in saves.parent.iterdir()), ["game.txt", "game.wasm", "saves"])
+
+    def test_nowhere_but_a_card_that_is_there(self):
+        for at in ("C:\\", "/", self.at + "/elsewhere", ""):
+            with self.assertRaises(sdcards.CardError):
+                sdcards.write(at, ASKED, SHIPPED, self.at)
+
+    def test_what_is_no_game_is_not_written(self):
+        with self.assertRaises(Exception):
+            sdcards.write(self.at, ASKED, b"\0asm\1\0\0\0", self.at)
+        self.assertEqual(list(Path(self.at).iterdir()), [])
+
+
+@unittest.skipUnless(talk_live, "the talk, the description or the voice is not here")
+class ATalk(Served):
+    IDEA = "A dragon who catches stars and flies away from rain"
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.card = Path(self.dir.name, "card")
+        self.card.mkdir()
+        self.voice = voice.Voice(kind="stand-in")
+        self.talk = talk_live.Live(StandIn(), self.voice, ENGINE if IMAGES else None, Path(self.dir.name, "made"), self.card)
+        self.server = talk_server.Server(self.talk, 0)
+        self.told = []
+        inner = self.talk.emit
+        self.talk.emit = lambda name, /, **data: (self.told.append((name, data)), inner(name, **data))[1]
+        self.port = self.server.server_address[1]
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.server.adult.says(True, True)
+        self.talk.now()
+
+    def tearDown(self):
+        super().tearDown()
+        self.talk.close()
+        self.dir.cleanup()
+
+    def say(self, text):
+        self.post("/api/talk/text", text=text)
+        self.talk.talk.settle()
+
+    def whole(self):
+        self.say(self.IDEA)
+        for _ in range(8):
+            now = self.talk.now()
+            if now["state"] != "asking":
+                break
+            self.post("/api/talk/pick", question=now["question"]["id"], pick="1")
+            self.talk.talk.settle()
+        self.assertEqual(self.talk.now()["state"], "storyboard")
+
+    def test_an_idea_becomes_a_whole_game(self):
+        self.whole()
+        now = self.talk.now()
+        self.assertIsNone(now["question"], "an answered question still stands")
+        code, game, _ = self.ask("GET", "/api/game/%s/%d/description.json" % (now["id"], now["version"]))
+        self.assertEqual((code, json.loads(game)), (200, now["description"]))
+
+    def test_a_question_shows_each_answer_as_a_game(self):
+        self.say(self.IDEA)
+        for n in "123":
+            code, game, _ = self.ask("GET", "/api/game/any/pick-%s/description.json" % n)
+            self.assertEqual(code, 200)
+            self.assertIn(json.loads(game)["move"]["steer"], ("side to side", "follow finger", "tap to rise"))
+        self.assertEqual(self.ask("GET", "/api/game/any/pick-9/description.json")[0], 404)
+
+    def test_a_change_undone_and_done_again(self):
+        self.whole()
+        was = self.talk.now()["version"]
+        n = self.post("/api/talk/edit", edits=[{"set": "/title", "to": "Dragon and Rain"}])["version"]
+        self.assertGreater(n, was)
+        self.assertNotIn("/title", self.talk.now()["unread"])
+        self.assertEqual(self.post("/api/talk/undo")["version"], was)
+        self.assertEqual(self.post("/api/talk/redo")["version"], n)
+        no = self.post("/api/talk/edit", edits=[{"set": "/title", "to": "x" * 90}])
+        self.assertTrue(no["refused"] and no["why"])
+        self.assertEqual(self.talk.now()["version"], n)
+
+    def test_speech_in_pieces_is_heard_and_dropped(self):
+        until = time.monotonic() + 10
+        while self.voice.state()["hearing"] != "ready" and time.monotonic() < until:
+            time.sleep(.05)
+        loud = bytes(range(1, 255)) * 130
+        for _ in range(3):
+            code, said, _ = self.ask("POST", "/api/talk/hear/piece", loud, kind="audio/pcm")
+            self.assertEqual((code, json.loads(said)), (200, {"more": True}))
+        self.post("/api/talk/hear/drop")
+        self.assertNotIn("heard", [n for n, _d in self.told])
+        self.ask("POST", "/api/talk/hear/piece", loud, kind="audio/pcm")
+        self.post("/api/talk/hear/done")
+        self.talk.talk.settle()
+        self.assertTrue([n for n, _d in self.told if n in ("heard", "state", "say")])
+        self.assertEqual(self.ask("POST", "/api/talk/hear/piece", b"\0" * 70000, kind="audio/pcm")[0], 413)
+
+    def test_no_adult_there_ends_the_talk_for_now(self):
+        self.say(self.IDEA)
+        self.talk._told("adult_gone", {})
+        self.assertEqual(self.ask("GET", "/api/cards")[0], 403)
+
+    def test_who_to_call_survives_a_reload(self):
+        self.say(self.IDEA)
+        self.say("I am scared of him, he hit me.")
+        now = self.talk.now()
+        self.assertEqual(now["state"], "care")
+        self.assertTrue(now["care"]["lines"] and now["care"]["services"])
+        self.assertNotIn("scared", json.dumps(now["heard"]))
+        self.post("/api/talk/press", what="go on")
+        self.assertIsNone(self.talk.now()["care"])
+
+    def test_a_card_waits_for_the_adult_and_the_engine(self):
+        self.whole()
+        self.assertTrue(self.talk.now()["unread"])
+        at = self.talk.cards()[0]["at"]
+        with self.assertRaises(Refused):
+            self.talk.write_card(at)
+        self.assertEqual(list(self.card.iterdir()), [])
+        self.talk.read(self.talk.now()["unread"])
+        if IMAGES:
+            self.talk.write_card(at)
+            wasm = next(self.card.glob("apps/*/game.wasm")).read_bytes()
+            now = self.talk.now()
+            self.assertEqual(self.ask("GET", "/api/game/%s/%d/game.wasm" % (now["id"], now["version"]))[1], wasm)
+
+
+if __name__ == "__main__":
+    if not talk_live:
+        print("test_talk_live: only the card is tried; the talk is %s" % WHY)
+    print("test_talk_live: the engine's images are %s" % ("in %s" % ENGINE.name if IMAGES else "not here: no game's own file is made"))
+    unittest.main()

@@ -9,8 +9,8 @@
 
 /* Sound in while the talk button is held, and the maker's voice out.
  *
- * What is heard is held in this page's memory for one turn, sent once to this
- * computer's own server, and dropped. Nothing is recorded while the button is
+ * What is heard goes to this computer's own server every half second while the
+ * button is held, and is kept neither here nor there once it was heard. Nothing is recorded while the button is
  * up: the microphone itself is let go. */
 
 import {$, W} from "/common.js";
@@ -26,14 +26,9 @@ export function say(n) { if (on) { lines.push(n); if (!player) next(); } }
 async function next() {
   const n = lines.shift();
   if (n === undefined) { player = null; return; }
-  const mine = player = new Audio();
+  const mine = player = new Audio(`/api/say/${n}.wav`);      // it begins before the whole line is made
   try {
-    const r = await fetch(`/api/say/${n}.wav`);
-    if (r.status !== 200) throw 0;               // words only
-    const url = URL.createObjectURL(await r.blob());
-    if (player !== mine) return URL.revokeObjectURL(url);
-    mine.src = url;
-    mine.onended = mine.onerror = () => { URL.revokeObjectURL(url); if (player === mine) next(); };
+    mine.onended = () => { if (player === mine) next(); };
     await mine.play();
     $("voice").classList.remove("main");
   } catch (e) {
@@ -45,7 +40,8 @@ async function next() {
 }
 
 /* ---- the talk button ---- */
-let mic = null, pieces = [], began = 0, louder = 0, can = null, latched = false, wanted = false;
+const HALF_SECOND = 16000;                       // bytes of 16 kHz, 16 bits
+let mic = null, pieces = [], sent = Promise.resolve(), began = 0, louder = 0, can = null, latched = false, wanted = false;
 
 /* `hearing`: true, false (no hearing yet), or a function that stands in for it
  * in a replayed talk. */
@@ -92,6 +88,7 @@ async function listen() {
     node.port.onmessage = ({data}) => {
       if (!wanted) return;
       pieces.push(data.pcm);
+      if (pieces.reduce((n, p) => n + p.byteLength, 0) >= HALF_SECOND) send();
       $("mic").style.setProperty("--loud", Math.min(1, data.loud * 8).toFixed(2));
       const now = performance.now();
       if (data.loud > SOFT) { louder = now; quiet = 0; } else if (!quiet) quiet = now;
@@ -100,21 +97,24 @@ async function listen() {
     sound.createMediaStreamSource(stream).connect(node);
   } catch { drop(); can = false; allow(false); }
 }
+const give = (path, body) => fetch("/api/talk/hear/" + path, {method: "POST", headers: {"Content-Type": body ? "audio/pcm" : "application/json"}, body: body || "{}"});
+/* In their order, one after another. */
+function send() {
+  const got = new Blob(pieces);
+  pieces = [];
+  if (got.size) sent = sent.then(() => give("piece", got)).catch(() => { /* the page says so when it finds the server gone */ });
+}
 function let_go() {
   mic?.stream.getTracks().forEach(t => t.stop());
   mic?.sound.close();
   mic = null; wanted = latched = false;
   $("mic").classList.remove("on"); $("mic").style.removeProperty("--loud");
 }
-function drop() { let_go(); pieces = []; words(W.hold); }
+function drop() { let_go(); pieces = []; words(W.hold); if (typeof can !== "function") sent = sent.then(() => give("drop")).catch(() => {}); }
 async function finish() {
-  const got = pieces;
-  let_go(); pieces = [];
+  let_go();
   words(W.hearing);
   if (typeof can === "function") can();
-  else if (got.length) {
-    try { await fetch("/api/talk/hear", {method: "POST", headers: {"Content-Type": "audio/pcm"}, body: new Blob(got)}); }
-    catch { /* the page says so when it finds the server gone */ }
-  }
+  else { send(); await (sent = sent.then(() => give("done")).catch(() => {})); }
   setTimeout(() => { if (!wanted && !$("mic").disabled) words(W.hold); }, 900);
 }

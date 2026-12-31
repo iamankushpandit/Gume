@@ -51,7 +51,9 @@ export function waiting(box) {
 function strip() {
   $("strip-title").textContent = T.title;
   redraw($("waiting"), S.state === "card" || !S.game ? null : waiting("waiting"));
-  redraw($("here"), h("p", {}, h("span", {class: "yes", "aria-hidden": "true"}, "✓"), " ", T.here), S.game ? h("button", {type: "button", class: "link", "data-key": "more", onclick: open}, T.more) : null,
+  const n = S.needs;
+  redraw($("here"), n ? h("div", {class: "needs"}, h("p", {}, n.why), S.fetching ? h("p", {role: "status"}, S.fetching) : null,
+    h("button", {type: "button", class: "btn", "data-key": "needs", onclick: () => post("/api/voice/install")}, fill(T.fetch, {what: n.what, mb: Math.ceil(n.bytes / 1e6)}))) : null, h("p", {}, h("span", {class: "yes", "aria-hidden": "true"}, "✓"), " ", T.here), S.game ? h("button", {type: "button", class: "link", "data-key": "more", onclick: open}, T.more) : null,
     h("button", {type: "button", class: "link", "data-key": "leave", onclick: () => post("/api/adult", {adult: false}).then(() => dispatchEvent(new Event("no-adult")))}, T.leave));
 }
 

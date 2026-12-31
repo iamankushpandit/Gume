@@ -481,6 +481,9 @@ class Replay(Talk):
                 raise Refused("", "There is no game yet.")
             was = self._game()
             game = apply(was, edits)
+            for key in game.get("written_by", {}):      # what a person changed is theirs, as in describe/edit.py
+                if any(e.get("set") == key for e in edits):
+                    game["written_by"][key] = "person"
             check(game)
             self._keep(game, label_of(edits, was))
             return self.versions[self.at]["n"]

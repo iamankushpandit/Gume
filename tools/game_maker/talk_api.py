@@ -18,14 +18,21 @@ events are the build plan's section 7, with its additions.
 class Refused(Exception):
     """An edit that was not made: the field, and why, in words for the person."""
 
-    def __init__(self, field, why):
+    def __init__(self, field, why, fix=None):
         super().__init__(why)
-        self.field, self.why = field, why
+        self.field, self.why, self.fix = field, why, fix or []
 
 
 class Talk:
     def __init__(self):
         self.emit = lambda name, /, **data: None
+
+    def adult(self, here):
+        """An adult has said to be here, or is here no more."""
+
+    def begun(self):
+        """Is there a game already? Asked before an adult is here."""
+        return bool(self.now()["version"])
 
     def now(self):
         """Everything a page needs that was just opened."""
@@ -36,11 +43,21 @@ class Talk:
         raise NotImplementedError
 
     def hear(self, pcm):
-        """A piece of speech: 16 kHz, one channel, 16 bits. Never written down."""
+        """A piece of speech in a bytearray: 16 kHz, one channel, 16 bits. Never
+        written down, and overwritten once it was heard."""
         raise NotImplementedError
 
     def text(self, text):
         raise NotImplementedError
+
+    def hear_piece(self, pcm):
+        """A part of a turn, as it is spoken. False once the turn is full."""
+
+    def hear_done(self):
+        """The turn is over: what was in its pieces is heard."""
+
+    def hear_drop(self):
+        """The turn is not wanted, and its pieces are overwritten unheard."""
 
     def pick(self, question, pick):
         raise NotImplementedError
@@ -67,7 +84,15 @@ class Talk:
         raise NotImplementedError
 
     def wav(self, n):
-        """The sound of line `n`, or None: then the page shows the words only."""
+        """The sound of line `n` in pieces, as it is made, or None: then the page
+        shows the words only."""
+        return None
+
+    def install_voice(self):
+        """What this computer lacks for the voice, fetched at an adult's press."""
+
+    def pictures(self):
+        """The library of pictures, or None: then the replay's file is served."""
         return None
 
     def game_file(self, game, version, name):

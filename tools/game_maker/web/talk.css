@@ -146,6 +146,7 @@ main[data-state=welcome] .m:last-child{font-size:24px}
 .dev .bar::before{content:"";width:.8em;height:.7em;background:#fff;clip-path:polygon(50% 0,100% 50%,82% 50%,82% 100%,18% 100%,18% 50%,0 50%)}
 .dev .screen{position:relative;outline:0;touch-action:none;cursor:crosshair}
 .dev .screen canvas{display:block;width:100%;height:100%}
+.dev .ring{position:absolute;pointer-events:none;outline:3px solid #ffd600;box-shadow:0 0 0 5px #161a3a;border-radius:4px}
 .dev.dim .screen,.dev.dim .bar{filter:grayscale(1) brightness(.7)}
 .under{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:10px;font-size:14px;text-align:center}
 
@@ -200,6 +201,9 @@ dialog>header{display:flex;gap:12px;align-items:flex-start;justify-content:space
 .facts dt{font-weight:700} .facts dd{margin-bottom:6px}
 
 #care{max-width:680px;margin:3vh auto;outline:0} #care p{background:var(--surface);border:2px solid var(--link);border-radius:14px;padding:24px;font-size:24px;line-height:1.5;white-space:pre-line;margin-bottom:18px}
+#care p.small{background:none;border:0;padding:0;font-size:15px} #care .field{max-width:320px;margin-bottom:12px}
+#care .numbers{list-style:none;padding:0;margin:0 0 22px;display:grid;gap:10px;font-size:18px} #care .numbers b{font-size:22px}
+.needs{border-left:4px solid var(--link);padding-left:12px;margin-bottom:12px;display:grid;gap:8px;justify-items:start}
 
 @media (max-width:899px){
   header.top{padding:6px 12px;gap:6px;min-height:50px} header.top .btn{padding:5px 10px;font-size:14px;min-height:44px}

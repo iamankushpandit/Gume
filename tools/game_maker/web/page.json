@@ -14,7 +14,7 @@
   "says": "The maker says",
   "not_sure": "Not sure? Tap a picture.",
   "checking": "Checking I understood…", "understood": "Understood",
-  "make": "Make it", "card": "Put it on a card", "show_me": "Show me the whole game now", "go_on": "Go on with the game", "back": "Back to the game", "change": "Change something",
+  "make": "Make it", "card": "Put it on a card", "show_me": "Show me the whole game now", "go_on": "Go on with the game", "instead": "Do that", "country": "Where you are", "country_none": "Choose a country", "emergency": "The emergency number", "fetch_no": "That did not work. The game can still be made: type, or tap a picture.", "not_kept": "This version could not be kept on this computer. Is its disk full?", "back": "Back to the game", "change": "Change something",
   "undo": "Undo", "redo": "Redo",
   "stage": "Your game", "stage_on": "Shown on", "stage_keys": "The game. Arrow keys move, Enter presses, Tab leaves.", "stage_says": "On the screen",
   "looking": "You are looking at one screen.", "play_again": "Play from the start",
@@ -88,12 +88,13 @@
    "note": "The letter shapes are Braino's own joined writing. Some French schools write a few letters differently, and no teacher has checked them yet."
   },
   "move": {
-   "settings": [{"path": "/move/steer", "label": "How you move", "of": [["side to side", "side to side"], ["follow finger", "wherever your finger goes"], ["tap to rise", "up when you tap"]]}],
+   "singles": [{"path": "/move/throw", "title": "What you throw", "fields": [{"key": "name", "label": "Name", "max": 16}, {"key": "picture", "label": "Picture", "kind": "picture"}, {"key": "way", "label": "It flies", "of": [["up", "up"], ["down", "down"], ["right", "to the right"]]}, {"key": "many", "label": "How many at once", "min": 1, "max": 3}]}, {"path": "/move/power", "title": "The power", "fields": [{"key": "does", "label": "It", "of": [["throw more", "throws two more at once"], ["slow", "makes everything slow"], ["safe", "keeps you safe"]]}, {"key": "seconds", "label": "How long it lasts", "min": 3, "max": 20, "unit": " seconds"}]}],
+ "settings": [{"path": "/move/steer", "label": "How you move", "of": [["side to side", "side to side"], ["follow finger", "wherever your finger goes"], ["tap to rise", "up when you tap"]]}],
    "lists": [{"path": "/move/things", "title": "Who and what is in it", "chip": ["name"], "says": true, "new": {"name": "Star", "picture": "star", "moves": "falls", "touch": "point", "many": 2, "big": 1}, "fields": [
     {"key": "name", "label": "Name", "max": 16}, {"key": "picture", "label": "Picture", "kind": "picture"},
     {"key": "moves", "label": "It", "of": [["player", "is you"], ["still", "stays still"], ["falls", "falls"], ["rises", "rises"], ["across", "goes across"], ["chases", "chases you"]]},
-    {"key": "touch", "label": "Touching it", "of": [["nothing", "does nothing"], ["point", "gives a point"], ["life", "takes a heart"], ["win", "wins the game"], ["wall", "stops you"]], "unless": "player"},
-    {"key": "many", "label": "How many at a time", "min": 1, "max": 6, "unless": "player"}, {"key": "big", "label": "Size", "of": [[1, "small"], [2, "middle"], [3, "big"]]}]}]
+    {"key": "touch", "label": "Touching it", "of": [["nothing", "does nothing"], ["point", "gives a point"], ["life", "takes a heart"], ["win", "wins the game"], ["wall", "stops you"], ["power", "gives the power"]], "unless": "player"},
+    {"key": "hit", "label": "Hitting it", "of": [["nothing", "does nothing"], ["point", "gives a point"], ["power", "gives the power"]], "unless": "player", "with": "/move/throw"}, {"key": "away", "label": "If it gets away", "of": [["nothing", "nothing happens"], ["life", "that takes a heart"]], "unless": "player"}, {"key": "rare", "label": "It comes", "of": [[false, "all the time"], [true, "only now and then"]], "unless": "player"}, {"key": "many", "label": "How many at a time", "min": 1, "max": 6, "unless": "player"}, {"key": "big", "label": "Size", "of": [[1, "small"], [2, "middle"], [3, "big"]]}]}]
   },
   "choose": {
    "settings": [{"path": "/choose/order", "label": "Order", "of": [["mixed", "mixed"], ["as written", "as written here"]]}],
@@ -144,7 +145,7 @@
   "rested": "Is the adult still here?", "rested_lead": "The game waits just as it was. Please say it once more."
  },
  "strip": {
-  "title": "For the adult", "here": "An adult is here", "leave": "I am leaving",
+  "title": "For the adult", "here": "An adult is here", "leave": "I am leaving", "fetch": "Get {what} from Microsoft ({mb} MB)",
   "more": "Every word in the game",
   "waiting": ["The AI wrote 1 line. Please read it.", "The AI wrote {n} lines. Please read them."], "rest": "and {n} more, after these",
   "tick": "I have read it", "change": "Change it", "left": ["1 line left to read.", "{n} lines left to read."], "all": "Every word is read.", "most": 3

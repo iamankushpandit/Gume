@@ -10,7 +10,7 @@
 /* The talk: what was heard, what the maker says, the picture buttons, and the
  * one stream of events everything on the page comes from. */
 
-import {$, h, PAGE, W, fill, post, put, redraw, unread, untell} from "/common.js";
+import {$, h, PAGE, W, fill, post, put, redraw, tell, unread, untell} from "/common.js";
 import * as stage from "/stage.js";
 import * as board from "/board.js";
 import * as adult from "/adult.js";
@@ -21,7 +21,7 @@ import * as gate from "/gate.js";
 /* Everything the page knows. All of it came from the server, so a reload loses
  * nothing but the sound. */
 const S = {state: "welcome", n: 0, heard: null, says: [], question: null, guess: null, game: null, id: "", version: 0,
-           versions: [], budget: null, busy: null, hearing: false, replay: null, away: 0};
+           versions: [], budget: null, busy: null, care: null, needs: null, fetching: "", engine: false, hearing: false, replay: null, away: 0};
 let pressed = null, demos = [], steps = [];
 
 document.querySelectorAll("[data-word]").forEach(el => { el.textContent = W[el.dataset.word]; });
@@ -61,7 +61,7 @@ function show(p) {
   if (s.play) {
     const c = h("canvas", {"aria-hidden": "true"});
     fetch(`/api/game/${S.id}/pick-${p.id}/description.json`).then(r => r.ok ? r.json() : null).then(g => {
-      if (g && c.isConnected) demos.push(stage.preview(c, g, matchMedia("(prefers-reduced-motion:reduce)").matches ? {page: g.pages.findIndex(x => x.kind === "play"), still: true} : {demo: true}));
+      if (g && c.isConnected) demos.push(stage.preview(c, g, matchMedia("(prefers-reduced-motion:reduce)").matches ? {page: g.pages.findIndex(x => x.kind === "play"), still: true} : {demo: true}, `/api/game/${S.id}/pick-${p.id}`));
     });
     return c;
   }
@@ -115,13 +115,25 @@ function replay() {
     r.moments.length ? h("details", {}, h("summary", {}, PAGE.replay.moments), h("div", {}, r.moments.map(m => h("button", {type: "button", onclick: e => { e.currentTarget.closest("details").open = false; post("/api/talk/text", {text: m.text}); }}, h("b", {}, m.about), h("br"), "“" + m.text + "”")))) : null);
 }
 
+/* ---- somebody is hurt or afraid: the words, and who to call ---- */
+
+let country = "";
+function helped() {
+  const c = S.care, lines = c?.lines || [S.says.at(-1)?.text || ""], all = c?.services || [], here = all.find(x => x.code === country);
+  const number = (name, n, more) => h("li", {}, h("b", {}, n), " ", name, more ? h("span", {class: "small muted"}, " " + more) : null);
+  return [c?.strip ? h("p", {class: "small muted"}, c.strip) : null, lines.map(t => h("p", {class: "words"}, t)),
+    all.length ? h("label", {class: "field"}, h("span", {}, W.country), h("select", {"data-key": "country", onchange: e => { country = e.target.value; draw(); }}, h("option", {value: ""}, W.country_none), all.map(x => h("option", {value: x.code, selected: x.code === country}, x.name)))) : null,
+    all.length ? h("ul", {class: "numbers"}, here ? [number(W.emergency, here.emergency.number), here.lines.map(l => number(l.name, l.number, [l.for, l.hours].filter(Boolean).join(", ")))] : h("li", {}, c.elsewhere)) : null,
+    button(c?.button || W.go_on, press("go on"))];
+}
+
 /* ---- the whole page, from what it knows ---- */
 
 function draw() {
   const care = S.state === "care";
   $("main").dataset.state = S.state;
   $("talk").hidden = $("strip").hidden = care; $("care").hidden = !care;
-  if (care) redraw($("care"), h("p", {}, S.says.at(-1)?.text || ""), button(W.go_on, press("go on")));
+  if (care) redraw($("care"), helped());
   stage.pause(care);
   if (care) { $("stage").hidden = true; untell(); }
   turn(); picks();
@@ -144,12 +156,12 @@ let last = 0;                       // the newest line said, so that none is sai
 const on = {
   now(d) {
     Object.assign(S, {state: d.state, n: d.n, heard: d.heard, says: d.says, question: d.question, guess: d.guess, game: d.description, id: d.id, version: d.version,
-                      versions: d.versions, budget: d.budget, hearing: d.hearing, replay: d.replay, away: 0});
+                      versions: d.versions, budget: d.budget, hearing: d.hearing, replay: d.replay, away: 0, engine: !!d.engine, needs: d.needs || null, care: d.care || null});
     steps = [];
     voice.hush();
     if (!d.says.some(s => s.n >= last)) last = 0;      // the game maker was started again
     d.says.forEach(s => { if (s.n > last) voice.say(last = s.n); });
-    stage.show(S.game, true);
+    stage.show(S.game, true, S);
     draw();
     if (S.state === "welcome" && document.activeElement === document.body) $("typed").focus({preventScroll: true});
   },
@@ -160,11 +172,16 @@ const on = {
   question(d) { S.question = d.picks.length ? d : null; S.away = 0; },
   ready() {},
   busy(d) { steps.push(d.what); },
-  budget(d) { S.budget = d; },
+  budget(d) { S.budget = d.plays ? d : null; },
+  hearing(d) { S.hearing = d.on; },
+  deaf() { tell(W.mic_no); },
+  needs(d) { S.needs = d.needs; S.fetching = ""; },
+  fetching(d) { S.fetching = d.failed ? W.fetch_no : d.what; },
+  not_kept() { tell(W.not_kept); },
   field(d) { change(d); },
   item(d) { change(d); board.mark(d.path); },
   away(d) { S.away = d.n; },
-  cannot() {}, care() {}, left_out() {},
+  cannot() {}, care(d) { S.care = d; country = ""; }, left_out() {},
   replay(d) { S.replay = d; },
   unread(d) {                          // in place: a form that is open stays open
     unread(S.game).filter(k => !d.paths.includes(k)).forEach(k => { S.game.written_by[k] = "model, read by an adult"; });
@@ -175,7 +192,7 @@ const on = {
     S.version = d.n; S.id = d.id;
     const game = await fetch(`/api/game/${d.id}/${d.n}/description.json`).then(r => r.ok ? r.json() : null);
     if (!game || S.version !== d.n) return;
-    S.game = game; stage.show(game, first); soon();
+    S.game = game; stage.show(game, first, S); soon();
   }
 };
 function change(d) {

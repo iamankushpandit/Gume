@@ -15,7 +15,7 @@
 
 const get = name => fetch("/replay/" + name).then(r => r.json());
 const LETTERS = await get("letters.json");
-export const LIBRARY = await get("pictures.json");        // {name: {words, grid}}
+export const LIBRARY = await fetch("/pictures.json").then(r => r.json());        // {name: {words, grid}}
 const PICTURES = Object.fromEntries(Object.entries(LIBRARY).map(([k, v]) => [k, v.grid]));
 let COLOURS = [];
 export const setColours = list => { COLOURS = list; };

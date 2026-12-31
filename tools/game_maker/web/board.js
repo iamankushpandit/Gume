@@ -15,13 +15,18 @@ import {$, h, PAGE, W, at, dot, fill, forTyping, fromTyping, pageName, partsOf, 
 import {openPage, picture, preview} from "/stage.js";
 import {LIBRARY} from "/replay/sketch.js";
 
-let game = null, versions = [], now = 0, state = "", budget = null, open = null, fresh = new Set(), said = "";
+let game = null, versions = [], now = 0, state = "", budget = null, open = null, fresh = new Set(), said = "", instead = [];
 
 /* ---- changing something ---- */
 
 export async function edit(edits, back) {
   const got = await post("/api/talk/edit", {edits});
-  if (got.refused) { said = got.why; if (open) draw(); else tell(got.why); return false; }
+  if (got.refused) {
+    // What the rules would take in its place is one press away.
+    said = got.why; instead = got.fix || [];
+    if (open) draw(); else tell(got.why, instead.length ? fixing() : null);
+    return false;
+  }
   open = null; said = "";
   told = got.version; focusNext = back;
   saved();                               // the version itself may have come first
@@ -45,6 +50,8 @@ function reach() {
 let told = 0, focusNext = null;
 const undoButton = () => h("button", {type: "button", class: "btn", onclick: () => post("/api/talk/undo")}, W.undo);
 
+const fixing = () => { const by = instead; return h("button", {type: "button", class: "btn", "data-key": "instead", onclick: () => edit(by)}, W.instead); };
+
 /* One control for one value. `of` is a choice, min and max a slider, the rest words. */
 function control(f, value, change) {
   const key = f.path || f.key;
@@ -63,12 +70,12 @@ const setting = f => h("div", {class: "set"}, h("span", {"aria-hidden": "true"},
 /* What a press opened, right under what was pressed. */
 function panel(name, body, save) {
   return h("form", {class: "edit", "aria-label": name, onsubmit: e => { e.preventDefault(); save?.(); }, onkeydown: e => { if (e.key === "Escape") { e.stopPropagation(); shut(); } }},
-    body, said ? h("p", {class: "why", role: "alert"}, said) : null);
+    body, said ? h("p", {class: "why", role: "alert"}, said, instead.length ? [" ", fixing()] : null) : null);
 }
-function shut() { const key = open?.key; open = null; said = ""; draw(); $("board").querySelector(`[data-key="${CSS.escape(key || "")}"]`)?.focus(); }
+function shut() { const key = open?.key; open = null; said = ""; instead = []; draw(); $("board").querySelector(`[data-key="${CSS.escape(key || "")}"]`)?.focus(); }
 function toggle(key, draft) {
   if (open?.key === key) return shut();
-  open = {key, draft: structuredClone(draft)}; said = "";
+  open = {key, draft: structuredClone(draft)}; said = ""; instead = [];
   draw();
   $("board").querySelector(".edit :is(input,textarea,select,button)")?.focus();
 }
@@ -151,7 +158,7 @@ function swatches(label, all, value, change, key) {
 /* ---- lists: letters, things, questions, pairs, scenes ---- */
 
 function field(f, d) {
-  if (f.unless && d.moves === f.unless) return null;
+  if (f.unless && d.moves === f.unless || f.with && !at(game, f.with)) return null;
   const change = v => { v === "" && f.may ? delete d[f.key] : d[f.key] = v; };
   if (f.kind === "picture") return pictureField(f, d);
   if (f.kind === "place") return h("label", {class: "field"}, h("span", {}, f.label), h("select", {onchange: e => { d[f.key] = e.target.selectedIndex; }}, at(game, f.from).map((x, i) => h("option", {selected: i === d[f.key]}, x[f.name]))));
@@ -171,8 +178,9 @@ function list(l) {
   const words = x => l.chip.map(k => x[k]).filter(v => v !== undefined && v !== "").join(l.path === "/cards/pairs" ? " + " : " ");
   const about = x => {
     if (!l.says) return "";
-    const of = key => l.fields.find(f => f.key === key).of.find(([v]) => v === x[key])[1];
-    return x.moves === "player" ? of("moves") : `${of("moves")}; touching it ${of("touch")}; ${x.many} at a time`;
+    const of = key => l.fields.find(f => f.key === key).of.find(([v]) => v === x[key])[1], some = v => v && v !== "nothing";
+    if (x.moves === "player") return of("moves");
+    return [of("moves"), some(x.touch) || !some(x.hit) ? "touching it " + of("touch") : "", some(x.hit) ? "hitting it " + of("hit") : "", some(x.away) ? "if it gets away " + of("away") : "", x.rare ? of("rare") : `${x.many} at a time`].filter(Boolean).join("; ");
   };
   const chips = items.map((x, i) => {
     const key = `${l.path}/${i}`;
@@ -189,12 +197,10 @@ function list(l) {
 function itemPanel(l, items, o) {
   const d = o.draft, i = o.key.endsWith("/new") ? -1 : +o.key.slice(l.path.length + 1), was = items[i];
   const save = () => {
-    const edits = Object.entries(o.pictures || {}).filter(([n]) => l.fields.some(f => f.kind === "picture" && d[f.key] === n)).map(([n, v]) => ({set: "/pictures/" + n, to: v}));
+    const edits = drawings(l, o);
     for (const f of l.fields) if (typeof d[f.key] === "string") d[f.key] = d[f.key].trim();
     if (i < 0) edits.push({add: l.path, item: d});
-    else for (const k of new Set([...Object.keys(was), ...Object.keys(d)]))
-      if (JSON.stringify(was[k]) !== JSON.stringify(d[k])) edits.push(d[k] === undefined ? {remove: `${o.key}/${k}`} : {set: `${o.key}/${k}`, to: d[k]});
-    edits.sort((a, b) => String(a.set).startsWith("/pictures") - String(b.set).startsWith("/pictures"));
+    else edits.push(...changes(o.key, was, d));
     edits.length ? edit(edits, i < 0 ? `${l.path}/${items.length}` : o.key) : shut();
   };
   const go = by => edit([{move: o.key, to: i + by}], `${l.path}/${i + by}`);
@@ -203,6 +209,20 @@ function itemPanel(l, items, o) {
     i < 0 ? null : [h("button", {type: "button", class: "btn bad", onclick: () => edit([{remove: o.key}], `${l.path}/${Math.max(0, i - 1)}`)}, W.out),
       i > 0 ? h("button", {type: "button", class: "btn", onclick: () => go(-1)}, W.earlier) : null, i < items.length - 1 ? h("button", {type: "button", class: "btn", onclick: () => go(1)}, W.later) : null])], save);
 }
+/* What a game has one of, or none: what is thrown, and the power. */
+function single(l) {
+  const x = at(game, l.path), o = open?.key === l.path ? open : null;
+  if (!x) return null;
+  const words = l.fields.filter(f => f.kind !== "picture").map(f => f.of ? f.of.find(([v]) => v === x[f.key])[1] : f.unit ? x[f.key] + f.unit : f.key === "many" ? `${x.many} at once` : x[f.key]);
+  const pic = o && l.fields.find(f => f.key === o.pic);
+  return h("div", {class: "box"}, h("h3", {}, l.title), h("ul", {class: "chips"}, h("li", {}, h("button", {type: "button", class: "chip", "data-key": l.path, "aria-expanded": String(!!o), onclick: () => toggle(l.path, x)}, x.picture ? picture(game, x.picture, 24) : null, words.join("; ")))),
+    o ? panel(l.title, [h("div", {class: "fields"}, l.fields.map(f => field(f, o.draft)), pic ? library(pic, o.draft) : null), h("div", {class: "row"}, saving(), closing())], () => {
+      const edits = [...drawings(l, o), ...changes(l.path, x, o.draft)];
+      edits.length ? edit(edits, l.path) : shut();
+    }) : null);
+}
+const drawings = (l, o) => Object.entries(o.pictures || {}).filter(([n]) => l.fields.some(f => f.kind === "picture" && o.draft[f.key] === n)).map(([n, v]) => ({set: "/pictures/" + n, to: v}));
+const changes = (path, was, d) => [...new Set([...Object.keys(was), ...Object.keys(d)])].filter(k => JSON.stringify(was[k]) !== JSON.stringify(d[k])).map(k => d[k] === undefined ? {remove: `${path}/${k}`} : {set: `${path}/${k}`, to: d[k]});
 function squares(s) {
   const rows = at(game, s.path), legend = at(game, s.legend), all = [".", "#", ...Object.keys(legend)];
   const name = v => v === "." ? s.empty : v === "#" ? s.wall : legend[v]?.name || v;
@@ -231,7 +251,7 @@ const sections = {
   },
   parts: () => partsOf(game).filter(p => PAGE.parts[p]).flatMap(p => {
     const s = PAGE.parts[p];
-    return [...s.lists.map(list), s.squares ? squares(s.squares) : null, s.pattern ? pattern(s.pattern) : null,
+    return [...s.lists.map(list), ...(s.singles || []).map(single), s.squares ? squares(s.squares) : null, s.pattern ? pattern(s.pattern) : null,
       s.settings.length || s.note ? h("div", {class: "box"}, h("div", {class: "rows"}, s.settings.map(setting)), s.note ? h("p", {class: "small muted"}, s.note) : null) : null];
   }),
   numbers() {
@@ -240,7 +260,7 @@ const sections = {
   },
   names: () => h("div", {class: "box"}, h("h3", {}, PAGE.titles.names), h("ul", {class: "chips"}, PAGE.names.map(f => h("li", {}, h("button", {type: "button", class: "chip", "data-key": f.path, "aria-expanded": String(open?.key === f.path), onclick: () => toggle(f.path, {v: at(game, f.path)})}, dot(game, f.path), h("span", {class: "muted small"}, f.label), h("b", {}, at(game, f.path)))))),
     PAGE.names.filter(f => f.path === open?.key).map(f => panel(f.label, [h("label", {class: "field"}, h("span", {}, f.label), control(f, open.draft.v, v => { open.draft.v = v; })), h("div", {class: "row"}, saving(), closing())],
-      () => edit([{set: f.path, to: open.draft.v.trim()}, ...(game.written_by[f.path] ? [{set: "/written_by/" + f.path.replaceAll("/", "~1"), to: "person"}] : [])], f.path)))),
+      () => open.draft.v.trim() === at(game, f.path) ? shut() : edit([{set: f.path, to: open.draft.v.trim()}], f.path)))),
   look: () => h("div", {class: "box"}, h("h3", {}, PAGE.titles.look), h("div", {class: "rows"}, PAGE.look.map(f => h("div", {class: "set"}, h("span", {}, f.label), h("span", {class: "small"}, at(game, f.path)), h("div", {class: "wide"}, swatches(f.label, PAGE.colours.map(c => [c.name, c]), at(game, f.path), v => edit([{set: f.path, to: v}], f.path + v), f.path)))))),
   sounds: () => h("div", {class: "box"}, h("h3", {}, PAGE.titles.sounds), h("div", {class: "rows"}, PAGE.sounds.rows.map(f => setting({...f, of: PAGE.sounds.of})))),
   versions: () => h("div", {class: "box"}, h("h3", {}, W.versions), h("ul", {class: "chips"}, versions.map(v => h("li", {}, h("button", {type: "button", class: "chip", "data-key": "v" + v.n, "aria-current": v.n === now ? "true" : null, onclick: () => post("/api/talk/press", {what: "version " + v.n})}, `${v.n} ${v.label}`))))),

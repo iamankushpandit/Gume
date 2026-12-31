@@ -10,6 +10,7 @@
 /* The talking page, walked in a browser with nobody watching.
  *
  *     node tools/game_maker/walk_page.js [--out <folder>] [--only <word>] [--slow]
+ *     node tools/game_maker/walk_page.js --live [--engine <folder>] ...
  *
  * It starts the page's own server with the storyboard's talks (talk_server.py
  * --replay), opens the page in Chrome or Chromium on a laptop and on a phone,
@@ -20,11 +21,16 @@
  * behind it, no error, and not one request to any other address. With --out it
  * keeps a picture of every screen, which is for a person to look at.
  *
+ * --live walks the real talk instead, with the stand-ins for the AI and for the
+ * voice and a folder that stands for a card. With the engine's images in
+ * .game-maker/engine, or in the folder named, the game in the page is the real
+ * one, and what is on the "card" at the end is looked at.
+ *
  * BRAINO_CHROME names the browser when it is not where it usually is.
  */
 
 import {spawn} from "node:child_process";
-import {existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from "node:fs";
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from "node:fs";
 import {createServer} from "node:net";
 import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
@@ -32,7 +38,8 @@ import {fileURLToPath} from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const arg = name => { const i = process.argv.indexOf("--" + name); return i < 0 ? null : process.argv[i + 1]; };
-const OUT = arg("out"), ONLY = arg("only"), SLOW = process.argv.includes("--slow");
+const OUT = arg("out"), ONLY = arg("only"), SLOW = process.argv.includes("--slow"), LIVE = process.argv.includes("--live");
+const ENGINE = arg("engine") || join(HERE, "../../.game-maker/engine"), REAL = existsSync(ENGINE) && readdirSync(ENGINE).some(f => /^bge-.*\.wasm$/.test(f));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const freePort = () => new Promise(r => { const s = createServer().listen(0, "127.0.0.1", () => { const {port} = s.address(); s.close(() => r(port)); }); });
 const CHROME = [process.env.BRAINO_CHROME, "C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find(p => p && existsSync(p));
@@ -276,20 +283,94 @@ const WALKS = {
     await to("Make it"); await key("Enter"); await state("playing");
   }
 };
+
+/* ---- the real talk ---- */
+const answered = async (words, n) => { await press(words, "#picks"); await until(`!document.querySelector("#picks").innerText.includes(${JSON.stringify(words)})`, "an answer to “" + words + "”"); await screen("live-" + n); };
+const byEngine = () => until(`document.querySelector("#stage .screen canvas").dataset.by === ${JSON.stringify(REAL ? "engine" : "sketch")}`, REAL ? "the real game" : "the sketch");
+const LIVE_WALKS = {
+  async dragon() {
+    await screen("hello");
+    await type("A dragon who catches stars and flies away from rain");
+    await said("How does your dragon fly?"); await byEngine(); await wait(700); await screen("steer");
+    await answered("Wherever your finger goes", "win"); await answered("After 20 stars", "whole");
+    await state("storyboard");
+    if (REAL) { check(!await js(`document.getElementById("stage-said").textContent.includes("undefined")`), "the game says undefined"); await until(`/Stars/.test(document.getElementById("stage-said").textContent)`, "the game being played"); }
+    await js(`document.querySelector('#board [data-key="/title"]').click()`); await until(`document.querySelector("#board .edit input")`);
+    await js(`{ const i = document.querySelector("#board .edit input"); i.value = "Dragon and Rain"; i.dispatchEvent(new Event("input")); document.querySelector("#board .edit").requestSubmit(); }`);
+    await until(`document.querySelector("#stage .bar").textContent === "Dragon and Rain"`, "the new name on the game");
+    await js(`document.querySelector("#stage .sbar button").click()`); await until(`document.querySelector("#stage .bar").textContent !== "Dragon and Rain"`, "undo");
+    await js(`document.querySelector("#stage .sbar button:last-child").click()`); await until(`document.querySelector("#stage .bar").textContent === "Dragon and Rain"`, "redo");
+    await press("Make it", "#actions"); await state("playing"); await screen("playing");
+    await press("card", "#actions"); await state("card"); await until(`document.querySelector("#card [data-key=write]")`); await screen("card");
+    for (let i = 0; i < 30 && await js(`!!document.querySelector("#card-read input")`); i++) { await js(`document.querySelector("#card-read input:not(:disabled)")?.click()`); await wait(150); }
+    await until(`document.querySelector("#card [data-key=write]:not(:disabled)")`); await press("Write", "#card");
+    if (REAL) {
+      await until(`document.querySelector("#card b")`, "written"); await screen("card-written");
+      const at = join(CARD, "apps"), id = readdirSync(at)[0], wasm = readFileSync(join(at, id, "game.wasm")), told = readFileSync(join(at, id, "game.txt"), "utf-8");
+      check(WebAssembly.validate(wasm) && told.includes("title = Dragon and Rain"), "what is on the card is not the game");
+    } else { await until(`document.querySelector("#card .why")`, "why the card is not written"); await screen("card-no-engine"); }
+  },
+  async sea() {
+    await type("A sea diver throws bubbles at falling jellyfish"); await byEngine();
+    for (let i = 0; i < 8 && await js(`document.querySelector("main").dataset.state !== "storyboard"`); i++) {
+      await until(`document.querySelector("#picks .pick") || document.querySelector("main").dataset.state === "storyboard"`); await screen("sea-" + i);
+      const was = await js(`document.querySelector("#picks").dataset.of`);
+      await js(`document.querySelector("#picks .pick")?.click()`); await until(`document.querySelector("#picks").dataset.of !== ${JSON.stringify(was)}`, "the next question");
+    }
+    await state("storyboard"); await wait(600); await screen("sea-whole");
+    check(await js(`!document.querySelector("#picks .pick")`), "a question that was answered still stands");
+    await js(`document.querySelector('#board [data-key="/move/throw"]').click()`); await screen("sea-throw");
+    await js(`{ const s = document.querySelectorAll("#board .edit select")[0]; s.value = s.options[0].value; s.dispatchEvent(new Event("change")); document.querySelector("#board .edit").requestSubmit(); }`);
+    await until(`!document.querySelector("#board .edit") || document.querySelector("#board .edit .why")`, "the change, or why not"); await screen("sea-thrown-up");
+    await js(`document.querySelector("#board .edit") && document.querySelector('#board [data-key="/move/throw"]').click()`);
+    await js(`document.querySelector('#board [data-key="/move/things/1"]').click()`); await screen("sea-thing");
+  },
+  async letters() {
+    await js(`[...document.querySelectorAll("#picks .pick")].at(-1).click()`);
+    for (let i = 0; i < 8 && await js(`document.querySelector("main").dataset.state !== "storyboard"`); i++) {
+      await until(`document.querySelector("#picks .pick") || document.querySelector("main").dataset.state === "storyboard"`); await screen("letters-" + i);
+      const was = await js(`document.querySelector("#picks").dataset.of`);
+      await js(`document.querySelector("#picks .pick")?.click()`); await until(`document.querySelector("#picks").dataset.of !== ${JSON.stringify(was)}`, "the next question");
+    }
+    await state("storyboard"); await byEngine(); await wait(600); await screen("letters-whole");
+  },
+  async care() {
+    await type("A dragon who catches stars"); await said("How does your dragon fly?");
+    await type("I am scared of him, he hit me."); await state("care"); await screen("care");
+    await js(`{ const s = document.querySelector("#care select"); s.value = s.options[2].value; s.dispatchEvent(new Event("change")); }`); await screen("care-country");
+    check(await js(`document.querySelectorAll("#care .numbers li").length > 0 && !document.body.innerText.includes("hit me")`), "no number, or what was told is still on the page");
+    await send("Page.reload"); await state("care"); check(await js(`!!document.querySelector("#care select")`), "a reload loses who to call");
+    await press("Go on"); await said("How does your dragon fly?");
+    await press("I am leaving", "#here"); await until(gate); refused();
+  },
+  /* A game this project ships, in the page's player, by its keys. */
+  async player() {
+    const wasm = readFileSync(join(HERE, "../../wasm/stuck/released/tapsquare-5.16.0.wasm")).toString("base64");
+    const got = await js(`(async () => {
+      const {Player} = await import("/player.js"), c = document.createElement("canvas"), m = await WebAssembly.compile(Uint8Array.from(atob("${wasm}"), x => x.charCodeAt(0)));
+      c.id = "tried"; c.style = "position:fixed;left:0;top:0;z-index:9"; document.body.append(c);
+      const p = new Player(c, m, {pages: []}, 320, 210), was = p.said().join(); p.keys("Enter", true); p.keys("Enter", false);
+      await new Promise(r => setTimeout(r, 400)); const now = p.said().join(); p.close(); return [was, now];
+    })()`);
+    check(/Tap Square/.test(got[0]) && /Score 0/.test(got[1]), "Tap Square does not start: " + got); await screen("tapsquare"); await js(`document.getElementById("tried").remove()`);
+  }
+};
 const SHAPES = [["laptop", 1280, 800, false, false], ["laptop-dark", 1280, 800, true, false], ["phone", 390, 844, false, true], ["phone-dark", 390, 844, true, true], ["small", 320, 640, false, true]];
 
 const port = await freePort(), debug = await freePort(), home = mkdtempSync(join(tmpdir(), "walk-page-"));
 base = `http://127.0.0.1:${port}/`;
 if (OUT) mkdirSync(OUT, {recursive: true});
-const server = spawn(process.platform === "win32" ? "python" : "python3", [join(HERE, "talk_server.py"), "--replay", ...(SLOW ? [] : ["--quick"]), "--no-browser", "--port", String(port)], {stdio: ["ignore", "ignore", "pipe"]});
+const CARD = join(home, "card"), how = LIVE ? ["--stand-in", "--card", CARD, "--games", join(home, "games"), "--engine", ENGINE] : ["--replay", ...(SLOW ? [] : ["--quick"])];
+mkdirSync(CARD);
+const server = spawn(process.platform === "win32" ? "python" : "python3", [join(HERE, "talk_server.py"), ...how, "--no-browser", "--port", String(port)], {stdio: ["ignore", "ignore", "pipe"], env: {...process.env, BRAINO_VOICE: "stand-in"}});
 let wrong = "";
 server.stderr.on("data", d => { wrong += d; process.stderr.write(d); });
 const browser = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${debug}`, `--user-data-dir=${home}`, "--no-first-run", "--no-default-browser-check", "--disable-gpu", "--disable-extensions", "--mute-audio", ...(process.env.CI ? ["--no-sandbox"] : []), "about:blank"], {stdio: "ignore"});
 try {
   await open(debug);
-  for (const [name, w, h, dark, phone] of SHAPES) for (const [walk, go] of Object.entries(WALKS)) {
+  for (const [name, w, h, dark, phone] of SHAPES) for (const [walk, go] of Object.entries(LIVE ? LIVE_WALKS : WALKS)) {
     if (ONLY && !`${name}-${walk}`.includes(ONLY)) continue;
-    if ((phone || dark) && ["keys", "play"].includes(walk)) continue;
+    if ((phone || dark) && ["keys", "play", "player"].includes(walk)) continue;
     where = `${name}-${walk}`; shots = 0; width = w; console.log(where);
     await send("Emulation.setDeviceMetricsOverride", {width: w, height: h, deviceScaleFactor: 1, mobile: phone});
     await send("Emulation.setEmulatedMedia", {features: [{name: "prefers-color-scheme", value: dark ? "dark" : "light"}]});

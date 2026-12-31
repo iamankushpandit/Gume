@@ -11,22 +11,42 @@
 
 import {$, h, PAGE, W} from "/common.js";
 import {Sketch, drawPicture, setColours} from "/replay/sketch.js";
+import {Player, program} from "/player.js";
 
 setColours(PAGE.colours);
 export {drawPicture};
 
-/* A small moving or still picture of a game. Returns what has to be closed. */
-export function preview(canvas, game, options) {
+/* Where the real game is, once the server says that it can make one: before
+ * that, and for a replayed talk, the sketch stands in for it. */
+let real = "";
+const kind = (g, k) => g.pages[k]?.kind;
+const sketch = (canvas, g, w, h, options) => new Sketch(canvas, g, w, h, options);
+
+/* A small moving or still picture of a game. Returns what has to be closed.
+ * `url`: the folder of that game's files, the one on the stage when not given. */
+export function preview(canvas, g, options, url = real) {
   canvas.width = 320; canvas.height = 210;
-  return new Sketch(canvas, game, 320, 210, options);
+  const old = options.still && stills.get(options.page);
+  if (old && url) canvas.getContext("2d").drawImage(old, 0, 0, 320, 210);     // no blank while the new one is made
+  if (!url || !engine) return sketch(canvas, g, 320, 210, options);
+  let is = null, closed = false;
+  program(g, `${url}/${options.still ? `page-${options.page}` : "game"}.wasm`).then(m => {
+    if (closed) return;
+    is = m ? new Player(canvas, m, g, 320, 210, {...options, skip: options.demo && starts(g)}) : sketch(canvas, g, 320, 210, options);
+    if (options.still && url === real) stills.set(options.page, canvas);
+  });
+  return {close() { closed = true; is?.close(); }};
 }
+const stills = new Map();
+/* The button of the first page that begins the game, counted from 1. */
+const starts = g => kind(g, 0) === "start" ? Math.max(1, g.pages[0].buttons.findIndex(b => b.goes === "play") + 1) : 0;
 export function picture(game, name, size = 48) {
   const c = h("canvas", {width: size, height: size, "aria-hidden": "true"});
   drawPicture(c.getContext("2d"), game, name, 0, 0, size);
   return c;
 }
 
-let shape = PAGE.shapes[0], game = null, playing = null, screen, canvas, bar, said, hint, undo, redo, finger;
+let shape = PAGE.shapes[0], game = null, playing = null, engine = false, opening = 0, looking = -1, ring, screen, canvas, bar, said, hint, undo, redo, finger;
 
 export function setup({onUndo, onRedo}) {
   const pickShape = h("select", {"aria-label": W.stage_on, onchange: e => { shape = PAGE.shapes.find(s => s.key === e.target.value); open(); }},
@@ -34,7 +54,7 @@ export function setup({onUndo, onRedo}) {
   undo = h("button", {type: "button", class: "btn", onclick: onUndo}, W.undo);
   redo = h("button", {type: "button", class: "btn", onclick: onRedo}, W.redo);
   canvas = h("canvas", {"aria-hidden": "true"});
-  screen = h("div", {class: "screen", tabindex: "0", role: "application", "aria-label": W.stage_keys, "aria-describedby": "stage-said"}, canvas);
+  screen = h("div", {class: "screen", tabindex: "0", role: "application", "aria-label": W.stage_keys, "aria-describedby": "stage-said"}, canvas, ring = h("div", {class: "ring", "aria-hidden": "true", hidden: true}));
   bar = h("div", {class: "bar", "aria-hidden": "true"});
   said = h("p", {class: "hide", id: "stage-said"});
   hint = h("span", {class: "muted"});
@@ -48,7 +68,8 @@ export function setup({onUndo, onRedo}) {
   screen.addEventListener("pointerdown", e => {
     if (!playing || dimmed()) return;
     screen.setPointerCapture(e.pointerId); e.preventDefault(); screen.focus({preventScroll: true});
-    playing.ring = null; playing.down(...at(e));
+    if (playing instanceof Sketch) playing.ring = null;
+    playing.down(...at(e));
   });
   screen.addEventListener("pointermove", e => playing?.finger.down && playing.drag(...at(e)));
   for (const end of ["pointerup", "pointercancel"]) screen.addEventListener(end, () => playing?.up());
@@ -62,21 +83,27 @@ export function setup({onUndo, onRedo}) {
     if (!held.size || !playing) return;
     const by = shape.w / 90;
     held.forEach(k => { finger[0] = Math.max(0, Math.min(shape.w, finger[0] + ways[k][0] * by)); finger[1] = Math.max(0, Math.min(shape.h, finger[1] + ways[k][1] * by)); });
-    playing.ring = finger;
+    if (playing instanceof Sketch) playing.ring = finger;
+    else playing.mark({x: finger[0] - 8, y: finger[1] - 8, w: 16, h: 16});
     if (playing.finger.down) playing.drag(...finger); else playing.down(...finger);
     moving = requestAnimationFrame(step);
   };
   screen.addEventListener("keydown", e => {
     if (!playing || dimmed()) return;
+    if (byButtons() && (ways[e.key] || e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      if (!e.repeat) playing.keys(e.key, true);
+      return;
+    }
     if (ways[e.key]) {
       e.preventDefault(); held.add(e.key);
       if (!moving) { const p = playing.player; if (p && !playing.ring) finger = [p.x, p.y]; step(); }
     } else if ((e.key === "Enter" || e.key === " ") && !e.repeat) {
       e.preventDefault();
-      if (!playing.enter()) { playing.down(...finger); setTimeout(() => playing?.up(), 80); }
+      if (!playing.enter?.()) { playing.down(...finger); setTimeout(() => playing?.up(), 80); }
     }
   });
-  screen.addEventListener("keyup", e => { if (held.delete(e.key) && !held.size) playing?.up(); });
+  screen.addEventListener("keyup", e => { if (playing instanceof Player && !held.size) playing.keys(e.key, false) || playing.up(); if (held.delete(e.key) && !held.size) playing?.up(); });
   screen.addEventListener("blur", () => { held.clear(); playing?.up(); });
   addEventListener("resize", () => { if (game && !$("stage").hidden) fit(); });
   let before = "";
@@ -86,6 +113,9 @@ export function setup({onUndo, onRedo}) {
   }, 1000);
 }
 
+/* With the real game the keys go from button to button, as a console's do. A
+ * finger of their own is left for what is drawn or dragged. */
+const byButtons = () => playing instanceof Player && playing.stops.length > 0;
 const dimmed = () => (shape.lacks || []).includes(game?.trace ? "drawing" : game?.move?.steer === "follow finger" ? "dragging" : "");
 
 function fit() {
@@ -98,13 +128,25 @@ function fit() {
   // What is scrolled to must not land under the game, which stays at the top on a phone.
   document.documentElement.style.scrollPaddingTop = wide ? "" : $("stage").offsetHeight + 60 + "px";
 }
-function open(page) {
+/* page: open there; none: in the middle of play, or where the game was. */
+async function open(page) {
+  const mine = ++opening, g = game, first = g?.pages.findIndex(p => p.kind === "play");
+  if (!g) { playing?.close(); return; }
+  fit(); words();
+  const still = page !== undefined && !["play", "start"].includes(kind(g, page));
+  const m = engine && real && await program(g, `${real}/${still ? "page-" + page : "game"}.wasm`);
+  if (mine !== opening) return;
+  const at = playing instanceof Sketch ? playing.at : first;
   playing?.close();
-  if (!game) return;
-  fit();
-  playing = new Sketch(canvas, game, shape.w, shape.h, {page: page ?? (playing ? playing.at : game.pages.findIndex(p => p.kind === "play"))});
+  if (m) playing = new Player(canvas, m, g, shape.w, shape.h, {still, skip: page !== 0 && !still && starts(g), ring});
+  else {
+    playing = sketch(canvas, g, shape.w, shape.h, {page: page ?? at});
+    if (still) playing.sample();
+  }
+  looking = still ? page : -1;
+  canvas.dataset.by = m ? "engine" : "sketch";
   finger = [shape.w / 2, shape.h * .7];
-  words();
+  fit(); words();
 }
 function words() {
   bar.textContent = game.title;
@@ -114,19 +156,19 @@ function words() {
 }
 
 /* A version of the game. A new talk opens it; a change goes on from where it was. */
-export function show(next, fresh) {
-  const same = game && next && game.id === next.id && !fresh;
+export function show(next, fresh, from = {}) {
+  engine = !!from.engine; real = engine && next ? `/api/game/${next.id}/${from.version}` : "";
+  if (fresh) stills.clear();
   game = next;
   $("stage").hidden = !game;
-  if (!game) { playing?.close(); playing = null; return; }
-  if (!same || !playing) { playing?.close(); playing = null; open(); }
-  else { playing.update(game); words(); }
+  if (!game) { opening++; playing?.close(); playing = null; return; }
+  if (fresh || !playing) { playing?.close(); playing = null; open(); }
+  else if (playing instanceof Sketch && !engine) { playing.update(game); words(); }
+  else open(looking >= 0 && game.pages[looking] ? looking : undefined);
 }
 export function openPage(k) {
   open(k);
-  const still = game.pages[k].kind !== "play" && game.pages[k].kind !== "start";
-  if (still) playing.sample();
-  $("from-start").hidden = !still;
+  $("from-start").hidden = ["play", "start"].includes(game.pages[k].kind);
 }
 export function start() { if (game) { open(0); $("from-start").hidden = true; } }
 export function history(canUndo, canRedo) { undo.disabled = !canUndo; redo.disabled = !canRedo; }
