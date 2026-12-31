@@ -793,7 +793,7 @@ msgstr "Monte um circuito e depois ligue."
 #: src/games/WordSearchGame.cpp
 #, fuzzy
 msgid "Word Search"
-msgstr "Caça-palavras"
+msgstr "Caça-letras"
 
 #: src/games/WordSearchGame.cpp
 #, fuzzy
@@ -958,7 +958,7 @@ msgstr "Perguntas de todos os quizzes, misturadas."
 #: src/games/BodySystemsGame.cpp
 #, fuzzy
 msgid "Body Systems"
-msgstr "Sistemas do corpo"
+msgstr "Sistemas"
 
 #: src/games/BodySystemsGame.cpp
 #, fuzzy
@@ -43428,7 +43428,7 @@ msgstr "Um jogo daqui já tem esse nome"
 #: host/src/HostGroupGames.cpp host/src/HostParty.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Group games"
-msgstr "Jogos em grupo"
+msgstr "Em grupo"
 
 #: host/src/HostGroupGames.cpp
 #, fuzzy

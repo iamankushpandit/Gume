@@ -153,10 +153,10 @@ strings of the system screens:
 | French | 23,950 | 1.08 |
 | Hindi | 20,673 | 0.93 |
 | Russian | 21,674 | 0.98 |
-| Portuguese | 23,642 | 1.07 |
+| Portuguese | 23,631 | 1.07 |
 | The hashes, shared by all five | 4,720 | |
 | The letters: 128 characters and 136 Hindi shapes, at three sizes | 15,360 | |
-| **All five languages** | **133,868** | |
+| **All five languages** | **133,857** | |
 
 **Why not a partition of their own?** It was the alternative, and it buys
 nothing. The bytes are the same wherever they sit. A fifth part to flash is a
@@ -171,8 +171,8 @@ the app runs out of room, the same 448 KB of data partition can be handed to
 
 | Set | Files | Strings | All five languages |
 |---|---|---:|---:|
-| The boards | `src/ui/LangStrings.cpp`, `src/ui/LangGlyphs.cpp` | 1,180 | 133,868 bytes |
-| Linux and Android | `host/src/HostLangStrings.cpp`, `HostLangGlyphs.cpp` | 8,966 | 1,195,409 bytes |
+| The boards | `src/ui/LangStrings.cpp`, `src/ui/LangGlyphs.cpp` | 1,180 | 133,857 bytes |
+| Linux and Android | `host/src/HostLangStrings.cpp`, `HostLangGlyphs.cpp` | 8,966 | 1,195,392 bytes |
 
 A string belongs to the boards' set if anything but a game draws it
 (`device_keys()` in `tools/lang_catalog.py`); the rest is the games'. A game
@@ -185,7 +185,7 @@ replaced). So a game on a board calls `Lang::tr()` like any screen and gets
 its English back, unless the same English is also a system screen's string
 ("Back", "Level %u"), which is translated there too.
 
-The boards' app partition is 3,584 KB and about 20 KB of it is free. Making
+The boards' app partition is 3,584 KB and about 18 KB of it is free. Making
 the games translatable cost the boards about 19 KB of it even though they
 draw the games in English: every `tr()` call and the larger buffers are there
 on every platform. The games'
