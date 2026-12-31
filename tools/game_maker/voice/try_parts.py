@@ -13,6 +13,8 @@
     try_parts.py fetch      what versions.lock.json pins, and llama.cpp
     try_parts.py start      every program starts and says its version
     try_parts.py talk       the voice speaks, the ear hears it, nothing is left
+    try_parts.py compare    the same, to see how another voice or model does
+                            (BRAINO_SPEAKING_MODEL, BRAINO_HEARING_MODEL)
     try_parts.py watch      the same talk, with every file opened and every
                             address spoken to read from strace (Linux)
     try_parts.py whole      the whole maker: its page answers, the writing
@@ -34,6 +36,7 @@ those off, and test_parts.py holds it to that.
 """
 
 import os
+import platform
 import re
 import subprocess
 import sys
@@ -98,20 +101,38 @@ def fetch():
             sys.exit("%s: nothing is published for %s" % (group, parts.this_computer()))
         assert not parts.missing(group)
     setup.llama()
+    parts.lend(model.server_exe().parent)
     setup.the_model(MODEL)
+
+
+def too_old_for_the_model():
+    """llama.cpp's ARM build is made on a newer Linux than Debian 12, which
+    FydeOS and ChromeOS may have. There the maker makes games without it. The
+    one system and the one cause that may be: anything else is a failure."""
+    name, version = platform.libc_ver()
+    if platform.system() != "Linux" or platform.machine() != "aarch64" or name != "glibc" \
+            or tuple(int(n) for n in version.split(".")[:2]) >= (2, 38):
+        return False
+    done = subprocess.run([str(model.server_exe()), "--version"], stdin=subprocess.DEVNULL, text=True,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    if done.returncode and re.search(r"version `GLIBC", done.stdout):
+        print("::warning::The writing model does not start on this Linux (glibc %s): %s"
+              % (version, done.stdout.strip().splitlines()[0]), flush=True)
+        return True
+    return False
 
 
 def start():
     ear = parts.hearing()
     # whisper-server has no --version; --help loads the same libraries.
-    ok = True
+    ok, old = True, too_old_for_the_model()
     for name, argv in (("Node", [parts.node(), "--version"]),
                        ("llama.cpp", [model.server_exe(), "--version"]),
                        ("whisper.cpp", ear.command + ["--help"])):
         done = subprocess.run([str(a) for a in argv], stdin=subprocess.DEVNULL, text=True,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
         said = (done.stdout.strip().splitlines() or ["(nothing)"])[0]
-        ok = ok and done.returncode == 0
+        ok = ok and (done.returncode == 0 or (old and name == "llama.cpp"))
         print("%s: %s, ended with %s" % (name, said, done.returncode), flush=True)
     return ok
 
@@ -150,6 +171,8 @@ def page():
 
 def whole():
     page()
+    if too_old_for_the_model():
+        return talk()
     began = time.time()
     try:
         assert model.start(MODEL, print), "the writing model did not start"
@@ -165,7 +188,7 @@ def whole():
 def _strace(what):
     with tempfile.TemporaryDirectory() as folder:
         log = Path(folder) / "strace.txt"
-        done = subprocess.run(["strace", "-f", "-qq", "-s", "300", "-e", "trace=" + CALLS,
+        done = subprocess.run(["strace", "-f", "--seccomp-bpf", "-qq", "-s", "300", "-e", "trace=" + CALLS,
                                "-o", str(log), sys.executable, "-B", __file__, what],
                               stdin=subprocess.DEVNULL)
         assert done.returncode == 0, "%s itself failed" % what
@@ -184,6 +207,13 @@ def _told(lines, found):
     return not found
 
 
+def compare():
+    import test_voice
+    print("voice %s, hearing %s" % tuple(os.environ.get("BRAINO_%s_MODEL" % w, "as given")
+                                         for w in ("SPEAKING", "HEARING")))
+    test_voice.try_kind("installed")
+
+
 def watch():
     lines = _strace("talk")
     return _told(lines, sorted(set(faults(lines))))
@@ -191,7 +221,7 @@ def watch():
 
 def watch_whole():
     lines = _strace("whole")
-    assert model.MODELS[MODEL]["file"] in "\n".join(lines), "strace did not see the writing model"
+    assert too_old_for_the_model() or model.MODELS[MODEL]["file"] in "\n".join(lines), "strace did not see the writing model"
     # The maker keeps games and settings, so files are watch's question alone.
     return _told(lines, sorted({f for f in faults(lines) if not f.startswith(("writes ", "makes "))}))
 
@@ -209,7 +239,7 @@ def _installer(allowed):
     here is its window kept away; the maker always shows it."""
     import setup
     runtime._open = lambda file: subprocess.run(
-        [str(file), "/install", "/quiet", "/norestart"], stdin=subprocess.DEVNULL).returncode
+        [str(file), "/install", "/quiet", "/norestart"], stdin=subprocess.DEVNULL, timeout=900).returncode
     got = runtime.install(setup.fetch, print)
     assert got is allowed, "expected %s" % ("the files" if allowed else "a refusal")
 
@@ -230,7 +260,8 @@ def with_runtime():
 
 
 if __name__ == "__main__":
-    what = {"fetch": fetch, "start": start, "talk": talk, "watch": watch, "whole": whole,
+    sys.stdout.reconfigure(errors="replace")    # a console that lacks a letter is no failure
+    what = {"fetch": fetch, "start": start, "talk": talk, "compare": compare, "watch": watch, "whole": whole,
             "watch-whole": watch_whole, "lacking": lacking, "refused": refused,
             "runtime": with_runtime}
     sys.exit(1 if what[sys.argv[1]]() is False else 0)

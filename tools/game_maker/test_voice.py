@@ -206,7 +206,7 @@ def test_a_turn_can_come_in_pieces():
 
 
 def test_whisper_is_told_how_much_to_look_at():
-    assert hear.window(1.2) == hear.CTX_LEAST and hear.window(25) == 1500 - 186
+    assert hear.window(1.2) == 156 and hear.window(25) == 1346
     assert hear.window(29) == hear.CTX_MOST
     sent = []
 
@@ -216,7 +216,7 @@ def test_whisper_is_told_how_much_to_look_at():
             return 200, b'{"text": "ok"}'
 
     Told(["x"], "x")._ask(Told(["x"], "x")._wrap(bytearray(32000 * 10), ("Rain clouds", "Rocks")))
-    assert b'name="audio_ctx"\r\n\r\n576\r\n' in sent[0], sent[0][:400]
+    assert b'name="audio_ctx"\r\n\r\n608\r\n' in sent[0], sent[0][:400]
     assert b'name="prompt"\r\n\r\nRain clouds, Rocks\r\n' in sent[0]
 
 
@@ -247,6 +247,13 @@ def test_noises_are_no_words():
     assert hear.clean("(door slams) Rain clouds. *sighs*") == "Rain clouds."
     assert hear.clean(" \u266a \u266a ") == "" and hear.clean(" . ") == ""
     assert hear.clean("\u00e9t\u00e9") == "\u00e9t\u00e9"
+
+
+def test_one_thing_over_and_over_is_said_once():
+    assert hear.clean("On the cat. " * 40) == "On the cat."
+    assert hear.clean("On the cat.\n On the cat. On the cat. On the cat. On the") == "On the cat. On the"
+    for said in ("no no no", "very very big", "Tap, tap, tap!", "an analog clock"):
+        assert hear.clean(said) == said
 
 
 def test_the_ear_cannot_be_reached_by_a_page_that_guesses():

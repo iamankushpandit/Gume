@@ -1,3 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
 """Microsoft's Visual C++ runtime: is it on this Windows, and getting it.
 
 whisper.cpp, llama.cpp and ONNX Runtime are built with Microsoft's compiler
@@ -39,6 +48,8 @@ def _pinned():
 
 def _version(path):
     """(14, 44) of a Windows file, or None."""
+    if os.name != "nt":
+        return None
     import ctypes
     from ctypes import wintypes
     api = ctypes.WinDLL("version", use_last_error=True)

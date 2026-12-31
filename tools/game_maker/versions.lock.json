@@ -1,5 +1,5 @@
 {
- "about": "Every program, model and voice the game maker fetches: from where, how big, and its SHA-256. voice/parts.py reads it. Copyright (C) 2026 iamankushpandit, GPL-3.0-or-later. computers is the one list of what the maker runs on: Python's name for each, and Node's. other_hearing_models are for trying (BRAINO_HEARING_MODEL names one); nobody is given them.",
+ "about": "Every program, model and voice the game maker fetches: from where, how big, and its SHA-256. voice/parts.py reads it. Copyright (C) 2026 iamankushpandit, GPL-3.0-or-later. computers is the one list of what the maker runs on: Python's name for each, and Node's. other_hearing_models and other_speaking_models are for trying (BRAINO_HEARING_MODEL and BRAINO_SPEAKING_MODEL name one); nobody is given them.",
  "computers": {
   "Windows-AMD64": "win32-x64",
   "Linux-x86_64": "linux-x64",
@@ -32,17 +32,39 @@
    }
   },
   {
-   "name": "Whisper base, 5-bit",
-   "version": "q5_1",
+   "name": "libgomp",
+   "version": "12.2.0",
+   "group": "voice",
+   "into": "libgomp",
+   "only": "Linux",
+   "licence": "GPL-3.0-or-later WITH GCC-exception-3.1",
+   "by": "Free Software Foundation, Inc.; packaged by Debian",
+   "note": "whisper.cpp's and llama.cpp's Linux programs need it, and a Linux without a compiler may lack it. Beside them it is found first (parts.lend).",
+   "files": {
+    "Linux-x86_64": {
+     "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/g/gcc-12/libgomp1_12.2.0-14+deb12u1_amd64.deb",
+     "size": 115772,
+     "sha256": "48fec46bda7f5b1638b9e959889bfbc20491247d402d120bb152687eb48143d7"
+    },
+    "Linux-aarch64": {
+     "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/g/gcc-12/libgomp1_12.2.0-14+deb12u1_arm64.deb",
+     "size": 104092,
+     "sha256": "a48b70dd1a95585466b40bd94564bce56ebcb2566e49ccdb6441e996aaab2098"
+    }
+   }
+  },
+  {
+   "name": "Whisper base",
+   "version": "full",
    "group": "voice",
    "into": "hearing-model",
    "licence": "MIT",
    "by": "OpenAI; converted by the ggml authors",
    "files": {
     "any": {
-     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base-q5_1.bin",
-     "size": 59707625,
-     "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin",
+     "size": 147951465,
+     "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
     }
    }
   },
@@ -268,6 +290,21 @@
  },
  "other_hearing_models": [
   {
+   "name": "base-q5_1",
+   "version": "q5_1",
+   "group": "voice",
+   "into": "hearing-model",
+   "licence": "MIT",
+   "by": "OpenAI; converted by the ggml authors",
+   "files": {
+    "any": {
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base-q5_1.bin",
+     "size": 59707625,
+     "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+    }
+   }
+  },
+  {
    "name": "base.en-q5_1",
    "version": "q5_1",
    "group": "voice",
@@ -296,21 +333,40 @@
      "sha256": "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002"
     }
    }
-  },
-  {
-   "name": "base",
-   "version": "full",
-   "group": "voice",
-   "into": "hearing-model",
-   "licence": "MIT",
-   "by": "OpenAI; converted by the ggml authors",
-   "files": {
-    "any": {
-     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin",
-     "size": 147951465,
-     "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
+  }
+ ],
+ "other_speaking_models": {
+  "kristin": [
+   {
+    "name": "Piper voice en_US-kristin-medium",
+    "version": "8d2c956a41f5",
+    "group": "voice",
+    "into": "speaking-model",
+    "licence": "MIT",
+    "by": "Bryce Beattie, from LJ Speech by Keith Ito and Linda Johnson (public domain)",
+    "files": {
+     "any": {
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/8d2c956a41f53fda9e69322732b123196795ab29/en/en_US/kristin/medium/en_US-kristin-medium.onnx",
+      "size": 63531379,
+      "sha256": "5849957f929cbf720c258f8458692d6103fff2f0e3d3b19c8259474bb06a18d4"
+     }
+    }
+   },
+   {
+    "name": "Piper voice en_US-kristin-medium, its settings",
+    "version": "8d2c956a41f5",
+    "group": "voice",
+    "into": "speaking-model",
+    "licence": "MIT",
+    "by": "Bryce Beattie",
+    "files": {
+     "any": {
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/8d2c956a41f53fda9e69322732b123196795ab29/en/en_US/kristin/medium/en_US-kristin-medium.onnx.json",
+      "size": 4968,
+      "git": "e94be84ab0dc3532b4b2b48cbb1f5d4a8746bedd"
+     }
     }
    }
-  }
- ]
+  ]
+ }
 }

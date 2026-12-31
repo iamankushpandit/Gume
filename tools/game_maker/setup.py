@@ -140,6 +140,21 @@ def mb(n):
     return "%.0f MB" % (n / 1e6) if n < 1e9 else "%.1f GB" % (n / 1e9)
 
 
+def _windows_judges():
+    """On Windows, let Windows judge a site's certificate. Python looks only
+    at the ones already there, and a new Windows adds each the first time one
+    of its own programs needs it, so there a good site would be refused. pip,
+    in the Python setup brings, carries the way to ask."""
+    if not local.IS_WINDOWS:
+        return None
+    try:
+        import ssl
+        from pip._vendor import truststore
+        return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    except ImportError:
+        return None
+
+
 def fetch(url, dest, size=None, sha256=None):
     """Download url to dest, carrying on from a .part file a cut-off run left,
     with a progress line every two seconds. Checks the size and the sha256."""
@@ -157,7 +172,7 @@ def fetch(url, dest, size=None, sha256=None):
             say("  carrying on from %s" % mb(have))
         req = urllib.request.Request(url, headers={"Range": "bytes=%d-" % have} if have else {})
         try:
-            r = urllib.request.urlopen(req, timeout=60)
+            r = urllib.request.urlopen(req, timeout=60, context=_windows_judges())
         except urllib.error.HTTPError as e:
             fail("%s answered %s." % (url, e))
         except OSError as e:

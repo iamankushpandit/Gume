@@ -32,6 +32,9 @@ on:
         type: string
         default: ""
   workflow_dispatch:
+  # While this is made: the branch it is made on, and no other.
+  push:
+    branches: [feat/game-maker-voice]
 
 permissions:
   contents: read
@@ -84,12 +87,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: docker run --rm --cap-add SYS_PTRACE -v "$PWD:/maker" -w /maker bare $TRY watch-whole
 
-      # Last: it takes the place of the model the steps above use.
-      - name: The hearing model for English alone, beside the other
+      # Last: each takes the place of what the steps above use. Words heard
+      # right and seconds are printed; none of them is given to anybody yet.
+      - name: Another voice, and other hearing models, to compare
         if: ${{ !cancelled() }}
         run: |
-          docker run --rm -e BRAINO_HEARING_MODEL=base.en-q5_1 -v "$PWD:/maker" -w /maker bare \
-            sh -c "$TRY fetch && $TRY talk"
+          for try in SPEAKING_MODEL=kristin HEARING_MODEL=base-q5_1 HEARING_MODEL=base.en-q5_1 HEARING_MODEL=base.en; do
+            docker run --rm -e "BRAINO_$try" -v "$PWD:/maker" -w /maker bare sh -c "$TRY fetch && $TRY compare"
+          done
 
   windows:
     name: A bare Windows
@@ -124,9 +129,11 @@ jobs:
           docker run --rm --network none -v "${PWD}:C:\maker" -w C:\maker $env:IMAGE cmd /c "$env:TRY lacking"
           if ($LASTEXITCODE) { exit 1 }
 
-      # An account with no administrator's rights, as at a school.
+      # An account with no administrator's rights, as at a school. It may read
+      # the maker's folder, as anybody on a player's computer may.
       - name: Microsoft's installer refused
         run: |
+          icacls . /grant "*S-1-5-32-545:(OI)(CI)RX" /T /C /Q
           docker run --rm --user ContainerUser -v "${PWD}:C:\maker" -w C:\maker $env:IMAGE cmd /c "$env:TRY refused"
           if ($LASTEXITCODE) { exit 1 }
 

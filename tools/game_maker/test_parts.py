@@ -39,7 +39,7 @@ def test_the_lock_is_whole():
             assert where in COMPUTERS + ("any",), where
             assert f["url"].startswith("https://") and f["size"] > 0
             assert re.fullmatch("[0-9a-f]{64}", f["sha256"]), f["url"]
-            assert "/main/" not in f["url"] and "/latest/" not in f["url"], "not pinned: " + f["url"]
+            assert "/main/" not in f["url"].replace("/pool/main/", "/") and "/latest/" not in f["url"], "not pinned: " + f["url"]
             assert f["url"] not in seen, f["url"]
             seen.add(f["url"])
 
@@ -48,6 +48,7 @@ def test_every_system_has_all_of_it():
     for c in COMPUTERS:
         assert {"whisper", "hearing-model", "piper", "speaking-model"} <= set(parts.folders("voice", c)), c
         assert set(parts.folders("try", c)) == {"node"}, c
+        assert ("libgomp" in parts.folders("voice", c)) is c.startswith("Linux"), c
     assert parts.folders("voice", "Plan9-vax") == {}
 
 
@@ -61,7 +62,7 @@ def test_everybody_is_credited():
     import third_party
     notice = " ".join((HERE.parent.parent / "NOTICE.md").read_text(encoding="utf-8").split())
     notice = notice[notice.index("**The game maker fetches"):]
-    called = {"Whisper base, 5-bit": "**Whisper**'s base model"}
+    called = {"Whisper base": "**Whisper**'s base model"}
     for name, version, _licence, _by in third_party.maker_fetches():
         if name.startswith("Piper voice"):
             assert name.split(",")[0].split()[-1] in notice, name
@@ -70,8 +71,24 @@ def test_everybody_is_credited():
         assert name in called or version in notice, "NOTICE.md has another version of " + name
 
 
+def a_deb():
+    inner = io.BytesIO()
+    with tarfile.open(fileobj=inner, mode="w:xz") as t:
+        lib = tarfile.TarInfo("./usr/lib/x/libgomp.so.1.0.0")
+        lib.size = 3
+        t.addfile(lib, io.BytesIO(b"lib"))
+    deb = b"!<arch>\n"
+    for name, data in (("debian-binary", b"2.0\n"), ("control.tar.xz", b"odd"),
+                       ("data.tar.xz", inner.getvalue())):
+        deb += b"%-16s%-12d%-6d%-6d%-8s%-10d`\n" % (name.encode(), 0, 0, 0, b"100644", len(data))
+        deb += data + b"\n" * (len(data) % 2)
+    return deb
+
+
 def packed(name):
     """A small archive under the name a real one has."""
+    if name.endswith(".deb"):
+        return a_deb()
     out = io.BytesIO()
     exe = ".exe" if sys.platform == "win32" else ""
     inside = {"whisper": "Release/whisper-server" + exe, "piper": "piper_tts/__init__.py",
@@ -202,6 +219,43 @@ def test_another_hearing_model_can_be_tried():
         assert f["url"].endswith("/ggml-base.en-q5_1.bin")
     finally:
         del os.environ["BRAINO_HEARING_MODEL"]
+
+
+def test_another_voice_can_be_tried():
+    import os
+    os.environ["BRAINO_SPEAKING_MODEL"] = "kristin"
+    try:
+        files = parts.folders("voice", "Linux-x86_64")["speaking-model"]
+        assert len(files) == 2 and all("kristin" in f["url"] for _p, f in files)
+        assert parts._place("speaking-model", files)
+    finally:
+        del os.environ["BRAINO_SPEAKING_MODEL"]
+
+
+def test_a_debian_package_and_what_git_calls_a_file():
+    folder = Path(tempfile.mkdtemp())
+    try:
+        (folder / "a.deb").write_bytes(a_deb())
+        parts._unpack(folder / "a.deb", folder / "out")
+        kept, parts.place = parts.place, lambda into: folder / "out"
+        try:
+            parts.lend(folder)
+        finally:
+            parts.place = kept
+        assert (folder / "libgomp.so.1").read_bytes() == b"lib"
+
+        def brings(url, dest, size, sha256):
+            Path(dest).write_bytes(b"hello\n")
+            return dest
+        f = {"url": "x", "size": 6, "git": "ce013625030ba8dba906f756967f9e9ca394464a"}
+        assert parts._fetch(brings, f, folder / "h").exists()
+        try:
+            parts._fetch(brings, dict(f, git="0" * 40), folder / "h")
+            raise AssertionError("another file was taken")
+        except OSError:
+            assert not (folder / "h").exists()
+    finally:
+        shutil.rmtree(folder)
 
 
 def test_the_watcher_sees_what_must_not_be():

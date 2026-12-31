@@ -203,6 +203,9 @@ this repository or in an installer:
 - **whisper.cpp** 1.9.2, which hears, copyright the ggml authors, MIT, with
   **Whisper**'s base model, copyright OpenAI, MIT, in the form the ggml
   authors made of it.
+- **libgomp** 12.2.0, which the two need on Linux, copyright the Free Software
+  Foundation, GPL-3.0-or-later with the GCC Runtime Library Exception 3.1, as
+  Debian packages it.
 - **Piper** (piper-tts) 1.9.3, which speaks, by the Home Assistant Authors,
   GPL-3.0-or-later, with **espeak-ng** inside it, by its authors,
   GPL-3.0-or-later.

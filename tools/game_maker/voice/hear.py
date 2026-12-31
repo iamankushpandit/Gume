@@ -54,13 +54,21 @@ from . import sound
 Heard = namedtuple("Heard", "text why")
 
 # whisper.cpp looks at 30 seconds however short the sound is, unless told how
-# much of its window to use: 50 steps a second, 1500 in all. Too few and it
-# repeats itself, so there is a floor and a margin. Both to be measured.
-CTX_A_SECOND, CTX_MOST, CTX_LEAST, CTX_MARGIN = 50, 1500, 384, 64
+# much of its window to use: 50 steps a second, 1500 in all. Measured on the
+# maintainer's laptop, 30 December 2026, with the full base model, 6 threads
+# and this margin: a sentence heard in 0.7 s in the middle and 1.1 at most;
+# with the whole window, 3.7.
+CTX_A_SECOND, CTX_MOST, CTX_MARGIN = 50, 1500, 96
+THREADS_MOST = 6                # 8 were no faster, and the voice needs some
 
 
 def window(seconds):
-    return min(CTX_MOST, max(CTX_LEAST, int(seconds * CTX_A_SECOND) + CTX_MARGIN))
+    return min(CTX_MOST, int(seconds * CTX_A_SECOND) + CTX_MARGIN)
+
+
+# Told what to expect, it can say one thing over and over ("On the cat. On
+# the cat. ..."). Four times or more in a row is that, and is said once.
+_AGAIN = re.compile(r"\b(\w.{0,80}?)(?:\s+\1){3,}(?!\w)", re.I | re.S)
 
 # Noises whisper writes down as words: [BLANK_AUDIO], (door slams), *sighs*.
 _NOISE = re.compile(r"\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|<\|[^|]*\|>|[\u266a\u266b]")
@@ -68,6 +76,7 @@ _NOISE = re.compile(r"\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|<\|[^|]*\|>|[\u266a\u266b]"
 
 def clean(text):
     text = " ".join(_NOISE.sub(" ", text or "").split())
+    text = _AGAIN.sub(r"\1", text)
     return text if re.search(r"\w", text) else ""
 
 
@@ -247,7 +256,7 @@ class Whisper(Hearing):
     def __init__(self, command, model, log=lambda line: None, language="en", threads=None):
         super().__init__(log)
         self.command, self.model, self.language = [str(c) for c in command], Path(model), language
-        self.threads = threads or max(1, min(8, (os.cpu_count() or 2) // 2))
+        self.threads = threads or max(1, min(THREADS_MOST, (os.cpu_count() or 2) // 2))
         self._proc = self._port = self._path = None
 
     def _open(self):
@@ -295,7 +304,7 @@ class Whisper(Hearing):
     def _ask(self, wrapped):
         wav, hints = wrapped
         edge = "braino" + secrets.token_hex(12)
-        fields = {"response_format": "json",
+        fields = {"response_format": "json", "beam_size": "1", "best_of": "1",
                   "audio_ctx": str(window((len(wav) - 44) / 2 / sound.HEAR_RATE))}
         if hints:
             fields["prompt"] = ", ".join(hints)[:200]

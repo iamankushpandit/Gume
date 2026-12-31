@@ -25,6 +25,7 @@ their programs would not start: runtime.py says what is missing.
 """
 
 import hashlib
+import io
 import json
 import os
 import platform
@@ -44,6 +45,9 @@ LOCK = Path(__file__).resolve().parent.parent / "versions.lock.json"
 NOT_NEEDED = ("onnxruntime/transformers/", "/tests/")
 
 
+EXE = ".exe" if os.name == "nt" else ""
+
+
 def home():
     return local.WORK / "voice"
 
@@ -55,11 +59,14 @@ def this_computer():
 
 def lock():
     whole = json.loads(LOCK.read_text(encoding="utf-8"))
-    other = os.environ.get("BRAINO_HEARING_MODEL")
-    if not other:
-        return whole["parts"]
-    model = next(m for m in whole["other_hearing_models"] if m["name"] == other)
-    return [model if p["into"] == "hearing-model" else p for p in whole["parts"]]
+    out = whole["parts"]
+    ear, mouth = (os.environ.get("BRAINO_%s_MODEL" % w) for w in ("HEARING", "SPEAKING"))
+    if ear:
+        out = [p for p in out if p["into"] != "hearing-model"] \
+            + [next(m for m in whole["other_hearing_models"] if m["name"] == ear)]
+    if mouth:
+        out = [p for p in out if p["into"] != "speaking-model"] + whole["other_speaking_models"][mouth]
+    return out
 
 
 def computers():
@@ -75,6 +82,8 @@ def folders(group=None, computer=None):
     for part in lock():
         if group and part["group"] != group:
             continue
+        if not computer.startswith(part.get("only", "")):
+            continue
         file = part["files"].get(computer) or part["files"].get("any")
         if not file:
             return {}
@@ -83,7 +92,7 @@ def folders(group=None, computer=None):
 
 
 def _place(into, files):
-    sums = "".join(sorted(f["sha256"] for _p, f in files))
+    sums = "".join(sorted(f.get("sha256") or f["git"] for _p, f in files))
     return home() / ("%s-%s" % (into, hashlib.sha256(sums.encode("ascii")).hexdigest()[:10]))
 
 
@@ -110,10 +119,47 @@ def missing(group):
             for p, f in files]
 
 
+def _inside_deb(archive):
+    """A Debian package is an `ar` archive: 60 bytes about each member, then
+    the member, and the files are in the one called data.tar.something."""
+    data = archive.read_bytes()
+    at = 8
+    while at + 60 <= len(data):
+        size = int(data[at + 48:at + 58])
+        if data[at:at + 9] == b"data.tar.":
+            return io.BytesIO(data[at + 60:at + 60 + size])
+        at += 60 + size + size % 2
+    raise OSError("%s holds no files" % archive.name)
+
+
+def _fetch(fetch, f, dest):
+    """What fetch() brings, checked by it, or by the name git gives the file
+    where its publisher states only that."""
+    file = Path(fetch(f["url"], dest, f["size"], f.get("sha256")))
+    if "git" in f:
+        data = file.read_bytes()
+        if hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() != f["git"]:
+            file.unlink()
+            raise OSError("%s is not the file that was published" % file.name)
+    return file
+
+
+def lend(folder):
+    """libgomp beside a Linux program, which looks there first. Nothing to do
+    elsewhere."""
+    lib = place("libgomp")
+    if lib and folder:
+        found = next(p for p in lib.rglob("libgomp.so.1.*") if not p.is_symlink())
+        shutil.copyfile(found, Path(folder) / "libgomp.so.1")
+
+
 def _unpack(archive, into):
     if archive.suffix in (".zip", ".whl"):
         with zipfile.ZipFile(archive) as z:
             z.extractall(into, [n for n in z.namelist() if not any(s in n for s in NOT_NEEDED)])
+    elif archive.suffix == ".deb":
+        with tarfile.open(fileobj=_inside_deb(archive)) as t:
+            t.extractall(into, filter="data")
     elif ".tar" in archive.name:
         with tarfile.open(archive) as t:
             t.extractall(into, filter="data")
@@ -133,8 +179,8 @@ def gather(group, fetch):
         folder = _place(into, files)
         if folder.is_dir():
             continue
-        archives = [Path(fetch(f["url"], downloads / unquote(urlsplit(f["url"]).path.split("/")[-1]),
-                               f["size"], f["sha256"])) for _p, f in files]
+        archives = [_fetch(fetch, f, downloads / unquote(urlsplit(f["url"]).path.split("/")[-1]))
+                    for _p, f in files]
         new = folder.with_name(folder.name + ".new")
         shutil.rmtree(new, ignore_errors=True)
         new.mkdir(parents=True)
@@ -146,15 +192,14 @@ def gather(group, fetch):
         for old in home().glob(into + "-*"):        # an earlier version
             if old != folder:
                 shutil.rmtree(old, ignore_errors=True)
+    server = _in("whisper", "whisper-server" + EXE)
+    lend(server and server.parent)
     return True
 
 
 def _in(into, name):
     folder = place(into)
     return next(iter(sorted(folder.rglob(name))), None) if folder else None
-
-
-EXE = ".exe" if os.name == "nt" else ""
 
 
 def hearing(log=lambda line: None):
