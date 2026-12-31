@@ -231,6 +231,7 @@ def _pictures(game):
 
 def _words(game):
     out = []
+    title = "" if letters.strange(game["title"], "latin") else game["title"]      # said by itself
     for path, text in shown(game):
         odd, neat = letters.strange(text, game["letters"]), letters.tidy(text)
         if odd and not letters.strange(neat, game["letters"]):
@@ -241,6 +242,8 @@ def _words(game):
             fix = [{"set": path, "to": neat}] if neat and not odd else []
         if odd:
             out.append(Fault(path, "The game cannot show %s, in %s." % (" ".join(odd), place(game, path)), fix))
+        elif not letters.strange(text, "latin") and len(letters.encode(text, title)) > 143:
+            out.append(Fault(path, "%s has more accents than a line can hold." % up(place(game, path))))
         elif text != text.strip() or "  " in text:
             out.append(Fault(path, "%s has empty space where no word is." % up(place(game, path)), fix))
     return out

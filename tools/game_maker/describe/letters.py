@@ -46,13 +46,13 @@ def strange(text, letters):
     return "".join(dict.fromkeys(c for c in text if c not in ok))
 
 
-def encode(text, title=""):
-    """A string as the pack holds it."""
+def encode(text, title="", live=True):
+    """A string as the pack holds it; `live`: a page's, where {score} is a number."""
     out = bytearray()
-    text = text.replace("{%s}" % TITLE, title)
+    text = text.replace("{%s}" % TITLE, title) if live else text
     while text:
         for n, slot in enumerate(SLOTS, 1):
-            if text.startswith("{%s}" % slot):
+            if live and text.startswith("{%s}" % slot):
                 out.append(n)
                 text = text[len(slot) + 2:]
                 break
