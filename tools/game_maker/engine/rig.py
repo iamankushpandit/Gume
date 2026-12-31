@@ -37,6 +37,16 @@ class State(ctypes.Structure):       # bge_state, engine.h
                 + SLOTS + ("speed", "more", "item", "preview", "left_out")]
 
 
+RGB = dict(zip(packs.COLOURS, (0x10C7, 0x18C5, 0xFFFF, 0xFEA0, 0xFCA3, 0xE1C7, 0xFC77, 0x9AB9, 0x4A94, 0x2BBB, 0x7E9E,
+                               0x1D33, 0x3D8B, 0x24A8, 0xEEF6, 0x9CF4)))
+
+
+def brightest(d, thing):
+    """The colour a thing has most of."""
+    digits = [c for row in d["pictures"][thing["picture"]]["grid"] for c in row if c != "."]
+    return RGB[packs.COLOURS[int(max(set(digits), key=digits.count), 16)]]
+
+
 class Button(ctypes.Structure):
     _fields_ = [(n, ctypes.c_int32) for n in ("x", "y", "w", "h", "fill")]
 

@@ -13,17 +13,18 @@
  * is measured, cut into lines and drawn is that. Plain letters go to the
  * console in runs, or, where a letter of the string has a mark, one by one: a
  * computer's letters are not as wide as a board's, and a mark has to know where
- * its letter is. A mark is five columns by three rows. Where the drawing has come to is kept here
- * and not handed from function to function: see engine.h about stack. */
+ * its letter is. A mark is five columns by three rows. Where the drawing has
+ * come to is kept here and not handed from function to function: see engine.h
+ * about stack. */
 #include "engine.h"
 
 /* How far one letter is from the next in font 2, two letters a byte, the first
  * in the low half: TFT_eSPI's widtbl_f16 from the space on.
- * test/host/engine_text_test.cpp holds it to that table's figures. */
+ * tools/game_maker/engine/test_engine.py holds it to that table's figures. */
 static const uint8_t widths[48] = {
     0x36, 0x94, 0x98, 0x39, 0x77, 0x68, 0x63, 0x75, 0x88, 0x88, 0x88, 0x88, 0x88, 0x33, 0x66, 0x86,
     0x89, 0x88, 0x88, 0x88, 0x48, 0x88, 0xA7, 0x88, 0x88, 0x88, 0x88, 0xA8, 0x88, 0x48, 0x47, 0x97,
-    0x75, 0x77, 0x77, 0x76, 0x47, 0x65, 0x84, 0x87, 0x87, 0x66, 0x75, 0x88, 0x76, 0x57, 0x53, 0x68};
+    0x74, 0x77, 0x77, 0x76, 0x47, 0x65, 0x84, 0x87, 0x87, 0x66, 0x75, 0x88, 0x76, 0x57, 0x53, 0x68};
 
 /* Fifteen dots, the top left one in the highest bit. */
 static const uint16_t marks[7] = {

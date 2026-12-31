@@ -17,6 +17,7 @@ With clang there too, the images are built and a game is put into one, which
 has to pass what the game maker asks of any card game.
 """
 
+import ctypes
 import json
 import os
 import re
@@ -26,10 +27,9 @@ import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path[:0] = [str(HERE), str(HERE.parents[1])]
 import packs          # noqa: E402
-from players import RGB, brightest          # noqa: E402
-from rig import Rig                         # noqa: E402
+from rig import RGB, Rig, brightest          # noqa: E402
 
 GAMES = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((HERE / "fixtures").glob("*.json"))}
 SHAPES = ((320, 208), (240, 288), (480, 288), (640, 448), (1280, 768))
@@ -364,6 +364,23 @@ def a_power_comes_and_goes():
     assert most > p.r.w * 9 // 10, most
 
 
+def letters_are_as_wide_as_the_console_draws_them():
+    from lang_fit import FONT2
+    rig = Rig(GAMES["animalquiz"])
+    strings = ctypes.addressof(ctypes.c_uint8.in_dll(rig.lib, "__heap_base")) + 30000
+    at = strings - ctypes.addressof(ctypes.c_uint8.in_dll(rig.lib, "__heap_base")) - packs_strings_at(rig.packed)
+    for c in range(32, 127):
+        ctypes.memmove(strings, bytes([1, c]), 2)
+        assert rig.lib.bge_width(at) == FONT2[c - 32], (chr(c), rig.lib.bge_width(at), FONT2[c - 32])
+
+
+def packs_strings_at(packed):
+    """Where STRINGS (5) begins: from the section table, 6 bytes an entry."""
+    count = int.from_bytes(packed[14:16], "little")
+    rows = [packed[16 + 6 * i:22 + 6 * i] for i in range(count)]
+    return next(int.from_bytes(r[2:4], "little") for r in rows if r[0] == 5)
+
+
 def words_are_whole():
     """No line of any page is cut, on the smallest screens."""
     for name, d in GAMES.items():
@@ -420,7 +437,7 @@ def an_image_takes_a_game():
 
 
 TESTS = [v for v in list(globals().values()) if getattr(v, "__module__", "") == "__main__" and callable(v)
-         and not isinstance(v, type)]
+         and not isinstance(v, type) and not v.__code__.co_argcount]
 
 
 def main():
