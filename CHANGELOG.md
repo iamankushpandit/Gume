@@ -67,6 +67,8 @@ In development on `dev`. Nothing here has shipped; the version carries the
   ([issue 200](https://github.com/iamankushpandit/Gume/issues/200)). Not sure
   which screen yours has? Try this one first: if every colour is wrong, it is
   the ILI9341. It has no battery socket; run it from USB.
+  Thank you to CoolmdXi, who reported it, tried one build after the other and
+  helped find the fault.
 - **The 4-inch E32R40T and the Freenove FNK0104B take games from a card.**
   Both have a microSD slot that Braino did not read.
 - **A game from a card can keep pictures and questions in files of its own.**
