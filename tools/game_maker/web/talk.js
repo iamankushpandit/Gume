@@ -100,7 +100,7 @@ const button = (words, go, main) => h("button", {type: "button", class: "btn" + 
 const make = () => { voice.hush(); post("/api/talk/make"); };
 const ACTIONS = {
   storyboard: () => [button(W.make, make, true)],
-  playing: () => [button(W.card, press("card"), true)],
+  playing: () => [button(W.card, press("card"), true), button(W.change, press("back"))],
   card: () => [button(W.back, press("back"))],
   asking: () => S.game ? [button(W.show_me, press("show me"))] : [],      // there is none yet while its questions are said
   "not understood": () => S.n > 1 || !S.game ? [] : [button(W.show_me, press("show me"))]
@@ -204,6 +204,7 @@ function change(d) {
   if (!S.game) return;
   S.game = structuredClone(S.game);
   put(S.game, d.path, d.value);
+  stage.changed(S.game);
 }
 let stream = null, lost;
 const found = () => { clearTimeout(lost); lost = 0; $("lost").hidden = true; };

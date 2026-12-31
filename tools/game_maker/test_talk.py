@@ -683,6 +683,13 @@ def test_the_door():
         assert b.title("A dragon", brain.Stop()) == "Star Fire"
         body = Fake.bodies[-1]
         assert body["response_format"]["json_schema"]["schema"]["properties"].keys() == {"title"} and body["max_tokens"] <= 160
+        asked, up = len(Fake.bodies), threading.Event()
+        threading.Timer(0.5, up.set).start()
+        early = brain.Brain(server.server_port, coming=lambda: not up.is_set() and len(Fake.bodies) == asked)
+        assert early.title("A dragon", brain.Stop()) == "Star Fire" and up.is_set(), "what is asked while the model starts waits for it"
+        stop = brain.Stop()
+        threading.Timer(0.2, stop.set).start()
+        assert brain.Brain(server.server_port, coming=lambda: True).title("x", stop) is None, "and a stop ends the wait"
         Fake.says = '{"items": [{"a": "hot", "b": "cold"}, {"a": "up", "b": "down"}]}'
         got = []
         assert b.content("cards", "opposites", [], 2, [], brain.Stop(), got.append) == 2 and got[1]["b"] == "down"

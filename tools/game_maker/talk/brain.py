@@ -43,16 +43,28 @@ class Stop(threading.Event):
 
 
 class Brain:
-    def __init__(self, port, host="127.0.0.1"):
+    def __init__(self, port, host="127.0.0.1", coming=lambda: False):
+        """`coming` says whether the model is still being started: until then
+        what it is asked waits for it. Refused at once, a talk begun in the
+        first seconds was told that nothing could be written."""
         if host not in HERE:
             raise ValueError("The model is on this computer, or it is not used.")
-        self.host, self.port = host, port
+        self.host, self.port, self.coming = host, port, coming
+
+    def _there(self, stop):
+        """Waits while the model is still starting. False: it was stopped."""
+        while self.coming():
+            if stop.wait(.3):
+                return False
+        return not stop.is_set()
 
     def _ask(self, task, prompt, shape, tokens, stop, each=None):
         """Stream one answer; `each` gets the text as it grows."""
         body = {"messages": [{"role": "system", "content": g.RULEBOOK}, {"role": "user", "content": prompt}],
                 "response_format": {"type": "json_schema", "json_schema": {"name": task, "strict": True, "schema": shape}},
                 "temperature": 0.2 if task == "content" else 0.7, "max_tokens": tokens, "stream": True, "cache_prompt": True}
+        if not self._there(stop):
+            return None
         text, line = "", http.client.HTTPConnection(self.host, self.port, timeout=PATIENCE[task])
         until = time.monotonic() + PATIENCE[task]
         try:
