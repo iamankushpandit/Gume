@@ -41,7 +41,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANG_DIR = os.path.join(ROOT, "lang")
 
 # Lang::Id order without English: the order LANG_STRINGS is emitted in.
-LANGUAGES = [("es", "Spanish"), ("fr", "French"), ("hi", "Hindi"), ("ru", "Russian")]
+LANGUAGES = [("es", "Spanish"), ("fr", "French"), ("hi", "Hindi"), ("ru", "Russian"),
+             ("pt", "Portuguese")]
 
 TOKEN = re.compile(
     r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)

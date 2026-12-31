@@ -120,7 +120,8 @@ int main() {
     const Language LANGUAGES[] = {{Lang::Id::Spanish, "lang/es.po"},
                                   {Lang::Id::French, "lang/fr.po"},
                                   {Lang::Id::Hindi, "lang/hi.po"},
-                                  {Lang::Id::Russian, "lang/ru.po"}};
+                                  {Lang::Id::Russian, "lang/ru.po"},
+                                  {Lang::Id::Portuguese, "lang/pt.po"}};
     for (const Language& lang : LANGUAGES) {
         const std::vector<Entry> entries = readPo(lang.po);
         CHECK(entries.size() > 100);   // read from the repository's root

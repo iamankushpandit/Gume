@@ -1871,7 +1871,8 @@ def asked(binary: str, tmp: Path) -> list[str]:
                         "phone" not in boss.state("ask")["text"].lower(), 5):
             walk.fail(f"the question kept the words of the language before ({boss.state('ask')})")
         for language, heading in (("Spanish", "Se desconectarán teléfonos"), ("French", "Des téléphones seront déconnectés"),
-                                  ("Hindi", "* * *"), ("Russian", "Телефоны отключатся")):
+                                  ("Hindi", "* * *"), ("Russian", "Телефоны отключатся"),
+                                  ("Portuguese", "Os celulares vão se desconectar")):
             console.words.clear()       # Hindi's shapes are logged as stars, so its heading is three words of them
             console.ask(f"set language {language}")
             if not walk.wait(lambda: any(re.sub(r"[*]+", "*", w) == heading for w in console.words), 5):

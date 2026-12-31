@@ -47,7 +47,7 @@ public:
         /* Up is not the same as advertising: the teardown is deferred while
          * Wi-Fi runs (see BleBeacon in hal/CLAUDE.md). */
         out.addDetail(Lang::key("BT control"), esp_bt_controller_get_status() == ESP_BT_CONTROLLER_STATUS_ENABLED
-                                        ? Lang::key("Up") : Lang::key("Down"));
+                                        ? Lang::key("Working") : Lang::key("Stopped"));
     }
 };
 

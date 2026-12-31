@@ -12,7 +12,7 @@
 // HostStage.cpp), drawn in the television's own typeface.
 //
 //  - Every game's instructions are on the list of games and in its lobby to
-//    the last word, in all five languages, on a television and on a 4:3
+//    the last word, in all six languages, on a television and on a 4:3
 //    panel, and no smaller than can be read across a room. They used to stop
 //    at the fifth line of a card, wherever the sentence was.
 //  - No two lines of them touch, in any language: Hindi's marks stand above

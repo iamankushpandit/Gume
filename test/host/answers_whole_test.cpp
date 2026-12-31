@@ -27,8 +27,8 @@
 // the vowel signs u, uu, the vocalic r's, e, ai, and the virama) takes no
 // width of its own; every other sign is counted at the widest advance.
 //
-// Line heights are Lang::lineHeight()'s: 8/16/26 for English, Spanish, French
-// and Russian, and the host's taller Hindi line (HostLangGlyphs.cpp:
+// Line heights are Lang::lineHeight()'s: 8/16/26 for English, Spanish, French,
+// Russian and Portuguese, and the host's taller Hindi line (HostLangGlyphs.cpp:
 // LANG_TALL_ABOVE {4, 2, 3}, LANG_TALL_BELOW {5, 2, 4}) for Hindi.
 //
 // Translations are read from lang/*.po at run time (the runner starts every
@@ -137,8 +137,8 @@ static int16_t lineHindi(uint8_t font) { return font == 1 ? 8 + 4 + 5 : (font ==
 
 /* ---- the translations --------------------------------------------------- */
 
-static const char* const LANGS[] = {"en", "es", "fr", "hi", "ru"};
-constexpr int LANG_COUNT = 5;
+static const char* const LANGS[] = {"en", "es", "fr", "hi", "ru", "pt"};
+constexpr int LANG_COUNT = 6;
 static std::map<std::string, std::string> s_po[LANG_COUNT];
 static int s_lang = 0;
 static bool s_hit = false;

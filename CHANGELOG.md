@@ -31,6 +31,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
   are never compared. Scores is for players, if you give it to them; Progress is
   only for you, and it never leaves the console.
 
+- **Braino speaks Brazilian Portuguese**, its sixth language (issue 284).
+  All five translations are first drafts: if one is your first language, [tell us
+  what sounds wrong](docs/LANGUAGES.md).
+
 - **An ESP32 board whose storage is full no longer restarts.** The oldest
   practice record makes room; System Info shows how full it is.
 - **State Maps, Guess the Flag and State Flags show their Level button
@@ -138,10 +142,8 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **Eight sets of sounds to choose from**, on the Raspberry Pi, the RG40XX V, a
   PC and an Android tablet: Smooth, the one there has always been and still the
   one a console starts with, and Wooden, Arcade, Bells, Bubbles, Strings, Space
-  and Drums. Step through them on Settings' Sound tab and hear each one, or
-  choose *As the theme* and the sounds follow the theme: bubbles with Ocean,
-  wood with Forest. The ESP32 boards keep Smooth alone: their memory for
-  programs is nearly full.
+  and Drums. Choose one on Settings' Sound tab, or *As the theme*: bubbles with
+  Ocean, wood with Forest. The ESP32 boards keep Smooth alone.
 
   ![The Sound tab with Bubbles chosen](docs/screens/settings-sound-sets.png)
 

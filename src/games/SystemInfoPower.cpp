@@ -70,9 +70,9 @@ void SystemInfoApp::buildPowerRows(GameHost& host) {
     }
     if (now.milliamps != PowerReading::UNKNOWN) {
         snprintf(text, sizeof(text), "%ld mA", static_cast<long>(now.milliamps));
-        rows_.addRow(now.milliamps < 0 ? "Charging at" : "Draw", now.milliamps < 0 ? text + 1 : text);
+        rows_.addRow(now.milliamps < 0 ? "Charging at" : "Drain", now.milliamps < 0 ? text + 1 : text);
     } else {
-        rows_.addRow("Draw", tr("No current sensor"), Ui::muted());
+        rows_.addRow("Drain", tr("No current sensor"), Ui::muted());
     }
     rows_.addRow("On charger", now.onCharger == 1 ? tr("Yes") : now.onCharger == 0 ? tr("No") : tr("Cannot tell"));
     if (now.cpuPercent >= 0 && now.cpuMhz != PowerReading::UNKNOWN) {

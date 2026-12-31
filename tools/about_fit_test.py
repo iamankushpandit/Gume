@@ -68,7 +68,7 @@ import tempfile
 import threading
 import time
 
-LANGUAGES = ["English", "Spanish", "French", "Hindi", "Russian"]
+LANGUAGES = ["English", "Spanish", "French", "Hindi", "Russian", "Portuguese"]
 PANELS = ["320x240", "480x320"]
 FAILING = {"edge", "box", "over", "under", "outline"}
 MAX_SCREENS = 60   # About's pages, each on up to eight screens, are far fewer

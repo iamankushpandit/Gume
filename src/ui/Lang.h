@@ -25,7 +25,7 @@
 namespace Lang {
 
 /* Stored in NVS as a number, so the order is fixed: append, never insert. */
-enum class Id : uint8_t { English = 0, Spanish, French, Hindi, Russian, Count };
+enum class Id : uint8_t { English = 0, Spanish, French, Hindi, Russian, Portuguese, Count };
 
 constexpr uint8_t COUNT = static_cast<uint8_t>(Id::Count);
 

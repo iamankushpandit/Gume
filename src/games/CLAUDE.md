@@ -240,7 +240,7 @@ What each line is guarding against:
   The words ("3 more to Level 2", `LevelGoal::words()` or `line()`) only
   where one answer is one step and the line has nothing better to say; a
   prompt that tells the player what to do stays. And fit is measured, in all
-  five languages: `words()` takes the width and answers false where they do
+  six languages: `words()` takes the width and answers false where they do
   not fit whole, and the screen then says its own short line ("Tap the
   answer"); a row of dots is not cut short either, and at the highest level
   it is full where "Top level" does not fit.
@@ -1398,7 +1398,7 @@ thirty days, all over `MixBagLayout.h`.
   again with the question in what is left over it, the quiz's icon gives way
   first, and where both do not fit the question does, because it has been
   read. `mix_bag_play_test.cpp` plays this screen with every explanation of
-  every quiz, in five languages and both ways up.
+  every quiz, in six languages and both ways up.
 - **The best score is stored in `answer()`**, through `keepScore()`, never on
   the last screen: Home comes before it. The worst waits for a game's end.
 - **A question Timed brought by itself takes no press for `DEAF_MS`**: the
@@ -1807,7 +1807,7 @@ the next screen when it would end past the panel's foot. Four things follow:
   test a platform in `AboutApp.cpp`; ask `src/hal/`'s interface and decide
   there.
 - **`tools/about_fit_test.py` is the check**: it turns every screen in all
-  five languages at 320x240 and 480x320 on the PC build -- as a Linux
+  six languages at 320x240 and 480x320 on the PC build -- as a Linux
   console, as a board and as a tablet that takes no cards -- and fails on text
   on a control, under the outline or over other words, on a line of words
   shortened to fit (a text with no space in it, a commit or an address, is

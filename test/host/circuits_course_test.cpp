@@ -285,6 +285,8 @@ int main() {
             const Part part = static_cast<Part>(p);
             const char* name = part == Part::Switch      ? Lang::trc("a part's button", "Switch")
                                : Circuit::isCell(part) ? Lang::trc("a part's button", "Cell")
+                               : part == Part::Bulb     ? Lang::trc("a part's button", "Bulb")
+                               : part == Part::Eraser   ? Lang::trc("a part's button", "Eraser")
                                                        : Lang::tr(partName(part));
             for (int capPx = 7; capPx <= 56; ++capPx) {
                 const int wide = HostTextRun::width(name, capPx);

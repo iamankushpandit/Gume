@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-98.8%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-99.5%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -46,8 +46,8 @@ questions, ideas and feedback, in public, where the next person finds them.
 - **Games from a card.** Most consoles play games somebody else made, from
   a microSD card, with no restart. The administrator sees them first and
   decides who else may play. See [Games from a card](#games-from-a-card).
-- **Five languages.** The screens come in English, Spanish, French, Hindi
-  and Russian, and on the Raspberry Pi, the RG40XX V and Android the games
+- **Six languages.** The screens come in English, Spanish, French, Hindi,
+  Russian and Brazilian Portuguese, and on the Raspberry Pi, the RG40XX V and Android the games
   do too.
 - **The Attaky Cyber Deck Plus is a full product**, installed like any other
   board, and Braino also runs, experimentally, on the Meta Portal+ and a
@@ -101,7 +101,7 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 56 |
-| Flash | 3,626,109 / 3,670,016 bytes of the app partition (**98.8%**) |
+| Flash | 3,649,959 / 3,670,016 bytes of the app partition (**99.5%**) |
 | RAM | 101,964 / 327,680 bytes (**31.1%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
@@ -574,7 +574,7 @@ needs a small program of its own on the board, about 81 KB, and the only way
 to find that room is for the board's image to carry fewer built-in games. So
 the ESP32 images leave out **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
-and the card-game program in, the image is 98.8% of its space. All five games are still listed on those boards:
+and the card-game program in, the image is 99.5% of its space. All five games are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
 says the game is not on this console, that it was removed to optimize it, and
 which consoles it is now available on. US States, the third of the set, stays
@@ -1610,8 +1610,8 @@ the exception: anyone can silence the console.
 ### Languages
 
 The launcher, Settings and every other system screen come in **English,
-Spanish, French, Hindi and Russian**. *Settings -> Device* has a button with
-the language's own name on it -- *Español*, *Français*, *हिन्दी*, *Русский* -- and
+Spanish, French, Hindi, Russian and Brazilian Portuguese**. *Settings -> Device* has a button with
+the language's own name on it -- *Español*, *Français*, *हिन्दी*, *Русский*, *Português* -- and
 pressing it changes every screen at once, with no restart. It is the console's
 setting, like the theme, not a player's. The launcher sorts the games by their
 names in that language, and its rail of letters follows.
@@ -3464,7 +3464,7 @@ tools/
                         every shape of console in the PC build, packed as
                         apps/<id>/ for a card (see its README)
 lang/
-  es.po fr.po hi.po ru.po  the translations, one file a language; any .po
+  es.po fr.po hi.po ru.po pt.po  the translations, one file a language; any .po
                         editor opens them
 site/
   index.template.html   the landing page, with {{PLACEHOLDERS}} gen_site fills
