@@ -24,7 +24,7 @@ stands in the last column:
 | What can break | What would notice | |
 |---|---|---|
 | The rest of 100 ms before Wi-Fi or Bluetooth is taken down is dropped, and a board crashes | `radio_rest_test.cpp`: the order and the waiting. That a board does not crash: `board_regression.py`, `bluetooth` and `wifi` | branch, board |
-| A refused join is not asked again, and the console is off its network for hours | `join_again_test.cpp`, `internet_requests_test.cpp`; on the air, `board_regression.py`, `wifi`: back within a minute | branch, board |
+| A refused join is not asked again, and the console is off its network for hours | `join_again_test.cpp`, `internet_requests_test.cpp`; on the air, `board_regression.py`, `wifi`: back within a minute, or, on a board with extra memory, never off it for a game | branch, board |
 | Wi-Fi comes back under a game still open, or never, after sleep, the saver or a game that failed | `wifi_away_test.cpp`: every order of reasons; `wifi_rest_test.cpp` until it is merged | branch |
 | Memory lost each time a radio comes back | `board_regression.py`, `bluetooth` and `fifty`. No emulator has a radio | board |
 | Sleep: Wi-Fi not put away after five minutes, or not back | `board_regression.py`, `long-sleep` | board |
@@ -98,6 +98,7 @@ was broken, its test was red, and it was put back:
 | A damaged piece taken for a good one | `vm_rv32_test.cpp` |
 | 16 bytes lost at each opening | `check_on_chip_send.py`, over a stand-in for the chip |
 | The board run told to overlook lost memory | `check_board_regression.py` |
+| A board that keeps Wi-Fi on for a game and loses its network there, or stops Wi-Fi after all, or is not back after sleep | `check_board_regression.py` |
 | A quiet port not asked again, or asked with an empty line; a console in its saver, or asleep at once, called broken; a refused PIN sent again; one lock for every board; a console that was not woken called fine | `check_board_regression.py` |
 
 Not seen red yet: `wasm/sandbox/fifty.py` on a program that really leaks.
@@ -143,6 +144,13 @@ them, so nothing that opens a game has been tried yet. What came of it:
 - **Reading a board takes a lock for its port alone**, so a build elsewhere
   does not hold it up. The PINs can come from a file outside the repository,
   `--pin-file`, because boards have different ones.
+
+**A board with extra memory keeps Wi-Fi on while a card game is open** (the
+Freenove FNK0104B and the Attaky Core), from the radios' branch on. There is no
+return to time there: the run opens the game six times, the console says at
+each whether it is on its network, and once it is not, the board is broken. A
+network lost and found again between two openings is not seen. This part has run
+on a made-up board only.
 
 No figures are kept in the repository yet: those would be 5.16.0's, the version
 that is out, and it has not been run. Two runs are compared with `--compare`

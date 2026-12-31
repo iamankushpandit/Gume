@@ -35,7 +35,9 @@ What is done on each board:
     idle        free memory with the console left alone
     bluetooth   the beacon off and on ten times: no restart, no memory gone
     wifi        a card game opened and closed five times: Wi-Fi goes away for
-                it, and the console is on its network again within a minute
+                it, and the console is on its network again within a minute.
+                On a board with extra memory Wi-Fi stays on: then the console
+                must be on its network at every opening
     fifty       the card game opened and closed fifty times: no memory gone
     sleep       the panel sleeps by itself, and a game opened over the cable
                 wakes it
@@ -139,6 +141,9 @@ UNLOADED = re.compile(r"heap after unload: free=(\d+) .*largest=(\d+)")
 # The second form of each is 5.16's.
 GAVE = re.compile(r"^\[wifi\] put away, heap (\d+) -> (\d+)|wifi: station stopped for the app, heap (\d+) -> (\d+)")
 JOINED = re.compile(r"^\[wifi\] joined|^\[time\] wifi up|^\[time\] already connected")
+# A board with extra memory: Wi-Fi stays while the game is open.
+KEPT = re.compile(r"^\[wifi\] kept on for the game, joined=([01])")
+LEFT = re.compile(r"^\[wifi\] (station stopped|put away|not joined)|^\[time\] connect timeout")
 AWAY = re.compile(r"^\[wifi\] station stopped|^\[sleep\] wifi station stopped")
 
 
@@ -186,6 +191,7 @@ class Board:
         self.lines, self.changed, self.figures = [], {}, {}
         self.stalls, self.least, self.slowest = 0, None, None
         self.held = 0                    # lines the port held back
+        self.stays = False               # Wi-Fi stays on while a card game is open
         self.refused = False             # the PIN was not taken: never sent again
         self.dark_at = None              # the line that said the panel sleeps
         self.starting = False            # its banner is no fault then
@@ -411,7 +417,11 @@ def wifi(b, opts):
     for n in range(1, opts.wifi_times + 1):
         since = len(b.lines)
         opened(b, opts)
-        gave = b.sure(GAVE, QUIET_S, since)
+        gave = b.sure(GAVE.pattern + "|" + KEPT.pattern, QUIET_S, since)
+        if gave and gave.group(0).startswith("[wifi] kept"):
+            if n > 1:
+                raise Broken("Wi-Fi was put away for the game before, and not at time %d" % n)
+            return stays(b, opts, since)
         if gave is None and n == 1:
             closed(b)
             raise NotTried("Wi-Fi was not on: no network is set up on this board")
@@ -424,6 +434,32 @@ def wifi(b, opts):
         longest = max(longest, joined(b, since, began))
         b.rest(1)
     return {"join_ms": longest, "wifi_gives": gives}
+
+
+def stays(b, opts, since):
+    """wifi() on a board that keeps Wi-Fi on, with the first game open. There is
+    no return to time. The console says at each opening whether it is on its
+    network, so one opening more than was asked for looks at the last game."""
+    b.stays = True
+    for n in range(1, opts.wifi_times + 2):
+        if n > 1:
+            since = len(b.lines)
+            opened(b, opts)
+        kept = b.sure(KEPT, QUIET_S, since)
+        if kept is None:
+            raise Broken("Wi-Fi was kept on for the game before, and the board did not say so at time %d" % n)
+        if kept.group(1) == "0" and n == 1:
+            closed(b)
+            raise NotTried("a network is set up, but the console was not on it before the game")
+        if kept.group(1) == "0":
+            raise Broken("Wi-Fi is kept on for the game, and the console was off its network at time %d" % n)
+        b.rest(2)
+        closed(b)
+        b.rest(1)
+        for line in b.lines[since:]:
+            if LEFT.search(line):
+                raise Broken("Wi-Fi is kept on for the game, and the board said at time %d: %s" % (n, line))
+    return {}
 
 
 def fifty(b, opts):
@@ -485,11 +521,13 @@ CANNOT_WAKE = "waking was not tried: %s, and nothing else sent over the cable wa
 
 def woken(b, opts, pattern=r"^\[display\] wake #"):
     """A game opened over the cable wakes the console, as a touch does."""
-    since = len(b.lines)
+    since, began = len(b.lines), b.clock.time()
     opened(b, opts)
     if pattern and b.sure(pattern, 5, since) is None:
         raise Broken("the panel did not wake for the game")
-    began, since = b.clock.time(), len(b.lines)
+    # Where Wi-Fi stays on for a game, waking brings it back under this one.
+    if b.wait(KEPT, 1, since) is None:
+        began, since = b.clock.time(), len(b.lines)
     closed(b)
     return since, began
 
@@ -565,7 +603,7 @@ def run_board(b, opts, say=print):
         b.ask("lock")
     except Broken:
         pass
-    return dict(facts, steps=steps, figures=b.figures, held=b.held)
+    return dict(facts, steps=steps, figures=b.figures, held=b.held, stays=b.stays)
 
 
 # ---- beside the last version -------------------------------------------------
@@ -595,6 +633,9 @@ def compare(now, kept):
             verdict = "same" if abs(gain) <= chance else "better" if gain > 0 else "worse"
             rows.append((board, words, verdict, "%s, was %s" % (shown(value, unit), shown(was, unit))))
         for name in sorted(set(before.get("figures", {})) - set(result["figures"])):
+            if result.get("stays") and name in ("join_ms", "wifi_gives"):
+                rows.append((board, FIGURES[name][0], "new", "Wi-Fi stays on while a card game is open"))
+                continue
             rows.append((board, FIGURES[name][0], "not tried", "measured last time"))
         for step in sorted(set(before.get("steps", {})) - set(result["steps"])):
             rows.append((board, step, "not tried", "it was tried last time"))

@@ -66,6 +66,10 @@ EITHER = (
     (("[wifi] station stopped", "src/hal/BoardNetwork.cpp"),
      ("[sleep] wifi station stopped", "src/hal/BoardNetwork.cpp")),
 )
+# A line that comes with a change on its way: once the first is there, so is the second.
+WITH = (
+    ("restWifi(WifiAway::CardGame)", "[wifi] kept on for the game, joined=%d", "src/wasm/WasmApp.cpp"),
+)
 
 
 class Clock:
@@ -84,6 +88,8 @@ class Pretend:
 
     def __init__(self, fault=None, saver_up=False):
         self.fault, self.clock = fault, Clock()
+        self.keeps = (fault or "").startswith("keeps")     # extra memory: Wi-Fi stays for a game
+        self.joined = fault != "keeps, never joined"
         self.out, self.later = [], []
         self.was = {"brightness": "80", "beacon": "off", "nearby": "off", "ntp": "on", "wakelock": "on",
                     "idle": "saver" if saver_up else "saver-then-sleep", "saver": "300", "sleep": "60", "theme": "dark"}
@@ -93,6 +99,7 @@ class Pretend:
         self.saver_at = self.clock.now - 4000 if saver_up else None    # when the saver came up
         self.locked, self.dead, self.slept = True, False, 0.0
         self.offs, self.commands, self.pins = 0, 0, 0
+        self.gone_at = None              # when the sleep takes Wi-Fi away
         self.hold, self.stuck = False, []
 
     def put(self, line):
@@ -128,6 +135,7 @@ class Pretend:
             self.put("[display] sleep #1 at 5ms")
             if self.fault != "no network":
                 self.say("[wifi] station stopped", 300)
+                self.gone_at = now + 300
         for line in [line for at, line in self.later if at <= now]:
             self.put(line)
         self.later = [(at, line) for at, line in self.later if at > now]
@@ -195,7 +203,7 @@ class Pretend:
                 self.free -= 120
             self.say("[wasm] heap after unload: free=%d min=9 largest=90000 stack_left=9" % self.free)
             self.say('ok stopped="yes"')
-            if self.fault not in ("off the network", "no network"):
+            if self.fault not in ("off the network", "no network") and not self.keeps:
                 self.say("[time] wifi up, ip=%s rssi=-50" % ADDRESS, 2.0)
         elif self.fault == "not given":
             self.say("err hidden tapsquare was not opened for the player using the console")
@@ -204,16 +212,33 @@ class Pretend:
             self.touched, self.saver_at = self.clock.now, None
             if self.asleep:
                 self.asleep = False
+                self.later = [(at, line) for at, line in self.later if "station stopped" not in line]
                 self.say("[display] wake #1 at 9ms after 9ms, panel delay 120ms")
             if self.fault == "hangs" and self.opened == 20:
                 self.dead = True
                 return
             if self.fault == "stalls" and self.opened == 9:
                 self.say("[wdt] STALL 900ms in 'wasm' (frames=9 heap=9), reboot at 12000ms")
-            if self.fault != "no network":
+            if self.keeps:
+                self.kept()
+            elif self.fault != "no network":
                 self.say("[wifi] put away, heap %d -> %d" % (self.free, self.free + 34000))
             self.say("[wasm] heap before load: free=%d min=9 largest=91000 stack_left=9" % (self.free + 34000))
             self.say('ok running="tapsquare"', 0.2)
+
+    def kept(self):
+        away = self.gone_at is not None and self.clock.now >= self.gone_at
+        self.gone_at = None
+        if self.fault == "keeps, then not" and self.opened == 3:
+            self.say("[wifi] put away, heap %d -> %d" % (self.free, self.free + 34000))
+            return
+        lost = self.fault == "keeps, lost" and self.opened >= 3
+        lost = lost or self.fault == "keeps, lost at the end" and self.opened >= 6
+        self.say("[wifi] kept on for the game, joined=%d" % (self.joined and not away and not lost))
+        if self.fault == "keeps, stopped" and self.opened == 2:
+            self.say("[wifi] station stopped", 1)
+        if away and self.fault != "keeps, not back":     # joined while the game is still open
+            self.say("[time] wifi up, ip=%s rssi=-50" % ADDRESS, 0.1)
 
 
 def tried(fault, only=None, pin=PIN, saver_up=False):
@@ -240,6 +265,12 @@ FAULTS = (
     ("no network", "wifi", "not tried: Wi-Fi was not on"),
     ("no network", "long-sleep", "not tried: Wi-Fi was not put away"),
     ("not given", "fifty", "not tried: the player"),
+    ("keeps, never joined", "wifi", "not tried: a network is set up, but"),
+    ("keeps, lost", "wifi", "broken: Wi-Fi is kept on for the game, and the console was off its network at time 3"),
+    ("keeps, lost at the end", "wifi", "broken: Wi-Fi is kept on for the game, and the console was off"),
+    ("keeps, stopped", "wifi", "broken: Wi-Fi is kept on for the game, and the board said at time 2"),
+    ("keeps, then not", "wifi", "broken: Wi-Fi was kept on for the game before"),
+    ("keeps, not back", "long-sleep", "broken: not on its network"),
 )
 
 
@@ -310,6 +341,9 @@ def main():
     for forms in EITHER:
         if not any(words in read(path) for words, path in forms):
             wrong.append("no file says any of %s" % ", ".join(repr(words) for words, _ in forms))
+    for first, words, path in WITH:
+        if first in read(path) and words not in read(path):
+            wrong.append("%s no longer says %r, which the run waits for" % (path, words))
 
     pretend, good, log = tried(None)
     if any(said != "ok" for said in good["steps"].values()) or len(good["steps"]) != len(run.STEPS):
@@ -347,6 +381,14 @@ def main():
     asked = "the run's own question"
     if asked not in run.report({"b": tried("no card")[1]}, {})[0].lower() or asked in text.lower():
         wrong.append("the report does not say, of a board with no card alone, what its slowest frame may be")
+    pretend, stays, _ = tried("keeps")
+    if any(said != "ok" for said in stays["steps"].values()) or {"join_ms", "wifi_gives"} & set(stays["figures"]):
+        wrong.append("a good board that keeps Wi-Fi on for a game is not good: %s" % stays)
+    text, clean = run.report({"b": stays}, {"b": good})
+    if not clean or "Wi-Fi stays on while a card game is open" not in text:
+        wrong.append("a board that keeps Wi-Fi on now is taken for one that was not measured")
+    if run.report({"b": dict(stays, stays=False)}, {"b": good})[1]:
+        wrong.append("a return that was timed last time and not now is not missed")
     pretend, held, _ = tried("holds")
     if any(said != "ok" for said in held["steps"].values()) or not held["held"]:
         wrong.append("a good board whose port holds lines back is not good: %s" % held)
