@@ -41,7 +41,7 @@ class Player:
     """Plays one game from its start page. `good` in a hundred answers are right."""
 
     def __init__(self, name, shape, seed=1, good=100, changed=None):
-        self.d = json.loads(json.dumps(GAMES[name]))
+        self.d = json.loads(json.dumps(name if isinstance(name, dict) else GAMES[name]))
         for path, value in (changed or {}).items():
             where = self.d
             *way, last = path.split("/")
@@ -154,6 +154,9 @@ class Player:
 
     def at_move(self):
         v, r = self.d["move"], self.r
+        if v["steer"] == "tap to jump":
+            self.jumping()
+            return
         wanted = next(t for t in v["things"] if "point" in (t["touch"], t.get("hit")))
         harm = [t for t in v["things"] if t["touch"] == "life"]
         self.memory["n"] = self.memory.get("n", 0) + 1
@@ -178,6 +181,31 @@ class Player:
             if harm and self.good > 50 and self.near(harm[0], x, y):
                 self.finger = self.clear_place(harm[0], foot)
         self.frame(self.finger)
+
+    def jumping(self):
+        """Jumps so that the middle of the jump is over what comes."""
+        r = self.r
+        me, far, speed = jump_of(self.d, r)
+        self.memory["n"] = self.memory.get("n", 0) + 1
+        edges = [found[0] for found in (r.find(brightest(self.d, t), (r.w // 8 + me * 7 // 8, 42, r.w, r.h - 44))
+                                        for t in self.d["move"]["things"] if t["touch"] == "life") if found]
+        lands = self.memory.get("lands", 0)
+        if self.good > 50 and edges and self.memory["n"] > lands and min(edges) <= r.w // 8 + me // 2 + far // 2 - me // 2:
+            self.memory["lands"] = self.memory["n"] + far * 50 // speed + 2
+            self.frame((r.w // 2, r.h // 2))
+        elif self.good > 50 and self.memory["n"] > lands and self.star(me, far, min(edges or [r.w])):
+            self.memory["lands"] = self.memory["n"] + far * 50 // speed + 2
+            self.frame((r.w // 2, r.h // 2))
+        else:
+            self.frame()
+
+    def star(self, me, far, puddle):
+        """One in the air comes to where the jump is highest, and nothing lies where it ends."""
+        r, left = self.r, self.r.w // 8
+        near = left + me // 2 + far * 5 // 8
+        return puddle > left + me + far and any(
+            r.find(brightest(self.d, t), (near - me // 2, 42, near, r.h - 44))
+            for t in self.d["move"]["things"] if t["moves"] == "across" and t["touch"] == "point")
 
     def near(self, thing, x, y):
         a, b = self.r.w // 7, self.r.h // 4
@@ -265,6 +293,14 @@ class Player:
             out.insert(0, end)
             end = before[end]
         return out
+
+
+def jump_of(d, r):
+    """The player's side, how far a jump goes and how far the ground goes in a second, in pixels (m_move.c)."""
+    unit = max(1, min(r.w, r.h - 22 - max(40, (r.h - 22) // 7)) // 150)
+    big = {t["moves"]: t.get("big", 2) for t in d["move"]["things"]}
+    speed = r.w * (r.bge.speed + 6) // 25
+    return big["player"] * 16 * unit, (big["player"] + big["along"]) * 16 * unit * 15 // 14 + speed * 2 // 5, speed
 
 
 # ---- the tests --------------------------------------------------------------
@@ -474,11 +510,11 @@ def words_are_whole():
 def every_way_to_move_and_steer_works():
     """Each for a minute, somebody pressing here and there: it is drawn inside
     its area, and what is on the screen is what a fresh drawing of it is."""
-    for steer in ("side to side", "follow finger", "tap to rise"):
-        for moves in ("falls", "rises", "across", "chases", "still"):
+    for steer in ("side to side", "follow finger", "tap to rise", "tap to jump"):
+        for moves in ("along", "across") if steer == "tap to jump" else ("falls", "rises", "across", "chases", "still"):
             for touch in ("point", "life", "win", "wall", "nothing"):
                 d = json.loads(json.dumps(GAMES["dragonstars"]))
-                d["move"]["steer"] = steer
+                d["move"].update(steer=steer, ground="leaf")
                 d["numbers"].update(lives=9, goal=0, harder="both")
                 thing = next(t for t in d["move"]["things"] if t["moves"] != "player")
                 thing.update(moves=moves, touch=touch)
@@ -491,6 +527,81 @@ def every_way_to_move_and_steer_works():
                     if GAME_OVER in r.sounds() or VICTORY in r.sounds():
                         break
                 assert not r.get("rig_outside"), (steer, moves, touch)
+
+
+def on_the_ground(speed, mine, its, picture, lives=9, many=1):
+    d = json.loads(json.dumps(GAMES["puddlejump"]))
+    d["numbers"].update(speed=speed, lives=lives, goal=0, harder="none")
+    me, puddle, stone, _ = d["move"]["things"]
+    me["big"] = mine
+    puddle.update(big=its, picture=picture, many=many)
+    d["move"]["things"] = [me, puddle]
+    return d
+
+
+def every_puddle_can_be_jumped():
+    """At every speed and size, small and large, there is a fifth of a second and more in which a tap clears it."""
+    for shape in SHAPES[0], (960, 568):
+        for picture in "puddle", "tall":
+            least = 9999
+            for speed in 1, 5, 9:
+                for mine, its in (1, 1), (2, 2), (3, 3), (1, 3), (3, 1):
+                    d = on_the_ground(speed, mine, its, picture)
+                    d["pictures"]["tall"] = {"grid": ["9" * 16] * 16}
+
+                    def hit(tap):
+                        """The frame a heart is lost in, or None; a tap in frame `tap`."""
+                        r = Rig(d, *shape)
+                        r.frame()
+                        r.press(r.buttons()[0].middle())
+                        for n in range(600):
+                            r.frame((r.w // 2, 60) if n == tap else None)
+                            if r.bge.lives < 9:
+                                return n
+                            if r.bge.score:
+                                return None
+                        raise AssertionError("nothing came")
+                    at = hit(-1)
+                    good = [n for n in range(at - 90, at + 1) if hit(n) is None]
+                    assert good and good == list(range(good[0], good[-1] + 1)), (shape, picture, speed, mine, its, good)
+                    least = min(least, len(good) * 20)
+            print("  %dx%d, %s: %d ms to tap in at the least" % (*shape, picture, least))
+            assert least >= 200, least
+
+
+def no_two_come_too_close():
+    """One who jumps in time loses nothing in fifty, at every speed, also as it gets faster."""
+    for shape in SHAPES[0], (960, 568):
+        for speed, big in (1, 1), (3, 2), (6, 3), (9, 1), (9, 2), (9, 3):
+            d = on_the_ground(speed, 2, big, "puddle", lives=1, many=6)
+            d["numbers"].update(goal=50, harder="both")
+            how, seconds = Player(d, shape, seed=speed).play()
+            assert how == "won", (shape, speed, big, how)
+
+
+def the_house_is_at_the_end_of_the_road():
+    """A rare thing on the ground comes, and never first; whoever reaches it has won."""
+    for seed in range(1, 7):
+        d = on_the_ground(3, 2, 2, "puddle", lives=3, many=2)
+        d["move"]["things"].append({"name": "house", "picture": "rock", "moves": "along", "touch": "win", "many": 1,
+                                    "big": 3, "rare": True})
+        how, seconds = Player(d, SHAPES[0], seed=seed).play()
+        print("  reached after %.0f s" % seconds)
+        assert how == "won" and seconds > 6, (seed, how, seconds)
+
+
+def stars_over_puddles_can_be_won():
+    """Only the stars in the air count, and the puddles only hurt."""
+    for shape in SHAPES[0], (960, 568):
+        d = on_the_ground(2, 2, 2, "puddle", lives=3, many=3)
+        d["move"]["things"][1].pop("away")
+        d["pictures"]["star"] = GAMES["dragonstars"]["pictures"]["star"]
+        d["move"]["things"].append({"name": "star", "picture": "star", "moves": "across", "touch": "point", "many": 2,
+                                    "big": 1})
+        d["numbers"]["goal"] = 20
+        how, seconds = Player(d, shape).play()
+        print("  %dx%d: %s after %.0f s" % (*shape, how, seconds))
+        assert how == "won" and seconds < 180, (shape, how, seconds)
 
 
 def an_image_takes_a_game():
