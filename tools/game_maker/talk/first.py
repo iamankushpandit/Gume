@@ -275,7 +275,7 @@ def stands(g):
     if not jumps(g):
         g["move"].pop("ground", None)
     elif colours.contrast(g["move"].get("ground", g["look"]["ground"]), g["look"]["ground"]) < 1.5:
-        g["move"]["ground"] = next(c for c in ("leaf", "tan", "night") if colours.contrast(c, g["look"]["ground"]) >= 1.5)
+        g["move"]["ground"] = next(c for c in ("leaf", "sand", "night") if colours.contrast(c, g["look"]["ground"]) >= 1.5)
 
 
 def _move(g, guess):

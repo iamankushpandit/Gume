@@ -27,6 +27,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "talk" / "bench"))
 import run_match  # noqa: E402
 import run_wall  # noqa: E402
+from describe import colours  # noqa: E402
 from describe import ready as sets  # noqa: E402
 from talk import actions, brain, first, lines, match, replay, reply, scenes, table, together, wall_in  # noqa: E402
 from talk import talk as talking  # noqa: E402
@@ -551,6 +552,12 @@ def test_it_jumps_over():
             talk.text(words)
             table.checked(talk.description)
         assert first.jumps(talk.description)
+    # On every colour there is, there is ground that can be seen.
+    for behind in colours.NAMES:
+        g = json.loads(json.dumps(talk.description))
+        g["look"]["ground"] = behind
+        first.stands(g)
+        assert g["move"]["ground"] in colours.NAMES and colours.contrast(g["move"]["ground"], behind) >= 1.5, (behind, g["move"]["ground"])
     # And back to another way to steer: the ground and the points for a jump go.
     for to in ("side to side", "tap to rise", "follow finger"):
         done = actions.do(talk.description, ["set", "/move/steer", to])
