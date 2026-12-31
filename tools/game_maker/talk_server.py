@@ -388,9 +388,10 @@ def live(asked):
     if asked.model:
         import model
         from talk.brain import Brain
+        port, key = model.door()
         starting = threading.Thread(target=model.start, args=(asked.model, lambda line: print(line, flush=True)), daemon=True)
         starting.start()
-        brain = Brain(model.PORT, coming=starting.is_alive)
+        brain = Brain(port, coming=starting.is_alive, key=key)
     return talk_live.Live(brain, ears, asked.engine, asked.games, asked.card)
 
 

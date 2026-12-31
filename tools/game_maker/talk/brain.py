@@ -43,13 +43,15 @@ class Stop(threading.Event):
 
 
 class Brain:
-    def __init__(self, port, host="127.0.0.1", coming=lambda: False):
+    def __init__(self, port, host="127.0.0.1", coming=lambda: False, key=""):
         """`coming` says whether the model is still being started: until then
         what it is asked waits for it. Refused at once, a talk begun in the
-        first seconds was told that nothing could be written."""
+        first seconds was told that nothing could be written. `key` is what
+        the server wants to hear before it answers (model.door())."""
         if host not in HERE:
             raise ValueError("The model is on this computer, or it is not used.")
         self.host, self.port, self.coming = host, port, coming
+        self.head = {"Content-Type": "application/json", **({"Authorization": "Bearer " + key} if key else {})}
 
     def can(self):
         """Whether it is worth offering: it is there, or still starting."""
@@ -87,7 +89,7 @@ class Brain:
                 except OSError:
                     pass
             stop.also = hang_up
-            line.request("POST", "/v1/chat/completions", json.dumps(body), {"Content-Type": "application/json"})
+            line.request("POST", "/v1/chat/completions", json.dumps(body), self.head)
             answer = line.getresponse()
             if answer.status != 200:
                 return None

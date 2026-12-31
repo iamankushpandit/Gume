@@ -24,6 +24,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -327,7 +328,7 @@ class TheModel(unittest.TestCase):
         import http.server
         import model
         from unittest import mock
-        asked_of = []
+        asked_of, keys = [], []
 
         class Stub(http.server.BaseHTTPRequestHandler):
             def log_message(self, *a):
@@ -338,6 +339,7 @@ class TheModel(unittest.TestCase):
                 self.end_headers()
 
             def do_POST(self):
+                keys.append(self.headers["Authorization"])
                 asked_of.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
                 self.send_response(200)
                 self.end_headers()
@@ -346,7 +348,7 @@ class TheModel(unittest.TestCase):
 
         stub = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Stub)
         threading.Thread(target=stub.serve_forever, daemon=True).start()
-        with tempfile.TemporaryDirectory() as home, mock.patch.object(model, "PORT", stub.server_address[1]), \
+        with tempfile.TemporaryDirectory() as home, mock.patch.object(model, "_door", (stub.server_address[1], "a key")), \
                 mock.patch.dict(os.environ, {"BRAINO_VOICE": "stand-in"}):
             os.environ.pop("BRAINO_MODEL_URL", None)
             for key, title in ((None, None), ("default", "Puddle Hop")):
@@ -357,7 +359,34 @@ class TheModel(unittest.TestCase):
                 finally:
                     live.close()
         stub.shutdown()
-        self.assertEqual(len(asked_of), 1)
+        self.assertEqual((len(asked_of), keys), (1, ["Bearer a key"]))
+
+    def test_the_models_server_has_a_new_port_and_key_at_each_start(self):
+        """No website open in the same browser can guess them, and the key is
+        on no command line."""
+        import model
+        seen = []
+
+        class Program:
+            returncode = 1
+
+            def __init__(self, argv, env=None, **_k):
+                seen.append((argv, env["LLAMA_API_KEY"]))
+
+            def poll(self):
+                return 1
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ), mock.patch.object(model.subprocess, "Popen", Program), \
+                mock.patch.object(model.local, "ends_with_this_process", lambda p: None), mock.patch.object(model, "_server", None), \
+                mock.patch.object(model, "server_exe", lambda: Path(home) / "llama-server"), mock.patch.object(model, "model_path", lambda k: Path(home)), \
+                mock.patch.object(model, "_door", None):
+            os.environ.pop("BRAINO_MODEL_URL", None)
+            for _ in range(3):
+                self.assertFalse(model.start("small", lambda line: None))
+        self.assertEqual(len({key for _argv, key in seen}), 3)
+        self.assertGreater(len({argv[argv.index("--port") + 1] for argv, _key in seen}), 1)
+        for argv, key in seen:
+            self.assertGreaterEqual(len(key), 32)
+            self.assertNotIn(key, " ".join(argv))
 
 
 if __name__ == "__main__":
