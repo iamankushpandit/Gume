@@ -298,8 +298,7 @@ String Board::ntpServer() {
 }
 
 void Board::setNtpServer(const String& server) {
-    const String value = server.length() > 0 ? server : String(DEFAULT_NTP_SERVER);
-    prefs_.putString("ntpServer", value);
+    prefs_.putString("ntpServer", server.length() > 0 ? server.c_str() : DEFAULT_NTP_SERVER);
 }
 
 bool Board::isWifiConnected() {
@@ -573,6 +572,13 @@ void Board::beginTimeSync() {
     timeSyncState_ = TimeSyncState::Connecting;
 }
 
+namespace {
+void waitOutRest() {
+    const uint32_t from = millis();
+    while (millis() - from < RadioRest::REST_MS) SleepPower::waitForRadio();
+}
+}  // namespace
+
 /* THE WI-FI SCREEN'S SCAN STARTS FROM A STATION JUST STARTED. Stopped, a rest,
  * the driver down, a rest, and up again (RadioRest.h). Stopping it stops the
  * time client too, so it counts as not set up: left as it was, a console that
@@ -584,10 +590,10 @@ void Board::freshStation() {
     if (SleepPower::joinNeedsAskingAgain()) {
         joinAgain_.stop();
         sntpConfigured_ = false;
-        if (SleepPower::stopStation()) delay(RadioRest::REST_MS);
+        if (SleepPower::stopStation()) waitOutRest();
     }
     WiFi.mode(WIFI_OFF);
-    delay(RadioRest::REST_MS);
+    waitOutRest();
     /* The station restarts here, and a restart is where the core hands the
      * interface its name. */
     applyWifiHostname();
