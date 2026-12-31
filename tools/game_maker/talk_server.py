@@ -48,7 +48,7 @@ MOST_JSON = 64 * 1024
 MOST_SOUND = 20 * 16000 * 2 + 4096      # twenty seconds at 16 kHz, 16 bits
 MOST_PIECE = 64 * 1024                  # two seconds, sent every half second while the button is held
 MOST_EDITS = 80
-GAME_FILE = re.compile(r"/api/game/([a-z][a-z0-9]{1,14})/([0-9]{1,5}|pick-[a-z0-9-]{1,24})/"
+GAME_FILE = re.compile(r"/api/game/([a-z][a-z0-9]{1,14})/([0-9]{1,5}|pick-[a-z0-9-]{1,24})(?:\.[0-9]{1,9})?/"
                        r"(description\.json|game\.txt|game\.wasm|page-[0-9]{1,2}\.wasm)")
 RULES = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; "
          "media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; "
@@ -388,8 +388,9 @@ def live(asked):
     if asked.model:
         import model
         from talk.brain import Brain
-        brain = Brain(model.PORT)
-        threading.Thread(target=model.start, args=(asked.model, lambda line: print(line, flush=True)), daemon=True).start()
+        starting = threading.Thread(target=model.start, args=(asked.model, lambda line: print(line, flush=True)), daemon=True)
+        starting.start()
+        brain = Brain(model.PORT, coming=starting.is_alive)
     return talk_live.Live(brain, ears, asked.engine, asked.games, asked.card)
 
 
