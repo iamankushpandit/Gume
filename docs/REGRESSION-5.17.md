@@ -42,20 +42,22 @@ stands in the last column:
 | A piece is thrown out while it is in use, or the wrong one read | `vm_rv32_test.cpp`: random reads through every size of window | branch |
 | A damaged piece is taken for a good one | `vm_rv32_test.cpp` | branch |
 | The window is chosen larger than the memory allows | `vm_window_test.cpp`; on a board, `board_regression.py`: the least free memory | branch, board |
-| A game reaches outside its own memory | `vm_rv32_test.cpp` for the runner. The calls it makes: today's are held by `wasm_sandbox_test.cpp` and `wasm/sandbox/check.py`, for WebAssembly | GAP |
-| A game that never returns keeps the console | `vm_rv32_test.cpp`: the runner stops it at three seconds. In the console, `wasm/stuck/check.py` and `wasm/stuck/on_chip.py` for WebAssembly; the same games as `game.rv` | branch, GAP |
-| A call is missing from the one table, or means something else on one console | `check_privacy.py` reads WebAssembly's links. It has to read the new table | GAP |
-| A game gives another sum on one console than on the others | One game with a sum in its log, played by the PC build, `env:qemu_cards`, Android's emulator and the Pi's image | GAP |
-| Memory is lost at each opening | `wasm/sandbox/fifty.py` on the PC, `wasm/stuck/on_chip.py` on the ESP32's own code: fifty openings; `board_regression.py`, `fifty` | CI, board |
+| A game reaches outside its own memory, or has the console write into its program | `vm_rv32_test.cpp`; in the console `wasm/rv/check.py`, games `rvoutside`, `rvpointer` and `rvcalls` | branch |
+| A game that never returns, or calls itself for ever, keeps the console | `vm_rv32_test.cpp`; in the console `wasm/rv/check.py`, `rvnever` and `rvdeep`. On the ESP32's own code `wasm/stuck/on_chip.py` has such games for WebAssembly only | branch, GAP |
+| A call is missing from the one table, or stands at another number than the game maker's header says | `check_privacy.py`, as that branch has it: the same calls, in the same order | branch |
+| A game gives another sum on one console than on the others | `wasm/rv/check.py`'s `rvsums` works its sums out and says "all well", on the PC. The same game played by the emulated ESP32, Android's emulator and the Pi's image: nothing yet | branch, GAP |
+| Memory is lost at each opening | `wasm/sandbox/fifty.py` on the PC, `wasm/stuck/on_chip.py` on the ESP32's own code: fifty openings, of a `game.wasm` until the packer and the boards change over; `board_regression.py`, `fifty` | CI, board |
 
 ## The card
 
 | What can break | What would notice | |
 |---|---|---|
-| An old card, with `game.wasm`, is neither played nor refused in words | Nothing yet: the words are not written | GAP |
-| A file cut short, changed, or gone in the middle | `wasm/sandbox/check.py` and `two_folders.py`, for today's files; the same for a `game.rv` | GAP |
-| A card taken out while a piece is needed | `vm_rv32_test.cpp`: the runner ends the game. The console around it, on the PC with a folder taken away: nothing yet; on a board, by hand | branch, GAP, hand |
-| A file nobody approved is played | `card_grant_test.cpp`, `wasm/sandbox/check.py`: they hold `game.wasm`'s sum, and have to hold `game.rv`'s | GAP |
+| An old card, with `game.wasm`, is neither played nor refused in words | Nothing yet. It still plays today; the refusal comes as WebAssembly goes, with a test that reads its words | GAP |
+| A file cut short, changed, replaced, or from a later Braino | `vm_game_file_test.cpp` for the reader; `wasm/rv/check.py`: none of them is played | branch |
+| A card taken out while a piece is needed | `vm_rv32_test.cpp`: the runner ends the game. The console around it: to be added to `wasm/rv/check.py`. On a board, "Put the card back in": by hand | branch, GAP, hand |
+| A damaged picture is shown, or ends the game | `card_picture_test.cpp`, `wasm/rv/check.py`'s `rvshows`: "Picture not found" in its place, and the game goes on | branch |
+| Two cards hold a game of one name, and it reads from the wrong one | `wasm/sandbox/two_folders.py` for `game.wasm`; to be added to `wasm/rv/check.py` | GAP |
+| A file nobody approved is played | `card_grant_test.cpp` for the rule; `wasm/rv/check.py`: another game under an approved one's name is not played | CI, branch |
 | A save is lost, or written over by nothing | `card_writes_test.cpp`, `card_best_score_test.cpp`, `card_saves_test.cpp` | CI |
 | What the packer makes, no console plays | The walk with card games opens what `tools/pack_card_games.py` packed, the tool a release uses | CI |
 | A new card in an older console | By hand, with 5.16.0 on one board | hand |
