@@ -132,12 +132,12 @@ def share(pic, colour):
 
 
 class Console:
-    def __init__(self, program, work, wasm, extra=None):
+    def __init__(self, program, work, wasm, extra=None, write=make.write):
         self.work = work
         apps = os.path.join(work, "apps")
         for gid, (title, data) in wasm.items():
             make.GAMES[gid] = (title, data)
-        make.write(apps, list(wasm))
+        write(apps, list(wasm))
         ids = list(wasm)
         gvis = b"".join(struct.pack("<H", visibility_key(g) | SHOWN_BIT) for g in ids)
         gvis += b"\0" * (2 * VISIBILITY_SLOTS - len(gvis))

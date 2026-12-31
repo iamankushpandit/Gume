@@ -137,6 +137,12 @@ void closeMark();
 /* Carry out what the last call into the app asked for (see Run::appLog). */
 void settleRequests();
 
+/* The one door through which a game takes memory of the console's that wasm3
+ * does not take itself: the file of a wasm game, and everything of a game in
+ * pieces. All of it goes back when the game closes (unload()). */
+void* takeMemory(size_t bytes);
+void giveMemory(void* p);
+
 /* Work on the card for a host function: on the console's stack, and not
  * charged to the game's three seconds (WasmGuard.h, CARD_WAIT_MS). */
 void cardWork(void (*fn)());

@@ -596,6 +596,10 @@ allocations, and its baseline holds today's seventeen lines: an eighteenth
 fails, and so does an allocation anywhere else. (The baseline's entries in
 `src/hal/` are its tasks and the sound's lock, each made once at boot.)
 
+A game in pieces (`PieceGame.cpp`, one file `game.rv`) takes its memory and
+its window through the same door, `WasmRun::takeMemory()`, and gives it back
+in `unload()` too, so it adds no line of its own.
+
 **Seven system screens share one block of static RAM, and are in it only while
 open.** Settings, Wi-Fi, Scores, Progress, About, System Info and Nearby are there; the first six were static
 instances for the life of the device, about 14 KB with one of them up at a time
@@ -3047,8 +3051,8 @@ src/ui/                   Renderer, TftRenderer, Type (the type scale:
                           mask), Stops (what a
                           screen says about its board: whether the d-pad's
                           selector may stop on it just now)
-src/vm/                   the runner for card games in pieces, which no image
-                          uses yet: Rv32 (a RISC-V machine), Pages (the
+src/vm/                   the runner for card games in pieces, which Linux
+                          and Android play and no board yet: Rv32 (a RISC-V machine), Pages (the
                           512-byte pieces of a game that are in memory),
                           Window (how many a console has room for), GameFile
                           (game.rv, the one file a game is: its head, its
@@ -3062,7 +3066,8 @@ src/wasm/                 games from a card (behind GUME_CARD_GAMES):
                           CardGrant (who may play one; both pure,
                           host-tested), CardLook (when a board lists its
                           card again; pure, host-tested), WasmApp (loads a game and links what
-                          it may call), CardCalls (every call a card
+                          it may call), PieceGame (a game in pieces, one file
+                          game.rv, on the runner in src/vm/), CardCalls (every call a card
                           game can make, in one table by number), WasmDraw and
                           WasmPlay (those calls), NoPicture ("Picture not
                           found", where a game's picture is not to be had),

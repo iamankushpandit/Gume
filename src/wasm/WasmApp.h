@@ -75,6 +75,7 @@ public:
 private:
     void load(AppContext& host);
     void start(AppContext& host);
+    void startInPieces(AppContext& host, const char* wantHash);
     void restWifi(AppContext& host);
     void wakeWifi(AppContext& host);
 

@@ -21,6 +21,15 @@ games: a board's slot, the RG40XX V's second slot, a USB card reader or
 stick on a Raspberry Pi, or an Android tablet's card slot or USB stick (not
 the Meta Portal+, which takes none).
 
+A game may be one file `game.rv` in place of `game.wasm`: its program, its
+pictures and a sum for every 512 bytes of it, which `tools/pack_rv.py` makes
+from the game's C. The console keeps the pieces in use in memory and reads the
+others from the card as they are needed. Linux and Android play it; the ESP32
+boards do not yet. Where a folder holds both, `game.rv` is the game. What is
+said below of the SHA-256 of `game.wasm` and of the approval holds for
+`game.rv` too. It may be 4 MB at the most, and since its pictures are inside
+it, it has no `data1.bin`.
+
 A line of `game.txt` that starts with `#` is a comment. The games this
 repository ships keep their licence notice there, in the copy beside the
 source and in the copy a release packs (`braino-<version>-card-games.zip`,

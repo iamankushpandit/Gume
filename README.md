@@ -3298,6 +3298,7 @@ src/
     CardScores.cpp      a card game's best scores, read for the Scores app
     CardBench.h         what only a bench image does: bare files, wasm-put, the log
     WasmApp.cpp         loads, links and runs one app; the log, on a bench
+    PieceGame.cpp       a game in pieces, one file game.rv, on the runner in vm/
     WasmLog.h           how much an app may make the console log (pure, host-tested)
     WasmClip.h          where an app's drawing may land (pure, host-tested)
     WifiRest.h          a board's Wi-Fi while an app is open (pure, host-tested)

@@ -110,4 +110,22 @@ private:
     bool inCall_ = false;
 };
 
+/* The clock of a game in pieces (vm/Rv32.h holds the limit itself): the
+ * console's, with the waiting for the card taken out as Guard takes it out.
+ * In microseconds, and only ever as much as was handed in: a wait counted in
+ * whole milliseconds can be longer than the time that has gone by, and then
+ * the clock has run backwards and the call seems to have taken an hour. */
+class WaitedClock {
+public:
+    void begin() { waitedUs_ = 0; }
+    void waited(uint32_t us) {
+        const uint32_t left = CARD_WAIT_MS * 1000u - waitedUs_;
+        waitedUs_ += us < left ? us : left;
+    }
+    uint32_t at(uint32_t nowUs) const { return nowUs - waitedUs_; }
+
+private:
+    uint32_t waitedUs_ = 0;
+};
+
 }  // namespace WasmGuard

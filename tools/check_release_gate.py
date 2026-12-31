@@ -723,6 +723,7 @@ HELD_TESTS = (
     ("cards", "wasm/sandbox/two_folders.py", ""),
     ("cards", "wasm/sandbox/wake.py", "{apps}/tapsquare"),
     ("cards", "wasm/stuck/check.py", ""),
+    ("cards", "wasm/rv/check.py", ""),
     ("cards", "wasm/stuck/no_memory.py", ""),
 )
 

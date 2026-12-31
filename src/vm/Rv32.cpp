@@ -52,6 +52,8 @@ __attribute__((noinline)) uint32_t wholeUp(float v) {
 
 }  // namespace
 
+const char Rv32::TOO_LONG[] = "one call of it took longer than three seconds";
+
 void Rv32::begin(Pages& pages, uint8_t* memory, uint32_t memoryBytes, Calls& calls, Env& env) {
     pages_ = &pages;
     memory_ = memory;
@@ -93,7 +95,7 @@ bool Rv32::write(uint32_t at, const void* src, uint32_t n) {
 
 __attribute__((noinline)) bool Rv32::late() {
     if (!env_->keepGoing()) why_ = "it was stopped";
-    else if (env_->micros() - began_ > LONGEST_US) why_ = "one call of it took longer than three seconds";
+    else if (env_->micros() - began_ > LONGEST_US) why_ = TOO_LONG;
     return why_ != nullptr;
 }
 
