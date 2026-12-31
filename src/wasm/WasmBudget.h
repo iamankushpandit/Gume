@@ -27,7 +27,10 @@
  * by what is really left (WasmApp.cpp, compileJob() and load()).
  *
  * Free memory here is what an allocation can be given: heap_caps_get_free_size(
- * MALLOC_CAP_8BIT). ESP.getFreeHeap() counts more, see NOT_USABLE.
+ * MALLOC_CAP_8BIT). ESP.getFreeHeap() counts more, see NOT_USABLE. On an
+ * ESP32-S3 that includes megabytes of extra memory, which a game can have; what
+ * must stay free for the radio and the console is the chip's own
+ * (WasmMemory.h), and with the extra counted in it was never found missing.
  *
  * Where the costs are from: the log's `heap after ...` lines for five games in
  * Espressif's QEMU (wasm/stuck/on_chip.py, 29 December 2026), and for the one

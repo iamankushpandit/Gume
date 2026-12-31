@@ -9,6 +9,7 @@
 
 #include "AppRuntime.h"
 
+#include <esp_heap_caps.h>
 #include <esp_chip_info.h>
 #include <string.h>
 #include "AppVersion.h"
@@ -85,13 +86,16 @@ void BrainoApp::logIdentity() {
      * the firmware, means nothing off this board, and is reissued by a factory
      * reset -- see Board::deviceId(). If you genuinely need the MAC while
      * holding the board, esptool reads it off the chip. */
+    /* The extra memory is asked of the heap: ESP.getPsramSize() answers 0
+     * unless the build says BOARD_HAS_PSRAM, and said so on two boards whose
+     * eight megabytes were in use. */
     Serial.printf("[boot] device=%s "
                   "chip=%s rev=%u cores=%u flash=%luKB psram=%luKB\n",
                   board_.deviceId(),
                   ESP.getChipModel(), (unsigned)ESP.getChipRevision(),
                   (unsigned)chip.cores,
                   (unsigned long)(ESP.getFlashChipSize() / 1024),
-                  (unsigned long)(ESP.getPsramSize() / 1024));
+                  (unsigned long)(heap_caps_get_total_size(MALLOC_CAP_SPIRAM) / 1024));
 
     /* THERE IS NO `id=` FIELD HERE, AND THERE MUST NOT BE ONE AGAIN.
      *
