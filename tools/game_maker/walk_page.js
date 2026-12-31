@@ -428,6 +428,14 @@ const LIVE_WALKS = {
     await js(`{ const i = document.querySelector("#board .edit input"); i.value = "Puddle Day"; i.dispatchEvent(new Event("input")); document.querySelector("#board .edit").requestSubmit(); }`);
     await press("Make it", "#actions"); await state("playing"); await toCard("Puddle Day", true);
   },
+  /* The same with something to catch in the air: that is what counts then. */
+  async leap() {
+    await type("a frog who jumps over puddles and catches stars"); await press("whole game now"); await state("storyboard");
+    await until(`document.getElementById("stage").innerText.includes("Tap the game to jump")`, "how it is played");
+    const board = await js(`document.getElementById("board").innerText`);
+    check(/Star\s+goes across; touching it gives a point/.test(board) && /Puddle\s+comes along the ground; touching it takes a heart/.test(board), "the stars and the puddles are not what was said");
+    await screen("leap"); await toCard();
+  },
   /* What is jumped over comes along the ground, and a tap is a jump. */
   async frog() {
     await type("a frog jumps over puddles"); await said("jumps over puddles"); await byEngine(); await wait(700); await screen("frog");
