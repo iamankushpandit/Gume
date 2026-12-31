@@ -105,12 +105,19 @@ EXPERIMENTAL_FLAG = re.compile(r"-D\s*GUME_EXPERIMENTAL\s*=\s*1\b")
 # A change to any of these changes every board's build, so every product
 # environment is rebuilt rather than reasoned about. `src/hal/` is here because
 # it is where the board profile is consumed; `include/boards/` because it is
-# where the board is described.
+# where the board is described. What plays a game from a card is here too: it
+# runs in the memory the board has left, which is another amount on each, and
+# two boards have another processor. partitions.csv is every board's flash.
 PRODUCT_WIDE = (
     "platformio.ini",
+    "partitions.csv",
     "include/BoardProfile.h",
     "include/BoardConfig.h",
     "src/hal/",
+    "src/vm/",
+    "src/wasm/",
+    "src/engine/AppRuntimeWasm",
+    "wasm/braino.h",
 )
 
 # The reference product environment. A change under src/ or include/ that is
@@ -144,11 +151,10 @@ NOT_PC = re.compile(r"^(docs|site|cases|data|test|lang|tools|wasm|\.github|\.vsc
                     r"|^partitions\w*\.csv$|^\.git(attributes|ignore)$|^LICENSE$")
 # What the walks (walk.yml) run with besides the PC build itself: the two
 # that walk, those that turn About's pages, play the quizzes, try what a phone may do and
-# set every variable a test sets, the workflow that runs them, and the card
-# game the card-games walk opens,
-# wasm/tapsquare/ against wasm/braino.h, and the checks run after it on games
-# made for them, wasm/sandbox/, which try the bench tool and the mask it puts
-# over its logs as well. A change to any of them walks again: otherwise a
+# set every variable a test sets, the workflow that runs them, all of wasm/ --
+# the card games the card-games walk opens, packed as a release packs them,
+# and the checks run after it on games made for them, which try the bench tool
+# and the mask it puts over its logs as well -- and what packs them. A change to any of them walks again: otherwise a
 # broken walk is first seen on a release tag.
 WALK_INPUTS = ("tools/pc_tests.py", "tools/walk_test.py", "tools/walk_consoles_test.py",
                "tools/driver.py", "tools/driver_pc.py", "tools/walk_parts.py",
@@ -156,7 +162,8 @@ WALK_INPUTS = ("tools/pc_tests.py", "tools/walk_test.py", "tools/walk_consoles_t
                "tools/phone_guard_test.py", "tools/test_switches_test.py",
                "tools/pi_crash_test.py", "tools/driver_pi.py",
                ".github/workflows/walk.yml",
-               "wasm/braino.h", "wasm/tapsquare/", "wasm/sandbox/",
+               "wasm/", "tools/pack_card_games.py", "tools/game_maker/card.py", "tools/game_maker/local.py",
+               "tools/wasm_depth.py", "tools/wasm_budget.py",
                "tools/wasm_bench.py", "tools/check_identifiers.py")
 
 # What the walks' scripts use in turn, and the two other workflows whose own

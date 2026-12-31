@@ -45,7 +45,11 @@ on:
     paths:
       - "host/**"
       - "src/hal/**"
+      - "src/vm/**"
+      - "src/wasm/**"
+      - "src/engine/AppRuntimeWasm*"
       - "include/**"
+      - "wasm/braino.h"
       - "tools/wasm3_patch.py"
       - "tools/pi_qemu_smoke.sh"
       - "tools/driver_pi.py"

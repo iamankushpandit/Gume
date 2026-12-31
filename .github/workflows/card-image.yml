@@ -51,7 +51,11 @@ on:
     paths:
       - "host/**"
       - "src/hal/**"
+      - "src/vm/**"
+      - "src/wasm/**"
+      - "src/engine/AppRuntimeWasm*"
       - "include/**"
+      - "wasm/braino.h"
       - "tools/wasm3_patch.py"
       - "tools/card_inputs.py"
       - "tools/find_os_base.py"

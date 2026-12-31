@@ -198,7 +198,7 @@ NOT_A_CHECK = (("pi-image.yml", "publish"), ("card-image.yml", "publish"))
 # its job is still green, and nothing was tested.
 HELD_STEPS = (
     ("walk.yml", "walk", "cmake --build build/walk", None),
-    ("walk.yml", "walk", "wasm/tapsquare/build.sh", "inputs.card-games"),
+    ("walk.yml", "walk", "tools/pack_card_games.py", "inputs.card-games"),
     ("walk.yml", "walk", "tools/pc_tests.py", None),
     ("walk.yml", "walk", "tools/run_host_tests.py", "inputs.host-tests && !cancelled()"),
     ("android.yml", "build", "cmake --build", None),
