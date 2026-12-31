@@ -40,6 +40,7 @@ from test_talk_server import Base as Served     # noqa: E402
 try:
     import talk_live
     import voice
+    from talk import lines
     from talk.stand_in import StandIn
 except ImportError as missing:
     talk_live, WHY = None, "not here yet: %s" % missing
@@ -89,7 +90,8 @@ class ATalk(Served):
         self.card = Path(self.dir.name, "card")
         self.card.mkdir()
         self.voice = voice.Voice(kind="stand-in")
-        self.talk = talk_live.Live(StandIn(), self.voice, ENGINE if IMAGES else None, Path(self.dir.name, "made"), self.card)
+        self.brain = StandIn()
+        self.talk = talk_live.Live(self.brain, self.voice, ENGINE if IMAGES else None, Path(self.dir.name, "made"), self.card)
         self.server = talk_server.Server(self.talk, 0)
         self.told = []
         inner = self.talk.emit
@@ -163,8 +165,32 @@ class ATalk(Served):
 
     def test_no_adult_there_ends_the_talk_for_now(self):
         self.say(self.IDEA)
-        self.talk._told("adult_gone", {})
+        self.say("There is no adult here.")
         self.assertEqual(self.ask("GET", "/api/cards")[0], 403)
+        self.post("/api/adult", adult=True, staying=True)
+        self.assertEqual(self.talk.now()["question"]["id"], "move.steer")
+        self.assertEqual(self.talk.now()["state"], "asking")
+
+    def test_the_first_screen_says_what_it_cannot_do(self):
+        """The talk's own sentence, word for word."""
+        page = json.loads((HERE / "web" / "page.json").read_text(encoding="utf-8"))
+        self.assertIn(lines.fill("adult_why"), page["gate"]["facts"])
+
+    def test_an_idea_it_is_not_sure_of_is_asked_with_pictures(self):
+        thinking = threading.Event()        # the AI is slow, and the pictures do not wait for it
+        self.brain.wait = lambda task, stop: task == "understand" and thinking.wait(10)
+        self.addCleanup(thinking.set)
+        self.post("/api/talk/text", text="something with a dog and bones")
+        until = time.monotonic() + 5
+        while (self.talk.now()["question"] or {}).get("id") != "which" and time.monotonic() < until:
+            time.sleep(.02)
+        q = self.talk.now()["question"]
+        self.assertEqual(q["id"], "which")
+        self.assertTrue(all(p["show"]["pic"] in talk_live.LIBRARY for p in q["picks"]))
+        self.post("/api/talk/pick", question="which", pick=q["picks"][0]["id"])
+        thinking.set()
+        self.talk.talk.settle()
+        self.assertEqual((self.talk.now()["version"], self.talk.now()["state"]), (1, "asking"))
 
     def test_who_to_call_survives_a_reload(self):
         self.say(self.IDEA)

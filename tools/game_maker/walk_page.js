@@ -340,7 +340,8 @@ const LIVE_WALKS = {
     await js(`{ const s = document.querySelector("#care select"); s.value = s.options[2].value; s.dispatchEvent(new Event("change")); }`); await screen("care-country");
     check(await js(`document.querySelectorAll("#care .numbers li").length > 0 && !document.body.innerText.includes("hit me")`), "no number, or what was told is still on the page");
     await send("Page.reload"); await state("care"); check(await js(`!!document.querySelector("#care select")`), "a reload loses who to call");
-    await press("Go on"); await said("How does your dragon fly?");
+    await press("Go on"); await said("How does your dragon fly?"); await wait(500); await screen("care-after");
+    check(await js(`document.querySelector("#stage .screen canvas")?.checkVisibility()`), "the game is not there again after the care page");
     await press("I am leaving", "#here"); await until(gate); refused();
   },
   /* A game this project ships, in the page's player, by its keys. */

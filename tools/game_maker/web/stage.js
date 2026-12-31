@@ -46,7 +46,7 @@ export function picture(game, name, size = 48) {
   return c;
 }
 
-let shape = PAGE.shapes[0], game = null, playing = null, engine = false, opening = 0, looking = -1, ring, screen, canvas, bar, said, hint, undo, redo, finger;
+let shape = PAGE.shapes[0], game = null, playing = null, engine = false, opening = 0, looking = -1, paused = false, ring, screen, canvas, bar, said, hint, undo, redo, finger;
 
 export function setup({onUndo, onRedo}) {
   const pickShape = h("select", {"aria-label": W.stage_on, onchange: e => { shape = PAGE.shapes.find(s => s.key === e.target.value); open(); }},
@@ -131,7 +131,7 @@ function fit() {
 /* page: open there; none: in the middle of play, or where the game was. */
 async function open(page) {
   const mine = ++opening, g = game, first = g?.pages.findIndex(p => p.kind === "play");
-  if (!g) { playing?.close(); return; }
+  if (!g || paused) { playing?.close(); return; }
   fit(); words();
   const still = page !== undefined && !["play", "start"].includes(kind(g, page));
   const m = engine && real && await program(g, `${real}/${still ? "page-" + page : "game"}.wasm`);
@@ -160,7 +160,7 @@ export function show(next, fresh, from = {}) {
   engine = !!from.engine; real = engine && next ? `/api/game/${next.id}/${from.version}` : "";
   if (fresh) stills.clear();
   game = next;
-  $("stage").hidden = !game;
+  $("stage").hidden = !game || paused;
   if (!game) { opening++; playing?.close(); playing = null; return; }
   if (fresh || !playing) { playing?.close(); playing = null; open(); }
   else if (playing instanceof Sketch && !engine) { playing.update(game); words(); }
@@ -172,4 +172,10 @@ export function openPage(k) {
 }
 export function start() { if (game) { open(0); $("from-start").hidden = true; } }
 export function history(canUndo, canRedo) { undo.disabled = !canUndo; redo.disabled = !canRedo; }
-export function pause(on) { if (on) { playing?.close(); } else if (playing?.closed) open(); }
+/* The care page, or no adult: nothing of the game is there until it is over. */
+export function pause(on) {
+  if (on === paused) return;
+  paused = on;
+  $("stage").hidden = on || !game;
+  if (on) { opening++; playing?.close(); } else open();
+}

@@ -48,7 +48,9 @@ function turn() {
   const el = $("turn"), key = JSON.stringify([S.heard, S.says[0]?.n]);
   if (el.dataset.turn !== key) { el.replaceChildren(...[heard()].filter(Boolean)); el.dataset.turn = key; shown = []; }
   for (const s of S.says) if (!shown.includes(s.n)) { shown.push(s.n); el.append(h("p", {class: "m"}, h("b", {}, W.says), s.text)); }
-  el.querySelectorAll(".sure,.steps").forEach(x => x.remove());
+  el.querySelectorAll(".sure,.steps,.asked").forEach(x => x.remove());
+  // After the care page the question is there again and nothing is spoken: it is read.
+  if (!S.says.length && S.question?.text && S.state !== "welcome") el.append(h("p", {class: "m asked"}, h("b", {}, W.says), S.question.text));
   const first = el.querySelector(".m"), more = guess(), list = making();
   if (more) first ? first.after(more) : el.append(more);
   if (list) el.prepend(list);
@@ -135,7 +137,7 @@ function draw() {
   $("talk").hidden = $("strip").hidden = care; $("care").hidden = !care;
   if (care) redraw($("care"), helped());
   stage.pause(care);
-  if (care) { $("stage").hidden = true; untell(); }
+  if (care) untell();
   turn(); picks();
   redraw($("actions"), (ACTIONS[S.state] || (() => []))());
   $("new").hidden = !S.game || care;
