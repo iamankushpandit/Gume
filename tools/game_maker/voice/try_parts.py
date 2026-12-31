@@ -102,38 +102,34 @@ def fetch():
             sys.exit("%s: nothing is published for %s" % (group, parts.this_computer()))
         assert not parts.missing(group)
     setup.llama()
-    parts.lend(model.server_exe().parent)
+    if model.server_exe():
+        parts.lend(model.server_exe().parent)
     setup.the_model(MODEL)
 
 
-def too_old_for_the_model():
-    """llama.cpp's ARM build is made on a newer Linux than Debian 12, which
-    FydeOS and ChromeOS may have. There the maker makes games without it. The
-    one system and the one cause that may be: anything else is a failure."""
-    name, version = platform.libc_ver()
-    if platform.system() != "Linux" or platform.machine() != "aarch64" or name != "glibc" \
-            or tuple(int(n) for n in version.split(".")[:2]) >= (2, 38):
-        return False
-    done = subprocess.run([str(model.server_exe()), "--version"], stdin=subprocess.DEVNULL, text=True,
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
-    if done.returncode and re.search(r"version `GLIBC", done.stdout):
-        print("::warning::The writing model does not start on this Linux (glibc %s): %s"
-              % (version, done.stdout.strip().splitlines()[0]), flush=True)
-        return True
-    return False
+def without_the_model():
+    """True where the maker itself says the writing model cannot start: ARM
+    with Debian 12's C library, while no build for it is recorded. Anything
+    else that does not start is a failure."""
+    why = parts.no_writing_model()
+    if why:
+        print("::warning::" + why, flush=True)
+    return bool(why)
 
 
 def start():
     ear = parts.hearing()
     # whisper-server has no --version; --help loads the same libraries.
-    ok, old = True, too_old_for_the_model()
+    ok = True
     for name, argv in (("Node", [parts.node(), "--version"]),
-                       ("llama.cpp", [model.server_exe(), "--version"]),
+                       ("llama.cpp", None if without_the_model() else [model.server_exe(), "--version"]),
                        ("whisper.cpp", ear.command + ["--help"])):
+        if not argv:
+            continue
         done = subprocess.run([str(a) for a in argv], stdin=subprocess.DEVNULL, text=True,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
         said = (done.stdout.strip().splitlines() or ["(nothing)"])[0]
-        ok = ok and (done.returncode == 0 or (old and name == "llama.cpp"))
+        ok = ok and done.returncode == 0
         print("%s: %s, ended with %s" % (name, said, done.returncode), flush=True)
     return ok
 
@@ -153,6 +149,20 @@ SAID = ("Rain clouds.", "Yes.", "The second one.", "Make it faster.", "A dragon 
 PICKS = ("Rain clouds", "Nothing", "Strong wind")
 
 
+LONG = ("I want a game where a little fox catches falling stars in a basket. There are bad rain "
+        "clouds that he has to jump away from. When he has ten stars he goes home to his family.")
+
+
+def while_said(ear, pcm):
+    """(words, seconds after the button was let go), fed as a page feeds it."""
+    began = time.time()
+    for at in range(0, len(pcm), 16000):                # half a second
+        time.sleep(max(0, began + (at + 16000) / 32000 - time.time()))
+        ear.feed(bytearray(pcm[at:at + 16000]))
+    let_go = time.time()
+    return ear.done().text, time.time() - let_go
+
+
 def settings():
     """The same sentences, three times each, under each choice. A turn ran on
     when it wrote far more words than were said: that is the slow one."""
@@ -164,10 +174,14 @@ def settings():
     clips = [(s, bytes(test_voice.at_16k(b"".join(mouth.sound(mouth.say(s)))))) for s in SAID * 3]
     ear.hear(bytearray(clips[0][1]))
     plain = dict(hear.HOW)
+    long = bytes(test_voice.at_16k(b"".join(mouth.sound(mouth.say(LONG)))))
+    for _ in range(3):
+        words, took = while_said(ear, long)
+        print("a long idea, %.1f s, heard while it was said: words %.2f s after letting go: %s"
+              % (len(long) / 32000, took, words), flush=True)
     print("hearing %s, %d threads" % (os.environ.get("BRAINO_HEARING_MODEL", "as given"), ear.threads))
     try:
-        for stamps, quiet, least in ((1, 0, 0), (1, 0, 256), (1, 0, 384), (1, 0, 512),
-                                     (1, 1, 0), (0, 0, 0), (0, 1, 0), (0, 1, 384)):
+        for stamps, quiet, least in ((1, 0, 512), (1, 0, 0), (1, 0, 640), (0, 1, 384)):
             hear.CTX_LEAST = least
             hear.HOW = dict(plain, no_timestamps="false" if stamps else "true",
                             suppress_nst="true" if quiet else "false")
@@ -229,7 +243,7 @@ def page():
 
 def whole():
     page()
-    if too_old_for_the_model():
+    if without_the_model():
         return talk()
     began = time.time()
     try:
@@ -279,7 +293,7 @@ def watch():
 
 def watch_whole():
     lines = _strace("whole")
-    assert too_old_for_the_model() or model.MODELS[MODEL]["file"] in "\n".join(lines), "strace did not see the writing model"
+    assert without_the_model() or model.MODELS[MODEL]["file"] in "\n".join(lines), "strace did not see the writing model"
     # The maker keeps games and settings, so files are watch's question alone.
     return _told(lines, sorted({f for f in faults(lines) if not f.startswith(("writes ", "makes "))}))
 

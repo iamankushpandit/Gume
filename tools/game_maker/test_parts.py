@@ -13,6 +13,8 @@
 
 import hashlib
 import io
+import json
+import platform
 import re
 import shutil
 import sys
@@ -282,6 +284,64 @@ def test_the_watcher_sees_what_must_not_be():
                 '7 connect(5, {sa_family=AF_INET6, sin6_port=htons(443), '
                 'inet_pton(AF_INET6, "2600::1", &sin6_addr)}, 28) = 0'):
         assert len(faults([bad])) == 1, bad
+
+
+def test_an_older_linux_on_arm_gets_the_build_made_for_it():
+    """Debian 12 on ARM, as far as Python can tell, and three others."""
+    import model
+    import setup
+    kept = platform.libc_ver, parts.this_computer, parts.LOCK, local.WORK, local.RUNTIME, setup.DOWNLOADS
+    asked, said = [], []
+    fetch, say = setup.fetch, setup.say
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        name = "llama-b13171-bin-debian12-arm64.tar.gz"
+        (root / "downloads").mkdir()
+        with tarfile.open(root / "downloads" / name, "w:gz") as t:
+            info = tarfile.TarInfo("llama-b13171/llama-server" + parts.EXE)
+            info.size = 3
+            t.addfile(info, io.BytesIO(b"exe"))
+        lock = json.loads(parts.LOCK.read_text(encoding="utf-8"))
+        own = lock["llama_debian12"]
+        assert own["file"] == name and model.LLAMA_TAG in name
+        script = (Path(setup.__file__).parent / "installer" / "llama-debian12.sh").read_text(encoding="utf-8")
+        assert "TAG=%s\n" % model.LLAMA_TAG in script, "the ARM build is of another version"
+
+        def record(sha):
+            own.update(sha256=sha, url="")
+            (root / "lock.json").write_text(json.dumps(lock), encoding="utf-8")
+        try:
+            local.WORK, local.RUNTIME, setup.DOWNLOADS = root, root / "runtime", root / "downloads"
+            parts.LOCK = root / "lock.json"
+            setup.fetch = lambda *a: asked.append(a)
+            setup.say = said.append
+            for computer, libc, made in (("Linux-aarch64", "2.36", True), ("Linux-aarch64", "2.41", False),
+                                         ("Linux-x86_64", "2.36", False), ("Windows-AMD64", "", False)):
+                parts.this_computer = lambda c=computer: c
+                platform.libc_ver = lambda *a, v=libc: ("glibc" if v else "", v)
+                record("")
+                assert bool(parts.own_llama()) is made and bool(parts.no_writing_model()) is made
+            parts.this_computer = lambda: "Linux-aarch64"
+            platform.libc_ver = lambda *a: ("glibc", "2.36")
+            # Nothing recorded: said plainly, and nothing is downloaded for it.
+            setup.llama()
+            setup.the_model("small")
+            assert "cannot start on this computer" in said[0] and not asked and not model.server_exe()
+            assert not any("model" in what.lower() or "llama" in what for what, _n, _f in setup.plan("small"))
+            record("0" * 64)
+            try:
+                setup.llama()
+                raise AssertionError("a file that is not the one recorded was used")
+            except setup.Stopped:
+                pass
+            record(hashlib.sha256((root / "downloads" / name).read_bytes()).hexdigest())
+            assert parts.no_writing_model() is None
+            setup.llama()
+            assert model.server_exe() and not asked and parts.no_writing_model() is None
+        finally:
+            platform.libc_ver, parts.this_computer, parts.LOCK = kept[:3]
+            local.WORK, local.RUNTIME, setup.DOWNLOADS = kept[3:]
+            setup.fetch, setup.say = fetch, say
 
 
 if __name__ == "__main__":

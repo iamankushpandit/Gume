@@ -14,7 +14,9 @@ name: Game maker parts
 # its size and SHA-256 -- fetched and run on computers like a player's: Debian 12 and 13, which
 # FydeOS and ChromeOS run Linux programs in, on both processors, and a
 # Windows with nothing added to it. The publishers' own files are used as
-# they are; nothing is built, kept or published here.
+# they are, but for one: llama.cpp for ARM with Debian 12, which its publisher
+# does not make and the first job builds. Nothing is published here, and that
+# file is kept for a day.
 #
 # The whole maker runs with no network at all, and again with strace reading
 # every address any part of it speaks to: after the downloads, one try to
@@ -40,7 +42,35 @@ permissions:
   contents: read
 
 jobs:
+  llama-debian12:
+    name: llama.cpp for ARM with Debian 12
+    # The publisher's ARM build needs a newer Linux than Debian 12, so this
+    # one is made here from the same commit. Once its checksum is in
+    # versions.lock.json every build must give those bytes again.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Build it with no network
+        run: sh tools/game_maker/installer/llama-debian12.sh made
+      - name: The same bytes as recorded
+        run: |
+          want=$(jq -r .llama_debian12.sha256 tools/game_maker/versions.lock.json)
+          got=$(sha256sum made/*.tar.gz | cut -d' ' -f1)
+          echo "recorded: ${want:-nothing yet}; built: $got, $(stat -c %s made/*.tar.gz) bytes"
+          if [ -z "$want" ]; then echo "::warning::No checksum is recorded yet for this build: $got"
+          else [ "$want" = "$got" ]; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: llama-debian12
+          path: made/*.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
   linux:
+    needs: llama-debian12
     name: Debian ${{ matrix.debian }} on ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -62,6 +92,13 @@ jobs:
         run: |
           printf 'FROM debian:%s-slim\nRUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl strace\n' \
             '${{ matrix.debian }}' | docker build -t bare -
+
+      - name: The llama.cpp made for this Linux
+        if: ${{ matrix.debian == '12' && endsWith(matrix.runner, '-arm') }}
+        uses: actions/download-artifact@v8
+        with:
+          name: llama-debian12
+          path: .game-maker/downloads
 
       - name: Fetch the parts, each checked against its checksum
         run: |
@@ -93,7 +130,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           docker run --rm -v "$PWD:/maker" -w /maker bare $TRY settings
-          for try in HEARING_MODEL=base-q5_1 HEARING_MODEL=base.en-q5_1 HEARING_MODEL=base.en SPEAKING_MODEL=kristin; do
+          for try in HEARING_MODEL=base.en SPEAKING_MODEL=kristin; do
             docker run --rm -e "BRAINO_$try" -v "$PWD:/maker" -w /maker bare sh -c "$TRY fetch && $TRY settings"
           done
 

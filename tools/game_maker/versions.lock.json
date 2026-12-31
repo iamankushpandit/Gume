@@ -270,6 +270,15 @@
    }
   }
  ],
+ "llama_debian12": {
+  "note": "llama.cpp for a Linux on ARM with a C library older than the publisher's build needs. installer/llama-debian12.sh builds it and always gives these bytes. No address yet: it is taken from the file BRAINO_LLAMA_ARCHIVE names, or from the downloads folder.",
+  "computer": "Linux-aarch64",
+  "older_than_glibc": "2.38",
+  "file": "llama-b13171-bin-debian12-arm64.tar.gz",
+  "url": "",
+  "size": 0,
+  "sha256": ""
+ },
  "windows_runtime": {
   "name": "Microsoft Visual C++ Redistributable (x64)",
   "version": "as published 11 December 2026",

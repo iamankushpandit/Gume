@@ -197,6 +197,39 @@ def gather(group, fetch):
     return True
 
 
+def own_llama():
+    """The entry of the llama.cpp made for this computer when the publisher's
+    is too new for its C library; None anywhere else."""
+    own = json.loads(LOCK.read_text(encoding="utf-8"))["llama_debian12"]
+    name, version = platform.libc_ver()
+    if this_computer() != own["computer"] or name != "glibc":
+        return None
+    here, needs = ([int(n) for n in v.split(".")[:2]] for v in (version, own["older_than_glibc"]))
+    return own if here < needs else None
+
+
+def own_llama_archive():
+    """That build's file, if it came with the maker or can be fetched: a path,
+    an address, or None. setup checks it either way."""
+    own = own_llama()
+    if not own or not own["sha256"]:
+        return None
+    for place_ in (os.environ.get("BRAINO_LLAMA_ARCHIVE"), local.WORK / "downloads" / own["file"]):
+        if place_ and Path(place_).is_file():
+            return Path(place_)
+    return own["url"] or None
+
+
+def no_writing_model():
+    """Why the writing model cannot start on this computer, in words for the
+    page; None when it can."""
+    import model
+    if own_llama() and not model.server_exe() and not own_llama_archive():
+        return ("The writing model cannot start on this computer: its Linux is older than the "
+                "program that runs the model needs. Hearing and the voice work.")
+    return None
+
+
 def _in(into, name):
     folder = place(into)
     return next(iter(sorted(folder.rglob(name))), None) if folder else None
