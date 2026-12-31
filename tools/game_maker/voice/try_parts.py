@@ -134,6 +134,30 @@ def start():
     return ok
 
 
+LINES = {"greeting": "Hello. I'm the Braino Game Maker. Tell me about a game you would like to make. "
+                     "You can say it, or type it.",
+         "question": "Is there something the dragon must stay away from?",
+         "dragon": "A dragon who catches stars. Look, here is your dragon. Move it and catch one."}
+
+
+def samples():
+    """Three of the maker's own lines as WAV files, to choose a voice by."""
+    from voice import sound
+    mouth = parts.speaking()
+    assert mouth.start()
+    folder = local.WORK / "samples"
+    folder.mkdir(parents=True, exist_ok=True)
+    try:
+        for name, text in LINES.items():
+            wav = b"".join(mouth.sound(mouth.say(text)))
+            rate = int.from_bytes(wav[24:28], "little")
+            file = folder / ("%s-%s.wav" % (os.environ.get("BRAINO_SPEAKING_MODEL", "ljspeech"), name))
+            file.write_bytes(sound.wav_header(rate, len(wav) - 44) + wav[44:])
+            print("%s: %.1f s" % (file.name, (len(wav) - 44) / 2 / rate), flush=True)
+    finally:
+        mouth.stop()
+
+
 def _known_temp():
     """Python finds the temporary folder by writing a file in it, and
     test_voice.py asks. Told, it writes nothing, so what watch sees is the
@@ -348,7 +372,8 @@ def with_runtime():
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(errors="replace")    # a console that lacks a letter is no failure
-    what = {"fetch": fetch, "start": start, "talk": talk, "compare": compare, "settings": settings, "watch": watch, "whole": whole,
+    what = {"fetch": fetch, "start": start, "talk": talk, "compare": compare, "settings": settings,
+            "samples": samples, "watch": watch, "whole": whole,
             "watch-whole": watch_whole, "lacking": lacking, "refused": refused,
             "runtime": with_runtime}
     sys.exit(1 if what[sys.argv[1]]() is False else 0)

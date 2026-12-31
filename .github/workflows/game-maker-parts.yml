@@ -129,8 +129,18 @@ jobs:
       - name: How long ideas and short sentences are heard, with either voice
         if: ${{ !cancelled() }}
         run: |
-          docker run --rm -v "$PWD:/maker" -w /maker bare $TRY settings
-          docker run --rm -e BRAINO_SPEAKING_MODEL=kristin -v "$PWD:/maker" -w /maker bare sh -c "$TRY fetch && $TRY settings"
+          docker run --rm -v "$PWD:/maker" -w /maker bare sh -c "$TRY settings && $TRY samples"
+          docker run --rm -e BRAINO_SPEAKING_MODEL=kristin -v "$PWD:/maker" -w /maker bare sh -c "$TRY fetch && $TRY settings && $TRY samples"
+
+      # Kept for a day, to choose a voice by; no person is in them.
+      - uses: actions/upload-artifact@v7
+        if: ${{ matrix.debian == '13' && matrix.runner == 'ubuntu-24.04' }}
+        with:
+          name: voice-samples
+          path: .game-maker/samples/*.wav
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
 
   windows:
     name: A bare Windows
