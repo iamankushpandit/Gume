@@ -85,6 +85,13 @@ struct Radio {
     int left = 0;    // told to leave for good
     int down = 0;    // the driver taken down with it
     int holds = 0;   // Board::holdWifi()
+    bool board = false;      // an ESP32's: nobody but the firmware asks again
+    int refuse = 0;          // so many joins to come are refused
+    uint32_t refusals = 0;   // SleepPower::joinsRefused()
+    int stops = 0;           // the station taken off the network
+    int gone = 0;            // and the driver given back
+    bool driver = true;
+    bool up = true;            // the interface, where an operating system has it
 } radio;
 
 bool sntpRunning = false;
@@ -142,6 +149,13 @@ SDFS SD;
 wl_status_t WiFiClass::begin(const char* ssid, const char*) {
     ++radio.joins;
     radio.asked = ssid;
+    radio.driver = true;
+    if (radio.refuse > 0) {
+        --radio.refuse;
+        ++radio.refusals;
+        radio.without = WL_CONNECT_FAILED;   // and so it stays until it is joined
+        return status();
+    }
     if (!radio.held) radio.on = ssid;
     return status();
 }
@@ -305,8 +319,25 @@ void Watchdog::keepRecordThrough(void (*erase)()) {
     erase();
     if (record && flashOpen) flash.insert("cydwdt");
 }
-bool SleepPower::stopStation() { return true; }
-bool SleepPower::startStation() { return true; }
+void Watchdog::heldOutsideScreens(int32_t) {}
+bool SleepPower::stopStation() {
+    ++radio.stops;
+    radio.up = false;
+    if (radio.board) sntpRunning = false;
+    if (radio.board) radio.on.clear();
+    return true;
+}
+void SleepPower::giveBackStation() {
+    ++radio.gone;
+    radio.driver = false;
+}
+bool SleepPower::startStation() {
+    radio.up = true;
+    return true;
+}
+void SleepPower::waitForRadio() { nowMs += 5; }
+bool SleepPower::joinNeedsAskingAgain() { return radio.board; }
+uint32_t SleepPower::joinsRefused() { return radio.refusals; }
 
 /* ---- the test ------------------------------------------------------------ */
 
@@ -349,9 +380,9 @@ void pressEverything(Board& board) {
     board.detectTimezone();
     board.lookUpTimezoneOnce();
     board.setTzOffsetMinutes(60);
-    board.restWifiForSleep();
+    board.restWifi(WifiAway::Sleep);
     nowMs += 3600000;
-    board.wakeWifiFromSleep();
+    board.wakeWifi(WifiAway::Sleep);
     run(board);
 }
 
@@ -533,9 +564,9 @@ void joinLeftUnderWay() {
         Board board;
         run(board);
         leftJoining(board, "b");
-        board.restWifiForSleep();
+        board.restWifi(WifiAway::Sleep);
         radio.held = false;
-        board.wakeWifiFromSleep();
+        board.wakeWifi(WifiAway::Sleep);
         wait(board, 1);
         check(radio.on == "a" && saved("a", "b") && radio.holds == 0, "the station stopped: the join ends with it");
     }
@@ -554,6 +585,105 @@ void joinLeftUnderWay() {
         radio.held = false;
         wait(board, 20);
         check(!board.wifiChosen() && radio.on.empty() && radio.holds == 0, "Forget: a join under way too");
+    }
+}
+
+/* A board puts Wi-Fi away for a game from a card and for sleep, and the
+ * router now and then refuses it on the way back (JoinAgain.h). Nothing asked
+ * again, and the console was off the network until the next resync, six hours
+ * later. */
+void awayAndBack() {
+    for (WifiAway::Why why : {WifiAway::CardGame, WifiAway::Sleep}) {
+        for (int refused : {0, 1, 3}) {
+            console(true, true, Picked);
+            radio.board = true;
+            timeAnswers = true;
+            Board board;
+            wait(board, 5);
+            check(radio.on == "a" && board.timeSynced(), "a board, on its network");
+            const Asked before = asked;
+
+            board.restWifi(why);
+            check(board.wifiResting() && radio.on.empty() && radio.gone == 0, "off the network; the driver is still there");
+            if (why == WifiAway::CardGame) board.putWifiAwayNow();
+            else wait(board, 1);
+            check(radio.gone == 1 && !radio.driver, "and gone after the rest");
+            wait(board, 3600);
+            check(radio.on.empty() && !radio.driver && radio.gone == 1, "an hour: nothing brings it back");
+            check(asked.all() == before.all() && !sntpRunning, "and nothing is asked meanwhile");
+
+            radio.refuse = refused;
+            const int joins = radio.joins;
+            board.wakeWifi(why);
+            wait(board, refused > 1 ? 10 : 3);
+            check(radio.on == "a", refused ? "refused, and on the network all the same" : "back on the network");
+            check(radio.joins == joins + 1 + refused, "asked once more for each refusal, and no more");
+            check(asked.zone == before.zone && asked.update == before.update && asked.other == before.other,
+                  "coming back asks the internet for nothing new");
+            timeAnswers = false;
+        }
+    }
+    /* A game open across a sleep keeps the memory: only its end brings Wi-Fi
+     * back. And a wake within the rest never gives the driver back. */
+    {
+        console(true, true, Picked);
+        radio.board = true;
+        Board board;
+        wait(board, 5);
+        board.restWifi(WifiAway::CardGame);
+        board.putWifiAwayNow();
+        board.restWifi(WifiAway::Sleep);
+        board.wakeWifi(WifiAway::Sleep);
+        wait(board, 60);
+        check(radio.on.empty() && !radio.driver && radio.stops == 1, "woken with a card game open: still away");
+        board.wakeWifi(WifiAway::CardGame);
+        wait(board, 3);
+        check(radio.on == "a", "the game closed: back");
+
+        const int gone = radio.gone;
+        board.restWifi(WifiAway::Sleep);
+        nowMs += 20;
+        board.wakeWifi(WifiAway::Sleep);
+        wait(board, 3);
+        check(radio.on == "a" && radio.gone == gone, "woken within the rest: the driver never went");
+    }
+    /* Wanted again within the rest after it went: not started before it is over. */
+    {
+        console(true, true, Picked);
+        radio.board = true;
+        Board board;
+        wait(board, 5);
+        board.restWifi(WifiAway::CardGame);
+        board.putWifiAwayNow();
+        board.wakeWifi(WifiAway::CardGame);
+        board.tickTimeSync();
+        check(!radio.driver, "a start within the rest waits");
+        wait(board, 2);
+        check(radio.on == "a", "and comes after it");
+    }
+    /* Where an operating system has the driver (a Raspberry Pi), only
+     * startStation() brings the interface up again, after either step. */
+    for (bool late : {false, true}) {
+        console(true, true, Picked);
+        Board board;
+        wait(board, 5);
+        board.restWifi(WifiAway::Any);
+        if (late) wait(board, 60);
+        check(!radio.up, "the interface is down");
+        board.wakeWifi(WifiAway::Any);
+        check(radio.up, late ? "and up again a minute later" : "and up again at once");
+    }
+    /* No network saved: nothing is started that was not there. */
+    {
+        console(false, true, Picked);
+        radio.board = true;
+        radio.on.clear();
+        Board board;
+        board.restWifi(WifiAway::CardGame);
+        board.putWifiAwayNow();
+        board.wakeWifi(WifiAway::CardGame);
+        wait(board, 60);
+        check(radio.joins == 0 && radio.on.empty(), "no network saved: none is asked for");
     }
 }
 
@@ -678,6 +808,7 @@ int main() {
 
     forgetAndReset();
     joinLeftUnderWay();
+    awayAndBack();
     /* What an update check found is told once a day, and not again as soon as
      * the notice has gone -- on a storage that takes no change either, which
      * cannot keep that it was told. */

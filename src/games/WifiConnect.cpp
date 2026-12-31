@@ -14,6 +14,8 @@
 #include "hal/Board.h"
 #include "hal/Clock.h"
 #include "hal/PhoneLink.h"
+#include "hal/RadioRest.h"
+#include "hal/SleepPower.h"
 #include "ui/Lang.h"
 #include "hal/Watchdog.h"
 
@@ -96,8 +98,9 @@ void WifiApp::runScan() {
     const Watchdog::Pause wdtPause;
 
     WiFi.persistent(false);
+    /* Stopped, a rest, and only then the driver down (RadioRest.h). */
+    if (SleepPower::stopStation()) delay(RadioRest::REST_MS);
     WiFi.mode(WIFI_OFF);
-    delay(100);
     /* The station restarts here, and a restart is where the core hands the
      * interface its name. See Board::applyWifiHostname(). */
     Board::applyWifiHostname();

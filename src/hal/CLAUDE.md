@@ -811,31 +811,39 @@ The runtime owns when (`BrainoApp::tickDeepSleep()`,
 ## SleepPower: what panel sleep switches off besides the panel
 
 `SleepPower.h`, shaped like `SystemSuspend`: `SleepPowerEsp32.cpp` lowers the
-processor to 80 MHz (`lowerClock()` / `restoreClock()`) and stops and starts
-the Wi-Fi station (`stopStation()` / `startStation()`); the host's answers
-no, since `HostSleep` does the Linux equivalent. The runtime decides when
-(`enterSleep()`, `tickStationRest()`, `wakeFromSleep()`), and so does a
-game from a card, which stops the station for as long as it is open and
-starts it again in its `end()` (`WasmApp::restWifi()` / `wakeWifi()`;
-see "Games from a card" in the root CLAUDE.md), and `Board::
-restWifiForSleep()` / `wakeWifiFromSleep()` keep the time sync state machine
-still while the station is down and set it going again after. The two share
-one switch, `Board::wifiResting()`, which does not say who stopped it. The
-game keeps that itself until it closes (`wasm/WifiRest.h`, pure,
-`test/host/wifi_rest_test.cpp`): a wake from sleep starts the station and the
-game stops it again, but the screen saver leaves it stopped, and a game that
-took that for "nothing to start" left Wi-Fi off after it closed.
+processor to 80 MHz (`lowerClock()` / `restoreClock()`) and has the calls that
+put Wi-Fi away and start it (`stopStation()`, `giveBackStation()`,
+`startStation()`); the host's answers no, since `HostSleep` does the Linux
+equivalent. The runtime decides when (`enterSleep()`, `tickStationRest()`,
+`wakeFromSleep()`), and so does a game from a card, which has Wi-Fi's memory
+for as long as it is open (`WasmApp::load()` and `end()`; see "Games from a
+card" in the root CLAUDE.md). `Board::restWifi()` / `wakeWifi()` keep the time
+sync state machine still while it is away and set it going again after.
 
-**Stop, never `WiFi.mode(WIFI_OFF)`.** The core's `mode(WIFI_OFF)` follows
-`esp_wifi_stop()` with `esp_wifi_deinit()`, and a de-init beside a live
-Bluetooth controller is the teardown that has panicked this device (see
-BleBeacon below). `esp_wifi_stop()` keeps the driver and its netif. The
-core's own started flag stays set, so `WiFi.getMode()` still reads STA:
-`BleBeacon::tickRadio()` therefore keeps any deferred controller teardown
-deferred, which is the safe direction, and the next `WiFi.mode(WIFI_STA)`
-returns early as it always did. `esp_wifi_start()` raises STA_START, where
-the core re-applies its stored modem-sleep choice -- which is why
-`WifiApp::end()` must put that choice back to on.
+**Each says why, and it comes back when the last reason is over**
+(`WifiAway.h`, pure, `test/host/wifi_away_test.cpp`): sleep, a card game, or
+RadioDuty where the station is on demand. A console woken with a card game
+open keeps Wi-Fi away, because the game is using its memory. RadioDuty's work
+comes before all of them.
+
+**Stop, rest, and only then `WiFi.mode(WIFI_OFF)`** (`RadioRest.h`). Stopping
+alone gave back 3 KB; the driver taken down gives back 34. Taken down straight
+after the stop it logs `timeout when WiFi un-init, type=4` and loses 48 bytes
+each time, because its timer for sharing the antenna is still running; with
+100 ms between, 200 of 200 rounds were clean, 50 ms was not enough. The first
+step is `restWifi()`'s, the second `tickTimeSync()`'s a rest later. Only a card
+game waits for it (`putWifiAwayNow()`), under its opening screen. `runScan()`
+on the Wi-Fi screen takes the same two steps. What the driver takes and gives
+back is counted out of the screens' heap comparison
+(`Watchdog::heldOutsideScreens()`).
+
+**A refused join is asked for again** (`JoinAgain.h`, pure,
+`test/host/join_again_test.cpp`): up to 8 of 200 joins right after leaving were
+refused as `AUTH_FAIL`, the one failure after which the core does not ask
+again, and nothing here did until the next resync, six hours later. Now after
+a second, then later and later up to five minutes; never while a screen holds
+the station for its own join. `SleepPower::joinsRefused()` counts what the core
+gives up on; an operating system asks again by itself, so the host says no.
 
 ## SecretStore: how the Wi-Fi password is kept, and forgotten
 

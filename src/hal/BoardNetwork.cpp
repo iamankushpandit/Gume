@@ -163,6 +163,7 @@ void Board::clearWifiCredentials() {
 void Board::leaveWifi() {
     dropPendingJoin();
     WiFi.disconnect(false, true);
+    joinAgain_.stop();
     lastWifiBeginMs_ = 0;   // no WiFi.begin() of ours is left to wait for
     if (timeSyncState_ == TimeSyncState::Connecting) timeSyncState_ = TimeSyncState::Idle;
 }
@@ -178,6 +179,7 @@ void Board::finishJoin(const char* ssid, const char* password, uint32_t untilMs)
     snprintf(pendingSsid_, sizeof(pendingSsid_), "%s", ssid);
     snprintf(pendingPass_, sizeof(pendingPass_), "%s", password);
     pendingUntilMs_ = untilMs;
+    joinAgain_.stop();   // the network just chosen, not the saved one
     if (joiningWifi()) holdWifi(true);   // RadioDuty: not stopped in the middle of it
 }
 
@@ -524,7 +526,7 @@ void Board::beginTimeSync() {
     /* A stopped station cannot join, and asking it to would only log a
      * failure; waking brings it back and resets the state machine. And a
      * network just chosen is not to be called off for the saved one. */
-    if (wifiResting_ || joiningWifi()) return;
+    if (wifiResting() || joiningWifi()) return;
     if (!ntpEnabled() || !hasWifiCredentials()) return;
     if (timeSyncState_ == TimeSyncState::Connecting ||
         timeSyncState_ == TimeSyncState::Syncing) return;
@@ -541,6 +543,7 @@ void Board::beginTimeSync() {
         if (!ntpUdpProbe(ntpServer().c_str())) ntpUdpProbe("time.google.com");
         timeSyncStartedMs_ = millis();
         timeSyncState_ = TimeSyncState::Syncing;
+        if (SleepPower::joinNeedsAskingAgain()) joinAgain_.asked(timeSyncStartedMs_, SleepPower::joinsRefused());
         Serial.println("[time] already connected -> syncing");
         return;
     }
@@ -573,9 +576,9 @@ void Board::beginTimeSync() {
 void Board::joinChosenNetwork() {
     timeSyncState_ = TimeSyncState::Idle;   // so that the wake below joins nothing itself
     lastSyncAttemptMs_ = 0;
-    if (wifiResting_) {
+    if (wifiResting()) {
         if (!RadioDuty::stationOnDemand()) return;
-        wakeWifiFromSleep();
+        wakeWifi(WifiAway::Any);
     }
     const uint32_t now = millis();
     radioUpSinceMs_ = now;
@@ -586,10 +589,28 @@ void Board::joinChosenNetwork() {
     timeSyncState_ = TimeSyncState::Connecting;
 }
 
-void Board::joinSavedNetwork(uint32_t now) {
+/* WHAT WI-FI TAKES AND NEVER GIVES BACK GOES FIRST IN MEMORY. Put away, the
+ * driver returns about 34 KB, but some 16 KB of what it and the network code
+ * set up once stay for good. Taken when the console is already running, those
+ * pieces lie in the middle of the memory a game from a card gets and cut it in
+ * two; taken now, they lie at its edge. The join is the first thing the loop
+ * does anyway, so nothing is started that would not be. */
+void Board::takeWifiRoomEarly() {
+    if (!SleepPower::joinNeedsAskingAgain() || !ntpEnabled() || !hasWifiCredentials()) return;
     WiFi.persistent(false);
     applyWifiHostname();
     WiFi.mode(WIFI_STA);
+}
+
+void Board::joinSavedNetwork(uint32_t now) {
+    WiFi.persistent(false);
+    applyWifiHostname();
+    /* What the driver takes here it gives back when it is put away; neither
+     * is a screen's doing (Watchdog::noteScreenLeft()). */
+    const uint32_t before = ESP.getFreeHeap();
+    WiFi.mode(WIFI_STA);
+    Watchdog::heldOutsideScreens(static_cast<int32_t>(before - ESP.getFreeHeap()));
+    wifiRest_.started();
     const String ssid = wifiSsid();
     const String pass = wifiPassword();
     Serial.println("[time] connecting to the saved network");
@@ -597,6 +618,8 @@ void Board::joinSavedNetwork(uint32_t now) {
      * is holding the device, and is never transmitted or written to serial. */
     logNetworkActivity("WiFi begin %s", ssid.c_str());
     applyWifiHostname();
+    /* Counted from before the asking: a refusal may be there already. */
+    if (SleepPower::joinNeedsAskingAgain()) joinAgain_.asked(now, SleepPower::joinsRefused());
     WiFi.begin(ssid.c_str(), pass.c_str());
     lastWifiBeginMs_ = now;
 }
@@ -802,12 +825,16 @@ void Board::tickTimeSync() {
      * Synced branch in particular would see the link gone at its next resync
      * and go back to Idle, and Idle joins -- the radio would be back on
      * within the hour, all night. */
-    if (wifiResting_) return;
     const uint32_t now = millis();
+    tickWifiAway(now);
+    if (wifiResting()) return;
     if (joiningWifi()) {
         tickPendingJoin(now);
         return;
     }
+    /* Put away a moment ago and wanted again: a rest first (RadioRest.h). */
+    if (!wifiRest_.mayStart(now)) return;
+    tickJoinAgain(now);
 
     switch (timeSyncState_) {
         case TimeSyncState::Idle:
@@ -884,59 +911,118 @@ void Board::tickTimeSync() {
     }
 }
 
-/* WI-FI IS STOPPED WHILE THE PANEL SLEEPS, AND COMES BACK WITH IT.
+/* WI-FI PUT AWAY, AND BACK.
  *
- * Before this the station stayed associated all night behind a dark panel,
- * waking for the router's beacons and answering its keep-alives, and that
- * was one of the three things that flattened a 3000 mAh pack overnight on an
- * E32R40T. Nothing needs the network while nobody is looking: the clock keeps
- * time on its own, and the update check is daily.
+ * The panel has been asleep for a while, a game from a card is opening, or the
+ * station is on demand and its work is done. Away means the driver and its
+ * memory too, about 34 KB on a board; stopping alone gave back 3. It was
+ * stopping alone for a long time, because the driver taken down beside a live
+ * Bluetooth controller had panicked the console. That was the missing rest
+ * between the two steps and not Bluetooth (RadioRest.h): with it, 200 of 200
+ * rounds beside the beacon and Nearby.
  *
- * The station is stopped, not switched off -- see SleepPower::stopStation()
- * for why the difference is a panic -- so the Bluetooth beacon and the Nearby
- * scanner carry on, and a find from another console still wakes this one.
+ * lwIP's time client is stopped with it, since it asks on a schedule of its
+ * own, and is started again with the next sync.
  *
- * On the way back the state machine is told to start again rather than left
- * where it was. A clock that was Synced stays Synced, so a wake costs a join
- * and no NTP query; the resync cadence then carries on from where it was, and
- * finding the link down at that point is the ordinary Idle path. Anything
- * else goes back to Idle with no attempt on record, so it joins at once.
- * lastWifiBeginMs_ is cleared because its 30 s throttle is about our own
- * WiFi.begin() storms, and the stop ended the last one. */
-void Board::restWifiForSleep() {
-    if (wifiResting_) return;
-    bool stopped = false;
+ * On the way back a clock that is Synced stays so: the station joins and
+ * nothing is asked of the internet for it. Anything else goes back to Idle
+ * with no attempt on record, so it joins at once. */
+void Board::restWifi(WifiAway::Why why) {
+    if (wifiAway_.away()) {
+        wifiAway_.want(why);
+        return;
+    }
     {
         const Watchdog::Pause wdtPause;
-        stopped = SleepPower::stopStation();
+        if (!SleepPower::stopStation()) return;
     }
-    if (!stopped) return;
-    wifiResting_ = true;
+    sntpConfigured_ = sntpConfigured_ && sntp_enabled();
+    rejoinDue_ = false;
+    wifiAway_.want(why);
+    wifiRest_.quiet(millis());
+    joinAgain_.stop();
     dropPendingJoin();   // it ended with the station
-    Serial.println("[sleep] wifi station stopped while the panel sleeps");
-    logNetworkActivity("WiFi stopped (asleep)");
+    Serial.println("[wifi] station stopped");
+    logNetworkActivity("WiFi stopped");
 }
 
-void Board::wakeWifiFromSleep() {
-    if (!wifiResting_) return;
-    wifiResting_ = false;
-    bool started = false;
-    {
-        const Watchdog::Pause wdtPause;
-        /* The interface keeps the name it was given at its last start, since
-         * a stop does not destroy the netif; applied again anyway, so the
-         * rule that every start is preceded by it holds here as well. */
-        applyWifiHostname();
-        started = SleepPower::startStation();
+/* The second step. Woken before it came, there is nothing to put away. */
+void Board::tickWifiAway(uint32_t now) {
+    if (!wifiAway_.away() || !wifiRest_.mayGiveBack(now)) return;
+    const Watchdog::Pause wdtPause;
+    const uint32_t before = ESP.getFreeHeap();
+    SleepPower::giveBackStation();
+    const uint32_t after = ESP.getFreeHeap();
+    Watchdog::heldOutsideScreens(static_cast<int32_t>(before - after));
+    wifiRest_.givenBack(millis());
+    Serial.printf("[wifi] put away, heap %lu -> %lu\n", static_cast<unsigned long>(before),
+                  static_cast<unsigned long>(after));
+}
+
+void Board::putWifiAwayNow() {
+    const Watchdog::Pause wdtPause;
+    while (wifiAway_.away() && wifiRest_.stage() == RadioRest::Stage::Quiet) {
+        SleepPower::waitForRadio();
+        tickWifiAway(millis());
     }
-    Serial.printf("[sleep] wifi station %s\n",
-                  started ? "started again" : "did not start");
-    logNetworkActivity(started ? "WiFi started (awake)" : "WiFi start failed");
+}
+
+void Board::wakeWifi(WifiAway::Why why) {
+    if (!wifiAway_.over(why)) return;
     lastWifiBeginMs_ = 0;
-    if (timeSyncState_ == TimeSyncState::Synced) {
-        if (hasWifiCredentials()) joinSavedNetwork(millis());
-    } else {
+    {
+        /* A station that was stopped goes back on the air, whichever step it
+         * had got to: an operating system keeps its driver after both. Where
+         * the driver is gone this does nothing, and the join starts it. */
+        const Watchdog::Pause wdtPause;
+        applyWifiHostname();
+        const bool started = SleepPower::startStation();
+        if (wifiRest_.stage() == RadioRest::Stage::Quiet) wifiRest_.started();
+        if (!started) Serial.println("[wifi] station did not start");
+    }
+    logNetworkActivity("WiFi started");
+    if (timeSyncState_ != TimeSyncState::Synced) {
         timeSyncState_ = TimeSyncState::Idle;
         lastSyncAttemptMs_ = 0;
+    }
+    if (!hasWifiCredentials() || !wifiRest_.mayStart(millis())) {
+        rejoinDue_ = hasWifiCredentials();
+        return;
+    }
+    const Watchdog::Pause wdtPause;
+    if (timeSyncState_ == TimeSyncState::Synced) {
+        joinSavedNetwork(millis());
+    } else {
+        beginTimeSync();
+    }
+}
+
+/* A join the router refused is asked for again (JoinAgain.h). While a screen
+ * holds the station for its own scan or join, that screen is asking. */
+void Board::tickJoinAgain(uint32_t now) {
+    if (rejoinDue_) {
+        rejoinDue_ = false;
+        if (timeSyncState_ == TimeSyncState::Synced) joinSavedNetwork(now);
+        return;
+    }
+    if (wifiHolds_ > 0 || !joinAgain_.watching()) return;
+    if (!hasWifiCredentials()) {
+        joinAgain_.stop();
+        return;
+    }
+    switch (joinAgain_.tick(now, WiFi.status() == WL_CONNECTED, SleepPower::joinsRefused())) {
+        case JoinAgain::Do::Ask:
+            Serial.printf("[wifi] not joined (status %d): asking again\n", static_cast<int>(WiFi.status()));
+            WiFi.disconnect();
+            joinSavedNetwork(now);
+            break;
+        case JoinAgain::Do::Joined:
+            /* Later than the time sync waited for it: it need not wait out
+             * the rest of its five minutes. */
+            Serial.println("[wifi] joined");
+            if (timeSyncState_ == TimeSyncState::Idle) lastSyncAttemptMs_ = 0;
+            break;
+        case JoinAgain::Do::Nothing:
+            break;
     }
 }

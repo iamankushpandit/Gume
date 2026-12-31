@@ -1069,8 +1069,9 @@ back.
 
 **On an ESP32 board, Wi-Fi is off while a game from a card is open.** A
 board has little memory, and the memory the Wi-Fi station holds is what
-lets a card game load. So opening one stops the station, and leaving it, by
-Home or any other way, starts the station again and joins the saved network.
+lets a card game load, about 34 KB. So opening one puts Wi-Fi away, and leaving
+it, by Home or any other way, brings it back and joins the saved network,
+asking again if the router refuses.
 Bluetooth stays on, so Nearby and a game's moves to another console carry
 on. While the game is open, the clock is not synced, the time-zone lookup
 waits and the daily update check waits; each one runs once the game is
@@ -3299,7 +3300,6 @@ src/
     WasmApp.cpp         loads, links and runs one app; the log, on a bench
     WasmLog.h           how much an app may make the console log (pure, host-tested)
     WasmClip.h          where an app's drawing may land (pure, host-tested)
-    WifiRest.h          a board's Wi-Fi while an app is open (pure, host-tested)
     WasmDraw.cpp        the host API's drawing, input and time
     WasmPlay.cpp        the host API's storage, sound and nearby play
     WasmFiles*.cpp      where the games are: the card's /apps, else the data partition's
@@ -3358,6 +3358,8 @@ src/
     BoardPower.cpp      battery telemetry, backlight, panel sleep/wake
     BoardNetwork.cpp    Wi-Fi credentials, timezone, NTP sync
     RadioRest.h         a radio given back a step at a time (pure, host-tested)
+    WifiAway.h          who wants Wi-Fi away: sleep, a card game (pure, host-tested)
+    JoinAgain.h         a refused join asked for again (pure, host-tested)
     BoardRadioDuty.cpp  Wi-Fi on demand: up for the time and the update check only
     BoardUpdate.cpp     is a newer firmware available (a notice, not an OTA)
     TrafficLog.cpp      every request to the internet, kept 31 days (pure)

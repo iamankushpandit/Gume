@@ -40,6 +40,13 @@ bool stopStation() {
     return true;
 }
 
+/* The interface is down and that is all of it: an operating system keeps its
+ * driver, and joins again by itself. */
+void giveBackStation() {}
+void waitForRadio() {}
+bool joinNeedsAskingAgain() { return false; }
+uint32_t joinsRefused() { return 0; }
+
 bool startStation() {
     if (!RadioDuty::stationOnDemand()) return false;
     HostWifiOs::sleepRadio(false);

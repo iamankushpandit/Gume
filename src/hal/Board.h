@@ -15,6 +15,9 @@
 #include <SD.h>
 #include <SPI.h>
 #include <TFT_eSPI.h>
+#include "JoinAgain.h"
+#include "RadioRest.h"
+#include "WifiAway.h"
 #include "BoardConfig.h"
 #include "hal/GameVisibility.h"
 #include "hal/HeldControls.h"
@@ -767,14 +770,20 @@ public:
      * the clock from this reply directly. Returns true if the clock was set. */
     bool ntpUdpProbe(const char* host);
     void tickTimeSync();
-    /* The panel has slept for SleepPower::STATION_REST_AFTER_MS: stop the
-     * Wi-Fi station (driver kept, Bluetooth untouched) and hold the time
-     * sync state machine still until wakeWifiFromSleep(). Both block for a
-     * few milliseconds inside their own Watchdog::Pause; call them from the
-     * runtime's sleep path, never from a render path. */
-    void restWifiForSleep();
-    void wakeWifiFromSleep();
-    bool wifiResting() const { return wifiResting_; }
+    /* PUT WI-FI AWAY, driver and memory and all, and bring it back. The time
+     * sync state machine is held still meanwhile.
+     *
+     * restWifi() is the first step, the station off the network; the second
+     * comes a rest later (RadioRest.h) from tickTimeSync(), so no frame waits
+     * for it. putWifiAwayNow() waits it out, a tenth of a second, for a game
+     * from a card, which needs the memory before it can go on: only under a
+     * screen that stands still. wakeWifi() brings the station back and joins
+     * once nothing wants it away any more (WifiAway.h). Each blocks inside
+     * its own Watchdog::Pause; none belongs on a render path. */
+    void restWifi(WifiAway::Why why);
+    void putWifiAwayNow();
+    void wakeWifi(WifiAway::Why why);
+    bool wifiResting() const { return wifiAway_.away(); }
     /* RadioDuty (hal/RadioDuty.h): where the station is on demand, start it
      * for the time sync and the update check and stop it again once they
      * are done (BoardRadioDuty.cpp). Once per frame from the runtime; returns
@@ -913,6 +922,7 @@ private:
      * station named first. Shared by beginTimeSync() and the wake from a
      * station rest. */
     void joinSavedNetwork(uint32_t now);
+    void takeWifiRoomEarly();
     void tickPendingJoin(uint32_t now);
     void dropPendingJoin();
 
@@ -958,7 +968,12 @@ private:
     uint32_t lastSyncAttemptMs_ = 0;
     uint32_t lastResyncMs_ = 0;
     uint32_t lastWifiBeginMs_ = 0;   // throttles our own WiFi.begin()
-    bool wifiResting_ = false;       // station stopped while the panel sleeps
+    WifiAway wifiAway_;              // who wants the station away just now
+    RadioRest wifiRest_;             // how far putting it away has got
+    JoinAgain joinAgain_;            // a join the router refused, asked for again
+    bool rejoinDue_ = false;         // woken within the rest: join after it
+    void tickWifiAway(uint32_t now);
+    void tickJoinAgain(uint32_t now);
     bool tzAutoDetected_ = false;
     /* finishJoin()'s network, in memory alone until it is joined: the longest
      * name and password there are. */

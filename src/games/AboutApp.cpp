@@ -468,7 +468,7 @@ void AboutApp::renderCards(Flow& f, Board& board) {
     }
     f.para(now, Ui::text(), PARA_GAP, Ui::Type::Caption);
 
-    /* Where a game from a card keeps the Wi-Fi station stopped while it is
+    /* Where a game from a card keeps Wi-Fi away while it is
      * open (SleepPower::stationRestsForCardGames(): the ESP32 boards), the
      * paragraph about what it cannot reach says that too; the clock and the
      * update check wait for the game to close, which README's "Games from a

@@ -26,7 +26,7 @@
  *
  * The runtime decides WHEN (BrainoApp::enterSleep(), tickStationRest(),
  * wakeFromSleep()); Board decides what the network state machine does about
- * it (Board::restWifiForSleep()); this says HOW. */
+ * it (Board::restWifi()); this says HOW. */
 
 #include <stdint.h>
 
@@ -49,27 +49,38 @@ constexpr uint32_t ASLEEP_CPU_MHZ = 80;
 void lowerClock();
 void restoreClock();
 
-/* Stop the Wi-Fi station's radio WITHOUT de-initialising the driver.
+/* PUTTING THE STATION AWAY is two calls with a rest between them, and Board
+ * keeps the rest (RadioRest.h).
  *
- * WiFi.mode(WIFI_OFF) would de-initialise it, and a de-init next to a live
- * Bluetooth controller is the sequence that has panicked this device (a call
- * through a null pointer in coexistence teardown). Stopping is not that: the
- * driver, its netif -- with the "braino" host name it was given at the last
- * start -- and the Bluetooth controller are all left exactly as they were,
- * so the beacon and the Nearby scanner carry on while asleep.
+ * stopStation() takes it off the network and the radio off the air. True when
+ * the station is down and is Board's to bring back -- one that was never up
+ * included, so that nothing starts it meanwhile. False where the platform
+ * looks after its own: Board then leaves everything as it is.
  *
- * Returns true only if a station was running and is now stopped. Blocks for
- * a few milliseconds while the driver says goodbye to the access point: call
- * it inside a Watchdog::Pause, never from a render path. */
+ * giveBackStation() is WiFi.mode(WIFI_OFF): the driver goes, and its memory
+ * with it. NEVER straight after the stop: the driver's timer for sharing the
+ * antenna is still running then, the driver cannot take it down, and each
+ * time it logs `timeout when WiFi un-init, type=4` and loses 48 bytes.
+ *
+ * startStation() starts one that was stopped and not given back. One that was
+ * given back is started by the join itself, with WiFi.mode(WIFI_STA).
+ *
+ * Each blocks for some milliseconds: inside a Watchdog::Pause, never from a
+ * render path. */
 bool stopStation();
-
-/* Start what stopStation() stopped. The core re-applies its modem-sleep
- * choice on the start. Joining the network again is the caller's job. Same
- * blocking rule as stopStation(). */
+void giveBackStation();
 bool startStation();
+/* A moment of the rest, where it has to be waited for. */
+void waitForRadio();
 
-/* Whether a game from a card keeps the station stopped for as long as it is
- * open (WasmApp::restWifi(), for the memory the station holds), so that the
+/* Whether nobody but the firmware asks again after a join the router refused
+ * (JoinAgain.h): yes on a board, no where an operating system joins. */
+bool joinNeedsAskingAgain();
+/* How many joins the platform has given up on since the start. */
+uint32_t joinsRefused();
+
+/* Whether a game from a card keeps the station away for as long as it is
+ * open (WasmApp::load(), for the memory the station holds), so that the
  * clock and the update check wait for the game to close. Read by About's
  * page on games from a card, which says so only where this is true. True on
  * the ESP32 boards. False on Linux and Android: the handheld, the PC and a

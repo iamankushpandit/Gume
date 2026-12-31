@@ -229,6 +229,7 @@ void Board::begin() {
      * MAC-derived default is never the name in force. See BoardNetwork.cpp. */
     applyWifiHostname();
     loadNtpEnabled();
+    takeWifiRoomEarly();
     loadNtpResyncHours();
     /* A new console starts at medium light and sound (StartLevels.h). Asked
      * here, before anything of this start is recorded: the runtime adds the
