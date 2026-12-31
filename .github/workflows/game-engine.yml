@@ -21,13 +21,11 @@ name: Game engine
 # are put on a card and played in Braino's PC build, by touch, on a
 # large panel and by keys (tools/game_maker/engine/play.py).
 #
-# On every pull request and every push to main or dev, where the first job says
-# whether the change reaches the engine and nothing else runs if it does not;
-# and by any workflow that needs the archive of one commit.
+# ci.yml calls it on every pull request and every push to main or dev, and its
+# `verify` waits for it: the first job says whether the change reaches the
+# engine, and nothing else runs if it does not. Any workflow that needs the
+# archive of one commit can call it with that commit.
 on:
-  pull_request:
-  push:
-    branches: [main, dev]
   workflow_call:
     inputs:
       ref:
@@ -89,10 +87,16 @@ jobs:
           sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends clang lld
 
       - name: What each part weighs
-        run: python3 tools/game_maker/engine/build.py --out dist-engine --sizes | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          python3 tools/game_maker/engine/build.py --out dist-engine --sizes > sizes.txt
+          tee -a "$GITHUB_STEP_SUMMARY" < sizes.txt
 
       - name: Build all the images
         run: python3 tools/game_maker/engine/build.py --out dist-engine --archive
+
+      # For the paged machine a small board may get. Nothing runs these yet.
+      - name: Build the same engine as cartridges
+        run: python3 tools/game_maker/engine/carts.py build dist-carts
 
       - name: Play the example games to their ends
         run: python3 tools/game_maker/engine/test_engine.py
