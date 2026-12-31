@@ -41,6 +41,7 @@ def names(game):
                 out["player"] = t["name"].lower()
             elif first.scores(t) and "thing" not in out:
                 out.update(thing(t["name"]))
+                out["hits"] = "bursts" if match.one(t["name"].lower()) in ("bubble", "balloon", "water balloon") else "hits"
         if "throw" in game["move"]:
             out["tool"] = game["move"]["throw"]["name"].lower()
         if "thing" not in out:      # nothing to catch: what it stays away from
@@ -155,6 +156,11 @@ def _do_danger(g, guess, name):
 def _do_away(g, guess, costs):
     first.away(g, costs)
     return Done(number(g["numbers"]["lives"]), "one that gets away takes a heart" if costs else "they may get away")
+
+
+def _do_harder(g, guess, how):
+    first.harder(g, how)
+    return Done(label={"faster": "faster each stage", "more": "more each stage", "none": "always the same"}[how])
 
 
 def _do_power(g, guess, name):

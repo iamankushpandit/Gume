@@ -148,7 +148,7 @@ def start(key, log):
         return False
     threads = max(1, (os.cpu_count() or 2) // 2)   # the physical cores, roughly
     argv = [str(exe), "-m", str(path), "--host", "127.0.0.1", "--port", str(PORT),
-            "-c", "16384", "-t", str(threads), "--no-webui"]
+            "-c", "16384", "-t", str(threads), "--no-webui", "--offline"]
     log("Starting the model: %s" % describe(key))
     _server = subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                cwd=str(exe.parent), **local.no_window())

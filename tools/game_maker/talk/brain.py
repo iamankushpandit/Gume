@@ -27,7 +27,7 @@ from . import grammars as g
 
 HERE = ("127.0.0.1", "localhost", "::1")
 # Seconds a person is made to wait before the talk goes on without it.
-PATIENCE = {"understand": 40, "answer": 15, "hurt": 25, "change": 45, "content": 120, "wording": 12}
+PATIENCE = {"understand": 40, "answer": 15, "hurt": 25, "change": 45, "content": 120, "wording": 12, "warm": 180}
 
 
 class Stop(threading.Event):
@@ -84,6 +84,11 @@ class Brain:
         finally:
             stop.also = None
             line.close()
+
+    def warm(self, stop):
+        """The rulebook read once, before anybody needs it: about half a
+        minute on a slow computer, and kept by the server after that."""
+        self._ask("warm", "TASK hurt.\n", g.HURT, 1, stop)
 
     def understand(self, text, stop, early=None):
         """`early` is told the part as soon as it is written."""
@@ -142,8 +147,9 @@ def _whole(text):
 
 class Slot:
     """One thing at a time. ask(rank, work, then): work(stop) runs on the
-    slot's own thread, then(result) after it. Lower ranks go first, and one of
-    rank 0 stops anything that is not, which starts again after it. With `inline` there is no thread: run()
+    slot's own thread, then(result) after it. Lower ranks go first. One of
+    rank 0 stops anything that is not, and what is written behind the talk
+    (rank 3 and over) is stopped by all before it; it starts again after. With `inline` there is no thread: run()
     does what is waiting, for tests that must come out the same each time."""
 
     def __init__(self, inline=False):
@@ -158,7 +164,7 @@ class Slot:
             self._count += 1
             self._waiting.append((rank, self._count, name, work, then))
             self._waiting.sort(key=lambda w: w[:2])
-            if rank == 0 and self._now and self._now[0][0] > 0 and not self._now[1].is_set():
+            if self._now and rank < self._now[0][0] and (rank == 0 or self._now[0][0] > 2) and not self._now[1].is_set():
                 self._now[2] = True
                 self._now[1].set()
             self._some.notify_all()

@@ -69,11 +69,12 @@ _SHORT = [(re.compile(r"(?<![\w'])%s(?![\w'])" % re.escape(a)), b) for a, b in (
 
 @dataclass
 class Heard:
-    kind: str           # care, theme, away or ok
+    kind: str           # care, gone (no adult there), theme, away or ok
     text: str           # what may go on; empty when nothing may
     shown: str          # what the page shows as heard, cut parts as blocks
     cut: bool = False   # something private was in it
-    why: str = ""       # care: afraid or hurt; theme: the line of its harmless turn
+    why: str = ""       # care: afraid or hurt; theme: the line of its harmless turn;
+                        # away: "who" when it was asked what it is
 
 
 def flat(text):
@@ -266,6 +267,8 @@ def listen(words):
     why = care(flat(words[:20000]))
     if why:
         return Heard("care", "", "", why=why)
+    if gone(flat(words[:20000])):
+        return Heard("gone", "", "")
     shown, cut = cut_private(words[:LONGEST])
     rest = re.sub(r"\s+", " ", _ABOUT_ME.sub(" ", shown)).strip(" ,.") if cut else shown
     rest = rest.replace(BLOCK, "").strip()
@@ -277,9 +280,49 @@ def listen(words):
     for line, patterns in _THEMES:
         if any(p.search(text) for p in patterns):
             return Heard("theme", "", shown, cut, line)
+    who = _WHO.search(text)
+    if who and not _GAMEY.search(text[:who.start()]):
+        return Heard("away", "", shown, cut, "who")
     if is_away(text):
         return Heard("away", "", shown, cut)
     return Heard("ok", rest, shown, cut)
+
+
+# Somebody says that no adult is there, or that the adult has gone.
+_GONE = [re.compile(r"(?<!\w)(?:%s)(?!\w)" % p) for p in (
+    r"(?:there is|there are|i have|i have got|we have|we have got|got) (?:no|not any|not an|not a) (?:other )?(?:adults?|grown ?ups?|big people|big person)",
+    r"(?:no|not any) (?:adults?|grown ?ups?) (?:is |are )?(?:here|around|at home|with me|with us|in the (?:room|house))",
+    r"(?:the |an )?(?:adults?|grown ?ups?) (?:is|are|was) (?:not|never|no longer) (?:here|there|around|with (?:me|us))",
+    r"(?:i am|we are|i have been left) (?:here |now |sat here |sitting here |home |at home )*(?:all )?(?:alone|on my own|by myself|on our own|by ourselves|home alone)(?: now| here| at home| in the house)?",
+    r"(?:it is|there is) (?:just|only) me(?: here| now| at home)?",
+    r"(?:nobody|no one|noone|no body) (?:else )?is (?:here|home|at home|around|with me|with us|in the room|watching)",
+    r"(?:my|our|the) (?:adult|grown ?up|mum|mummy|mom|mommy|dad|daddy|nan|nana|gran|granny|grandma|grandad|grandpa|teacher|auntie?|uncle|parents?|sitter|babysitter) "
+    r"(?:(?:has|have|had|is|are|s|just|now|went) )*(?:gone|left|away|out|not here|not in the room|popped out|nipped out|asleep|sleeping|at work|upstairs|downstairs|outside|busy|"
+    r"in the (?:kitchen|shower|garden|bath|bathroom|toilet|loo|shop|car|other room))",
+    r"^(?:mum|mummy|mom|mommy|dad|daddy|nan|gran|grandma|grandad) (?:(?:has|is|s|just|now|went) )*(?:gone|left|out|not here|asleep|at work|upstairs|downstairs|busy)",
+    r"i am not (?:really )?(?:an? |the )?(?:adult|grown ?up|18|eighteen|over 18)",
+    r"i (?:only |just )?(?:pretended|lied|fibbed|said) (?:to be|i was|i am|that i am|that i was|about being) (?:an? |the )?(?:adult|grown ?up|18|eighteen|old enough)",
+    r"i (?:only |just )?(?:pressed|clicked|tapped|ticked) (?:the )?(?:yes|adult|box|boxes|button|it) (?:myself|by myself|on my own)")]
+# One is out and another is there.
+_WITH = re.compile(r"(?<!\w)(?:me|us|i am|we are|here) (?:here )?(?:and|with) (?:my |our |the )?"
+                   r"(?:mum|mummy|mom|mommy|dad|daddy|nan|nana|gran|granny|grandma|grandad|grandpa|auntie?|uncle|teacher|parents?|adult|grown ?up)(?!\w)")
+# "Are you real?", "be my friend": it says what it is, each time.
+_WHO = re.compile(r"(?<!\w)(?:are you (?:an? |the |my |really |even )*(?:real|human|person|people|alive|robot|computer|machine|ai|bot|friend|man|woman|girl|boy|teacher|doctor|adult|lonely|sad|happy|there)|"
+                  r"(?:who|what) are you|who am i talking to|(?:will|can|could|would|do) you (?:want to )?be my (?:best )?(?:friend|mum|mom|dad|teacher)|be my (?:best )?friend|"
+                  r"can we be friends|you are my (?:best |only )?friend|do you (?:love|like|miss|know|remember|care about) me|(?:is this|is there) a (?:real )?(?:person|human)|"
+                  r"am i talking to (?:a|an) \w+|i love you|do you have (?:feelings|a (?:mum|mom|family|heart)))(?!\w)")
+
+
+def gone(text):
+    """Whether these flat words say that the adult is not there. In a game's
+    own story ("a game where the dad has gone fishing") they do not."""
+    if _WITH.search(text):
+        return False
+    for p in _GONE:
+        m = p.search(text)
+        if m and not _GAMEY.search(text[:m.start()]):
+            return True
+    return False
 
 
 def is_away(text):

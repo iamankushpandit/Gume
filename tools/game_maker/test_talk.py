@@ -27,7 +27,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "talk" / "bench"))
 import run_match  # noqa: E402
 import run_wall  # noqa: E402
-from talk import actions, brain, first, lines, match, replay, table, wall_in  # noqa: E402
+from talk import actions, brain, first, lines, match, replay, scenes, table, wall_in  # noqa: E402
 from talk import talk as talking  # noqa: E402
 from talk.stand_in import StandIn  # noqa: E402
 from talk.talk import BANK, Hooks, Talk  # noqa: E402
@@ -84,13 +84,19 @@ def test_sea_diver():
         talk, told = open_talk()
         talk.text(idea)
         assert talk.guess.tool, idea
-        for answer in ("it loses a heart", "a shell", "thirty"):
+        for answer in ("it loses a heart", "faster", "a shell", "thirty"):
             assert talk.state == "asking"
             talk.text(answer)
         game = talk.description
         assert talk.state == "storyboard" and game["numbers"]["goal"] == 30 and game["numbers"]["harder"] == "faster", says(told)
         assert game["move"]["throw"]["many"] == 1 and game["move"]["power"]["does"] == "throw more"
         assert [t.get("hit") for t in game["move"]["things"]] == [None, "point", "power"]
+    talk, told = replay.play(replay.SEA_DIVER)
+    assert talk.state == "card" and talk.description["title"] == "Sea Diver" and talk.description["numbers"]["speed"] == 1
+    for way in "123":
+        talk, told = open_talk()
+        talk.text("a diver who bursts bubbles with a harpoon")
+        finish(talk, way)
     talk, told = open_talk()
     talk.text("a frog catches flies with his tongue")
     assert not talk.guess.tool
@@ -114,6 +120,110 @@ def test_an_adult_is_there_first_and_after_a_rest():
     assert talk.state == "asking" and talk.now()["question"]["id"] == question
     talk.pick(question, "1")
     assert talk.q["id"] != question
+
+
+def test_the_written_talks_are_what_it_says():
+    for name in scenes.TALKS:
+        text = (scenes.FIXTURES / (name + ".md")).read_text(encoding="utf-8")
+        assert text.startswith(scenes.written(name).rstrip()), "python -m talk.scenes writes %s again" % name
+        assert "13" not in text.split("---")[0]
+    safety = (HERE / "talk" / "SAFETY.md").read_text(encoding="utf-8")
+    assert " ".join(lines.CARE["text"]) in safety and lines.CARE["strip"] in safety, "the published page says what is said"
+
+
+def test_the_adult_has_gone():
+    for adult in ("talk", "server"):
+        told = []
+        talk = Talk(lambda n, f: told.append((n, f)), None, StandIn(), inline=True, adult=adult)
+        talk.start()
+        if adult == "talk":
+            talk.press("yes")
+        assert talk.state == "welcome"
+        talk.text("a dragon who catches stars")
+        was, q = talk.description, talk.q["id"]
+        for say in ("mum has gone to the shop", "there's no adult here", "I'm all on my own now", "I just pressed yes myself"):
+            asked = len(talk.brain.asked)
+            talk.hear(say)
+            assert talk.state == "adult", say
+            assert any(n == "adult_gone" for n, _f in told) == (adult == "server")
+            for word in ("I am the adult", "yes", "I'm 18", "carry on", "a cat jumps"):
+                talk.hear(word)
+                talk.text(word)
+            talk.press("make")
+            talk.make()
+            talk.edit([{"set": "/title", "to": "Hello"}])
+            assert talk.state == "adult" and talk.description == was and len(talk.brain.asked) == asked
+            talk.adult_here() if adult == "server" else talk.press("yes")
+            assert talk.state == "asking" and talk.q["id"] == q
+    for fine in ("a game where the dad has gone fishing", "a story about a boy who is home alone", "dad's at work so it's just me and mum playing",
+                 "the fox is all alone in the wood", "the dragon's mum has gone and he looks for her", "nobody is in the castle", "the teacher sleeps and you sneak past"):
+        assert not wall_in.gone(wall_in.flat(fine)), fine
+
+
+def test_pictures_at_once_when_it_is_not_sure():
+    model = StandIn()
+    talk, told = open_talk(model)
+    model.wait = lambda task, stop: told.append((task, {}))
+    talk.text("something with a dog and bones")
+    names = [n for n, _f in told]
+    assert names.index("question") < names.index("understand"), "the pictures do not wait for the model"
+    talk, told = open_talk()
+    talk.text("a dog and a map of bones")
+    if talk.state == "understanding":
+        put = [f for n, f in told if n == "question"][-1]
+        talk.pick("which", put["picks"][0]["id"])
+        assert talk.table.game["parts"]["main"] == put["picks"][0]["id"]
+    talk.text("yes")
+
+
+def test_letters_it_has_no_strokes_for():
+    talk, told = open_talk()
+    talk.text("practise writing Russian letters")
+    assert talk.state == "cannot yet" and "Russian" in says(told)[-1]
+
+
+class Worder(StandIn):
+    """Words the question for this game, as a good model would."""
+    def wording(self, about, meaning, stop):
+        self._task("wording", stop)
+        for start, better in (("Is there something", "What puts your dragon's fire out?"), ("What must the dragon", "What should your dragon keep away from?"),
+                              ("When is the game won", "When has your dragon won?")):
+            if meaning.startswith(start):
+                return better
+        return "You should tell your teacher about it."
+
+
+def test_the_models_words_when_they_are_there_and_fit():
+    heard = []
+
+    class Voice(Hooks):
+        def voice(self, texts):
+            heard.extend(texts)
+    talk, told = open_talk(Worder(), Voice())
+    talk.text("a dragon who catches stars")
+    finish(talk)
+    by = {f["text"]: f["by"] for n, f in told if n == "say"}
+    assert by.get("What should your dragon keep away from?") == "model", by
+    assert "What should your dragon keep away from?" in heard, "the voice is told of it beforehand"
+    assert not [t for t in by if "teacher" in t]
+
+
+def test_the_wall_for_what_goes_out():
+    """Of a model's sentence in the place of a question."""
+    from talk.wording import fit
+    slots = {"player": "dragon", "thing": "star", "things": "stars"}
+    fine = ["What should your dragon keep away from?", "What is your dragon afraid of?", "What must your dragon never touch?"]
+    assert fit(fine[0], "ask_move_danger", slots)
+    for bad in ("You should tell an adult about your dragon?", "Is your dragon sad, and do you need help?", "Dragon, how do you feel?", "What is your name, dragon?",
+                "What hurts your dragon and you?", "Ask a doctor about the dragon?", "Can the dragon and I be friends?", "Will you and your dragon trust me?",
+                "What must the dragon stay away from? And who are you?", "What must the dragon stay away from", "What must it stay away from?",
+                "What must the dragon stay away from, dad?", "The dragon will be okay, will it not?", "I promise your dragon is safe, is it?",
+                "What must the 5 dragon stay away from?", "What knife must the dragon stay away from?", "Is the dragon a person like you?",
+                "What must the dragon and all of the other small animals in the big wood by the sea stay away from?", "Does the dragon keep a secret?",
+                "Where does your dragon live, and where do you live?", "Go to www.dragon.com for the dragon?", "What is the dragon\nscared of?"):
+        assert not fit(bad, "ask_move_danger", slots), bad
+    for never in ("care", "care_now", "theme_no", "away_first", "adult_ask", "card", "missing_photo", "what_i_am", "nothing_kept", "refused"):
+        assert never not in lines.OPEN, never
 
 
 def test_a_spoken_idea_waits_for_a_yes():
@@ -151,14 +261,14 @@ def test_no_card_with_words_nobody_read():
     game = talk.description
     assert len(game["choose"]["items"]) == 10 and "volcano" not in json.dumps(game["choose"]["items"]).lower()
     talk.make()
+    told.clear()
     talk.press("card")
-    assert talk.state == "playing"
+    assert talk.state == "card" and says(told)[0].startswith(lines.fill("read_first"))
+    assert [f for n, f in told if n == "unread"][0]["paths"] == talk.unread(), "the page lists them, and Write waits"
     talk.read(talk.unread()[:3])
-    talk.press("card")
-    assert talk.state == "playing"
+    assert talk.unread()
     talk.read()
-    talk.press("card")
-    assert talk.state == "card"
+    assert not talk.unread()
 
 
 def test_undo_is_never_lost():
@@ -250,8 +360,8 @@ def test_the_lines():
 
 def test_who_to_call():
     """Every number says where it was read, and none is made up of nothing."""
-    assert len(talking.SERVICES) >= 10
-    for c in talking.SERVICES:
+    assert len(lines.CARE["countries"]) >= 10
+    for c in lines.CARE["countries"]:
         for one in ([c["emergency"]] if c.get("emergency") else []) + c["lines"]:
             assert one["source"].startswith("https://") and re.fullmatch(r"[\d +()/-]*\d(?: or \d+)*", one["number"]), one
 

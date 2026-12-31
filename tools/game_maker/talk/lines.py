@@ -14,7 +14,9 @@ import re
 from pathlib import Path
 
 _ALL = json.loads((Path(__file__).resolve().parent / "lines.json").read_text(encoding="utf-8"))
-FIXED, OPEN = _ALL["fixed"], _ALL["open"]
+CARE = json.loads((Path(__file__).resolve().parent / "care.json").read_text(encoding="utf-8"))
+FIXED = {**_ALL["fixed"], "care": CARE["text"][0], "care_now": CARE["text"][1]}
+OPEN = _ALL["open"]
 LINES = {**FIXED, **OPEN}
 SLOT = re.compile(r"\{(\w+)\}")
 

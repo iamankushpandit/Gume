@@ -1,5 +1,12 @@
 {
- "about": "Who to call, by country, shown beside the fixed care text. Each number was read on the page named as its source, on the day in `checked`; one that could not be read there is left out, never filled in from memory. Before a release a person opens every source again. Missing so far: a line for the United Kingdom; the emergency number for Spain, for Portugal and for Brazil (only the ambulance's was read).",
+ "about": "All that is said and shown when somebody says that they are hurt or afraid. The owner approved `text` on 30 December 2026: word for word, and nothing is spoken after it. `strip` is shown to the adult and never spoken. `countries`: who to call, shown beside the text; the reader picks one. A country that is not here shows only `elsewhere`. Each number was read on the page named as its source, on the day in `checked`; one that could not be read there is left out, never filled in from memory. Before a release a person opens every source again. Missing so far: a line for the United Kingdom; the emergency number for Spain, for Portugal and for Brazil (only the ambulance's was read).",
+ "text": [
+  "I'm sorry you feel that way. I am a computer program that makes games, and I can't help with this. Please tell an adult you feel safe with, today.",
+  "If you are in danger right now, call the emergency number."
+ ],
+ "strip": "The maker has stopped. This is for the adult who is here.",
+ "button": "Go on with the game",
+ "elsewhere": "The emergency number where you live",
  "checked": "2026-12-30",
  "countries": [
   {
@@ -38,7 +45,7 @@
    "lines": [
     {
      "name": "Childhelp National Child Abuse Hotline",
-     "number": "800-422-4453",
+     "number": "1-800-422-4453",
      "for": "everybody",
      "hours": "",
      "source": "https://www.childhelphotline.org/"

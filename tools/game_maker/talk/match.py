@@ -24,8 +24,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 WORDS = json.loads((HERE / "words.json").read_text(encoding="utf-8"))
 PARTS = ("choose", "trace", "move", "board", "cards", "story", "beat", "sort")
-SURE = 0.34         # the winner's share must beat this, and its weight LEAST
-LEAST = 3
+# Over both of these it is sure, and a game is begun on its word alone. Set on
+# ideas it had not seen: wrong and sure is worse than asking with pictures.
+SURE, HEAVY = 0.7, 4
+LEAST = 3           # under this weight it has no opinion at all
 
 # What can be made of an idea when all that was heard is what no part can do.
 NEAREST = {"days": "sort", "typing": "choose", "speech": "choose", "photo": "cards", "internet": "choose",
@@ -64,6 +66,8 @@ class Guess:
     main: str = ""
     also: list = field(default_factory=list)
     sure: float = 0.0
+    weight: int = 0     # how much was heard for it
+    maybe: list = field(default_factory=list)   # the likeliest parts, for pictures when it is not sure
     player: str = ""
     good: str = ""
     bad: str = ""
@@ -78,7 +82,7 @@ class Guess:
 
     @property
     def certain(self):
-        return bool(self.main) and self.sure >= SURE
+        return bool(self.main) and self.sure >= SURE and self.weight >= HEAVY
 
 
 def plain(text):
@@ -216,7 +220,9 @@ def guess(text):
     weights = {p: sum(w for pattern, w in table if pattern.search(text)) for p, table in _PARTS.items()}
     order = sorted(PARTS, key=lambda p: -weights[p])
     total = sum(weights.values())
+    g.maybe = [p for p in order if weights[p] > 0][:3]
     if weights[order[0]] >= LEAST:
+        g.weight = weights[order[0]]
         g.main = order[0]
         # How far ahead of the next one, and what share of all that was heard.
         g.sure = round((weights[order[0]] - 0.5 * weights[order[1]]) / total, 2)
@@ -269,8 +275,12 @@ def guess(text):
     g.said = set(g.numbers)
     tool, at = _throw(text)
     if tool and (g.main == "move" or not g.certain):
-        g.main, g.sure, g.tool = "move", max(g.sure, 0.6), tool
+        g.main, g.sure, g.tool = "move", max(g.sure, SURE), tool
+        g.weight = max(g.weight, HEAVY)
         g.good, g.set = at, "throws"
+        if not g.player:
+            who = _THROWER.search(text)
+            g.player = who.group() if who else ""
         g.bad = "" if g.bad in (g.good, g.tool) else g.bad
         g.said |= {"throws", "side"}
     if g.bad:
@@ -318,7 +328,15 @@ def _throw(text):
     m = re.search(r"\b%s (.+?) with (?:an? |the |his |her |its |their )(.+)" % _HITS, text)
     if m and thing_at(m.group(1)) and thing_at(m.group(2)) and thing_at(m.group(2)) not in _HELD:
         return thing_at(m.group(2)), thing_at(m.group(1))
-    return "", ""
+    # Said in bits: "diver, harpoon, bubbles". What nobody has but to throw,
+    # and something that can be hit with it.
+    tool, at = _THROWN.search(text), _TARGET.search(text)
+    return (one(tool.group()), one(at.group())) if tool and at else ("", "")
+
+
+_THROWN = re.compile(r"\b(?:harpoons?|snowballs?|water balloons?|boomerangs?|darts?)\b")
+_TARGET = re.compile(r"\b(?:bubbles?|balloons?|stars?|jellyfish|rings?|apples?|coconuts?|icicles?|clouds?|leaves|cans|targets?)\b")
+_THROWER = re.compile(r"\b(?:diver|pirate|bear|robot|knight|penguin|monkey|wizard|snowman|captain|mermaid|fisherman|cowboy)\b")
 
 
 # What a player catches with in the hand: nothing is thrown.

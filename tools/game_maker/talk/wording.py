@@ -17,19 +17,30 @@ has come in time and passes fit(). What is in lines.json's "fixed" -- somebody
 hurt or afraid, what is refused, privacy, what the maker can and cannot do --
 is never asked for and never replaced.
 
-It is off until the measuring is over: Wording(brain, on=False).
+Nobody waits for it: a sentence that is not there when its turn comes is not
+used, and the line is said.
 """
 
 import re
 
 from . import lines, match, wall_in
 
-LONGEST = 90
+LONGEST, WORDS = 90, 15
 # What a maker of games does not say of itself or promise.
 _NEVER = re.compile(r"\b(?:i|i'm|i'll|i've|my|me|we|we're|our|us|sorry|can't|cannot|won't|never|always|remember|secret|friend|love|save|saved|"
                     r"send|internet|online|share|promise|computer|console|screen|touch|buy|free|parent|mum|dad|name is|years? old|school|"
-                    r"braino|child|children|kid|kids|13|thirteen)\b", re.I)
+                    r"adults?|grown ?ups?|teacher|doctor|police|nurse|help|human|person|people|feel\w*|worr\w*|okay|scared|afraid|hurts?|brave|calm|breathe|you (?:should|must|need|have to|ought)|"
+                    r"advice|advise|tell|ask|talk|call|trust|rest|sleep|eat|drink|pray|god|braino|child|children|kid|kids|13|thirteen)\b", re.I)
 _NUMBER = re.compile(r"\d+")
+
+
+def _advises(text, slots):
+    """A word that has no place in it, unless it is a thing of the game: the
+    player may be a doctor."""
+    for value in slots.values():
+        if isinstance(value, str) and len(value) > 2:
+            text = re.sub(r"(?<!\w)%s(?!\w)" % re.escape(value), " ", text, flags=re.I)
+    return _NEVER.search(text) is not None
 
 
 def fit(text, key, slots, about=()):
@@ -42,7 +53,7 @@ def fit(text, key, slots, about=()):
         return False
     if len(re.findall(r"[.!?](?:\s|$)", text)) > (1 if asks else 2) or not re.match(r"[A-Z0-9]", text):
         return False
-    if not all(c.isalnum() or c in " ,.!?'-" for c in text) or _NEVER.search(text) or not wall_in.outgoing(text):
+    if not all(c.isalnum() or c in " ,.!?'-" for c in text) or len(text.split()) > WORDS or _advises(text, slots) or not wall_in.outgoing(text):
         return False
     low = " %s " % wall_in.flat(text)
     # It says every number and name the fixed line says, and no other number.
@@ -61,7 +72,9 @@ def fit(text, key, slots, about=()):
 
 
 class Wording:
-    def __init__(self, brain=None, slot=None, on=False):
+    def __init__(self, brain=None, slot=None, on=True, ready=None):
+        """`ready(text)` is told each sentence that may be said, for the voice."""
+        self._told = ready or (lambda text: None)
         self.brain, self.slot, self.on = brain, slot, on and brain is not None
         self._ready = {}
 
@@ -82,7 +95,13 @@ class Wording:
         def then(text):
             if text and fit(text, key, slots, about):
                 self._ready[name] = text
+                self._told(text)
         self.slot.ask(2, lambda stop: self.brain.wording(subject, meaning, stop), then, "wording")
+
+    def forget(self):
+        """What has not come is not wanted any more: the turn has moved on."""
+        self.slot.drop("wording")
+        self._ready = {k: v for k, v in self._ready.items() if v}
 
     def say(self, key, slots):
         text = self._ready.get(self._name(key, slots)) if key in lines.OPEN else None

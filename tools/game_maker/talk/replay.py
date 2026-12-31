@@ -7,11 +7,11 @@
 # author, and stay under the same licence with corresponding source
 # offered. See LICENSE and NOTICE.md.
 
-"""The storyboard's two talks, played through on the stand-in model.
+"""The storyboard's two talks and Sea Diver, played through on the stand-in model.
 
     python -m talk.replay            read it here
-    python -m talk.replay <folder>   french.jsonl and dragon.jsonl, one event a
-                                     line, for building the page against
+    python -m talk.replay <folder>   french, dragon and sea-diver.jsonl, one event
+                                     a line, for building the page against
 
 in tools/game_maker. `do` lines are what the person did.
 """
@@ -20,15 +20,14 @@ import json
 import sys
 from pathlib import Path
 
+from . import scenes
 from .stand_in import StandIn
 from .talk import Hooks, Talk
 
 FRENCH = [("press", "yes"), ("text", "A game to practise French handwriting."), ("text", "Both."), ("hear", "Yes, with a word and a picture."),
           ("hear", "Five."), ("edit", [{"set": "/trace/items/10/word", "to": "kiwi"}, {"set": "/trace/items/10/picture", "to": "kiwi"}]),
           ("hear", "Take out w."), ("make",), ("read",), ("press", "card")]
-DRAGON = [("press", "yes"), ("hear", "A dragon who catches stars!"), ("press", "yes"), ("pick", "move.steer", "2"),
-          ("hear", "Um the rain rain puts his fire out"), ("hear", "Twenty stars."), ("hear", "Make it faster!"), ("hear", "Too fast. Undo."),
-          ("make",), ("read",), ("press", "card")]
+DRAGON, SEA_DIVER = scenes.steps(scenes.DRAGON), scenes.steps(scenes.SEA_DIVER)
 
 
 class Quick(Hooks):
@@ -54,7 +53,7 @@ def play(steps, brain=None, tell=None):
 
 def main():
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else None
-    for name, steps in (("french", FRENCH), ("dragon", DRAGON)):
+    for name, steps in (("french", FRENCH), ("dragon", DRAGON), ("sea-diver", SEA_DIVER)):
         talk, events = play(steps)
         if folder:
             folder.mkdir(parents=True, exist_ok=True)

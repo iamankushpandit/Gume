@@ -192,12 +192,28 @@ def _throws(g, guess):
 
 
 def away(g, costs):
-    """Whether one that gets away takes a heart."""
+    """What one that gets away costs: nothing, a heart (True), or, with 1, the
+    only heart there is."""
     it = next(t for t in g["move"]["things"] if t.get("hit") == "point")
     it["away"] = "life" if costs else "nothing"
     hurts = costs or any(t["touch"] == "life" for t in g["move"]["things"])
-    g["numbers"]["lives"] = (g["numbers"]["lives"] or 5) if hurts else 0
+    hearts = g["numbers"]["lives"]
+    g["numbers"]["lives"] = 0 if not hurts else 1 if costs == 1 and costs is not True else hearts if hearts > 1 else 5
     lost(g, ["The %s got away." % match.many(it["name"].lower())] if costs else ["Try again!"] if hurts else None, it["picture"])
+
+
+HARDER = {"faster": "Now they are faster.", "more": "Now there are more."}
+
+
+def harder(g, how):
+    """How the stages go on; with "none" there is one, and nothing between."""
+    pages = [p for p in g["pages"] if p["kind"] != "between"]
+    if how != "none":
+        it = next(t for t in g["move"]["things"] if t.get("hit") == "point")
+        at = next(i for i, p in enumerate(pages) if p["kind"] == "play") + 1
+        pages.insert(at, page("between", ["Well done!", HARDER[how]], ("Go on", "play"), it["picture"]))
+    g["pages"] = pages
+    g["numbers"].update(stages=1 if how == "none" else 3, harder=how)
 
 
 def power(g, name):

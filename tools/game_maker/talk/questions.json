@@ -39,7 +39,13 @@
   ]},
   {"id": "move.away", "line": "ask_move_away", "only": ["throws"], "unless": [], "about": ["away", "miss", "missed"], "picks": [
    {"text": "It takes a heart", "do": ["away", true], "ack": "ack_away_heart", "words": ["heart", "hearts", "life", "lose", "loses"]},
+   {"text": "Then the game is over", "do": ["away", 1], "ack": "ack_away_over", "words": ["over", "game over", "dead", "finished"]},
    {"text": "Nothing, it is gone", "do": ["away", false], "ack": "ack_away_none", "words": ["nothing", "gone", "none", "fine"], "no": true}
+  ]},
+  {"id": "move.harder", "line": "ask_move_harder", "only": ["throws"], "unless": ["harder"], "about": ["on", "goes", "change", "changes", "later"], "picks": [
+   {"text": "They come faster", "do": ["harder", "faster"], "ack": "ack_harder_faster", "words": ["faster", "fast", "quicker", "speed"], "yes": true},
+   {"text": "More of them come", "do": ["harder", "more"], "ack": "ack_harder_more", "words": ["more", "lots", "many"]},
+   {"text": "Always the same", "do": ["harder", "none"], "ack": "ack_harder_none", "words": ["same", "always", "nothing", "stay"], "no": true}
   ]},
   {"id": "move.power", "line": "ask_move_power", "only": ["throws"], "unless": [], "about": ["power", "special", "more"], "free": ["thing", ["power"], "ack_power"], "picks": [
    {"text": "A shell", "do": ["power", "shell"], "ack": "ack_power", "words": ["shell", "shells"], "picture": "shell"},
