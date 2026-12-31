@@ -315,7 +315,7 @@ static void draw_line(void) {
     int32_t shows = ((bge.score * 64 + bge.n) * 16 + bge.lives) * 512 + bge.left + 1;
     if (shows == line_shown) return;
     line_shown = shows;
-    bge_text(6, 3, play->words[0], bge.ink, bge.soft);
+    bge_text(6, 3, play->words[0], bge_on(bge.soft), bge.soft);
     braino_fill_rect(6 + w, 0, bge.w - 6 - w, TOP - 3, bge.soft);
     for (i = 0; i < bge.lives; ++i) draw_heart(bge.w - 15 - 14 * i);
 }

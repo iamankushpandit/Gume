@@ -39,7 +39,7 @@ from test_engine import Player    # noqa: E402
 
 RUNS = (("lying", "320x240", "horizontal", False), ("upright", "320x240", "vertical", False),
         ("large", "960x600", "horizontal", False), ("keys", "320x240", "horizontal", True))
-SECONDS = 180
+SECONDS = 240
 CARD = 5             # games on one card; a console lists no more than eight (WasmFiles::MAX_FOUND)
 
 
@@ -58,12 +58,17 @@ class Screen:
     def __init__(self, console, d, keys):
         self.console, self.d, self.keys = console, d, keys
         self.accent = shades(RGB[d["look"]["accent"]])
+        self.lost_stops = None
         self.look()
         self.top = next((y for y in range(self.h // 4) if self.across(y)), 0)
         self.pages = {i: self.drawn(i) for i, p in enumerate(d["pages"]) if p["kind"] != "play"}
 
     def look(self):
-        self.w, self.h, self.rows = self.console.shot(self.d["id"] + "-now")
+        """The screen in the pixels it is laid out in, which a press is in too:
+        a large panel has two or more of its own to each."""
+        w, h, rows = self.console.shot(self.d["id"] + "-now")
+        k = max(1, min(max(w, h) // 320, min(w, h) // 240))
+        self.w, self.h, self.rows = w // k, h // k, [row[::k] for row in rows[::k]]
 
     def keep(self, what):
         os.replace(os.path.join(self.console.work, self.d["id"] + "-now.bmp"),
@@ -107,11 +112,34 @@ class Screen:
         self.console.wait("[host] @key", 15)
         time.sleep(0.12)
 
+    def on_the_game(self):
+        """Is the ring on something of the game's? Every one of those is to be
+        reached by arrows from every other."""
+        said = next((line for line in reversed(self.console.seen) if line.startswith("[walk] ")), None)
+        if not said:
+            return False
+        walk = json.loads(said[7:])
+        boxes = walk["boxes"]
+        ours = {i for i, b in enumerate(boxes) if not b["h"]}
+        for start in ours:
+            found, ahead = {start}, [start]
+            while ahead:
+                new = {i for i in boxes[ahead.pop()]["to"] if i >= 0} - found
+                found |= new
+                ahead += new
+            if ours - found:
+                self.lost_stops = sorted(ours - found)
+        return walk["sel"] in ours
+
     def press_any(self, luck, last=False):
         """One of the buttons there are; with keys, the one an arrow leads to."""
         if self.keys:
+            self.key("down" if last else luck.choice(("left", "right", "up", "down")))
+            for _ in range(5):
+                if self.on_the_game():
+                    break
+                self.key("down")
             if not last:
-                self.key(luck.choice(("left", "right", "up", "down")))
                 self.look()
                 if self.page():
                     return
@@ -175,6 +203,14 @@ def play(console, d, keys, cover):
         return "NOT RIGHT: no start page, but " + str(screen.page())
     screen.keep("0-start")
     screen.press_any(luck, True)
+    for _ in range(20):
+        if not screen.page():
+            break
+        time.sleep(0.1)
+        screen.look()
+    else:
+        return "NOT RIGHT: Start was pressed and its page is still there"
+    screen.pages = {i: p for i, p in screen.pages.items() if d["pages"][i]["kind"] != "start"}   # it may share a picture
     began, seen, rounds, said = time.time(), [], 0, ""
     parts = [d["parts"]["main"]] + d["parts"]["also"]
     while time.time() - began < SECONDS:
@@ -182,6 +218,8 @@ def play(console, d, keys, cover):
         if kind:
             seen.append(kind)
             screen.keep("%d-%s" % (min(len(seen) + 1, 8), kind))
+            if screen.lost_stops:
+                return "NOT RIGHT: the arrows do not reach the stops %s" % screen.lost_stops
             if kind in ("end", "lost"):
                 return "to its page %r in %.0f s, %d pages before it%s" % (kind, time.time() - began, len(seen) - 1, said)
             screen.press_any(luck, True)
@@ -221,7 +259,7 @@ def one_card(program, images, folder, run, games):
     name, size, layout, keys = run
     os.makedirs(folder, exist_ok=True)
     wasm = {d["id"]: (d["title"], packs.game_wasm(d, images)) for d in games}
-    console = wake.Console(program, folder, wasm, {"BRAINO_PANEL": size, "BRAINO_SEED": "7"})
+    console = wake.Console(program, folder, wasm, {"BRAINO_PANEL": size, "BRAINO_SEED": "7", "BRAINO_WALK_LOG": "1"})
     console.send("set layout " + layout)
     console.reply()
     bad = []
