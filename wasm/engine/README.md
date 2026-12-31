@@ -25,6 +25,8 @@ makes a game needs a compiler.
 - **Everything is laid out from the size of the area**, lying or upright, 320
   wide or a television. (A console gives a game from a card a lying area only,
   so upright is tried in `test_engine.py` and nowhere else.) Nothing is drawn over the top or the foot of it.
+- **The accent is for what is pressed.** A wall is bricks, whatever the game's
+  colours, so that it is not taken for a square to go to.
 - **A long function costs a small board its stack.** An instruction keeps its
   place there until its function returns, so depth is the length of the
   functions one inside the other. `build.py` refuses an image deeper than every
@@ -39,8 +41,8 @@ makes a game needs a compiler.
 
 `build.py --sizes` prints it. A small board keeps code three times over once it
 is ready to run, 88 bytes more for each function, and the pack as it is; the
-sum is `tools/wasm_budget.py`'s. The images with one part hold about 39 to 58 KB
-before there is a game in them, and one with three parts some 77 KB. The smallest
+sum is `tools/wasm_budget.py`'s. The images with one part hold about 41 to 60 KB
+before there is a game in them, and one with three parts some 80 KB. The smallest
 boards have 19 KB for a game once their Wi-Fi is set up, so no made game runs
 there; the console says that it is too big. This has been worked out, and not
 measured on a board.

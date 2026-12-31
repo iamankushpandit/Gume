@@ -82,6 +82,8 @@ class Player:
         # the page with the most words of its own first: "{score} stars" is in many
         for page in sorted(self.d["pages"], key=lambda p: -len(re.sub(r"\\{[a-z]+\\}", "", "".join(p["words"])))):
             words = [w.replace("{title}", self.d["title"]) for w in page["words"] + [b["label"] for b in page["buttons"]]]
+            if page["kind"] == "right" and page["words"][0] == "{it}" and "trace" in self.d and "picture" not in page:
+                words = words[1:]            # the letter is drawn large, and not said beside it
             like = " .*".join(re.sub(r"\\{[a-z]+\\}", ".*", re.escape(w)) for w in words if w.isascii())
             if page["kind"] != "play" and re.fullmatch(like if len(like) > 2 else ".*", shown):
                 return page["kind"]
@@ -411,6 +413,42 @@ def letters_with_marks_do_not_cut_into_others():
     line, pixels = shown[0], r.pixels()
     ink = pixels[(line.y + 5) * r.w + line.x - 7 + 2]
     assert ink != pixels[(line.y + 6) * r.w + line.x - 7 + 2], "no opening sign"
+
+
+def a_traced_letter_fills_its_paper():
+    """Large on its paper with a pen that is thin beside it, and large again on
+    the page after it, whichever letter it is."""
+    game = GAMES["frenchwriting"]
+    right = next(i for i, p in enumerate(game["pages"]) if p["kind"] == "right")
+    accent = RGB[game["look"]["accent"]]
+    for w, h in ((320, 208), (240, 288), (1280, 768)):
+        for n in range(len(game["trace"]["items"])):
+            r = Rig(game, w, h, preview=(1, n))
+            r.frames(2)
+            paper = next(b for b in r.buttons() if b.fill == 0xFFFF)
+            box = (paper.x + 1, paper.y + 1, paper.x + paper.w - 1, paper.y + paper.h - 1)
+            x0, y0, x1, y1 = r.find(r.bge.soft, box)[:4]
+            most = max((x1 - x0) / paper.w, (y1 - y0) / paper.h)
+            assert most > 0.6, (w, h, n, most)
+            mark = r.find(accent, box)
+            assert (mark[2] - mark[0]) * 8 < max(x1 - x0, y1 - y0), (w, h, n, mark)
+            r = Rig(game, w, h, preview=(right, n))
+            r.frames(2)
+            foot = min(b.y for b in r.buttons())
+            x0, y0, x1, y1 = r.find(accent, (0, 6, w, foot))[:4]
+            assert max(x1 - x0, y1 - y0) > min(w, h) / 4, (w, h, n)
+            assert r.get("rig_outside") == 0, (w, h, n)
+
+
+def a_wall_is_no_square_to_go_to():
+    """It is not in the accent, which is what is to be pressed, and no arrow stops on it."""
+    game = GAMES["treasureisland"]
+    r = Rig(game, preview=(1, 0))
+    r.frames(2)
+    walls = sum(row.count("#") for row in game["board"]["rows"])
+    cells = sum(len(row) for row in game["board"]["rows"])
+    assert walls and len(r.buttons()) == cells - walls, (walls, cells, len(r.buttons()))
+    assert not r.find(RGB[game["look"]["accent"]])
 
 
 def packs_strings_at(packed):

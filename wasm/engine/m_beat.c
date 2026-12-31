@@ -102,4 +102,4 @@ static void frame(void) {
     if (!listening && bge_pressed(&pad)) judge();
 }
 
-const bge_part bge_beat_part = {enter, frame, draw};
+const bge_part bge_beat_part = {enter, frame, draw, 0};

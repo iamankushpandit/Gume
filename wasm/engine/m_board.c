@@ -15,6 +15,8 @@
 #include "engine.h"
 
 #define WALKERS 8
+#define BRICK 0xA285
+#define MORTAR 0x5943
 #define SAFE_MS 1500           /* after a heart is lost, nothing takes another */
 
 static const bge_board* board;
@@ -49,12 +51,28 @@ static int32_t pic_on(int32_t i) {
     return left_of[i] < 2 ? BGE_NO_PIC : board->legend[left_of[i] - 2].pic;
 }
 
+/* Of bricks, and with no gap to the next, so that it is not taken for a square
+ * to go to or a thing to pick up: courses with a line under each, and one
+ * upright line in each, by turns at the quarter and at three. */
+static void draw_wall(bge_box* b) {
+    int32_t i, line = b->w / 40 + 1, top = b->y;
+    ++b->w;
+    ++b->h;
+    bge_fill(b, BRICK);
+    for (i = 0; i < 3; ++i) {
+        int32_t foot = b->y + b->h * (i + 1) / 3;
+        braino_fill_rect(b->x, foot - line, b->w, line, MORTAR);
+        braino_fill_rect(b->x + b->w * (i & 1 ? 3 : 1) / 4, top, line, foot - top, MORTAR);
+        top = foot;
+    }
+}
+
 static void draw_square(int32_t i) {
     bge_box b;
     cell(&b, i);
-    if (left_of[i] == 1) bge_fill(&b, bge.accent);
+    if (left_of[i] == 1) draw_wall(&b);
     else {
-        braino_button(b.x, b.y, b.w, b.h, bge.soft, bge.ink);
+        braino_button(b.x, b.y, b.w, b.h, bge.soft, bge.ground);
         bge_pic_in(&b, pic_on(i), -1);
     }
 }
@@ -193,4 +211,4 @@ static void frame(void) {
     bge_next(draw_stale);
 }
 
-const bge_part bge_board_part = {enter, frame, draw};
+const bge_part bge_board_part = {enter, frame, draw, 0};

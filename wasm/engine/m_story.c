@@ -79,4 +79,4 @@ static void frame(void) {
     }
 }
 
-const bge_part bge_story_part = {enter, frame, draw};
+const bge_part bge_story_part = {enter, frame, draw, 0};

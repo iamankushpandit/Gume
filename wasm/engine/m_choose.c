@@ -112,4 +112,4 @@ static void frame(void) {
     bge_next(draw_answers);
 }
 
-const bge_part bge_choose_part = {enter, frame, draw};
+const bge_part bge_choose_part = {enter, frame, draw, 0};
