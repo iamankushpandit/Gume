@@ -130,7 +130,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           docker run --rm -v "$PWD:/maker" -w /maker bare $TRY settings
-          for try in HEARING_MODEL=base.en SPEAKING_MODEL=kristin; do
+          for try in HEARING_MODEL=base-q5_1 SPEAKING_MODEL=kristin; do
             docker run --rm -e "BRAINO_$try" -v "$PWD:/maker" -w /maker bare sh -c "$TRY fetch && $TRY settings"
           done
 

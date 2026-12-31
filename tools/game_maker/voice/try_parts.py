@@ -150,7 +150,17 @@ PICKS = ("Rain clouds", "Nothing", "Strong wind")
 
 
 LONG = ("I want a game where a little fox catches falling stars in a basket. There are bad rain "
-        "clouds that he has to jump away from. When he has ten stars he goes home to his family.")
+        "clouds that he has to jump away from. When he has ten stars he goes home to his family.",
+        "There is a frog, and he wants to cross the river, but the logs keep moving, so you have to "
+        "wait and then jump at the right time.",
+        "Can you make the dragon blue and give him three lives, and when he eats a berry he can fly "
+        "for a little while?",
+        "My robot lost all his bolts in the garden. You walk around with the arrows and pick them up "
+        "before it gets dark.")
+
+
+def _words(text):
+    return set(re.sub(r"[^a-z' ]", " ", text.lower()).split())
 
 
 def while_said(ear, pcm):
@@ -174,14 +184,19 @@ def settings():
     clips = [(s, bytes(test_voice.at_16k(b"".join(mouth.sound(mouth.say(s)))))) for s in SAID * 3]
     ear.hear(bytearray(clips[0][1]))
     plain = dict(hear.HOW)
-    long = bytes(test_voice.at_16k(b"".join(mouth.sound(mouth.say(LONG)))))
-    for _ in range(3):
-        words, took = while_said(ear, long)
-        print("a long idea, %.1f s, heard while it was said: words %.2f s after letting go: %s"
-              % (len(long) / 32000, took, words), flush=True)
     print("hearing %s, %d threads" % (os.environ.get("BRAINO_HEARING_MODEL", "as given"), ear.threads))
+    for idea in LONG:
+        long = bytes(test_voice.at_16k(b"".join(mouth.sound(mouth.say(idea)))))
+        in_pieces = while_said(ear, long)
+        ear.ahead, began = False, time.time()
+        at_once = ear.hear(bytearray(long)).text, time.time() - began
+        del ear.ahead
+        for how, (words, took) in (("while it was said", in_pieces), ("whole", at_once)):
+            print("a long idea, %.1f s, heard %-17s: words %.2f s after letting go, %d of %d missed: %s"
+                  % (len(long) / 32000, how, took, len(_words(idea) - _words(words)),
+                     len(_words(idea)), words), flush=True)
     try:
-        for stamps, quiet, least in ((1, 0, 512), (1, 0, 0), (1, 0, 640), (0, 1, 384)):
+        for stamps, quiet, least in ((1, 0, 512), (1, 0, 0)):
             hear.CTX_LEAST = least
             hear.HOW = dict(plain, no_timestamps="false" if stamps else "true",
                             suppress_nst="true" if quiet else "false")

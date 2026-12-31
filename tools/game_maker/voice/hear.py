@@ -61,8 +61,9 @@ Heard = namedtuple("Heard", "text why")
 CTX_A_SECOND, CTX_MOST, CTX_MARGIN, CTX_LEAST = 50, 1500, 96, 512
 # And never less than 512 of them: with a shorter window a short sentence was
 # now and then heard over and over, ten times as long as the others, most of
-# all when told what to expect. From 512 on, none was (GitHub's computers, 31
-# December 2026; try_parts.py settings).
+# all when told what to expect. With 512, none was, in a thousand tries; with
+# 640 some were again, so this is a number to measure and not to reason about
+# (GitHub's computers, 31 December 2026; try_parts.py settings).
 #
 # Timestamps stay on although nobody reads them: without them, and with a
 # short window, about half of the short sentences were heard over and over,
@@ -120,7 +121,13 @@ def once(text):
 _NOISE = re.compile(r"\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|<\|[^|]*\|>|[\u266a\u266b]")
 
 
+# A word with a star inside is a swear word written politely; one was "heard"
+# where "falling" was said.
+_STARRED = re.compile(r"\S*\w\*+\w\S*")
+
+
 def clean(text):
+    text = _STARRED.sub(" ", text or "")
     text = " ".join(_NOISE.sub(" ", text or "").split())
     text = once(text)
     return text if re.search(r"\w", text) else ""

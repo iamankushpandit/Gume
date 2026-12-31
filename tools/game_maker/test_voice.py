@@ -321,6 +321,7 @@ def test_one_thing_over_and_over_is_said_once():
     assert hear.clean("Make it faster. make it faster!") == "Make it faster."
     assert hear.clean("yes Rain clouds Rain clouds Rain clouds") == "yes Rain clouds"
     assert hear.clean("no " * 30) == "no"
+    assert hear.clean("a fox catches f*ck. Falling stars *sighs*") == "a fox catches Falling stars"
     for said in ("no no no", "very very big", "Tap, tap, tap!", "an analog clock",
                  "a fox and a fox cub and a hen"):
         assert hear.clean(said) == said
