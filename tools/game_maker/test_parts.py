@@ -25,7 +25,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import local  # noqa: E402
-from voice import parts  # noqa: E402
+from voice import parts, runtime  # noqa: E402
 
 COMPUTERS = tuple(parts.computers())
 
@@ -94,9 +94,9 @@ def packed(name):
 
 
 def test_a_group_is_fetched_once_and_found():
-    kept, wanted = local.WORK, parts._runtime_wanted
+    kept, lacking = local.WORK, runtime.lacking
     local.WORK = Path(tempfile.mkdtemp())
-    parts._runtime_wanted = lambda names: False
+    runtime.lacking = lambda folder=None: []
     asked = []
 
     def fetch(url, dest, size, sha256):
@@ -134,19 +134,74 @@ def test_a_group_is_fetched_once_and_found():
         assert not (parts.home() / "whisper-0000000000").exists(), "an earlier version was left"
     finally:
         shutil.rmtree(local.WORK, ignore_errors=True)
-        local.WORK, parts._runtime_wanted = kept, wanted
+        local.WORK, runtime.lacking = kept, lacking
 
 
-def test_windows_own_files_only_where_they_lack():
-    kept = parts._runtime_wanted
+def test_microsofts_runtime_is_asked_for_and_never_forced():
+    need = runtime._pinned()
+    assert need["url"].startswith("https://download.visualstudio.microsoft.com/")
+    assert need["sha256"].upper() in need["url"], "the address names another file"
+    folder = Path(tempfile.mkdtemp())
     try:
-        parts._runtime_wanted = lambda names: True
-        assert "runtime-files" in parts.folders("voice", "Windows-AMD64")
-        assert "runtime-files" not in parts.folders("voice", "Linux-x86_64")
-        parts._runtime_wanted = lambda names: False
-        assert "runtime-files" not in parts.folders("voice", "Windows-AMD64")
+        assert runtime.lacking(folder) == need["files"], "an empty System32 lacks nothing?"
+        for name in need["files"]:
+            (folder / name).write_bytes(b"not a program")
+        assert runtime.lacking(folder) == need["files"], "a file with no version was taken"
+        if sys.platform == "win32":
+            assert runtime._version(Path(sys.base_prefix) / "python.exe")[0] == sys.version_info[0]
+            unsigned = folder / "a.exe"
+            unsigned.write_bytes(b"MZ")
+            assert not runtime.signed(unsigned)
     finally:
-        parts._runtime_wanted = kept
+        shutil.rmtree(folder)
+    # A Windows without it: said, nothing started, nothing fetched until asked.
+    kept, run = runtime.lacking, runtime.subprocess.run
+    asked, started = [], []
+
+    def fetch(url, dest, size, sha256):
+        asked.append(url)
+        return dest
+
+    class Closed:
+        returncode = 1602                   # the person closed Microsoft's window
+    runtime.lacking = lambda folder=None: ["msvcp140.dll"]
+    signed, runtime.signed = runtime.signed, lambda path: False
+    try:
+        told = runtime.offer()
+        assert told["missing"] == ["msvcp140.dll"] and "tapping and typing" in told["why"]
+        assert parts.hearing() is None and parts.speaking() is None and asked == []
+        runtime.subprocess.run = lambda argv, **kw: started.append(argv) or Closed
+        try:
+            runtime.install(fetch)
+            raise AssertionError("an unsigned file was started")
+        except OSError:
+            assert started == [] and asked == [need["url"]]
+        runtime.signed = lambda path: True
+        said = []
+        assert runtime.install(fetch, said.append) is False
+        assert len(started[0]) == 1, "a switch would hide Microsoft's own terms"
+        assert "1602" in said[-1] and "Tapping" in said[-1]
+    finally:
+        runtime.lacking, runtime.subprocess.run, runtime.signed = kept, run, signed
+    assert runtime.offer() is None or sys.platform == "win32"
+
+
+def test_the_engines_reporting_is_switched_off_before_it_is_loaded():
+    child = (HERE / "voice" / "piper_child.py").read_text(encoding="utf-8")
+    off = child.index('os.environ["ORT_DISABLE_TELEMETRY"] = "1"')
+    loaded = child.index("import onnxruntime")
+    assert off < loaded < child.index("onnxruntime.disable_telemetry_events()") \
+        < child.index("import piper_tts")
+
+
+def test_another_hearing_model_can_be_tried():
+    import os
+    os.environ["BRAINO_HEARING_MODEL"] = "base.en-q5_1"
+    try:
+        (_p, f), = parts.folders("voice", "Linux-x86_64")["hearing-model"]
+        assert f["url"].endswith("/ggml-base.en-q5_1.bin")
+    finally:
+        del os.environ["BRAINO_HEARING_MODEL"]
 
 
 def test_the_watcher_sees_what_must_not_be():
@@ -169,6 +224,7 @@ def test_the_watcher_sees_what_must_not_be():
                 '7 sendto(5, "x", 1, 0, {sa_family=AF_INET, sin_port=htons(53), '
                 'sin_addr=inet_addr("192.0.2.5")}, 16) = 1',
                 '7 bind(5, {sa_family=AF_INET, sin_port=htons(80), sin_addr=inet_addr("0.0.0.0")}, 16) = 0',
+                '7 connect(5, {sa_family=AF_INET, sin_port=htons(53), sin_addr=inet_addr("127.0.0.11")}, 16) = 0',
                 '7 connect(5, {sa_family=AF_INET6, sin6_port=htons(443), '
                 'inet_pton(AF_INET6, "2600::1", &sin6_addr)}, 28) = 0'):
         assert len(faults([bad])) == 1, bad

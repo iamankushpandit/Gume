@@ -10,15 +10,16 @@
 name: Game maker parts
 
 # What the game maker fetches at its first start -- hearing (whisper.cpp),
-# speaking (Piper), Node and llama.cpp, each pinned with its size and SHA-256
-# -- fetched and run on computers like a player's: Debian 12 and 13, which
+# speaking (Piper), Node, llama.cpp and the writing model, each pinned with
+# its size and SHA-256 -- fetched and run on computers like a player's: Debian 12 and 13, which
 # FydeOS and ChromeOS run Linux programs in, on both processors, and a
 # Windows with nothing added to it. The publishers' own files are used as
 # they are; nothing is built, kept or published here.
 #
-# The voice speaks five sentences and the ear hears them, once with no
-# network at all and once with strace reading every file opened and every
-# address spoken to. No person's voice is recorded or used.
+# The whole maker runs with no network at all, and again with strace reading
+# every address any part of it speaks to: after the downloads, one try to
+# reach another computer fails this. So when a pinned version is raised, this
+# decides. No person's voice is recorded or used.
 #
 # Called by game-maker-installer.yml, so it runs on a pull request that
 # reaches the game maker and before a release that carries it; and by hand.
@@ -64,23 +65,37 @@ jobs:
           docker run --rm -v "$PWD:/maker" -w /maker bare \
             sh -c "sh tools/game_maker/setup.sh --status && $TRY fetch"
 
-      - name: Hear and speak with no network at all
-        run: docker run --rm --network none -v "$PWD:/maker" -w /maker bare $TRY talk
-
-      - name: Hear and speak, with every file and address watched
-        run: |
-          docker run --rm --cap-add SYS_PTRACE -v "$PWD:/maker" -w /maker bare $TRY watch
-
-      # Last and always: one that cannot start says nothing about the others.
+      # One that cannot start says nothing about the others, so each step
+      # after the fetch runs whatever the one before it did.
       - name: Every program starts
         if: ${{ !cancelled() }}
         run: docker run --rm --network none -v "$PWD:/maker" -w /maker bare $TRY start
 
+      - name: Hear and speak, with every file and address watched
+        if: ${{ !cancelled() }}
+        run: docker run --rm --cap-add SYS_PTRACE -v "$PWD:/maker" -w /maker bare $TRY watch
+
+      # Twice, because a program may keep quiet when it sees no network.
+      - name: The whole maker with no network, every try to reach out watched
+        if: ${{ !cancelled() }}
+        run: docker run --rm --network none --cap-add SYS_PTRACE -v "$PWD:/maker" -w /maker bare $TRY watch-whole
+
+      - name: The whole maker with a network it must not use
+        if: ${{ !cancelled() }}
+        run: docker run --rm --cap-add SYS_PTRACE -v "$PWD:/maker" -w /maker bare $TRY watch-whole
+
+      # Last: it takes the place of the model the steps above use.
+      - name: The hearing model for English alone, beside the other
+        if: ${{ !cancelled() }}
+        run: |
+          docker run --rm -e BRAINO_HEARING_MODEL=base.en-q5_1 -v "$PWD:/maker" -w /maker bare \
+            sh -c "$TRY fetch && $TRY talk"
+
   windows:
     name: A bare Windows
     # The runner itself has Microsoft's C++ runtime, which a player's Windows
-    # may not. This container has not, so it is what shows that the maker
-    # brings the files its programs need.
+    # may not. This container has not, so here the maker is tried without it,
+    # with Microsoft's installer refused, and with it installed.
     runs-on: windows-2022
     timeout-minutes: 60
     defaults:
@@ -104,13 +119,30 @@ jobs:
           docker run --rm -v "${PWD}:C:\maker" -w C:\maker $env:IMAGE cmd /c "powershell -NoProfile -ExecutionPolicy Bypass -File tools\game_maker\setup.ps1 --status && $env:TRY fetch"
           if ($LASTEXITCODE) { exit 1 }
 
-      - name: Hear and speak with no network at all
+      - name: Without Microsoft's runtime the maker says so, and its page works
         run: |
-          docker run --rm --network none -v "${PWD}:C:\maker" -w C:\maker $env:IMAGE cmd /c "$env:TRY talk"
+          docker run --rm --network none -v "${PWD}:C:\maker" -w C:\maker $env:IMAGE cmd /c "$env:TRY lacking"
+          if ($LASTEXITCODE) { exit 1 }
+
+      # An account with no administrator's rights, as at a school.
+      - name: Microsoft's installer refused
+        run: |
+          docker run --rm --user ContainerUser -v "${PWD}:C:\maker" -w C:\maker $env:IMAGE cmd /c "$env:TRY refused"
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Microsoft's installer, its signature checked, allowed
+        run: |
+          docker run --name installed -v "${PWD}:C:\maker" -w C:\maker $env:IMAGE cmd /c "$env:TRY runtime"
+          if ($LASTEXITCODE) { exit 1 }
+          docker commit installed with-runtime
           if ($LASTEXITCODE) { exit 1 }
 
       - name: Every program starts
-        if: ${{ !cancelled() }}
         run: |
-          docker run --rm --network none -v "${PWD}:C:\maker" -w C:\maker $env:IMAGE cmd /c "$env:TRY start"
+          docker run --rm --network none -v "${PWD}:C:\maker" -w C:\maker with-runtime cmd /c "$env:TRY start"
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: The whole maker with no network at all
+        run: |
+          docker run --rm --network none -v "${PWD}:C:\maker" -w C:\maker with-runtime cmd /c "$env:TRY whole"
           if ($LASTEXITCODE) { exit 1 }

@@ -19,7 +19,9 @@ version gets a new one.
     gather("voice", fetch)      fetch is setup.fetch(url, dest, size, sha256)
     hearing(log), speaking(log) the wrappers over what is there, or None
     node()                      Node's program, or None
-    give_runtime(folder)        Microsoft's runtime files beside a program
+
+On a Windows without Microsoft's runtime the wrappers are None too, because
+their programs would not start: runtime.py says what is missing.
 """
 
 import hashlib
@@ -27,13 +29,14 @@ import json
 import os
 import platform
 import shutil
-import subprocess
 import tarfile
 import zipfile
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import local
+
+from . import runtime
 
 LOCK = Path(__file__).resolve().parent.parent / "versions.lock.json"
 # In the packages and never used here. The first has paths so long that
@@ -51,17 +54,17 @@ def this_computer():
 
 
 def lock():
-    return json.loads(LOCK.read_text(encoding="utf-8"))["parts"]
+    whole = json.loads(LOCK.read_text(encoding="utf-8"))
+    other = os.environ.get("BRAINO_HEARING_MODEL")
+    if not other:
+        return whole["parts"]
+    model = next(m for m in whole["other_hearing_models"] if m["name"] == other)
+    return [model if p["into"] == "hearing-model" else p for p in whole["parts"]]
 
 
 def computers():
     """Every system the maker is for, named as this_computer() names it."""
     return list(json.loads(LOCK.read_text(encoding="utf-8"))["computers"])
-
-
-def _runtime_wanted(names):
-    system = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
-    return any(not (system / n).exists() for n in names)
 
 
 def folders(group=None, computer=None):
@@ -71,10 +74,6 @@ def folders(group=None, computer=None):
     out = {}
     for part in lock():
         if group and part["group"] != group:
-            continue
-        if "unless" in part:                # Windows' own files, where it lacks them
-            if computer in part["files"] and _runtime_wanted(part["unless"]):
-                out.setdefault(part["into"], []).append((part, part["files"][computer]))
             continue
         file = part["files"].get(computer) or part["files"].get("any")
         if not file:
@@ -130,9 +129,7 @@ def gather(group, fetch):
     if not wanted:
         return False
     downloads = local.WORK / "downloads"
-    # Microsoft's files first: the others are given copies as they arrive.
-    for into in sorted(wanted, key=lambda i: i != "runtime-files"):
-        files = wanted[into]
+    for into, files in wanted.items():
         folder = _place(into, files)
         if folder.is_dir():
             continue
@@ -143,12 +140,6 @@ def gather(group, fetch):
         new.mkdir(parents=True)
         for a in archives:
             _unpack(a, new)
-        if into == "runtime-files":
-            _signed_by_microsoft(new)
-        else:
-            for beside in {p.parent for name in ("whisper-server.exe", "onnxruntime.dll")
-                           for p in new.rglob(name)}:
-                give_runtime(beside)
         new.replace(folder)
         for a in archives:
             a.unlink(missing_ok=True)
@@ -156,36 +147,6 @@ def gather(group, fetch):
             if old != folder:
                 shutil.rmtree(old, ignore_errors=True)
     return True
-
-
-def _runtime_files(folder):
-    return [p for p in folder.rglob("*.dll")
-            if p.name.lower().startswith(("msvcp140", "vcruntime140", "vcomp140", "concrt140"))]
-
-
-def _signed_by_microsoft(folder):
-    """The package is somebody else's; the files in it must be Microsoft's."""
-    files = _runtime_files(folder)
-    if not files:
-        raise OSError("Microsoft's runtime files are not in the package")
-    # The names go in the environment: a quote in a path is then only a letter.
-    script = ("$env:BRAINO_FILES -split '\\|' | ForEach-Object { $s = Get-AuthenticodeSignature "
-              "-LiteralPath $_; if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject "
-              "-notmatch 'O=Microsoft Corporation') { exit 1 } }; exit 0")
-    done = subprocess.run(["powershell", "-NoProfile", "-Command", script],
-                          env=dict(os.environ, BRAINO_FILES="|".join(map(str, files))),
-                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                          stderr=subprocess.DEVNULL, **local.no_window())
-    if done.returncode:
-        raise OSError("a runtime file is not signed by Microsoft")
-
-
-def give_runtime(folder):
-    """Microsoft's runtime files beside a program, where Windows lacks them."""
-    there = place("runtime-files") if os.name == "nt" else None
-    for file in _runtime_files(there) if there else []:
-        if not (Path(folder) / file.name).exists():
-            shutil.copyfile(file, Path(folder) / file.name)
 
 
 def _in(into, name):
@@ -198,12 +159,16 @@ EXE = ".exe" if os.name == "nt" else ""
 
 def hearing(log=lambda line: None):
     from . import hear
+    if runtime.lacking():
+        return None
     server, model = _in("whisper", "whisper-server" + EXE), _in("hearing-model", "*.bin")
     return hear.Whisper([server], model, log) if server and model else None
 
 
 def speaking(log=lambda line: None):
     from . import speak
+    if runtime.lacking():
+        return None
     packages, voice = place("piper"), _in("speaking-model", "*.onnx")
     return speak.piper(packages, voice, log) if packages and voice else None
 

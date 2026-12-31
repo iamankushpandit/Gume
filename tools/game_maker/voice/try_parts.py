@@ -8,23 +8,39 @@
 # offered. See LICENSE and NOTICE.md.
 
 """The real programs, tried on a computer like a player's. GitHub runs this
-(game-maker-parts.yml); it downloads about 260 MB.
+(game-maker-parts.yml); it downloads about 1.3 GB, most of it the writing model.
 
     try_parts.py fetch      what versions.lock.json pins, and llama.cpp
     try_parts.py start      every program starts and says its version
     try_parts.py talk       the voice speaks, the ear hears it, nothing is left
     try_parts.py watch      the same talk, with every file opened and every
                             address spoken to read from strace (Linux)
+    try_parts.py whole      the whole maker: its page answers, the writing
+                            model writes, the voice speaks, the ear hears
+    try_parts.py watch-whole   the same, with every address read (Linux):
+                            one try to reach another computer is a fault
+
+    try_parts.py lacking    a Windows without Microsoft's runtime: said, and
+                            the page works
+    try_parts.py refused    Microsoft's installer is not allowed: the same
+    try_parts.py runtime    it is, and everything has what it needs
 
 watch is what "no sound and no word leaves this computer or is kept" rests
 on. test_voice.py sees only what Python itself opens; strace sees what
-whisper.cpp, Piper and ONNX Runtime do.
+whisper.cpp, Piper, ONNX Runtime and llama.cpp do. When a pinned version is
+raised, this decides. It cannot see what a program hands to Windows for
+Windows to send, as ONNX Runtime's trace events are: piper_child.py turns
+those off, and test_parts.py holds it to that.
 """
 
+import os
 import re
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 MAKER = Path(__file__).resolve().parent.parent
@@ -32,10 +48,11 @@ sys.path.insert(0, str(MAKER))
 
 import local  # noqa: E402
 import model  # noqa: E402
-from voice import parts  # noqa: E402
+from voice import parts, runtime  # noqa: E402
 
 CALLS = ("?open,openat,?openat2,?creat,?mkdir,mkdirat,?rename,?renameat,renameat2,"
          "?link,linkat,?symlink,symlinkat,connect,bind,sendto,sendmsg,?sendmmsg")
+MODEL = "small"         # the one the first start fetches
 # Written to and never a file with something in it.
 NOWHERE = ("/dev/null", "/dev/tty")
 
@@ -64,7 +81,10 @@ def faults(lines):
         elif "AF_INET" in rest:
             at = re.search(r'inet_addr\("([^"]+)"\)|inet_pton\(AF_INET6, "([^"]+)"', rest)
             to = (at.group(1) or at.group(2)) if at else "?"
-            if not (to.startswith("127.") or to in ("::1", "::ffff:127.0.0.1")):
+            # A name server is on this computer too, in a container and on
+            # many a Linux; to ask it for a name is to ask the internet.
+            asks = re.search(r"port=htons\((53|853)\)", rest)
+            if asks or not (to.startswith("127.") or to in ("::1", "::ffff:127.0.0.1")):
                 out.append("%s %s" % (name, to))
     return out
 
@@ -78,9 +98,7 @@ def fetch():
             sys.exit("%s: nothing is published for %s" % (group, parts.this_computer()))
         assert not parts.missing(group)
     setup.llama()
-    parts.give_runtime(model.server_exe().parent)
-    print("Microsoft's runtime files: %s" % (
-        "fetched, because Windows here lacks them" if parts.place("runtime-files") else "not needed here"))
+    setup.the_model(MODEL)
 
 
 def start():
@@ -104,25 +122,115 @@ def talk():
     assert right >= asked * 0.8, "too few words were heard right"
 
 
-def watch():
+def page():
+    """The maker as its launcher starts it; the page and its state answer."""
+    port = "8799"
+    running = subprocess.Popen([sys.executable, "-B", str(MAKER / "maker.py"), "--no-browser"],
+                               env=dict(os.environ, BRAINO_MAKER_PORT=port), stdin=subprocess.DEVNULL)
+    try:
+        for path in ("", "api/state"):
+            for _ in range(60):
+                try:
+                    with urllib.request.urlopen("http://127.0.0.1:%s/%s" % (port, path), timeout=30) as r:
+                        got = r.read()
+                    break
+                except urllib.error.HTTPError:
+                    raise
+                except OSError:
+                    assert running.poll() is None, "the maker ended"
+                    time.sleep(0.5)
+            else:
+                raise AssertionError("the page did not answer")
+            print("the maker answers /%s with %d bytes" % (path, len(got)), flush=True)
+            assert len(got) > 20
+    finally:
+        running.terminate()
+        running.wait(30)
+
+
+def whole():
+    page()
+    began = time.time()
+    try:
+        assert model.start(MODEL, print), "the writing model did not start"
+        text, stats = model.chat(MODEL, [{"role": "user", "content": "Say one colour."}], print,
+                                 max_tokens=8)
+        print("the model started and wrote %d tokens in %.0f s" % (stats["tokens"], time.time() - began))
+        assert text.strip()
+    finally:
+        model.stop()
+    talk()
+
+
+def _strace(what):
     with tempfile.TemporaryDirectory() as folder:
         log = Path(folder) / "strace.txt"
         done = subprocess.run(["strace", "-f", "-qq", "-s", "300", "-e", "trace=" + CALLS,
-                               "-o", str(log), sys.executable, "-B", __file__, "talk"],
+                               "-o", str(log), sys.executable, "-B", __file__, what],
                               stdin=subprocess.DEVNULL)
-        assert done.returncode == 0, "the talk itself failed"
+        assert done.returncode == 0, "%s itself failed" % what
         lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
     # An empty log would pass anything: it must show what is known to happen.
     whole = "\n".join(lines)
     for known in (parts.hearing().model.name, ".onnx", 'inet_addr("127.0.0.1")', "bind("):
         assert known in whole, "strace did not see %s" % known
-    found = sorted(set(faults(lines)))
+    return lines
+
+
+def _told(lines, found):
     print("strace: %d calls read, %d faults" % (len(lines), len(found)))
     for f in found:
         print("  " + f)
     return not found
 
 
+def watch():
+    lines = _strace("talk")
+    return _told(lines, sorted(set(faults(lines))))
+
+
+def watch_whole():
+    lines = _strace("whole")
+    assert model.MODELS[MODEL]["file"] in "\n".join(lines), "strace did not see the writing model"
+    # The maker keeps games and settings, so files are watch's question alone.
+    return _told(lines, sorted({f for f in faults(lines) if not f.startswith(("writes ", "makes "))}))
+
+
+def lacking():
+    told = runtime.offer()
+    assert told, "nothing is missing here, so this proves nothing"
+    print("missing: %s\n%s" % (", ".join(told["missing"]), told["why"]))
+    assert parts.hearing() is None and parts.speaking() is None
+    page()
+
+
+def _installer(allowed):
+    """runtime.install() with nobody there to press Microsoft's buttons. Only
+    here is its window kept away; the maker always shows it."""
+    import setup
+    runtime._open = lambda file: subprocess.run(
+        [str(file), "/install", "/quiet", "/norestart"], stdin=subprocess.DEVNULL).returncode
+    got = runtime.install(setup.fetch, print)
+    assert got is allowed, "expected %s" % ("the files" if allowed else "a refusal")
+
+
+def refused():
+    with tempfile.TemporaryDirectory() as folder:      # this account may write nowhere else
+        kept, local.WORK = local.WORK, Path(folder)
+        try:
+            _installer(False)
+        finally:
+            local.WORK = kept
+    lacking()
+
+
+def with_runtime():
+    _installer(True)
+    assert runtime.offer() is None and parts.hearing() and parts.speaking()
+
+
 if __name__ == "__main__":
-    what = {"fetch": fetch, "start": start, "talk": talk, "watch": watch}
+    what = {"fetch": fetch, "start": start, "talk": talk, "watch": watch, "whole": whole,
+            "watch-whole": watch_whole, "lacking": lacking, "refused": refused,
+            "runtime": with_runtime}
     sys.exit(1 if what[sys.argv[1]]() is False else 0)

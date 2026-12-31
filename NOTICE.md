@@ -221,10 +221,12 @@ this repository or in an installer:
   carries under their own licences.
 - **llama.cpp**, which runs the writing model, copyright the ggml authors,
   MIT, and the model, **Qwen2.5-Coder**, copyright Alibaba Cloud, Apache-2.0.
-- **Microsoft's Visual C++ runtime** (msvc-runtime) 14.51.36231, copyright
-  Microsoft Corporation, under Microsoft's own terms and not free software,
-  only on a Windows that lacks it: whisper.cpp, llama.cpp and ONNX Runtime
-  need it.
+
+On a Windows that lacks **Microsoft's Visual C++ runtime**, which some of
+these need to start, the maker offers to fetch Microsoft's own installer for
+it, from Microsoft. It is Microsoft Corporation's, under its own terms, which
+its installer shows; it is not a part of the game maker and is not free
+software.
 
 [`versions.lock.json`](tools/game_maker/versions.lock.json) says where each
 comes from, with its checksum.

@@ -15,6 +15,9 @@
 
     pcm = bytearray(length); rfile.readinto(pcm)
     v.hear(pcm, hints=("Rain clouds", "Rocks"))   # Heard(text, why); pcm is wiped
+    v.feed(piece)                   # or in pieces, while the button is held,
+    v.done(hints=(...))             # and the words when it is let go
+    v.drop()                        # that turn is not wanted
 
     v.keep(fixed_lines)             # made while nobody waits, kept in memory
     v.prepare(likely_lines)         # made ahead
@@ -22,7 +25,9 @@
     for piece in v.sound(n): ...    # /api/say/<n>.wav: a WAV, as it is made
     v.hush()                        # the person has begun to speak
 
-The states are absent (not downloaded), off, loading, ready and stopped. A
+    v.needs()                       # None, or what Windows lacks and why (runtime.py)
+
+The states are absent (not downloaded, or v.needs() is not None), off, loading, ready and stopped. A
 computer without a microphone, or with neither program, loses only the voice:
 typing and tapping do everything.
 
@@ -98,6 +103,24 @@ class Voice:
         from . import sound
         sound.forget(pcm)
         return Heard("", "absent")
+
+    def feed(self, piece):
+        if self.ear:
+            return self.ear.feed(piece)
+        from . import sound
+        sound.forget(piece)
+        return False
+
+    def done(self, hints=()):
+        return self.ear.done(hints) if self.ear else Heard("", "absent")
+
+    def drop(self):
+        if self.ear:
+            self.ear.drop()
+
+    def needs(self):
+        from . import runtime
+        return None if self.kind else runtime.offer()
 
     def keep(self, texts):
         if self.mouth:

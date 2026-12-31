@@ -1,5 +1,5 @@
 {
- "about": "Every program, model and voice the game maker fetches: from where, how big, and its SHA-256. voice/parts.py reads it. Copyright (C) 2026 iamankushpandit, GPL-3.0-or-later. computers is the one list of what the maker runs on: Python's name for each, and Node's.",
+ "about": "Every program, model and voice the game maker fetches: from where, how big, and its SHA-256. voice/parts.py reads it. Copyright (C) 2026 iamankushpandit, GPL-3.0-or-later. computers is the one list of what the maker runs on: Python's name for each, and Node's. other_hearing_models are for trying (BRAINO_HEARING_MODEL names one); nobody is given them.",
  "computers": {
   "Windows-AMD64": "win32-x64",
   "Linux-x86_64": "linux-x64",
@@ -223,28 +223,6 @@
    }
   },
   {
-   "name": "msvc-runtime",
-   "version": "14.51.36231",
-   "group": "voice",
-   "into": "runtime-files",
-   "licence": "Microsoft Visual C++ Runtime terms",
-   "by": "Microsoft",
-   "files": {
-    "Windows-AMD64": {
-     "url": "https://files.pythonhosted.org/packages/98/33/be9ef68901200813fc174a06758b4ae48ca4eb58fa783280dd879d5fd048/msvc_runtime-14.51.36231-cp312-cp312-win_amd64.whl",
-     "size": 2052033,
-     "sha256": "89f70d1a37bb64164cdb09d02dd82d6b1400e1310be2995b4ed5a9f23efe2222"
-    }
-   },
-   "unless": [
-    "msvcp140.dll",
-    "vcruntime140.dll",
-    "vcruntime140_1.dll",
-    "vcomp140.dll"
-   ],
-   "note": "Not free software. Fetched only where Windows lacks these files; whisper.cpp, llama.cpp and ONNX Runtime do not start without them."
-  },
-  {
    "name": "Node.js",
    "version": "24.19.0",
    "group": "try",
@@ -266,6 +244,71 @@
      "url": "https://nodejs.org/dist/v24.19.0/node-v24.19.0-linux-arm64.tar.xz",
      "size": 30553480,
      "sha256": "01443c1e1a29e531ccad5a46fefa6df490d2189c49f7955904aecdbb0fe86fdc"
+    }
+   }
+  }
+ ],
+ "windows_runtime": {
+  "name": "Microsoft Visual C++ Redistributable (x64)",
+  "version": "as published 11 December 2026",
+  "by": "Microsoft Corporation",
+  "licence": "Microsoft's own terms, shown by its installer; not free software",
+  "url": "https://download.visualstudio.microsoft.com/download/pr/c5d455ba-0384-409f-a5c4-c8faba4b0205/7ACA0477C32519E54D888102ECF02495C8C05F83D61858A73BF75958DDC29835/VC_redist.x64.exe",
+  "size": 18863152,
+  "sha256": "7aca0477c32519e54d888102ecf02495c8c05f83d61858a73bf75958ddc29835",
+  "found_at": "https://aka.ms/vc14/vc_redist.x64.exe",
+  "files": [
+   "msvcp140.dll",
+   "vcruntime140.dll",
+   "vcruntime140_1.dll",
+   "vcomp140.dll"
+  ],
+  "at_least": "14.40",
+  "note": "Not a part of the maker: setup may fetch it from Microsoft, on the adult's yes, on a Windows that lacks these files (voice/runtime.py). found_at is Microsoft's moving address; it led to url, which names the file's SHA-256 itself. The signature is checked as well. Below 14.40 a program built with a newer compiler can end at its first lock."
+ },
+ "other_hearing_models": [
+  {
+   "name": "base.en-q5_1",
+   "version": "q5_1",
+   "group": "voice",
+   "into": "hearing-model",
+   "licence": "MIT",
+   "by": "OpenAI; converted by the ggml authors",
+   "files": {
+    "any": {
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.en-q5_1.bin",
+     "size": 59721011,
+     "sha256": "4baf70dd0d7c4247ba2b81fafd9c01005ac77c2f9ef064e00dcf195d0e2fdd2f"
+    }
+   }
+  },
+  {
+   "name": "base.en",
+   "version": "full",
+   "group": "voice",
+   "into": "hearing-model",
+   "licence": "MIT",
+   "by": "OpenAI; converted by the ggml authors",
+   "files": {
+    "any": {
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.en.bin",
+     "size": 147964211,
+     "sha256": "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002"
+    }
+   }
+  },
+  {
+   "name": "base",
+   "version": "full",
+   "group": "voice",
+   "into": "hearing-model",
+   "licence": "MIT",
+   "by": "OpenAI; converted by the ggml authors",
+   "files": {
+    "any": {
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin",
+     "size": 147951465,
+     "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
     }
    }
   }

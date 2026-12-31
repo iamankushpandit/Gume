@@ -53,6 +53,15 @@ from . import sound
 #   stopped   the program failed; it is being started again
 Heard = namedtuple("Heard", "text why")
 
+# whisper.cpp looks at 30 seconds however short the sound is, unless told how
+# much of its window to use: 50 steps a second, 1500 in all. Too few and it
+# repeats itself, so there is a floor and a margin. Both to be measured.
+CTX_A_SECOND, CTX_MOST, CTX_LEAST, CTX_MARGIN = 50, 1500, 384, 64
+
+
+def window(seconds):
+    return min(CTX_MOST, max(CTX_LEAST, int(seconds * CTX_A_SECOND) + CTX_MARGIN))
+
 # Noises whisper writes down as words: [BLANK_AUDIO], (door slams), *sighs*.
 _NOISE = re.compile(r"\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|<\|[^|]*\|>|[\u266a\u266b]")
 
@@ -73,6 +82,11 @@ class Hearing:
         self._state, self._ended = "off", False
         self._turn = threading.Lock()       # one sound at a time
         self._starting = threading.Lock()
+        # Room for the longest turn, made once: a buffer that grows leaves
+        # copies of the sound behind where it was.
+        self._held = bytearray(sound.LONGEST_S * sound.HEAR_RATE * 2)
+        self._filled = 0
+        self._feeding = threading.Lock()
 
     # ---- starting ----------------------------------------------------------
 
@@ -113,6 +127,7 @@ class Hearing:
     def stop(self):
         """End it. One being started again after a failure ends too."""
         self._ended, self._state = True, "off"
+        self.drop()
         self._close()
         with self._starting:                # one that was loading sees _ended and gives up
             self._close()
@@ -129,6 +144,41 @@ class Hearing:
             return self._hear(pcm, hints)
         finally:
             sound.forget(pcm)
+
+    def feed(self, piece):
+        """More of a turn, while the button is held: a bytearray, which is
+        overwritten. False once the longest turn is full; the rest is dropped."""
+        if not isinstance(piece, bytearray):
+            raise TypeError("sound must come in a bytearray, which can be overwritten")
+        with self._feeding:
+            size = min(len(piece), len(self._held) - self._filled)
+            view = memoryview(piece)
+            self._held[self._filled:self._filled + size] = view[:size]
+            view.release()
+            self._filled += size
+            sound.forget(piece)
+            return self._filled < len(self._held)
+
+    def done(self, hints=()):
+        """The button is let go: the words in everything fed since the last."""
+        with self._feeding:
+            pcm = bytearray(self._filled)
+            view = memoryview(self._held)
+            pcm[:] = view[:self._filled]
+            view.release()
+            self._wipe_held()
+        return self.hear(pcm, hints)
+
+    def drop(self):
+        """The turn is not wanted: what was fed is overwritten, unheard."""
+        with self._feeding:
+            self._wipe_held()
+
+    def _wipe_held(self):
+        view = memoryview(self._held)
+        sound.forget(view[:self._filled])
+        view.release()
+        self._filled = 0
 
     def _hear(self, pcm, hints):
         if self._state in ("off", "loading"):
@@ -245,7 +295,8 @@ class Whisper(Hearing):
     def _ask(self, wrapped):
         wav, hints = wrapped
         edge = "braino" + secrets.token_hex(12)
-        fields = {"response_format": "json"}
+        fields = {"response_format": "json",
+                  "audio_ctx": str(window((len(wav) - 44) / 2 / sound.HEAR_RATE))}
         if hints:
             fields["prompt"] = ", ".join(hints)[:200]
         head = "".join('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n'

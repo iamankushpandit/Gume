@@ -180,6 +180,46 @@ def test_the_copies_on_the_way_are_wiped():
     assert not any(wavs[0][0])
 
 
+def test_a_turn_can_come_in_pieces():
+    v = made(voice.Voice(kind="stand-in"))
+    try:
+        whole = stand_ins.as_sound("in three pieces" + " " * 40)
+        pieces = [bytearray(whole[at:at + 5000]) for at in range(0, len(whole), 5000)]
+        for p in pieces:
+            assert v.feed(p) is True and not any(p)
+        assert any(v.ear._held)
+        assert v.done(("three",)).text == "in three pieces"
+        assert not any(v.ear._held), "what was fed is still there"
+        assert v.done().why == "short", "the last turn was heard again"
+        v.feed(bytearray(whole))
+        v.drop()
+        assert not any(v.ear._held) and v.done().why == "short"
+        long = bytearray(stand_ins.as_sound("b" * 2100))
+        assert v.feed(long) is False and not any(long)      # full: the page may stop
+        assert v.feed(bytearray(b"\x01\x02" * 50)) is False
+        assert "b" * 1900 in v.done().text
+        v.feed(bytearray(whole))
+    finally:
+        v.stop()
+    assert not any(v.ear._held), "a talk that ended left sound"
+    assert voice.Voice(kind="off").feed(bytearray(b"xx")) is False
+
+
+def test_whisper_is_told_how_much_to_look_at():
+    assert hear.window(1.2) == hear.CTX_LEAST and hear.window(25) == 1500 - 186
+    assert hear.window(29) == hear.CTX_MOST
+    sent = []
+
+    class Told(hear.Whisper):
+        def _request(self, method, path, body=None, headers=None, timeout=30):
+            sent.append(bytes(body))
+            return 200, b'{"text": "ok"}'
+
+    Told(["x"], "x")._ask(Told(["x"], "x")._wrap(bytearray(32000 * 10), ("Rain clouds", "Rocks")))
+    assert b'name="audio_ctx"\r\n\r\n576\r\n' in sent[0], sent[0][:400]
+    assert b'name="prompt"\r\n\r\nRain clouds, Rocks\r\n' in sent[0]
+
+
 def test_sound_that_cannot_be_wiped_is_refused():
     try:
         hear.Hearing().hear(b"\0" * 9000)
