@@ -1067,8 +1067,9 @@ also sees whether it is another card, or has other games on it, so a card
 changed while Settings or a game was open is read when the home screen comes
 back.
 
-**On an ESP32 board, Wi-Fi is off while a game from a card is open.** A
-board has little memory, and the memory the Wi-Fi station holds is what
+**On an ESP32 board without extra memory, Wi-Fi is off while a game from a
+card is open.** (The FNK0104B and the Attaky Core have extra memory and keep it
+on.) Such a board has little memory, and the memory the Wi-Fi station holds is what
 lets a card game load, about 34 KB. So opening one puts Wi-Fi away, and leaving
 it, by Home or any other way, brings it back and joins the saved network,
 asking again if the router refuses.
