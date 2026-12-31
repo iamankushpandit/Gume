@@ -183,6 +183,40 @@ def test_letters_it_has_no_strokes_for():
     assert talk.state == "cannot yet" and "Russian" in says(told)[-1]
 
 
+def test_a_late_name_is_not_another_games_nor_a_made_ones():
+    """A slow model's name for a game comes when that game is gone, or made."""
+    for made in (False, True):
+        go, begun = threading.Event(), threading.Event()
+
+        def slowly(task, stop):
+            if task == "title" and not begun.is_set():
+                begun.set()
+                assert go.wait(20)
+        slow = StandIn()
+        slow.wait = slowly
+        talk = Talk(lambda n, f: None, None, slow, adult="server")      # as the page has it
+        try:
+            talk.start()
+            talk.text("A dragon who catches stars")
+            assert begun.wait(20)
+            if made:
+                while talk.state == "asking":
+                    talk.pick(talk.q["id"], "1")
+                talk.make()
+                assert talk.hands.wait(20) and talk.state == "playing", talk.state
+            else:
+                talk.start()
+                talk.text("Practise writing French letters by hand")
+            title = talk.description["title"]
+            assert title != "Dragon Stars", title
+            go.set()
+            assert talk.slot.wait(20)
+            assert talk.description["title"] == title, (made, talk.description["title"])
+        finally:
+            go.set()
+            talk.close()
+
+
 class Worder(StandIn):
     """Words the question for this game, as a good model would."""
     def wording(self, about, meaning, stop):

@@ -178,6 +178,7 @@ class Talk:
     @turn
     def start(self, game=None):
         """A new talk, or one about a game that is there already."""
+        self.slot.drop(all_of=True)         # what is being written for the game before is not this one's
         self._clear()
         self.table = table.Table()
         if game:
@@ -570,8 +571,11 @@ class Talk:
         names = actions.names(self.table.game)
         about = [names[k] for k in ("player", "things") if k in names] or [self.guess.topic]
         if self.brain and look in lines.OPEN and about[0] and self.guess.main in ("move", "board", "story", "choose"):
-            what = lines.fill(look, **{**names, "topic": self.guess.topic}).split(". ")[0]
-            self.slot.ask(3, lambda stop: self.brain.title(what, stop), self._back(self._title), "title")
+            what, guess = lines.fill(look, **{**names, "topic": self.guess.topic}).split(". ")[0], self.guess
+            # Only for the game it was asked for, and not once that is made: the
+            # one on the card is the one that was played.
+            self.slot.ask(3, lambda stop: self.brain.title(what, stop), self._back(
+                lambda title: self._title(title) if self.guess is guess and self.state not in ("making", "playing", "card") else None), "title")
 
     def _title(self, title):
         if self._titled or not isinstance(title, str) or not self.table.game or first.ready_story(self.table.game):
@@ -608,6 +612,7 @@ class Talk:
 
     def _begin(self, guess):
         """A game is on the screen, and the first question is put."""
+        self.slot.drop("title")
         self.guess, self._misses, self._put = guess, 0, None
         for name in ("player", "good", "bad", "topic", "tool"):
             if wall_in.unfit(getattr(guess, name)):
