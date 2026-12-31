@@ -58,9 +58,10 @@ public:
     /** The app was stopped where it stood, at load or at play: for taking
      * longer than one call may (WasmGuard.h, LIMIT_MS), or for going deeper
      * than its stack (WasmDepth.h); or was not started, for needing more
-     * memory than is free (WasmBudget.h). Answers once, then No until the
+     * memory than is free (WasmBudget.h); or asked for a piece of itself with
+     * its card taken out. Answers once, then No until the
      * next time. The runtime then goes home and says why. */
-    enum class Stopped : uint8_t { No, TooLong, TooDeep, TooBig };
+    enum class Stopped : uint8_t { No, TooLong, TooDeep, TooBig, CardGone };
     Stopped takeStopped();
 
     const char* title() const override { return title_; }

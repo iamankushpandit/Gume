@@ -33,7 +33,10 @@ and these, which must each end with the console still answering:
     rvpointer  has the console write into its program
     rvcalls    calls a number the console has not
 
-Then the file changes on the card after it was given: cut short, a byte
+Then the card is taken out while a game is open, one that is larger than what
+is kept of it in memory and one that is not, and put in again.
+
+And the file changes on the card after it was given: cut short, a byte
 wrong, another game under its name, a file from a later Braino. None is
 played. Pictures and logs are left in the work folder."""
 
@@ -75,7 +78,7 @@ def picture_3():
 def build(work):
     """{id: (title, bytes)} of every game."""
     out = {}
-    for name in ("sums", "keeps", "shows", "never", "deep", "outside", "pointer", "calls"):
+    for name in ("sums", "keeps", "shows", "large", "never", "deep", "outside", "pointer", "calls"):
         game = pack_rv.compiled([HERE / "tests.c"], ["-DTEST_" + name.upper()])
         pictures = []
         if name == "shows":
@@ -259,6 +262,30 @@ def changed(program, work, games, problems):
     return con.close()
 
 
+def pulled(program, work, games, problems):
+    """The card taken out in play: seen at once by a game that reads from it,
+    and within ten seconds by one that does not. And a card put in again."""
+    con = console(program, work, games, ["rvlarge", "rvkeeps"], problems)
+    apps, away = Path(work, "apps"), Path(work, "away")
+    for gid, within in (("rvlarge", 4), ("rvkeeps", 25)):
+        said = opened(con, gid, "[wasm] app: ")
+        expect(con, "%s: %s" % (gid, said), said and said.endswith(("read it all", "nothing kept")))
+        time.sleep(1)
+        os.rename(apps, away)
+        t0 = time.time()
+        gone = con.wait("'%s' is gone: its card was taken out" % gid, 40)
+        expect(con, "%s: its card taken out, home after %.1f s" % (gid, time.time() - t0), gone and time.time() - t0 < within)
+        expect(con, "%s: no folder made where the card was" % gid, not apps.exists())
+        answers(con, gid)
+        os.rename(away, apps)
+        time.sleep(3.5)         # a look at the card is every two seconds
+    said = opened(con, "rvkeeps", "[wasm] app: ")
+    expect(con, "rvkeeps: the card in again, %s" % said, said and said.endswith("found what it kept"))
+    con.send("wasm stop")
+    con.reply()
+    return con.close()
+
+
 def main():
     if len(sys.argv) not in (2, 3):
         sys.stderr.write(__doc__)
@@ -272,7 +299,7 @@ def main():
         print("PROBLEM: %s" % why)
         return 1
     problems = []
-    for part in (good, bad, changed):
+    for part in (good, bad, changed, pulled):
         try:
             problems = part(program, work / part.__name__, games, problems)
         except (Left, FileNotFoundError) as why:

@@ -25,6 +25,28 @@ struct Album;
  * played at all and draws the screen round it. One at a time. */
 namespace PieceGame {
 
+#if !GUME_GAME_PIECES
+/* AN IMAGE WITHOUT THE RUNNER: every ESP32 board's, as long as WebAssembly
+ * takes the room for it (host/cmake/BrainoSources.cmake has it built in for
+ * Linux and Android). Nothing of a game in pieces is linked, and none is
+ * ever open. */
+constexpr bool BUILT = false;
+constexpr const char* NO_ROOM = "no runner: room";
+constexpr const char* TOO_LONG = "no runner: time";
+constexpr const char* NOT_THERE = "no runner: card";
+inline const char* open(const char*, uint8_t (&)[CardGrant::HASH_BYTES]) { return NOT_THERE; }
+inline const char* start() { return NOT_THERE; }
+inline const char* init() { return NOT_THERE; }
+inline const char* frame(int32_t) { return NOT_THERE; }
+inline const char* redraw() { return NOT_THERE; }
+inline bool hasRedraw() { return false; }
+inline bool isOpen() { return false; }
+inline void close() {}
+inline Vm::Album* album() { return nullptr; }
+inline void waited(uint32_t) {}
+#else
+constexpr bool BUILT = true;
+
 /* Each answers null, or in English why not. */
 
 /* Reads the whole file once: the SHA-256 is of exactly the bytes that will
@@ -43,6 +65,7 @@ bool hasRedraw();
  * then goes home and says so in its own words. */
 extern const char* const NO_ROOM;
 extern const char* const TOO_LONG;
+extern const char* const NOT_THERE;   // a piece could not be read: is the card still in?
 
 bool isOpen();
 void close();
@@ -51,6 +74,7 @@ Vm::Album* album();      // its pictures
 /* The console waited for the card in a call of the game's, to save: that is
  * not the game's time, up to WasmGuard::CARD_WAIT_MS of it. In microseconds. */
 void waited(uint32_t us);
+#endif
 
 }  // namespace PieceGame
 

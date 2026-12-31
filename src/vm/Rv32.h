@@ -46,6 +46,7 @@ class Rv32 {
 public:
     static constexpr uint32_t LONGEST_US = 3000000;   // one call of the game
     static const char TOO_LONG[];                     // what why() is once that is over
+    static const char NOT_THERE[];   // a piece did not come, or came wrong twice
 
     /* `memory` holds the game's first values, the rest zero; the stack starts
      * at its end. All of these outlive the game. */

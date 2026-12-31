@@ -1029,7 +1029,7 @@ _CARD_CALL_FILES = {
         "../../wasm/braino.h"},
     "WasmDraw.cpp": {
         "Arduino.h", "string.h", "ui/Lang.h", "ui/Renderer.h", "ui/Ui.h", "vm/Picture.h", "vm/Shapes.h",
-        "wasm/CardCalls.h", "wasm/NoPicture.h", "wasm/WasmClip.h", "wasm/WasmRun.h"},
+        "wasm/CardCalls.h", "wasm/NoPicture.h", "wasm/PieceGame.h", "wasm/WasmClip.h", "wasm/WasmRun.h"},
 }
 _CARD_HOST_CALLS = {
     "playSound", "pulseRgb", "batteryLow",

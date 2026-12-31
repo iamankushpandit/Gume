@@ -7,7 +7,7 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
-#if GUME_CARD_GAMES
+#if GUME_CARD_GAMES && GUME_GAME_PIECES
 
 #include "wasm/PieceGame.h"
 
@@ -32,6 +32,7 @@ namespace PieceGame {
 
 const char* const NO_ROOM = Vm::noRoom();
 const char* const TOO_LONG = Vm::Rv32::TOO_LONG;
+const char* const NOT_THERE = Vm::Rv32::NOT_THERE;
 
 namespace {
 
@@ -194,4 +195,4 @@ void waited(uint32_t us) { clock_.waited(us); }
 
 }  // namespace PieceGame
 
-#endif  // GUME_CARD_GAMES
+#endif  // GUME_CARD_GAMES && GUME_GAME_PIECES

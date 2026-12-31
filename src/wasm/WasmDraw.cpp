@@ -22,6 +22,7 @@
 #include "vm/Shapes.h"
 #include "wasm/CardCalls.h"
 #include "wasm/NoPicture.h"
+#include "wasm/PieceGame.h"
 #include "wasm/WasmClip.h"
 #include "wasm/WasmRun.h"
 
@@ -333,7 +334,7 @@ CARD_CALL(picture) {
     if (!WasmClip::sane(x, y, w, h) || w <= 0 || h <= 0) return 0;
     NativeTimer t;
     Vm::Shown shown = Vm::Shown::NoSuch;
-    if (run.album) {
+    if (PieceGame::BUILT && run.album) {
         const bool swap = run.gfx->getSwapBytes();
         run.gfx->setSwapBytes(true);
         AreaSink to(x, y, w, h);

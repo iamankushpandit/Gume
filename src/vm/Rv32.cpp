@@ -35,7 +35,6 @@ typedef uint32_t __attribute__((may_alias)) Word;
 constexpr uint32_t LEAVE = 0x0FFFFFF0;   // where the game's function returns to
 constexpr uint32_t NOWHERE = 1;          // no piece begins there
 constexpr const char* NO_START = "it jumped to where no instruction starts";
-constexpr const char* NOT_THERE = "a piece of it could not be read from the card";
 
 /* The one "no number" there is, whatever this chip makes of it. */
 inline float one(float v) { return v == v ? v : __builtin_nanf(""); }
@@ -53,6 +52,7 @@ __attribute__((noinline)) uint32_t wholeUp(float v) {
 }  // namespace
 
 const char Rv32::TOO_LONG[] = "one call of it took longer than three seconds";
+const char Rv32::NOT_THERE[] = "a piece of it could not be read from the card";
 
 void Rv32::begin(Pages& pages, uint8_t* memory, uint32_t memoryBytes, Calls& calls, Env& env) {
     pages_ = &pages;

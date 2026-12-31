@@ -481,6 +481,8 @@ void giveBack() {
 void failInPieces(const char* where, const char* why) {
     if (why == PieceGame::TOO_LONG) run.ended = Ended::TooLong;
     if (why == PieceGame::NO_ROOM) run.ended = Ended::TooBig;
+    /* A game in pieces notices before the runtime's next look (CARD_ASK_MS). */
+    if (why == PieceGame::NOT_THERE && !WasmFiles::stillThere(appName)) run.ended = Ended::CardGone;
     fail(where, why);
 }
 
@@ -541,6 +543,7 @@ WasmApp::Stopped WasmApp::takeStopped() {
     return was == Ended::TooLong   ? Stopped::TooLong
            : was == Ended::TooDeep ? Stopped::TooDeep
            : was == Ended::TooBig  ? Stopped::TooBig
+           : was == Ended::CardGone ? Stopped::CardGone
                                    : Stopped::No;
 }
 
@@ -631,7 +634,7 @@ void WasmApp::start(AppContext& host) {
         if (asked < memoryCap) memoryCap = asked;
     }
 
-    const bool pieces = WasmFiles::inPieces(open_);
+    const bool pieces = PieceGame::BUILT && WasmFiles::inPieces(open_);
     if (pieces) logLine("---- %s/game.rv, area %dx%d", open_, run.aw, run.ah);
     else logLine("---- %s.wasm, runtime wasm3 %s, area %dx%d", open_, M3_VERSION, run.aw, run.ah);
     logHeap("before load");

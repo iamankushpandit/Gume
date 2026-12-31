@@ -158,6 +158,6 @@ function(braino_card_games target)
   target_sources(${target} PRIVATE ${WASM3_SOURCES})
   target_include_directories(${target} PRIVATE "${wasm3_SOURCE_DIR}/source")
   # The ESP32's 1 KB code pages, so the load log counts what a board needs.
-  target_compile_definitions(${target} PRIVATE GUME_CARD_GAMES=1 d_m3CodePageAlignSize=1024)
+  target_compile_definitions(${target} PRIVATE GUME_CARD_GAMES=1 GUME_GAME_PIECES=1 d_m3CodePageAlignSize=1024)
   set_source_files_properties(${WASM3_SOURCES} PROPERTIES COMPILE_OPTIONS "-O3;-w")
 endfunction()

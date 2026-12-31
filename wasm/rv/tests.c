@@ -83,6 +83,27 @@ BRAINO_EXPORT("frame") void frame(int32_t now) {
     say(line);
 }
 
+#elif defined(TEST_LARGE)
+/* Larger than what is kept of it in memory, and reads all of it every frame. */
+static const volatile uint8_t ALL[200000] = {[0] = 1, [199999] = 1};
+BRAINO_EXPORT("init") void init(void) {}
+BRAINO_EXPORT("frame") void frame(int32_t now) {
+    int32_t sum = 0;
+    (void)now;
+    for (int32_t i = 0; i < 200000; i += 256) sum += ALL[i];
+    sum += ALL[199999];
+    if (!frames++) say(sum == 2 ? "read it all" : "read it wrong");
+}
+
+#elif defined(TEST_TWICE)
+/* wasm/sandbox/two_folders.py's: something to save in every frame. */
+BRAINO_EXPORT("init") void init(void) {}
+BRAINO_EXPORT("frame") void frame(int32_t now) {
+    (void)now;
+    braino_score_best(7, 0);
+    braino_store_save(0, "sixteen bytes ..", 16);
+}
+
 #elif defined(TEST_NEVER)
 BRAINO_EXPORT("init") void init(void) {}
 BRAINO_EXPORT("frame") void frame(int32_t now) { (void)now; for (volatile int32_t i = 0;; ++i) {} }
