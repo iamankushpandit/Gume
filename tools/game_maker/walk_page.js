@@ -178,8 +178,10 @@ async function screen(name) {
   await wait(250);
   // A small picture of a screen with nothing on it tells nobody which screen it is.
   const blank = `[...document.querySelectorAll("#board .frame canvas")].filter(c => c.checkVisibility() && new Set(new Uint32Array(c.getContext("2d").getImageData(0, 0, c.width, c.height).data.buffer)).size < 3).length`;
-  for (let i = 0; i < 200 && await js(blank); i++) await wait(50);      // a busy computer is slow, not wrong
-  if (await js(blank)) fail(`${name}: ${await js(blank)} of the game's screens show nothing; not answered: ${[...asked.values()].map(a => `${a.url} after ${Date.now() - a.at} ms`).join(", ") || "nothing"}`);
+  // A busy computer is slow, not wrong. The last count is the one that says so: they may be drawn anew just after it.
+  let empty = await js(blank);
+  for (let i = 0; i < 200 && empty; i++) { await wait(50); empty = await js(blank); }
+  if (empty) fail(`${name}: ${empty} of the game's screens show nothing; not answered: ${[...asked.values()].map(a => `${a.url} after ${Date.now() - a.at} ms`).join(", ") || "nothing"}`);
   for (const b of await js(`(${LOOK})(${width})`)) fail(`${name}: ${b}`);
   if (!await js(`(m => m?.checkVisibility() && m.naturalWidth > 0 && m.getBoundingClientRect().height > 20 && m.alt === "Braino!")(document.querySelector("header.top .mark"))`)) fail(`${name}: no Braino! mark in the header`);
   // What a screen reader is given, not what the page meant to give it.
@@ -380,7 +382,7 @@ const LIVE_WALKS = {
     for (let i = 0; i < 8 && await js(`document.querySelector("main").dataset.state !== "storyboard"`); i++) {
       await until(`document.querySelector("#picks .pick") || document.querySelector("main").dataset.state === "storyboard"`); await screen("sea-" + i);
       const was = await js(`document.querySelector("#picks").dataset.of`);
-      await js(`document.querySelector("#picks .pick")?.click()`); await until(`document.querySelector("#picks").dataset.of !== ${JSON.stringify(was)}`, "the next question");
+      await js(`document.querySelector("#picks .pick")?.click()`); await until(`document.querySelector("#picks").dataset.of !== ${JSON.stringify(was)} || document.querySelector("main").dataset.state === "storyboard"`, "the next question");
     }
     await state("storyboard"); await wait(600); await screen("sea-whole"); await inConsole("sea");
     check(await js(`!document.querySelector("#picks .pick")`), "a question that was answered still stands");
@@ -443,7 +445,7 @@ const LIVE_WALKS = {
     for (let i = 0; i < 8 && await js(`document.querySelector("main").dataset.state !== "storyboard"`); i++) {
       await until(`document.querySelector("#picks .pick") || document.querySelector("main").dataset.state === "storyboard"`);
       const was = await js(`document.querySelector("#picks").dataset.of`);
-      await js(`document.querySelector("#picks .pick")?.click()`); await until(`document.querySelector("#picks").dataset.of !== ${JSON.stringify(was)}`, "the next question");
+      await js(`document.querySelector("#picks .pick")?.click()`); await until(`document.querySelector("#picks").dataset.of !== ${JSON.stringify(was)} || document.querySelector("main").dataset.state === "storyboard"`, "the next question");
     }
     await state("storyboard"); await wait(400); await screen("ours-whole"); await toCard();
   },
@@ -531,7 +533,7 @@ const LIVE_WALKS = {
     for (let i = 0; i < 8 && await js(`document.querySelector("main").dataset.state !== "storyboard"`); i++) {
       await until(`document.querySelector("#picks .pick") || document.querySelector("main").dataset.state === "storyboard"`); await screen("french-" + i);
       const was = await js(`document.querySelector("#picks").dataset.of`);
-      await js(`document.querySelector("#picks .pick")?.click()`); await until(`document.querySelector("#picks").dataset.of !== ${JSON.stringify(was)}`, "the next question");
+      await js(`document.querySelector("#picks .pick")?.click()`); await until(`document.querySelector("#picks").dataset.of !== ${JSON.stringify(was)} || document.querySelector("main").dataset.state === "storyboard"`, "the next question");
     }
     await state("storyboard"); await byEngine(); await wait(600); await screen("french-whole");
     await toCard();
@@ -541,7 +543,7 @@ const LIVE_WALKS = {
     for (let i = 0; i < 8 && await js(`document.querySelector("main").dataset.state !== "storyboard"`); i++) {
       await until(`document.querySelector("#picks .pick") || document.querySelector("main").dataset.state === "storyboard"`); await screen("letters-" + i);
       const was = await js(`document.querySelector("#picks").dataset.of`);
-      await js(`document.querySelector("#picks .pick")?.click()`); await until(`document.querySelector("#picks").dataset.of !== ${JSON.stringify(was)}`, "the next question");
+      await js(`document.querySelector("#picks .pick")?.click()`); await until(`document.querySelector("#picks").dataset.of !== ${JSON.stringify(was)} || document.querySelector("main").dataset.state === "storyboard"`, "the next question");
     }
     await state("storyboard"); await byEngine(); await wait(600); await screen("letters-whole");
   },
