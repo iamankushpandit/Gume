@@ -51,7 +51,7 @@ def tried(url, wait=60, alive=lambda: True):
                 return "the page did not answer (%s)" % e
             time.sleep(0.5)
     if status != 200 or TITLE not in page:
-        return "it is not the talking page that opened"
+        return "it is not the talking page that opened (%s: %r)" % (status, page[:80])
     if json.loads(ask(url, "api/adult")[1])["here"]:
         return "it does not ask for an adult first"
     for path in CLOSED:

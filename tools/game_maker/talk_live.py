@@ -17,12 +17,14 @@ the words are read, without the images the page draws a sketch of the game.
 What is said in a talk is kept nowhere; the versions of a game are, in `home`.
 """
 
+import hashlib
 import json
 import threading
 import time
 from collections import OrderedDict
 from pathlib import Path
 
+import kept as here
 import sdcards
 from describe import budget, weld
 from describe import check as rules
@@ -48,13 +50,15 @@ class Asked(Hooks):
         live = self.live
         if live.home:
             try:
-                live.kept = live.kept or history.History(live.home / time.strftime("%Y%m%d-%H%M%S"))
-                if n not in live.numbers:
-                    live.numbers[n] = live.kept.keep(game, label)
-                else:
-                    live.kept.open(live.numbers[n])     # undone, or opened again: no new one
+                if not live.kept:
+                    live.home.mkdir(parents=True, exist_ok=True)
+                    live.kept = history.History(here.new_folder(live.home))
+                if n in live.numbers:
+                    live.kept.open(live.numbers[n])         # undone, or opened again: no new one
                     self.amend(n, game)
-            except OSError:
+                else:
+                    live.numbers[n] = live.kept.keep(live.named(game), label)
+            except (OSError, ValueError):
                 live.emit("not_kept")   # a full disk stops no talk
         if live.images:
             live.weigh(game)
@@ -64,7 +68,7 @@ class Asked(Hooks):
         live = self.live
         if live.kept and n in live.numbers:
             try:
-                live.kept.amend(live.numbers[n], game)
+                live.kept.amend(live.numbers[n], live.named(game))
             except OSError:
                 live.emit("not_kept")
 
@@ -103,6 +107,7 @@ class Live(Talk):
         self._files, self._lock = OrderedDict(), threading.Lock()
         self._forget()
         self.talk = Leading(self._told, Asked(self), brain, adult="server")
+        here.brainos()                  # read now, not while the first game is being shown
         self._begun, self._hearing, self._fetching = False, None, False
         if voice:
             threading.Thread(target=self._watch_voice, daemon=True).start()
@@ -110,7 +115,17 @@ class Live(Talk):
     def _forget(self):
         self._says, self._heard, self._guess, self._budget, self._question = [], None, None, None, None
         self.picks, self._sounds, self.kept, self._care, self._speaking, self._worry = {}, {}, None, None, False, ""
+        self._taken, self._cards = None, {"id": "", "on": {}}
         self.numbers = {}               # a version of the talk: its number among the kept
+
+    def named(self, game):
+        """The game under an id of its own. It follows the title until the game
+        is on a card, and is what the talk calls it only where nobody else is."""
+        if not game:
+            return game
+        if self._taken is None:
+            self._taken = here.taken(self.home, self.kept and self.kept.folder.name)
+        return {**game, "id": self._cards["id"] or here.free(game["id"], self._taken)}
 
     # ---- what the talk tells, as the page wants it
     def _told(self, name, fields):
@@ -126,7 +141,9 @@ class Live(Talk):
         elif name == "guess":
             self._guess = fields = {"main": fields["main"], "sure": fields["sure"] >= match.SURE}
         elif name == "version":
-            fields = {**fields, "id": self.talk.description["id"]}
+            fields = {**fields, "id": self.named(self.talk.description)["id"], "unread": self.talk.unread()}
+        elif name == "field" and fields["path"] == "/id":
+            return                      # the page is told the one it goes by
         elif name == "question":
             self._question = dict(fields)
         elif name == "state" and fields["name"] in SETTLED and self._question:
@@ -138,6 +155,8 @@ class Live(Talk):
             self.adult_gone()
             return
         self.emit(name, **fields)
+        if name == "item":              # a line of the AI's joined: it waits to be read
+            self.emit("unread", paths=self.talk.unread())
 
     def _turn(self):
         """Something was pressed: what was said before it is over."""
@@ -163,6 +182,8 @@ class Live(Talk):
         if not self._begun:             # the first page, once an adult is here
             self.start()
         now = self.talk.now()
+        now["description"] = self.named(now["description"])
+        now["id"] = (now["description"] or now)["id"]
         now.update(says=list(self._says), question=self._question, heard=self._heard, guess=self._guess, budget=self._budget, replay=None,
                    hearing=bool(self._hearing), engine=bool(self.images), needs=self._needs(), unread=self.talk.unread(), worry=self._worry,
                    care=self._care if now["state"] == "care" else None)
@@ -173,21 +194,30 @@ class Live(Talk):
         self._turn()
         self.talk.make()
 
+    def games(self):
+        return here.listed(self.home)
+
     def start(self, game=None):
+        """A new talk; or the kept game in the folder `game`, with every version
+        it has, as it was left."""
+        try:
+            folder, versions, place = here.opened(self.home, game) if game else (None, [], 0)
+        except ValueError as no:
+            raise Refused("game", str(no)) from None
         self._begun = True
         if self.voice:
             self.voice.hush(everything=True)
         self._forget()
-        self.talk.start(self._kept_game(game) if game else None)
+        if folder:
+            self.kept, self._cards = history.History(folder), here.on_cards(folder)
+            self.numbers = {i: n for i, (n, _label, _game) in enumerate(versions, 1)}
+        self.talk.start(versions[place][2] if folder else None)
+        if folder:
+            with self.talk._lock:
+                self.talk.table.recall([v[1:] for v in versions], place)
+            if self.images:
+                self.weigh(self.talk.description)
         self.emit("now", **self.now())
-
-    def _kept_game(self, name):
-        """The newest game of that name kept here, as it was left."""
-        for folder in sorted(self.home.iterdir() if self.home and self.home.is_dir() else (), reverse=True):
-            found = history.History(folder).now()[1]
-            if found and found["id"] == name:
-                return found
-        return None
 
     def text(self, text):
         self.talk.text(text)
@@ -327,6 +357,7 @@ class Live(Talk):
             found = next((v.game for v in self.talk.table.versions if v.n == int(version)), None)
         if not found:                   # its name may have been changed since: the number is enough
             return None
+        found = self.named(found)
         if name == "description.json":
             return json.dumps(found, ensure_ascii=False).encode("utf-8")
         if not self.images:
@@ -351,16 +382,36 @@ class Live(Talk):
     def cards(self):
         return sdcards.found(self.cards_at) if self.begun() else []
 
-    def write_card(self, at):
+    def write_card(self, at, replace=False):
         game = self.talk.description
         if not game:
             raise Refused("card", "There is no game yet.")
         if not self.images:
             raise Refused("card", "The part that makes the game's file is not on this computer yet.")
         try:
-            return sdcards.write(at, game, weld.for_card(game, self.images), self.cards_at)
+            wasm = weld.for_card(game, self.images)
+            if at not in [c["at"] for c in self.cards()]:
+                raise sdcards.CardError("That card is not here any more.")
+            game = self.named(game)
+            name, again = sdcards.place(at, game["id"], self._cards["on"], lambda wanted, there: here.free(wanted, there | self._taken))
+            if again and not replace:
+                return {"there": "apps/" + name}
+            self._written(name, hashlib.sha256(wasm).hexdigest())
+            return {"at": sdcards.write(at, {**game, "id": name}, wasm, self.cards_at)}
         except weld.Unread:
             raise Refused("card", "The adult has to read and tick what the AI wrote first.") from None
         except (ValueError, weld.WeldError, sdcards.CardError) as no:
             raise Refused("card", str(no)) from None
 
+    def _written(self, name, sha):
+        """Noted before it is written: a card pulled out half way holds this game
+        too, and it is this one's place when it comes back."""
+        self._cards["id"] = self._cards["id"] or name
+        on = self._cards["on"].setdefault(name, [])
+        if sha not in on:
+            on.append(sha)
+        if self.kept:
+            try:
+                here.note(self.kept.folder, self._cards)
+            except OSError:
+                self.emit("not_kept")

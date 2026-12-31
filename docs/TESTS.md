@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**248 promises: 208 proved by a test, 20 only by hand, 20 open.**
+**251 promises: 211 proved by a test, 20 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -536,6 +536,9 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | 246 | A plain sentence that somebody is hurt, afraid or in danger stops the game making and brings the fixed words; one that is not understood and may be about somebody gets no question and no picture, and the words stand beside it for whoever sits with the player | `tools/game_maker/talk/SAFETY.md` | `tools/game_maker/test_talk.py`: every sentence of `talk/bench/harm_heard.json`, which the list has learned from, so it proves that these are heard and not how many others are; SAFETY.md has the counts from sentences it had not seen | PC | cardgames | test |
 | 247 | A tick for having read what the AI wrote belongs to the words: a line of the AI's that is changed, joined or put where a read one stood is unread, in every version, and no game goes on a card with one | `tools/game_maker/README.md` | `tools/game_maker/test_talk.py`, `tools/game_maker/test_describe.py`: lines taken out, moved, changed and read in one version | PC | cardgames | test |
 | 248 | What a person made in a game is not emptied when the AI's lines come, in any version, and what is on the screen, ticks included, is what is kept on the disk | `tools/game_maker/README.md` | `tools/game_maker/test_talk.py`: a question changed by hand before the lines come; `tools/game_maker/test_talk_live.py`: the kept file after them and after each tick | PC | cardgames | test |
+| 249 | When somebody is hurt or afraid, the talking page shows its fixed words and who to call in every country it knows, and what there is where a number is missing | `tools/game_maker/README.md` | `tools/game_maker/walk_page.js`, `care`: every country of `talk/care.json` chosen on the page, and three made up with something missing | PC | game-engine | test |
+| 250 | A game put on a card by the talking page never takes the place of another game, and one that is there already is replaced only after the page has asked, its saves kept | `tools/game_maker/README.md` | `tools/game_maker/test_talk_live.py`: two games of one name, one of another computer's, one made again; `tools/game_maker/walk_page.js`, `again` | PC | game-engine | test |
+| 251 | A game made in the talking page is found again on its first page and opened with its versions, as it was left | `tools/game_maker/README.md` | `tools/game_maker/test_talk_live.py`, `tools/game_maker/walk_page.js`, `again` | PC | game-engine, cardgames | test |
 
 ## Checks and tests that guard how it works
 

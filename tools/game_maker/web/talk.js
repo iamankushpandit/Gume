@@ -10,11 +10,13 @@
 /* The talk: what was heard, what the maker says, the picture buttons, and the
  * one stream of events everything on the page comes from. */
 
-import {$, h, PAGE, W, fill, post, put, redraw, tell, unread, untell} from "/common.js";
+import {$, h, PAGE, W, fill, post, put, redraw, settle, tell, untell} from "/common.js";
 import * as stage from "/stage.js";
 import * as board from "/board.js";
 import * as adult from "/adult.js";
 import * as card from "/card.js";
+import {helped} from "/care.js";
+import * as games from "/games.js";
 import * as voice from "/voice.js";
 import * as gate from "/gate.js";
 
@@ -29,13 +31,16 @@ $("typed").placeholder = W.type;
 
 /* ---- the turn: what was heard, and what the maker says to it ---- */
 
+// The two are saying the game's own questions: every line goes in as it comes.
+const ours = () => S.state === "asking" && S.question?.id === "ours";
 function heard() {
   const t = S.heard?.text;
   if (!t) return null;
   const marks = (S.heard.marks || []).map(m => m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const bits = t.split(new RegExp(`(█+${marks.length ? "|\\b(?:" + marks.join("|") + ")\\b" : ""})`, "gi"));
   return h("div", {class: "p"}, h("b", {}, W.heard), bits.map((b, i) => !b ? null : b[0] === "█" ? h("span", {class: "cut", role: "img", "aria-label": W.cut}, b) : i % 2 ? h("mark", {}, b) : b),
-    h("button", {type: "button", onclick: () => { $("typed").value = t.includes("█") ? "" : t; $("typed").focus(); }}, W.fix));
+    // Sent again there it would be the next line, not this one mended: "Not that, again" is on the page.
+    ours() ? null : h("button", {type: "button", onclick: () => { $("typed").value = t.includes("█") ? "" : t; $("typed").focus(); }}, W.fix));
 }
 function guess() {
   if (!S.guess?.sure || !["understanding", "asking"].includes(S.state) || S.versions.length > 1) return null;
@@ -45,7 +50,7 @@ const making = () => S.state === "making" && steps.length ? h("ul", {class: "ste
 let shown = [];
 function turn() {
   // Lines that stand stay, so that a screen reader reads only the new one.
-  const el = $("turn"), key = JSON.stringify([S.heard, S.says[0]?.n]);
+  const el = $("turn"), key = JSON.stringify([S.heard, S.says[0]?.n, ours()]);
   if (el.dataset.turn !== key) { el.replaceChildren(...[heard()].filter(Boolean)); el.dataset.turn = key; shown = []; }
   for (const s of S.says) if (!shown.includes(s.n)) { shown.push(s.n); el.append(h("p", {class: "m"}, h("b", {}, W.says), s.text)); }
   el.querySelectorAll(".sure,.steps,.asked").forEach(x => x.remove());
@@ -80,7 +85,7 @@ function picks() {
   const all = q?.picks || [];
   el.className = (S.state === "not understood" && S.n > 1 || S.away > 2) && all.some(p => p.show) ? "large" : ["", "", "two", "", "four"][all.length] || "";
   el.setAttribute("aria-label", q?.text || W.not_sure);
-  el.replaceChildren(...(S.quiet ? [] : S.state === "welcome" ? [h("p", {}, W.not_sure)] : S.state === "asking" ? [h("p", {class: "muted"}, W.ask_player)] : []), ...all.map(p => {
+  el.replaceChildren(...(S.quiet ? [] : S.state === "welcome" ? [h("p", {}, W.not_sure)] : S.state === "asking" && !ours() ? [h("p", {class: "muted"}, W.ask_player)] : []), ...all.map(p => {
     const look = show(p);
     return h("button", {type: "button", class: "pick" + (look ? "" : " word"), "aria-pressed": "false", onclick: e => {
       if (pressed === q.id) return;
@@ -117,36 +122,27 @@ function replay() {
     r.moments.length ? h("details", {}, h("summary", {}, PAGE.replay.moments), h("div", {}, r.moments.map(m => h("button", {type: "button", onclick: e => { e.currentTarget.closest("details").open = false; post("/api/talk/text", {text: m.text}); }}, h("b", {}, m.about), h("br"), "“" + m.text + "”")))) : null);
 }
 
-/* ---- somebody is hurt or afraid: the words, and who to call ---- */
-
-let country = "";
-function helped() {
-  const c = S.care, lines = c?.lines || [S.says.at(-1)?.text || ""], all = c?.services || [], here = all.find(x => x.code === country);
-  const number = (name, n, more) => h("li", {}, h("b", {}, n), " ", name, more ? h("span", {class: "small muted"}, " " + more) : null);
-  return [c?.strip ? h("p", {class: "small muted"}, c.strip) : null, lines.map(t => h("p", {class: "words"}, t)),
-    all.length ? h("label", {class: "field"}, h("span", {}, W.country), h("select", {"data-key": "country", onchange: e => { country = e.target.value; draw(); }}, h("option", {value: ""}, W.country_none), all.map(x => h("option", {value: x.code, selected: x.code === country}, x.name)))) : null,
-    all.length ? h("ul", {class: "numbers"}, here ? [here.emergency?.number ? number(W.emergency, here.emergency.number, here.emergency.note) : h("li", {}, W.emergency_none), here.lines.map(l => number(l.name, l.number, [l.for, l.hours].filter(Boolean).join(", ")))] : h("li", {}, c.elsewhere)) : null,
-    button(c?.button || W.go_on, press("go on"))];
-}
-
 /* ---- the whole page, from what it knows ---- */
+
+let country = "";                   // where to call, when somebody is hurt or afraid
 
 function draw() {
   const care = S.state === "care";
   $("main").dataset.state = S.state;
   $("talk").hidden = $("strip").hidden = care; $("care").hidden = !care;
-  if (care) redraw($("care"), helped());
+  if (care) redraw($("care"), helped(S.care || {lines: [S.says.at(-1)?.text || ""]}, country, code => { country = code; draw(); }, press("go on")));
   stage.pause(care);
   stage.wantConsole(["storyboard", "playing", "card"].includes(S.state));
   if (care) untell();
   turn(); picks();
   // Not understood, and perhaps about somebody: no picture until they go on.
   redraw($("actions"), S.quiet ? [button(W.go_on, () => { S.quiet = false; soon(); })] : (ACTIONS[S.state] || (() => []))());
-  $("new").hidden = !S.game || care;
+  $("new").hidden = !S.game && S.state === "welcome" || care;
   $("kept").hidden = !["welcome", "asking", "understanding"].includes(S.state);
+  $("kept").textContent = ours() ? W.kept_ours : W.kept;
   const rests = S.state === "not understood" && S.n > 1;
   voice.allow(S.replay && !S.hearing ? () => { const t = S.replay.says[0]; if (t) post("/api/talk/text", {text: t.text ?? t}); } : S.hearing, rests);
-  board.update(S); adult.update(S); card.update(S);
+  board.update(S); adult.update(S); card.update(S); games.update(S);
   const at = S.versions.findIndex(v => v.n === S.version);
   stage.history(at > 0, at >= 0 && at < S.versions.length - 1);
   replay();
@@ -161,6 +157,7 @@ const on = {
   now(d) {
     Object.assign(S, {state: d.state, n: d.n, heard: d.heard, says: d.says, question: d.question, guess: d.guess, game: d.description, id: d.id, version: d.version,
                       versions: d.versions, budget: d.budget, hearing: d.hearing, replay: d.replay, away: 0, engine: !!d.engine, needs: d.needs || null, care: d.care || null, worry: d.worry || "", quiet: !!d.worry});
+    if (S.game && d.unread) settle(S.game, d.unread);
     steps = [];
     voice.hush();
     if (!d.says.some(s => s.n >= last)) last = 0;      // the game maker was started again
@@ -189,16 +186,16 @@ const on = {
   cannot() {}, care(d) { S.care = d; country = ""; }, left_out() {},
   replay(d) { S.replay = d; },
   unread(d) {                          // in place: a form that is open stays open
-    if (!S.game) return;
-    unread(S.game).filter(k => !d.paths.includes(k)).forEach(k => { S.game.written_by[k] = "model, read by an adult"; });
-    d.paths.forEach(k => { S.game.written_by[k] = "model"; });       // what the AI wrote meanwhile is to be read too
+    S.unread = d.paths;
+    if (S.game) settle(S.game, d.paths);
   },
   async version(d) {
     if (!S.versions.some(v => v.n === d.n)) S.versions = [...S.versions, {n: d.n, label: d.label}];
     const first = !S.game;
-    S.version = d.n; S.id = d.id;
+    S.version = d.n; S.id = d.id; S.unread = d.unread;
     const game = await fetch(`/api/game/${d.id}/${d.n}/description.json`).then(r => r.ok ? r.json() : null);
     if (!game || S.version !== d.n) return;
+    if (S.unread) settle(game, S.unread);
     S.game = game; stage.show(game, first, S); soon();
   }
 };
@@ -247,7 +244,11 @@ $("answer").addEventListener("submit", e => {
   $("typed").value = ""; voice.hush();
   post("/api/talk/text", {text});
 });
-$("new").onclick = () => { voice.hush(); post("/api/talk/start"); $("typed").focus(); };
+$("new").onclick = () => {
+  voice.hush();
+  if (S.game && !S.replay) tell(fill(PAGE.games.kept, {title: S.game.title}));
+  post("/api/talk/start"); $("typed").focus();
+};
 const voiceWords = () => { $("voice").textContent = voice.speaking() ? W.voice_on : W.voice_off; };
 $("voice").onclick = () => { voice.setSpeaking(!voice.speaking()); voiceWords(); };
 voiceWords();

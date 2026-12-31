@@ -40,6 +40,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import local  # noqa: E402
+import removable  # noqa: E402
 from talk_api import Refused  # noqa: E402
 
 WEB = HERE / "web"
@@ -202,7 +203,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/talk/events":
             return self._events()
         if path == "/api/cards":
-            return self._send(200, {"cards": talk.cards()})
+            return self._send(200, {"cards": talk.cards(), "share": removable.must_be_shared()})
+        if path == "/api/games":
+            return self._send(200, {"games": talk.games()})
         said = re.fullmatch(r"/api/say/([0-9]{1,6})\.wav", path)
         if said:
             wav = talk.wav(int(said.group(1)))
@@ -318,7 +321,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/voice/install":
             talk.install_voice()
         elif path == "/api/talk/start":
-            talk.start(word("game", 15) or None)
+            talk.start(word("game", 24) or None)
         elif path == "/api/talk/text":
             talk.text(word("text", MOST_JSON))      # the talk looks for care in all of it before it cuts
         elif path == "/api/talk/pick":
@@ -340,7 +343,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path in ("/api/talk/undo", "/api/talk/redo", "/api/talk/make"):
             return self._send(200, {"version": getattr(talk, path.rsplit("/", 1)[1])()})
         elif path == "/api/card":
-            return self._send(200, {"ok": True, "at": talk.write_card(word("at", 200))})
+            return self._send(200, talk.write_card(word("at", 200), asked.get("replace") is True))
         else:
             return self._send(404, {"error": "not found"})
         return self._send(204)

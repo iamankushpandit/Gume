@@ -11,54 +11,57 @@
 
 Only a removable drive is ever named, and only apps/<id>/ on it is written:
 game.txt and game.wasm, each under another name first and then read back.
-Nothing else on a card is changed, and a folder of that name keeps its saves.
+Nothing else on a card is changed, and a game written again keeps its saves.
+Another game that has the name is never written over: place() finds out whose
+folder it is, and gives this one another.
 """
 
 import hashlib
 import os
-import re
+import shutil
 import tempfile
 from pathlib import Path
 
 import card
+import removable
 from card import CardError
 
-ROOM = 4 * 1024 * 1024
-
-
-def _windows():
-    import ctypes
-    k = ctypes.windll.kernel32
-    k.SetErrorMode(1)                   # an empty reader asks for no disk
-    for i in range(26):
-        if k.GetLogicalDrives() >> i & 1:
-            root = "%s:\\" % chr(65 + i)
-            name, kind = ctypes.create_unicode_buffer(261), ctypes.create_unicode_buffer(261)
-            if k.GetDriveTypeW(root) == 2 and k.GetVolumeInformationW(root, name, 261, None, None, None, kind, 261):
-                yield root, name.value, kind.value
-
-
-def _linux():
-    for line in Path("/proc/mounts").read_text(encoding="utf-8").splitlines():
-        what, at, kind = line.split()[:3]
-        at = at.encode().decode("unicode_escape")
-        disk = re.fullmatch(r"/dev/(?:(sd[a-z])\d*|(mmcblk\d+)p\d+)", what)
-        if disk and at.startswith(("/media/", "/run/media/", "/mnt/")):
-            removable = Path("/sys/block") / (disk[1] or disk[2]) / "removable"
-            if disk[2] or removable.is_file() and removable.read_text().strip() == "1":
-                yield at, Path(at).name, "FAT32" if kind == "vfat" else kind
+ROOM = 64 * 1024            # besides the game: its listing, its folder and the first saves
 
 
 def found(instead=None):
     """[{"at", "name"}]. `instead`: a folder that stands for a card, for tests."""
     if instead:
         return [{"at": str(instead), "name": Path(instead).name}] if Path(instead).is_dir() else []
+    return [{"at": c["at"], "name": " ".join(x for x in (c["at"].rstrip("\\") if os.name == "nt" else "", c["name"], c["kind"] and "(%s)" % c["kind"]) if x)}
+            for c in removable.listed() if c["fits"]]
+
+
+def _sha(path):
     try:
-        all_of = list(_windows() if os.name == "nt" else _linux())
+        return hashlib.sha256(path.read_bytes()).hexdigest()
     except OSError:
-        return []
-    return [{"at": at, "name": " ".join(x for x in (at.rstrip("\\") if os.name == "nt" else "", label, "(%s)" % kind) if x)}
-            for at, label, kind in all_of if kind in ("FAT32", "FAT")]
+        return ""
+
+
+def _somebodys(folder):
+    """Is anything in it? What a pulled card left half written is nobody's."""
+    return any(f.is_file() and f.suffix != ".new" for f in folder.rglob("*"))
+
+
+def place(at, wanted, ours, free):
+    """(id, again): the folder for a game on this card, and whether it is there
+    already. `ours`: {folder: [sha256]} of what was ever written of this game;
+    `free`: another name, given what is taken here."""
+    apps = Path(at) / "apps"
+    try:
+        for name in sorted(ours, key=lambda n: n != wanted):
+            if _sha(apps / name / "game.wasm") in ours[name]:
+                return name, True
+        here = {d.name.lower() for d in apps.iterdir() if d.is_dir() and _somebodys(d)} if apps.is_dir() else set()
+    except OSError as no:
+        raise CardError("The card could not be read: %s." % (no.strerror or "it may be damaged")) from None
+    return (free(wanted, here) if wanted in here else wanted), False
 
 
 def look_inside(wasm):
@@ -97,9 +100,16 @@ def write(at, game, wasm, instead=None):
     told = listing(game, wasm)
     folder = card.folder(game["id"], at)
     try:
+        if shutil.disk_usage(at).free < len(wasm) + ROOM:
+            raise CardError("The card is full. Take something off it, or use another card.")
         (folder / "saves").mkdir(parents=True, exist_ok=True)
         _put(folder / "game.wasm", wasm)
         _put(folder / "game.txt", told)
     except OSError as no:
+        for left in folder.glob("*.new") if folder.is_dir() else ():
+            try:
+                left.unlink()
+            except OSError:
+                pass                    # the card is gone
         raise CardError("The card could not be written: %s." % (no.strerror or "it may be full or locked")) from None
     return "apps/%s" % game["id"]

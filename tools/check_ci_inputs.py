@@ -72,6 +72,7 @@ ACTIONS = {
     "actions/configure-pages": 6,
     "actions/deploy-pages": 5,
     "actions/download-artifact": 7,
+    "actions/setup-node": 5,
     "actions/setup-python": 6,
     "actions/upload-artifact": 6,
     "actions/upload-pages-artifact": 5,

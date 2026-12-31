@@ -34,8 +34,8 @@ const later = (s, page) => { const at = s.first(page); at >= 0 ? s.go(at) : s.ne
 /* A wall, as the engine draws one: bricks to the edge, so that walls side by
  * side are one wall and none looks like a button. */
 function bricks(c, x, y, side) {
-  c.fillStyle = "#5a628f"; c.fillRect(x, y, side + .5, side + .5);
-  c.fillStyle = "#3b4270";
+  c.fillStyle = "#a55129"; c.fillRect(x, y, side + .5, side + .5);
+  c.fillStyle = "#522010";
   const row = side / 3, t = Math.max(1, side / 24);
   for (let r = 0; r < 3; r++) { c.fillRect(x, y + r * row, side, t); c.fillRect(x + (r % 2 ? 0 : side / 2), y + r * row, t, row); }
 }

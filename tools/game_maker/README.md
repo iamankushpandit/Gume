@@ -54,6 +54,14 @@ and writes it on a card. Every installer opens it; in a checkout,
   page draws a sketch of the game and writes no card.
 - **The whole game is played in the page**, in Braino itself built for a
   browser (`host/web/`), in `.game-maker/console/`.
+- **Every game made is kept**, with its versions, and the first page lists
+  them: one press opens a game as it was left.
+- **A game on a card is never lost to another.** Each game made has an id of its
+  own, so two called "Treasure Hunt" stand on a card side by side. Another
+  game's folder is never written over; the same game made again is written over
+  only after the page has asked, and its players' saves stay. On a Chromebook
+  or FydeOS share the card first: in the Files app, right-click it and choose
+  *Share with Linux*.
 - **What the AI wrote is read by the adult, line by line, before a card is
   written.** A tick belongs to the words, not to their place: a line that was
   changed, joined or put where a read one stood waits to be read, in every
@@ -129,7 +137,10 @@ leaves the game as it was.
 - **Put it on a card** writes `apps/<id>/` to the card you choose, reads it
   back, and leaves every other file on the card and the game's `saves/` alone.
   A card is a removable drive. On Windows one that is not FAT32 is refused,
-  because no console reads it; elsewhere look at the card yourself. A zip is there for a computer that cannot see the card.
+  because no console reads it; elsewhere look at the card yourself.
+  On a Chromebook or FydeOS a card is seen
+  once it is shared: in the Files app, right-click it and choose *Share with
+  Linux*. A zip is there for a computer that cannot see the card.
 - **Share it** saves `<id>.braino-game`, which somebody else's game maker
   opens: what the game is called and its two sentences, its source, the game
   built, a picture, and the checks with the words that were typed for them.
@@ -745,6 +756,7 @@ Each choice, why, and what was turned down.
 | `npm/` | the package for `npx`: `build.py` packs it, `bin/` installs, starts and removes it (`test_npm.py`) |
 | `installer/made.py` | builds what the installers carry and the repository does not: the engine's images and Braino for a browser |
 | `talk_server.py`, `talk_live.py`, `talk_api.py`, `web/talk.html` | the talking page, on 127.0.0.1 only (`test_talk_server.py`, `test_talk_live.py`; `walk_page.js` walks it in Chrome) |
+| `kept.py`, `sdcards.py` | the games made here, each with an id no other has, and putting one on a card where another game is never written over (`test_talk_live.py`) |
 | `talk/`, `describe/`, `voice/`, `engine/` | the talk (`test_talk.py`, `test_away.py`), a game's description (`test_describe.py`, `test_careless.py`, `test_pack.py`), hearing and speaking (`test_voice.py`, `test_parts.py`), the engine's build (`engine/test_engine.py`) |
 | `start.sh`, `start-windows.cmd` | open the talking page |
 | `maker.py` | the coding page's server, on 127.0.0.1 only; it does not open in an installed copy |

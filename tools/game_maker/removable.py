@@ -15,6 +15,7 @@ back before anybody is told it is there.
 """
 
 import os
+import re
 import shutil
 from pathlib import Path
 
@@ -28,6 +29,7 @@ class CardProblem(Exception):
 def _windows_drives():
     import ctypes
     k = ctypes.windll.kernel32
+    k.SetErrorMode(1)                   # an empty reader asks for no disk
     mask = k.GetLogicalDrives()
     for i in range(26):
         root = "%s:\\" % chr(65 + i)
@@ -36,6 +38,33 @@ def _windows_drives():
         name, kind = ctypes.create_unicode_buffer(261), ctypes.create_unicode_buffer(261)
         if k.GetVolumeInformationW(root, name, 261, None, None, None, kind, 261):
             yield Path(root), name.value or "Card", kind.value      # an empty reader says no
+
+
+# Where a Chromebook, and FydeOS, put a card that was shared with Linux. It is no
+# mount of its own there, only a folder in the one that everything shared is in.
+SHARED = Path("/mnt/chromeos/removable")
+
+
+def must_be_shared():
+    """Does this computer show Linux only the cards somebody shared with it?"""
+    return SHARED.parent.is_dir()
+
+
+def _linux_drives(mounts=Path("/proc/mounts"), blocks=Path("/sys/block")):
+    for line in mounts.read_text(encoding="utf-8").splitlines():
+        what, at, kind = line.split()[:3]
+        at = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), at)        # a space is \040 there
+        disk = re.fullmatch(r"/dev/(?:(sd[a-z]+)\d*|(mmcblk\d+)(?:p\d+)?)", what)
+        if disk and at.startswith(("/media/", "/run/media/", "/mnt/")):
+            flag = blocks / (disk[1] or disk[2]) / "removable"
+            if disk[2] or flag.is_file() and flag.read_text().strip() == "1":
+                yield Path(at), Path(at).name, "FAT32" if kind == "vfat" else kind
+    try:
+        shared = sorted(d for d in SHARED.iterdir() if d.is_dir() and not d.is_symlink())
+    except OSError:
+        shared = []
+    for d in shared:
+        yield d, d.name, None
 
 
 def _mounted():
@@ -47,13 +76,12 @@ def _mounted():
     if local.IS_WINDOWS:
         yield from _windows_drives()
         return
-    user = Path.home().name
-    places = [Path("/Volumes")] if local.IS_MAC else \
-        [Path("/media") / user, Path("/run/media") / user, Path("/mnt/chromeos/removable")]
-    for place in places:
-        for d in sorted(place.iterdir()) if place.is_dir() else []:
-            if d.is_dir() and not d.is_symlink() and os.path.ismount(d):
-                yield d, d.name, None
+    if not local.IS_MAC:
+        yield from _linux_drives()
+        return
+    for d in sorted(Path("/Volumes").iterdir()):
+        if d.is_dir() and not d.is_symlink() and os.path.ismount(d):
+            yield d, d.name, None
 
 
 def _games_on(root):

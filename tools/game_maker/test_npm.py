@@ -20,6 +20,7 @@ needs nothing from the registry. Skipped where there is no Node.
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tarfile
@@ -66,7 +67,9 @@ def main():
         return 0
     work = Path(tempfile.mkdtemp())
     home = work / "a home with spaces"
-    port = "8791"
+    with socket.socket() as free:       # another copy of this test may run beside it
+        free.bind(("127.0.0.1", 0))
+        port = str(free.getsockname()[1])
     env = dict(os.environ, BRAINO_GAME_MAKER_HOME=str(home), npm_config_cache=str(work / "npm"),
                npm_config_offline="true", npm_config_update_notifier="false", BRAINO_MAKER_PORT=port)
     linked = False

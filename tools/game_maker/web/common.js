@@ -70,6 +70,19 @@ export function wrote(game, path) {
   const key = Object.keys(by).filter(k => path === k || path.startsWith(k + "/")).sort((a, b) => b.length - a.length)[0];
   return key ? {key, by: by[key]} : null;
 }
+/* The line a path is in: what is shown, read and ticked as one. A question and
+ * its answers are one line, and so is a pair, a scene or a button. */
+const LISTS = Object.values(PAGE.parts).flatMap(p => p.lists).filter(l => !l.says).map(l => l.path + "/");
+export function lineOf(path) {
+  const list = LISTS.find(l => path.startsWith(l));
+  return list ? list + path.slice(list.length).split("/")[0] : path.replace(/^(\/pages\/\d+\/buttons\/\d+)\/.*/, "$1");
+}
+/* What the server says is still to be read, written into the game line by line. */
+export function settle(game, paths) {
+  const by = game.written_by ||= {};
+  for (const k of unread(game)) by[k] = "model, read by an adult";
+  for (const p of paths) by[lineOf(p)] = "model";
+}
 export const unread = game => Object.entries(game?.written_by || {}).filter(([, by]) => by === "model").map(([k]) => k);
 export const dot = (game, path) => wrote(game, path)?.by === "model" ? h("span", {class: "dot", role: "img", "aria-label": W.model, title: W.model}) : null;
 
