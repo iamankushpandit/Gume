@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+name: Game maker parts
+
+# What the game maker fetches at its first start -- hearing (whisper.cpp),
+# speaking (Piper), Node and llama.cpp, each pinned with its size and SHA-256
+# -- fetched and run on computers like a player's: Debian 12 and 13, which
+# FydeOS and ChromeOS run Linux programs in, on both processors, and a
+# Windows with nothing added to it. The publishers' own files are used as
+# they are; nothing is built, kept or published here.
+#
+# The voice speaks five sentences and the ear hears them, once with no
+# network at all and once with strace reading every file opened and every
+# address spoken to. No person's voice is recorded or used.
+#
+# Called by game-maker-installer.yml, so it runs on a pull request that
+# reaches the game maker and before a release that carries it; and by hand.
+# The maker's other tests use stand-ins and download nothing.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to try; empty for the caller's own"
+        type: string
+        default: ""
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Debian ${{ matrix.debian }} on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        debian: ["12", "13"]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    env:
+      TRY: .game-maker/runtime/python/bin/python3 -B tools/game_maker/voice/try_parts.py
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      # curl is what setup.sh fetches with; strace is the only thing here a
+      # player's computer would not have.
+      - name: A bare Debian
+        run: |
+          printf 'FROM debian:%s-slim\nRUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl strace\n' \
+            '${{ matrix.debian }}' | docker build -t bare -
+
+      - name: Fetch the parts, each checked against its checksum
+        run: |
+          docker run --rm -v "$PWD:/maker" -w /maker bare \
+            sh -c "sh tools/game_maker/setup.sh --status && $TRY fetch"
+
+      - name: Hear and speak with no network at all
+        run: docker run --rm --network none -v "$PWD:/maker" -w /maker bare $TRY talk
+
+      - name: Hear and speak, with every file and address watched
+        run: |
+          docker run --rm --cap-add SYS_PTRACE -v "$PWD:/maker" -w /maker bare $TRY watch
+
+      # Last and always: one that cannot start says nothing about the others.
+      - name: Every program starts
+        if: ${{ !cancelled() }}
+        run: docker run --rm --network none -v "$PWD:/maker" -w /maker bare $TRY start
+
+  windows:
+    name: A bare Windows
+    # The runner itself has Microsoft's C++ runtime, which a player's Windows
+    # may not. This container has not, so it is what shows that the maker
+    # brings the files its programs need.
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      IMAGE: mcr.microsoft.com/windows/servercore:ltsc2022
+      TRY: C:\maker\.game-maker\runtime\python\python.exe -B C:\maker\tools\game_maker\voice\try_parts.py
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Is it bare?
+        run: |
+          docker run --rm $env:IMAGE cmd /c "if exist C:\Windows\System32\msvcp140.dll (echo This image has the runtime, so it proves nothing & exit 1) else (echo No MSVCP140.dll, as on a new computer)"
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Fetch the parts, each checked against its checksum
+        run: |
+          docker run --rm -v "${PWD}:C:\maker" -w C:\maker $env:IMAGE cmd /c "powershell -NoProfile -ExecutionPolicy Bypass -File tools\game_maker\setup.ps1 --status && $env:TRY fetch"
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Hear and speak with no network at all
+        run: |
+          docker run --rm --network none -v "${PWD}:C:\maker" -w C:\maker $env:IMAGE cmd /c "$env:TRY talk"
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Every program starts
+        if: ${{ !cancelled() }}
+        run: |
+          docker run --rm --network none -v "${PWD}:C:\maker" -w C:\maker $env:IMAGE cmd /c "$env:TRY start"
+          if ($LASTEXITCODE) { exit 1 }

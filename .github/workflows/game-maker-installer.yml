@@ -261,3 +261,10 @@ jobs:
             dist-fydeos/*-fydeos.sh.sha256
           if-no-files-found: error
           retention-days: 7
+
+  # What either installer's first start fetches, run where a player would.
+  parts:
+    if: ${{ !inputs.held-back }}
+    uses: ./.github/workflows/game-maker-parts.yml
+    with:
+      ref: ${{ inputs.ref }}

@@ -1,0 +1,167 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+"""What setup fetches is whole, pinned and found again: no network needed.
+
+    python tools/game_maker/test_parts.py"""
+
+import hashlib
+import io
+import re
+import shutil
+import sys
+import tarfile
+import tempfile
+import zipfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import local  # noqa: E402
+from voice import parts  # noqa: E402
+
+COMPUTERS = ("Windows-AMD64", "Linux-x86_64", "Linux-aarch64")
+
+
+def test_the_lock_is_whole():
+    seen = set()
+    for p in parts.lock():
+        assert p["licence"] and p["by"] and p["group"] in ("voice", "try"), p["name"]
+        assert not re.search(r"-NC|NonCommercial|-ND", p["licence"]), p["name"]
+        for where, f in p["files"].items():
+            assert where in COMPUTERS + ("any",), where
+            assert f["url"].startswith("https://") and f["size"] > 0
+            assert re.fullmatch("[0-9a-f]{64}", f["sha256"]), f["url"]
+            assert "/main/" not in f["url"] and "/latest/" not in f["url"], "not pinned: " + f["url"]
+            assert f["url"] not in seen, f["url"]
+            seen.add(f["url"])
+
+
+def test_every_system_has_all_of_it():
+    for c in COMPUTERS:
+        assert {"whisper", "hearing-model", "piper", "speaking-model"} <= set(parts.folders("voice", c)), c
+        assert set(parts.folders("try", c)) == {"node"}, c
+    assert parts.folders("voice", "Plan9-vax") == {}
+
+
+def test_the_engine_that_reports_home_is_not_raised():
+    ort = next(p for p in parts.lock() if p["name"] == "onnxruntime")
+    assert ort["version"].startswith("1.28."), "read what it sends first (piper_child.py)"
+
+
+def packed(name):
+    """A small archive under the name a real one has."""
+    out = io.BytesIO()
+    exe = ".exe" if sys.platform == "win32" else ""
+    inside = {"whisper": "Release/whisper-server" + exe, "piper": "piper_tts/__init__.py",
+              "node": "node-v0/" + ("node.exe" if exe else "bin/node")}
+    kind = next((k for k in inside if name.startswith(k)), None)
+    files = {inside[kind]: b"x"} if kind else {name + ".txt": b"x", "a/tests/t.py": b"x"}
+    if name.endswith((".zip", ".whl")):
+        with zipfile.ZipFile(out, "w") as z:
+            for n, data in files.items():
+                z.writestr(n, data)
+    elif ".tar" in name:
+        with tarfile.open(fileobj=out, mode="w") as t:
+            for n, data in files.items():
+                i = tarfile.TarInfo(n)
+                i.size, i.mode = len(data), 0o755
+                t.addfile(i, io.BytesIO(data))
+    else:
+        out.write(b"model")
+    return out.getvalue()
+
+
+def test_a_group_is_fetched_once_and_found():
+    kept, wanted = local.WORK, parts._runtime_wanted
+    local.WORK = Path(tempfile.mkdtemp())
+    parts._runtime_wanted = lambda names: False
+    asked = []
+
+    def fetch(url, dest, size, sha256):
+        asked.append(url)
+        if len(asked) == broken:
+            raise OSError("cut off")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(packed(dest.name))
+        return dest
+
+    try:
+        broken = 4
+        assert parts.hearing() is None and parts.speaking() is None and parts.node() is None
+        whole = len(parts.missing("voice"))
+        assert whole >= 10 and sum(m["bytes"] for m in parts.missing("voice")) > 150e6
+        try:
+            parts.gather("voice", fetch)
+            raise AssertionError("a cut-off download went unnoticed")
+        except OSError:
+            pass
+        assert parts.speaking() is None, "half a folder was taken for a whole one"
+        broken = 0
+        assert parts.gather("voice", fetch) is True
+        assert parts.missing("voice") == [] and len(set(asked)) == whole
+        ear, mouth = parts.hearing(), parts.speaking()
+        assert ear.command[0].endswith(("whisper-server", "whisper-server.exe"))
+        assert ear.model.name.startswith("ggml-") and str(mouth.command[-1]).endswith(".onnx")
+        assert not list(parts.home().rglob("tests")) and not list((local.WORK / "downloads").iterdir())
+        assert parts.node() is None and parts.gather("try", fetch) and parts.node().is_file()
+        before = len(asked)
+        (parts.home() / "whisper-0000000000").mkdir()
+        shutil.rmtree(parts.place("whisper"))
+        parts.gather("voice", fetch)
+        assert len(asked) == before + 1, "it fetched what it had"
+        assert not (parts.home() / "whisper-0000000000").exists(), "an earlier version was left"
+    finally:
+        shutil.rmtree(local.WORK, ignore_errors=True)
+        local.WORK, parts._runtime_wanted = kept, wanted
+
+
+def test_windows_own_files_only_where_they_lack():
+    kept = parts._runtime_wanted
+    try:
+        parts._runtime_wanted = lambda names: True
+        assert "runtime-files" in parts.folders("voice", "Windows-AMD64")
+        assert "runtime-files" not in parts.folders("voice", "Linux-x86_64")
+        parts._runtime_wanted = lambda names: False
+        assert "runtime-files" not in parts.folders("voice", "Windows-AMD64")
+    finally:
+        parts._runtime_wanted = kept
+
+
+def test_the_watcher_sees_what_must_not_be():
+    from voice.try_parts import faults
+    good = """
+12 openat(AT_FDCWD, "/w/ggml-base-q5_1.bin", O_RDONLY) = 3
+12 openat(AT_FDCWD, "/dev/null", O_RDWR|O_CLOEXEC) = 4
+12 openat(AT_FDCWD, "/x", O_WRONLY|O_CREAT, 0666) = -1 EACCES (Permission denied)
+12 connect(5, {sa_family=AF_INET, sin_port=htons(80), sin_addr=inet_addr("127.0.0.1")}, 16) = 0
+12 connect(5, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 ENOENT (No such file)
+12 mkdir("/tmp/x", 0777) = -1 EEXIST (File exists)
+""".splitlines()
+    assert faults(good) == []
+    for bad in ('7 openat(AT_FDCWD, "/tmp/turn.wav", O_WRONLY|O_CREAT|O_TRUNC, 0666) = 3',
+                '7 open("/tmp", O_RDWR|O_TMPFILE, 0600) = 3',
+                '7 creat("/tmp/a", 0644) = 3',
+                '7 renameat2(AT_FDCWD, "/tmp/a", AT_FDCWD, "/tmp/b", 0) = 0',
+                '7 connect(5, {sa_family=AF_INET, sin_port=htons(443), sin_addr=inet_addr("192.0.2.4")}'
+                ', 16) = -1 EINPROGRESS (Operation now in progress)',
+                '7 sendto(5, "x", 1, 0, {sa_family=AF_INET, sin_port=htons(53), '
+                'sin_addr=inet_addr("192.0.2.5")}, 16) = 1',
+                '7 bind(5, {sa_family=AF_INET, sin_port=htons(80), sin_addr=inet_addr("0.0.0.0")}, 16) = 0',
+                '7 connect(5, {sa_family=AF_INET6, sin6_port=htons(443), '
+                'inet_pton(AF_INET6, "2600::1", &sin6_addr)}, 28) = 0'):
+        assert len(faults([bad])) == 1, bad
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name, flush=True)
