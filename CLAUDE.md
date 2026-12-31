@@ -1186,6 +1186,34 @@ rules, HDMI and the headphone jack -- is in
 - The flash layout is `partitions.csv`, the same on every ESP32 board: a 3.5 MB app and 448 KB of data files. It replaced the core's `huge_app.csv` (3 MB app, 896 KB data) in 5.16.0; `nvs` and `otadata` did not move, so an update keeps every player and setting, and the data partition's new start reformats it once (the practice history). The flash budget every document is checked against is read from its `app0` row (`tools/elf_size.py`), never typed in. Flash is the scarce resource; artwork and data tables dominate.
 - `CYD_SCREEN_ROTATION=3` is landscape with the USB edge at the bottom. `Board::pollTouch()` compensates for every rotation, so don't hand-correct coordinates in game code.
 
+## A test firmware first
+
+**When the answer depends on what the hardware does, find it out in a test
+firmware of its own before changing Braino.** The owner's rule of 2026-12-30,
+and how the screen's colours (`diag4`, `s3diag`), the sound (`audiodiag`), the
+battery (`batdiag`) and Wi-Fi (`wifidiag`) were found. It was not written
+down, so games bigger than the memory were begun inside Braino, on figures
+from one small test. Memory, speed, a radio beside another, a card, a panel,
+a sensor: whoever takes on such work proposes the test firmware first, and
+does not wait for the owner to ask.
+
+1. **One program for all of it**, a diagnostic environment built from its own
+   source alone. Every value that matters is set over the serial cable while
+   it runs, so no try needs a new build.
+2. **It is a true stress test.** Sizes come from real games and go well past
+   them; each value is raised until something fails, and the report says
+   where, why, and what gets worse when it is raised or lowered. The card
+   games' first stress app was 3.7 KB; it fitted, and real games did not.
+3. **It must find a failure that is already known** before its other answers
+   are believed, and it says what it did not cover.
+4. **The findings go to the owner, and the way is chosen from them.** Then
+   Braino changes, and the same tests run once more inside it, because an
+   empty board has memory that Braino's does not.
+
+It keeps the board's players and settings: Braino's partition table, NVS
+untouched, nothing erased. A fault whose cause is plain in the code, and a
+change with nothing to measure, need no test firmware.
+
 ## Working alongside other agents
 
 Assume you are **not** the only one editing this tree. Several agents (Claude or otherwise) and the author may be working concurrently, and files can change underneath you mid-task.

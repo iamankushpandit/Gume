@@ -144,6 +144,13 @@ that allocates, at the seventeen lines the memory rule names;
 or a function in `src/main.cpp` past ~400 lines of logic, is split before the
 requested change, in a commit of its own that changes no behaviour.
 
+**Find out in a test firmware of its own, before you change Braino.** (the
+owner's rule, 2026-12-30; "A test firmware first") When the answer depends on
+what the hardware does -- memory, speed, a radio, a card, a screen's colours,
+sound -- write a small firmware that is only the test, with every value set
+over the cable, push it until it fails, and show the owner the findings.
+Only then does Braino change. Propose it yourself; do not wait to be asked.
+
 **Lay out against the panel you are on.** System screens read
 `tft.width()`/`tft.height()`, never `SCREEN_WIDTH`/`SCREEN_HEIGHT`. Portrait is
 decided screen by screen (issue 22); the launcher, lock screen and saver
