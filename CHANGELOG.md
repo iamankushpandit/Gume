@@ -37,12 +37,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
 
 - **An ESP32 board whose storage is full no longer restarts.** The oldest
   practice record makes room; System Info shows how full it is.
-- **The Bluetooth beacon switched off gives its memory back at once** on an ESP32
-  board. It used to keep it until the next restart on a console with Wi-Fi.
-- **An ESP32 board comes back to its Wi-Fi network after sleep and after a game
-  from a card.** A router now and then refuses a console that has just left; it is
-  asked again a second later, not six hours later. Meanwhile a card game has
-  about 30 KB more memory than before.
+- **Switching the beacon off gives its memory back at once** on an ESP32 board.
+- **An ESP32 board finds its Wi-Fi again after sleep and after a card game.** When
+  the router refuses it, it asks again a second later, not six hours later.
 - **State Maps, Guess the Flag and State Flags show their Level button
   whole.** The picture's frame covered it.
 - **No words are cut on a tablet in Fractions, Color Mix, Shape & Color,
@@ -57,8 +54,6 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **Naming a console nearby takes a few presses, not forty.** Pick one of twelve
   ready-made names, or type one on a keyboard laid out for a remote: the arrows
   go round its edges, and Delete and OK are always near.
-- **On a phone the website shows its whole menu.** The links wrap onto as many
-  lines as they need.
 - **Pin drop shows its map on the phones again.** The map was sent damaged, so a
   player's phone had nothing to tap.
 - **Draw and guess goes on until you end it.** The players draw in turn, again and
