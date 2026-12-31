@@ -562,6 +562,8 @@ void WasmApp::start(AppContext& host) {
     }
 
     logLine("---- %s.wasm, runtime wasm3 %s, area %dx%d", open_, M3_VERSION, run.aw, run.ah);
+    /* Gone already after a whole opening card, not after one pressed away. */
+    WasmFiles::stopWatching();
     logHeap("before load");
     /* No game can reach the internet, and the memory Wi-Fi holds is the game's:
      * away until it closes, whatever covers it meanwhile (WifiAway.h). It

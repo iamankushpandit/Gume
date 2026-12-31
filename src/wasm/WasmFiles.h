@@ -168,6 +168,11 @@ uint32_t listedFor();
  * and judging its listing. Shared by every platform's discovery. */
 void describe(Found& f, const char* name, uint32_t bytes);
 void watch(bool on);
+/* The watching over and its task's memory given back before this returns: a
+ * quarter of a second as a rule, `most` at the longest, when a look at the
+ * card is under way. For a game that is about to take its memory: the task
+ * lies in the middle of the largest free piece. */
+void stopWatching(uint32_t most = 600);
 /* True while the watcher's task is alive. It ends at its next pause after
  * watch(false) -- within a quarter of a second, or once a look in progress
  * is done -- and gives its stack back. Where there is no such task (Linux
