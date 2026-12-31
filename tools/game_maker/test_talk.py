@@ -545,6 +545,17 @@ def test_ready_stories():
     assert not first.ready_story(g) and "mouse" in g["pictures"]
 
 
+def test_who_is_on_the_map():
+    for idea, who, goal, bad in (("a maze with a fox and a treasure", "fox", "treasure", ""), ("a maze with a treasure and a fox", "fox", "treasure", ""),
+                                 ("a maze with ghosts and a mouse", "mouse", "", "ghost"), ("a labyrinth with a knight and a dragon", "knight", "", "dragon"),
+                                 ("a treasure hunt with a pirate", "pirate", "treasure", ""), ("a maze with a key and a door", "", "key", ""),
+                                 ("a maze with a cat that chases you", "", "", "cat"), ("a maze with a clock", "", "", ""), ("a maze where a mouse looks for cheese", "mouse", "cheese", "")):
+        g = match.guess(idea)
+        assert (g.player, g.good, g.bad) == (who, goal, bad), (idea, g.player, g.good, g.bad)
+    _, told, g = _made("a maze with a fox and a treasure")
+    assert g["board"]["legend"]["P"]["picture"] == "fox" and any("fox looking for the treasure" in t for t in says(told)), says(told)
+
+
 def test_shapes_to_trace():
     talk, told, g = _made("trace shapes like a circle and a square")
     assert g["trace"]["hand"] == "shapes" and "circle" in [i.get("word") for i in g["trace"]["items"]]

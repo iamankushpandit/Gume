@@ -196,14 +196,51 @@ def _after(kind, text):
                 yield m.start(), thing
 
 
+_CREATURES = set("""alligator angel ant astronaut bat bear beaver bee beetle bird boy bunny butterfly camel cat caterpillar chick chicken
+clown cow crab crocodile deer dinosaur diver dog dolphin donkey duck eagle elephant elf explorer fairy firefighter fish fox frog giraffe
+girl goat gorilla hamster hedgehog hen hippo horse kangaroo king kitten knight koala ladybird lamb lion lizard mermaid mole monkey mouse
+ninja octopus otter owl panda parrot penguin pig pirate pony prince princess puppy queen rabbit raccoon rat robot seal sheep sloth snail
+squirrel superhero tiger tortoise turtle unicorn whale witch wizard wolf worm zebra""".split())
+_FEARED = {"ghost", "monster", "dragon", "spider", "snake", "shark", "troll", "zombie", "skeleton", "bug"}
+_FINDS = {"gem", "diamond", "jewel", "key", "door", "cheese", "honey", "star", "crown", "castle", "egg", "cake", "flag", "coin", "carrot",
+          "banana", "bone", "nut", "acorn", "ring", "house", "nest", "exit", "treasure"}
+_CHASES = re.compile(r"(?:an? |the )?(?:\w+ ){1,2}(?:that|who|which|to) (?:chases?|follows?|hunts?|catch(?:es)?)\b")
+
+
+def _on_the_map(text):
+    """(who, the goal, who is feared) in "a maze with a fox and a treasure":
+    what is only listed, with nobody said to do anything."""
+    m = re.search(r"\bwith (.+)", text)
+    who = goal = feared = ""
+    for said in re.split(r"[,.:]| and | with |\bwhere\b", m.group(1)) if m else ():
+        said = said.strip()
+        name = thing_at(said)
+        last = name.split(" ")[-1]
+        if last in _FEARED or last in _CREATURES and _CHASES.match(said):
+            feared = feared or name
+        elif last in _CREATURES:
+            who = who or name
+        elif last in _FINDS:
+            goal = goal or name
+    if not who and feared == "dragon" and "dragons" not in text and not _CHASES.search(text):
+        who, feared = feared, ""        # a dragon alone is who one plays
+    if not goal:
+        m = re.search(r"\b(?:look(?:s|ing)? for|find(?:s|ing)?|search(?:es|ing)? for|gets? to|reach(?:es)?) (.+)", text)
+        name = thing_at(m.group(1)) if m else ""
+        goal = name if name.split(" ")[-1] in _FINDS else ""
+    return who, goal, feared
+
+
 def _player(text):
     m = re.search(r"\b(?:you are|you're|i am|i'm|you play) (?:an? |the )(.*)", text)
     if m and thing_at(m.group(1)):
         return thing_at(m.group(1))
     m = re.search(r"\b(?:story|stories|game|tale|adventure) (?:about|with|of) (.*)", text)
-    if m and re.match(r"(?:an? |the )", m.group(1)) and thing_at(m.group(1)):
+    if m and re.match(r"(?:an? |the )", m.group(1)) and thing_at(m.group(1)) and not _CHASES.match(m.group(1)):
         return thing_at(m.group(1))
     for a in _ACTORS.finditer(text):
+        if re.match(r"(?:that |which |who )?(?:chases?|follows?|hunts?) (?:you|me|us|him|her|it)\b", text[a.start():]):
+            continue            # it comes after the player, so it is not the player
         before = re.split(r"[,.:]|\b(?:where|and|but|if|when|there's|there is|is|then)\b", text[:a.start()])[-1]
         words = re.findall(r"[^\W\d_]+", before)
         name = thing_at(" ".join(words[-3:]))
@@ -262,6 +299,11 @@ def guess(text):
             g.good = t if t not in (g.player, g.bad) else ""
         if g.main == "board" and not g.good and "treasure" in text:
             g.good = "treasure"
+        if g.main == "board":
+            who, goal, feared = _on_the_map(text)
+            g.player = g.player or who
+            g.good = g.good or (goal if goal != g.player else "")
+            g.bad = g.bad or (feared if feared not in (g.player, g.good) else "")
 
     m = _LIVES.search(text)
     lives = number_in(m.group(1)) if m else None
