@@ -172,7 +172,8 @@ SAID = ("Rain clouds.", "Yes.", "The second one.", "Make it faster.", "A dragon 
         "No, I want the dragon to be green.", "When you lose, the frog says try again.",
         "I want a game where a little fox catches falling stars in a basket.")
 PICKS = ("Rain clouds", "Nothing", "Strong wind")
-RIGHT = 0.8             # of the words of SAID, three times over, as the maker hears them
+RIGHT = 0.85            # of the words of SAID, three times over, as the maker hears them: the
+                        # worst of six runs missed 12 of 174, and this allows 26
 
 
 LONG = ("I want a game where a little fox catches falling stars in a basket. There are bad rain "
