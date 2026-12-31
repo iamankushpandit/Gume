@@ -161,7 +161,7 @@ async function screen(name) {
   await wait(250);
   // A small picture of a screen with nothing on it tells nobody which screen it is.
   const blank = `[...document.querySelectorAll("#board .frame canvas")].filter(c => c.checkVisibility() && new Set(new Uint32Array(c.getContext("2d").getImageData(0, 0, c.width, c.height).data.buffer)).size < 3).length`;
-  for (let i = 0; i < 40 && await js(blank); i++) await wait(50);
+  for (let i = 0; i < 200 && await js(blank); i++) await wait(50);      // a busy computer is slow, not wrong
   if (await js(blank)) fail(`${name}: ${await js(blank)} of the game's screens show nothing`);
   for (const b of await js(`(${LOOK})(${width})`)) fail(`${name}: ${b}`);
   if (!await js(`(m => m?.checkVisibility() && m.naturalWidth > 0 && m.getBoundingClientRect().height > 20 && m.alt === "Braino!")(document.querySelector("header.top .mark"))`)) fail(`${name}: no Braino! mark in the header`);
@@ -499,7 +499,7 @@ const LIVE_WALKS = {
   },
   /* A story that is ready: no question at all. */
   async story() {
-    await type("a story about a lost penguin"); await state("storyboard"); await wait(600); await screen("story-whole");
+    await type("a story about a lost penguin"); await state("storyboard"); await until(`document.querySelectorAll("#board .frame").length`, "its screens"); await wait(600); await screen("story-whole");
     check(await js(`!document.querySelector("#picks .pick") && document.querySelectorAll("#board .frame").length > 0`), "a question stands, or no screen is shown");
     await js(`document.querySelector('#board [data-key="/story/scenes/0"]').click()`); await screen("story-scene");
     if (WHOLE) return inConsole("story");

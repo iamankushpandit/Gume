@@ -143,7 +143,7 @@ def taken(home, but=None):
 
 
 @functools.lru_cache(None)
-def _brainos():
+def brainos():
     """What the console has itself. Read once: it takes a third of a second, and
     free() is asked at every file of a game that the page fetches."""
     return frozenset(scaffold.taken_ids())
@@ -154,7 +154,7 @@ def free(wanted, used):
     in `used`, no game of Braino's own, no word Windows keeps, and none a
     console would mistake for one of those (it stores a game under a number
     made of its id, and refuses a second one with the same)."""
-    used = {u.lower() for u in used} | _brainos()
+    used = {u.lower() for u in used} | brainos()
     keys = {course_key(u) for u in used}
     tried, n = wanted, 1
     while tried in used or tried in scaffold.NOT_FOLDERS or course_key(tried) in keys:
