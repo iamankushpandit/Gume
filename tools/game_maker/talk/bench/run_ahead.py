@@ -66,7 +66,7 @@ class Same(StandIn):
 
 def run(steps, writes, thinks):
     told = []
-    talk = Talk(lambda n, f: told.append((n, json.loads(json.dumps(f)))), replay.Quick(), Same(), inline=True)
+    talk = Talk(lambda n, f: told.append((n, json.loads(json.dumps(f)))), replay.Quick(), Same(), inline=True, wording=True)
     talk.slot = talk.wording.slot = clock = Clock(writes)
     clock.run = lambda: None
     talk.start()
@@ -88,7 +88,7 @@ def run(steps, writes, thinks):
 
 def main():
     wording.fit = lambda *a, **k: True
-    for writes in (5, 15):
+    for writes in (11, 16):
         for thinks in (4, 8, 15):
             for name, steps in (("french", replay.FRENCH), ("dragon", replay.DRAGON), ("sea diver", replay.SEA_DIVER)):
                 print("%2d s a sentence, %2d s to answer, %-9s: %d turns, %d with a prepared sentence; %d questions, %d prepared"

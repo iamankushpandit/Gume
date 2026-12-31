@@ -23,6 +23,7 @@ ENOUGH = {"choose": 4, "cards": 4, "sort": 4, "story": 7}
 WANTED = {"choose": 10, "cards": 6, "sort": 10, "story": 7}
 _LETTERS = re.compile(r"[\w ,.!?¿¡'\"()+=:&%/-]+")
 # Written with accents, which a game then has to be told of.
+_CUT = re.compile(r"\b(?:a|an|the|of|with|and|or|to|in|on|at|for|from|is|are|that|which|by|its)$")
 _ACCENTED = re.compile(r"\b(?:spanish|french|german|italian|portuguese)\b")
 
 
@@ -94,6 +95,10 @@ class Writer:
             wrong = [wall_in.flat(w) for w in item.get("wrong", [])]
             right = wall_in.flat(item.get("answer", ""))
             # The answer must not stand in its own question, nor among the wrong ones.
+            if not item["ask"].rstrip().endswith(("?", "...", ".")):
+                return False        # cut off by the form
+            if any(len(t) >= 24 or _CUT.search(t) for t in [item["answer"]] + item.get("wrong", [])):
+                return False
             if right in wrong or len(set(wrong)) != len(wrong) or not wrong or " %s " % right in " %s " % flat[0]:
                 return False
         if self.part == "sort" and not 0 <= item.get("bin", -1) < len(self.bins):

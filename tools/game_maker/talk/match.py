@@ -53,6 +53,8 @@ _SETS = {s: [_pattern(k) for k in ks] for s, ks in WORDS["sets"].items()}
 _AFTER = {k: [_pattern(p) for p in ps] for k, ps in WORDS["after"].items()}
 _ABOUT = [_pattern(p) for p in WORDS["topics"]["about"]]
 _KNOWN = [(_pattern(p), t) for p, t in WORDS["topics"]["known"].items()]
+# The last row is for what no other is near to.
+_NEAR = [(ks and _pattern("|".join(ks.split())), sets.split("|")) for ks, sets in WORDS["near"]]
 _DESCRIBING, _STOPS = set(WORDS["describing"]), set(WORDS["stops"])
 _NOT_THINGS = set(WORDS["not_things"])
 _ACTORS = re.compile(r"(?<!\w)(?:%s)(?!\w)" % "|".join(sorted(WORDS["actors"], key=len, reverse=True)))
@@ -74,6 +76,7 @@ class Guess:
     set: str = ""
     topic: str = ""
     missing: str = ""
+    near: str = ""      # the ready set that stands in for the topic until there is more
     tool: str = ""      # what the player throws
     way: str = ""       # "falls" or "rises", where somebody said so
     words: str = ""     # what was said, for the ready sets
@@ -365,6 +368,16 @@ def guess(text):
 
 
 _HITS = r"(?:bursts?|pops?|hits?|catch(?:es)?|zaps?|knocks?|squirts?|splash(?:es)?|break(?:s)?)"
+
+
+def near(topic, blocks, many=3):
+    """The names of the ready sets closest to `topic`, of those that `blocks`
+    has: volcanoes are nearer to animals and planets than to sums."""
+    text, names = plain(topic), []
+    rows = [sets for pattern, sets in _NEAR if pattern and pattern.search(text)] + [_NEAR[-1][1]]
+    for sets in rows:
+        names += [n for n in sets if n in blocks and n not in names]
+    return names[:many]
 
 
 def _throw(text):

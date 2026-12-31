@@ -166,7 +166,7 @@
   "written": "Written and read back: {at}. Nothing else on the card was touched.",
   "goes": "It goes into {at}. Nothing else on the card is touched.",
   "put": "Take the card out and put it in the console.",
-  "console": "On the console: open Profiles, press Edit, enter the administrator's PIN, and tick {title} in the player's games list. Guest is not given games from a card.",
+  "console": "On the console, choose the administrator and open Profiles. Press the pencil beside the player, enter the PIN, press Games and tick {title}. Guest is not given games from a card.",
   "first": "First the adult reads and ticks this. Then Write can be pressed.",
   "room": "Room on the smallest board"
  },

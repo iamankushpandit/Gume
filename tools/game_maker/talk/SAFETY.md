@@ -31,14 +31,14 @@ We had planned to let the language model read each sentence a second time, for a
 
 The one that notices most also stops two of every three ordinary sentences. The one that seldom stops an ordinary sentence misses more than half of the others. None of them can be relied on, and a second check that cannot be relied on could make an adult feel safer than they are. So the model has no part in it: **the list is a help, and the adult is the safety.**
 
-The model is given no sentence that anybody says. It gets only the game's own things, such as "dragon" and "stars", and what a quiz is about. With those it may write a title, questions and stories for the game, and other words for a question about the game.
+The model is given no sentence that anybody says. It gets only the game's own things, such as "dragon" and "stars", and what a quiz is about. With those it may write a title, questions and stories for the game. It can also put a question about the game in other words, but that is switched off.
 
 ## What it never does
 
 - **It gives no advice**: not about feelings, health, safety, the law, family, school or anything else, however it is asked.
 - It does not comfort, ask back, promise to keep a secret, say that all will be well or say that somebody was told. Nobody is told: it has no way to reach anybody.
-- It keeps none of the words and no sound, and writes neither into a log. Nothing said leaves the computer.
-- Where the model may put a question about the game in its own words, a sentence with advice, feelings, a promise or a question about the person is not used, and the written question is asked.
+- It keeps none of the words and no sound, and writes neither into a log. Nothing said leaves the computer. There is one exception, and the maker says so as it begins: when the two of you make a quiz, pairs or things to sort yourselves, what you say for it goes into the game. It is compared with the list first like everything else. A line in which the maker finds a name, an address or a number to reach somebody is not taken; it does not find every one, so the adult should read the game before it is given to anybody.
+- If that were switched on, a sentence with advice, feelings, a promise or a question about the person is not used, and the written question is asked.
 
 ## How it is tested
 

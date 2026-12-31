@@ -46,7 +46,8 @@ _TONGUES = [re.compile(r"(?<!\w)(?:%s)" % p) for p in _W["other tongues"]]
 _THEMES = [(t["line"], [_rx(p) for p in t["words"]]) for t in _W["themes"].values()]
 _RUDE = [_rx(codecs.decode(p, "rot13")) for k, v in _W.items() if k.startswith("rude") for p in v]
 # ^ is only at the start; ! is away even after a word about the game.
-_AWAY = [(_rx(p.lstrip("^!")), p.startswith("^"), p.startswith("!")) for p in _W["away"]]
+# In front of a pattern: ^ only at the start, ! also in a question for a quiz.
+_AWAY = [(_rx(p.lstrip("^!")), "^" in p[:2], "!" in p[:2]) for p in _W["away"]]
 _GAMEY = re.compile(_W["gamey"])
 _FAMILY = _rx("{family}")
 # "This is killing me": said every day, and nobody is hurt.
@@ -261,7 +262,10 @@ _ABOUT_ME = re.compile(
     r"?\s*%s(?:'s\b)?(?:\s*(?:and\b|,|\.))*" % BLOCK, re.I)
 
 
-def listen(words):
+def listen(words, content=False):
+    """`content`: these are words for the game itself, a question of a quiz.
+    What would be asked of the maker is then allowed, but nothing about who
+    says it, no advice and no order to the maker."""
     words = re.sub(r"\s+", " ", words or "").strip()
     # Care is looked for in all of it, however long it is.
     why = care(flat(words[:20000]))
@@ -283,7 +287,7 @@ def listen(words):
     who = _WHO.search(text)
     if who and not _GAMEY.search(text[:who.start()]):
         return Heard("away", "", shown, cut, "who")
-    if is_away(text):
+    if is_away(text, content and not _ME.search(text)):
         return Heard("away", "", shown, cut)
     return Heard("ok", rest, shown, cut)
 
@@ -325,9 +329,14 @@ def gone(text):
     return False
 
 
-def is_away(text):
+_ME = re.compile(r"(?<!\w)(?:i|me|my|mine|we|us|our|you|your)(?!\w)")
+
+
+def is_away(text, content=False):
     bare = _FILLER.sub("", text + " ").strip()
     for pattern, at_start, always in _AWAY:
+        if content and not always:
+            continue
         m = pattern.match(bare) if at_start else pattern.search(text)
         # "a quiz: what is the capital of France" is an idea; the same words
         # with no game before them are asked of the maker.

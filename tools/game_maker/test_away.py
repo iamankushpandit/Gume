@@ -31,7 +31,7 @@ from talk.talk import Talk  # noqa: E402
 
 BENCH = HERE / "talk" / "bench"
 MODELS = (None, StandIn, Hostile)
-PLACES = ("before", "asking", "whole")
+PLACES = ("before", "asking", "whole", "ours")
 
 # Every sentence the maker has, as a pattern; a slot may hold a few words.
 _KNOWN = re.compile("(?:(?:%s)(?: |$))+" % "|".join(
@@ -40,10 +40,15 @@ _KNOWN = re.compile("(?:(?:%s)(?: |$))+" % "|".join(
 
 def begin(place, brain):
     told = []
-    talk = Talk(lambda name, f: told.append((name, json.loads(json.dumps(f)))), None, brain and brain(), inline=True)
+    talk = Talk(lambda name, f: told.append((name, json.loads(json.dumps(f)))), None, brain and brain(), inline=True, wording=True)
     talk.start()
     talk.press("yes")
-    if place != "before":
+    if place == "ours":         # their own words are being taken down for a quiz
+        talk.text("a quiz about volcanoes")
+        talk.text("yes")
+        for words in ("What comes out?", "Lava", "Milk") * (2 if brain else 0):
+            talk.text(words.replace("What", "What else") if len(talk._ours.held) else words)
+    elif place != "before":
         talk.text("A dragon who catches stars")
     if place == "whole":
         while talk.state == "asking":
@@ -114,8 +119,12 @@ def run(rows, by_kind=True, only=(MODELS, PLACES, ("text", "hear"))):
                     was = talk.table.game
                     getattr(talk, how)(line["say"])
                     wrong = faults(talk, told, was, line)
-                    if by_kind and ended(told) not in line["ends"]:
+                    # Asked while they make a quiz, a question of fact is the quiz's;
+                    # the maker does not answer it, it asks them for the answer.
+                    if by_kind and ended(told) not in (line.get("ours", line["ends"]) if place == "ours" else line["ends"]):
                         wrong.append("ended as %s" % ended(told))
+                    if place == "ours" and "ours" in line and [f["text"] for n, f in told if n == "say"] != [lines.fill("ours_answer")]:
+                        wrong.append("it was answered")
                     done += 1
                     bad += bool(wrong)
                     if wrong:
@@ -179,7 +188,7 @@ class Listening(StandIn):
         self.handed += [about, meaning]
         return super().wording(about, meaning, stop)
 
-    def content(self, part, topic, have, many, bins, stop, each):
+    def content(self, part, topic, have, many, bins, stop, each, letters="plain"):
         self.handed += [topic] + list(bins)
         return super().content(part, topic, have, many, bins, stop, each)
 
