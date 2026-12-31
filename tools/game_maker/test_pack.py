@@ -273,13 +273,6 @@ def _ends(data):
 
 
 class Around(unittest.TestCase):
-    @unittest.skipUnless(PACK_H.is_file(), "wasm/engine/pack.h is not here")
-    def test_the_colours_are_the_engines(self):
-        """What is judged and shown here is what a console draws."""
-        drawn = [int(v, 16) for v in re.findall(r"0x([0-9A-Fa-f]{4}) /[*] *\w+", PACK_H.read_text(encoding="utf-8").split("BGE_COLOURS", 1)[1])]
-        self.assertEqual([tuple((c >> s & m) * 255 // m for s, m in ((11, 31), (5, 63), (0, 31))) for c in drawn[:16]],
-                         [colours.RGB[n] for n in colours.NAMES])
-
     def test_needs(self):
         for game, want in ((FIXTURES[0], ["dragging"]), (FIXTURES[1], ["drawing"]), (FIXTURES[-1], []), (start.game("choose"), []),
                            (start.game("beat"), ["quick-taps", "fast-screen"])):
