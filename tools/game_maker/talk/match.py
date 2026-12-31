@@ -122,6 +122,14 @@ def figures(text):
     return _SPOKEN.sub(figure, re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", text))
 
 
+_SPELT = re.compile(r"\bin (?:words|letters|full)\b|\bspel(?:l|ls|t|led|ling)\b|\bwrite (?:out|down)\b|\bwritten\b", re.I)
+
+
+def asks_the_word(question):
+    """"How do you write 8 in words?": there "eight" and "8" are not the same."""
+    return _SPELT.search(question) is not None
+
+
 # What is heard where a number was said. Only a number where one was asked for,
 # or right before what is counted: "to" and "for" are mostly just that.
 _ALIKE = {"won": "1", "to": "2", "too": "2", "for": "4", "fore": "4", "ate": "8"}
