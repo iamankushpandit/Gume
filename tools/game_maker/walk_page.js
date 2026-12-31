@@ -85,7 +85,7 @@ const LOOK = wide => {
 /* ---- the browser ---- */
 
 let next = 0;
-const waiting = new Map(), faults = [], others = [];
+const waiting = new Map(), faults = [], others = [], asked = new Map();       // asked: files of a game that have not come yet
 let socket, base;
 /* A page that stands still for half a minute never comes back: it is said, with
  * the line it is on when --where is given, and the walk ends. */
@@ -128,7 +128,9 @@ async function open(port) {
           else if (m.method === "Runtime.exceptionThrown") faults.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
           else if (m.method === "Runtime.consoleAPICalled" && /^(warning|error)$/.test(m.params.type)) console.log("  the page says: " + m.params.args.map(a => a.value ?? a.description).join(" ").slice(0, 400));
           else if (m.method === "Log.entryAdded" && m.params.entry.level === "error") faults.push(m.params.entry.text + " " + (m.params.entry.url || ""));
-          else if (m.method === "Network.requestWillBeSent" && !m.params.request.url.startsWith(base) && !/^(data|blob):/.test(m.params.request.url)) others.push(m.params.request.url);
+          if (m.method === "Network.requestWillBeSent" && m.params.request.url.endsWith(".wasm")) asked.set(m.params.requestId, {url: m.params.request.url, at: Date.now()});
+          else if (/^Network\.loading(Finished|Failed)$/.test(m.method)) asked.delete(m.params.requestId);
+          if (m.method === "Network.requestWillBeSent" && !m.params.request.url.startsWith(base) && !/^(data|blob):/.test(m.params.request.url)) others.push(m.params.request.url);
         };
         console.log(`${CHROME} was there after ${seconds()}`);
         for (const d of ["Page", "Runtime", "Log", "Network", ...(WHERE ? ["Debugger"] : [])]) await send(d + ".enable");
@@ -177,7 +179,7 @@ async function screen(name) {
   // A small picture of a screen with nothing on it tells nobody which screen it is.
   const blank = `[...document.querySelectorAll("#board .frame canvas")].filter(c => c.checkVisibility() && new Set(new Uint32Array(c.getContext("2d").getImageData(0, 0, c.width, c.height).data.buffer)).size < 3).length`;
   for (let i = 0; i < 200 && await js(blank); i++) await wait(50);      // a busy computer is slow, not wrong
-  if (await js(blank)) fail(`${name}: ${await js(blank)} of the game's screens show nothing`);
+  if (await js(blank)) fail(`${name}: ${await js(blank)} of the game's screens show nothing; not answered: ${[...asked.values()].map(a => `${a.url} after ${Date.now() - a.at} ms`).join(", ") || "nothing"}`);
   for (const b of await js(`(${LOOK})(${width})`)) fail(`${name}: ${b}`);
   if (!await js(`(m => m?.checkVisibility() && m.naturalWidth > 0 && m.getBoundingClientRect().height > 20 && m.alt === "Braino!")(document.querySelector("header.top .mark"))`)) fail(`${name}: no Braino! mark in the header`);
   // What a screen reader is given, not what the page meant to give it.
