@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**231 promises: 192 proved by a test, 19 only by hand, 20 open.**
+**233 promises: 193 proved by a test, 20 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -23,7 +23,7 @@ words, and the count below is the count of the rows.
 | plan | `ci.yml` | every `tools/check_*.py`, on every pull request |
 | host | `ci.yml` | `run_host_tests.py`: every `test/host/*_test.cpp`, built with the line it states; `test_switches_test.py` on the PC build |
 | walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then short starts as a Raspberry Pi, as an Anbernic RG40XX V, as a console in use, as a computer already on Wi-Fi and as a tablet whose location is off with `walk_consoles_test.py`, `phone_guard_test.py` and `test_switches_test.py`, side by side (`pc_tests.py`), as much of it as the change reaches (`choose_tests.py`) |
-| walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, `about_fit_test.py`, `quiz_fit_test.py`, `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
+| walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, `about_fit_test.py`, `quiz_fit_test.py`, `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py`, `wasm/sandbox/fifty.py` and `wasm/stuck/check.py` |
 | build | `ci.yml` | every ESP32 image, and `check_platforms.py --elf` and `check_credits.py --map` on each |
 | esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py`; its data storage filled and one more record written, by `esp32_qemu.py storage`; then the setup and Word Search played by `walk_test.py --on esp32`, the PC's own test; card games that go too deep sent to `env:qemu_cards`, by `wasm/stuck/on_chip.py` |
 | android | `android.yml` | the Android build, compiled for both processors; then the setup and Word Search played in Google's emulator by `walk_test.py --on android`, the PC's own test; at night and before a release its sections `guest`, `admin`, `splash`, `small` and `party` as well, a job for each; and `android_crash_test.py`, which kills Braino there and fails unless the tests notice |
@@ -514,6 +514,13 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | 230 | No quiz offers the same word on two of its four answers in any language, and a baby animal is asked about only in a language that has a name for it | source | `answers_whole_test.cpp`: every question of Animals, Botany, Space and Human Body in six languages, its four answers compared; `mix_bag_test.cpp`: questions of every other quiz at every level, compared the same way | source | host | test |
 | 231 | An ESP32 board tells a card that is not FAT32 from an empty slot and says so, and never mounts one again and again | README | `card_format_test.cpp`: FAT16 and FAT32 with and without a table, exFAT, NTFS, nothing written, a card that cannot be read. The mount itself is the board's alone | source | host | test |
 
+## The same after fifty times, and on real boards
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 232 | A game from a card gives back the memory it took, however often it is opened | source | `wasm/sandbox/fifty.py`: the game a release ships, opened and closed fifty times on the PC build, the same picture each time and nothing left behind; `wasm/stuck/on_chip.py`: the same on the ESP32's own code, as much free and in as large a piece | PC, ESP32 | walk-cards, esp32-qemu | test |
+| 233 | On a real board Wi-Fi and Bluetooth go away and come back, the panel sleeps and wakes, and memory stays as it was | README | By hand: `tools/board_regression.py`, before every tag and after a change to the platform; it does the list itself and says what it could not try. [REGRESSION-5.17.md](REGRESSION-5.17.md) lists what only it can show | ESP32 | — | hand |
+
 ## Checks and tests that guard how it works
 
 These hold no promise of their own; they keep the pieces above from going
@@ -581,6 +588,11 @@ wrong underneath. Named here so this page lists every one.
   sent twice, and a port that loses more than twelve pieces fails the run. The
   games too big to start are what they are for with 90 to 130 KB free, in one
   piece or two, so a change of a few KB does not break the trial.
+- `check_board_regression.py`: `tools/board_regression.py`, the run on real
+  boards, tried on boards that are not there: a good one is clean, one that
+  loses memory, restarts, stays off its network or cannot be tried is called
+  that, no name of a console or a network gets into its report, and the lines
+  it waits for are the firmware's own.
 - `check_scripts.py` and `check_card_inputs.py`: every script a card image or
   a workflow runs can run; a card image is rebuilt when its inputs move, by a
   pull request only when it changes the platform, and then whatever is left
