@@ -1,0 +1,104 @@
+{
+ "braino_game": 1,
+ "letters": "plain",
+ "id": "dragonstars",
+ "title": "Dragon Stars",
+ "subtitle": "Catch the falling stars.",
+ "blurb": "Fly the dragon to the stars and away from the rain.",
+ "look": {"ground": "night", "ink": "white", "accent": "sun"},
+ "parts": {"main": "move", "also": []},
+ "pages": [
+  {
+   "kind": "start",
+   "picture": "dragon",
+   "words": ["Dragon Stars"],
+   "buttons": [{"label": "Start", "goes": "play"}]
+  },
+  {"kind": "play", "words": ["Stars {score} of {goal}"], "buttons": []},
+  {
+   "kind": "end",
+   "picture": "star",
+   "words": ["You caught {score} stars!"],
+   "buttons": [{"label": "Again", "goes": "again"}]
+  },
+  {
+   "kind": "lost",
+   "picture": "rain",
+   "words": ["The rain won.", "Stars caught: {score}"],
+   "buttons": [{"label": "Again", "goes": "again"}]
+  }
+ ],
+ "numbers": {"lives": 3, "seconds": 0, "goal": 20, "stages": 1, "speed": 2, "harder": "none"},
+ "sounds": {"good": "coin", "bad": "wrong", "win": "victory", "lose": "game over"},
+ "pictures": {
+  "dragon": {
+   "grid": [
+    "..........cc.c..",
+    ".........ccccc..",
+    ".dd......cc2cc..",
+    ".dddd....cc1ccc.",
+    "..dddd...cccccc4",
+    "..ddddd..ccc..44",
+    "...ddddd.cc.....",
+    "c..dddddccc.....",
+    "c...dddcccccc...",
+    "cc...cccc3ccc...",
+    ".cc.cccc333cc...",
+    ".ccccccc333cc...",
+    "..cccccc33cc....",
+    "....cccccccc....",
+    "....cc...cc.....",
+    "...ccc..ccc....."
+   ]
+  },
+  "star": {
+   "grid": [
+    "................",
+    ".......33.......",
+    ".......33.......",
+    "......3333......",
+    "......3333......",
+    "3333333333333333",
+    ".33333333333333.",
+    "..333333333333..",
+    "...3333333333...",
+    "....33333333....",
+    "....33333333....",
+    "...3333..3333...",
+    "...333....333...",
+    "..33........33..",
+    "................",
+    "................"
+   ]
+  },
+  "rain": {
+   "grid": [
+    "................",
+    ".....ffff.......",
+    "...fffffffff....",
+    "..fffffffffff...",
+    ".fffffffffffff..",
+    "ffffffffffffffff",
+    "ffffffffffffffff",
+    ".ffffffffffffff.",
+    "................",
+    "..9...9...9...9.",
+    "..9...9...9...9.",
+    ".9...9...9...9..",
+    "................",
+    "...9...9...9....",
+    "..9...9...9.....",
+    "................"
+   ]
+  }
+ },
+ "move": {
+  "steer": "follow finger",
+  "things": [
+   {"name": "dragon", "picture": "dragon", "moves": "player", "touch": "nothing", "many": 1, "big": 2},
+   {"name": "star", "picture": "star", "moves": "falls", "touch": "point", "many": 3, "big": 1},
+   {"name": "rain cloud", "picture": "rain", "moves": "falls", "touch": "life", "many": 2, "big": 2}
+  ]
+ },
+ "written_by": {"/title": "model"}
+}

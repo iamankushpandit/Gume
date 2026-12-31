@@ -1,0 +1,159 @@
+{
+ "braino_game": 1,
+ "letters": "plain",
+ "id": "lostkitten",
+ "title": "The Lost Kitten",
+ "subtitle": "Bring the kitten home.",
+ "blurb": "A story with three endings, and you choose.",
+ "look": {"ground": "ink", "ink": "white", "accent": "sun"},
+ "parts": {"main": "story", "also": []},
+ "pages": [
+  {
+   "kind": "start",
+   "picture": "kitten",
+   "words": ["{title}"],
+   "buttons": [{"label": "Start", "goes": "play"}]
+  },
+  {"kind": "play", "words": ["The Lost Kitten"], "buttons": []},
+  {"kind": "end", "picture": "house", "words": ["The end."], "buttons": [{"label": "Again", "goes": "again"}]}
+ ],
+ "numbers": {"lives": 0, "seconds": 0, "goal": 0, "stages": 1, "speed": 1, "harder": "none"},
+ "sounds": {"good": "correct", "bad": "wrong", "win": "victory", "lose": "game over"},
+ "pictures": {
+  "bread": {
+   "grid": [
+    "................",
+    "................",
+    "..11114441111...",
+    ".44e444e14e441..",
+    "144e444e44e4441.",
+    "1444e444444e441.",
+    "144444444444441.",
+    "1444444444444441",
+    "1444444444222221",
+    "1444444444222241",
+    "1444444444222241",
+    "1444444444222241",
+    ".444444444222241",
+    ".........144444.",
+    "................",
+    "................"
+   ]
+  },
+  "cat": {
+   "grid": [
+    "....1.....11....",
+    "....44...144....",
+    "....41111111....",
+    "....44111441....",
+    "...14dd44d44....",
+    "...14dd441441...",
+    "..111444441111..",
+    "..111411141111..",
+    ".....444441..41.",
+    "....1441444.141.",
+    "....44222441141.",
+    "....44222441141.",
+    "....4422224444..",
+    "....142224111...",
+    "....1441444.....",
+    ".....141141....."
+   ]
+  },
+  "house": {
+   "grid": [
+    "................",
+    ".......55.144...",
+    "......5555144...",
+    ".....55555544...",
+    "...1555555551...",
+    "..155555555551..",
+    ".15555555555551.",
+    "1555555555555551",
+    "..121122222111..",
+    "..21aa22221aa1..",
+    "..2aaa1999aaa1..",
+    "..211119991111..",
+    "..222219992222..",
+    "..222219992222..",
+    "..222219992222..",
+    "...1111111111..."
+   ]
+  },
+  "kitten": {
+   "grid": [
+    "................",
+    ".11......11.....",
+    ".1ff1111ff1.....",
+    ".1fffffff11.....",
+    ".1ffffffff1.....",
+    ".1f21ff92f1.....",
+    ".ff212291f1.....",
+    ".1ff2222ff1.....",
+    "1f1f2112f1.111..",
+    "1f11ffff1115655.",
+    "1f11fff1fff56651",
+    "1ffffff1f1165655",
+    "..11fffff1555651",
+    "...1f1ff1.55655.",
+    "...1ff11.55551..",
+    "................"
+   ]
+  },
+  "owl": {
+   "grid": [
+    "................",
+    "...14......41...",
+    "...1441111441...",
+    "...1411441141...",
+    "...1233223321...",
+    "...1211321121...",
+    "...1233113321...",
+    "..111111411111..",
+    "..111422224111..",
+    "..111422224111..",
+    "..111244442111..",
+    "..111224422111..",
+    "..111442244111..",
+    ".11111111111111.",
+    "1111114414111111",
+    "......1111......"
+   ]
+  }
+ },
+ "story": {
+  "scenes": [
+   {
+    "n": 1,
+    "text": "A kitten sits in the rain and does not know the way home. Which way do you go?",
+    "picture": "kitten",
+    "choices": [{"say": "To the forest", "to": 2}, {"say": "To the town", "to": 3}]
+   },
+   {
+    "n": 2,
+    "text": "It is dark between the trees. An owl looks down at you.",
+    "picture": "owl",
+    "choices": [{"say": "Ask the owl", "to": 4}, {"say": "Go back", "to": 1}]
+   },
+   {
+    "n": 3,
+    "text": "A baker opens her door. It is warm inside, and there is milk.",
+    "picture": "bread",
+    "choices": [{"say": "Stay for milk", "to": 5}, {"say": "Walk on", "to": 4}]
+   },
+   {
+    "n": 4,
+    "text": "The owl flies ahead of you, all the way to a small red house. Home!",
+    "picture": "house",
+    "choices": []
+   },
+   {
+    "n": 5,
+    "text": "The kitten falls asleep by the oven. The baker says it may stay.",
+    "picture": "cat",
+    "choices": []
+   }
+  ]
+ },
+ "written_by": {"/title": "person"}
+}

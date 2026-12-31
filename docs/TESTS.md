@@ -28,6 +28,7 @@ words, and the count below is the count of the rows.
 | esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py`; its data storage filled and one more record written, by `esp32_qemu.py storage`; then the setup and Word Search played by `walk_test.py --on esp32`, the PC's own test; card games that go too deep sent to `env:qemu_cards`, by `wasm/stuck/on_chip.py` |
 | android | `android.yml` | the Android build, compiled for both processors; then the setup and Word Search played in Google's emulator by `walk_test.py --on android`, the PC's own test; at night and before a release its sections `guest`, `admin`, `splash`, `small` and `party` as well, a job for each; and `android_crash_test.py`, which kills Braino there and fails unless the tests notice |
 | cardgames | `card-games.yml` | `tools/game_maker/run_tests.py`: every test of the game maker; then the card games built from source and packed |
+| game-engine | `game-engine.yml` | when the change reaches the game maker's engine: its images built, its example games played to their ends, and played again in the PC build with the sanitizers |
 | card-update | `card-update.yml` | `pi_update_test.py`: the card updater, started as a double-click starts it, run on made-up card images, on Windows |
 | pi-image | `pi-image.yml` | on every push to `dev` or `main`, and on a pull request that changes the platform (`card_inputs.py`): both Raspberry Pi card images, each booted in QEMU by `pi_qemu_smoke.sh`, which then tries players, settings and the PIN over its console with `walk_test.py --on pi`, and fails if the card had to start Braino again |
 | card-image | `card-image.yml` | the RG40XX V card image, when the Pi's are built. No emulator has that machine, so its program is tested as the PC build started with its profile, in walk above |
@@ -614,6 +615,11 @@ wrong underneath. Named here so this page lists every one.
   has neither a driver nor a stated reason fails it. No emulator is started.
 - `list_chips_test.cpp`: a chip that the edge of its list cuts takes a press on
   the part that shows, so what the selector rings is never dead.
+- `engine_play_test.cpp`: the game maker's engine (`wasm/engine/`) plays a quiz,
+  a story and a board from packs written byte by byte from `pack.h`, so the
+  engine and that header agree with no packer between them. The example games
+  are played to their ends by `tools/game_maker/engine/test_engine.py`, and in
+  Braino itself by `tools/game_maker/engine/play.py`, both in `game-engine.yml`.
 - `check_screen_art.py`: a run of the mock-up generator on an unchanged tree
   changes no picture: the same pixels are not written again, and artwork or a
   font that is not the right one is refused.

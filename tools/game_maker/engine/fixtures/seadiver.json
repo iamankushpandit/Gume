@@ -1,0 +1,144 @@
+{
+ "braino_game": 1,
+ "letters": "plain",
+ "id": "seadiver",
+ "title": "Sea Diver",
+ "subtitle": "Burst the rising bubbles.",
+ "blurb": "A diver throws a harpoon at bubbles from the sea bed.",
+ "look": {"ground": "night", "ink": "white", "accent": "sky"},
+ "parts": {"main": "move", "also": []},
+ "pages": [
+  {
+   "kind": "start",
+   "picture": "diver",
+   "words": ["{title}", "Burst the bubbles"],
+   "buttons": [{"label": "Dive", "goes": "play"}]
+  },
+  {"kind": "play", "words": ["Bubbles {score} of {goal}"], "buttons": []},
+  {
+   "kind": "end",
+   "picture": "shell",
+   "words": ["You burst {score} bubbles!"],
+   "buttons": [{"label": "Again", "goes": "again"}]
+  },
+  {
+   "kind": "lost",
+   "picture": "bubble",
+   "words": ["The bubbles got away.", "You burst {score}."],
+   "buttons": [{"label": "Again", "goes": "again"}]
+  }
+ ],
+ "numbers": {"lives": 5, "seconds": 0, "goal": 30, "stages": 1, "speed": 1, "harder": "both"},
+ "sounds": {"good": "coin", "bad": "wrong", "win": "victory", "lose": "game over"},
+ "pictures": {
+  "diver": {
+   "grid": [
+    "................",
+    "......11........",
+    ".....eeee.......",
+    "....eaaaae......",
+    ".cc.eaaaae..cc..",
+    ".ccc.eeee..ccc..",
+    "..ccc5555.ccc...",
+    "....ee55555e....",
+    "...ee.5445.ee...",
+    "...e..5555..e...",
+    "......5555......",
+    ".....55..55.....",
+    ".....55..55.....",
+    ".....44..44.....",
+    "...6666..6666...",
+    "..6666....6666.."
+   ]
+  },
+  "bubble": {
+   "grid": [
+    "................",
+    ".....aaaaaa.....",
+    "...aa......aa...",
+    "..a..........a..",
+    "..a..22......a..",
+    ".a..22........a.",
+    ".a..2.........a.",
+    ".a............a.",
+    ".a............a.",
+    ".a............a.",
+    ".a............a.",
+    "..a..........a..",
+    "..a.......2..a..",
+    "...aa......aa...",
+    ".....aaaaaa.....",
+    "................"
+   ]
+  },
+  "harpoon": {
+   "grid": [
+    "................",
+    ".......44.......",
+    "......4ff4......",
+    "......4ff4......",
+    ".......ff.......",
+    ".......ff.......",
+    ".......ff.......",
+    ".......ff.......",
+    ".......ff.......",
+    ".......ff.......",
+    ".......ff.......",
+    ".....2.ff.2.....",
+    "......2222......",
+    "......2222......",
+    ".......22.......",
+    "................"
+   ]
+  },
+  "shell": {
+   "grid": [
+    "................",
+    "................",
+    ".......66.......",
+    ".....666666.....",
+    "....66266266....",
+    "...6626626626...",
+    "...6626626626...",
+    "..662662662666..",
+    "..662662662666..",
+    "..662662662666..",
+    "...6626626626...",
+    "....66266266....",
+    ".....666666.....",
+    ".....444444.....",
+    "................",
+    "................"
+   ]
+  }
+ },
+ "move": {
+  "steer": "side to side",
+  "throw": {"name": "Harpoon", "picture": "harpoon", "way": "down", "many": 1},
+  "power": {"does": "throw more", "seconds": 8},
+  "things": [
+   {"name": "Diver", "picture": "diver", "moves": "player", "touch": "nothing", "many": 1, "big": 2},
+   {
+    "name": "Bubble",
+    "picture": "bubble",
+    "moves": "rises",
+    "touch": "nothing",
+    "many": 4,
+    "big": 1,
+    "hit": "point",
+    "away": "life"
+   },
+   {
+    "name": "Shell",
+    "picture": "shell",
+    "moves": "rises",
+    "touch": "power",
+    "many": 1,
+    "big": 1,
+    "hit": "power",
+    "rare": true
+   }
+  ]
+ },
+ "written_by": {"/title": "person"}
+}
