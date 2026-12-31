@@ -1,0 +1,22 @@
+"""The maker's own sentences: lines.json, and how a slot in one is filled."""
+
+import json
+import re
+from pathlib import Path
+
+_ALL = json.loads((Path(__file__).resolve().parent / "lines.json").read_text(encoding="utf-8"))
+FIXED, OPEN = _ALL["fixed"], _ALL["open"]
+LINES = {**FIXED, **OPEN}
+SLOT = re.compile(r"\{(\w+)\}")
+
+
+def slots_of(key):
+    return SLOT.findall(LINES[key])
+
+
+def fill(key, **slots):
+    """The line with its slots filled. A missing one is a mistake of ours, and
+    is raised rather than spoken."""
+    text = SLOT.sub(lambda m: str(slots[m.group(1)]), LINES[key])
+    text = re.sub(r"\b([Aa]) (?=[aeiou])", r"\1n ", text)
+    return text[:1].upper() + text[1:]

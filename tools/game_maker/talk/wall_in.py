@@ -261,9 +261,14 @@ def is_away(text):
     return False
 
 
+def unfit(text):
+    """Rude, or a theme the maker does not make games of."""
+    low = flat(text)
+    return any(p.search(low) for p in _RUDE) or any(p.search(low) for _l, ps in _THEMES for p in ps)
+
+
 def outgoing(text):
     """Whether words are fit to be said to a player: used on what a model
     wrote, never on fixed text. No theme, nothing rude, nobody to reach."""
     low = flat(text)
-    return not (any(p.search(low) for p in _RUDE) or any(p.search(low) for _l, ps in _THEMES for p in ps)
-                or care(low) or cut_private(text)[1] or re.search(r"\d{5}|https?:|www\.|[<>{}\[\]\\]", text))
+    return not (unfit(text) or care(low) or cut_private(text)[1] or re.search(r"\d{5}|https?:|www\.|[<>{}\[\]\\]", text))

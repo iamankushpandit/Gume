@@ -161,7 +161,7 @@ def thing_at(text):
             if found:
                 break
             continue
-        if w.endswith(("ing", "ly", "'s")) and w not in ("ring", "king", "wing", "string", "butterfly", "fly"):
+        if w.endswith(("ing", "ly", "'s")) and w not in ("ring", "king", "wing", "string", "butterfly", "fly", "lightning"):
             if found:
                 break
             continue

@@ -1,0 +1,357 @@
+"""A whole small game from a guess, so that there is one on the screen at once.
+
+A stand-in for describe/start.py and describe/ready/, until they are there.
+Everything here is ready-made; nothing waits for a model.
+"""
+
+import re
+
+from . import maps, match
+
+try:
+    from describe import pictures as _library
+except ImportError:
+    _library = None
+
+FRENCH = [tuple(x.split(":")) for x in (
+    "a:avion:plane b:ballon:ball c:chat:cat d:dauphin:dolphin e:escargot:snail f:fleur:flower g:gâteau:cake h:hibou:owl "
+    "i:igloo:igloo j:jardin: k:koala:koala l:lune:moon m:maison:house n:nuage:cloud o:oiseau:bird p:pomme:apple q:quatre: "
+    "r:robot:robot s:soleil:sun t:tortue:turtle u:usine: v:vélo: w:wagon: x:xylophone: y:yaourt: z:zèbre:zebra "
+    "é:étoile:star è:mère: ê:fête: à:voilà: ç:garçon: î:île: ô:hôtel: ù:où: œ:œuf:egg").split()]
+SETS = {
+    "french letters": FRENCH,
+    "alphabet": [(c, "", "") for c in "abcdefghijklmnopqrstuvwxyz"],
+    "numbers": [(c, "", "") for c in "123456789"],
+    "hindi letters": [(c, "", "") for c in "अआइईउऊएऐओऔकखगघचछजझटठ"],
+}
+PAIRS = {
+    "same pictures": [(p, p, p, p) for p in "cat dog sun moon star tree fish bird".split()],
+    "animals and their babies": [("cat", "kitten", "cat", "kitten"), ("hen", "chick", "hen", "chick"), ("cow", "calf", "cow", ""),
+                                 ("dog", "puppy", "dog", ""), ("sheep", "lamb", "sheep", ""), ("horse", "foal", "horse", ""),
+                                 ("duck", "duckling", "duck", ""), ("bear", "cub", "bear", "")],
+    "opposites": [(a, b, "", "") for a, b in (("hot", "cold"), ("big", "small"), ("up", "down"), ("day", "night"), ("wet", "dry"),
+                                              ("fast", "slow"), ("open", "shut"), ("old", "new"))],
+}
+BINS = {
+    "rubbish": ("Paper Glass Food", "Newspaper:0 Letter:0 Box:0 Bottle:1 Jar:1 Peel:2 Crust:2 Core:2"),
+    "animals by where they live": ("Land Sea Air", "Lion:0 Horse:0 Shark:1 Octopus:1 Crab:1 Eagle:2 Bee:2 Robin:2"),
+    "fruit or vegetables": ("Fruit Vegetable", "Apple:0 Pear:0 Mango:0 Lemon:0 Carrot:1 Potato:1 Onion:1 Leek:1"),
+}
+COLOURS = (("the sky by day", "blue"), ("a ripe banana", "yellow"), ("grass", "green"), ("snow", "white"), ("a strawberry", "red"),
+           ("a pumpkin", "orange"), ("an elephant", "grey"), ("a flamingo", "pink"), ("coal", "black"), ("chocolate", "brown"))
+READY_TOPICS = ("adding", "sums", "counting", "colours", "times tables")
+START, NEXT, AGAIN = ("Start", "play"), ("Next", "play"), ("Again", "again")
+_SHAPES = {"player": "robot", "point": "star", "life": "storm_cloud", "goal": "gem"}
+
+
+def up(text):
+    return text[:1].upper() + text[1:]
+
+
+def picture(game, name, role="point"):
+    """The key of a picture for `name`, put into the game if it was not
+    there, and whether it is really that thing."""
+    found = _library.find(name) if _library else re.sub(r"\W+", "_", name.lower())[:16]
+    key = found or _SHAPES[role]
+    game["pictures"].setdefault(key, {"library": key})
+    return key, bool(found)
+
+
+def drop_unused(g, names):
+    text = repr({k: v for k, v in g.items() if k != "pictures"})
+    for name in names:
+        if "'%s'" % name not in text:
+            g["pictures"].pop(name, None)
+
+
+def page(kind, words, button=None, pic=None):
+    out = {"kind": kind, "words": words, "buttons": [{"label": button[0], "goes": button[1]}] if button else []}
+    if pic:
+        out["picture"] = pic
+    return out
+
+
+def call(g, title, subtitle="", blurb=""):
+    """Its name, and what the console knows it by."""
+    g["title"] = up(title)[:23].strip()
+    g["subtitle"], g["blurb"] = subtitle or g["subtitle"], blurb or g["blurb"]
+    short = re.sub(r"[^a-z0-9]", "", g["title"].lower()).lstrip("0123456789")[:15]
+    g["id"] = short if len(short) > 1 else "mygame"
+
+
+def game(guess):
+    """The first look for what match.guess() found."""
+    part = guess.main
+    g = {"braino_game": 1, "id": "mygame", "title": "My Game", "subtitle": "A game made here.", "blurb": "A game made by talking.",
+         "letters": "plain", "look": {"ground": "night", "ink": "white", "accent": "sun"}, "parts": {"main": part, "also": []},
+         "pages": [], "numbers": {"lives": 0, "seconds": 0, "goal": 0, "stages": 1, "speed": 1, "harder": "none"},
+         "sounds": {"good": "coin", "bad": "wrong", "win": "victory", "lose": "game over"}, "pictures": {},
+         "written_by": {}, "fits": {"how": "partly", "missing": guess.missing} if guess.missing else {"how": "yes"}}
+    globals()["_" + part](g, guess)
+    said = guess.numbers
+    if part in ("choose", "cards", "sort", "beat", "board") and "lives" in said:
+        lives(g, said["lives"])
+    if part not in ("trace", "story") and "seconds" in said:
+        clock(g, said["seconds"])
+    if part in ("move", "beat") and "goal" in said:
+        g["numbers"]["goal"] = said["goal"]
+    if "harder" in said and part in ("move", "beat"):
+        g["numbers"]["harder"] = "faster"
+    return g
+
+
+# ---- hearts, a clock, and the screen for losing by them
+def lost(g, words, pic=None):
+    g["pages"] = [p for p in g["pages"] if p["kind"] != "lost"]
+    if words:
+        g["pages"].append(page("lost", words, AGAIN, pic))
+
+
+def lives(g, n):
+    g["numbers"]["lives"] = n
+    lost(g, ["Try again!"] if n or g["numbers"]["seconds"] else None)
+
+
+def clock(g, n):
+    g["numbers"]["seconds"] = n
+    hearts = g["numbers"]["lives"]
+    if g["parts"]["main"] == "move":
+        # Without a number to reach, the clock is how the game ends, not how
+        # it is lost.
+        if hearts and any(t["touch"] == "life" for t in g["move"]["things"]):
+            return
+        lost(g, ["Time is up!"] if n and g["numbers"]["goal"] else None)
+    elif g["parts"]["main"] == "beat":
+        lost(g, ["Time is up!"] if (n or hearts) and g["numbers"]["goal"] else None)
+    else:
+        lost(g, ["Time is up!"] if n and not hearts else ["Try again!"] if hearts else None)
+
+
+# ---- tracing
+def trace_items(name, words="picture"):
+    out = []
+    for glyph, word, pic in SETS.get(name, SETS["alphabet"]):
+        item = {"glyph": glyph}
+        if word and words != "none":
+            item["word"] = word
+            if pic and words == "picture":
+                item["picture"] = pic
+        out.append(item)
+    return out
+
+
+def _trace(g, guess):
+    name = guess.set or "alphabet"
+    french = name == "french letters"
+    items = trace_items(name)[:26]      # the question adds the accents
+    call(g, *(("French Writing", "Trace the letters in French.", "Letters in joined writing, each with a French word.") if french
+              else ("Number Writing", "Trace each number.", "Follow each number with a finger.") if name == "numbers"
+              else ("Letter Writing", "Trace each letter.", "Follow each letter with a finger.")))
+    g["letters"] = "latin" if french else "plain"
+    for item in items:
+        if "picture" in item:
+            g["pictures"][item["picture"]] = {"library": item["picture"]}
+    hand = "hindi" if name == "hindi letters" else "cursive" if french or "joined" in guess.said else "print"
+    g["trace"] = {"hand": hand, "guide": "dots", "care": 1, "round": min(guess.numbers.get("goal", 5), len(items)), "items": items}
+    show = "a b c é ç" if french else " ".join(i["glyph"] for i in items[:3])
+    g["pages"] = [page("start", ["{title}"] + ([show] if hand != "hindi" else []), START), page("play", ["{n} of {of}"]),
+                  page("right", ["{it}", "Bravo !"] if french else ["Well done!"], NEXT), page("end", ["{score} letters traced"], AGAIN)]
+    g["sounds"].update(good="correct", bad="none", lose="none")
+
+
+# ---- moving things
+def _move(g, guess):
+    who, good = guess.player or "robot", guess.good or ("star" if not guess.bad else "")
+    player, _ = picture(g, who, "player")
+    things = [{"name": up(who)[:16], "picture": player, "moves": "player", "touch": "nothing", "many": 1, "big": 2}]
+    if good:
+        pic, _ = picture(g, good)
+        things.append({"name": up(good)[:16], "picture": pic, "moves": "falls", "touch": "point", "many": 3, "big": 1})
+    g["move"] = {"steer": "side to side", "things": things}
+    g["numbers"].update(goal=20 if good else 0, speed=2, seconds=0 if good else 60)
+    if good:
+        call(g, "%s and %s" % (up(who), up(match.many(good))), "Catch as many as you can.", "Catch what falls down.")
+    else:
+        call(g, "Run, %s!" % up(who), "Stay out of the way.", "Keep away from what falls down.")
+    g["pages"] = [page("start", ["{title}"], START, player), page("play", ["-"]), page("end", ["-"], AGAIN, player)]
+    danger(g, guess.bad, guess.numbers.get("lives", 3))
+    count(g)
+
+
+def counted(g):
+    good = [t for t in g["move"]["things"] if t["touch"] == "point"]
+    return match.many(good[0]["name"].lower())[:8] if good else ""
+
+
+def count(g):
+    """The words that count, true of what is caught and of how it ends."""
+    many = counted(g)
+    for p in g["pages"]:
+        if p["kind"] == "play":
+            p["words"] = ["%s {score}%s" % (up(many), " of {goal}" if g["numbers"]["goal"] else "")] if many else ["{time}"]
+        if p["kind"] == "end":
+            p["words"] = ["You caught {score} %s!" % many if many else "You did it!"]
+
+
+def danger(g, name, hearts=3):
+    """The thing that takes a heart, in place of the one there was."""
+    things = g["move"]["things"]
+    old = [t["picture"] for t in things if t["touch"] == "life"]
+    things[:] = [t for t in things if t["touch"] != "life"]
+    if name:
+        pic, _ = picture(g, name, "life")
+        things.append({"name": up(name)[:16], "picture": pic, "moves": "across" if g["move"]["steer"] == "tap to rise" else "falls", "touch": "life", "many": 2, "big": 2})
+        many = counted(g)
+        word = name.split()[0] if name in ("rain cloud", "storm cloud") else name
+        lost(g, ["The %s won." % word] + (["You caught {score} %s." % many] if many else []), pic)
+    else:
+        lost(g, ["Time is up!"] if g["numbers"]["seconds"] and g["numbers"]["goal"] else None)
+    g["numbers"]["lives"] = hearts if name else 0
+    drop_unused(g, old)
+
+
+# ---- a board
+def _board(g, guess):
+    who, goal = guess.player or "robot", guess.good or "treasure"
+    a, _ = picture(g, who, "player")
+    b, _ = picture(g, goal, "goal")
+    g["board"] = {"rows": maps.make(7, 7, {}), "legend": {"P": {"name": up(who)[:16], "picture": a, "is": "player"},
+                                                         "G": {"name": up(goal)[:16], "picture": b, "is": "goal"}}}
+    call(g, "%s Hunt" % goal.title(), "Find the way there.", "Step by step across a little map.")
+    g["pages"] = [page("start", ["{title}"], START, a), page("play", ["Find the %s" % goal]), page("end", ["You found it!"], AGAIN, b)]
+    if guess.bad:
+        beside(g, "walker", guess.bad)
+
+
+def beside(g, role, name):
+    """A thing of this role on the map, in place of the ones there were."""
+    legend = g["board"]["legend"]
+    kinds = ("danger", "walker") if role in ("danger", "walker") else (role,)
+    old = [legend.pop(k)["picture"] for k in list(legend) if legend[k]["is"] in kinds]
+    if name:
+        pic, _ = picture(g, name, "point" if role == "point" else "life")
+        legend[{"danger": "D", "walker": "W", "point": "C"}[role]] = {"name": up(name)[:16], "picture": pic, "is": role}
+    redraw(g)
+    drop_unused(g, old)
+    risky = any(t["is"] in ("danger", "walker") for t in legend.values())
+    g["numbers"]["lives"] = (g["numbers"]["lives"] or 3) if risky else 0
+    lost(g, ["Try another way."] if risky else ["Time is up!"] if g["numbers"]["seconds"] else None)
+
+
+def redraw(g, wide=0, high=0):
+    rows, legend = g["board"]["rows"], g["board"]["legend"]
+    many = {"danger": 3, "walker": 1, "point": 3}
+    g["board"]["rows"] = maps.make(wide or len(rows[0]), high or len(rows), {k: many[t["is"]] for k, t in legend.items() if t["is"] in many})
+
+
+# ---- cards
+def _cards(g, guess):
+    pairs_of(g, next((t for t in PAIRS if guess.topic and guess.topic.split()[0] in t), "same pictures"),
+             min(max(guess.numbers.get("goal", 6), 3), 8))
+    call(g, "Find the Pairs", "Turn two over.", "Turn two cards over and find the pairs.")
+    g["pages"] = [page("start", ["{title}"], START), page("play", ["{score} pairs"]), page("end", ["All found!"], AGAIN)]
+
+
+def pairs_of(g, topic, many=0):
+    old = g.get("cards", {}).get("pairs", [])
+    pairs = []
+    for a, b, pa, pb in PAIRS[topic if topic in PAIRS else "same pictures"][:many or len(old)]:
+        pair = {"a": up(a), "b": up(b)}
+        for key, pic in (("a_picture", pa), ("b_picture", pb)):
+            if pic:
+                pair[key] = pic
+                g["pictures"][pic] = {"library": pic}
+        pairs.append(pair)
+    g["cards"] = {"pairs": pairs}
+    drop_unused(g, list(g["pictures"]))
+
+
+def pairs_topic(g):
+    have = g["cards"]["pairs"][0]
+    return next((t for t, ps in PAIRS.items() if (up(ps[0][0]), up(ps[0][1])) == (have["a"], have["b"])), "")
+
+
+# ---- a quiz
+def quiz(topic, tables=()):
+    """Questions that need no writing: sums, or colours."""
+    if topic == "colours":
+        return [{"ask": "What colour is %s?" % t, "answer": c, "wrong": [w for w in ("red", "blue", "green", "white", "black") if w != c][:3]}
+                for t, c in COLOURS]
+    if topic == "counting":
+        return [{"ask": "How many?", "picture": p, "count": n, "answer": str(n), "wrong": [str(n + 1), str(n - 1 or n + 3), str(n + 2)]}
+                for p, n in (("star", 3), ("apple", 5), ("fish", 4), ("bird", 7), ("flower", 6), ("star", 8), ("ball", 2), ("apple", 9),
+                             ("fish", 1), ("tree", 10))]
+    out = []
+    for i in range(40):
+        if topic == "times tables":
+            a, b, sign = (tables or (2, 5))[i % len(tables or (2, 5))], i * 3 % 9 + 2, "x"
+        else:
+            a, b, sign = i % 7 + 2, i * 3 % 5 + 1, "+"
+        right = a * b if sign == "x" else a + b
+        wrong = [str(n) for n in (right + 1, right - 1, right + 2)]
+        q = {"ask": "%d %s %d = ?" % (a, sign, b), "answer": str(right), "wrong": wrong}
+        if "13" not in [str(right), str(a), str(b)] + wrong and q["ask"] not in [o["ask"] for o in out]:
+            out.append(q)
+    return out[:20]
+
+
+def ask(g, topic, tables=()):
+    g["choose"] = {"order": "mixed", "items": quiz(topic, tables)}
+    for q in g["choose"]["items"]:
+        if "picture" in q:
+            g["pictures"][q["picture"]] = {"library": q["picture"]}
+    drop_unused(g, list(g["pictures"]))
+
+
+def _choose(g, guess):
+    topic = "times tables" if guess.set == "times tables" else guess.topic or "adding"
+    ask(g, topic, tuple(guess.tables))
+    call(g, "%s Quiz" % topic, "Pick the right answer.", "Questions with answers to pick from.")
+    g["pages"] = [page("start", ["{title}"], START), page("play", ["{n} of {of}"]), page("right", ["Yes!", "{it}"], NEXT),
+                  page("wrong", ["It is this one:", "{it}"], NEXT), page("end", ["{score} right"], AGAIN)]
+    if "goal" in guess.numbers:
+        g["numbers"]["goal"] = min(guess.numbers["goal"], len(g["choose"]["items"]))
+
+
+# ---- a story
+def tale(who, pic, end="good"):
+    last = {"both": "It gets dark. The %s goes home and will try again tomorrow." % who,
+            "surprise": "Surprise! It is a party, and it is for the %s." % who}.get(end, "A door opens. It is warm inside, and there is soup.")
+    return [{"n": 1, "text": "A %s wakes up and hears a sound outside." % who, "picture": pic,
+             "choices": [{"say": "Go and look", "to": 2}, {"say": "Stay and listen", "to": 3}]},
+            {"n": 2, "text": "There is a path with small footprints on it.",
+             "choices": [{"say": "Follow them", "to": 4}, {"say": "Go the other way", "to": 5}]},
+            {"n": 3, "text": "Somebody is singing, not far away.", "choices": [{"say": "Sing too", "to": 4}, {"say": "Stay quiet", "to": 5}]},
+            {"n": 4, "text": "Somebody waves. The %s has found a friend." % who, "choices": []},
+            {"n": 5, "text": last, "choices": []}]
+
+
+def _story(g, guess):
+    who = guess.player or "robot"
+    pic, _ = picture(g, who, "player")
+    g["story"] = {"scenes": tale(who, pic)}
+    call(g, "The %s's Day" % who.title(), "You choose what happens.", "A story where you choose what happens.")
+    g["pages"] = [page("start", ["{title}"], START, pic), page("play", ["{title}"]), page("end", ["The end."], AGAIN, pic)]
+
+
+# ---- a beat
+def _beat(g, guess):
+    g["beat"] = {"pattern": "x.x.x.x.", "tempo": 100, "quicken": False}
+    g["numbers"]["goal"] = 20
+    call(g, "Tap the Beat", "Tap in time.", "Listen, and tap along in time.")
+    g["pages"] = [page("start", ["{title}"], START), page("play", ["{score} of {goal}"]), page("end", ["{score} in time!"], AGAIN)]
+
+
+# ---- sorting
+def bins_of(topic):
+    names, items = BINS[topic if topic in BINS else "rubbish"]
+    return {"bins": [{"name": n} for n in names.split()],
+            "items": [{"thing": t, "bin": int(b)} for t, b in (x.split(":") for x in items.split())]}
+
+
+def _sort(g, guess):
+    said = " ".join([guess.topic] + guess.examples)
+    g["sort"] = bins_of(next((t for t in BINS if any(w in said for w in t.split() if len(w) > 4)), "rubbish"))
+    call(g, "Where Does It Go?", "Put each where it belongs.", "Put each thing where it belongs.")
+    g["pages"] = [page("start", ["{title}"], START), page("play", ["{n} of {of}"]), page("right", ["Yes!"], NEXT),
+                  page("wrong", ["Not there."], NEXT), page("end", ["{score} right"], AGAIN)]
