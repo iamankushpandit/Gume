@@ -9,7 +9,7 @@
   "mic_no": "This computer cannot hear just now. Type it or tap a picture.",
   "mic_rest": "The talk button rests for this one question. It is back for the next.",
   "type": "Or type it here", "send": "Send",
-  "kept": "Nothing you say is kept, and nothing leaves this computer.",
+  "kept": "The sound of your voice is not kept, and nothing leaves this computer.",
   "heard": "I heard", "fix": "Not what you said? Change it", "cut": "left out",
   "says": "The maker says",
   "not_sure": "Not sure? Tap a picture.",
@@ -156,7 +156,7 @@
   "order": ["words", "plays", "kept", "console"],
   "words": {"title": "Every word a player will read", "none": "The AI wrote none of it.", "count": ["The AI wrote 1 line that no adult has read yet.", "The AI wrote {n} lines that no adult has read yet."], "read": "Read by an adult", "groups": {"names": "On the console's home screen", "pages": "On the screens", "parts": "In the game"}},
   "plays": {"title": "Where it plays", "room": "Room on the smallest board"},
-  "kept": {"title": "What this computer kept, and what it did not", "rows": [["Kept", "the game and each of its versions, on this computer only."], ["Not kept", "any sound; anything that was said or typed in the talk; any name, age, school or place."], ["Sent anywhere", "nothing. The page answers on this computer alone."]]},
+  "kept": {"title": "What this computer kept, and what it did not", "rows": [["Kept", "the game and each of its versions, on this computer only."], ["Not kept", "any sound; the talk itself, but for the words you put into the game; any name, age, school or place."], ["Sent anywhere", "nothing. The page answers on this computer alone."]]},
   "console": {"title": "The card and the console", "text": "The game goes onto a microSD card as one small folder. On the console, the administrator gives a card's game to a player in that player's games list, behind the PIN. Guest is given none."}
  },
  "card": {

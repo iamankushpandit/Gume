@@ -121,8 +121,8 @@ but its own command:
 - **The whole game is played in the page**, in Braino itself built for a
   browser (`host/web/`), in `.game-maker/console/`.
 - **It hears and speaks** with programs on this computer (`voice/`), once they
-  are there; without them the words are typed and read. What is heard is wiped
-  and kept nowhere.
+  are there; without them the words are typed and read. The sound is wiped
+  once it was heard. Of the words, only those put into the game are kept, in it.
 
 An installer brings the engine and the console. In a checkout, make both, once
 `setup.py --compiler` has fetched Emscripten:

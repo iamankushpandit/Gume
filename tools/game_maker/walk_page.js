@@ -389,6 +389,12 @@ const LIVE_WALKS = {
   async nothing_ready() {
     await type("a quiz about volcanoes"); await until(`document.querySelector("#turn .m")`, "an answer"); await wait(900); await screen("nothing-ready");
   },
+  async together() {
+    await type("a quiz about volcanoes"); await press("Yes, we say them", "#picks"); await said("Say the first question"); await screen("together-first");
+    for (const [words, then] of [["Is lava hot?", "right answer"], ["Yes", "wrong answers"], ["No", "That makes 1"], ["What comes out of the top?", "right answer"], ["Smoke", "wrong answers"], ["Milk and sand", "It grows"]]) { await type(words); await said(then); }
+    await wait(600); await screen("together-game");
+    await press("That is all", "#picks"); await press("whole game now"); await state("storyboard"); await screen("together-whole"); await toCard("Volcanoes Quiz");
+  },
   /* A story that is ready: no question at all. */
   async story() {
     await type("a story about a lost penguin"); await state("storyboard"); await wait(600); await screen("story-whole");

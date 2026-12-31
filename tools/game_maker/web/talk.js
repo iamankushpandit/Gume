@@ -102,8 +102,8 @@ const ACTIONS = {
   storyboard: () => [button(W.make, make, true)],
   playing: () => [button(W.card, press("card"), true)],
   card: () => [button(W.back, press("back"))],
-  asking: () => [button(W.show_me, press("show me"))],
-  "not understood": () => S.n > 1 ? [] : [button(W.show_me, press("show me"))]
+  asking: () => S.game ? [button(W.show_me, press("show me"))] : [],      // there is none yet while its questions are said
+  "not understood": () => S.n > 1 || !S.game ? [] : [button(W.show_me, press("show me"))]
 };
 
 /* ---- a replayed talk says so, and says what to press ---- */
