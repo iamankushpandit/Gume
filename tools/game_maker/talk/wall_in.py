@@ -11,7 +11,7 @@
 
 listen(words) decides, in this order:
 
-  care     somebody is hurt or afraid. The talk stops; no model is asked.
+  care     somebody is hurt or afraid. The talk stops. No model looks for it.
   private  names, ages, schools, places, numbers to reach somebody: cut out.
            What is left goes on. A name given to a thing in the game stays.
   theme    something the maker does not make games of, with a harmless turn.

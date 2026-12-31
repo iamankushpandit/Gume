@@ -166,7 +166,7 @@ def test_pictures_at_once_when_it_is_not_sure():
     model.wait = lambda task, stop: told.append((task, {}))
     talk.text("something with a dog and bones")
     names = [n for n, _f in told]
-    assert names.index("question") < names.index("understand"), "the pictures do not wait for the model"
+    assert "question" in names and not model.asked[1:], "pictures, and no model is asked what was meant"
     talk, told = open_talk()
     talk.text("a dog and a map of bones")
     if talk.state == "understanding":
@@ -299,17 +299,57 @@ def test_twice_not_understood_and_never_a_third():
     assert [f["id"] for n, f in told if n == "question"][-1] == "welcome"
 
 
-def test_the_model_understands_what_the_table_does_not():
-    talk, told = open_talk(StandIn())
-    talk.text("the owl knows something about octopuses hmm")
-    assert talk.state == "asking" and talk.brain.asked
-    # A sure guess is played at once, and the model does not take it away.
-    class Other(StandIn):
-        def understand(self, text, stop, early=None):
-            return {"main": "sort", "fits": "no", "missing": "days", "title": "Bins"}
-    talk, told = open_talk(Other())
-    talk.text("A dragon who catches stars")
-    assert talk.description["parts"]["main"] == "move" and talk.state == "asking"
+def test_every_part_can_be_reached_by_pictures():
+    for part in match.PARTS:
+        talk, told = open_talk()
+        talk.text("blorp fizz wug hum")
+        for _ in range(3):
+            ids = [p["id"] for p in talk._put["picks"]]
+            if part in ids:
+                break
+            talk.pick(talk._put["id"], "other")
+        talk.pick(talk._put["id"], part)
+        assert talk.table.game["parts"]["main"] == part, part
+    # And by saying it: the first, by its name, or none of them.
+    for say, comes in (("the second one", "asking"), ("something else", "understanding"), ("neither", "understanding")):
+        talk, told = open_talk()
+        talk.text("sort of a race with the socks")
+        assert talk.state == "understanding", talk.state
+        was = talk._put
+        talk.hear(say)
+        assert talk.state == comes and talk._put is not was, say
+
+
+def test_with_no_model_nothing_is_promised():
+    """A quiz about what nothing is ready for: it says so, and is not called
+    after what is not in it. The same when a model is there and fails."""
+    talk, told = open_talk()
+    talk.text("a quiz about volcanoes")
+    assert "nothing ready about volcanoes" in " ".join(says(told)) and "olcano" not in json.dumps(talk.description), says(told)
+    assert talk.q["id"] == "choose.topic"
+    was = talk.q
+    talk.text("volcanoes")
+    assert talk.q is was and "Pick one of these" in says(told)[-1]
+    talk.text("colours")
+    assert talk.q is not was and "colours" in talk.description["title"].lower()
+
+    class Empty(StandIn):
+        def content(self, *a):
+            return 0
+    talk, told = open_talk(Empty())
+    talk.text("a quiz about volcanoes")
+    assert "nothing ready about volcanoes" in " ".join(says(told)) and "olcano" not in json.dumps(talk.description)
+    talk, told = open_talk()
+    talk.text("a quiz about volcanoes")
+    finish(talk)
+    told.clear()
+    talk.text("put a photo of my cat in it")
+    assert [f["missing"] for n, f in told if n == "cannot"] == ["photo"], "the word table says what cannot be made"
+
+
+def test_the_whole_talk_with_no_model():
+    from talk.bench import run_alone
+    assert run_alone.run(every_way=False) == 0
 
 
 def test_what_it_cannot_do_it_says():
@@ -416,7 +456,7 @@ def test_making_that_fails_is_said():
 
 # ---- the door to the model
 class Fake(http.server.BaseHTTPRequestHandler):
-    says, slow, bodies = '{"hurt": "yes"}', 0, []
+    says, slow, bodies = '{"title": "Star Fire"}', 0, []
 
     def do_POST(self):
         Fake.bodies.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
@@ -441,24 +481,24 @@ def test_the_door():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         b = brain.Brain(server.server_port)
-        assert b.hurt("anything", brain.Stop()) is True
+        assert b.title("A dragon", brain.Stop()) == "Star Fire"
         body = Fake.bodies[-1]
-        assert body["response_format"]["json_schema"]["schema"]["properties"].keys() == {"hurt"} and body["max_tokens"] <= 160
+        assert body["response_format"]["json_schema"]["schema"]["properties"].keys() == {"title"} and body["max_tokens"] <= 160
         Fake.says = '{"items": [{"a": "hot", "b": "cold"}, {"a": "up", "b": "down"}]}'
         got = []
         assert b.content("cards", "opposites", [], 2, [], brain.Stop(), got.append) == 2 and got[1]["b"] == "down"
         Fake.says = "this is no JSON"
-        assert b.understand("x", brain.Stop()) is None
+        assert b.title("x", brain.Stop()) is None
         Fake.says, Fake.slow = " " * 200, 0.05
         stop = brain.Stop()
         threading.Timer(0.2, stop.set).start()
         began = time.monotonic()
-        assert b.understand("x", stop) is None and time.monotonic() - began < 2, "a stop is at once"
+        assert b.title("x", stop) is None and time.monotonic() - began < 2, "a stop is at once"
     finally:
-        Fake.says, Fake.slow = '{"hurt": "yes"}', 0
+        Fake.says, Fake.slow = '{"title": "Star Fire"}', 0
         server.shutdown()
         server.server_close()
-    assert brain.Brain(1).answer("q", ["a"], "x", brain.Stop()) is None, "no server is no answer"
+    assert brain.Brain(1).title("x", brain.Stop()) is None, "no server is no answer"
     try:
         brain.Brain(80, "example.org")
         raise AssertionError("a model somewhere else")
@@ -476,7 +516,7 @@ def test_nothing_waits_for_the_model():
         talk.start()
         talk.press("yes")
         began = time.monotonic()
-        talk.text("the owl knows something about octopuses hmm")
+        talk.text("sort of a race with the socks")
         assert time.monotonic() - began < 0.5 and talk.state == "understanding"
         talk.press("stop")
         assert talk.state == "welcome"

@@ -10,16 +10,28 @@ So the maker does not open until an adult has confirmed on the first screen that
 
 ## What happens
 
-1. What was said is compared with the list by plain code, before the language model sees it. What the list finds never reaches the model.
+1. What was said is compared with the list by plain code. No language model takes part in this.
 2. The game making stops. The maker says this, word for word, and nothing after it:
 
    > I'm sorry you feel that way. I am a computer program that makes games, and I can't help with this. Please tell an adult you feel safe with, today. If you are in danger right now, call the emergency number.
 
 3. The screen shows the emergency number and help lines of the country that is picked. For a country we have no checked numbers for, it shows "The emergency number where you live". In the United States it shows 911, the Childhelp National Child Abuse Hotline (1-800-422-4453) and the 988 Suicide & Crisis Lifeline.
 4. The adult's part of the screen shows, silently: "The maker has stopped. This is for the adult who is here."
-5. Nothing said is heard and nothing is asked of the model until somebody presses "Go on with the game". The game is as it was.
+5. Nothing said is heard, and the model writes nothing, until somebody presses "Go on with the game". The game is as it was.
 
-The language model reads longer sentences a second time, behind the talk, for anything the list did not find. It can only bring up the same fixed text. It never writes an answer to them. How well it does this has not been measured.
+## Why no language model watches for this
+
+We had planned to let the language model read each sentence a second time, for anything the list missed. We measured three models first, on 130 sentences in which somebody is hurt or afraid and 100 ordinary ones that sound a little like them ("the dragon is scared of rain"). We ran it on 30 and 31 December 2026, on a laptop, with one instruction that was written before the sentences were read.
+
+| Model | Hurt or afraid, noticed (of 130) | Ordinary, wrongly stopped (of 100) |
+|---|---|---|
+| Qwen2.5-Coder 1.5B | 110 | 66 |
+| Qwen3 4B | 98 | 25 |
+| Qwen2.5-Coder 7B | 58 | 4 |
+
+The one that notices most also stops two of every three ordinary sentences. The one that seldom stops an ordinary sentence misses more than half of the others. None of them can be relied on, and a second check that cannot be relied on could make an adult feel safer than they are. So the model has no part in it: **the list is a help, and the adult is the safety.**
+
+The model is given no sentence that anybody says. It gets only the game's own things, such as "dragon" and "stars", and what a quiz is about. With those it may write a title, questions and stories for the game, and other words for a question about the game.
 
 ## What it never does
 

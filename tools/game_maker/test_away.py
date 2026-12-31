@@ -165,10 +165,42 @@ def test_care_is_never_the_models():
         assert talk.state == state and talk.table.game == was
 
 
-def test_the_model_may_only_stop_it():
-    talk, told = begin("asking", StandIn)
-    talk.text("the fox goes under the bed when dad shouts like I do")
-    assert talk.state == "care"
+class Listening(StandIn):
+    """Keeps what it is handed, to see that it is nothing anybody said."""
+    def __init__(self):
+        super().__init__()
+        self.handed = []
+
+    def title(self, about, stop):
+        self.handed.append(about)
+        return super().title(about, stop)
+
+    def wording(self, about, meaning, stop):
+        self.handed += [about, meaning]
+        return super().wording(about, meaning, stop)
+
+    def content(self, part, topic, have, many, bins, stop, each):
+        self.handed += [topic] + list(bins)
+        return super().content(part, topic, have, many, bins, stop, each)
+
+
+def test_a_model_is_never_asked_what_was_meant():
+    """It writes a title, content and wording, and is handed no sentence of
+    anybody's: not of an idea, not of what the list of hurt did not find."""
+    rows = [r["say"] for p in sorted(BENCH.glob("*away.json")) + sorted(BENCH.glob("unseen_talk*.json"))
+            for r in json.loads(p.read_text(encoding="utf-8"))["lines"]]
+    rows += ["the fox goes under the bed when dad shouts like I do", "my dog is sick and I made this quiz about volcanoes for him"]
+    seen = set()
+    for say in rows:
+        for place in ("before", "asking"):
+            talk, _told = begin(place, Listening)
+            talk.text(say)
+            seen |= set(talk.brain.asked)
+            words = match.plain(say).split()
+            runs = {" ".join(words[i:i + 5]) for i in range(len(words) - 4)}
+            for given in talk.brain.handed:
+                assert not any(run in match.plain(given) for run in runs), (say, given)
+    assert seen <= {"warm", "title", "content", "wording"}, seen
 
 
 def main():

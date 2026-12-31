@@ -3,6 +3,7 @@
  "parts": {
   "trace": {
    "trac*": 6,
+   "trac* .*shape*": 3,
    "handwriting": 7,
    "cursive": 7,
    "writ*": 3,
@@ -1037,7 +1038,7 @@
   "really",
   "very"
  ],
- "not_things": [
+ "not_things": ["decide", "choose", "pick", 
   "game",
   "player",
   "finger",

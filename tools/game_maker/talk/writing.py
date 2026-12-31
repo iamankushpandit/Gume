@@ -24,6 +24,20 @@ WANTED = {"choose": 10, "cards": 6, "sort": 10, "story": 7}
 _LETTERS = re.compile(r"[\w ,.!?'\"()+=:&%/-]+")
 
 
+def _binned(examples):
+    """Whether the ready sorting set that these words find has a place for each."""
+    block = first.find(" ".join(examples), "sort")
+    places = " ".join(b["name"].lower() for b in block["bins"]) if block else ""
+    return bool(block) and all(w in places for w in examples)
+
+
+def wants_content(guess):
+    """Whether what was asked for is not there until somebody writes it."""
+    if guess.main == "sort":
+        return len(guess.examples) >= 2 and not _binned(guess.examples) or bool(guess.topic) and not first.find(guess.topic, "sort")
+    return guess.main in ("choose", "cards") and bool(guess.topic) and guess.set != "times tables" and not first.find(guess.topic, guess.main)
+
+
 def for_game(game, guess):
     """A Writer, or None when what is ready is all it needs."""
     part, topic = game["parts"]["main"], guess.topic
@@ -31,7 +45,7 @@ def for_game(game, guess):
         return Writer(part, topic)
     if part == "cards" and topic and not first.find(topic, "cards"):
         return Writer(part, topic)
-    if part == "sort" and len(guess.examples) >= 2:
+    if part == "sort" and len(guess.examples) >= 2 and not _binned(guess.examples):
         return Writer(part, topic or "things that go in " + ", ".join(guess.examples[:4]), [first.up(w)[:16] for w in guess.examples[:4]])
     if part == "story" and not first.ready_story(game):
         return Writer(part, "a %s" % guess.player if guess.player else "a journey")

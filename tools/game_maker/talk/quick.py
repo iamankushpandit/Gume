@@ -8,7 +8,7 @@
 # offered. See LICENSE and NOTICE.md.
 
 """Changes in known words, done by code at once: "faster", "call it Ember",
-"take out w", "undo". Anything else is None, and goes to the model.
+"take out w", "undo". Anything else is None: it was not understood.
 
     match(text, game) -> Quick(what, game, key, slots, label), or None
 
@@ -88,7 +88,7 @@ def _speed(text, bare, game):
     if not (up or down):
         return None
     if _is(r"when|if|every time|only|until", text):
-        return None         # a rule, not a speed: for the model
+        return None         # a rule, not a speed
     part = game["parts"]["main"]
     if part not in ("move", "beat", "board"):
         return Quick("no", key="change_only_faster_move")

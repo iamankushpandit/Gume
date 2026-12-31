@@ -22,7 +22,13 @@ again after a long rest. Making, the card, reading, older versions and closing
 are pressed; said aloud they are only answered with who presses them.
 
 Every method may be called from any thread and comes back at once. What needs
-the model goes to a Slot (brain.py) and its answer comes back through _back().
+a model writes goes through a Slot (brain.py) and comes back through _back().
+
+No model decides anything here. The words of an idea are found by match.py, what
+cannot be made by its word table, an answer by reply.py and a change by quick.py;
+hurt and fear by wall_in.py. A model is handed no sentence that anybody said. It
+may write a title, the game's own content and the wording of a question; without
+one the talk is whole, with what is ready and what is written by hand.
 """
 
 import functools
@@ -35,22 +41,21 @@ from pathlib import Path
 from describe import edit as editing
 from describe import ready as sets
 
-from . import actions, first, grammars, lines, match, quick, reply, table, wall_in, writing
+from . import actions, first, lines, match, quick, reply, table, wall_in, writing
 from .brain import Slot
 from .wording import Wording
 
 BANK = json.loads((Path(__file__).resolve().parent / "questions.json").read_text(encoding="utf-8"))
 MOST = 4                # questions, however much is not said
 REST = 20 * 60          # seconds of nothing, after which an adult is asked for again
-TRUST = 0.6             # over this the matcher's word stands against the model's
 WELCOME = [("Something to throw", "throw", {"pic": "bubble"}), ("Things to catch", "move", {"pic": "star"}),
            ("Questions to answer", "choose", {"pic": "question"}), ("Letters to trace", "trace", {"pic": "pencil"})]
 # What each part looks like, when it is not sure which was meant.
 LIKE = {"move": ("Things that move", "star"), "choose": ("Questions to answer", "question"), "trace": ("Lines to follow", "pencil"),
         "board": ("Steps on a map", "key"), "cards": ("Cards to turn over", "heart"), "story": ("A story to choose", "book"),
         "beat": ("A beat to tap", "drum"), "sort": ("Things to put in place", "box")}
+OTHER = {"id": "other", "text": "Something else"}
 YES_NO = [("yes", "Yes"), ("no", "No, another idea")]
-_ME = re.compile(r"\b(?:i|i'm|im|i've|me|my|mine|we|us|our|he|she|they)\b", re.I)
 _YES = re.compile(r"^(?:yes|yeah|yep|yup|right|correct|that's right|it is|ok|okay|sure)\b")
 _NO = re.compile(r"^(?:no|nope|wrong|not right|that's not)\b")
 
@@ -115,10 +120,10 @@ class Talk:
 
     def _clear(self):
         self.guess, self.q, self._queue = None, None, []
-        self._idea, self._idea_n, self._put, self._answered = "", 0, None, 0
+        self._idea, self._put = "", None
         self._misses, self._aways, self._titled, self._names_told = 0, 0, False, False
         self._was, self._helped = "", False
-        self._writer = None
+        self._writer, self._untold = None, ()
 
     # ---- what is told
     def _event(self, event, /, **fields):
@@ -233,9 +238,9 @@ class Talk:
         self._say("welcome")
         self._pictures()
 
-    def _pictures(self):
+    def _pictures(self, more=False):
         self._question("welcome", lines.fill("welcome_pictures"),
-                       [{"id": part, "text": text, "show": show} for text, part, show in WELCOME])
+                       [{"id": part, "text": text, "show": show} for text, part, show in WELCOME] + ([OTHER] if more else []))
 
     def _return(self, state, put):
         self._put = put
@@ -268,16 +273,18 @@ class Talk:
         elif question == "instead":
             self._instead(pick == "yes")
         elif question == "welcome":
-            self._idea_n += 1
-            self.slot.drop("understand")
-            if pick == "throw":
+            if pick == "other":
+                self._offer = match.Guess()
+                self._others()
+            elif pick == "throw":
                 self._begin(match.Guess(main="move", sure=1.0, player="diver", good="bubble", tool="harpoon", set="throws", said={"throws", "side"}))
             else:
                 self._begin(match.Guess(main=pick, sure=1.0, good="star" if pick == "move" else "", set="alphabet" if pick == "trace" else ""))
         elif question == "which":
-            self._idea_n += 1
-            self.slot.drop("understand")
-            self._begin(self._as(self._offer, pick))
+            if pick == "other":
+                self._others()
+            else:
+                self._begin(self._as(self._offer, pick))
         elif self.q and question == self.q["id"]:
             self._took(reply.took(self.q, int(pick) - 1))
 
@@ -396,13 +403,17 @@ class Talk:
             if not heard.cut:
                 self._not_heard()
             return
-        self._feel(heard.text)
         if self.state == "making":
             return
         if self._put and self._put["id"] in ("heard", "instead"):
             low = match.plain(heard.text)
             if _YES.match(low) or _NO.match(low):
                 (self._heard_right if self._put["id"] == "heard" else self._instead)(bool(_YES.match(low)))
+                return
+        if self._put and self._put["id"] in ("which", "welcome"):
+            pick = self._which_one(heard.text)
+            if pick:
+                self.pick(self._put["id"], pick)
                 return
         if self.state == "asking":
             self._answer(heard.text)
@@ -429,12 +440,6 @@ class Talk:
         found += [m.group().strip() for p, _w in match._PARTS.get(g.main, ()) for m in [p.search(low)] if m]
         found += [m.group().strip() for p in match._SETS.get(g.set, ()) for m in [p.search(low)] if m]
         return sorted(set(found), key=lambda w: low.find(w))[:6]
-
-    def _feel(self, text):
-        """The wall knows words of hurt; the model is asked about the rest,
-        behind the talk. It can only ever stop the talk, never say anything."""
-        if self.brain and len(text.split()) >= 4 and _ME.search(text):
-            self.slot.ask(1, lambda stop: self.brain.hurt(text, stop), self._back(lambda hurt: self._care() if hurt else None), "hurt")
 
     def _back(self, then):
         """An answer from another thread, let in like anything else."""
@@ -467,6 +472,8 @@ class Talk:
         elif n == 1:
             if not self.table.game:
                 self._say("away_first_no_game")
+                if self.state == "welcome":
+                    self._pictures(True)
             else:
                 self._say("away_first_question" if self.state == "asking" else "away_first", thing=self._called())
         elif n == 2:
@@ -494,7 +501,7 @@ class Talk:
             self._say("not_heard_change" if n == 1 else "not_heard_change_twice")
         else:
             self._say("not_heard_idea" if n == 1 else "not_heard_twice")
-            self._pictures()
+            self._pictures(True)
 
     # ---- the idea
     def _heard_right(self, yes):
@@ -507,8 +514,6 @@ class Talk:
             self._pictures()
 
     def _think_of(self, idea):
-        self._idea_n += 1
-        mine = self._idea_n
         self._put = None
         guess = match.guess(idea)
         self._go("understanding")
@@ -523,22 +528,33 @@ class Talk:
             return
         if guess.certain:
             self._begin(guess)
-        elif not self.brain and not guess.maybe:
+        elif not guess.maybe:
             self._not_heard()
-            return
         else:
             self._which(guess)
-            self._event("busy", what=lines.fill("busy_understand"), done=0, of=0)
-        if self.brain:
-            self.slot.ask(3 if guess.certain else 0, lambda stop: self.brain.understand(idea, stop),
-                          self._back(lambda got: self._understood(got, guess, garden) if mine == self._idea_n else None), "understand")
 
     def _which(self, guess):
-        """Pictures at once, while the model reads: whichever comes first."""
+        """The likeliest parts as pictures, and a way to all the others."""
         self._offer = guess
         parts = (guess.maybe + [p for p in ("move", "choose", "board") if p not in guess.maybe])[:3 if len(guess.maybe) == 3 else 2]
         self._say("ask_which")
-        self._question("which", lines.fill("ask_which"), [{"id": p, "text": LIKE[p][0], "show": {"pic": LIKE[p][1]}} for p in parts])
+        self._question("which", lines.fill("ask_which"), [_like(p) for p in parts] + [OTHER])
+
+    def _others(self):
+        """None of those: every other part there is."""
+        shown = {"move" if p["id"] == "throw" else p["id"] for p in self._put["picks"]}
+        self._question("which", lines.fill("ask_which_other"), [_like(p) for p in match.PARTS if p not in shown])
+        self._say("ask_which_other")
+
+    def _which_one(self, text):
+        """The picture that a short answer means: "the second one", "a story"."""
+        picks = self._put["picks"]
+        if len(text.split()) > 5 or match.guess(text).certain:
+            return ""
+        if re.search(r"\b(?:something else|other(?: ones?)?|neither|none)\b", match.plain(text)) or _NO.match(match.plain(text)):
+            return "other" if picks[-1]["id"] == "other" else ""
+        took = reply.match({"picks": [{"text": p["text"], "words": [WORDS.get(p["id"], p["id"])], "do": [p["id"]], "ack": ""} for p in picks]}, text)
+        return took.deed[0] if took else ""
 
     @staticmethod
     def _as(guess, main, sure=1.0):
@@ -548,43 +564,14 @@ class Talk:
                            way=guess.way, words=guess.words,
                            set=guess.set if main == guess.main else "alphabet" if main == "trace" else "")
 
-    def _understood(self, got, guess, garden):
-        started = guess.certain
-        if not isinstance(got, dict) or got.get("main") not in match.PARTS:
-            return              # the pictures are there already
-        agrees = got["main"] == self.guess.main if started and self.guess else False
-        if started and not agrees and (self._answered or guess.sure >= TRUST):
-            return              # it is being played already, or the table is surer
-        if agrees:
-            self._event("guess", main=guess.main, sure=1.0)
-        else:
-            guess = self._as(guess, got["main"], TRUST)
-            self._names_from(got, guess)
-            if not started and got.get("fits") != "yes" and got.get("missing"):
-                guess.missing = got["missing"]
-                self._cannot(guess, garden)
-                return
-            if started:
-                self._say("looked_again")
-            self._begin(guess)
-        self._title(got.get("title"))
-
-    def _names_from(self, got, guess):
-        """What the model found, where the table found nothing. A name goes
-        no further than the wall lets a sentence."""
-        def fit(name):
-            name = name.strip().lower() if isinstance(name, str) else ""
-            return name if re.fullmatch(r"[a-z][a-z' ]{1,15}", name) and wall_in.outgoing(name) else ""
-        guess.player = guess.player or fit(got.get("player"))
-        for other in got.get("others") or []:
-            name = fit(other.get("name"))
-            if name and name != guess.player:
-                if other.get("is") == "good" and not guess.good:
-                    guess.good = match.one(name)
-                elif other.get("is") == "bad" and not guess.bad:
-                    guess.bad = match.one(name)
-                    guess.said.add("danger")
-        guess.topic = guess.topic or fit(got.get("topic"))
+    def _title_for(self, look):
+        """A name for it from the model, of what the table found: it is told
+        "A dragon who catches stars", never what was said."""
+        names = actions.names(self.table.game)
+        about = [names[k] for k in ("player", "things") if k in names] or [self.guess.topic]
+        if self.brain and look in lines.OPEN and about[0] and self.guess.main in ("move", "board", "story", "choose"):
+            what = lines.fill(look, **{**names, "topic": self.guess.topic}).split(". ")[0]
+            self.slot.ask(3, lambda stop: self.brain.title(what, stop), self._back(self._title), "title")
 
     def _title(self, title):
         if self._titled or not isinstance(title, str) or not self.table.game or first.ready_story(self.table.game):
@@ -621,25 +608,46 @@ class Talk:
 
     def _begin(self, guess):
         """A game is on the screen, and the first question is put."""
-        self.guess, self._answered, self._misses, self._put = guess, 0, 0, None
+        self.guess, self._misses, self._put = guess, 0, None
         for name in ("player", "good", "bad", "topic", "tool"):
             if wall_in.unfit(getattr(guess, name)):
                 setattr(guess, name, "")
+        self._untold = () if self.brain else self._unready(guess)
         try:
             v = self.table.begin(first.game(guess))
         except table.Refused:
             # What was said of it does not go together: the plain one, then.
             guess.numbers, guess.bad = {}, ""
-            v = self.table.begin(first.game(guess))
+            try:
+                v = self.table.begin(first.game(guess))
+            except table.Refused:
+                guess = self.guess = match.Guess(main=guess.main, sure=guess.sure, set=guess.set if guess.main in ("trace", "choose") else "")
+                v = self.table.begin(first.game(guess))
         self._event("guess", main=guess.main, sure=guess.sure)
         self._version(v)
-        self._say(*self._look(guess), topic=guess.topic, title=self.table.game["title"])
+        look = self._look(guess)
+        self._say(*look, topic=self._untold[0] if self._untold else guess.topic, title=self.table.game["title"])
         if guess.main == "move" and "thing" not in actions.names(self.table.game):
             guess.said.add("goal")      # there is nothing to count to
         said = set(guess.said) | ({"player"} if guess.player else set()) | ({"examples"} if len(guess.examples) > 1 else set())
+        self._title_for(look[0])
         self._queue = [q for q in BANK[guess.main] if not said & set(q["unless"]) and ("only" not in q or guess.set in q["only"])][:MOST]
         self._write()
         self._next()
+
+    def _unready(self, guess):
+        """(what was asked for,) when nothing is ready about it and nobody is
+        there to write it. It is then forgotten, so that no game is called
+        after what is not in it, and the question of what it is about is put."""
+        first.topic_said(guess)
+        if not writing.wants_content(guess):
+            return ()
+        if guess.main == "sort" and first.find(guess.topic, "sort"):
+            guess.examples = []         # other places than those that were said, but it is about that
+            return ()
+        topic, guess.topic, guess.examples = guess.topic, "", []
+        guess.said -= {"topic", "what"}
+        return (topic,)
 
     def _look(self, guess):
         part = guess.main
@@ -651,6 +659,8 @@ class Talk:
             return ["look_move_catch" if "thing" in actions.names(self.table.game) else "look_move_dodge"]
         if part == "story" and first.ready_story(self.table.game):
             return ["look_story_ready"]
+        if self._untold:
+            return ["look_" + part, "nothing_ready" if self._untold[0] else "nothing_ready_that"]
         if part == "choose" and guess.topic:
             return ["look_choose_ready" if first.find(guess.topic, "choose") else "look_choose_topic"]
         return ["look_" + part]
@@ -721,29 +731,15 @@ class Talk:
             self._do_quick(known)
             if self.state == "asking" and known.what in ("change", "undo", "redo", "no"):
                 self._event("question", **self._put)
-            return
-        if not self.brain:
-            self._not_heard()
-            return
-        qid, asked = self.q["id"], self._put
-        self._say("think")
-        self._event("busy", what=lines.fill("busy_answer"), done=0, of=0)
-        self.slot.ask(0, lambda stop: self.brain.answer(asked["text"], [p["text"] for p in asked["picks"]], text, stop),
-                      self._back(lambda got: self._answered_by(got) if self.state == "asking" and self.q["id"] == qid else None), "answer")
-
-    def _answered_by(self, got):
-        how, free = (got or {}).get("is"), self.q.get("free")
-        if how in ("1", "2", "3") and int(how) <= len(self.q["picks"]):
-            self._took(reply.took(self.q, int(how) - 1))
-        elif how == "other" and free and free[0] == "number" and free[1] <= got.get("number", 0) <= free[2]:
-            self._took(reply.Took(free[3] + [got["number"]], free[4]))
-        elif how == "away":
-            self._away()
-        else:
+        elif not self._cannot_change(text):
             self._not_heard()
 
     def _took(self, took):
         was, topic = self.table.game, self.q["id"].endswith(".topic") or self.q["id"].endswith(".what")
+        if topic and not self.brain and not first.find(took.deed[-1], was["parts"]["main"]) and took.pick < 0:
+            self._say("nothing_ready_pick", topic=took.deed[-1])
+            self._event("question", **self._put)
+            return
         self.hands.drop("ready")
         try:
             done = actions.do(was, took.deed, self.guess)
@@ -752,7 +748,6 @@ class Talk:
             self._say("refused")
             self._event("question", **self._put)
             return
-        self._answered += 1
         if v.game is not was:       # the first look may have been right already
             self._version(v, was)
         self._say(done.ack or took.ack, **done.slots)
@@ -775,15 +770,16 @@ class Talk:
         known = quick.match(text, self.table.game)
         if known:
             self._do_quick(known)
-            return
-        if not self.brain:
+        elif not self._cannot_change(text):
             self._not_heard()
-            return
-        n, summary = self.table.now.n, grammars.summary(self.table.game)
-        self._say("think")
-        self._event("busy", what=lines.fill("busy_change"), done=0, of=0)
-        self.slot.ask(0, lambda stop: self.brain.change(summary, text, stop),
-                      self._back(lambda got: self._changed_by(got) if self.table.now.n == n else None), "change")
+
+    def _cannot_change(self, text):
+        """Something no part can do was asked for: said, by the word table."""
+        missing = match.guess(text).missing
+        if missing:
+            self._event("cannot", missing=missing, instead="")
+            self._say("cannot_change", "missing_" + missing.replace(" ", "_"))
+        return bool(missing)
 
     def _do_quick(self, known):
         self._misses = 0
@@ -809,34 +805,6 @@ class Talk:
         if self._shown[0] != self.state:
             self._go(self.state)
 
-    def _changed_by(self, got):
-        if not isinstance(got, dict):
-            self._not_heard()
-            return
-        if got.get("cannot"):
-            missing = "missing_" + str(got["cannot"]).replace(" ", "_")
-            self._event("cannot", missing=got["cannot"], instead="")
-            self._say("cannot_change", missing if missing in lines.FIXED else "missing_other")
-            return
-        was, edits = self.table.game, got.get("edits") or []
-        try:
-            for e in edits:
-                path = e.get("set") or e.get("remove") or ""
-                if path.split("/")[1:2] not in (["numbers"], ["look"], [was["parts"]["main"]], ["title"]):
-                    raise table.Refused(path, "")
-                if not all(wall_in.outgoing(t) for t in _strings(e.get("to"))):
-                    raise table.Refused(path, "")
-            changed = table.change(was, edits, "model", settle=True)
-            v = self.table.put(changed.game, changed.label)
-        except table.Refused:
-            self._say("refused")
-            return
-        if v.game is was:
-            self._say("already")
-            return
-        self._version(v, was)
-        self._say("change_done")
-
     def _undo(self, again=False):
         if not self.table.game or self.state in ("adult", "care", "making"):
             return None
@@ -856,8 +824,7 @@ class Talk:
         return {"version": v.n}
 
     def _stop(self):
-        for name in ("understand", "answer", "change", "wording"):
-            self.slot.drop(name)
+        self.slot.drop("wording")
         self._say("stopped")
         if self.state == "understanding":
             self._go("welcome")
@@ -913,11 +880,36 @@ class Talk:
                 for path in paths or []:
                     self._event("item", path=path, value=_at(self.table.game, path), by="model")
         self.slot.ask(4, lambda stop: self.brain.content(writer.part, writer.topic, writer.have(), writer.left(), writer.bins, stop, one),
-                      lambda got: None, "content")
+                      self._back(lambda got: self._written(writer)), "content")
+
+    def _written(self, writer):
+        """The model has had its turn. When too little of it was fit, the game
+        still has only what is ready: it is said, and it is called that."""
+        if writer is not self._writer or writer.part == "story" or len(writer.items) >= writing.ENOUGH[writer.part]:
+            return
+        self._writer = None
+        asked, self.guess.topic, self.guess.examples = self.guess.topic, "", []
+
+        def plainly(game):
+            if game["title"] == first.up("%s Quiz" % asked)[:23].strip() or game["written_by"].get("/title") == "model":
+                first.call(game, "My Quiz" if writer.part == "choose" else "My Game")
+                game["written_by"].pop("/title", None)
+            return game
+        self.table.everywhere(plainly)
+        self._event("field", path="/title", value=self.table.game["title"], by="person")
+        self._say(*(["nothing_ready"] if asked else ["nothing_ready_that"]), topic=asked)
 
 
 FLIES = {"dragon", "bird", "bee", "plane", "rocket", "bat", "butterfly", "ufo", "helicopter", "owl", "eagle", "balloon", "parrot", "ladybird",
          "fairy", "witch", "kite", "robin", "duck", "ghost", "angel", "fly", "moth", "seagull", "pigeon"}
+
+
+# What each picture is called when somebody says it.
+WORDS = {"throw": "throw", "move": "catch", "choose": "quiz", "trace": "letters", "board": "map", "cards": "cards", "story": "story", "beat": "drum", "sort": "tidy"}
+
+
+def _like(part):
+    return {"id": part, "text": LIKE[part][0], "show": {"pic": LIKE[part][1]}}
 
 
 def _strings(value):

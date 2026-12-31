@@ -11,7 +11,8 @@
 
 A Brain answers in a closed shape or not at all: None when it is late, was
 stopped, is not there or wrote something that is no JSON. It never raises into
-the talk and never writes down what it was asked.
+the talk and never writes down what it was asked. It only writes: it is never
+asked what somebody meant, what can be made or whether somebody is hurt.
 
 Slot is the one line in front of it, because the server has one slot: a turn
 that needs the model stops what was being written behind the talk.
@@ -26,8 +27,8 @@ import time
 from . import grammars as g
 
 HERE = ("127.0.0.1", "localhost", "::1")
-# Seconds a person is made to wait before the talk goes on without it.
-PATIENCE = {"understand": 40, "answer": 15, "hurt": 25, "change": 45, "content": 120, "wording": 12, "warm": 180}
+# Seconds until it is let go. Nobody waits for any of them.
+PATIENCE = {"title": 40, "content": 120, "wording": 12, "warm": 180}
 
 
 class Stop(threading.Event):
@@ -51,7 +52,7 @@ class Brain:
         """Stream one answer; `each` gets the text as it grows."""
         body = {"messages": [{"role": "system", "content": g.RULEBOOK}, {"role": "user", "content": prompt}],
                 "response_format": {"type": "json_schema", "json_schema": {"name": task, "strict": True, "schema": shape}},
-                "temperature": 0.7 if task in ("content", "wording") else 0, "max_tokens": tokens, "stream": True, "cache_prompt": True}
+                "temperature": 0.7, "max_tokens": tokens, "stream": True, "cache_prompt": True}
         text, line = "", http.client.HTTPConnection(self.host, self.port, timeout=PATIENCE[task])
         until = time.monotonic() + PATIENCE[task]
         try:
@@ -88,29 +89,11 @@ class Brain:
     def warm(self, stop):
         """The rulebook read once, before anybody needs it: about half a
         minute on a slow computer, and kept by the server after that."""
-        self._ask("warm", "TASK hurt.\n", g.HURT, 1, stop)
+        self._ask("warm", "TASK title.\n", g.TITLE, 1, stop)
 
-    def understand(self, text, stop, early=None):
-        """`early` is told the part as soon as it is written."""
-        told = []
-
-        def each(so_far):
-            if early and not told:
-                for part in g.PARTS:
-                    if so_far.replace(" ", "").startswith('{"main":"%s"' % part):
-                        told.append(part)
-                        early(part)
-        return self._ask("understand", g.understand(text), g.UNDERSTAND, 120, stop, each)
-
-    def answer(self, question, picks, text, stop):
-        return self._ask("answer", g.answer(question, picks, text), g.ANSWER, 24, stop)
-
-    def hurt(self, text, stop):
-        got = self._ask("hurt", g.hurt(text), g.HURT, 8, stop)
-        return bool(got) and got.get("hurt") == "yes"
-
-    def change(self, summary, text, stop):
-        return self._ask("change", g.change(summary, text), g.CHANGE, 160, stop)
+    def title(self, about, stop):
+        got = self._ask("title", g.title(about), g.TITLE, 20, stop)
+        return got.get("title") if got else None
 
     def content(self, part, topic, have, many, bins, stop, each):
         """Every whole item is handed to `each` as soon as it is written."""

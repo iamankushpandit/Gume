@@ -29,7 +29,7 @@ from talk.talk import Talk  # noqa: E402
 
 SPEAKS = 2.6
 # How long each task takes, in sentences.
-COSTS = {"wording": 1, "hurt": 0.4, "understand": 2, "answer": 0.6, "change": 2, "content": 8, "warm": 6}
+COSTS = {"wording": 1, "title": 0.5, "content": 8, "warm": 6}
 
 
 class Clock:

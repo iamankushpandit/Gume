@@ -13,7 +13,7 @@ guess(words) names the part a game is mostly made of, who is in it, what is
 caught and what is feared, numbers, a ready set, and whether the idea needs
 something no part can do. It is a table (words.json) and a few rules, takes
 about a millisecond, and says how sure it is: under SURE the talk waits for
-the model, or shows pictures, and never pretends.
+shows pictures, and never pretends.
 """
 
 import json
@@ -328,6 +328,7 @@ def guess(text):
         if not g.player:
             who = _THROWER.search(text)
             g.player = who.group() if who else ""
+        g.player = "" if g.player == g.good else g.player
         g.bad = "" if g.bad in (g.good, g.tool) else g.bad
         g.said |= {"throws", "side"}
     if g.bad:

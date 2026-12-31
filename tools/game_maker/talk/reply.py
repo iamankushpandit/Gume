@@ -12,7 +12,7 @@
     match(entry, text) -> Took(deed, ack, pick, marks), or None
 
 A pick by its words, its number ("the second one"), yes and no; else a thing
-or a number in range where the question takes one. None: ask the model, or say
+or a number in range where the question takes one. None: say
 it was not understood.
 """
 
