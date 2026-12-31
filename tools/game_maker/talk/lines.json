@@ -52,7 +52,7 @@
   "left_out": "One line was left out.",
   "card": "Put a microSD card in this computer and press Write. Then put the card in the console. One more thing: on the console, the administrator gives this game to a player.",
   "card_until": "Until then only the administrator sees it.",
-  "card_steps": "On the console: open Profiles, press Edit, enter the administrator's PIN, and tick {title} in the player's games list. Guest is not given games from a card.",
+  "card_steps": "On the console, choose the administrator and open Profiles. Press the pencil beside the player, enter the PIN, press Games and tick {title}. Guest is not given games from a card.",
   "card_written": "Written and read back. Nothing else on the card was touched.",
   "letters_note": "These letter shapes are Braino's own cursive. Some schools write a few letters differently, and no teacher has checked them yet.",
   "setup_voice": "I am getting my ears and my voice ready. This happens once.",
