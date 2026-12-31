@@ -50,8 +50,8 @@
  * "not mentioned" was on, and `invertColours` only sent the same command
  * again. The panel wants it off, which is TFT_INVERSION_OFF in
  * platformio.ini -- in the reporter's own configuration from the first day.
- * The maintainer does not own this glass, and the build with it off is still
- * to be confirmed by the reporter; the docs page says what was confirmed when.
+ * With it off the colours are right on the maintainer's board (2026-12-30);
+ * the docs page says what was confirmed when.
  *
  * NOT TO BE CONFUSED WITH the Rv3 profile that existed until 5.10.0, which
  * also said ST7789 but put the backlight on IO27 and used rotation 1. That

@@ -424,13 +424,13 @@ is the inverted board's, including the backlight on GPIO21, and so is
 everything measured there: no battery sense, DAC audio on GPIO26, the RGB
 LED order.
 
-**Checked on hardware by the reporter, not by the maintainer, who does not
-own this glass.** Each build was handed to the reporter from the pull
+**Checked on hardware by the reporter, and by the maintainer on a board with
+the same glass.** Each build was handed to the reporter from the pull
 request's CI run, which attaches every product image to the run for exactly
-this. Touch and all four rotations are right; the colours are not confirmed
-yet. Three builds drew every colour as its opposite: the display library
+this. Touch and all four rotations are right. Three builds drew every colour as its opposite: the display library
 turns inversion on by itself for this controller, and none of the three
-turned it off again. The fourth does, and waits for the reporter's photograph.
+turned it off again. The fourth does, and shows the right colours on the
+maintainer's board.
 
 ### E32R32P (3.2-inch ST7789P3)
 
