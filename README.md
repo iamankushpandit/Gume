@@ -1033,6 +1033,7 @@ else made, from a microSD card, with nothing installed and no restart:
 <p>
   <img src="docs/screens/expansions.png" width="280" alt="Expansions as the administrator sees it: the card's games, each with Plays here in green, Not here in red or Waiting in yellow, and Prev and Next under the list">
   <img src="docs/screens/about-cards.png" width="280" alt="About's page on games from a card: somebody else's program, run shut in; how many are in; on a board, that Wi-Fi is off while one is open; what it cannot reach">
+  <img src="docs/screens/card-no-picture.png" width="280" alt="A game from a card whose picture could not be had: in its place a frame with a small torn picture and the words Picture not found, and the game goes on">
 </p>
 
 | Console | Where its card games come from | When it looks |
@@ -3300,6 +3301,8 @@ src/
     WasmLog.h           how much an app may make the console log (pure, host-tested)
     WasmClip.h          where an app's drawing may land (pure, host-tested)
     WifiRest.h          a board's Wi-Fi while an app is open (pure, host-tested)
+    CardCalls.cpp       every call a card game can make, in one table, by number
+    NoPicture.h         "Picture not found", where a card game's picture is missing
     WasmDraw.cpp        the host API's drawing, input and time
     WasmPlay.cpp        the host API's storage, sound and nearby play
     WasmFiles*.cpp      where the games are: the card's /apps, else the data partition's

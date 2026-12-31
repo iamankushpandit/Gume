@@ -4763,6 +4763,40 @@ def expansions(games=(("Tap Square", True), ("Runaway", False), ("Spinner", None
     return im
 
 
+def card_no_picture(words="Picture not found"):
+    """A game from a card whose picture could not be had: the console fills the
+    picture's place itself (wasm/NoPicture.h) and the game goes on. The quiz
+    round it is an example; the place is that file's geometry: the ground and
+    an outline, the torn picture half as large as the place's shorter side, 48
+    at the most, and the words 4 under it in font 2, all centred."""
+    im, d = blank(); topbar(d, "Birds")
+    d.rectangle([0, 30, W, H], fill=(0, 0, 0))
+    x, y, w, h = 70, 40, 180, 108
+    d.rectangle([x, y, x + w - 1, y + h - 1], fill=PANEL, outline=MUTED)
+    air, line_h = 4, 16
+    s = min(48, h // 2, h - 2 * air - line_h - air)
+    top = y + (h - s - line_h - air) // 2
+    sx, tall = x + (w - s) // 2, s * 3 // 4
+    st, ln = top + (s - tall) // 2, s // 16 + 1
+    d.rectangle([sx, st, sx + s - 1, st + tall - 1], fill=MUTED)
+    foot = st + tall - ln - 1
+    d.polygon([(sx + ln, foot), (sx + s // 5, st + tall // 2), (sx + s * 3 // 8 - 1, foot)], fill=PANEL)
+    d.polygon([(sx + s * 5 // 8, foot), (sx + s * 4 // 5, st + tall * 3 // 5), (sx + s - 1 - ln, foot)], fill=PANEL)
+    sun, cx, cy = s // 12 + 1, sx + s * 3 // 4, st + tall // 4 + 1
+    d.ellipse([cx - sun, cy - sun, cx + sun, cy + sun], fill=PANEL)
+    gap, turn = s // 9 + 1, s // 7 + 1
+    at = sx + s // 2 - gap // 2 + turn // 2
+    for row in range(tall):
+        third = row * 3 // tall
+        step = (row * 3 - third * tall) * turn // tall
+        left = at - turn + step if third & 1 else at - step
+        d.line([left, st + row, left + gap - 1, st + row], fill=PANEL)
+    d.text((x + w / 2 - d.textlength(words, font=F2) / 2, top + s + air), words, font=F2, fill=TEXT)
+    for i, name in enumerate(("Robin", "Heron", "Swift", "Finch")):
+        button(d, (12 + (i % 2) * 150, 160 + (i // 2) * 38, 146, 32), name)
+    return im
+
+
 def game_splash(app=None, progress=0.4):
     """The card a game opens with (SplashScreen.cpp's layoutFor()) on the
     320x240 game canvas: the top bar, then -- with one gap above, between and
@@ -11288,6 +11322,7 @@ EXTRA_SCREENS = [
     ("math-words", math_words, "Math: a word problem"),
     ("carry-on", carry_on, "Carry on? -- the question on the way back into a game"),
     ("compatibility", compatibility, "Compatibility -- why this console does not play a game"),
+    ("card-no-picture", card_no_picture, "A game from a card -- a picture that could not be had"),
     ("expansions", expansions, "Expansions -- what the card brought, and whether each plays here"),
     ("search", search, "Search -- type a few letters, open a game from what is found"),
     ("game-splash", game_splash, "A game's splash: its icon, title and subtitle as it opens"),

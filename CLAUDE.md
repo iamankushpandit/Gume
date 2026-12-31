@@ -3051,14 +3051,19 @@ src/vm/                   the runner for card games in pieces, which no image
                           uses yet: Rv32 (a RISC-V machine), Pages (the
                           512-byte pieces of a game that are in memory),
                           Window (how many a console has room for), Vm.h (what
-                          the console lends it); pure, host-tested against a
+                          the console lends it), Picture (a picture from the
+                          game's file, row by row), Shapes (a list of them,
+                          filled); pure, host-tested against a
                           second machine written from the specification
 src/wasm/                 games from a card (behind GUME_CARD_GAMES):
                           CardGame (the listing and the save names) and
                           CardGrant (who may play one; both pure,
                           host-tested), CardLook (when a board lists its
                           card again; pure, host-tested), WasmApp (loads a game and links what
-                          it may call), WasmDraw and WasmPlay (those calls),
+                          it may call), CardCalls (every call a card
+                          game can make, in one table by number), WasmDraw and
+                          WasmPlay (those calls), NoPicture ("Picture not
+                          found", where a game's picture is not to be had),
                           WasmGuard (the three-second limit), WasmDepth (how
                           deep a game may go, and how much stack a board
                           gives it; pure, host-tested), CardSaves (the best

@@ -302,7 +302,7 @@ def problems_in(info):
 
 # The number of wasm/braino.h's calls that came after API 1. A listing says the
 # lowest its game needs, so a game without them still plays on 5.16.
-SINCE = {"file_read": 2}
+SINCE = {"file_read": 2, "picture": 3, "fill_shapes": 3}
 
 
 def api_for(info):

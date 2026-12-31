@@ -897,12 +897,12 @@ _WASM_FOREIGN_LINKS = re.compile(
     r"\bm3_Link(?:WASI|LibC|SpecTest|Tracer|Emscripten\w*|GasMeter)\b")
 
 
-def _wasm_import_names() -> set:
+def _wasm_import_order() -> list:
     header = REPO_ROOT / "wasm" / "braino.h"
     if not header.exists():
-        return set()
+        return []
     text = header.read_text(encoding="utf-8", errors="replace")
-    return set(re.findall(r'^\s*BRAINO_IMPORT\("(\w+)"\)', text, re.M))
+    return re.findall(r'^\s*BRAINO_IMPORT\("(\w+)"\)', text, re.M)
 
 
 def _wasm_linked_names() -> dict:
@@ -922,7 +922,8 @@ def check_card_games_reach_no_network():
 
     - every call the runtime links into a game is declared in wasm/braino.h,
       and every call braino.h declares is one the runtime links, so the
-      header a game maker reads is the whole of a game's reach;
+      header a game maker reads is the whole of a game's reach, and in the
+      same order, because a call is made by its number;
     - no call's name speaks of the network (_NETWORK_WORDS);
     - every call is linked from those tables, by one module, "braino": no
       name is linked on its own beside them, where the two rules above would
@@ -931,7 +932,8 @@ def check_card_games_reach_no_network():
       network header or makes a network call.
     """
     found = []
-    imports = _wasm_import_names()
+    order = _wasm_import_order()
+    imports = set(order)
     linked = _wasm_linked_names()
     if not imports:
         return ["wasm/braino.h declares no BRAINO_IMPORT: the calls a card "
@@ -946,6 +948,10 @@ def check_card_games_reach_no_network():
     for name in sorted(imports - set(linked)):
         found.append("wasm/braino.h declares \"%s\", which the runtime does "
                      "not link" % name)
+    if imports == set(linked) and order != list(linked):
+        found.append("src/wasm/CardCalls.cpp has the calls in another order than "
+                     "wasm/braino.h: a call's number is its place in both, and "
+                     "a game on a card calls by number")
     for name in sorted(imports | set(linked)):
         words = set(name.lower().split("_"))
         if words & _NETWORK_WORDS:
@@ -1016,13 +1022,14 @@ def _wasm_link_issues(lines: list) -> list:
 # consoles' tags; NearbySeat also has the administrator's label for a console
 # in it, which is why its two name fields are refused by name.
 _CARD_CALL_FILES = {
+    "CardCalls.cpp": {"string.h", "wasm/CardCalls.h"},
     "WasmPlay.cpp": {
-        "Arduino.h", "stdio.h", "string.h", "wasm3.h", "engine/Game.h", "hal/Sound.h",
-        "wasm/CardFiles.h", "wasm/CardGame.h", "wasm/CardSaves.h", "wasm/WasmFiles.h", "wasm/WasmRun.h", "wasm/WasmStack.h",
+        "Arduino.h", "stdio.h", "string.h", "engine/Game.h", "hal/Sound.h",
+        "wasm/CardCalls.h", "wasm/CardFiles.h", "wasm/CardGame.h", "wasm/CardSaves.h", "wasm/WasmFiles.h", "wasm/WasmRun.h", "wasm/WasmStack.h",
         "../../wasm/braino.h"},
     "WasmDraw.cpp": {
-        "Arduino.h", "string.h", "wasm3.h", "ui/Renderer.h", "ui/Ui.h",
-        "wasm/WasmClip.h", "wasm/WasmRun.h"},
+        "Arduino.h", "string.h", "ui/Renderer.h", "ui/Ui.h",
+        "wasm/CardCalls.h", "wasm/WasmClip.h", "wasm/WasmRun.h"},
 }
 _CARD_HOST_CALLS = {
     "playSound", "pulseRgb", "batteryLow",
@@ -1063,7 +1070,7 @@ def check_card_games_read_nothing_of_the_console() -> list:
         listed = _CARD_CALL_FILES.get(path.name)
         if listed is None:
             # `guarded` is what WasmApp.cpp puts round every one of them.
-            if re.search(r"\bm3ApiRawFunction\s*\(\s*(?!guarded\b)|\bconst\s+Link\s+\w+\s*\[\]", text):
+            if re.search(r"\bm3ApiRawFunction\s*\(\s*(?!guarded\b)|\bCARD_CALL\s*\(|\bconst\s+Link\s+\w+\s*\[\]", text):
                 found.append("%s has calls for card games and is not in _CARD_CALL_FILES: "
                              "what they may reach has not been decided" % _rel(path))
             continue

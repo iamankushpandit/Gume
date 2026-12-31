@@ -33,6 +33,10 @@ namespace Ui {
 class Renderer;
 }
 
+namespace Vm {
+struct Album;
+}
+
 namespace WasmRun {
 
 /* The log's buffer (WasmLog.h). A bench's: the DRAM segment had about
@@ -82,6 +86,7 @@ struct Run {
      * game ever writes to the console's own storage. */
     bool cardKept = false;
     bool guest = false;
+    Vm::Album* album = nullptr;   // its pictures; null for a wasm game, which has none
     uint8_t files = 0;     // its data files, each checked as it opened (CardFiles.h)
     bool saidNoFiles = false;   // asked for one with none named: said once in the log
     uint16_t player = 0;   // Board::playerCardId(); 0 for Guest
@@ -141,22 +146,6 @@ void cardWork(void (*fn)());
  * has given it back. */
 void readBest();
 void writeBest();
-
-/* One host function, as m3_LinkRawFunction() takes it. */
-struct Link {
-    const char* name;
-    const char* sig;
-    M3RawCall fn;
-};
-
-/* The drawing, input, time and log functions (WasmDraw.cpp). */
-extern const Link DRAW_LINKS[];
-extern const size_t DRAW_LINK_COUNT;
-
-/* Storage, sound, the light and nearby play (WasmPlay.cpp): what the
- * console's own games are given through AppContext, in the same shapes. */
-extern const Link PLAY_LINKS[];
-extern const size_t PLAY_LINK_COUNT;
 
 /* FNV-1a of an app's file name, folded to 16 bits. */
 uint16_t appKeyOf(const char* name);

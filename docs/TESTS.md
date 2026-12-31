@@ -531,6 +531,12 @@ wrong underneath. Named here so this page lists every one.
   damaged and random programs; nothing in a file makes it read or write
   outside the game, or go on for ever; and a console opens a game only with
   room left for itself.
+- `card_picture_test.cpp`: a picture a card game asks for is on the panel
+  whole, or the whole of its place is the console's "Picture not found" --
+  missing, damaged at any byte, or with no memory for it -- compared pixel by
+  pixel, with nothing beside it touched; the words are whole or not there at
+  every size; and neither a picture nor a list of shapes made to do harm goes
+  on for long.
 - `filled_picture_test.cpp`: a picture drawn a row or a column at a time
   (Human Body's figure, Coin Flip's coin) has no gaps on any panel, and a
   pie's wedges and spokes end on its rim; a shape Shape Arith takes away

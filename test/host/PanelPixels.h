@@ -147,6 +147,7 @@ public:
     int16_t drawString(const char* text, int32_t x, int32_t y, uint8_t font) override {
         const int16_t w = textWidth(text, font);
         if (datum_ == ML_DATUM) y -= 4;
+        if (datum_ == TC_DATUM) x -= w / 2;
         for (int16_t i = 0; i < w; i = static_cast<int16_t>(i + 6)) fillRect(x + i, y, 5, 7, ink_);
         return w;
     }
