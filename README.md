@@ -429,8 +429,8 @@ the same glass.** Each build was handed to the reporter from the pull
 request's CI run, which attaches every product image to the run for exactly
 this. Touch and all four rotations are right. Three builds drew every colour as its opposite: the display library
 turns inversion on by itself for this controller, and none of the three
-turned it off again. The fourth does, and shows the right colours on the
-maintainer's board.
+turned it off again. The fourth does, and shows the right colours on both
+boards.
 
 ### E32R32P (3.2-inch ST7789P3)
 
