@@ -15,6 +15,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <esp_sntp.h>
+#include <esp_heap_caps.h>
 #include <esp_wifi.h>
 
 #include <atomic>
@@ -94,6 +95,7 @@ bool joinNeedsAskingAgain() {
 }
 uint32_t joinsRefused() { return refused_.load(); }
 
-bool stationRestsForCardGames() { return true; }
+/* A board with extra memory has megabytes for a game and nothing to win. */
+bool stationRestsForCardGames() { return heap_caps_get_total_size(MALLOC_CAP_SPIRAM) == 0; }
 
 }  // namespace SleepPower

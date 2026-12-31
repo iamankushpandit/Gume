@@ -17,6 +17,8 @@
 #include <Arduino.h>
 #include <esp_heap_caps.h>
 #include "hal/Board.h"
+#include "hal/RadioDuty.h"
+#include "hal/SleepPower.h"
 #include "hal/Watchdog.h"
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -565,9 +567,13 @@ void WasmApp::start(AppContext& host) {
      * away until it closes, whatever covers it meanwhile (WifiAway.h). It
      * takes a quarter of a second, under the opening screen. */
     Board& board = static_cast<GameHost&>(host).board();
-    board.restWifi(WifiAway::CardGame);
-    board.putWifiAwayNow();
-    logHeap("wifi away");
+    /* Not on a board with extra memory, where it would win nothing. A
+     * console whose Wi-Fi is on demand decides by itself (host/). */
+    if (SleepPower::stationRestsForCardGames() || RadioDuty::stationOnDemand()) {
+        board.restWifi(WifiAway::CardGame);
+        board.putWifiAwayNow();
+        logHeap("wifi away");
+    }
     readBest();
     /* The stack first, while the heap still has its one large block. How
      * much is WasmDepth::stackFor()'s, by what is free now, Wi-Fi away. */
