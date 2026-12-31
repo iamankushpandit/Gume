@@ -31,6 +31,15 @@ function lines(s, words, y, size, most, x = s.w / 2) {
 const lose = s => { s.flash = .4; if (s.game.numbers.lives && --s.lives <= 0) { s.over(false); return true; } return false; };
 const later = (s, page) => { const at = s.first(page); at >= 0 ? s.go(at) : s.next(); };
 
+/* A wall, as the engine draws one: bricks to the edge, so that walls side by
+ * side are one wall and none looks like a button. */
+function bricks(c, x, y, side) {
+  c.fillStyle = "#5a628f"; c.fillRect(x, y, side + .5, side + .5);
+  c.fillStyle = "#3b4270";
+  const row = side / 3, t = Math.max(1, side / 24);
+  for (let r = 0; r < 3; r++) { c.fillRect(x, y + r * row, side, t); c.fillRect(x + (r % 2 ? 0 : side / 2), y + r * row, t, row); }
+}
+
 export const PARTS = {
   choose: {
     begin(s) { const it = s.item = s.game.choose.items[s.n % s.game.choose.items.length]; s.b = {answers: mixed(s, [it.answer, ...it.wrong])}; },
@@ -101,7 +110,8 @@ export const PARTS = {
       const u = s.u, b = s.b, cols = Math.max(...b.rows.map(r => r.length)), top = 28 * u, side = Math.min((s.w - 8 * u) / cols, (s.h - top - 4 * u) / b.rows.length), left = (s.w - side * cols) / 2;
       const put = (ch, x, y) => { const d = s.game.board.legend[ch]; if (d && !s.picture(d.picture, left + x * side + side * .1, top + y * side + side * .1, side * .8)) s.text(d.name, left + (x + .5) * side, top + (y + .5) * side, 9 * u, s.ink, "center", 600, side); };
       b.rows.forEach((r, y) => r.forEach((ch, x) => {
-        s.c.fillStyle = ch === "#" ? "#5a628f" : "#232a5c"; s.c.fillRect(left + x * side + 1, top + y * side + 1, side - 2, side - 2);
+        if (ch === "#") bricks(s.c, left + x * side, top + y * side, side);
+        else { s.c.fillStyle = "#232a5c"; s.c.fillRect(left + x * side + 1, top + y * side + 1, side - 2, side - 2); }
         if (ch !== "#") put(ch, x, y);
         // A press beside the player is a step there.
         if (ch !== "#" && Math.abs(x - b.x) + Math.abs(y - b.y) === 1) s.buttons.push({x: left + x * side, y: top + y * side, w: side, h: side, label: "", goes: {does: () => {
