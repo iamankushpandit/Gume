@@ -97,6 +97,15 @@ def main():
         assert "Putting" not in run("--no-start"), "it unpacks at every start"
         print("ok it installs, once", flush=True)
 
+        python = home / ".game-maker" / "runtime" / "python" \
+            / ("python.exe" if WINDOWS else "bin/python3")
+        for name in ("test_voice.py", "test_parts.py"):
+            done = subprocess.run([str(python), "-B", str(home / "tools" / "game_maker" / name)],
+                                  cwd=home, text=True, stdin=subprocess.DEVNULL, timeout=600,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            assert done.returncode == 0, done.stdout
+        print("ok the installed copy hears and speaks, with the stand-ins", flush=True)
+
         launcher = next((work / "npm").rglob("braino-game-maker.js"))
         maker = subprocess.Popen(["node", str(launcher), "--no-browser"], env=env,
                                  stdin=subprocess.DEVNULL)
