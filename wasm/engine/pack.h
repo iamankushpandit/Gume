@@ -201,11 +201,19 @@ typedef struct {
     bge_trace_item item[];
 } bge_trace;
 
-enum { BGE_STEER_SIDES = 0, BGE_STEER_FINGER = 1, BGE_STEER_RISE = 2 };
-enum { BGE_PLAYER = 0, BGE_STILL = 1, BGE_FALLS = 2, BGE_RISES = 3, BGE_ACROSS = 4, BGE_CHASES = 5 };
+enum { BGE_STEER_SIDES = 0, BGE_STEER_FINGER = 1, BGE_STEER_RISE = 2, BGE_STEER_JUMP = 3 };
+enum { BGE_PLAYER = 0, BGE_STILL = 1, BGE_FALLS = 2, BGE_RISES = 3, BGE_ACROSS = 4, BGE_CHASES = 5,
+       BGE_ALONG = 6 };
 /* What happens when the player touches a thing, when something thrown hits it
  * (BGE_NOTHING, BGE_POINT or BGE_POWERS), and when it leaves the field by
- * itself (BGE_NOTHING, or BGE_LIFE for a heart). */
+ * itself (BGE_NOTHING, or BGE_LIFE for a heart).
+ *
+ * BGE_STEER_JUMP is a game on the ground: the player stands on it at the left,
+ * a tap jumps and gravity brings it down. What goes BGE_ALONG lies on the
+ * ground and comes along it from the right, one at a time; its `away` may be
+ * BGE_POINT too, and is when the player is past it. What goes BGE_ACROSS
+ * there comes from the right as well, as high as a jump. The two are used with
+ * each other only. */
 enum { BGE_NOTHING = 0, BGE_POINT = 1, BGE_LIFE = 2, BGE_WIN = 3, BGE_WALL = 4, BGE_POWERS = 5 };
 enum { BGE_UP = 0, BGE_DOWN = 1, BGE_RIGHTWARD = 2 };
 enum { BGE_NO_POWER = 0, BGE_THROW_MORE = 1, BGE_SLOW = 2, BGE_SAFE = 3 };
@@ -222,7 +230,8 @@ typedef struct {
     uint8_t count, steer;
     uint8_t throw_pic;               /* BGE_NO_PIC: nothing is thrown */
     uint8_t throw_way, throws;       /* BGE_UP ...; 1 to 3 */
-    uint8_t power, lasts, zero;
+    uint8_t power, lasts;
+    uint8_t ground;                  /* BGE_STEER_JUMP: the ground's colour + 1; else 0 */
     bge_thing thing[];
 } bge_move;                          /* 8 bytes, then the things */
 
