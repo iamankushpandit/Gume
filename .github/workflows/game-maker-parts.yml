@@ -124,8 +124,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: docker run --rm --cap-add SYS_PTRACE -v "$PWD:/maker" -w /maker bare $TRY watch-whole
 
-      # Last: each takes the place of what the steps above use. Words heard
-      # right and seconds are printed; none of them is given to anybody yet.
+      # Last: each takes the place of what the steps above use. This is where
+      # the words heard right are judged, over 174 of them; seconds are printed.
       - name: How long ideas and short sentences are heard, with either voice
         if: ${{ !cancelled() }}
         run: |
@@ -198,4 +198,9 @@ jobs:
       - name: The whole maker with no network at all
         run: |
           docker run --rm --network none -v "${PWD}:C:\maker" -w C:\maker with-runtime cmd /c "$env:TRY whole"
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: How long ideas and short sentences are heard
+        run: |
+          docker run --rm --network none -v "${PWD}:C:\maker" -w C:\maker with-runtime cmd /c "$env:TRY settings"
           if ($LASTEXITCODE) { exit 1 }

@@ -15,7 +15,8 @@
     try_parts.py talk       the voice speaks, the ear hears it, nothing is left
     try_parts.py compare    the same, to see how another voice or model does
                             (BRAINO_SPEAKING_MODEL, BRAINO_HEARING_MODEL)
-    try_parts.py settings   which of whisper.cpp's settings hear best
+    try_parts.py settings   which of whisper.cpp's settings hear best; with the
+                            maker's own, too few words heard right is a fault
     try_parts.py watch      the same talk, with every file opened and every
                             address spoken to read from strace (Linux)
     try_parts.py whole      the whole maker: its page answers, the writing
@@ -171,6 +172,7 @@ SAID = ("Rain clouds.", "Yes.", "The second one.", "Make it faster.", "A dragon 
         "No, I want the dragon to be green.", "When you lose, the frog says try again.",
         "I want a game where a little fox catches falling stars in a basket.")
 PICKS = ("Rain clouds", "Nothing", "Strong wind")
+RIGHT = 0.8             # of the words of SAID, three times over, as the maker hears them
 
 
 LONG = ("I want a game where a little fox catches falling stars in a basket. There are bad rain "
@@ -207,7 +209,7 @@ def settings():
     assert mouth.start() and ear.start()
     clips = [(s, bytes(test_voice.at_16k(b"".join(mouth.sound(mouth.say(s)))))) for s in SAID * 3]
     ear.hear(bytearray(clips[0][1]))
-    plain = dict(hear.HOW)
+    plain, given, judged = dict(hear.HOW), hear.CTX_LEAST, []
     print("hearing %s, %d threads" % (os.environ.get("BRAINO_HEARING_MODEL", "as given"), ear.threads))
     for idea in LONG:
         long = bytes(test_voice.at_16k(b"".join(mouth.sound(mouth.say(idea)))))
@@ -236,6 +238,8 @@ def settings():
                     words += len(set(want))
                     if len(have) > len(want) + 3:
                         ran.append(got)
+                if least == given:
+                    judged.append((words - wrong, words))
                 print("timestamps %s, noises left out %s, window at least %3d, %s: middle %.2f s, "
                       "most %.2f s, %d slow, %d of %d words missed, %d of %d ran on%s"
                       % ("on " if stamps else "off", "yes" if quiet else "no ", least,
@@ -245,13 +249,20 @@ def settings():
     finally:
         ear.stop()
         mouth.stop()
+    assert judged, "the setting the maker has was not among those tried"
+    for right, words in judged:
+        assert right >= words * RIGHT, "too few words were heard right: %d of %d" % (right, words)
 
 
 def talk():
+    """The voice speaks and the ear hears something near what was said. How well
+    it hears is not judged here: five short sentences are nineteen words, and
+    one of them misheard would hide what watch and whole are for. settings
+    judges that."""
     import test_voice
     _known_temp()
     right, asked = test_voice.try_kind("installed")
-    assert right >= asked * 0.8, "too few words were heard right"
+    assert right * 2 >= asked, "what was heard is nothing like what was said"
 
 
 def page():
