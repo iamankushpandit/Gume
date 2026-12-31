@@ -1178,7 +1178,7 @@ rules, HDMI and the headphone jack -- is in
 
 ### Build gotchas
 
-- **BLE pulls in NimBLE, not Bluedroid.** `h2zero/NimBLE-Arduino` costs ~192 KB of flash for host plus controller; the core's Bluedroid stack costs several times that and this partition cannot absorb it.
+- **BLE pulls in NimBLE, not Bluedroid.** `h2zero/NimBLE-Arduino` costs ~130 KB of flash for host plus controller, with the roles that make and take connections left out in `[common]` (62 KB of flash and 3 KB of static RAM less, measured; the beacon and the scanner use neither); the core's Bluedroid stack costs several times that and this partition cannot absorb it.
 - **NimBLE's log level is set on its own, to warnings.** Left unset, NimBLE-Arduino copies `CORE_DEBUG_LEVEL` (`NimBLELog.h`), so the core's INFO made it print `New advertiser: <MAC>` for every device a Nearby scan heard -- 3.6 KB/s on the bench, 99.9% of all serial output, strangers' Bluetooth addresses in logs that get pasted into issues, and lines interleaved into the middle of `[boot]` and `[ident]` replies. `CONFIG_NIMBLE_CPP_LOG_LEVEL=2` in `[common]` fixes it without touching the core's own level. It did not change the frame rate -- NimBLE prints from its own task -- so do not expect it to explain a slow `worst=`.
 - `lib_ldf_mode = deep+` is required on `env:app` — transitive library headers do not resolve without it.
 - **TFT_eSPI is configured entirely through `-D` flags in `platformio.ini`** (`USER_SETUP_LOADED=1`, pins, `USE_HSPI_PORT`, fonts, SPI speeds). There is no `User_Setup.h` — editing one would do nothing.
@@ -1377,7 +1377,7 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 ### Shared budgets
 
 Flash is global and nearly the binding constraint (3,651,653 / 3,670,016 bytes,
-**99.5%**, with the card-game runtime and without State Flags, State Maps, Mix Bag, Body Systems and Likho, which no ESP32 image carries; NimBLE plus the BT controller account for ~192 KB of that, five
+**99.5%**, with the card-game runtime and without State Flags, State Maps, Mix Bag, Body Systems and Likho, which no ESP32 image carries; NimBLE plus the BT controller account for ~130 KB of that, five
 languages of the system screens for 131 KB, and the games' `Lang::tr()` calls
 for about 19 KB although the boards draw the games in English). RAM sits
 at 101,964 / 327,680 (31.1%) -- higher than it was, deliberately: RowList holds

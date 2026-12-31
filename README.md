@@ -2702,7 +2702,7 @@ the list does not have:
 |---|---|---|
 | `bodmer/TFT_eSPI` | Display and touch | Every build |
 | `bblanchon/ArduinoJson` | Optional SD content configs | Every build |
-| `h2zero/NimBLE-Arduino` | BLE beacon -- ~192 KB for host plus controller, against several times that for the core's Bluedroid stack | ESP32 images |
+| `h2zero/NimBLE-Arduino` | BLE beacon -- ~130 KB for host plus controller, with the parts that connect left out, against several times that for the core's Bluedroid stack | ESP32 images |
 | [`map-n-flag`](https://github.com/iamankushpandit/map-n-flag) | Flag, outline and ASL hand artwork | Every build |
 | [`wasm3`](https://github.com/wasm3/wasm3) | Games from a card: the WebAssembly interpreter that runs them | Every ESP32 product image, the Linux card images, the Android build, and a PC build that asks for it |
 | `stb_truetype` | Draws the font on the PC, handheld and Android builds | Linux and Android builds |
