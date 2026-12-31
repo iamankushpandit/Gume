@@ -3056,6 +3056,8 @@ src/ui/                   Renderer, TftRenderer, Type (the type scale:
                           mask), Stops (what a
                           screen says about its board: whether the d-pad's
                           selector may stop on it just now)
+src/vm/                   Window (how much of a game from a card is in memory
+                          at a time; pure, host-tested; not used yet)
 src/wasm/                 games from a card (behind GUME_CARD_GAMES):
                           CardGame (the listing and the save names) and
                           CardGrant (who may play one; both pure,
@@ -3069,7 +3071,9 @@ src/wasm/                 games from a card (behind GUME_CARD_GAMES):
                           pure, host-tested), CardFiles (a game's
                           data files; pure, host-tested), WasmBudget (how
                           much of a console's memory a game takes and what
-                          must stay free; pure, host-tested), WasmPicture
+                          must stay free; pure, host-tested), WasmMemory
+                          (what is free, the chip's own and a board's extra),
+                          WasmPicture
                           (did a game draw its screen again after a wake;
                           both pure, host-tested), WasmShelf and
                           WasmFiles (what the card holds, and watching it),

@@ -40,6 +40,7 @@
 #include "wasm/WasmDepth.h"
 #include "wasm/WasmFiles.h"
 #include "wasm/WasmGuard.h"
+#include "wasm/WasmMemory.h"
 #include "wasm/WasmStack.h"
 #include "wasm/WasmRun.h"
 #include "wasm/WasmShelf.h"
@@ -177,10 +178,7 @@ void fail(const char* step, const char* what) {
     logLine("error %s", run.error);
 }
 
-/* What an allocation can be given, extra memory on the board included.
- * ESP.getFreeHeap() says more, some of it no use to a game (WasmBudget.h,
- * NOT_USABLE). */
-uint32_t usableHeap() { return heap_caps_get_free_size(MALLOC_CAP_8BIT); }
+uint32_t usableHeap() { return WasmMemory::usable(); }
 
 /* A game that takes the last of the memory brings down the console, not only
  * itself, so one that cannot fit in what was free as it was opened ends here:
@@ -198,7 +196,7 @@ static_assert(sizeof(M3Function) >= WasmBudget::LEAST_FUNCTION, "WasmBudget::LEA
 
 /* Whether the radio and the console still have what they need. */
 bool enoughLeft(uint32_t keep) {
-    const uint32_t left = usableHeap();
+    const uint32_t left = WasmMemory::own();
     if (left >= keep) return true;
     logLine("budget: leaves %u B, and %u must stay free", static_cast<unsigned>(left), static_cast<unsigned>(keep));
     return false;
@@ -222,8 +220,7 @@ bool filesChecked(const char* game, const uint8_t* wasm, uint32_t bytes) {
         uint32_t size = 0;
         /* The room as it was before: a card that would not open for want of
          * it has given back what it took. */
-        const bool room = WasmBudget::cardFits(usableHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT),
-                                               WasmBudget::KEEP_LOADING);
+        const bool room = WasmMemory::cardFits(WasmBudget::KEEP_LOADING);
         bool read = false;
         {
             /* A megabyte from a slow card is seconds, and the game is loaded

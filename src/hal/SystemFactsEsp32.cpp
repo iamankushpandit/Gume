@@ -16,6 +16,7 @@
 #include "ui/Lang.h"
 
 #include <Arduino.h>
+#include <esp_heap_caps.h>
 #include <esp_partition.h>
 #include <esp_spi_flash.h>
 
@@ -93,9 +94,10 @@ void storage(Section& out) {
 }
 
 void memory(Section& out) {
-    if (ESP.getPsramSize() > 0) {
+    /* Of the heap, not ESP.getPsramSize(): see BrainoApp::logIdentity(). */
+    if (heap_caps_get_total_size(MALLOC_CAP_SPIRAM) > 0) {
         char size[16];
-        formatSize(ESP.getFreePsram(), size, sizeof(size));
+        formatSize(heap_caps_get_free_size(MALLOC_CAP_SPIRAM), size, sizeof(size));
         out.add(Lang::key("PSRAM"), Lang::tr("%s free"), size);
     } else {
         out.add(Lang::key("PSRAM"), "%s", Lang::tr("Not present"));

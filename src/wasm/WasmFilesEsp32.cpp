@@ -57,6 +57,7 @@
 #include "hal/Watchdog.h"
 #include "wasm/CardLook.h"
 #include "wasm/WasmBudget.h"
+#include "wasm/WasmMemory.h"
 
 namespace {
 
@@ -383,7 +384,7 @@ bool saidNoRoom = false;
 bool roomToOpen(const char* name, uint32_t keep) {
     const uint32_t free = heap_caps_get_free_size(MALLOC_CAP_8BIT);
     const uint32_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
-    if (WasmBudget::cardFits(free, largest, keep)) return true;
+    if (WasmMemory::cardFits(keep)) return true;
     if (!saidNoRoom) {
         saidNoRoom = true;
         Serial.printf("[wasm] a file of '%s' was not opened: free %u, largest block %u, wants %u and %u\n", name,
