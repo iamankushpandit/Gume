@@ -582,6 +582,11 @@ def test_it_jumps_over():
             talk.text(words)
             table.checked(talk.description)
         assert first.jumps(talk.description)
+    # Of the two greens the console has, "leaf" is the darker.
+    for words, green in (("make it dark green", "leaf"), ("make it light green", "green"), ("make the background dark green", "leaf"), ("make it green", "green")):
+        talk.text(words)
+        assert talk.description["look"]["ground"] == green, (words, talk.description["look"])
+    assert colours.contrast("leaf", "ink") < colours.contrast("green", "ink")
     # On every colour there is, there is ground that can be seen.
     for behind in colours.NAMES:
         g = json.loads(json.dumps(talk.description))
