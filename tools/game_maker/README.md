@@ -72,7 +72,8 @@ leaves the game as it was.
 - **Put it on a card** writes `apps/<id>/` to the card you choose, reads it
   back, and leaves every other file on the card and the game's `saves/` alone.
   A card is a removable drive. On Windows one that is not FAT32 is refused,
-  because no console reads it; elsewhere look at the card yourself. On a Chromebook or FydeOS a card is seen
+  because no console reads it; elsewhere look at the card yourself.
+  On a Chromebook or FydeOS a card is seen
   once it is shared: in the Files app, right-click it and choose *Share with
   Linux*. A zip is there for a computer that cannot see the card.
 - **Share it** saves `<id>.braino-game`, which somebody else's game maker
@@ -122,6 +123,14 @@ but its own command:
   page draws a sketch of the game and writes no card.
 - **The whole game is played in the page**, in Braino itself built for a
   browser (`host/web/`), in `.game-maker/console/`.
+- **Every game made is kept**, with its versions, and the first page lists
+  them: one press opens a game as it was left.
+- **A game on a card is never lost to another.** Each game made has an id of its
+  own, so two called "Treasure Hunt" stand on a card side by side. Another
+  game's folder is never written over; the same game made again is written over
+  only after the page has asked, and its players' saves stay. On a Chromebook
+  or FydeOS share the card first: in the Files app, right-click it and choose
+  *Share with Linux*.
 - **What the AI wrote is read by the adult, line by line, before a card is
   written.** A tick belongs to the words, not to their place: a line that was
   changed, joined or put where a read one stood waits to be read, in every
