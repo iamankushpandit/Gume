@@ -329,6 +329,10 @@
       "propertyNames": {"pattern": "^/[A-Za-z0-9_/]{1,60}$"},
       "additionalProperties": {"enum": ["person", "set", "model", "model, read by an adult"]}
     },
+    "read": {
+      "type": "array", "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[0-9a-f]{16}$"}
+    },
     "fits": {
       "type": "object",
       "additionalProperties": false,

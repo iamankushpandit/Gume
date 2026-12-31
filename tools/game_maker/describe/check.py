@@ -78,7 +78,7 @@ def _own_line(words, where):
 
 def _writing(game):
     """Words in letters no console has, said once and not for every line."""
-    for path, text in strings({k: v for k, v in game.items() if k not in ("written_by", "pictures")}):
+    for path, text in strings({k: v for k, v in game.items() if k not in ("written_by", "read", "pictures")}):
         name = None if QUIET & set(path.split("/")) else letters.writing(text)
         if name:
             more = "Braino can show them one at a time to trace, but it has no words in them. " if name == "Hindi" else ""
@@ -235,7 +235,7 @@ def _numbers(game):
 
 def _pictures(game):
     out, drawn, used = [], game["pictures"], set()
-    for path, name in strings({k: v for k, v in game.items() if k not in ("pictures", "written_by")}):
+    for path, name in strings({k: v for k, v in game.items() if k not in ("pictures", "written_by", "read")}):
         if path.rsplit("/", 1)[1] in ("picture", "a_picture", "b_picture"):
             used.add(name)
             if name not in drawn:
