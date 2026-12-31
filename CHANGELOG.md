@@ -38,8 +38,8 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **An ESP32 board whose storage is full no longer restarts.** The oldest
   practice record makes room; System Info shows how full it is.
 - **Switching the beacon off gives its memory back at once** on an ESP32 board.
-- **An ESP32 board finds its Wi-Fi again after sleep and after a card game.** When
-  the router refuses it, it asks again a second later, not six hours later.
+- **An ESP32 board finds its Wi-Fi again after sleep and after a card game.**
+  Refused by the router, it asks again a second later, not hours later.
 - **State Maps, Guess the Flag and State Flags show their Level button
   whole.** The picture's frame covered it.
 - **No words are cut on a tablet in Fractions, Color Mix, Shape & Color,
