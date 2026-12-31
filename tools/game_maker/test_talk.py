@@ -27,8 +27,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "talk" / "bench"))
 import run_match  # noqa: E402
 import run_wall  # noqa: E402
-from describe import colours  # noqa: E402
-from describe import ready as sets  # noqa: E402
+from describe import colours, parts, ready as sets  # noqa: E402
 from talk import actions, brain, first, lines, match, replay, reply, scenes, table, together, wall_in  # noqa: E402
 from talk import talk as talking  # noqa: E402
 from talk import writing  # noqa: E402
@@ -426,6 +425,37 @@ def test_spanish_is_written_as_it_is_written():
         talk.text(idea)
         shown = json.dumps(talk.description[talk.guess.main], ensure_ascii=False)
         assert shown.isascii() or talk.description["letters"] == "latin", idea
+
+
+def test_steering_changed_by_hand():
+    """Every way to move can be chosen on the page for any game that moves: what
+    comes at the player, and the ground, are changed with it as when it is said."""
+    for words in ("a dragon who catches stars", "a frog jumps over puddles", "a mouse who catches cheese and runs from the cat"):
+        talk, told = open_talk()
+        talk.text(words)
+        for to in list(parts.MEETS) + list(parts.MEETS)[::-1]:
+            if talk.description["move"]["steer"] == to:
+                continue
+            assert "version" in talk.edit([{"set": "/move/steer", "to": to}]), (words, to)
+            assert talk.description["move"]["steer"] == to and ("ground" in talk.description["move"]) == (to == parts.JUMP)
+            g = talk.description
+            many = first.counted(g)
+            assert bool(many) or not g["numbers"]["goal"], "nothing counts, and a number is needed to win"
+            assert g["numbers"]["goal"] or g["numbers"]["seconds"], "nothing ends it"
+            said = " ".join(w for p in g["pages"] for w in p["words"])
+            assert ("jumped over" in said) == first.jumped_over(g) and ("{score}" in said) == bool(many), said
+    for name in colours.NAMES:
+        talk, told = open_talk()
+        talk.text("a frog jumps over puddles")
+        if name not in (talk.description["look"]["ink"], talk.description["look"]["accent"]):
+            talk.edit([{"set": "/look/ground", "to": name}])
+        talk.edit([{"set": "/move/steer", "to": "side to side"}])
+        assert "version" in talk.edit([{"set": "/move/steer", "to": parts.JUMP}]), name
+        g = talk.description
+        assert colours.contrast(g["move"]["ground"], g["look"]["ground"]) >= 1.5, name
+    talk, told = open_talk()
+    talk.text("a quiz about animals")
+    assert talk.edit([{"set": "/move/steer", "to": parts.JUMP}])["refused"], "there is nothing that moves"
 
 
 def test_questions_made_together():

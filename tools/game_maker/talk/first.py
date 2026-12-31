@@ -316,6 +316,28 @@ def line(*tries):
     return next((t for t in tries if long(t) <= check.SHOWN), tries[-1])
 
 
+def steered(g):
+    """After another way to move: what counts, what ends the game and the words
+    that say so are true of it again. A puddle that was jumped over gave points,
+    and one that falls gives none."""
+    n, things = g["numbers"], g["move"]["things"]
+    if jumps(g) and not counted(g):
+        for t in things:
+            if t["touch"] == "life" and t["moves"] == "along":
+                t["away"] = "point"
+    if counted(g):
+        if not n["goal"] and not n["seconds"]:
+            n["goal"] = 20
+    else:
+        n["goal"], n["seconds"] = 0, n["seconds"] or 60
+    hurts = [t for t in things if "life" in (t["touch"], t.get("away"))]
+    many = counted(g)
+    if hurts and n["goal"]:
+        lost(g, [line(("Into the %s!" if jumps(g) else "The %s won.") % hurts[0]["name"].lower(), "Try again!"),
+                 line("You %s {score} %s." % (_did(g), many), "You %s {score}." % _did(g))], hurts[0]["picture"])
+    count(g)
+
+
 def counted(g):
     good = [t for t in g["move"]["things"] if scores(t)]
     return match.many(good[0]["name"].lower()) if good else ""

@@ -131,12 +131,29 @@ export class Sketch {
   size(d) { return 16 * [0, 1.5, 2.5, 3.5][d.big || 1] * this.u; }
   place(t, anywhere) {
     const s = this.size(t.d), r = this.random();
+    if (this.jumps) return this.placeOnGround(t, s, r);
     if (t.d.moves === "player") return Object.assign(t, {x: this.w / 2, y: this.game.move.steer === "side to side" ? this.h - s * .75 : this.h * .72, v: 0});
     const x = s / 2 + this.random() * (this.w - s), y = s / 2 + this.random() * (this.h - s);
     const at = {falls: [x, -s - r * this.h * .8], rises: [x, this.h + s + r * this.h * .8], across: [-s - r * this.w * .8, y],
                 chases: [x, -s], still: [x, 24 * this.u + s / 2 + r * (this.h * .5 - s)]}[t.d.moves];
     if (anywhere && t.d.moves === "falls") at[1] = r * this.h * .55;
     return Object.assign(t, {x: at[0], y: at[1]});
+  }
+  /* Where the player jumps: what lies on the ground comes from the right with
+   * room for a jump between, and good things fly where a jump gets them. */
+  get jumps() { return this.game.move?.steer === "tap to jump"; }
+  get floor() { return this.h * .84; }
+  leap() {
+    const d = this.game.move.things, me = this.size(d.find(x => x.moves === "player")), them = Math.max(0, ...d.filter(x => x.moves === "along").map(x => this.size(x)));
+    const n = this.game.numbers, grown = n.harder === "faster" || n.harder === "both" ? 1 + Math.min(1.2, this.t / 60) : 1;
+    const pace = (18 + 20 * n.speed) * 1.2 * this.u * grown;        // of the ground, in a second
+    return {pace, high: Math.max(me, them) * 1.3, long: (me + them) * .8 / pace + .45};
+  }
+  placeOnGround(t, s, r) {
+    if (t.d.moves === "player") return Object.assign(t, {x: this.w * .25, y: this.floor - s / 2, v: 0});
+    const {pace, high, long} = this.leap(), low = t.d.moves === "along";
+    const last = Math.max(this.w, ...(this.things || []).filter(o => low && o !== t && o.d.moves === "along").map(o => o.x));
+    return Object.assign(t, low ? {x: last + s + pace * (long + .5 + r), y: this.floor - s / 2} : {x: this.w * (1.1 + r), y: this.floor - s / 2 - high * (.8 + .2 * this.random())});
   }
   go(at) {
     this.at = Math.max(0, at);
@@ -166,7 +183,11 @@ export class Sketch {
     if (g.move && kind === "play") {
       const spots = [[.2, .2], [.72, .5], [.5, .26], [.88, .16], [.34, .5], [.62, .14]];
       let i = 0;
-      this.things.forEach(t => { if (t !== this.player) { const s = spots[i++ % spots.length]; t.x = s[0] * this.w; t.y = s[1] * this.h; } });
+      this.things.forEach(t => {
+        if (t === this.player) return;
+        const s = spots[i++ % spots.length], low = t.d.moves === "along";
+        t.x = (low ? [.55, .85, 1.2][i % 3] : s[0]) * this.w; t.y = low ? this.floor - this.size(t.d) / 2 : s[1] * this.h;
+      });
     }
   }
 
@@ -203,6 +224,7 @@ export class Sketch {
   move(dt) {
     const p = this.player, f = this.finger, steer = this.game.move.steer, n = this.game.numbers, u = this.u;
     if (this.o.demo) this.demo();
+    if (this.jumps) { this.jump(dt); return; }
     const half = this.size(p.d) / 2, fast = 420 * u * dt;
     if (steer === "tap to rise") {
       if (f.fresh) p.v = -120 * u;
@@ -231,6 +253,21 @@ export class Sketch {
       if (Math.hypot(p.x - t.x, p.y - t.y) < (this.size(t.d) + this.size(p.d)) * .36) this.touch(t);
     }
   }
+  jump(dt) {
+    const p = this.player, f = this.finger, n = this.game.numbers, {pace, high, long} = this.leap(), rest = this.floor - this.size(p.d) / 2;
+    if (f.fresh) this.asked = this.t;
+    if (p.y >= rest && this.t - (this.asked ?? -1) < .15) { p.v = -4 * high / long; this.asked = -1; }        // a tap just before it lands counts
+    p.v += 8 * high / long / long * dt; p.y += p.v * dt;
+    if (p.y >= rest) { p.y = rest; p.v = 0; }
+    for (const t of this.things) {
+      if (t === p) continue;
+      t.x -= pace * dt;
+      if (t.x < -this.size(t.d)) {
+        this.place(t);
+        if (t.d.away === "point") { this.points++; if (n.goal && this.points >= n.goal && !this.o.demo) this.over(true); }
+      } else if (Math.hypot(p.x - t.x, p.y - t.y) < (this.size(t.d) + this.size(p.d)) * .36) this.touch(t);
+    }
+  }
   touch(t) {
     const n = this.game.numbers, what = t.d.touch;
     if (what === "nothing" || what === "wall") return;
@@ -241,6 +278,11 @@ export class Sketch {
   }
   demo() {
     const p = this.player, f = this.finger, steer = this.game.move.steer;
+    if (this.jumps) {
+      const {pace, long} = this.leap(), near = this.things.filter(t => t !== p && t.x > p.x).sort((a, b) => a.x - b.x)[0];
+      if (near && near.x - p.x < pace * long / 2 && !p.v) { f.fresh = true; this.tapped = this.t; }
+      return;
+    }
     const goals = this.things.filter(t => t.d.touch === "point" && t.y > 0 && (steer === "tap to rise" ? t.x > p.x : true));
     const g = goals.sort((a, b) => steer === "side to side" ? b.y - a.y : Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
     if (!g) return;
@@ -353,6 +395,7 @@ export class Sketch {
   drawMove() {
     const u = this.u, c = this.c, n = this.game.numbers;
     if (this.game.move.steer === "tap to rise" && this.o.still) this.player.x = this.w * .3;
+    if (this.jumps) { c.fillStyle = colour(this.game.move.ground); c.fillRect(0, this.floor, this.w, this.h - this.floor); }
     [...this.things].sort((a, b) => (a === this.player) - (b === this.player)).forEach(t => {
       if (t === this.player && this.flash && Math.floor(this.flash * 20) % 2) return;
       const s = this.size(t.d);

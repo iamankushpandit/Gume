@@ -15,7 +15,7 @@ wasm/engine/pack.h, and what a welded image is.
 Needs a C compiler (cc, gcc or clang) for the reader; without one those tests
 say so and are skipped. BRAINO_ENGINE may name a folder of built engine images
 (tools/game_maker/engine/build.py --out): the games are then welded into the
-real ones too.
+real ones too. With --all a test that was left out for want of either fails.
 """
 
 import copy
@@ -364,4 +364,8 @@ class Around(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    everything = "--all" in sys.argv
+    ran = unittest.main(argv=[a for a in sys.argv if a != "--all"], exit=False).result
+    if everything and ran.skipped:
+        print("--all: %d were left out, the first because: %s" % (len(ran.skipped), ran.skipped[0][1]), file=sys.stderr)
+    sys.exit(not ran.wasSuccessful() or bool(everything and ran.skipped))

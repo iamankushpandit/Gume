@@ -65,7 +65,7 @@ jobs:
           ^\.github/workflows/game-engine\.yml$
           ^wasm/(engine/|braino\.h$|sandbox/wake\.py$|stuck/make\.py$)
           ^src/wasm/
-          ^tools/game_maker/(engine/|card\.py$)
+          ^tools/game_maker/(engine/|describe/|talk/|card\.py$|sdcards\.py$|talk_live\.py$|test_pack\.py$|test_talk_live\.py$)
           ^tools/(wasm_budget|wasm_depth|lang_fit|lang_catalog)\.py$
           PATHS
           fi
@@ -84,7 +84,7 @@ jobs:
       - name: Install clang and lld
         run: |
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends clang lld
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends clang lld python3-pil
 
       - name: What each part weighs
         run: |
@@ -100,6 +100,18 @@ jobs:
 
       - name: Play the example games to their ends
         run: python3 tools/game_maker/engine/test_engine.py
+
+      # The maker's own tests, which have no images anywhere else on GitHub and
+      # leave this part of themselves out without them.
+      - name: Put the maker's games into these images
+        env:
+          BRAINO_ENGINE: ${{ github.workspace }}/dist-engine
+        run: python3 tools/game_maker/test_pack.py --all
+
+      - name: Talk a game into being, and play the file it becomes
+        env:
+          BRAINO_ENGINE: ${{ github.workspace }}/dist-engine
+        run: python3 tools/game_maker/test_talk_live.py
 
       - uses: actions/upload-artifact@v7
         with:

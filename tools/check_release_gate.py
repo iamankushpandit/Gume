@@ -215,6 +215,8 @@ HELD_STEPS = (
     ("game-engine.yml", "engine", "engine/build.py --out dist-engine --archive", None),
     ("game-engine.yml", "engine", "tools/game_maker/engine/carts.py", None),
     ("game-engine.yml", "engine", "tools/game_maker/engine/test_engine.py", None),
+    ("game-engine.yml", "engine", "tools/game_maker/test_pack.py --all", None),
+    ("game-engine.yml", "engine", "tools/game_maker/test_talk_live.py", None),
     ("game-engine.yml", "play", "tools/game_maker/engine/play.py", None),
     ("card-games.yml", "build", "tools/pack_card_games.py", None),
     ("card-games.yml", "build", "sha256sum -c", None),

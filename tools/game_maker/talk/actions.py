@@ -106,6 +106,7 @@ def _do_set(g, guess, path, to):
             if to != parts.JUMP and t.get("away") == "point":
                 del t["away"]
         first.stands(g)
+        first.steered(g)
     return Done(label={"steer": str(to), "guide": "guide: %s" % to, "tempo": "tempo %s" % to, "pattern": "a new beat",
                        "quicken": "faster and faster" if to else "always the same speed"}[steps[-1]])
 

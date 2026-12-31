@@ -28,7 +28,7 @@ export async function edit(edits, back) {
     return false;
   }
   open = null; said = "";
-  told = got.version; focusNext = back;
+  told = got.version; focusNext = back; more = edits.some(e => e.set === "/move/steer");
   saved();                               // the version itself may have come first
   return true;
 }
@@ -47,7 +47,7 @@ function reach() {
   if (el.getAttribute("aria-expanded") !== "true") el.click();
   ($("board").querySelector(".edit") || el).scrollIntoView({block: "center"});
 }
-let told = 0, focusNext = null;
+let told = 0, focusNext = null, more = false;
 const undoButton = () => h("button", {type: "button", class: "btn", onclick: () => post("/api/talk/undo")}, W.undo);
 
 const fixing = () => { const by = instead; return h("button", {type: "button", class: "btn", "data-key": "instead", onclick: () => edit(by)}, W.instead); };
@@ -261,7 +261,7 @@ const sections = {
   names: () => h("div", {class: "box"}, h("h3", {}, PAGE.titles.names), h("ul", {class: "chips"}, PAGE.names.map(f => h("li", {}, h("button", {type: "button", class: "chip", "data-key": f.path, "aria-expanded": String(open?.key === f.path), onclick: () => toggle(f.path, {v: at(game, f.path)})}, dot(game, f.path), h("span", {class: "muted small"}, f.label), h("b", {}, at(game, f.path)))))),
     PAGE.names.filter(f => f.path === open?.key).map(f => panel(f.label, [h("label", {class: "field"}, h("span", {}, f.label), control(f, open.draft.v, v => { open.draft.v = v; })), h("div", {class: "row"}, saving(), closing())],
       () => open.draft.v.trim() === at(game, f.path) ? shut() : edit([{set: f.path, to: open.draft.v.trim()}], f.path)))),
-  look: () => h("div", {class: "box"}, h("h3", {}, PAGE.titles.look), h("div", {class: "rows"}, PAGE.look.map(f => h("div", {class: "set"}, h("span", {}, f.label), h("span", {class: "small"}, at(game, f.path)), h("div", {class: "wide"}, swatches(f.label, PAGE.colours.map(c => [c.name, c]), at(game, f.path), v => edit([{set: f.path, to: v}], f.path + v), f.path)))))),
+  look: () => h("div", {class: "box"}, h("h3", {}, PAGE.titles.look), h("div", {class: "rows"}, PAGE.look.filter(f => at(game, f.path) !== undefined).map(f => h("div", {class: "set"}, h("span", {}, f.label), h("span", {class: "small"}, at(game, f.path)), h("div", {class: "wide"}, swatches(f.label, PAGE.colours.map(c => [c.name, c]), at(game, f.path), v => edit([{set: f.path, to: v}], f.path + v), f.path)))))),
   sounds: () => h("div", {class: "box"}, h("h3", {}, PAGE.titles.sounds), h("div", {class: "rows"}, PAGE.sounds.rows.map(f => setting({...f, of: PAGE.sounds.of})))),
   versions: () => h("div", {class: "box"}, h("h3", {}, W.versions), h("ul", {class: "chips"}, versions.map(v => h("li", {}, h("button", {type: "button", class: "chip", "data-key": "v" + v.n, "aria-current": v.n === now ? "true" : null, onclick: () => post("/api/talk/press", {what: "version " + v.n})}, `${v.n} ${v.label}`))))),
   plays: () => budget ? h("div", {class: "box"}, h("h3", {}, PAGE.titles.plays), gauge()) : null
@@ -305,7 +305,7 @@ export function update(s) {
 function saved() {
   const v = told && told === now && versions.find(x => x.n === now);
   if (v) {
-    tell(fill(W.saved, {n: v.n, label: v.label}), undoButton());
+    tell(fill(more ? W.saved_with : W.saved, {n: v.n, label: v.label}), undoButton());
     told = 0;
     if (focusNext) $("board").querySelector(`[data-key="${CSS.escape(focusNext)}"]`)?.focus();
     focusNext = null;

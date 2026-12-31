@@ -40,6 +40,7 @@ import time
 from pathlib import Path
 
 from describe import edit as editing
+from describe import parts
 from describe import ready as sets
 
 from . import actions, first, lines, match, quick, reply, table, together, wall_in, writing
@@ -356,7 +357,11 @@ class Talk:
                 for text in _strings([e.get("to"), e.get("item")]):
                     if wall_in.unfit(text):
                         raise table.Refused(e.get("set") or e.get("add") or "", lines.fill("theme_no"))
-            changed = table.change(was, edits)
+            e = edits[0] if len(edits) == 1 else {}
+            if e.get("set") == "/move/steer" and "move" in was and e.get("to") in parts.MEETS:
+                changed = actions.do(was, ("set", e["set"], e["to"]), self.guess)      # by hand as when it is said: what comes has to suit it
+            else:
+                changed = table.change(was, edits)
             v = self.table.put(changed.game, changed.label)
         except table.Refused as no:
             return {"refused": True, "field": no.field, "why": no.why, "fix": no.fix}
