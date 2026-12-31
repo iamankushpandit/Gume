@@ -400,9 +400,9 @@
   "Every screen opened and pressed on each console's shape"
  ],
  "plays": {
-  "keys": "Plays on: tablets, the Raspberry Pi, the Anbernic, and small boards without Wi-Fi set up. Not on: small boards with Wi-Fi set up.",
-  "dragging": "Plays on: tablets, and small boards without Wi-Fi set up. Not on: small boards with Wi-Fi set up, and consoles without a touch screen (the Raspberry Pi, the Anbernic), because it needs a finger.",
-  "drawing": "Plays on: tablets, the Raspberry Pi (you draw on a phone), and small boards without Wi-Fi set up. Not on: small boards with Wi-Fi set up, and the Anbernic, because it needs a finger."
+  "keys": "Plays on: tablets, the Raspberry Pi, and the Anbernic.",
+  "dragging": "Plays on: tablets. Not on: consoles without a touch screen (the Raspberry Pi, the Anbernic), because it needs a finger.",
+  "drawing": "Plays on: tablets, and the Raspberry Pi (you draw on a phone). Not on: the Anbernic, because it needs a finger."
  },
  "cards": [{"at": "E:", "name": "E: BRAINO (FAT32)"}],
  "later": "Sea Diver, the game with a harpoon, is not in this replay yet. Press one of these ideas:",
