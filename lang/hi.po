@@ -1202,6 +1202,11 @@ msgstr "कार्ड निकाल लिया गया।"
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
+msgid "Card not readable: it must be FAT32."
+msgstr "कार्ड पढ़ा नहीं गया: FAT32 चाहिए।"
+
+#: src/engine/AppRuntimeWasm.cpp
+#, fuzzy
 msgid "Reading the card..."
 msgstr "कार्ड पढ़ा जा रहा है..."
 
@@ -41931,6 +41936,11 @@ msgstr "ठीक नहीं किया"
 #, fuzzy
 msgid "SD card"
 msgstr "SD कार्ड"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not FAT32"
+msgstr "FAT32 नहीं"
 
 #: src/games/SystemInfoApp.cpp src/hal/modules/Modules.cpp src/wasm/WasmApp.cpp
 #, fuzzy

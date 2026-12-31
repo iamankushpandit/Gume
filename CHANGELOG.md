@@ -40,6 +40,7 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **Switching the beacon off gives its memory back at once** on an ESP32 board.
 - **An ESP32 board finds its Wi-Fi again after sleep and after a card game.**
   Refused by the router, it asks again a second later, not hours later.
+- **An ESP32 board says so when a card is not FAT32**, and leaves it alone.
 - **State Maps, Guess the Flag and State Flags show their Level button
   whole.** The picture's frame covered it.
 - **No words are cut on a tablet in Fractions, Color Mix, Shape & Color,

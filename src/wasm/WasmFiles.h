@@ -173,6 +173,10 @@ void watch(bool on);
  * is done -- and gives its stack back. Where there is no such task (Linux
  * looks on the loop) it is always false. */
 bool looking();
+/* A card is in and has no file system this console can read (CardProbe.h).
+ * False where an operating system mounts the cards: it says nothing of one it
+ * could not. */
+bool unreadable();
 bool reading();
 uint32_t changes();
 uint8_t found(Found* out, uint8_t cap);

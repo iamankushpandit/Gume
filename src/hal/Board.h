@@ -178,6 +178,8 @@ public:
 
     /* Whether a card answered the last time the slot was looked at. */
     bool sdReady() const;
+    /* Whether it found a card with no file system Braino can read. */
+    static bool sdUnreadable();
     /* Looks at the slot once, at boot: mounts the card and gives it back. */
     bool mountSd();
     /* The card, mounted for one piece of work and given back after it. A

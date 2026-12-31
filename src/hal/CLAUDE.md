@@ -360,6 +360,13 @@ what the last look found, not a mount.
   -- and that was a card game's working memory. Mounted per look, a card
   costs nothing while it sits in the slot, and a card put in or taken out
   is seen with no reboot.
+- **Asked before it is mounted** (`CardProbe.h`): in the core, a mount that
+  fails takes the volume down through memory it has just freed, and an
+  assertion restarts the board when another task took it in between. So
+  `sdHold()` mounts only what `CardFormat.h` finds a FAT file system on; one
+  that will not mount all the same is left alone until it is taken out. The
+  probe costs nothing while a good card is in: that one is mounted unasked.
+  `Board::sdUnreadable()` is what the launcher's notice and System Info say.
 - **A hold blocks**, tens of milliseconds for a mount, so it belongs in a
   screen's `begin()` or on a task (`WasmFiles`' look, every ten seconds
   while the launcher is up or the setup gives players their games, on a
