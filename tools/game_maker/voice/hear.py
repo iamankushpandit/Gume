@@ -58,7 +58,12 @@ Heard = namedtuple("Heard", "text why")
 # maintainer's laptop, 30 December 2026, with the full base model, 6 threads
 # and this margin: a sentence heard in 0.7 s in the middle and 1.1 at most;
 # with the whole window, 3.7.
-CTX_A_SECOND, CTX_MOST, CTX_MARGIN, CTX_LEAST = 50, 1500, 96, 0
+CTX_A_SECOND, CTX_MOST, CTX_MARGIN, CTX_LEAST = 50, 1500, 96, 512
+# And never less than 512 of them: with a shorter window a short sentence was
+# now and then heard over and over, ten times as long as the others, most of
+# all when told what to expect. From 512 on, none was (GitHub's computers, 31
+# December 2026; try_parts.py settings).
+#
 # Timestamps stay on although nobody reads them: without them, and with a
 # short window, about half of the short sentences were heard over and over,
 # for 5 to 19 s (GitHub's computers, 31 December 2026).
@@ -70,9 +75,46 @@ def window(seconds):
     return min(CTX_MOST, max(CTX_LEAST, int(seconds * CTX_A_SECOND) + CTX_MARGIN))
 
 
-# Told what to expect, it can say one thing over and over ("On the cat. On
-# the cat. ..."). Four times or more in a row is that, and is said once.
-_AGAIN = re.compile(r"\b(\w.{0,80}?)(?:\s+\1){3,}(?!\w)", re.I | re.S)
+# While somebody speaks, a piece is heard as soon as this many seconds wait,
+# cut at the quietest tenth of a second between these two; when the button is
+# let go only the rest is left. Measured on the maintainer's laptop, 30
+# December 2026: a long idea's words 0.8 s after letting go, 1.8 when all of
+# it was heard at once.
+WAITS_S, CUT_FROM_S, CUT_TO_S = 3.5, 1.7, 2.9
+BEFORE = 150                    # letters of what was already heard, told with the next piece
+
+
+def quietest(pcm, start, end):
+    """Where to cut 16-bit sound between two byte offsets: the middle of its
+    quietest tenth of a second."""
+    view = memoryview(pcm)[start:end].cast("h")
+    step = sound.HEAR_RATE // 40
+    try:
+        loud = [sum(abs(s) for s in view[at:at + 4 * step:3])
+                for at in range(0, len(view) - 4 * step + 1, step)]
+    finally:
+        view.release()
+    return start + (loud.index(min(loud)) + 2) * step * 2
+
+
+def once(text):
+    """Told what to expect, whisper.cpp can say one thing over and over ("On
+    the cat. On the cat. ..."). Two words or more said again at once, however
+    they are written, are said once; one word only from the fourth time on,
+    because people do say "no no no"."""
+    words = text.split()
+    plain = [re.sub(r"\W", "", w).lower() for w in words]
+    at = 0
+    while at < len(words):
+        for many in range(1, (len(words) - at) // 2 + 1):
+            end = at + many
+            while plain[end:end + many] == plain[at:at + many]:
+                end += many
+            if end - at > (many if many > 1 else 3):
+                del words[at + many:end], plain[at + many:end]
+        at += 1
+    return " ".join(words)
+
 
 # Noises whisper writes down as words: [BLANK_AUDIO], (door slams), *sighs*.
 _NOISE = re.compile(r"\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|<\|[^|]*\|>|[\u266a\u266b]")
@@ -80,8 +122,12 @@ _NOISE = re.compile(r"\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|<\|[^|]*\|>|[\u266a\u266b]"
 
 def clean(text):
     text = " ".join(_NOISE.sub(" ", text or "").split())
-    text = _AGAIN.sub(r"\1", text)
+    text = once(text)
     return text if re.search(r"\w", text) else ""
+
+
+def _bytes(seconds):
+    return int(seconds * sound.HEAR_RATE) * 2
 
 
 class Hearing:
@@ -89,6 +135,7 @@ class Hearing:
     _open(), and answers one WAV in _ask()."""
 
     name = "hearing"
+    ahead = False           # hears pieces while somebody still speaks
 
     def __init__(self, log=lambda line: None):
         self.log = log
@@ -100,6 +147,7 @@ class Hearing:
         self._held = bytearray(sound.LONGEST_S * sound.HEAR_RATE * 2)
         self._filled = 0
         self._feeding = threading.Lock()
+        self._forget_pieces()
 
     # ---- starting ----------------------------------------------------------
 
@@ -123,7 +171,7 @@ class Hearing:
             try:
                 self._open()
                 # The first sound is always slower: let it be a silent one.
-                self._ask(self._wrap(bytearray(sound.HEAR_RATE * 2), ()))
+                self._ask(self._wrap(bytearray(sound.HEAR_RATE * 2), ""))
             except Exception as e:                   # noqa: BLE001 -- said, not raised
                 self._close()
                 self._state = "off" if self._ended else "stopped"
@@ -170,17 +218,27 @@ class Hearing:
             view.release()
             self._filled += size
             sound.forget(piece)
+            if self.ahead and self._state == "ready" and not self._worker \
+                    and self._filled - self._at > _bytes(WAITS_S):
+                self._worker = threading.Thread(target=self._hear_ahead, args=(self._turns,),
+                                                daemon=True)
+                self._worker.start()
             return self._filled < len(self._held)
 
     def done(self, hints=()):
         """The button is let go: the words in everything fed since the last."""
         with self._feeding:
-            pcm = bytearray(self._filled)
-            view = memoryview(self._held)
-            pcm[:] = view[:self._filled]
-            view.release()
+            self._let_go, worker = True, self._worker
+        if worker:
+            worker.join()                   # the piece it is at; it begins no other
+        with self._feeding:
+            pcm = self._copy(self._at, self._filled)
+            got = self._got
             self._wipe_held()
-        return self.hear(pcm, hints)
+        try:
+            return self._hear(pcm, hints, got)
+        finally:
+            sound.forget(pcm)
 
     def drop(self):
         """The turn is not wanted: what was fed is overwritten, unheard."""
@@ -192,30 +250,93 @@ class Hearing:
         sound.forget(view[:self._filled])
         view.release()
         self._filled = 0
+        self._forget_pieces()
 
-    def _hear(self, pcm, hints):
+    def _forget_pieces(self):
+        self._turns = getattr(self, "_turns", 0) + 1    # a piece of an older turn is not kept
+        self._at, self._got, self._worker, self._let_go = 0, [], None, False
+
+    def _copy(self, start, end):
+        out = bytearray(end - start)
+        view = memoryview(self._held)
+        out[:] = view[start:end]
+        view.release()
+        return out
+
+    def _hear_ahead(self, turn):
+        """In a thread of its own, until too little waits or the button is
+        let go. A piece that failed is left for done(), which says so."""
+        while True:
+            with self._feeding:
+                if turn != self._turns:
+                    return
+                if self._let_go or self._filled - self._at <= _bytes(WAITS_S):
+                    self._worker = None
+                    return
+                end = quietest(self._held, self._at + _bytes(CUT_FROM_S), self._at + _bytes(CUT_TO_S))
+                piece, before = self._copy(self._at, end), " ".join(self._got)
+            try:
+                words = self._piece(piece, before[-BEFORE:])
+            except Exception:                        # noqa: BLE001 -- done() meets it too
+                with self._feeding:
+                    if turn == self._turns:
+                        self._let_go = True
+                return
+            finally:
+                sound.forget(piece)
+            with self._feeding:
+                if turn != self._turns:
+                    return
+                self._at = end
+                self._got.append(words)
+
+    def _piece(self, pcm, prompt):
+        """The words in one piece of sound, "" when nobody speaks in it."""
+        if sound.loudest(pcm) < sound.QUIET:
+            return ""
+        wav = self._wrap(pcm, prompt)
+        try:
+            with self._turn:
+                return clean(self._ask(wav))
+        finally:
+            for part in wav:
+                if isinstance(part, bytearray):
+                    sound.forget(part)
+
+    def _hear(self, pcm, hints, got=()):
         if self._state in ("off", "loading"):
             return Heard("", "loading")
         if self._state == "stopped" or not self._alive():
             self._again()
             return Heard("", "stopped")
-        if len(pcm) < sound.SHORTEST_S * sound.HEAR_RATE * 2:
-            return Heard("", "short")
+        got = [w for w in got if w]
+        if len(pcm) < _bytes(sound.SHORTEST_S):
+            return Heard(once(" ".join(got)), "" if got else "short")
         if sound.loudest(pcm) < sound.QUIET:
-            return Heard("", "quiet")
-        wav = self._wrap(pcm, hints)
+            return Heard(once(" ".join(got)), "" if got else "quiet")
+        # What comes next is likelier after what was said than among the picks.
+        prompt = ", ".join(hints)[:200] + "." if hints else ""
+        at, most = 0, min(len(pcm), _bytes(sound.LONGEST_S))
         try:
-            with self._turn:
-                words = clean(self._ask(wav))
+            while self.ahead and most - at > _bytes(WAITS_S):       # sent all at once
+                end = quietest(pcm, at + _bytes(CUT_FROM_S), at + _bytes(CUT_TO_S))
+                piece = pcm[at:end]
+                try:
+                    got.append(self._piece(piece, " ".join(got)[-BEFORE:] or prompt))
+                finally:
+                    sound.forget(piece)
+                at = end
+            piece = pcm[at:most]
+            try:
+                got.append(self._piece(piece, " ".join(got)[-BEFORE:] or prompt))
+            finally:
+                sound.forget(piece)
         except Exception as e:                       # noqa: BLE001
             # Its type alone: a message can hold what was being read.
             self.log("Hearing stopped (%s) and is being started again." % type(e).__name__)
             self._again()
             return Heard("", "stopped")
-        finally:
-            for part in wav:
-                if isinstance(part, bytearray):
-                    sound.forget(part)
+        words = clean(" ".join(w for w in got if w))
         return Heard(words, "" if words else "unclear")
 
     def _again(self):
@@ -223,9 +344,9 @@ class Hearing:
         self._close()
         threading.Thread(target=self._load, daemon=True).start()
 
-    def _wrap(self, pcm, hints):
-        """pcm as a WAV in a new bytearray, with the hints beside it: a tuple
-        whose bytearrays are overwritten after the turn."""
+    def _wrap(self, pcm, prompt):
+        """pcm as a WAV in a new bytearray, with what to expect beside it: a
+        tuple whose bytearrays are overwritten after the turn."""
         size = min(len(pcm) // 2 * 2, sound.LONGEST_S * sound.HEAR_RATE * 2)
         # whisper.cpp hears nothing in less than a second, and "yes" is less.
         padded = max(size + sound.HEAR_RATE // 2, int(1.2 * sound.HEAR_RATE) * 2)
@@ -234,7 +355,7 @@ class Hearing:
         view = memoryview(pcm)
         wav[44:44 + size] = view[:size]
         view.release()
-        return wav, tuple(hints)
+        return wav, prompt
 
     def _open(self):
         raise NotImplementedError
@@ -256,17 +377,20 @@ class Whisper(Hearing):
     stand-in is a Python script). model: the model's file."""
 
     name = "whisper.cpp"
+    ahead = True
 
     def __init__(self, command, model, log=lambda line: None, language="en", threads=None):
         super().__init__(log)
         self.command, self.model, self.language = [str(c) for c in command], Path(model), language
         self.threads = threads or max(1, min(THREADS_MOST, (os.cpu_count() or 2) // 2))
         self._proc = self._port = self._path = None
+        self._usual = None                  # seconds for a second of silence, as it loaded
 
     def _open(self):
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             self._port = s.getsockname()[1]
+        self._usual = None
         self._path = "/" + secrets.token_urlsafe(16)
         # The model is named from its own folder: whisper.cpp cannot open a
         # path with a letter outside the system's code page in it on Windows,
@@ -305,12 +429,40 @@ class Whisper(Hearing):
         finally:
             c.close()
 
+    def _limit(self, steps):
+        """Seconds a sound may take before it is given up: many times what
+        this computer needs, so that only one thing over and over meets it."""
+        if self._usual is None:
+            return 60
+        return min(20, max(3, 6 * self._usual * steps / window(1.2)))
+
     def _ask(self, wrapped):
-        wav, hints = wrapped
+        """whisper.cpp ends its work when the connection is closed, so one
+        that takes too long costs no more than the limit. It is tried once
+        more, looking further and told nothing, which is what mends it."""
+        wav, prompt = wrapped
+        steps = window((len(wav) - 44) / 2 / sound.HEAR_RATE)
+        began = time.time()
+        try:
+            text = self._ask_once(wav, prompt, steps)
+        except TimeoutError:
+            if self._usual is None:
+                raise
+            self.log("A sound took too long to hear and is tried once more.")
+            steps = min(CTX_MOST, steps + 256)
+            try:
+                return self._ask_once(wav, "", steps)
+            except TimeoutError:
+                return ""
+        if self._usual is None:
+            self._usual = time.time() - began
+        return text
+
+    def _ask_once(self, wav, prompt, steps):
         edge = "braino" + secrets.token_hex(12)
-        fields = dict(HOW, audio_ctx=str(window((len(wav) - 44) / 2 / sound.HEAR_RATE)))
-        if hints:
-            fields["prompt"] = ", ".join(hints)[:200]
+        fields = dict(HOW, audio_ctx=str(steps))
+        if prompt:
+            fields["prompt"] = prompt
         head = "".join('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n'
                        % (edge, k, v.replace("\r", " ").replace("\n", " "))
                        for k, v in fields.items())
@@ -323,7 +475,7 @@ class Whisper(Hearing):
         body[len(head) + len(wav):] = tail
         try:
             status, answer = self._request("POST", "/inference", body, {
-                "Content-Type": "multipart/form-data; boundary=" + edge})
+                "Content-Type": "multipart/form-data; boundary=" + edge}, self._limit(steps))
         finally:
             sound.forget(body)
         if status != 200:

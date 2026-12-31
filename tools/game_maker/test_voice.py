@@ -194,10 +194,11 @@ def test_a_turn_can_come_in_pieces():
         v.feed(bytearray(whole))
         v.drop()
         assert not any(v.ear._held) and v.done().why == "short"
-        long = bytearray(stand_ins.as_sound("b" * 2100))
+        long = bytearray(stand_ins.as_sound("".join("%03d" % n for n in range(700))))
         assert v.feed(long) is False and not any(long)      # full: the page may stop
         assert v.feed(bytearray(b"\x01\x02" * 50)) is False
-        assert "b" * 1900 in v.done().text
+        heard = v.done().text.replace(" ", "")
+        assert 1900 < len(heard) < 2020 and heard.startswith("000001") and "640641" in heard, len(heard)
         v.feed(bytearray(whole))
     finally:
         v.stop()
@@ -206,7 +207,7 @@ def test_a_turn_can_come_in_pieces():
 
 
 def test_whisper_is_told_how_much_to_look_at():
-    assert hear.window(1.2) == 156 and hear.window(25) == 1346
+    assert hear.window(1.2) == hear.CTX_LEAST == 512 and hear.window(25) == 1346
     assert hear.window(29) == hear.CTX_MOST
     sent = []
 
@@ -215,9 +216,74 @@ def test_whisper_is_told_how_much_to_look_at():
             sent.append(bytes(body))
             return 200, b'{"text": "ok"}'
 
-    Told(["x"], "x")._ask(Told(["x"], "x")._wrap(bytearray(32000 * 10), ("Rain clouds", "Rocks")))
+    Told(["x"], "x")._ask(Told(["x"], "x")._wrap(bytearray(32000 * 10), "Rain clouds, Rocks."))
     assert b'name="audio_ctx"\r\n\r\n608\r\n' in sent[0], sent[0][:400]
-    assert b'name="prompt"\r\n\r\nRain clouds, Rocks\r\n' in sent[0]
+    assert b'name="prompt"\r\n\r\nRain clouds, Rocks.\r\n' in sent[0]
+
+
+def test_a_long_turn_is_heard_while_it_is_said():
+    asked = []
+
+    class Watched(hear.Whisper):
+        def _ask_once(self, wav, prompt, steps):
+            asked.append((time.time(), len(wav), prompt))
+            return super()._ask_once(wav, prompt, steps)
+
+    ear = Watched([sys.executable, "-B", str(HERE / "voice" / "stand_ins.py"), "whisper-server"],
+                  HERE / "voice" / "stand_ins.py")
+    assert ear.start()
+    try:
+        # A letter is a hundredth of a second; the spaces are the quietest.
+        said = "".join("%-100s" % (w * 12) for w in ("one ", "two ", "six ", "ten ", "red ", "sun "))
+        whole = stand_ins.as_sound(said * 2)
+        del asked[:]
+        for at in range(0, len(whole), 16000):
+            assert ear.feed(bytearray(whole[at:at + 16000])) is True
+        end = time.time() + 20
+        while ear._worker and time.time() < end:
+            time.sleep(0.01)
+        ahead = len(asked)
+        assert ahead >= 3, "nothing was heard before the button was let go"
+        assert asked[0][2] == "" and "one" in asked[1][2], "a piece is not told what came before"
+        got = ear.done(("Rocks",)).text
+        assert len(asked) == ahead + 1 and asked[-1][1] < 4 * 32000, "the rest was not only the rest"
+        for w in ("one", "two", "six", "ten", "red", "sun"):
+            assert w in got, got
+        assert not any(ear._held) and ear._got == []
+        # The same all at once, and a turn thrown away while a piece is heard.
+        assert "sun" in ear.hear(bytearray(whole)).text
+        ear.feed(bytearray(whole))
+        ear.drop()
+        time.sleep(0.3)
+        assert ear._got == [] and ear.done().why == "short"
+    finally:
+        ear.stop()
+
+
+def test_a_hearing_that_runs_on_is_ended():
+    tried, said = [], []
+
+    class Slow(hear.Whisper):
+        def _request(self, method, path, body=None, headers=None, timeout=30):
+            tried.append((timeout, bytes(body)))
+            if len(tried) < runs_on:
+                raise TimeoutError
+            return 200, b'{"text": "yes"}'
+
+        def _alive(self):
+            return True
+
+    loud = stand_ins.as_sound("hello there" + " " * 40)
+    for runs_on, text in ((2, "yes"), (3, "")):
+        del tried[:]
+        slow = Slow(["x"], "x", said.append)
+        slow._state, slow._usual = "ready", 0.1
+        got = slow.hear(bytearray(loud), ("Rocks",))
+        assert got == (text, "" if text else "unclear") and slow.state() == "ready"
+        assert [t for t, _b in tried] == [3, 3], tried
+        assert b"Rocks" in tried[0][1] and b"Rocks" not in tried[1][1]
+    slow._usual = 1.0                       # a slow computer is given longer
+    assert slow._limit(1500) > slow._limit(512) > 3 and len(said) == 2
 
 
 def test_sound_that_cannot_be_wiped_is_refused():
@@ -252,7 +318,11 @@ def test_noises_are_no_words():
 def test_one_thing_over_and_over_is_said_once():
     assert hear.clean("On the cat. " * 40) == "On the cat."
     assert hear.clean("On the cat.\n On the cat. On the cat. On the cat. On the") == "On the cat. On the"
-    for said in ("no no no", "very very big", "Tap, tap, tap!", "an analog clock"):
+    assert hear.clean("Make it faster. make it faster!") == "Make it faster."
+    assert hear.clean("yes Rain clouds Rain clouds Rain clouds") == "yes Rain clouds"
+    assert hear.clean("no " * 30) == "no"
+    for said in ("no no no", "very very big", "Tap, tap, tap!", "an analog clock",
+                 "a fox and a fox cub and a hen"):
         assert hear.clean(said) == said
 
 
