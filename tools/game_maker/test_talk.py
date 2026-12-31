@@ -314,6 +314,47 @@ def test_no_card_with_words_nobody_read():
     talk.read()
     assert not talk.unread()
 
+    # The same after a line was taken out and in an older version: the card is
+    # asked for with the very game on the screen.
+    def held_back():
+        try:
+            weld.for_card(talk.description, "no engine here")
+        except weld.Unread as no:
+            assert [p for p, _w in no.words] == talk.unread()
+            return {w for _p, w in no.words}
+        except weld.WeldError:      # past the reading: only the engine is missing
+            assert not talk.unread()
+        return set()
+    talk, told = open_talk(StandIn())
+    talk.text("a quiz about volcanoes")
+    talk.pick("together", "model")
+    finish(talk)
+    older, asks = talk.table.now.n, [i["ask"] for i in talk.description["choose"]["items"]]
+    talk.read(["/choose/items/0"])
+    assert talk.edit([{"remove": "/choose/items/0"}]).get("version")
+    assert held_back() >= set(asks[1:]), "a line nobody read came into the place of one that was"
+    talk.read()
+    assert not held_back()
+    assert talk.open(older)
+    assert not held_back(), "it says the same there, and that was read"
+    # What only the older version has is read in no other.
+    talk, told = open_talk(StandIn())
+    talk.text("a quiz about volcanoes")
+    talk.pick("together", "model")
+    finish(talk)
+    older, gone = talk.table.now.n, talk.description["choose"]["items"][0]["ask"]
+    assert talk.edit([{"remove": "/choose/items/0"}]).get("version")
+    talk.read()
+    assert not held_back()
+    assert talk.open(older)
+    assert gone in held_back() and not held_back() & set(asks[1:])
+    talk.make()
+    told.clear()
+    talk.press("card")
+    assert says(told)[0].startswith(lines.fill("read_first"))
+    talk.read()
+    assert not held_back()
+
 
 class Late(StandIn):
     """A model whose lines come once `first` has been done: a person was quicker."""
