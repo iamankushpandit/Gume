@@ -456,14 +456,6 @@ void placeOn(Ui::Renderer& canvas) {
     run.ah = static_cast<int16_t>(run.gfx->height() - run.oy);
 }
 
-/* The console's one switch for the Wi-Fi station, as WifiRest.h asks it. */
-struct BoardStation {
-    Board& board;
-    bool resting() const { return board.wifiResting(); }
-    void rest() { board.restWifiForSleep(); }
-    void wake() { board.wakeWifiFromSleep(); }
-};
-
 }  // namespace
 
 WasmApp& wasmApp() {
@@ -572,11 +564,17 @@ void WasmApp::start(AppContext& host) {
 
     logLine("---- %s.wasm, runtime wasm3 %s, area %dx%d", open_, M3_VERSION, run.aw, run.ah);
     logHeap("before load");
-    restWifi(host);
+    /* No game can reach the internet, and the memory Wi-Fi holds is the game's:
+     * away until it closes, whatever covers it meanwhile (WifiAway.h). The
+     * tenth of a second this waits is under the opening screen. */
+    Board& board = static_cast<GameHost&>(host).board();
+    board.restWifi(WifiAway::CardGame);
+    board.putWifiAwayNow();
+    logHeap("wifi away");
     readBest();
     /* The stack first, while the heap still has its one large block. How
      * much is WasmDepth::stackFor()'s, by what is free now: with the Wi-Fi
-     * station stopped (restWifi() above) and the file freed once it is
+     * station away (above) and the file freed once it is
      * compiled, the 4-inch board has about 39 to 47 KB here. */
     uint32_t nativeStack = 0;
     for (uint32_t want = nativeStack_ ? nativeStack_ : WasmDepth::stackFor(ESP.getFreeHeap());
@@ -857,39 +855,6 @@ void WasmApp::renderDynamic(AppContext& host) {
     ++run.totalFrames;
 }
 
-/* SPIKE: no app can reach the network, so while one runs the Wi-Fi station
- * is stopped the way the console stops it after five minutes asleep --
- * esp_wifi_stop(), the driver and Bluetooth kept -- and started again when
- * the app closes. The cast is the spike's: the screen is a system app, so
- * the context it is given is the runtime. A product would make this a
- * service the runtime offers an app, not the board in an app's hands. */
-void WasmApp::restWifi(AppContext& host) {
-    BoardStation station{static_cast<GameHost&>(host).board()};
-    if (station.resting()) return;
-    const uint32_t before = ESP.getFreeHeap();
-    if (!wifi_.open(station)) {
-        logLine("wifi: no station to stop");
-        return;
-    }
-    logLine("wifi: station stopped for the app, heap %u -> %u", static_cast<unsigned>(before),
-            static_cast<unsigned>(ESP.getFreeHeap()));
-}
-
-void WasmApp::wakeWifi(AppContext& host) {
-    BoardStation station{static_cast<GameHost&>(host).board()};
-    wifi_.close(station);
-}
-
-/* Waking from sleep started the station again, and an app still running
- * wants it stopped. The screen saver left it stopped: nothing to do, and it
- * is still this app's to start (WifiRest.h). */
-void WasmApp::resume(AppContext& host, uint32_t awayMs) {
-    (void)awayMs;
-    if (!run.ok) return;
-    BoardStation station{static_cast<GameHost&>(host).board()};
-    if (wifi_.back(station)) logLine("wifi: station stopped again for the app");
-}
-
 void WasmApp::end(AppContext& host) {
     closeMark();
     if (run.startedMs) {
@@ -898,7 +863,8 @@ void WasmApp::end(AppContext& host) {
     }
     giveBack();
     writeBest();      // the first moment a small board has room for it
-    wakeWifi(host);   // after both: starting takes memory the game had
+    /* After both: starting takes memory the game had. */
+    static_cast<GameHost&>(host).board().wakeWifi(WifiAway::CardGame);
     if (run.log.appUnheard()) {
         logLine("app: %lu more lines not heard (%u a second at most)",
                 static_cast<unsigned long>(run.log.appUnheard()),

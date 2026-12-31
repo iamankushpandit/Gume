@@ -39,6 +39,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
   practice record makes room; System Info shows how full it is.
 - **The Bluetooth beacon switched off gives its memory back at once** on an ESP32
   board. It used to keep it until the next restart on a console with Wi-Fi.
+- **An ESP32 board comes back to its Wi-Fi network after sleep and after a game
+  from a card.** A router now and then refuses a console that has just left; it is
+  asked again a second later, not six hours later. Meanwhile a card game has
+  about 30 KB more memory than before.
 - **State Maps, Guess the Flag and State Flags show their Level button
   whole.** The picture's frame covered it.
 - **No words are cut on a tablet in Fractions, Color Mix, Shape & Color,

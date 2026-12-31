@@ -32,7 +32,6 @@
 #include <stdint.h>
 
 #include "engine/Game.h"
-#include "wasm/WifiRest.h"
 
 class WasmApp : public AppGame {
 public:
@@ -69,14 +68,11 @@ public:
     void renderStatic(AppContext& host) override;
     void renderDynamic(AppContext& host) override;
     void end(AppContext& host) override;
-    void resume(AppContext& host, uint32_t awayMs) override;
     Keep keepsGame() const override { return Keep::No; }
 
 private:
     void load(AppContext& host);
     void start(AppContext& host);
-    void restWifi(AppContext& host);
-    void wakeWifi(AppContext& host);
 
     char name_[32] = "";   // nothing chosen: begin() finds no file and says so
     char open_[32] = "";   // the one begin() took: name_ may move on under it
@@ -85,7 +81,6 @@ private:
     bool shownError_ = false;
     bool cleared_ = false;      // its area was cleared while it was being played
     bool startOver_ = false;    // it did not draw its picture again: load it afresh
-    WifiRest wifi_;             // whether this screen stopped the Wi-Fi station
 };
 
 WasmApp& wasmApp();

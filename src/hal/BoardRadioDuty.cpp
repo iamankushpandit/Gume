@@ -19,7 +19,7 @@
  * after a wake.
  *
  * It reuses the station rest the panel's sleep already has
- * (restWifiForSleep() / wakeWifiFromSleep()): one flag, wifiResting_, one
+ * (restWifi() / wakeWifi()): one record of who wants it away, one
  * way down and one way up, and tickTimeSync() already sits still while it is
  * set. While the panel sleeps the rule is the same; the runtime leaves
  * the radio to this on such a device rather than wake it with the panel.
@@ -46,7 +46,7 @@ void Board::tickRadioDuty() {
     const uint32_t now = millis();
     const bool due = radioWorkDue(now);
 
-    if (wifiResting_) {
+    if (wifiResting()) {
         if (!due) return;
         if (wifiHolds_ == 0 && radioRetryAtMs_ != 0 &&
             static_cast<int32_t>(now - radioRetryAtMs_) < 0) {
@@ -55,7 +55,7 @@ void Board::tickRadioDuty() {
         radioRetryAtMs_ = 0;
         Serial.println(wifiHolds_ > 0 ? "[radio] held up by a screen: starting the station"
                                       : "[radio] network work due: starting the station");
-        wakeWifiFromSleep();
+        wakeWifi(WifiAway::Any);
         radioUpSinceMs_ = now;
         return;
     }
@@ -75,7 +75,7 @@ void Board::tickRadioDuty() {
         Serial.println(hasWifiCredentials() ? "[radio] network work done: stopping the station"
                                             : "[radio] no network saved: the station stays off");
     }
-    restWifiForSleep();
+    restWifi(WifiAway::Duty);
 }
 
 void Board::holdWifi(bool on) {
@@ -83,10 +83,10 @@ void Board::holdWifi(bool on) {
         if (wifiHolds_ < 255) ++wifiHolds_;
         /* At once rather than at the next tick: the screen holding it is
          * about to scan. */
-        if (wifiResting_ && RadioDuty::stationOnDemand()) {
+        if (wifiResting() && RadioDuty::stationOnDemand()) {
             Serial.println("[radio] held up by a screen: starting the station");
             radioRetryAtMs_ = 0;
-            wakeWifiFromSleep();
+            wakeWifi(WifiAway::Any);
             radioUpSinceMs_ = millis();
         }
     } else if (wifiHolds_ > 0) {

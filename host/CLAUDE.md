@@ -522,10 +522,10 @@ do not remove that line from an image's inittab.
 **`RadioDuty` is the firmware's half of `wifi = on-demand`** (`src/hal/RadioDuty.h`,
 `BoardRadioDuty.cpp`; the ESP32 answers no, `src/HostRadioDuty.cpp` reads the
 profile). The runtime's `tickRadioDuty()` starts the station through the same
-`wakeWifiFromSleep()` sleep uses when the clock is unsynced or due a resync,
+`wakeWifi()` sleep uses when the clock is unsynced or due a resync,
 when the daily update check is due, or while a screen holds it
 (`Board::holdWifi()`, the Wi-Fi screen), and rests it with
-`restWifiForSleep()` after at least `MIN_UP_MS` once nothing is due, or after
+`restWifi()` after at least `MIN_UP_MS` once nothing is due, or after
 `MAX_UP_MS` with a retry `RETRY_AFTER_MS` later. On the host both go through
 `HostWifiOs::sleepRadio()`. It adds no request: the jobs are the firmware's
 existing ones.

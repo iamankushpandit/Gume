@@ -383,7 +383,7 @@ private:
     void tickDeepSleep(uint32_t nowMs);
     uint32_t deepSleepDueMs_ = 0;
     /* The panel has been asleep SleepPower::STATION_REST_AFTER_MS: stop the
-     * Wi-Fi station until the next wake (Board::restWifiForSleep()). */
+     * Wi-Fi station until the next wake (Board::restWifi()). */
     void tickStationRest(uint32_t nowMs);
     uint32_t stationRestDueMs_ = 0;
 

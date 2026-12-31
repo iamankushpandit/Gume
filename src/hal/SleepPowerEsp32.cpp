@@ -13,7 +13,11 @@
 #include "SleepPower.h"
 
 #include <Arduino.h>
+#include <WiFi.h>
+#include <esp_sntp.h>
 #include <esp_wifi.h>
+
+#include <atomic>
 
 namespace SleepPower {
 
@@ -41,30 +45,57 @@ void restoreClock() {
     savedCpuMhz = 0;
 }
 
+namespace {
+std::atomic<uint32_t> refused_{0};
+
+/* The three the core does not ask again after (WiFiGeneric.cpp,
+ * _isReconnectableReason()). After any other it does so itself, and a second
+ * voice would only break off its try. */
+void countRefusals() {
+    static bool listening = false;
+    if (listening) return;
+    listening = true;
+    WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t info) {
+        const uint8_t why = info.wifi_sta_disconnected.reason;
+        if (why == WIFI_REASON_AUTH_FAIL || why == WIFI_REASON_ASSOC_FAIL || why == WIFI_REASON_CONNECTION_FAIL) {
+            refused_.fetch_add(1);
+        }
+    }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+}
+}  // namespace
+
 bool stopStation() {
-    /* Not initialised (no network was ever configured, or the Wi-Fi screen
-     * left it off) answers an error here, and there is nothing to stop. */
+    /* No driver: no network was ever set up, or it is away already. */
     wifi_mode_t mode = WIFI_MODE_NULL;
-    if (esp_wifi_get_mode(&mode) != ESP_OK || (mode & WIFI_MODE_STA) == 0) {
-        return false;
-    }
+    if (esp_wifi_get_mode(&mode) != ESP_OK || (mode & WIFI_MODE_STA) == 0) return true;
+    /* Nothing may ask the network for the time while it goes. */
+    if (sntp_enabled()) sntp_stop();
     /* A disconnect we asked for arrives as ASSOC_LEAVE, which is the one
      * reason the core never answers with a reconnect of its own. */
     esp_wifi_disconnect();
-    /* esp_wifi_stop(), not WiFi.mode(WIFI_OFF): the core's mode() follows the
-     * stop with esp_wifi_deinit(), and this keeps the driver. The core's own
-     * record that the radio was started is left set on purpose, so that the
-     * next WiFi.mode(WIFI_STA) still returns early and nothing in the core
-     * tries to start it a second time behind our back. */
     return esp_wifi_stop() == ESP_OK;
 }
+
+/* The core's mode() stops the driver once more, which does nothing to one
+ * that is stopped, and then takes it down. */
+void giveBackStation() { WiFi.mode(WIFI_OFF); }
 
 bool startStation() {
     /* STA_START, which this raises, is where the core re-applies modem sleep
      * (WiFi.setSleep()'s stored choice) and resets the status to
      * disconnected. */
+    wifi_mode_t mode = WIFI_MODE_NULL;
+    if (esp_wifi_get_mode(&mode) != ESP_OK || (mode & WIFI_MODE_STA) == 0) return true;   // there was none
     return esp_wifi_start() == ESP_OK;
 }
+
+void waitForRadio() { vTaskDelay(pdMS_TO_TICKS(5)); }
+
+bool joinNeedsAskingAgain() {
+    countRefusals();
+    return true;
+}
+uint32_t joinsRefused() { return refused_.load(); }
 
 bool stationRestsForCardGames() { return true; }
 

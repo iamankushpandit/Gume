@@ -116,7 +116,7 @@ void BrainoApp::enterSleep() {
 void BrainoApp::tickStationRest(uint32_t nowMs) {
     if (board_.wifiResting()) return;
     if (static_cast<int32_t>(nowMs - stationRestDueMs_) < 0) return;
-    board_.restWifiForSleep();
+    board_.restWifi(WifiAway::Sleep);
     /* A station that would not stop is not retried every 100 ms. */
     stationRestDueMs_ = nowMs + SleepPower::STATION_REST_AFTER_MS;
 }
@@ -162,7 +162,7 @@ void BrainoApp::wakeFromSleep() {
         SleepPower::restoreClock();
         /* Where the station is on demand, waking the panel is not work for
          * it: Board::tickRadioDuty() starts it when something is due. */
-        if (!RadioDuty::stationOnDemand()) board_.wakeWifiFromSleep();
+        if (!RadioDuty::stationOnDemand()) board_.wakeWifi(WifiAway::Sleep);
         board_.displayWake();
         /* The lock screen's first paint goes inside the guard as well. The
          * panel has to be painted in the same frame it lights -- otherwise it
