@@ -287,7 +287,7 @@ def listen(words, content=False):
     who = _WHO.search(text)
     if who and not _GAMEY.search(text[:who.start()]):
         return Heard("away", "", shown, cut, "who")
-    if is_away(text, content and not _ME.search(text)):
+    if is_away(text, content and not _ME.search(_ANYBODY.sub(" ", text))):
         return Heard("away", "", shown, cut)
     return Heard("ok", rest, shown, cut)
 
@@ -330,6 +330,9 @@ def gone(text):
 
 
 _ME = re.compile(r"(?<!\w)(?:i|me|my|mine|we|us|our|you|your)(?!\w)")
+
+# "How do you spell 7?", "What do you call a baby dog?": that is anybody, not the maker.
+_ANYBODY = re.compile(r"^(?:how (?:do|would|can) you (?:write|spell|say|count)|what do you call)\b(?! (?:me|my|this|yourself|your)\b)")
 
 
 def is_away(text, content=False):

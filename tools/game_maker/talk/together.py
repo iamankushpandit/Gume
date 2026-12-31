@@ -103,7 +103,7 @@ class Together:
             if no:
                 return "no", no
             return self.take(rest, game) if re.search(r"\w", rest) else ("more", "")
-        if step in ("answer", "wrong") and _NUMBER.search(same(self.new["ask"]) + " " + match.figures(self.new["ask"].lower())):
+        if step in ("answer", "wrong") and not match.asks_the_word(self.new["ask"]) and _NUMBER.search(same(self.new["ask"]) + " " + match.figures(self.new["ask"].lower())):
             text = _LEAD.sub("", text.strip())
             if step == "answer":
                 text = number(text)
@@ -117,7 +117,7 @@ class Together:
                 no = self._no(step, w)
                 if no:
                     return "no", no
-            return self._several(step, list({same(w): w for w in words}.values()), game)
+            return self._several(step, list({self._key(w): w for w in words}.values()), game)
         two = re.split(r"\s*(?:,|\band\b|\bwith\b)\s*", text)
         if step == "a" and len(two) == 2 and all(re.search(r"\w", t) for t in two):
             no = self._word("a", two[0], game)
@@ -133,9 +133,13 @@ class Together:
         item, self.new = self.new, {}
         return "whole", [item]
 
+    def _key(self, text):
+        """What makes two answers the same one."""
+        return wall_in.flat(text) if match.asks_the_word(self.new.get("ask", "")) else same(text)
+
     def _several(self, step, words, game):
         if step == "wrong":
-            words = [w for w in words if same(w) != same(self.new["answer"])][:3]
+            words = [w for w in words if self._key(w) != self._key(self.new["answer"])][:3]
             if not words:
                 return "no", "ours_wrong_right"
             self.new["wrong"] = words
