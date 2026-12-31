@@ -22,7 +22,7 @@ import re
 from dataclasses import dataclass, field
 
 from . import actions, first, match as words
-from .table import Refused, checked
+from .table import Refused, change
 
 COLOURS = {"black": "ink", "dark": "night", "night": "night", "white": "white", "yellow": "sun", "orange": "orange", "red": "red",
            "pink": "pink", "purple": "violet", "violet": "violet", "blue": "blue", "light blue": "sky", "sky": "sky", "green": "green",
@@ -356,7 +356,7 @@ def _colour(text, bare, game):
         g = copy.deepcopy(game)
         g["look"] = {"ground": ground, "ink": ink, "accent": accent}
         try:
-            checked(g, tries=0)
+            change(g, [])
         except Refused:
             continue        # it could not be read
         return _changed(g, "change_colour", {}, "a new colour")

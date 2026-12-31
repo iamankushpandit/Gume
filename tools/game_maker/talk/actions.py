@@ -41,6 +41,8 @@ def names(game):
                 out["player"] = t["name"].lower()
             elif t["touch"] == "point" and "thing" not in out:
                 out.update(thing(t["name"]))
+        if "thing" not in out:      # nothing to catch: what it stays away from
+            out.update({"things": match.many(t["name"].lower()) for t in game["move"]["things"] if t["moves"] != "player"})
     elif part == "board":
         for t in game["board"]["legend"].values():
             if t["is"] == "player":
@@ -201,7 +203,7 @@ def _do_topic(g, guess, topic):
         first.pairs_of(g, topic)
         return Done({"things": "the same picture twice" if topic == "same pictures" else topic}, topic)
     if part == "sort":
-        g["sort"] = first.bins_of(topic)
+        first.bins_of(g, topic)
         return Done({"things": topic}, topic)
     first.ask(g, topic)
     first.call(g, "%s Quiz" % topic)

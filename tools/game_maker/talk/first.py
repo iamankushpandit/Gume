@@ -13,14 +13,13 @@ A stand-in for describe/start.py and describe/ready/, until they are there.
 Everything here is ready-made; nothing waits for a model.
 """
 
+import copy
 import re
 
 from . import maps, match
 
-try:
-    from describe import pictures as _library
-except ImportError:
-    _library = None
+from describe import pictures as _library
+from describe import ready
 
 FRENCH = [tuple(x.split(":")) for x in (
     "a:avion:plane b:ballon:ball c:chat:cat d:dauphin:dolphin e:escargot:snail f:fleur:flower g:gâteau:cake h:hibou:owl "
@@ -33,24 +32,27 @@ SETS = {
     "numbers": [(c, "", "") for c in "123456789"],
     "hindi letters": [(c, "", "") for c in "अआइईउऊएऐओऔकखगघचछजझटठ"],
 }
-PAIRS = {
-    "same pictures": [(p, p, p, p) for p in "cat dog sun moon star tree fish bird".split()],
-    "animals and their babies": [("cat", "kitten", "cat", "kitten"), ("hen", "chick", "hen", "chick"), ("cow", "calf", "cow", ""),
-                                 ("dog", "puppy", "dog", ""), ("sheep", "lamb", "sheep", ""), ("horse", "foal", "horse", ""),
-                                 ("duck", "duckling", "duck", ""), ("bear", "cub", "bear", "")],
-    "opposites": [(a, b, "", "") for a, b in (("hot", "cold"), ("big", "small"), ("up", "down"), ("day", "night"), ("wet", "dry"),
-                                              ("fast", "slow"), ("open", "shut"), ("old", "new"))],
-}
-BINS = {
-    "rubbish": ("Paper Glass Food", "Newspaper:0 Letter:0 Box:0 Bottle:1 Jar:1 Peel:2 Crust:2 Core:2"),
-    "animals by where they live": ("Land Sea Air", "Lion:0 Horse:0 Shark:1 Octopus:1 Crab:1 Eagle:2 Bee:2 Robin:2"),
-    "fruit or vegetables": ("Fruit Vegetable", "Apple:0 Pear:0 Mango:0 Lemon:0 Carrot:1 Potato:1 Onion:1 Leek:1"),
-}
-COLOURS = (("the sky by day", "blue"), ("a ripe banana", "yellow"), ("grass", "green"), ("snow", "white"), ("a strawberry", "red"),
-           ("a pumpkin", "orange"), ("an elephant", "grey"), ("a flamingo", "pink"), ("coal", "black"), ("chocolate", "brown"))
-READY_TOPICS = ("adding", "sums", "counting", "colours", "times tables")
+PAIRS = [(p, p, p, p) for p in "cat dog sun moon star tree fish bird".split()]
+# What the questions call a ready set, where it has another name there.
+READY = {"animals and their babies": "animals and babies", "rubbish": "litter", "animals by where they live": "where animals live",
+         "fruit or vegetables": "fruit and vegetables", "sums": "adding"}
 START, NEXT, AGAIN = ("Start", "play"), ("Next", "play"), ("Again", "again")
 _SHAPES = {"player": "robot", "point": "star", "life": "storm_cloud", "goal": "gem"}
+
+
+def find(topic, part):
+    """The ready block of this part about a topic, or None."""
+    found = ready.find(READY.get(topic, topic), part) if topic else None
+    return copy.deepcopy(found.blocks[part]) if found else None
+
+
+def pictures_of(g, items):
+    """The pictures these things name, put into the game; the rest go."""
+    for item in items:
+        for key in ("picture", "a_picture", "b_picture"):
+            if key in item:
+                g["pictures"].setdefault(item[key], {"library": item[key]})
+    drop_unused(g, list(g["pictures"]))
 
 
 def up(text):
@@ -60,7 +62,7 @@ def up(text):
 def picture(game, name, role="point"):
     """The key of a picture for `name`, put into the game if it was not
     there, and whether it is really that thing."""
-    found = _library.find(name) if _library else re.sub(r"\W+", "_", name.lower())[:16]
+    found = _library.find(name)
     key = found or _SHAPES[role]
     game["pictures"].setdefault(key, {"library": key})
     return key, bool(found)
@@ -255,61 +257,29 @@ def redraw(g, wide=0, high=0):
 
 # ---- cards
 def _cards(g, guess):
-    pairs_of(g, next((t for t in PAIRS if guess.topic and guess.topic.split()[0] in t), "same pictures"),
-             min(max(guess.numbers.get("goal", 6), 3), 8))
+    pairs_of(g, guess.topic, min(max(guess.numbers.get("goal", 6), 3), 8))
     call(g, "Find the Pairs", "Turn two over.", "Turn two cards over and find the pairs.")
     g["pages"] = [page("start", ["{title}"], START), page("play", ["{score} pairs"]), page("end", ["All found!"], AGAIN)]
 
 
 def pairs_of(g, topic, many=0):
     old = g.get("cards", {}).get("pairs", [])
-    pairs = []
-    for a, b, pa, pb in PAIRS[topic if topic in PAIRS else "same pictures"][:many or len(old)]:
-        pair = {"a": up(a), "b": up(b)}
-        for key, pic in (("a_picture", pa), ("b_picture", pb)):
-            if pic:
-                pair[key] = pic
-                g["pictures"][pic] = {"library": pic}
-        pairs.append(pair)
-    g["cards"] = {"pairs": pairs}
-    drop_unused(g, list(g["pictures"]))
+    block = find(topic, "cards") or {"pairs": [{"a": up(a), "b": up(b), "a_picture": pa, "b_picture": pb} for a, b, pa, pb in PAIRS]}
+    block["pairs"] = block["pairs"][:many or len(old)]
+    g["cards"] = block
+    pictures_of(g, block["pairs"])
 
 
 def pairs_topic(g):
+    """The ready set these pairs are of, or ""."""
     have = g["cards"]["pairs"][0]
-    return next((t for t, ps in PAIRS.items() if (up(ps[0][0]), up(ps[0][1])) == (have["a"], have["b"])), "")
+    return next((name for name, s in ready.SETS.items() if have in s.blocks.get("cards", {}).get("pairs", [])), "")
 
 
 # ---- a quiz
-def quiz(topic, tables=()):
-    """Questions that need no writing: sums, or colours."""
-    if topic == "colours":
-        return [{"ask": "What colour is %s?" % t, "answer": c, "wrong": [w for w in ("red", "blue", "green", "white", "black") if w != c][:3]}
-                for t, c in COLOURS]
-    if topic == "counting":
-        return [{"ask": "How many?", "picture": p, "count": n, "answer": str(n), "wrong": [str(n + 1), str(n - 1 or n + 3), str(n + 2)]}
-                for p, n in (("star", 3), ("apple", 5), ("fish", 4), ("bird", 7), ("flower", 6), ("star", 8), ("ball", 2), ("apple", 9),
-                             ("fish", 1), ("tree", 10))]
-    out = []
-    for i in range(40):
-        if topic == "times tables":
-            a, b, sign = (tables or (2, 5))[i % len(tables or (2, 5))], i * 3 % 9 + 2, "x"
-        else:
-            a, b, sign = i % 7 + 2, i * 3 % 5 + 1, "+"
-        right = a * b if sign == "x" else a + b
-        wrong = [str(n) for n in (right + 1, right - 1, right + 2)]
-        q = {"ask": "%d %s %d = ?" % (a, sign, b), "answer": str(right), "wrong": wrong}
-        if "13" not in [str(right), str(a), str(b)] + wrong and q["ask"] not in [o["ask"] for o in out]:
-            out.append(q)
-    return out[:20]
-
-
 def ask(g, topic, tables=()):
-    g["choose"] = {"order": "mixed", "items": quiz(topic, tables)}
-    for q in g["choose"]["items"]:
-        if "picture" in q:
-            g["pictures"][q["picture"]] = {"library": q["picture"]}
-    drop_unused(g, list(g["pictures"]))
+    g["choose"] = (ready.tables(tables) if tables else None) or find(topic, "choose") or find("adding", "choose")
+    pictures_of(g, g["choose"]["items"])
 
 
 def _choose(g, guess):
@@ -352,15 +322,13 @@ def _beat(g, guess):
 
 
 # ---- sorting
-def bins_of(topic):
-    names, items = BINS[topic if topic in BINS else "rubbish"]
-    return {"bins": [{"name": n} for n in names.split()],
-            "items": [{"thing": t, "bin": int(b)} for t, b in (x.split(":") for x in items.split())]}
+def bins_of(g, topic):
+    g["sort"] = find(topic, "sort") or find("rubbish", "sort")
+    pictures_of(g, g["sort"]["items"])
 
 
 def _sort(g, guess):
-    said = " ".join([guess.topic] + guess.examples)
-    g["sort"] = bins_of(next((t for t in BINS if any(w in said for w in t.split() if len(w) > 4)), "rubbish"))
+    bins_of(g, " ".join([guess.topic] + guess.examples))
     call(g, "Where Does It Go?", "Put each where it belongs.", "Put each thing where it belongs.")
     g["pages"] = [page("start", ["{title}"], START), page("play", ["{n} of {of}"]), page("right", ["Yes!"], NEXT),
                   page("wrong", ["Not there."], NEXT), page("end", ["{score} right"], AGAIN)]

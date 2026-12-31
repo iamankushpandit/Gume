@@ -196,6 +196,8 @@ class Slot:
         try:
             got = work(stop)
         except Exception:       # a mistake in there must not end the talk
+            if self.inline:
+                raise           # but a test is to see it
             got = None
         if not stop.is_set():
             then(got)

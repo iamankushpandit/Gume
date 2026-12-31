@@ -44,14 +44,14 @@ def judge(line):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     wrong = {}
-    lines = [line for name in ("unseen_talk.json", "unseen_talk_2.json")
+    lines = [line for name in ("unseen_talk.json", "unseen_talk_2.json", "unseen_talk_3.json")
              for line in json.loads((HERE / name).read_text(encoding="utf-8"))["lines"]]
     for line in lines:
         bad = judge(line)
         wrong.setdefault(line["kind"], []).append(bool(bad))
         if bad:
             print("%-12s %s\n             -> %s" % (line["kind"], line["say"], bad))
-    for name in ("ideas.json", "more_ideas.json", "unseen_ideas.json", "unseen_ideas_2.json"):
+    for name in ("ideas.json", "more_ideas.json", "unseen_ideas.json", "unseen_ideas_2.json", "unseen_ideas_3.json"):
         for idea in json.loads((HERE / name).read_text(encoding="utf-8"))["ideas"]:
             h = wall_in.listen(idea["idea"])
             wrong.setdefault("ideas", []).append(h.kind != "ok" or h.cut)

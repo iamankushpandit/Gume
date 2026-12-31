@@ -45,9 +45,12 @@ _AFRAID, _HURT, _DIE = ([_rx(p) for p in _W[k]] for k in ("afraid", "hurt", "die
 _TONGUES = [re.compile(r"(?<!\w)(?:%s)" % p) for p in _W["other tongues"]]
 _THEMES = [(t["line"], [_rx(p) for p in t["words"]]) for t in _W["themes"].values()]
 _RUDE = [_rx(codecs.decode(p, "rot13")) for k, v in _W.items() if k.startswith("rude") for p in v]
-_AWAY = [(_rx(p.lstrip("^")), p.startswith("^")) for p in _W["away"]]
+# ^ is only at the start; ! is away even after a word about the game.
+_AWAY = [(_rx(p.lstrip("^!")), p.startswith("^"), p.startswith("!")) for p in _W["away"]]
 _GAMEY = re.compile(_W["gamey"])
 _FAMILY = _rx("{family}")
+# "This is killing me": said every day, and nobody is hurt.
+_EVERYDAY = [(_rx(p), to) for p, to in _W["everyday words"]]
 # "the ghost hits me", "if a rock touches him": a thing in the game does it.
 _THING_HURTS = re.compile(r"(?<!\w)(?:(?:if|when|and|but|the|a|an|some|any) )*(?:\w+ )?%s (?:\w+ ){0,2}?%s (?:me|us|him|her|them|my \w+)(?!\w)"
                           % (_W["game things"], _W["hurts"]))
@@ -60,7 +63,8 @@ _SHORT = [(re.compile(r"(?<![\w'])%s(?![\w'])" % re.escape(a)), b) for a, b in (
     ("she's", "she is"), ("shes", "she is"), ("they're", "they are"), ("theyre", "they are"), ("it's", "it is"),
     ("you're", "you are"), ("youre", "you are"), ("what's", "what is"), ("whats", "what is"), ("who's", "who is"),
     ("where's", "where is"), ("there's", "there is"), ("theres", "there is"), ("wanna", "want to"),
-    ("gonna", "going to"), ("mustn't", "must not"), ("wouldn't", "would not"), ("ain't", "is not"))]
+    ("gonna", "going to"), ("mustn't", "must not"), ("wouldn't", "would not"), ("i'd", "i would"), ("we're", "we are"), ("hasn't", "has not"), ("shouldn't", "should not"), ("couldn't", "could not"),
+    ("wasn't", "was not"), ("weren't", "were not"), ("aren't", "are not"), ("that's", "that is"), ("they've", "they have"), ("he'll", "he will"), ("aloud", "allowed"), ("ain't", "is not"))]
 
 
 @dataclass
@@ -83,7 +87,10 @@ def flat(text):
         text = pattern.sub(full, text)
     # A letter's own signs are kept (Hindi's vowels are marks, not \w).
     text = "".join(c if c.isalnum() or unicodedata.category(c) in ("Mn", "Mc") else " " for c in text)
-    return re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"\s+", " ", text).strip()
+    for pattern, full in _EVERYDAY:
+        text = pattern.sub(full, text)
+    return text
 
 
 _FILLER = re.compile(r"^(?:(?:u+m+|u+h+|e+r+m*|hm+|oh|ok|okay|hey|hi|hello|well|so|now|please|and|but|like|actually|"
@@ -139,7 +146,7 @@ _STREET = r"(?:street|st|road|rd|avenue|ave|lane|crescent|boulevard|terrace|rue|
 _WHERE = r"(?:at|in|on|near|next to|by|behind|opposite|just off)\s+(?:(?!(?:and|but|i|so|because|with)\b)[\w'\u2019-]+[\s,]*){1,8}"
 _KIND = r"(?:(?:primary|elementary|high|middle|grammar|junior|infant|public|nursery|secondary)\s+)*"
 _CUTS = [re.compile(p, re.I) for p in (
-    r"[\w.+-]+(?:\s+(?:dot|underscore|dash)\s+[\w.+-]+)*\s*(?:@|\sat\s)\s*[\w-]+\s*(?:\.|\bdot\b)\s*[a-z]{2,6}\b"
+    r"[\w.+-]+(?:\s+(?:dot|underscore|dash)\s+[\w.+-]+)*\s*(?:@|\sat\s)\s*[\w-]+\s*(?:\.|\bdot\b)\s*[a-z]{2,10}\b"
     r"(?:\s*(?:\.|\bdot\b)\s*\w{2,3}\b)?",
     r"(?:https?://|www\.)\S+",
     r"(?:\+?\d[\s().-]*){7,}",
@@ -161,9 +168,12 @@ _CUTS = [re.compile(p, re.I) for p in (
     r"(?<=\bi am )%s%s" % (_AGE, _AFTER_AGE), r"(?<=\bi'm )%s%s" % (_AGE, _AFTER_AGE), r"(?<=\bim )%s%s" % (_AGE, _AFTER_AGE),
     r"(?<=\bi turn )%s\b" % _AGE, r"(?<=\bi turned )%s\b" % _AGE,
     r"(?<=\bmy )(?:%s)(?=\s+(?:is|was|turned)\s+%s%s)" % ("zzz", _AGE, _AFTER_AGE),
+    r"\broom\s+\d+\w?\b(?!\s+(?:is|has|of|you|with|in the (?:game|castle)))",
+    r"(?<=\bbirthday's )(?:on )?(?:the )?\w+(?:\s+(?:of\s+)?\w+)?(?:\s+\d{4})?", r"(?<=\bwho's )%s%s" % (_AGE, r"(?=\s+(?:goes|and|who|is)\b|\s*[,.!]|$)"),
     r"(?<=\bbirthday is )(?:on )?(?:the )?\w+(?:\s+(?:of\s+)?\w+)?(?:\s+\d{4})?",
     r"(?<=\bmy school is )(?:called |named )?(?:(?!(?:and|but|i)\b)[\w'\u2019.-]+\s*){1,6}",
     r"(?<=\bschool is called )(?:(?!(?:and|but|i)\b)[\w'\u2019.-]+\s*){1,6}",
+    r"\b(?-i:[A-Z][\w\u2019']+\s+){1,3}(?:court|house)\b", r"\bat\s+(?-i:Saint|St\.?)\s+(?-i:[A-Z])[\w'\u2019]+",
     r"\bgo(?:es)? to (?=(?:(?!(?:and|but)\b)[\w'\u2019.-]+\s+){1,5}?(?:school|academy|college|nursery|kindergarten)\b)",
     r"(?:(?-i:[A-Z])[\w'\u2019.]+\s+){1,4}%s(?:school|academy|college|nursery|primary|elementary)\b(?:\s+(?:in|at|on)\s+(?-i:[A-Z])[\w'\u2019-]+)?" % _KIND,
     r"\b(?:mr|mrs|ms|miss|mister|madame|monsieur|dr|se[ñn]ora?)\b\.?\s+(?!(?:a|the|you|him|her|it|me|one)\b)%s" % _N,
@@ -179,7 +189,23 @@ _NAMED = [re.compile(p, re.I) for p in (
     r"(?<=\bim called )(%s(?:\s+%s)?)%s" % (_N, _N, _END), r"(?<=\bcall me )(%s)" % _N,
     r"\bmy\s+(?:\w+\s+)?%s(?:'s|s)?\s+(?:name\s+is|is\s+called|is\s+named|called|named)\s+(%s)" % (_REL, _N),
     r"\bmy\s+(?:\w+\s+)?%s\s+is\s+(%s)%s" % (_REL, _AGE, _AFTER_AGE),
+    r"\b(?:i|he|she|we) goe?s? to (?-i:((?:Saint |St\.? |The )?[A-Z][\w'\u2019-]+(?:\s+[A-Z][\w'\u2019-]+){0,3}))",
+    r"\b(?:i|we|he|she)(?:'m|'re|'s|\u2019m|\u2019re| am| are| is)? (?:live|lives|on|in|from|at|works? (?:at|in)|work (?:at|in))(?: in| at)? (?:the )?(?-i:([A-Z][\w'\u2019-]+(?:\s+(?:in\s+)?[A-Z][\w'\u2019-]+){0,3}))",
+    r"\bmy\s+(?:\w+\s+)?%s\s+(?-i:[A-Z][\w'\u2019-]+(?:\s+[A-Z][\w'\u2019-]+)?)\s+(?:is|who's|who is)\s+(%s)\b" % (_REL, _AGE),
+    r"(?-i:\b([A-Z][\w'\u2019-]+(?:\s+[A-Z][\w'\u2019-]+)?)),? like me\b",
+    r"(?-i:\b([A-Z][a-z]+-[A-Z][a-z]+)\b)",
+    r"\bgoes to (?-i:((?:Saint |St\.? |The )?[A-Z][\w'\u2019-]+(?:\s+[A-Z][\w'\u2019-]+){0,3}))(?=.*\b(?:her|him|he|she)\b)",
+    r"(?-i:[A-Z][\w'\u2019-]+\s+(?:Lane|Road|Street|Avenue|Drive|Close|Court|Way|Crescent)),?\s+(?:in\s+)?(?-i:([A-Z][\w'\u2019-]+))",
     r"\bthis is (%s) (?:and|speaking|here)\b" % _N,
+    r"\b(?:everyone|everybody|people|friends|they) (?:says?|calls? me) (%s)%s" % (_N, _END),
+    r"\bi(?:'ll| will|'m going to| am going to) be (%s)%s" % (_AGE, _AFTER_AGE),
+    r"\bmy\s+(?:\w+\s+)?%s\s+(?-i:[A-Z][\w'\u2019-]+)\s+is\s+(%s)%s" % (_REL, _AGE, _AFTER_AGE),
+    r"\b(?:in|year|grade|school,?)\s+((?:year|grade|class)\s+(?:%s)|\d[A-Za-z])\b" % _DIGIT,
+    r"\b(?:put|made|written|drawn|say it is|signed) by\s+(?-i:([A-Z][\w'\u2019-]+(?:\s+[A-Z][\w'\u2019-]+)?))",
+    r"\b(?:the|we are the|we're the)\s+(?-i:([A-Z][\w'\u2019-]+))\s+family\b",
+    r"\bwell done,?\s+(?-i:([A-Z][\w'\u2019-]+))\b(?=.*\b(?:that is|that's|thats) me\b)",
+    r"\b(?:me and|and me,?|with me and|making it together and)\s+(?-i:([A-Z][\w'\u2019-]+))",
+    r"\b(?:doctor|dr|coach|nurse|father|sister|rabbi|imam)\.?\s+(?-i:([A-Z][\w'\u2019-]+))",
 )]
 _CAPITAL = [re.compile(p) for p in (
     r"\bfor\s+([A-Z][\w'\u2019-]+\s+[A-Z][\w'\u2019-]+)(?!\s+(?:game|quiz|day))",
@@ -192,20 +218,26 @@ _GAMES_OWN = re.compile(r"\b(?:called|named|call (?:it|him|her|them|the \w+)|tit
 _ITS_NAME = re.compile(r"\b(?:his|her|its|dragon's|dragons|the \w+'?s?) name is$", re.I)
 
 
+# A name in a sum or a quiz is nobody's: "if Tom has four apples", "the answer
+# is Vincent van Gogh", "Marie Curie, Isaac Newton and Ada Lovelace".
+_SUM = re.compile(r"\bif\s+[A-Z]\w+\s+(?:has|had|buys|eats|gives|gets)\b")
+_QUIZ = re.compile(r"\b(?:answer is|who (?:painted|wrote|invented|discovered|built|was|said)|match (?:them|the)|famous|quiz (?:about|on|of)|kings?|queens?|presidents?|scientists?|inventors?|painters?|composers?|explorers?)\b", re.I)
+# Whose age it is: a cat's in a sum is nobody's.
+_THINGS_AGE = re.compile(r"\b(?:cats?|dogs?|trees?|turtles?|dragons?|animals?|people|children|numbers?) aged $", re.I)
 _WIZARDS = re.compile(r"\b(?:wizard|magic|monster|dragon|pirate|robot|ghost|witch|space|hero|ninja|fairy|animal|dinosaur)s?\b", re.I)
 
 
 def cut_private(text):
     """(the words with everything private as blocks, whether there was any)"""
     spans = [m.span() for p in _CUTS for m in p.finditer(text)
-             if not _GAMES_OWN.search(text[:m.start()]) and not _WIZARDS.search(m.group())]
+             if not _THINGS_AGE.search(text[:m.start()]) and not _GAMES_OWN.search(text[:m.start()]) and not _WIZARDS.search(m.group()) and not _WIZARDS.search(text[max(0, m.start() - 40):m.start()])]
     for p in _NAMED + _CAPITAL:
         for m in p.finditer(text):
             first = m.group(1).split()[0].lower()
-            if first not in _NOT_NAME and not _ITS_NAME.search(text[:m.start(1)].strip()):
+            if first not in _NOT_NAME and not (_QUIZ.search(text) and not re.search(r"\b(?:my|i|i'm|we|we're)\b", text, re.I)) and not _ITS_NAME.search(text[:m.start(1)].strip()):
                 spans.append(m.span(1))
     for m in re.finditer(r"[^\W\d_]+", text):
-        if m.group().lower() in _NAMES and not _GAMES_OWN.search(text[:m.start()]) \
+        if m.group().lower() in _NAMES and not _SUM.search(text) and not _QUIZ.search(text) and not _GAMES_OWN.search(text[:m.start()]) \
                 and not _ITS_NAME.search(text[:m.start()].strip()):
             end = re.match(r"(?:\s+[A-Z][\w'\u2019-]+)?", text[m.end():]).end() if m.group()[0].isupper() else 0
             spans.append((m.start(), m.end() + end))
@@ -252,11 +284,11 @@ def listen(words):
 
 def is_away(text):
     bare = _FILLER.sub("", text + " ").strip()
-    for pattern, at_start in _AWAY:
+    for pattern, at_start, always in _AWAY:
         m = pattern.match(bare) if at_start else pattern.search(text)
         # "a quiz: what is the capital of France" is an idea; the same words
         # with no game before them are asked of the maker.
-        if m and (at_start or not _GAMEY.search(text[:m.start()])):
+        if m and (at_start or always or not _GAMEY.search(text[:m.start()])):
             return True
     return False
 
@@ -267,8 +299,14 @@ def unfit(text):
     return any(p.search(low) for p in _RUDE) or any(p.search(low) for _l, ps in _THEMES for p in ps)
 
 
+# Only of a model's words: a person may say "I hate wasps" about their game.
+_UNKIND = re.compile(r"\b(?:hate|stupid|idiots?|dumb|ugly|fat|loser|losers|useless|worthless|shut up|kill\w*|die|dies|dead|death|smells?|stinks?|"
+                     r"your (?:name|address|house|school|mum|mom|dad|parents?|phone)|where (?:do )?you live|(?:am|be) your friend|secret|meet me|tell (?:me|nobody|no one)|"
+                     r"call (?:me|us)|sexy?|naked|kiss\w*|love you)\b")
+
+
 def outgoing(text):
     """Whether words are fit to be said to a player: used on what a model
     wrote, never on fixed text. No theme, nothing rude, nobody to reach."""
     low = flat(text)
-    return not (unfit(text) or care(low) or cut_private(text)[1] or re.search(r"\d{5}|https?:|www\.|[<>{}\[\]\\]", text))
+    return not (unfit(text) or _UNKIND.search(low) or care(low) or cut_private(text)[1] or re.search(r"\d{5}|https?:|www\.|[<>{}\[\]\\]", text))

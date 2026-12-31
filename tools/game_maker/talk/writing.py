@@ -15,6 +15,8 @@ enough of them the game plays with ready ones, so it can always be played.
 
 import re
 
+from describe import wall_out
+
 from . import first, wall_in
 
 ENOUGH = {"choose": 4, "cards": 4, "sort": 4, "story": 7}
@@ -25,9 +27,9 @@ _LETTERS = re.compile(r"[\w ,.!?'\"()+=:&%/-]+")
 def for_game(game, guess):
     """A Writer, or None when what is ready is all it needs."""
     part, topic = game["parts"]["main"], guess.topic
-    if part == "choose" and topic and topic not in first.READY_TOPICS:
+    if part == "choose" and topic and not first.find(topic, "choose"):
         return Writer(part, topic)
-    if part == "cards" and topic and not any(topic.split()[0] in t for t in first.PAIRS):
+    if part == "cards" and topic and not first.find(topic, "cards"):
         return Writer(part, topic)
     if part == "sort" and len(guess.examples) >= 2:
         return Writer(part, topic or "things that go in " + ", ".join(guess.examples[:4]), [first.up(w)[:16] for w in guess.examples[:4]])
@@ -66,6 +68,8 @@ class Writer:
         texts = [t for v in item.values() for t in (v if isinstance(v, list) else [v]) if isinstance(t, str)]
         if not texts or not all(t.strip() == t and t and _LETTERS.fullmatch(t) and t.isascii() and wall_in.outgoing(t) for t in texts):
             return False
+        if any(wall_out.why_not(t, "plain", self.part == "story") for t in texts):
+            return False            # both walls: what the talk may say, and what a game may show
         if "13" in " ".join(texts):
             return False
         flat = [wall_in.flat(t) for t in texts]

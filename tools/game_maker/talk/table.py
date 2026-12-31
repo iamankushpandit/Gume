@@ -13,15 +13,9 @@ own rules refuse, and nothing it holds is ever deleted.
 """
 
 import copy
-import re
 from dataclasses import dataclass
 
-try:
-    from describe import check as _check
-except ImportError:
-    _check = None           # piece B's rules are not beside us yet
-
-STEP = re.compile(r"/([^/]+)")
+from describe import check, edit
 
 
 @dataclass
@@ -32,60 +26,23 @@ class Version:
 
 
 class Refused(Exception):
-    def __init__(self, field, why):
+    def __init__(self, field, why, fix=()):
         super().__init__(why)
-        self.field, self.why = field, why
+        self.field, self.why, self.fix = field, why, list(fix)
 
 
-def apply(game, edits):
-    """A copy with the edits made: set, add, remove, move."""
-    g = copy.deepcopy(game)
-    for e in edits:
-        what = next((k for k in ("set", "add", "remove", "move") if k in e), None)
-        steps = STEP.findall(e[what]) if what else []
-        if not steps:
-            raise Refused("", "That is not a change.")
-        try:
-            at = g
-            for s in steps[:-1]:
-                at = at[int(s)] if isinstance(at, list) else at[s]
-            last = steps[-1]
-            if what == "add":
-                into = at[int(last)] if isinstance(at, list) else at[last]
-                into.insert(e.get("at", len(into)), e["item"])
-            elif what == "move":
-                at.insert(e["to"], at.pop(int(last)))
-            elif isinstance(at, list):
-                i = int(last)
-                if not 0 <= i < len(at):
-                    raise IndexError
-                if what == "set":
-                    at[i] = e["to"]
-                else:
-                    del at[i]
-            elif what == "set":
-                at[last] = e["to"]
-            else:
-                del at[last]
-        except (KeyError, IndexError, ValueError, TypeError, AttributeError):
-            raise Refused(e.get(what, ""), "There is nothing there to change.") from None
-    return g
+def change(game, edits, by="person", settle=False):
+    """edit.change(), refusing in this part's own way."""
+    try:
+        return edit.change(game, edits, by, settle)
+    except edit.Refused as no:
+        raise Refused(no.path, no.why, no.fix) from None
 
 
-def checked(game, tries=4):
+def checked(game):
     """The game, with what one plain edit settles settled. Refused if there is
     more wrong than that."""
-    if not _check:
-        return game
-    for left in range(tries, -1, -1):
-        wrong = _check.refuses(game)
-        mend = [e for f in wrong for e in (f.fix or [])]
-        if not mend or not left:
-            break
-        game = apply(game, mend)
-    if wrong:
-        raise Refused(wrong[0].path, wrong[0].why)
-    return game
+    return change(game, [], "set", settle=True).game if check.refuses(game) else game
 
 
 class Table:

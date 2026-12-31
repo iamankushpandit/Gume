@@ -24,8 +24,7 @@ from .stand_in import StandIn
 from .talk import Hooks, Talk
 
 FRENCH = [("press", "yes"), ("text", "A game to practise French handwriting."), ("text", "Both."), ("hear", "Yes, with a word and a picture."),
-          ("hear", "Five."), ("edit", [{"set": "/trace/items/10/word", "to": "kiwi"}, {"set": "/trace/items/10/picture", "to": "kiwi"},
-                                       {"set": "/pictures/kiwi", "to": {"library": "kiwi"}}, {"remove": "/pictures/koala"}]),
+          ("hear", "Five."), ("edit", [{"set": "/trace/items/10/word", "to": "kiwi"}, {"set": "/trace/items/10/picture", "to": "kiwi"}]),
           ("hear", "Take out w."), ("make",), ("read",), ("press", "card")]
 DRAGON = [("press", "yes"), ("hear", "A dragon who catches stars!"), ("press", "yes"), ("pick", "move.steer", "2"),
           ("hear", "Um the rain rain puts his fire out"), ("hear", "Twenty stars."), ("hear", "Make it faster!"), ("hear", "Too fast. Undo."),

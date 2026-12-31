@@ -32,6 +32,8 @@ import threading
 import time
 from pathlib import Path
 
+from describe import edit as editing
+
 from . import actions, first, grammars, lines, match, quick, reply, table, wall_in, writing
 from .brain import Slot
 from .wording import Wording
@@ -282,17 +284,11 @@ class Talk:
                 for text in _strings([e.get("to"), e.get("item")]):
                     if wall_in.unfit(text):
                         raise table.Refused(e.get("set") or e.get("add") or "", lines.fill("theme_no"))
-            game = table.apply(was, edits)
-            by = game["written_by"]
-            for e in edits:
-                path = e.get("set", "")
-                for known in [p for p in by if path and (p == path or p.startswith(path + "/"))]:
-                    by[known] = "person"
-                if path == "/title":
-                    self._titled = True
-            v = self.table.put(game, _label(was, game, edits))
+            changed = table.change(was, edits)
+            v = self.table.put(changed.game, changed.label)
         except table.Refused as no:
-            return {"refused": True, "field": no.field, "why": no.why}
+            return {"refused": True, "field": no.field, "why": no.why, "fix": no.fix}
+        self._titled = self._titled or was["title"] != v.game["title"]
         self._version(v, was)
         return {"version": v.n}
 
@@ -300,16 +296,11 @@ class Talk:
     def read(self, paths=None):
         """The adult has read these words of the model's; None is all."""
         if self.table.game:
-            def tick(game):
-                for path, by in game["written_by"].items():
-                    if by == "model" and (paths is None or path in paths):
-                        game["written_by"][path] = "model, read by an adult"
-                return game
-            self.table.everywhere(tick)
+            self.table.everywhere(lambda game: editing.read(game, [p for p, _t in editing.unread(game) if paths is None or p in paths]))
             self._event("unread", paths=self.unread())
 
     def unread(self):
-        return [p for p, by in self.table.game["written_by"].items() if by == "model"] if self.table.game else []
+        return [p for p, _text in editing.unread(self.table.game)] if self.table.game else []
 
     def close(self):
         with self._lock:
@@ -432,6 +423,8 @@ class Talk:
         """Once kindly, once with pictures, and never a third time."""
         self._misses += 1
         n = min(self._misses, 2)
+        if self.state == "understanding":
+            self.state = "welcome"
         self._go("not understood", n, over=True)
         if self._misses > 2:
             return
@@ -556,6 +549,9 @@ class Talk:
     def _begin(self, guess):
         """A game is on the screen, and the first question is put."""
         self.guess, self._answered, self._misses = guess, 0, 0
+        for name in ("player", "good", "bad", "topic"):
+            if wall_in.unfit(getattr(guess, name)):
+                setattr(guess, name, "")
         try:
             v = self.table.begin(first.game(guess))
         except table.Refused:
@@ -565,6 +561,8 @@ class Talk:
         self._event("guess", main=guess.main, sure=guess.sure)
         self._version(v)
         self._say(*self._look(guess), topic=guess.topic)
+        if guess.main == "move" and "thing" not in actions.names(self.table.game):
+            guess.said.add("goal")      # there is nothing to count to
         said = set(guess.said) | ({"player"} if guess.player else set()) | ({"examples"} if len(guess.examples) > 1 else set())
         self._queue = [q for q in BANK[guess.main] if not said & set(q["unless"]) and ("only" not in q or guess.set in q["only"])][:MOST]
         self._write()
@@ -600,7 +598,7 @@ class Talk:
         text, by = self.wording.say(*self._line_of(q))
         picks = []
         for i, p in enumerate(q["picks"], 1):
-            label = lines.SLOT.sub(lambda m: str(slots.get(m.group(1), "")), p["text"]).replace(", just ", ", just " if "things" in slots else "").strip(" ,")
+            label = lines.SLOT.sub(lambda m: str(slots.get(m.group(1), "")), p["text"]).replace(", just ", ", just " if "thing" in slots else "").strip(" ,")
             show = {"pic": p["picture"]} if "picture" in p else {"play": True} if q["id"] == "move.steer" else {}
             picks.append({"id": str(i), "text": label, **({"show": show} if show else {})})
         self._question(q["id"], text, picks)
@@ -732,11 +730,8 @@ class Talk:
                     raise table.Refused(path, "")
                 if not all(wall_in.outgoing(t) for t in _strings(e.get("to"))):
                     raise table.Refused(path, "")
-            game = table.apply(was, edits)
-            for e in edits:
-                if isinstance(e.get("to"), str) and re.search(r"/(?:name|title|word|ask|answer|text|thing|a|b)$", e["set"]):
-                    game["written_by"][e["set"]] = "model"
-            v = self.table.put(game, _label(was, game, edits))
+            changed = table.change(was, edits, "model", settle=True)
+            v = self.table.put(changed.game, changed.label)
         except table.Refused:
             self._say("refused")
             return
@@ -843,32 +838,3 @@ def _at(game, path):
     for step in path.split("/")[1:]:
         game = game[int(step)] if isinstance(game, list) else game[step]
     return game
-
-
-def _label(was, now, edits):
-    """A version's name, from the change itself."""
-    e = edits[0]
-    path = e.get("set") or e.get("add") or e.get("remove") or e.get("move")
-    steps = path.split("/")[1:]
-    name = steps[-1].replace("_", " ")
-    if "set" in e:
-        if steps[0] == "numbers":
-            return "%s %s to %s" % ({"lives": "hearts"}.get(name, name), was["numbers"].get(steps[-1]), e["to"])
-        if steps[0] == "title":
-            return "called %s" % now["title"]
-        item = next((v for k in range(len(steps) - 1, 0, -1) for v in [_or_none(was, steps[:k])] if isinstance(v, dict)), {})
-        which = item.get("glyph") or item.get("name") or item.get("thing") or item.get("a") or ""
-        value = str(e["to"]) if isinstance(e["to"], (str, int)) else name
-        return ("%s: %s" % (which.lower(), value) if which and which != value else "%s: %s" % (name, value))[:40]
-    item = e.get("item") if "add" in e else _or_none(was, steps)
-    which = ""
-    if isinstance(item, dict):
-        which = item.get("glyph") or item.get("name") or item.get("thing") or item.get("a") or item.get("ask") or ""
-    return ("%s %s" % (which or name, "in" if "add" in e else "out" if "remove" in e else "moved"))[:40]
-
-
-def _or_none(game, steps):
-    try:
-        return _at(game, "/" + "/".join(steps))
-    except (KeyError, IndexError, ValueError, TypeError):
-        return None

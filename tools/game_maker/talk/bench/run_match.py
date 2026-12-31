@@ -32,7 +32,7 @@ def judge(want, g):
 
 
 def main():
-    for name in ("ideas.json", "more_ideas.json", "unseen_ideas.json", "unseen_ideas_2.json"):
+    for name in ("ideas.json", "more_ideas.json", "unseen_ideas.json", "unseen_ideas_2.json", "unseen_ideas_3.json"):
         rows = json.loads((HERE / name).read_text(encoding="utf-8"))["ideas"]
         parts = honest = sure_wrong = 0
         started = time.perf_counter()
