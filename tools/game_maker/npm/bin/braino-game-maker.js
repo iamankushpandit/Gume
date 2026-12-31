@@ -78,6 +78,7 @@ function removeUnpacked() {
   }
   // The deepest first; one that holds something of the person's stays.
   for (const folder of [...folders].sort((a, b) => b.length - a.length)) {
+    fs.rmSync(path.join(folder, "__pycache__"), { recursive: true, force: true });   // Python's own
     try { fs.rmdirSync(folder); } catch { /* not empty, or gone */ }
   }
 }
