@@ -38,9 +38,8 @@ function heard() {
     h("button", {type: "button", onclick: () => { $("typed").value = t.includes("█") ? "" : t; $("typed").focus(); }}, W.fix));
 }
 function guess() {
-  if (!S.guess || !["understanding", "asking"].includes(S.state) || S.versions.length > 1) return null;
-  if (!S.guess.sure && S.question) return null;       // it asks already: nothing is being waited for
-  return h("p", {class: "sure" + (S.guess.sure ? " yes" : "")}, S.guess.sure ? `✓ ${W.understood}: ${PAGE.part_names[S.guess.main]}` : W.checking);
+  if (!S.guess?.sure || !["understanding", "asking"].includes(S.state) || S.versions.length > 1) return null;
+  return h("p", {class: "sure yes"}, `✓ ${W.understood}: ${PAGE.part_names[S.guess.main]}`);
 }
 const making = () => S.state === "making" && steps.length ? h("ul", {class: "steps"}, steps.map((s, i) => h("li", {class: i < steps.length - 1 ? "done" : "now"}, s))) : null;
 let shown = [];

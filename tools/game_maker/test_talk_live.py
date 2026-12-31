@@ -182,15 +182,18 @@ class ATalk(Served):
         self.assertIn(lines.fill("adult_why"), page["gate"]["facts"])
 
     def test_an_idea_it_is_not_sure_of_is_asked_with_pictures(self):
-        thinking = threading.Event()        # the AI is slow, and the pictures do not wait for it
-        self.brain.wait = lambda task, stop: task == "understand" and thinking.wait(10)
+        thinking = threading.Event()        # the AI is slow at a title, and the pictures do not wait for it
+        self.brain.wait = lambda task, stop: task == "title" and thinking.wait(10)
         self.addCleanup(thinking.set)
-        self.post("/api/talk/text", text="something with a dog and bones")
-        until = time.monotonic() + 5
-        while (self.talk.now()["question"] or {}).get("id") != "which" and time.monotonic() < until:
-            time.sleep(.02)
+        self.post("/api/talk/text", text="sort animals by how many legs they have")
         q = self.talk.now()["question"]
-        self.assertEqual(q["id"], "which")
+        self.assertEqual((q["id"], q["picks"][-1]["id"]), ("which", "other"))
+        self.assertTrue(all(p["show"]["pic"] in talk_live.LIBRARY for p in q["picks"][:-1]))
+        first = {p["id"] for p in q["picks"]}
+        self.post("/api/talk/pick", question="which", pick="other")
+        q = self.talk.now()["question"]     # none of those: all the others, each with its picture
+        self.assertEqual((q["id"], len(q["picks"]) + len(first) - 1), ("which", len(talk_live.match.PARTS)))
+        self.assertFalse(first & {p["id"] for p in q["picks"]})
         self.assertTrue(all(p["show"]["pic"] in talk_live.LIBRARY for p in q["picks"]))
         self.post("/api/talk/pick", question="which", pick=q["picks"][0]["id"])
         thinking.set()

@@ -29,7 +29,7 @@ from describe import check as rules
 from describe import history
 from describe.pictures import LIBRARY
 from talk import match
-from talk.talk import TRUST, Hooks
+from talk.talk import Hooks
 from talk.talk import Talk as Leading
 from talk_api import Refused, Talk
 
@@ -108,7 +108,7 @@ class Live(Talk):
         elif name == "heard":
             self._heard, self._says = dict(fields), []
         elif name == "guess":
-            self._guess = fields = {"main": fields["main"], "sure": fields["sure"] >= max(TRUST, match.SURE)}
+            self._guess = fields = {"main": fields["main"], "sure": fields["sure"] >= match.SURE}
         elif name == "version":
             fields = {**fields, "id": self.talk.description["id"]}
         elif name == "question":

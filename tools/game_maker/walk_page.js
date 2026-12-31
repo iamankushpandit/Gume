@@ -374,6 +374,20 @@ const LIVE_WALKS = {
     check(is === part, `“${say}” became ${is}`); await screen("kind-" + part);
     await press("whole game now"); await state("storyboard"); await toCard();
   }])),
+  /* None of the pictures: all the other kinds are put, up to six, each whole on the screen. */
+  async other() {
+    await type("sort animals by how many legs they have"); await until(`document.querySelector("#picks .pick .show") && document.querySelector("main").dataset.state === "understanding"`, "which game"); await screen("which");
+    const was = await js(`document.querySelectorAll("#picks .pick").length`);
+    await press("Something else", "#picks"); await until(`document.querySelectorAll("#picks .pick").length > ${was} && !/Something else/.test(document.getElementById("picks").innerText)`, "the other kinds"); await screen("others");
+    const bad = await js(`[...document.querySelectorAll("#picks .pick")].filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1 || r.width < 44; }).map(b => b.innerText)`);
+    check(!bad.length, "does not fit: " + bad);
+    await js(`[...document.querySelectorAll("#picks .pick")].at(-1).click()`); await until(`document.querySelectorAll("#board .frame").length > 1`, "a game"); await screen("other-game");
+    await type("wibble wobble"); await wait(300); await screen("other-after");
+  },
+  /* A quiz about something nothing is ready for says so, and asks. */
+  async nothing_ready() {
+    await type("a quiz about volcanoes"); await until(`document.querySelector("#turn .m")`, "an answer"); await wait(900); await screen("nothing-ready");
+  },
   /* A story that is ready: no question at all. */
   async story() {
     await type("a story about a lost penguin"); await state("storyboard"); await wait(600); await screen("story-whole");

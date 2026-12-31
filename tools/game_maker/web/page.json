@@ -13,7 +13,7 @@
   "heard": "I heard", "fix": "Not what you said? Change it", "cut": "left out",
   "says": "The maker says",
   "not_sure": "Not sure? Tap a picture.",
-  "checking": "Checking I understood…", "understood": "Understood",
+  "understood": "Understood",
   "make": "Make it", "card": "Put it on a card", "show_me": "Show me the whole game now", "go_on": "Go on with the game", "instead": "Do that", "country": "Where you are", "country_none": "Choose a country", "emergency": "The emergency number", "fetch_no": "That did not work. The game can still be made: type, or tap a picture.", "not_kept": "This version could not be kept on this computer. Is its disk full?", "back": "Back to the game", "change": "Change something",
   "undo": "Undo", "redo": "Redo",
   "stage": "Your game", "stage_on": "Shown on", "stage_keys": "The game. Arrow keys move, Enter presses, Tab leaves.", "stage_says": "On the screen",
