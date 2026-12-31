@@ -117,6 +117,7 @@
   "look_trace_shapes": "A game for tracing shapes. Here is a first look. You can already try it with your finger or the mouse.",
   "look_move_catch": "A {player} who catches {things}. Look, here is your {player}. Move it and catch one.",
   "look_move_dodge": "A {player} who stays away from {things}. Look, here is your {player}. Move it and try.",
+  "look_move_over": "A {player} who jumps over {things}. Look, here is your {player}. Tap, and up it goes.",
   "look_move_throw": "A {player} who {hits} {things} with a {tool}. Look, here is your {player}. Tap to throw.",
   "look_garden": "A garden to plant.",
   "look_board": "A {player} looking for the {thing}. Here is a first map. Take a step.",

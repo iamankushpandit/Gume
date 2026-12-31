@@ -276,10 +276,15 @@ def _move(g, guess):
     if good:
         pic, _ = picture(g, good)
         things.append({"name": up(good)[:16], "picture": pic, "moves": guess.way or "falls", "touch": "point", "many": 3, "big": 1})
-    g["move"] = {"steer": "side to side", "things": things}
+    jumps = "jumps" in guess.said and guess.bad
+    if jumps and good:
+        things[-1]["moves"] = "across"
+    g["move"] = {"steer": "tap to rise" if jumps else "side to side", "things": things}
     g["numbers"].update(goal=20 if good else 0, speed=2, seconds=0 if good else 60)
     if good:
         call(g, "%s and %s" % (up(who), up(match.many(good))), "Catch as many as you can.", "Catch what comes %s." % ("up" if guess.way == "rises" else "down"))
+    elif jumps:
+        call(g, "Jump, %s!" % up(who), "Tap to jump.", "Jump over what comes.")
     else:
         call(g, "Run, %s!" % up(who), "Stay out of the way.", "Keep away from what falls down.")
     g["pages"] = [page("start", ["{title}"], START, player), page("play", ["-"]), page("end", ["-"], AGAIN, player)]

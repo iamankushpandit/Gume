@@ -254,6 +254,7 @@ def _player(text):
 
 
 _RISING = re.compile(r"\b(?:rising|rises?|float(?:s|ing)? up|(?:comes?|coming|goes|going) up)\b")
+_OVER = re.compile(r"\b(?:jump|hop|leap)\w* over\b")
 _FALLING = re.compile(r"\b(?:falling|falls?|drop(?:s|ping) down|(?:comes?|coming) down)\b")
 _LIVES = re.compile(r"(\w+)\s+(?:\w+\s+)?(?:lives|life|hearts?)\b")
 
@@ -334,6 +335,8 @@ def guess(text):
         g.player = "" if g.player == g.good else g.player
         g.bad = "" if g.bad in (g.good, g.tool) else g.bad
         g.said |= {"throws", "side"}
+    if g.main == "move" and g.bad and not g.tool and _OVER.search(text):
+        g.said |= {"jumps", "side"}         # a tap lifts it, and that is not asked any more
     if g.bad:
         g.said.add("danger")
     for name, pattern in (("small", r"\bsmall letters?|lower ?case\b"), ("accents", r"\baccents?\b"),

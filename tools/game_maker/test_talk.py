@@ -412,6 +412,8 @@ def test_spanish_is_written_as_it_is_written():
     talk, _told = open_talk(Spanish())
     assert not writer_fits("What is a keep?", "A strong part of a") and not writer_fits("What is the name of the big hole in a", "Crater")
     assert writer_fits("What is a keep?", "A strong tower")
+    for cut in ("What is the red liquid that comes out of", "What do we call the land around a"):       # both came from the 7B
+        assert not writer_fits(cut, "Volcano"), cut
     talk.text("a quiz about italian volcanoes")
     talk.pick("together", "model")
     game = talk.description
@@ -474,6 +476,62 @@ def test_questions_made_together():
         talk.text(words)
     assert [i["bin"] for i in talk.description["sort"]["items"]] == [0, 0, 1, 2, 3] and len(talk.description["sort"]["bins"]) == 4
     assert "content" not in talk.brain.asked and "model" not in talk.description["written_by"].values()
+
+
+class Later(StandIn):
+    """Writes only when it is told to."""
+    def content(self, part, topic, have, many, bins, stop, each, letters="plain"):
+        self.each = each
+        return 0
+
+
+def test_what_is_played_goes_on_the_card():
+    """What the model writes after Make it waits until the talk goes on."""
+    fire = [{"ask": "What is %s?" % w, "answer": "Hot %s" % w, "wrong": ["Ice", "Snow", "Rain"]} for w in ("lava", "ash", "magma", "steam", "smoke")]
+    brain_ = Later()
+    talk, told = open_talk(brain_)
+    talk.text("a quiz about volcanoes")
+    talk._written = lambda writer: None         # it is still at it
+    talk.pick("together", "model")
+    finish(talk)
+    brain_.each(fire[0])
+    assert talk.description["title"] == "Volcanoes Quiz"
+    talk.make()
+    made = json.dumps(talk.description)
+    assert talk.state == "playing" and talk.description["title"] == "My Quiz", "there is nothing about volcanoes in it yet"
+    for item in fire[1:]:
+        brain_.each(item)
+    talk.press("card")
+    brain_.each(fire[1])
+    assert json.dumps(talk.description) == made, "the card holds what was played"
+    talk.press("back")
+    talk.press("back")
+    assert talk.state == "storyboard"
+    for item in fire[1:]:
+        brain_.each(item)
+    assert talk.description["title"] == "Volcanoes Quiz" and len(talk.description["choose"]["items"]) >= 4
+    assert "lava" in json.dumps(talk.description), "what had come before was kept"
+
+
+def test_a_new_start_in_the_middle_of_a_question():
+    talk, told = open_talk()
+    talk.text("a dragon who catches stars")
+    assert talk.state == "asking"
+    talk.start()
+    talk.press("yes")
+    assert talk.state == "welcome"
+    talk.text("a quiz about planets")
+    assert talk.description["title"] == "Planets Quiz"
+
+
+def test_it_jumps_over():
+    for idea, who, bad in (("A game where a frog jumps over puddles", "frog", "puddles"), ("a rabbit hops over logs", "rabbit", "logs"),
+                           ("a kangaroo who leaps over rocks", "kangaroo", "rocks")):
+        talk, told = open_talk()
+        talk.text(idea)
+        g = talk.description
+        assert g["move"]["steer"] == "tap to rise" and "A %s who jumps over %s." % (who, bad) in " ".join(says(told)), (idea, says(told))
+        assert "move.steer" not in finish(talk) and all(t["moves"] in ("player", "across") for t in g["move"]["things"])
 
 
 def test_what_is_nearest():

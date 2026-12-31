@@ -126,7 +126,7 @@ class Talk:
         self._idea, self._put = "", None
         self._misses, self._aways, self._titled, self._names_told = 0, 0, False, False
         self._was, self._helped = "", False
-        self._writer, self._ours = None, None
+        self._writer, self._ours, self._title_was = None, None, None
 
     # ---- what is told
     def _event(self, event, /, **fields):
@@ -135,7 +135,9 @@ class Talk:
     def _go(self, name, n=0, over=False):
         """A state. `over`: only shown over the one it goes back to."""
         if not over:
-            self.state = name
+            was, self.state = self.state, name
+            if was in FIXED and name in ("asking", "storyboard"):
+                self._write_on()        # it stood still while the game was played
         if (name, n) != self._shown:
             self._shown = (name, n)
             self._event("state", name=name, n=n)
@@ -183,6 +185,7 @@ class Talk:
         """A new talk, or one about a game that is there already."""
         self.slot.drop(all_of=True)         # what is being written for the game before is not this one's
         self._clear()
+        self.state = ""                     # nor is what was being asked about it
         self.table = table.Table()
         if game:
             self.table.begin(game, "as it was")
@@ -604,7 +607,7 @@ class Talk:
             # Only for the game it was asked for, and not once that is made: the
             # one on the card is the one that was played.
             self.slot.ask(3, lambda stop: self.brain.title(what, stop), self._back(
-                lambda title: self._title(title) if self.guess is guess and self.state not in ("making", "playing", "card") else None), "title")
+                lambda title: self._title(title) if self.guess is guess and self.state not in FIXED else None), "title")
 
     def _title(self, title):
         if self._titled or not isinstance(title, str) or not self.table.game or first.ready_story(self.table.game):
@@ -810,6 +813,8 @@ class Talk:
         if part == "move":
             if guess.tool:
                 return ["look_move_throw"]
+            if self.table.game["move"]["steer"] == "tap to rise" and "thing" not in actions.names(self.table.game):
+                return ["look_move_over"]
             return ["look_move_catch" if "thing" in actions.names(self.table.game) else "look_move_dodge"]
         if part == "story" and first.ready_story(self.table.game):
             return ["look_story_ready"]
@@ -996,6 +1001,10 @@ class Talk:
             return
         self._queue, self.q, self._put = [], None, None
         self.hands.drop("ready")
+        self.slot.drop("content")       # what is played is what goes on the card
+        if self._writer and self._writer.part != "story" and len(self._writer.items) < writing.ENOUGH[self._writer.part]:
+            self._title_was = self.table.game["title"]
+            self._plain_name(self.guess.topic, self._writer.part)
         before, game = self.state, self.table.game
         self._go("making")
         self.hands.ask(0, lambda stop: self.hooks.make(game), self._back(lambda got: self._made(got, before)), "make")
@@ -1035,9 +1044,12 @@ class Talk:
 
         def one(item):
             with self._lock:
-                if self.closed or writer is not self._writer or self.state in ("care", "adult"):
+                if self.closed or writer is not self._writer or self.state in ("care", "adult") + FIXED:
                     return
                 paths = writer.take(item, self.table)
+                if paths and self._title_was:
+                    self._name(self._title_was)        # now it is about that
+                    self._title_was = None
                 if paths is None:
                     self._event("left_out", count=1)
                 for path in paths or []:
@@ -1048,21 +1060,30 @@ class Talk:
     def _written(self, writer):
         """The model has had its turn. When too little of it was fit, the game
         still has only what is ready: it is said, and it is called that."""
-        if writer is not self._writer or writer.part == "story" or len(writer.items) >= writing.ENOUGH[writer.part]:
+        if writer is not self._writer or self.state in FIXED or writer.part == "story" or len(writer.items) >= writing.ENOUGH[writer.part]:
             return
         self._writer = None
         asked, self.guess.topic, self.guess.examples = self.guess.topic, "", []
-
-        def plainly(game):
-            if game["title"] == first.up("%s Quiz" % asked)[:23].strip() or game["written_by"].get("/title") == "model":
-                first.call(game, "My Quiz" if writer.part == "choose" else "My Game")
-                game["written_by"].pop("/title", None)
-            return game
-        self.table.everywhere(plainly)
-        self._event("field", path="/title", value=self.table.game["title"], by="person")
+        self._plain_name(asked, writer.part)
         self._say(*(["nothing_ready"] if asked else ["nothing_ready_that"]), topic=asked)
 
+    def _plain_name(self, asked, part):
+        """What has nothing in it about volcanoes is not called after them."""
+        game = self.table.game
+        if game["title"] == first.up("%s Quiz" % asked)[:23].strip() or game["written_by"].get("/title") == "model":
+            self._name("My Quiz" if part == "choose" else "My Game")
 
+    def _name(self, title):
+        def named(game):
+            first.call(game, title)
+            game["written_by"].pop("/title", None)
+            return game
+        self.table.everywhere(named)
+        self._event("field", path="/title", value=self.table.game["title"], by="person")
+
+
+# The game stands still: what is made is what is played and goes on a card.
+FIXED = ("making", "playing", "card")
 FLIES = {"dragon", "bird", "bee", "plane", "rocket", "bat", "butterfly", "ufo", "helicopter", "owl", "eagle", "balloon", "parrot", "ladybird",
          "fairy", "witch", "kite", "robin", "duck", "ghost", "angel", "fly", "moth", "seagull", "pigeon"}
 
