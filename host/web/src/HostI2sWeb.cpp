@@ -30,7 +30,8 @@ bool open(int rate) {
     ++opens;
     return true;
 }
-void setVolume(uint8_t) {}
+void setVolume(uint8_t, uint8_t) {}
+bool takeOutsideVolume(uint8_t&) { return false; }
 void release() {}
 void hold() {}
 uint32_t openCount() { return opens; }

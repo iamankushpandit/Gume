@@ -1,0 +1,227 @@
+/*
+   SPDX-License-Identifier: GPL-3.0-or-later
+   SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+   Part of Braino! -- https://github.com/iamankushpandit/Gume
+   Free software under GPL-3.0-or-later. Reusing any part of this file, in
+   any work, must keep this notice, credit iamankushpandit as the
+   author, and stay under the same licence with corresponding source
+   offered. See LICENSE and NOTICE.md.
+*/
+
+:root{
+  --ground:#e9ecf1; --surface:#fff; --sunk:#f3f5f8; --ink:#12141a; --muted:#545b69; --line:#c9ced8; --edge:#7a8292;
+  --act:#ffd600; --act-ink:#12141a; --act-edge:#12141a; --link:#1b5fa8; --good:#1a7a42; --bad:#b52b33; --good-soft:#dff2e6; --bad-soft:#fbe4e5;
+  --note:#fff3b8; --note-edge:#cdb640; --note-ink:#5c4e00; --night:#161a3a; --body:#262a34; --shade:rgba(18,20,26,.22); --dot:#c25e00;
+  --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{
+  --ground:#0b0c10; --surface:#181b22; --sunk:#101218; --ink:#f5f6f8; --muted:#a9b0bf; --line:#343a47; --edge:#7d8595;
+  --act-edge:#ffd600; --link:#8cc4ff; --good:#5fd38d; --bad:#ff8d92; --good-soft:#143022; --bad-soft:#3a191d;
+  --note:#332c0e; --note-edge:#80702a; --note-ink:#e6d27a; --body:#2b303b; --shade:rgba(0,0,0,.5); --dot:#ff9d2e;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.45 var(--font)}
+h1,h2,h3,p,ul,ol,dl,dd,fieldset{margin:0;padding:0}
+fieldset{border:0;min-width:0}
+h2{font-size:20px;font-weight:750;line-height:1.2}
+h3{font-size:16px;font-weight:700}
+.muted{color:var(--muted)} .small{font-size:14px}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-60px;background:var(--surface);color:var(--ink);padding:10px 14px;z-index:9;border-radius:8px}
+.skip:focus{top:8px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:9px;border:1.5px solid var(--edge);background:var(--surface);font-weight:650;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.main{background:var(--act);color:var(--act-ink);border-color:var(--act-edge);font-weight:750;font-size:18px;min-height:52px;padding:10px 26px;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 3px 0 var(--shade)}
+.btn.main:active{transform:translateY(2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 1px 0 var(--shade)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.bad{color:var(--bad)}
+input[type=text],textarea,select{width:100%;min-height:44px;border:1.5px solid var(--edge);border-radius:9px;background:var(--surface);padding:9px 12px}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--act-edge)}
+
+header.top{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.name{font-size:18px;font-weight:750;letter-spacing:-.01em;white-space:nowrap}
+.name{display:flex;align-items:center;gap:9px}
+.mark{display:block;flex:none;height:44px;width:auto;background:#12141a;border-radius:9px;padding:3px 9px}
+.gap{flex:1}
+#lost{background:var(--bad-soft);color:var(--bad);padding:10px 20px;font-weight:650}
+
+/* Only in a replayed talk: what it is, and what to press. */
+#replay{background:var(--sunk);border-bottom:1px dashed var(--edge);padding:8px 20px;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+#replay>p{flex:1 1 300px;max-width:640px}
+#replay button{border:1.5px dashed var(--edge);background:var(--surface);border-radius:14px;padding:5px 12px;min-height:32px;cursor:pointer;text-align:left;font-size:14px}
+#replay details{position:relative} #replay summary{cursor:pointer;padding:6px 8px;font-weight:650}
+#replay details div{position:absolute;right:0;top:100%;z-index:6;background:var(--surface);border:1.5px solid var(--edge);border-radius:10px;padding:8px;display:grid;gap:6px;width:min(320px,86vw)}
+
+main{display:grid;gap:18px;padding:18px 20px 40px;max-width:1360px;margin:0 auto;align-items:start}
+#talk{outline:0;min-width:0}
+#talk>*+*{margin-top:12px}
+/* The first screen: one column, the question in the middle of it. */
+main[data-state=welcome]{max-width:760px;padding-top:4vh}
+@media (min-width:900px){
+  main:not([data-state=welcome],[data-state=care]){grid-template-columns:minmax(0,1fr) 330px}
+  main:not([data-state=welcome]) #strip{grid-column:2;grid-row:1/9;position:sticky;top:18px;max-height:calc(100vh - 36px);overflow:auto}
+  #talk,#stage,#card,#board{grid-column:1} #stage{order:-1}
+}
+/* The talk and the game beside each other, so that an answer is seen at once. */
+@media (min-width:1180px){
+  main:not([data-state=welcome],[data-state=care]){grid-template-columns:minmax(0,10fr) minmax(0,11fr) 310px;grid-template-rows:auto 1fr}
+  main:not([data-state=welcome]) #strip{grid-column:3;grid-row:1/4}
+  #talk,#card{grid-column:1} #stage{grid-column:2;grid-row:1/3;order:0} #board{grid-column:1/3;grid-row:3}
+}
+
+/* What the adult holds: quiet, beside the game or under the talk. */
+#strip{outline:0;min-width:0;display:grid;gap:12px;background:var(--sunk);border:1px solid var(--line);border-radius:14px;padding:14px}
+#strip h2{font-size:15px;color:var(--muted)} #strip>:empty{display:none} #strip .btn.main{width:100%}
+.waiting{border:2px solid var(--dot);border-radius:12px;background:var(--surface);padding:11px 13px;display:grid;gap:8px} .waiting>p:first-child{font-weight:650}
+.waiting ul{list-style:none;display:grid;gap:8px} .waiting li{border-top:1px solid var(--line);padding-top:8px;overflow-wrap:anywhere} .waiting .row{justify-content:space-between}
+.waiting label{display:flex;gap:8px;align-items:center;font-weight:650;min-height:44px;cursor:pointer} .waiting input{width:22px;height:22px;accent-color:var(--good)}
+.link{border:0;background:none;color:var(--link);text-decoration:underline;padding:4px 0;min-height:36px;cursor:pointer;text-align:left}
+#here{border-top:1px solid var(--line);padding-top:8px;font-size:14px;display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center} #here p{flex:1 1 100%;font-weight:650} #here .yes{color:var(--good)}
+
+/* The adult's word, before anything else. */
+#gate{outline:0;max-width:640px;margin:4vh auto;padding:0 20px 30px;display:grid;gap:14px} #gate h2{font-size:28px} #gate>p{font-size:18px}
+#gate ul{display:grid;gap:7px;padding-left:22px}
+#gate label{display:flex;gap:14px;align-items:center;background:var(--surface);border:2px solid var(--edge);border-radius:12px;padding:12px 16px;min-height:60px;font-size:18px;font-weight:650;cursor:pointer} #gate label:has(:checked){border-color:var(--good);background:var(--good-soft)} #gate input{flex:none;width:26px;height:26px;margin:0;accent-color:var(--good)}
+
+.m,.p{border-radius:12px;padding:9px 14px;overflow-wrap:anywhere}
+.m{background:var(--note);border:1.5px solid var(--note-edge);border-bottom-left-radius:3px;font-size:17px;white-space:pre-line}
+.m:last-child{font-size:20px;line-height:1.35;font-weight:600}
+main[data-state=welcome] .m:last-child{font-size:24px}
+.p{background:var(--surface);border:1.5px solid var(--edge);border-bottom-right-radius:3px;margin-left:28px}
+.m b,.p b{display:block;font-size:13px;font-weight:700}
+.m b{color:var(--note-ink)} .p b{color:var(--muted)}
+.p mark{background:#ffd600;color:#12141a;border-radius:3px;padding:0 3px}
+.p .cut{background:var(--ink);color:transparent;border-radius:3px;user-select:none}
+.p button{border:0;background:none;color:var(--link);text-decoration:underline;padding:4px 0 0;cursor:pointer;font-size:14px;display:block}
+#turn>*+*{margin-top:8px}
+.sure{font-size:14px;color:var(--muted)} .sure.yes{color:var(--good);font-weight:650}
+.steps{list-style:none;display:grid;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.steps li{display:flex;gap:10px;color:var(--muted)} .steps li::before{content:"";flex:none;width:18px;height:18px;margin-top:3px;border-radius:9px;border:2px solid var(--edge)}
+.steps .done{color:var(--ink)} .steps .done::before{content:"\2713";border-color:var(--good);background:var(--good);color:var(--surface);font:800 13px/15px var(--font);text-align:center}
+.steps .now{color:var(--ink);font-weight:650} .steps .now::before{border-color:var(--ink);border-right-color:transparent;animation:turn 1s linear infinite}
+@keyframes turn{to{transform:rotate(1turn)}}
+
+#picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#picks.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+#picks.two{grid-template-columns:1fr 1fr}
+#picks>p{grid-column:1/-1;font-weight:650}
+.pick{border:2px solid var(--edge);border-radius:12px;background:var(--surface);padding:7px;font-weight:650;line-height:1.2;cursor:pointer;display:flex;flex-direction:column;gap:7px;align-items:stretch;justify-content:center;min-height:64px;text-align:center}
+.pick:not(.word){justify-content:flex-start}
+.pick:hover{border-color:var(--ink)}
+.pick canvas,.pick .show{display:block;width:100%;aspect-ratio:96/62;border-radius:7px;background:var(--night)}
+.pick .show{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff;font-size:24px;overflow:hidden}
+.pick .show canvas{width:auto;height:62%;aspect-ratio:1;background:none}
+.pick .show.both{font-size:16px} .pick .show.both canvas{height:50%}
+.pick .hand{font-family:"Segoe Script","Bradley Hand","Brush Script MT",cursive}
+.pick.word{font-size:18px}
+.pick[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 4px var(--act)}
+#picks.large{grid-template-columns:1fr}
+#picks.large .pick{flex-direction:row;align-items:center;font-size:20px;justify-content:flex-start;gap:16px;text-align:left}
+#picks.large .pick canvas,#picks.large .pick .show{width:170px;flex:none}
+#picks.large .pick .show canvas{width:auto}
+#actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center} #actions:empty{display:none}
+
+#answer{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+#mic{display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;font-weight:700;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;flex:1 1 100%;text-align:left}
+#mic svg{flex:none;width:64px;height:64px;padding:15px;border-radius:32px;background:var(--act);border:2px solid #12141a;box-shadow:0 3px 0 var(--shade);fill:none;stroke:#12141a;stroke-width:2;stroke-linecap:round}
+#mic svg rect{fill:#12141a}
+#mic.on svg{background:#e2495a;box-shadow:0 0 0 calc(4px + var(--loud,0)*14px) rgba(226,73,90,.35);transform:translateY(2px)}
+#mic:disabled{color:var(--muted);cursor:default} #mic:disabled svg{background:var(--line);box-shadow:none;opacity:.75}
+#typed{flex:1;min-width:0;width:auto}
+
+/* The game, in the shape of a console. */
+#stage{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+.sbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.sbar label{display:flex;gap:8px;align-items:center;font-size:14px;white-space:nowrap} .sbar select{width:auto;max-width:210px}
+.dev{margin:0 auto;background:var(--body);border-radius:14px;padding:10px;box-shadow:inset 0 2px 0 rgba(255,255,255,.18),0 4px 0 var(--shade);width:fit-content;max-width:100%}
+.dev:focus-within{outline:3px solid var(--link);outline-offset:3px}
+.dev .bar{display:flex;align-items:center;gap:8px;background:#0b0e24;color:#fff;font-weight:700;padding:0 10px;overflow:hidden;white-space:nowrap}
+.dev .bar::before{content:"";width:.8em;height:.7em;background:#fff;clip-path:polygon(50% 0,100% 50%,82% 50%,82% 100%,18% 100%,18% 50%,0 50%)}
+.dev .screen{position:relative;outline:0;touch-action:none;cursor:crosshair}
+.dev .screen canvas{display:block;width:100%;height:100%}
+.dev .console{display:block;border:0;background:#0b0e24}
+.dev .console[hidden],.dev [hidden]{display:none}
+.dev .ring{position:absolute;pointer-events:none;outline:3px solid #ffd600;box-shadow:0 0 0 5px #161a3a;border-radius:4px}
+.dev.dim .screen,.dev.dim .bar{filter:grayscale(1) brightness(.7)}
+.under{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:10px;font-size:14px;text-align:center}
+
+/* The storyboard. */
+#board{display:grid;gap:14px;min-width:0}
+#board>header{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.box>h3{margin-bottom:9px}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.frame{border:2px solid var(--edge);border-radius:10px;background:none;padding:5px;cursor:pointer;font-weight:650;font-size:14px;text-align:center}
+.frame:hover{border-color:var(--ink)}
+.frame canvas{display:block;width:100%;border-radius:5px;margin-bottom:5px;background:var(--night)}
+.frame[aria-expanded=true],.chip[aria-expanded=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--act)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;list-style:none}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--edge);border-radius:8px;padding:3px 10px;min-height:36px;background:var(--surface);cursor:pointer;text-align:left}
+.chip:hover{border-color:var(--ink)}
+.chip canvas{width:24px;height:24px;flex:none;background:var(--night);border-radius:4px;padding:1px}
+.chip .letter{font-family:"Segoe Script","Bradley Hand","Brush Script MT",cursive;font-weight:700;font-size:18px;line-height:1.2}
+.chip.fresh{background:var(--good-soft);border-color:var(--good)}
+.chip.add{border-style:dashed;font-weight:650}
+.chip[aria-current=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.chip.wide{width:100%}
+.dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:5px;background:var(--dot)}
+.edit{border:2px solid var(--ink);border-radius:12px;background:var(--sunk);padding:14px;margin-top:10px;display:grid;gap:12px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:start}
+.field{display:block;min-width:0} .field>span,.field>legend{display:block;font-weight:650;font-size:14px;margin-bottom:4px;padding:0}
+.field .btn canvas{width:30px;height:30px;background:var(--night);border-radius:4px}
+.field input+input,.field .pair+.pair{margin-top:6px} .pair{display:grid;grid-template-columns:1fr 110px;gap:6px}
+.wide{grid-column:1/-1}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.why{color:var(--bad);font-weight:650}
+.rows{display:grid;gap:4px 18px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.set{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;padding:6px 0} .set>span{font-weight:650;font-size:14px} .set output{font-weight:700;font-variant-numeric:tabular-nums} .set>input,.set>select{grid-column:1/-1}
+.swatches{margin-top:8px;display:flex;flex-wrap:wrap;gap:5px} .swatch{width:32px;height:32px;border-radius:8px;border:1.5px solid var(--edge);cursor:pointer;padding:0} .swatch[aria-checked=true]{box-shadow:0 0 0 2px var(--surface),0 0 0 5px var(--ink)}
+.library{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:7px;max-height:300px;overflow:auto;padding:3px}
+.library button{border:1.5px solid var(--edge);border-radius:9px;background:var(--surface);cursor:pointer;padding:5px;font-size:12px;line-height:1.15;overflow-wrap:anywhere} .library canvas{display:block;width:44px;height:44px;margin:0 auto 4px;background:var(--night);border-radius:5px}
+.paint{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start} .paint canvas{width:min(288px,100%);aspect-ratio:1;border:2px solid var(--ink);border-radius:6px;touch-action:none;cursor:crosshair} .paint>div{flex:1 1 200px;display:grid;gap:10px}
+.squares{display:grid;gap:3px;width:fit-content;max-width:100%} .squares button{width:44px;height:44px;max-width:100%;border:1.5px solid var(--edge);border-radius:6px;background:var(--night);color:#fff;padding:2px;cursor:pointer} .squares button.wall{background:var(--edge)} .squares button.beat{background:var(--act)} .squares canvas{width:100%}
+.gauge{height:16px;border-radius:8px;background:var(--sunk);border:1px solid var(--edge);overflow:hidden;margin:6px 0} .gauge div{height:100%;background:var(--act);border-right:2px solid var(--act-edge)}
+
+#card ol{display:grid;gap:12px;padding-left:26px;margin:12px 0} #card{padding:16px}
+#card li>.btn{margin-left:10px} #card-read{display:grid;gap:8px;margin-top:12px} #card-first{font-weight:650}
+#told{width:max-content;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:8;max-width:min(560px,calc(100vw - 24px));display:flex;gap:12px;align-items:center;background:var(--ink);color:var(--surface);border-radius:12px;padding:8px 14px;font-weight:600;box-shadow:0 6px 20px var(--shade)}
+#told:empty{display:none} #told .btn{color:var(--ink);min-height:36px}
+
+dialog{border:0;border-radius:16px;padding:22px;width:min(980px,calc(100vw - 20px));max-height:calc(100dvh - 20px);background:var(--ground);color:var(--ink)}
+dialog::backdrop{background:rgba(10,12,18,.6)}
+dialog>header{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:14px} dialog h2{font-size:24px}
+.sheet{display:grid;gap:14px} .sheet h4{margin:10px 0 5px;font-size:14px;color:var(--muted)}
+.read{display:flex;flex-wrap:wrap;gap:5px 7px;list-style:none;padding:0} .read li{border:1px solid var(--line);border-radius:7px;padding:3px 9px;background:var(--surface)}
+.read li.model{border:2px solid var(--dot);display:flex;gap:10px;align-items:center;flex-wrap:wrap} .read label{display:flex;gap:7px;align-items:center;font-weight:650;min-height:36px;cursor:pointer} .read input{width:20px;height:20px}
+.facts dt{font-weight:700} .facts dd{margin-bottom:6px}
+
+#care{max-width:680px;margin:3vh auto;outline:0} #care p{background:var(--surface);border:2px solid var(--link);border-radius:14px;padding:24px;font-size:24px;line-height:1.5;white-space:pre-line;margin-bottom:18px}
+#care p.small{background:none;border:0;padding:0;font-size:15px} #care .field{max-width:320px;margin-bottom:12px}
+#care .numbers{list-style:none;padding:0;margin:0 0 22px;display:grid;gap:10px;font-size:18px} #care .numbers b{font-size:22px}
+.needs{border-left:4px solid var(--link);padding-left:12px;margin-bottom:12px;display:grid;gap:8px;justify-items:start}
+
+@media (max-width:899px){
+  header.top{padding:6px 12px;gap:6px;min-height:50px} header.top .btn{padding:5px 10px;font-size:14px;min-height:44px}
+  main{padding:10px 12px 28px;gap:12px}
+  main:not([data-state=welcome]) #stage{order:-1;position:sticky;top:0;z-index:4;padding:6px;margin:0 -6px;border-radius:0 0 12px 12px}
+  #stage .sbar{margin-bottom:6px;gap:6px;flex-wrap:nowrap} #stage .sbar .btn{padding:5px 11px;font-size:14px} #stage .sbar label span{display:none} #stage .sbar select{max-width:none;width:100%} #stage .sbar label{flex:1;min-width:0}
+  .dev{padding:5px;border-radius:10px} .under{margin-top:5px}
+  .m:last-child{font-size:18px} main[data-state=welcome] .m:last-child{font-size:21px}
+  #replay{padding:6px 12px} #mic svg{width:58px;height:58px;padding:13px}
+  .sbar .gap{display:none}
+  main[data-state=card] #stage{position:static!important} #picks.four{grid-template-columns:1fr 1fr} #gate{margin:2vh auto;padding:0 14px 24px} #gate h2{font-size:23px} #gate>p,#gate label{font-size:16px}
+  .strip{grid-template-columns:repeat(2,1fr)} #told{bottom:8px}
+}
+
+@media (max-width:480px){ .pick{font-size:14px;padding:5px} .pick.word{font-size:16px} header.top .name{font-size:15px} .name{gap:6px} .mark{height:38px;padding:3px 7px} header.top .btn{padding:4px 8px;font-size:13px;line-height:1.1;white-space:normal;max-width:76px}
+  #picks.large .pick canvas,#picks.large .pick .show{width:120px} dialog{padding:14px} }
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (forced-colors:active){.pick[aria-pressed=true],.frame[aria-expanded=true],.chip[aria-expanded=true]{outline:3px solid Highlight}}
+@media (max-width:350px){ header.top .name{font-size:0} }

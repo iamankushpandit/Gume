@@ -19,6 +19,7 @@
 #   emcmake cmake -S host/web -B build/web -G Ninja -DCMAKE_BUILD_TYPE=Release
 #   cmake --build build/web
 #
+# -DBRAINO_CARD_GAMES=ON puts games from a card in, which the game maker needs.
 # -DBRAINO_TEST_HOOKS=ON makes it a test build, which is what a driver needs:
 # only that one reads BRAINO_HOST_COMMANDS, BRAINO_SHOTS and BRAINO_TAPS
 # (host/src/HostTestEnv.h). It is published nowhere either way.
@@ -47,7 +48,7 @@ include(../cmake/BrainoSources.cmake)
 
 # What a Linux system answers, the web build answers itself (or not at all).
 list(FILTER HOST_SOURCES EXCLUDE REGEX
-  "/host/src/(HostPlatform|HostI2s|HostDrm)\\.cpp$")
+  "/host/src/(HostPlatform|HostI2s|HostDrm|HostEvdevKeys)\\.cpp$")
 file(GLOB WEB_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
 
 add_library(braino_objects OBJECT
@@ -58,6 +59,16 @@ target_compile_definitions(braino_objects PRIVATE GUME_VERSION_TAG="web")
 option(BRAINO_TEST_HOOKS "Read the variables a test sets (BRAINO_HOST_COMMANDS, BRAINO_SHOTS, ...)" OFF)
 if(BRAINO_TEST_HOOKS)
   target_compile_definitions(braino_objects PRIVATE GUME_HOST_TEST_HOOKS=1)
+endif()
+# Games from a card, as the card images have them: the game maker's page plays
+# the very game.wasm a card gets in this console (tools/game_maker/web/console-frame.js).
+# wasm3 goes from one instruction to the next by a call in tail position, which
+# is a jump on a board and on a PC; without -mtail-call it would be a call here
+# and a long game would run out of stack.
+option(BRAINO_CARD_GAMES "Run games from a card (wasm3)" OFF)
+if(BRAINO_CARD_GAMES)
+  braino_card_games(braino_objects)
+  target_compile_options(braino_objects PRIVATE -mtail-call)
 endif()
 target_compile_options(braino_objects PRIVATE -pthread -Wall
   "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/shim/WebPrelude.h")
@@ -72,8 +83,11 @@ set(WEB_LINK
   -sSTACK_SIZE=1MB
   -sDEFAULT_PTHREAD_STACK_SIZE=1MB
   -sEXIT_RUNTIME=1
-  "-sEXPORTED_FUNCTIONS=_main,_braino_web_input,_braino_web_frame,_braino_web_frame_size,_braino_web_frame_count,_braino_web_pointer"
-  "-sEXPORTED_RUNTIME_METHODS=ccall,cwrap,HEAPU8,ENV,stringToNewUTF8")
+  "-sEXPORTED_FUNCTIONS=_main,_braino_web_input,_braino_web_frame,_braino_web_frame_size,_braino_web_frame_count,_braino_web_pointer,_braino_web_key"
+  "-sEXPORTED_RUNTIME_METHODS=ccall,cwrap,HEAPU8,ENV,FS,stringToNewUTF8")
+if(BRAINO_CARD_GAMES)
+  list(APPEND WEB_LINK -mtail-call)
+endif()
 
 foreach(flavour IN ITEMS web node)
   add_executable(braino-${flavour} $<TARGET_OBJECTS:braino_objects>)

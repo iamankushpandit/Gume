@@ -72,11 +72,13 @@ bool shownOnce = false;
 std::vector<uint8_t> rgba;
 std::atomic<uint32_t> frameCount{0};
 
-/* The page's pointer, queued from its thread and taken by service(). */
+/* The page's pointer and its keys, queued from its thread and taken by
+ * service(). `key` is -1 for the pointer, else as braino_web_key() has it. */
 struct Pointer {
     bool down;
     int x;
     int y;
+    int key;
 };
 std::mutex pointerLock;
 std::deque<Pointer> pointers;
@@ -100,25 +102,27 @@ void rgb565(uint16_t c, uint8_t& r, uint8_t& g, uint8_t& b) {
     b = static_cast<uint8_t>((c & 0x1f) * 255 / 31);
 }
 
-/* The selector's ring, in physical pixels, as the SDL build draws it. */
-int selectorRects(HostInput::Rect out[4], uint32_t t) {
-    if (!HostInput::overlay(t).selector) return 0;
-    const HostInput::Rect r = HostInput::selectorRect();
-    const HostInput::Rect edges[4] = {
-        {r.x, r.y, r.w, 2}, {r.x, r.y + r.h - 2, r.w, 2}, {r.x, r.y, 2, r.h}, {r.x + r.w - 2, r.y, 2, r.h}};
-    const int n = HostInput::inSelectorField(edges, 4, out);
-    for (int i = 0; i < n; ++i) {
-        out[i] = {out[i].x * density, out[i].y * density, out[i].w * density, out[i].h * density};
-    }
-    return n;
+/* The selector's ring, as HostInput cuts it into spans of physical pixels, one
+ * colour each: painted over a finished picture, as the SDL build does. */
+int ringSpans(HostRing::Span* out, uint32_t t) {
+    const HostInput::Overlay o = HostInput::overlay(t);
+    return o.selector ? HostInput::selectorSpans(o, density, out, HostInput::MAX_RING_SPANS) : 0;
 }
+HostRing::Span ring[HostInput::MAX_RING_SPANS];
 
-bool inRects(const HostInput::Rect* rs, int n, int x, int y) {
-    for (int i = 0; i < n; ++i) {
-        if (x >= rs[i].x && x < rs[i].x + rs[i].w && y >= rs[i].y && y < rs[i].y + rs[i].h) return true;
+/* The panel's picture with the ring over it, in the panel's own colours. */
+void pictureInto(std::vector<uint16_t>& out, int rings) {
+    out.assign(panel->frame(), panel->frame() + static_cast<size_t>(PHYS_W) * PHYS_H);
+    for (int i = 0; i < rings; ++i) {
+        const HostRing::Span& s = ring[i];
+        for (int y = std::max<int>(0, s.y); y < std::min<int>(PHYS_H, s.y + s.h); ++y) {
+            for (int x = std::max<int>(0, s.x); x < std::min<int>(PHYS_W, s.x + s.w); ++x) {
+                out[static_cast<size_t>(y) * PHYS_W + x] = s.colour;
+            }
+        }
     }
-    return false;
 }
+std::vector<uint16_t> picture;
 
 void saveShot(uint32_t t, const char* name = nullptr) {
     if (!panel) return;
@@ -147,18 +151,13 @@ void saveShot(uint32_t t, const char* name = nullptr) {
     header[28] = 24;
     put32(34, imageBytes);
     std::fwrite(header, 1, sizeof(header), f);
-    HostInput::Rect ring[4];
-    const int rings = selectorRects(ring, t);
-    const uint16_t* src = panel->frame();
+    pictureInto(picture, ringSpans(ring, t));
+    const uint16_t* src = picture.data();
     std::vector<uint8_t> row(static_cast<size_t>(rowBytes), 0);
     for (int y = PHYS_H - 1; y >= 0; --y) {
         for (int x = 0; x < PHYS_W; ++x) {
             uint8_t r, g, b;
-            if (rings && inRects(ring, rings, x, y)) {
-                r = 255, g = 210, b = 0;
-            } else {
-                rgb565(src[y * PHYS_W + x], r, g, b);
-            }
+            rgb565(src[y * PHYS_W + x], r, g, b);
             row[x * 3] = b;
             row[x * 3 + 1] = g;
             row[x * 3 + 2] = r;
@@ -190,8 +189,7 @@ void present(uint32_t t) {
         saveShot(t);
         ++shotNext;
     }
-    HostInput::Rect ring[4];
-    const int rings = selectorRects(ring, t);
+    const int rings = ringSpans(ring, t);
     const uint32_t gen = panel->frameGeneration() ^ (static_cast<uint32_t>(rings) << 28) ^
                          (panel->displayOn() ? 0 : 0x80000000u) ^
                          static_cast<uint32_t>(backlight * 255.0f) << 20;
@@ -200,16 +198,13 @@ void present(uint32_t t) {
     shownGen = gen;
     shownOnce = true;
     const float level = panel->displayOn() ? std::min(1.0f, std::max(0.0f, backlight)) : 0.0f;
-    const uint16_t* src = panel->frame();
+    pictureInto(picture, rings);
+    const uint16_t* src = picture.data();
     for (int y = 0; y < PHYS_H; ++y) {
         for (int x = 0; x < PHYS_W; ++x) {
             uint8_t* d = &rgba[static_cast<size_t>(y * PHYS_W + x) * 4];
             uint8_t r, g, b;
-            if (rings && inRects(ring, rings, x, y)) {
-                r = 255, g = 210, b = 0;
-            } else {
-                rgb565(src[y * PHYS_W + x], r, g, b);
-            }
+            rgb565(src[y * PHYS_W + x], r, g, b);
             d[0] = static_cast<uint8_t>(r * level);
             d[1] = static_cast<uint8_t>(g * level);
             d[2] = static_cast<uint8_t>(b * level);
@@ -345,6 +340,13 @@ bool service() {
         while (!pointers.empty()) {
             const Pointer p = pointers.front();
             pointers.pop_front();
+            if (p.key >= 0) {
+                if (p.down && (HostInput::wakeInstead(t) || HostInput::forTheCard(p.key != 5))) continue;
+                if (p.key < 4) HostInput::key(static_cast<HostInput::Dir>(p.key), p.down);
+                else if (p.key == 4) HostInput::keyTouch(p.down);
+                else HostInput::keyHome(p.down);
+                continue;
+            }
             const int fx = p.x / density, fy = p.y / density;
             HostInput::mouseMove(fx, fy);
             HostInput::mouseButton(p.down, fx, fy);
@@ -432,7 +434,14 @@ EMSCRIPTEN_KEEPALIVE uint32_t braino_web_frame_count() { return HostPlatform::fr
 /* A press, a drag or a lift at (x, y) in the panel's physical pixels. */
 EMSCRIPTEN_KEEPALIVE void braino_web_pointer(int down, int x, int y) {
     std::lock_guard<std::mutex> guard(HostPlatform::pointerLock);
-    HostPlatform::pointers.push_back({down != 0, x, y});
+    HostPlatform::pointers.push_back({down != 0, x, y, -1});
+}
+
+/* A key of the page's: 0 up, 1 down, 2 left, 3 right, 4 OK, 5 Home. */
+EMSCRIPTEN_KEEPALIVE void braino_web_key(int key, int down) {
+    if (key < 0 || key > 5) return;
+    std::lock_guard<std::mutex> guard(HostPlatform::pointerLock);
+    HostPlatform::pointers.push_back({down != 0, 0, 0, key});
 }
 
 }   // extern "C"
