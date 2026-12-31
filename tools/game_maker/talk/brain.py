@@ -51,6 +51,16 @@ class Brain:
             raise ValueError("The model is on this computer, or it is not used.")
         self.host, self.port, self.coming = host, port, coming
 
+    def can(self):
+        """Whether it is worth offering: it is there, or still starting."""
+        if self.coming():
+            return True
+        try:
+            socket.create_connection((self.host, self.port), timeout=.3).close()
+            return True
+        except OSError:
+            return False
+
     def _there(self, stop):
         """Waits while the model is still starting. False: it was stopped."""
         while self.coming():

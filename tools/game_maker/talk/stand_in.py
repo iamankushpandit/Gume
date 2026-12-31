@@ -36,6 +36,9 @@ class StandIn:
         self._task("title", stop)
         return next((t for k, t in TITLES.items() if k in about.lower()), "A Fine Game")
 
+    def can(self):
+        return True
+
     def content(self, part, topic, have, many, bins, stop, each, letters="plain"):
         self._task("content", stop)
         for i in range(len(have) + 1, len(have) + many + 1):

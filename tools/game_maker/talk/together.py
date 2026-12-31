@@ -199,5 +199,5 @@ def asks_for(part, topic):
 
 def picks(brain, more=()):
     # The model last: of its quizzes most had something wrong in them (bench/run_words.py).
-    out = [("we", "together_we"), ("ready", "together_ready")] + ([("model", "together_model")] if brain else [])
+    out = [("we", "together_we"), ("ready", "together_ready")] + ([("model", "together_model")] if brain and brain.can() else [])
     return [{"id": i, "text": fill(line)} for i, line in out]

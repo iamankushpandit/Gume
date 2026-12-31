@@ -28,7 +28,7 @@ sys.path.insert(0, str(HERE / "talk" / "bench"))
 import run_match  # noqa: E402
 import run_wall  # noqa: E402
 from describe import ready as sets  # noqa: E402
-from talk import actions, brain, first, lines, match, replay, scenes, table, wall_in  # noqa: E402
+from talk import actions, brain, first, lines, match, replay, scenes, table, together, wall_in  # noqa: E402
 from talk import talk as talking  # noqa: E402
 from talk import writing  # noqa: E402
 from talk.stand_in import StandIn  # noqa: E402
@@ -680,6 +680,7 @@ def test_the_door():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         b = brain.Brain(server.server_port)
+        assert b.can()
         assert b.title("A dragon", brain.Stop()) == "Star Fire"
         body = Fake.bodies[-1]
         assert body["response_format"]["json_schema"]["schema"]["properties"].keys() == {"title"} and body["max_tokens"] <= 160
@@ -705,6 +706,8 @@ def test_the_door():
         server.shutdown()
         server.server_close()
     assert brain.Brain(1).title("x", brain.Stop()) is None, "no server is no answer"
+    for gone, offered in ((brain.Brain(1), False), (brain.Brain(1, coming=lambda: True), True)):
+        assert ("model" in [p["id"] for p in together.picks(gone)]) == offered, "a model that did not start is not offered"
     try:
         brain.Brain(80, "example.org")
         raise AssertionError("a model somewhere else")
