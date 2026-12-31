@@ -837,6 +837,16 @@ on the Wi-Fi screen takes the same two steps. What the driver takes and gives
 back is counted out of the screens' heap comparison
 (`Watchdog::heldOutsideScreens()`).
 
+**Wi-Fi is started and put away once as the console starts**
+(`Board::takeWifiRoomEarly()`), and the first real join is the last thing
+`BrainoApp::begin()` does. What is taken for good after the driver is in lies
+behind it, in the middle of the memory a card game gets once the driver is
+gone. So nothing that lasts may be made later in the start than that join:
+make it before. `joinSavedNetwork()` holds 6 KB below the driver while it goes
+in, for the few hundred bytes the join itself leaves. On a 2.8-inch board with
+the beacon and Nearby on, the largest piece with Wi-Fi away went from 59 KB to
+86 with these, of 96 free.
+
 **A refused join is asked for again** (`JoinAgain.h`, pure,
 `test/host/join_again_test.cpp`): up to 8 of 200 joins right after leaving were
 refused as `AUTH_FAIL`, the one failure after which the core does not ask

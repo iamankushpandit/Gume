@@ -593,13 +593,19 @@ void Board::joinChosenNetwork() {
  * driver returns about 34 KB, but some 16 KB of what it and the network code
  * set up once stay for good. Taken when the console is already running, those
  * pieces lie in the middle of the memory a game from a card gets and cut it in
- * two; taken now, they lie at its edge. The join is the first thing the loop
- * does anyway, so nothing is started that would not be. */
+ * two; so Wi-Fi is started and put away once, before Bluetooth and the sound
+ * take theirs, and what stays lies at the edge. A quarter of a second of the
+ * start, and nothing is joined or sent. */
 void Board::takeWifiRoomEarly() {
     if (!SleepPower::joinNeedsAskingAgain() || !ntpEnabled() || !hasWifiCredentials()) return;
     WiFi.persistent(false);
     applyWifiHostname();
+    const uint32_t before = ESP.getFreeHeap();
     WiFi.mode(WIFI_STA);
+    Watchdog::heldOutsideScreens(static_cast<int32_t>(before - ESP.getFreeHeap()));
+    restWifi(WifiAway::Any);
+    putWifiAwayNow();
+    wifiAway_.over(WifiAway::Any);
 }
 
 void Board::joinSavedNetwork(uint32_t now) {
@@ -608,7 +614,16 @@ void Board::joinSavedNetwork(uint32_t now) {
     /* What the driver takes here it gives back when it is put away; neither
      * is a screen's doing (Watchdog::noteScreenLeft()). */
     const uint32_t before = ESP.getFreeHeap();
-    WiFi.mode(WIFI_STA);
+    {
+        /* A gap kept open below the driver while it takes its place. What the
+         * join and all that follows leave behind for good is small, and a
+         * small piece goes into the smallest gap that holds it: this one,
+         * not the free memory above the driver, where a few hundred bytes
+         * would keep the two halves apart once the driver has gone. */
+        String gap;
+        if (WiFi.getMode() == WIFI_OFF) gap.reserve(6 * 1024);
+        WiFi.mode(WIFI_STA);
+    }
     Watchdog::heldOutsideScreens(static_cast<int32_t>(before - ESP.getFreeHeap()));
     wifiRest_.started();
     const String ssid = wifiSsid();
