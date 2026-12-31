@@ -1123,6 +1123,9 @@
  ],
  "actors": [
   "who",
+  "jumping",
+  "hopping",
+  "leaping",
   "that catches",
   "that dodges",
   "catches",

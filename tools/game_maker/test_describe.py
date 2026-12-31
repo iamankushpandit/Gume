@@ -30,7 +30,7 @@ sys.path.insert(0, str(HERE))
 from describe import ROOT, check, draw, edit, history, letters, parts, pictures, ready, shape, start, strokes  # noqa: E402
 
 FIXTURES = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((HERE / "describe/fixtures").glob("*.json"))}
-DRAGON, FRENCH, DIVER = (FIXTURES[n] for n in ("dragon_stars", "french_writing", "sea_diver"))
+DRAGON, FRENCH, DIVER, FROG = (FIXTURES[n] for n in ("dragon_stars", "french_writing", "sea_diver", "frog_puddles"))
 QUIZ, BOARD, CARDS, STORY, BEAT, SORT = (start.game(p) for p in ("choose", "board", "cards", "story", "beat", "sort"))
 
 
@@ -129,6 +129,20 @@ BROKEN = [
     ("nothing to stop it with", "no way to stop", put(DIVER, ("/move/things/1/hit", "nothing"), ("/move/things/1/touch", "life"))),
     ("a rare thing, four at once", "now and then", put(DIVER, ("/move/things/2/many", 4))),
     ("a player that is rare", "is the player", put(DIVER, ("/move/things/0/rare", True))),
+    # jumping
+    ("no ground to jump from", "needs ground", put(FROG, ("/move/ground", GONE))),
+    ("ground nobody can see", "cannot be told", put(FROG, ("/move/ground", "night"))),
+    ("ground and no jump", "only for a player who jumps", put(DRAGON, ("/move/ground", "leaf"))),
+    ("a puddle and no jump", "only for a player who jumps", put(DRAGON, ("/move/things/2/moves", "along"))),
+    ("a jump over what falls", "meets only", put(FROG, ("/move/things/1/moves", "falls"))),
+    ("a wall in the road", "cannot walk round", put(FROG, ("/move/things/1/touch", "wall"))),
+    ("danger in the air", "cannot turn away", put(FROG, ("/move/things/1/moves", "across"), ("/move/things/1/away", GONE))),
+    ("a puddle that must not get by", "nobody stops them all", put(FROG, ("/move/things/1/away", "life"))),
+    ("a point whatever happens", "whatever the player does", put(FROG, ("/move/things/1/touch", "nothing"))),
+    ("a point for a star that fell", "does not come along the ground", put(DRAGON, ("/move/things/2/away", "point"))),
+    ("a coin that comes by itself", "without doing anything", put(FROG, ("/move/things/1/touch", "power"), ("/move/power", {"does": "slow", "seconds": 8}))),
+    ("a win that comes by itself", "without doing anything", put(FROG, ("/move/things/2", dict(CLOUD, name="Home", moves="along", touch="win", many=1)))),
+    ("no tap left to throw with a jump", "no tap left", put(FROG, ("/move/throw", DIVER["move"]["throw"]), ("/move/things/1/hit", "point"))),
     # a board
     ("a crooked map", "not all of one length", put(BOARD, ("/board/rows/0", "P.."))),
     ("a square nobody knows", "nothing says what it is", put(BOARD, ("/board/rows/0", "P.C..#.Z"))),
@@ -209,6 +223,27 @@ class Start(unittest.TestCase):
         self.assertEqual(game["id"], "ember")
         self.assertEqual(start.game("trace", words="teach french handwriting")["trace"]["items"], FRENCH["trace"]["items"])
         self.assertEqual(len(start.game("choose", words="my seven times table")["choose"]["items"]), 12)
+
+    def test_a_frog_jumps_over_puddles(self):
+        game = start.game("move", title="Hop", player="frog", others=[{"name": "puddles", "is": "bad"}], steer=parts.JUMP)
+        self.assertEqual(check.faults(game), [])
+        frog, puddle, star = game["move"]["things"]
+        self.assertEqual((puddle["picture"], puddle["moves"], puddle["touch"], puddle["away"]), ("puddle", "along", "life", "point"))
+        self.assertEqual((game["numbers"]["goal"], game["numbers"]["lives"], game["subtitle"]), (20, 3, "Tap to jump."))
+        for word in ("", "x" * 60, "puddle", "Star", "a b"):
+            for some in (("move",), ("choose", "move"), ("move", "story", "trace")):
+                game = start.game(some[0], some[1:], player=word, others=[{"name": word, "is": i} for i in ("good", "place")], steer=parts.JUMP)
+                self.assertEqual([f.why for f in check.faults(game)], [], (some, word))
+
+    def test_a_game_can_begin_to_jump_and_stop(self):
+        """The one change of how the player moves brings the rest with it."""
+        for game in (DRAGON, start.game("move", player="fox")):
+            jumps = edit.change(game, [{"set": "/move/steer", "to": parts.JUMP}], settle=True).game
+            self.assertIn("ground", jumps["move"])
+            for steer in ("side to side", "follow finger", "tap to rise"):
+                back = edit.change(jumps, [{"set": "/move/steer", "to": steer}], settle=True).game
+                self.assertNotIn("ground", back["move"])
+                self.assertEqual(check.refuses(back), [])
 
     def test_odd_words_still_give_a_game(self):
         for word in ("", "\u661f", "x" * 60, "Star", "rain cloud", "l'été \u2013 \u201cici\u201d", "{it}", "1", "a b"):
@@ -381,6 +416,11 @@ class Edits(unittest.TestCase):
         read = edit.read(mine, [p for p, _t in edit.unread(mine)])
         self.assertEqual((edit.unread(read), check.refuses(read)), ([], []))
         self.assertEqual(edit.read(mine, ["/title"])["written_by"], mine["written_by"])
+
+    def test_a_part_taken_out_is_refused_in_words(self):
+        for settle in (True, False):
+            with self.assertRaises(edit.Refused):
+                edit.change(FROG, [{"remove": "/move"}], settle=settle)
 
     def test_no_list_of_edits_gives_a_game_that_is_not_one(self):
         dice, done, refused = random.Random(20), 0, 0

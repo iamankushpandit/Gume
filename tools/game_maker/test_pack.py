@@ -91,7 +91,8 @@ def expected(game):
             if t and t["way"] == "down":
                 drawn = "".join(drawn[y * 16:y * 16 + 16] for y in reversed(range(16)))
             rows = [pack.STEERS.index(b["steer"]), drawn, pack.WAYS.index(t["way"]) if t else 0, t["many"] if t else 0,
-                    pack.POWERS.index(p["does"]) if p else 0, p["seconds"] if p else 0] + [
+                    pack.POWERS.index(p["does"]) if p else 0, p["seconds"] if p else 0,
+                    colours.NAMES.index(b["ground"]) + 1 if "ground" in b else 0] + [
                 [pic(x["picture"]), pack.MOVES.index(x["moves"]), pack.TOUCH.index(x["touch"]), x["many"], x.get("big", 1),
                  pack.TOUCH.index(x.get("hit", "nothing")), pack.TOUCH.index(x.get("away", "nothing")), int(x.get("rare", False))]
                 for x in b["things"]]

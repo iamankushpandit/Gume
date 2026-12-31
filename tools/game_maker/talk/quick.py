@@ -356,6 +356,7 @@ def _colour(text, bare, game):
     for ink, accent in [(i, a) for i in inks for a in ("sun", "indigo", "white", "ink", "red", "night")]:
         g = copy.deepcopy(game)
         g["look"] = {"ground": ground, "ink": ink, "accent": accent}
+        first.stands(g)
         try:
             change(g, [])
         except Refused:

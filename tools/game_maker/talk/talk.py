@@ -813,8 +813,8 @@ class Talk:
         if part == "move":
             if guess.tool:
                 return ["look_move_throw"]
-            if self.table.game["move"]["steer"] == "tap to rise" and "thing" not in actions.names(self.table.game):
-                return ["look_move_over"]
+            if first.jumps(self.table.game):
+                return ["look_move_over" if first.jumped_over(self.table.game) else "look_move_over_catch"]
             return ["look_move_catch" if "thing" in actions.names(self.table.game) else "look_move_dodge"]
         if part == "story" and first.ready_story(self.table.game):
             return ["look_story_ready"]

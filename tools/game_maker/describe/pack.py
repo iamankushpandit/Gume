@@ -27,8 +27,8 @@ KINDS = ("start", "play", "right", "wrong", "between", "end", "lost")
 GOES = ("play", "start", "again", "home")
 # The numbers of braino_sound() in wasm/braino.h; test_pack.py holds them to it.
 CUES = {"none": 0xFF, "tap": 0, "select": 1, "correct": 2, "wrong": 3, "coin": 5, "level up": 6, "victory": 7, "game over": 8}
-STEERS = ("side to side", "follow finger", "tap to rise")
-MOVES = ("player", "still", "falls", "rises", "across", "chases")
+STEERS = ("side to side", "follow finger", "tap to rise", "tap to jump")
+MOVES = ("player", "still", "falls", "rises", "across", "chases", "along")
 TOUCH = ("nothing", "point", "life", "win", "wall", "power")
 WAYS = ("up", "down", "right")
 POWERS = ("none", "throw more", "slow", "safe")
@@ -147,7 +147,8 @@ def _move(b, ref, pic):
     throw, power = b.get("throw"), b.get("power") or {"does": "none", "seconds": 0}
     out = struct.pack("<8B", len(b["things"]), STEERS.index(b["steer"]), pic(throw["picture"], throw["way"]) if throw else NO_PIC,
                       WAYS.index(throw["way"]) if throw else 0, throw["many"] if throw else 0,
-                      POWERS.index(power["does"]), power["seconds"], 0)
+                      POWERS.index(power["does"]), power["seconds"],
+                      colours.NAMES.index(b["ground"]) + 1 if "ground" in b else 0)
     for t in b["things"]:
         out += struct.pack("<8B", pic(t["picture"]), MOVES.index(t["moves"]), TOUCH.index(t["touch"]), t["many"], t.get("big", 1),
                            TOUCH.index(t.get("hit", "nothing")), TOUCH.index(t.get("away", "nothing")), t.get("rare", False))

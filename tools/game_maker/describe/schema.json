@@ -153,7 +153,8 @@
       "additionalProperties": false,
       "required": ["steer", "things"],
       "properties": {
-        "steer": {"enum": ["side to side", "follow finger", "tap to rise"]},
+        "steer": {"enum": ["side to side", "follow finger", "tap to rise", "tap to jump"]},
+        "ground": {"$ref": "#/$defs/colour"},
         "things": {
           "type": "array",
           "minItems": 2,
@@ -165,12 +166,12 @@
             "properties": {
               "name": {"$ref": "#/$defs/t16"},
               "picture": {"$ref": "#/$defs/pic"},
-              "moves": {"enum": ["player", "still", "falls", "rises", "across", "chases"]},
+              "moves": {"enum": ["player", "still", "falls", "rises", "across", "chases", "along"]},
               "touch": {"enum": ["nothing", "point", "life", "win", "wall", "power"]},
               "many": {"type": "integer", "minimum": 1, "maximum": 6},
               "big": {"enum": [1, 2, 3]},
               "hit": {"enum": ["nothing", "point", "power"]},
-              "away": {"enum": ["nothing", "life"]},
+              "away": {"enum": ["nothing", "life", "point"]},
               "rare": {"type": "boolean"}
             }
           }

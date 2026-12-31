@@ -21,6 +21,8 @@ import copy
 import re
 from dataclasses import dataclass, field
 
+from describe import parts
+
 from . import first, match
 
 
@@ -44,6 +46,8 @@ def names(game):
                 out["hits"] = "bursts" if match.one(t["name"].lower()) in ("bubble", "balloon", "water balloon") else "hits"
         if "throw" in game["move"]:
             out["tool"] = game["move"]["throw"]["name"].lower()
+        if first.jumps(game):
+            out.update({"bad": match.many(t["name"].lower()) for t in game["move"]["things"] if t["touch"] == "life"})
         if "thing" not in out:      # nothing to catch: what it stays away from
             out.update({"things": match.many(t["name"].lower()) for t in game["move"]["things"] if t["moves"] != "player"})
     elif part == "board":
@@ -93,12 +97,15 @@ def _do_set(g, guess, path, to):
         at = at[s]
     at[steps[-1]] = to
     if steps[-1] == "steer":
-        # A player who only rises meets what comes across, not what falls.
+        # Each way to steer meets what moves in its own way.
         for t in g["move"]["things"]:
-            if to == "tap to rise" and t["moves"] in ("falls", "rises"):
-                t["moves"] = "across"
-            elif to != "tap to rise" and t["moves"] == "across":
-                t["moves"] = (guess.way if guess else "") or "falls"
+            if t["moves"] != "player" and t["moves"] not in parts.MEETS[to]:
+                t["moves"] = parts.comes(to, t["touch"])
+                if t["moves"] == "falls" and guess and guess.way:
+                    t["moves"] = guess.way
+            if to != parts.JUMP and t.get("away") == "point":
+                del t["away"]
+        first.stands(g)
     return Done(label={"steer": str(to), "guide": "guide: %s" % to, "tempo": "tempo %s" % to, "pattern": "a new beat",
                        "quicken": "faster and faster" if to else "always the same speed"}[steps[-1]])
 
@@ -176,7 +183,7 @@ def _do_win(g, guess, how):
     if how == "clock":
         first.clock(g, n["seconds"] or 60)
         n["goal"] = 0
-        done = Done(label="a clock of %d seconds" % n["seconds"], ack="" if first.counted(g) else "ack_plain")
+        done = Done(label="a clock of %d seconds" % n["seconds"], ack="ack_plain" if not first.counted(g) else "ack_win_clock_over" if first.jumped_over(g) else "")
     elif how == "never":
         n.update(goal=0, harder="faster", seconds=0 if hurts else n["seconds"] or 60)
         done = Done(label="faster and faster", ack="" if hurts else "ack_win_never_clock")
