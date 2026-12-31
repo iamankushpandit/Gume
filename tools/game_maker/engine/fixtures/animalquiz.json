@@ -3,7 +3,7 @@
  "letters": "plain",
  "id": "animalquiz",
  "title": "Animal Quiz",
- "subtitle": "Who lives where?",
+ "subtitle": "Who lives where, and who can fly.",
  "blurb": "Questions about animals, and some to count.",
  "look": {"ground": "night", "ink": "white", "accent": "sky"},
  "parts": {"main": "choose", "also": []},

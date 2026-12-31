@@ -44,7 +44,7 @@ static void enter(void) {
 static int32_t fill_of(int32_t i) {
     if (pressed < 0) return bge.accent;
     if (!order[i]) return BGE_RIGHT_ONE;
-    return i == pressed ? BGE_WRONG_ONE : bge.accent;
+    return i == pressed ? BGE_WRONG_ONE : bge.soft;
 }
 
 static void draw_answers(void) {

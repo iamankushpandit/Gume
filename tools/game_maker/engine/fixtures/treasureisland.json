@@ -5,7 +5,7 @@
  "title": "Treasure Island",
  "subtitle": "Find the way to the gold.",
  "blurb": "Walk past the crabs and pick up the coins.",
- "look": {"ground": "sand", "ink": "ink", "accent": "teal"},
+ "look": {"ground": "sand", "ink": "ink", "accent": "indigo"},
  "parts": {"main": "board", "also": []},
  "pages": [
   {

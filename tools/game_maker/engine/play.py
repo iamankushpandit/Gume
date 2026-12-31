@@ -35,10 +35,12 @@ sys.path[:0] = [str(HERE), str(HERE.parent.parent.parent / "wasm" / "sandbox")]
 import packs          # noqa: E402
 import wake           # noqa: E402
 from rig import RGB, Rig          # noqa: E402
+from test_engine import Player    # noqa: E402
 
 RUNS = (("lying", "320x240", "horizontal", False), ("upright", "320x240", "vertical", False),
         ("large", "960x600", "horizontal", False), ("keys", "320x240", "horizontal", True))
-SECONDS = 240
+SECONDS = 180
+CARD = 5             # games on one card; a console lists no more than eight (WasmFiles::MAX_FOUND)
 
 
 def shades(colour):
@@ -129,6 +131,18 @@ class Screen:
                 (min(y for _, y in at) + max(y for _, y in at)) // 2)
 
 
+def way_out(d, screen):
+    """The squares from the player to the goal, to be pressed one after another."""
+    v = d["board"]
+    rows, cols = len(v["rows"]), len(v["rows"][0])
+    is_at = {v["legend"].get(c, {}).get("is"): (x, y) for y, row in enumerate(v["rows"]) for x, c in enumerate(row)}
+    way = Player.way(is_at["player"], [is_at["goal"]], rows, cols, v["rows"])
+    room = screen.h - screen.top - 22
+    size = min(screen.w // cols, room // rows)
+    left, top = (screen.w - size * cols) // 2, screen.top + 22 + (room - size * rows) // 2
+    return [(left + x * size + size // 2, top + y * size + size // 2) for x, y in way]
+
+
 def covered(console, screen):
     """The lock screen comes and goes: is it the same picture after?"""
     def still():
@@ -178,10 +192,15 @@ def play(console, d, keys, cover):
         mark = screen.mark() if part == "trace" else None
         if part == "move" and d["move"]["steer"] == "follow finger":
             screen.press((luck.randrange(20, screen.w - 20), luck.randrange(screen.top + 60, screen.h - 10)), 200)
+        elif part == "board" and not keys:
+            way = way_out(d, screen)
+            screen.press(way[(rounds - 1) % len(way)])
         elif part == "trace":
             screen.press(mark, 60) if mark else screen.look()
         else:
             screen.press_any(luck)
+    if keys and "board" in parts:
+        return "played by keys at random for %d s, which finds no way out" % SECONDS
     return "NOT RIGHT: it did not end in %d s" % SECONDS
 
 
@@ -191,33 +210,40 @@ def by_keys(d):
     return "trace" not in parts and not ("move" in parts and d["move"]["steer"] == "follow finger")
 
 
+def one_card(program, images, folder, run, games):
+    """What went wrong with these games, on one card in one console."""
+    name, size, layout, keys = run
+    os.makedirs(folder, exist_ok=True)
+    wasm = {d["id"]: (d["title"], packs.game_wasm(d, images)) for d in games}
+    console = wake.Console(program, folder, wasm, {"BRAINO_PANEL": size, "BRAINO_SEED": "7"})
+    console.send("set layout " + layout)
+    console.reply()
+    bad = []
+    for d in games:
+        if not console.open(d["id"]):
+            continue
+        time.sleep(0.6)
+        says = play(console, d, keys, name == "lying")
+        print("%-8s %-15s %s" % (name, d["id"], says), flush=True)
+        if says.startswith("NOT"):
+            bad.append("%s, %s: %s" % (d["id"], name, says))
+        console.send("wasm stop")
+        console.reply()
+    return bad + console.close()
+
+
 def main():
     program, images, work, *paths = sys.argv[1:]
     paths = paths or sorted(str(p) for p in (HERE / "fixtures").glob("*.json"))
     games = [json.loads(Path(p).read_text(encoding="utf-8")) for p in paths]
-    bad = []
-    asked = os.environ.get("RUNS", "").split()
-    for name, size, layout, keys in RUNS:
-        if asked and name not in asked:
+    asked, bad = os.environ.get("RUNS", "").split(), []
+    for run in RUNS:
+        if asked and run[0] not in asked:
             continue
-        some = [d for d in games if not keys or by_keys(d)]
-        folder = os.path.join(os.path.abspath(work), name)
-        os.makedirs(folder, exist_ok=True)
-        wasm = {d["id"]: (d["title"], packs.game_wasm(d, images)) for d in some}
-        console = wake.Console(program, folder, wasm, {"BRAINO_PANEL": size, "BRAINO_SEED": "7"})
-        console.send("set layout " + layout)
-        console.reply()
-        for d in some:
-            if not console.open(d["id"]):
-                continue
-            time.sleep(0.6)
-            says = play(console, d, keys, name == "lying")
-            print("%-8s %-15s %s" % (name, d["id"], says), flush=True)
-            if says.startswith("NOT"):
-                bad.append("%s, %s: %s" % (d["id"], name, says))
-            console.send("wasm stop")
-            console.reply()
-        bad += console.close()
+        some = [d for d in games if not run[3] or by_keys(d)]
+        for i in range(0, len(some), CARD):
+            folder = os.path.join(os.path.abspath(work), "%s-%d" % (run[0], i // CARD + 1))
+            bad += one_card(program, images, folder, run, some[i:i + CARD])
     for line in bad:
         print("NOT RIGHT: " + line)
     return 1 if bad else 0

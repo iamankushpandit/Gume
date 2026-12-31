@@ -5,7 +5,7 @@
  "title": "French Writing",
  "subtitle": "Trace the letters.",
  "blurb": "Trace small letters and accents, each with a word.",
- "look": {"ground": "sand", "ink": "ink", "accent": "blue"},
+ "look": {"ground": "night", "ink": "white", "accent": "orange"},
  "parts": {"main": "trace", "also": []},
  "pages": [
   {
@@ -16,7 +16,7 @@
   },
   {"kind": "play", "words": ["{n} of {of}"], "buttons": []},
   {"kind": "right", "words": ["{it}", "Bravo !"], "buttons": [{"label": "Next", "goes": "play"}]},
-  {"kind": "end", "words": ["{score} letters traced"], "buttons": [{"label": "Again", "goes": "again"}]}
+  {"kind": "end", "picture": "star", "words": ["{score} letters traced"], "buttons": [{"label": "Again", "goes": "again"}]}
  ],
  "numbers": {"lives": 0, "seconds": 0, "goal": 0, "stages": 1, "speed": 1, "harder": "none"},
  "sounds": {"good": "correct", "bad": "wrong", "win": "victory", "lose": "game over"},

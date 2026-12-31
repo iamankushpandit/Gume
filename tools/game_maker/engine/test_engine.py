@@ -58,8 +58,14 @@ class Player:
         return self.luck % 100 < self.good
 
     def frame(self, at=None):
+        self.reached()
         self.r.frame(at)
         self.heard += self.r.sounds()
+
+    def reached(self):
+        """The arrows stop on every button: none is a quarter of the screen, which the console takes for a ground."""
+        for b in self.r.buttons():
+            assert b.fill == 0xFFFF or b.w * b.h * 4 < self.r.w * self.r.h, (self.d["id"], b.w, b.h, self.r.w, self.r.h)
 
     def press(self, at):
         self.frame(at)

@@ -5,7 +5,7 @@
  "title": "Farm Day",
  "subtitle": "A quiz, cards and a race.",
  "blurb": "Three small games about a farm, one after another.",
- "look": {"ground": "leaf", "ink": "white", "accent": "sun"},
+ "look": {"ground": "leaf", "ink": "ink", "accent": "indigo"},
  "parts": {"main": "choose", "also": ["sort", "move"]},
  "pages": [
   {"kind": "start", "picture": "barn", "words": ["{title}"], "buttons": [{"label": "Start", "goes": "play"}]},

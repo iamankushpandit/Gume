@@ -40,7 +40,7 @@ static int32_t bin_no;
 static int32_t fill_of(int32_t i) {
     if (pressed < 0) return bge.accent;
     if (i == thing->bin) return BGE_RIGHT_ONE;
-    return i == pressed ? BGE_WRONG_ONE : bge.accent;
+    return i == pressed ? BGE_WRONG_ONE : bge.soft;
 }
 
 /* A box has its picture beside its name. */

@@ -29,8 +29,12 @@ static void draw_step(int32_t i, int32_t lit) {
     bge_fill(&b, lit ? bge.ink : full(i) ? bge.accent : bge.soft);
 }
 
+/* The pad is pressed anywhere, and drawn smaller than a quarter of the screen:
+ * the console takes anything larger for a ground, and no arrow stops on it. */
 static void draw_pad(void) {
-    braino_button(pad.x, pad.y, pad.w, pad.h, listening ? bge.soft : bge.accent, bge.ink);
+    int32_t w = bge.w * bge.h / 5 / pad.h;
+    if (w > pad.w) w = pad.w;
+    braino_button(pad.x + (pad.w - w) / 2, pad.y, w, pad.h, listening ? bge.soft : bge.accent, bge.ink);
     if (!listening) braino_fill_circle(pad.x + pad.w / 2, pad.y + pad.h / 2, pad.h / 5, bge_on(bge.accent));
 }
 

@@ -5,7 +5,7 @@
  "title": "Who Goes Where",
  "subtitle": "Find the two that fit.",
  "blurb": "Turn two cards and find who eats what.",
- "look": {"ground": "indigo", "ink": "white", "accent": "orange"},
+ "look": {"ground": "indigo", "ink": "white", "accent": "sun"},
  "parts": {"main": "cards", "also": []},
  "pages": [
   {
