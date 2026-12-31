@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Braino Game Maker</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/talk.css">
+<script type="module" src="/talk.js"></script>
+</head>
+<body>
+<a class="skip" href="#talk" data-word="skip"></a>
+<header class="top">
+<h1 class="name"><span class="mark">Braino</span> Game Maker</h1>
+<span class="gap"></span>
+<button type="button" class="btn" id="adult-open" data-word="adult" hidden></button>
+<button type="button" class="btn" id="voice" aria-pressed="true"></button>
+<button type="button" class="btn" id="new" data-word="new" hidden></button>
+</header>
+<aside id="replay" hidden></aside>
+<p id="lost" role="alert" hidden data-word="lost_touch"></p>
+<main id="main" data-state="welcome">
+<section id="talk" tabindex="-1" aria-label="The talk">
+<div id="turn" aria-live="polite"></div>
+<div id="picks" role="group"></div>
+<div id="actions"></div>
+<form id="answer">
+<button type="button" id="mic" aria-describedby="mic-words"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8 21h8"/></svg><span id="mic-words"></span></button>
+<label class="hide" for="typed" data-word="type"></label>
+<input id="typed" type="text" maxlength="400" autocomplete="off" autocapitalize="sentences">
+<button type="submit" class="btn" data-word="send"></button>
+</form>
+<p class="small muted" id="kept" data-word="kept"></p>
+</section>
+<section id="stage" hidden></section>
+<section id="card" hidden></section>
+<section id="board" hidden></section>
+<section id="care" hidden tabindex="-1"></section>
+</main>
+<dialog id="adult" aria-labelledby="adult-title"></dialog>
+<div id="told" role="status"></div>
+</body>
+</html>

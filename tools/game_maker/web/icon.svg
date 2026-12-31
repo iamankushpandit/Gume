@@ -1,0 +1,12 @@
+<!--
+     SPDX-License-Identifier: GPL-3.0-or-later
+     SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+
+     Part of Braino! - https://github.com/iamankushpandit/Gume
+     Free software under GPL-3.0-or-later. Reusing any part of this file, in
+     any work, must keep this notice, credit iamankushpandit as the
+     author, and stay under the same licence with corresponding source
+     offered. See LICENSE and NOTICE.md.
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#12141a"/><path d="M10 7h7a4.500 4.500 0 0 1 2 8.500 5 5 0 0 1-1.500 9.500H10z" fill="none" stroke="#ffd600" stroke-width="3.500" stroke-linejoin="round"/><path d="M10 15.500h8" stroke="#ffd600" stroke-width="3.500"/></svg>

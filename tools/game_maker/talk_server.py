@@ -1,0 +1,271 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+"""The talking page's server, on this computer only.
+
+    python tools/game_maker/talk_server.py --replay     # the storyboard's talks, replayed
+
+It listens on 127.0.0.1 and nowhere else. A request must name this computer as
+its host, and one that a page of another site sent is refused, whatever it
+asks. The page learns everything of a turn from one stream of events; what the
+person does comes in as small posts that only say what was done. The talk
+itself is an object with the calls of talk_api.Talk.
+"""
+
+import argparse
+import json
+import os
+import queue
+import re
+import sys
+import threading
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from talk_api import Refused  # noqa: E402
+
+WEB = HERE / "web"
+KINDS = {".js": "text/javascript; charset=utf-8", ".html": "text/html; charset=utf-8",
+         ".css": "text/css; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml",
+         ".wasm": "application/wasm", ".wav": "audio/wav"}
+SERVED = {".js", ".html", ".css", ".json", ".svg"}
+MOST_JSON = 64 * 1024
+MOST_SOUND = 20 * 16000 * 2 + 4096      # twenty seconds at 16 kHz, 16 bits
+MOST_EDITS = 80
+GAME_FILE = re.compile(r"/api/game/([a-z][a-z0-9]{1,14})/([0-9]{1,5}|pick-[a-z0-9-]{1,24})/"
+                       r"(description\.json|game\.wasm|page-[0-9]{1,2}\.wasm)")
+RULES = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; "
+         "media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; "
+         "base-uri 'none'; form-action 'none'; object-src 'none'")
+
+
+class Stream:
+    """The events, to every page that is open. A page that joins is given
+    `now` first and then everything after it, with nothing in between lost."""
+
+    def __init__(self, talk):
+        self.talk, self.lock, self.pages = talk, threading.Lock(), []
+        talk.emit = self.emit
+
+    def emit(self, name, /, **data):
+        with self.lock:
+            for page in self.pages:
+                page.put((name, data))
+
+    def join(self):
+        """Joined first and told `now` after: what happens between the two is
+        in both, and the page takes the later one."""
+        page = queue.Queue()
+        with self.lock:
+            self.pages.append(page)
+        now = self.talk.now()
+        return page, now
+
+    def leave(self, page):
+        with self.lock:
+            self.pages.remove(page)
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "BrainoGameMaker"
+    sys_version = ""
+
+    def log_message(self, fmt, *args):
+        pass                                # what a person does here is written nowhere
+
+    def _headers(self, code, kind, size=None):
+        self.send_response(code)
+        self.send_header("Content-Type", kind)
+        if size is not None:
+            self.send_header("Content-Length", str(size))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Permissions-Policy", "microphone=(self), camera=(), geolocation=()")
+        # The page asks nothing of any other place, and could not if it tried.
+        self.send_header("Content-Security-Policy", RULES)
+        self.end_headers()
+
+    def _send(self, code, body=b"", kind="application/json"):
+        data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode("utf-8")
+        self._headers(code, kind, len(data))
+        self.wfile.write(data)
+
+    def _body(self, most):
+        """What was sent, or None if it is too long. It is read either way: on
+        Windows an answer is lost with a connection closed on something unread."""
+        size = self.headers.get("Content-Length", "")
+        size = int(size) if size.isdecimal() else 0
+        if size <= most:
+            return self.rfile.read(size)
+        left = min(size, 16 * MOST_SOUND)
+        while left > 0:
+            piece = self.rfile.read(min(left, 65536))
+            if not piece:
+                break
+            left -= len(piece)
+        return None
+
+    def _ours(self):
+        """Is this from this computer's own page? Refuses it if not."""
+        port = self.server.server_address[1]
+        hosts = {"%s:%d" % (h, port) for h in ("127.0.0.1", "localhost")}
+        origin = self.headers.get("Origin")
+        site = self.headers.get("Sec-Fetch-Site", "none")
+        opened = self.command == "GET" and self.headers.get("Sec-Fetch-Mode") == "navigate" \
+            and self.path.split("?")[0] in ("/", "/talk.html")
+        if (self.headers.get("Host", "") in hosts
+                and (origin is None or origin in {"http://" + h for h in hosts})
+                and (site in ("same-origin", "none") or opened)):
+            return True
+        self._body(0)
+        self._send(403, {"error": "This page only answers this computer."})
+        return False
+
+    def do_GET(self):
+        if not self._ours():
+            return None
+        talk, path = self.server.talk, unquote(urlparse(self.path).path)
+        if path == "/api/talk/events":
+            return self._events()
+        if path == "/api/cards":
+            return self._send(200, {"cards": talk.cards()})
+        said = re.fullmatch(r"/api/say/([0-9]{1,6})\.wav", path)
+        if said:
+            wav = talk.wav(int(said.group(1)))
+            return self._send(200, wav, KINDS[".wav"]) if wav else self._send(204)
+        file = GAME_FILE.fullmatch(path)
+        if file:
+            data = talk.game_file(*file.groups())
+            if data is None:
+                return self._send(404, {"error": "no such file"})
+            return self._send(200, data, KINDS[Path(path).suffix])
+        at = (WEB / (path.lstrip("/") or "talk.html")).resolve()
+        if WEB in at.parents and at.suffix in SERVED and at.is_file():
+            return self._send(200, at.read_bytes(), KINDS[at.suffix])
+        return self._send(404, {"error": "not found"})
+
+    def _events(self):
+        self._headers(200, "text/event-stream")
+        page, now = self.server.stream.join()
+        name, data = "now", now
+        try:
+            while True:
+                piece = ": here\n\n" if name is None else \
+                    "event: %s\ndata: %s\n\n" % (name, json.dumps(data, ensure_ascii=False))
+                self.wfile.write(piece.encode("utf-8"))
+                self.wfile.flush()
+                try:
+                    name, data = page.get(timeout=10)
+                except queue.Empty:
+                    name = None
+        except OSError:
+            pass                            # the page was closed
+        finally:
+            self.server.stream.leave(page)
+
+    def do_POST(self):
+        if not self._ours():
+            return None
+        talk, path = self.server.talk, urlparse(self.path).path
+        kind = self.headers.get("Content-Type", "").split(";")[0].strip()
+        if path == "/api/talk/hear":
+            sound = self._body(MOST_SOUND)
+            if kind != "audio/pcm" or not sound:
+                return self._send(413 if sound is None else 415, {"error": "a short piece of sound only"})
+            talk.hear(sound)
+            return self._send(204)
+        body = self._body(MOST_JSON)
+        if body is None:
+            return self._send(413, {"error": "too long"})
+        if kind != "application/json":
+            return self._send(415, {"error": "JSON only"})
+        try:
+            asked = json.loads(body.decode("utf-8") or "{}")
+        except ValueError:
+            asked = None
+        if not isinstance(asked, dict):
+            return self._send(400, {"error": "not JSON"})
+        try:
+            return self._act(talk, path, asked)
+        except Refused as no:
+            return self._send(200, {"refused": True, "field": no.field, "why": no.why})
+
+    def _act(self, talk, path, asked):
+        def word(key, most):
+            return str(asked.get(key) or "")[:most]
+        if path == "/api/talk/start":
+            talk.start(word("game", 15) or None)
+        elif path == "/api/talk/text":
+            talk.text(word("text", 400))
+        elif path == "/api/talk/pick":
+            talk.pick(word("question", 24), word("pick", 24))
+        elif path == "/api/talk/press":
+            talk.press(word("what", 24))
+        elif path == "/api/talk/edit":
+            edits = asked.get("edits")
+            if not isinstance(edits, list) or not 0 < len(edits) <= MOST_EDITS or \
+                    not all(isinstance(e, dict) for e in edits):
+                return self._send(400, {"error": "no edits"})
+            return self._send(200, {"version": talk.edit(edits)})
+        elif path in ("/api/talk/undo", "/api/talk/redo", "/api/talk/make"):
+            return self._send(200, {"version": getattr(talk, path.rsplit("/", 1)[1])()})
+        elif path == "/api/card":
+            return self._send(200, {"ok": True, "at": talk.write_card(word("at", 200))})
+        else:
+            return self._send(404, {"error": "not found"})
+        return self._send(204)
+
+
+class Server(ThreadingHTTPServer):
+    # Windows lets a second program take a port that is in use, and then the
+    # page talks to whichever of the two answers.
+    allow_reuse_address = os.name != "nt"
+    daemon_threads = True
+    request_queue_size = 64                 # the page asks for all of its files at once
+
+    def __init__(self, talk, port):
+        super().__init__(("127.0.0.1", port), Handler)
+        self.talk, self.stream = talk, Stream(talk)
+
+
+def main():
+    ask = argparse.ArgumentParser(description="Braino Game Maker, on this computer only")
+    ask.add_argument("--port", type=int, default=int(os.environ.get("BRAINO_MAKER_PORT", "8765")))
+    ask.add_argument("--replay", action="store_true", help="the storyboard's talks, with no model and no engine")
+    ask.add_argument("--quick", action="store_true", help="a replay without its pauses, for tests")
+    ask.add_argument("--no-browser", action="store_true")
+    asked = ask.parse_args()
+    if not asked.replay:
+        ask.error("only --replay works so far: the engine and the talk are not joined yet")
+    import replay
+    try:
+        server = Server(replay.Replay(quick=asked.quick), asked.port)
+    except OSError as e:
+        print("Port %d is in use (%s). Name another one with --port." % (asked.port, e))
+        return 1
+    url = "http://127.0.0.1:%d/" % asked.port
+    print("Braino Game Maker: %s  (Ctrl+C to stop)" % url, flush=True)
+    if not asked.no_browser:
+        threading.Timer(0.5, lambda: webbrowser.open(url)).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

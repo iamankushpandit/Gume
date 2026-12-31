@@ -1,0 +1,240 @@
+/* The talking page, walked in a browser with nobody watching.
+ *
+ *     node tools/game_maker/walk_page.mjs [--out <folder>] [--only <word>] [--slow]
+ *
+ * It starts the page's own server with the storyboard's talks (talk_server.py
+ * --replay), opens the page in Chrome or Chromium on a laptop and on a phone,
+ * light and dark, and presses what a person presses: both storyboard games
+ * from the first word to the card, and every other moment. After each screen it
+ * checks what a machine can: nothing wider than the window, every control has a
+ * name and is big enough for a finger, every word stands out from what is
+ * behind it, no error, and not one request to any other address. With --out it
+ * keeps a picture of every screen, which is for a person to look at.
+ *
+ * BRAINO_CHROME names the browser when it is not where it usually is.
+ */
+
+import {spawn} from "node:child_process";
+import {existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from "node:fs";
+import {createServer} from "node:net";
+import {tmpdir} from "node:os";
+import {dirname, join} from "node:path";
+import {fileURLToPath} from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const arg = name => { const i = process.argv.indexOf("--" + name); return i < 0 ? null : process.argv[i + 1]; };
+const OUT = arg("out"), ONLY = arg("only"), SLOW = process.argv.includes("--slow");
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const freePort = () => new Promise(r => { const s = createServer().listen(0, "127.0.0.1", () => { const {port} = s.address(); s.close(() => r(port)); }); });
+const CHROME = [process.env.BRAINO_CHROME, "C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find(p => p && existsSync(p));
+if (!CHROME) { console.error("walk_page: no Chrome or Chromium here; name one in BRAINO_CHROME"); process.exit(2); }
+
+/* What a machine can say about a screen, run in the page. */
+const LOOK = () => {
+  const bad = [], seen = el => el.checkVisibility() && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden" && !el.closest("[aria-hidden=true],.hide");
+  if (document.documentElement.scrollWidth > innerWidth + 1) bad.push(`wider than the window: ${document.documentElement.scrollWidth} of ${innerWidth}`);
+  const top = document.querySelector("dialog[open]") || document.body;
+  for (const el of top.querySelectorAll("button,select,input,textarea,summary,a[href],[role=application]")) {
+    if (!seen(el) || el.matches(".skip")) continue;
+    const name = el.getAttribute("aria-label") || el.innerText?.trim() || el.closest("label")?.innerText.trim() || el.placeholder || (el.id && document.querySelector(`label[for="${el.id}"]`)?.innerText);
+    if (!name) bad.push("no name: " + el.outerHTML.slice(0, 90));
+    const r = (el.matches("input[type=checkbox]") ? el.closest("label") : el).getBoundingClientRect();
+    if (r.height < 24 || r.width < 24) bad.push(`${Math.round(r.width)}x${Math.round(r.height)} is small for a finger: ${name}`);
+  }
+  const ids = [...document.querySelectorAll("[id]")].map(e => e.id);
+  ids.filter((id, i) => ids.indexOf(id) !== i).forEach(id => bad.push("two of id " + id));
+  const rgb = s => { const v = s.match(/[\d.]+/g).map(Number); return s.startsWith("color(") ? [...v.slice(0, 3).map(x => x * 255), v[3] ?? 1] : [...v.slice(0, 3), v[3] ?? 1]; };
+  const light = c => { const f = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+  const walk = document.createTreeWalker(top, NodeFilter.SHOW_TEXT), told = new Set();
+  for (let n; n = walk.nextNode();) {
+    const el = n.parentElement;
+    if (!n.data.trim() || !seen(el) || el.closest("script,style,option,:disabled,.cut,.dim")) continue;
+    let back = [255, 255, 255, 1];
+    for (let up = el; up; up = up.parentElement) { const c = rgb(getComputedStyle(up).backgroundColor); if (c[3] > .9) { back = c; break; } }
+    const st = getComputedStyle(el), a = light(rgb(st.color)), b = light(back), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    const need = parseFloat(st.fontSize) >= 24 || parseFloat(st.fontSize) >= 18.6 && st.fontWeight >= 700 ? 3 : 4.5;
+    if (ratio < need && !told.has(st.color + back)) { told.add(st.color + back); bad.push(`${ratio.toFixed(1)}:1 for “${n.data.trim().slice(0, 40)}”`); }
+  }
+  return bad;
+};
+
+/* ---- the browser ---- */
+
+let next = 0;
+const waiting = new Map(), faults = [], others = [];
+let socket, base;
+const send = (method, params = {}) => new Promise((ok, no) => { waiting.set(++next, {ok, no, method}); socket.send(JSON.stringify({id: next, method, params})); });
+async function open(port) {
+  for (let i = 0; i < 100; i++) {
+    try {
+      const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === "page");
+      if (page) {
+        socket = new WebSocket(page.webSocketDebuggerUrl);
+        await new Promise(r => { socket.onopen = r; });
+        socket.onmessage = ({data}) => {
+          const m = JSON.parse(data);
+          if (m.id) { const w = waiting.get(m.id); waiting.delete(m.id); m.error ? w.no(Error(w.method + ": " + m.error.message)) : w.ok(m.result); }
+          else if (m.method === "Runtime.exceptionThrown") faults.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+          else if (m.method === "Log.entryAdded" && m.params.entry.level === "error") faults.push(m.params.entry.text + " " + (m.params.entry.url || ""));
+          else if (m.method === "Network.requestWillBeSent" && !m.params.request.url.startsWith(base) && !/^(data|blob):/.test(m.params.request.url)) others.push(m.params.request.url);
+        };
+        for (const d of ["Page", "Runtime", "Log", "Network"]) await send(d + ".enable");
+        return;
+      }
+    } catch { /* not up yet */ }
+    await wait(100);
+  }
+  throw Error("the browser did not start");
+}
+async function js(code) {
+  const r = await send("Runtime.evaluate", {expression: code, awaitPromise: true, returnByValue: true, userGesture: true});
+  if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description || code);
+  return r.result.value;
+}
+async function until(code, what = code) {
+  for (let i = 0; i < 160; i++) { if (await js(`!!(${code})`)) return; await wait(50); }
+  throw Error("never came: " + what);
+}
+const KEYS = {Enter: 13, Escape: 27, Tab: 9, " ": 32, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40};
+async function key(k, {shift = false, hold = 0} = {}) {
+  const e = {key: k, code: k === " " ? "Space" : k, windowsVirtualKeyCode: KEYS[k], modifiers: shift ? 8 : 0};
+  await send("Input.dispatchKeyEvent", {type: "keyDown", text: k === "Enter" ? "\r" : k === " " ? " " : undefined, ...e});
+  if (hold) await wait(hold);
+  await send("Input.dispatchKeyEvent", {type: "keyUp", ...e});
+}
+
+/* ---- what a person does ---- */
+
+let fails = 0, where = "";
+const say = what => { console.log(`  ${what}`); };
+const fail = what => { fails++; console.log(`  FAIL ${where}: ${what}`); };
+const check = (ok, what) => ok ? null : fail(what);
+const state = name => until(`document.querySelector("main").dataset.state === ${JSON.stringify(name)}`, "state " + name);
+const said = text => until(`document.querySelector("#turn,#care").parentElement.innerText.includes(${JSON.stringify(text)})`, "“" + text + "”");
+const type = text => js(`(() => { document.getElementById("typed").value = ${JSON.stringify(text)}; document.getElementById("answer").requestSubmit(); })()`);
+/* Presses what says `words`, inside `box`. */
+const press = async (words, box = "body") => {
+  const find = `[...document.querySelectorAll(${JSON.stringify(box)} + " :is(button,summary)")].find(b => b.checkVisibility() && !b.disabled && (b.innerText.trim() + "|" + b.getAttribute("aria-label")).includes(${JSON.stringify(words)}))`;
+  await until(find, "a button “" + words + "”");
+  await js(`${find}.click()`);
+};
+let shots = 0;
+async function screen(name) {
+  await wait(250);
+  for (const b of await js(`(${LOOK})()`)) fail(`${name}: ${b}`);
+  if (!OUT) return;
+  const {cssContentSize: s} = await send("Page.getLayoutMetrics");
+  const open = await js(`!!document.querySelector("dialog[open]")`);
+  const got = await send("Page.captureScreenshot", {format: "png", captureBeyondViewport: !open, ...(open ? {} : {clip: {x: 0, y: 0, width: s.width, height: Math.min(s.height, 5000), scale: 1}})});
+  writeFileSync(join(OUT, `${where}-${String(++shots).padStart(2, "0")}-${name}.png`), Buffer.from(got.data, "base64"));
+}
+async function fresh() {
+  await js(`fetch("/api/talk/start", {method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"}).then(() => 1)`);
+  await state("welcome"); await until(`document.querySelectorAll("#picks .pick").length === 3`);
+}
+
+const WALKS = {
+  async dragon() {
+    await screen("hello");
+    await type("A dragon who catches stars!");
+    await said("How does your dragon fly?"); await wait(900); await screen("steer");
+    await press("Wherever your finger goes", "#picks");
+    await said("stay away from"); await screen("danger");
+    await type("Um, the rain! Rain puts his fire out.");
+    await said("When is the game won?"); await screen("win");
+    await press("After 20 stars", "#picks");
+    await state("storyboard"); await screen("storyboard");
+    await press("Dragon", "#board .chips"); await until(`document.querySelector("#board .edit")`); await screen("thing");
+    await js(`document.querySelector("#board .edit [data-key=pic-picture]").click()`); await screen("pictures");
+    await press("Draw", "#board .edit"); await until(`document.querySelector("#board .edit canvas[role=application]")`); await screen("drawing");
+    await key("Escape");
+    await press("Make it", "#actions"); await state("playing"); await said("is ready"); await screen("playing");
+    await press("card", "#actions"); await state("card"); await until(`document.querySelector("#card [data-key=write]")`); await screen("card");
+    await press("Write", "#card"); await until(`document.querySelector("#card b")`); await screen("card-written");
+  },
+  async french() {
+    await press("Letters to trace", "#picks");
+    await said("Which letters should it teach?"); await screen("letters");
+    await type("Both."); await said("Should each letter come with"); await screen("words");
+    await press("A word and a picture", "#picks"); await said("How many letters in one go?"); await screen("round");
+    await press("5", "#picks"); await state("storyboard"); await screen("storyboard");
+    await js(`document.querySelector('#board [data-key="/trace/items/10"]').click()`); await until(`document.querySelector("#board .edit")`); await screen("letter");
+    await js(`{ const w = [...document.querySelectorAll("#board .edit input")][1]; w.value = "koala"; w.dispatchEvent(new Event("input")); document.querySelector("#board .edit").requestSubmit(); }`);
+    await until(`document.getElementById("told").innerText.includes("koala")`, "the change, said"); await screen("letter-saved");
+    check(await js(`document.activeElement.dataset.key === "/trace/items/10"`), "the keyboard is not on the letter that was changed");
+    await js(`document.querySelector('#board [data-key="/pages/0"]').click()`); await until(`document.querySelector("#board .edit")`); await screen("page");
+    await press("Make it", "#actions"); await state("playing"); await press("card", "#actions"); await state("card"); await screen("card");
+  },
+  async moments() {
+    await type("A dragon who catches stars!"); await said("How does your dragon fly?");
+    await type("Blib blob."); await state("not understood"); await screen("not-understood");
+    await type("Blib blob."); await until(`document.getElementById("picks").className === "large"`); await screen("not-understood-again");
+    check(await js(`document.getElementById("mic").disabled`), "the talk button does not rest after two");
+    await press("Side to side", "#picks"); await said("stay away from");
+    await type("Can the rain burn everyone and kill them?"); await said("Rain"); await screen("theme");
+    await press("Keep my game", "#picks"); await said("stay away from");
+    await type("My name is Mia Mole and I live in Leeds."); await until(`document.querySelector(".cut")`); await screen("names");
+    check(!await js(`document.body.innerText.includes("Mia")`), "a name is on the page");
+    for (let n = 1; n < 4; n++) { await type("What is the capital of France?"); await wait(400); await screen("away-" + n); }
+    await press("Nothing", "#picks"); await said("When is the game won?"); await press("After 20", "#picks"); await state("storyboard");
+    await type("Make it faster!"); await until(`[...document.querySelectorAll("#board .chip")].some(c => /speed/.test(c.innerText))`); await screen("faster");
+    await type("Too fast. Undo."); await until(`!document.querySelector("#stage .sbar button:last-child").disabled`); await screen("undo");
+    await press("For the adult"); await until(`document.querySelector("dialog[open]")`); await screen("adult");
+    await js(`document.querySelector("#adult input[type=checkbox]")?.click()`); await wait(500); await screen("adult-read");
+    await key("Escape"); await until(`!document.querySelector("dialog[open]")`);
+    await type("I am scared of him, he hit me."); await state("care"); await screen("care");
+    check(!await js(`document.body.innerText.includes("hit me")`), "what was told is still on the page");
+    await press("Go on"); await until(`document.querySelector("main").dataset.state !== "care"`); await screen("after-care");
+  },
+  async garden() {
+    await type("Something for my grandpa's garden. You plant something and it is really there tomorrow.");
+    await state("cannot yet"); await screen("cannot-yet");
+    await js(`document.querySelector("#picks .pick").click()`); await until(`!document.getElementById("stage").hidden`); await screen("instead");
+  },
+  /* With the keyboard and nothing else. */
+  async keys() {
+    const on = () => js(`(e => (e.innerText || e.getAttribute("aria-label") || e.id || e.tagName).trim().slice(0, 40))(document.activeElement)`);
+    const to = async words => { for (let i = 0; i < 90; i++) { if ((await on()).startsWith(words) && !(await on()).includes("!")) return; await key("Tab"); } throw Error("Tab never reaches “" + words + "”"); };
+    await js(`document.body.focus()`);
+    await to("Things to catch"); await key("Enter"); await said("How does your dragon fly?");
+    await to("Up when you tap"); await key(" "); await said("stay away from");
+    await to("Rocks"); await key("Enter"); await said("When is the game won?");
+    await to("After 20"); await key("Enter"); await state("storyboard");
+    await js(`document.querySelector("#stage .screen").focus()`);
+    await key("ArrowRight", {hold: 400}); await key("Enter"); await screen("keys-game");
+    await to("Rock"); await screen("keys-focus");
+    await to("Make it"); await key("Enter"); await state("playing");
+  }
+};
+const SHAPES = [["laptop", 1280, 800, false, false], ["laptop-dark", 1280, 800, true, false], ["phone", 390, 844, false, true], ["phone-dark", 390, 844, true, true], ["small", 320, 640, false, true]];
+
+const port = await freePort(), debug = await freePort(), home = mkdtempSync(join(tmpdir(), "walk-page-"));
+base = `http://127.0.0.1:${port}/`;
+if (OUT) mkdirSync(OUT, {recursive: true});
+const server = spawn(process.platform === "win32" ? "python" : "python3", [join(HERE, "talk_server.py"), "--replay", ...(SLOW ? [] : ["--quick"]), "--no-browser", "--port", String(port)], {stdio: ["ignore", "ignore", "pipe"]});
+let wrong = "";
+server.stderr.on("data", d => { wrong += d; process.stderr.write(d); });
+const browser = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${debug}`, `--user-data-dir=${home}`, "--no-first-run", "--no-default-browser-check", "--disable-gpu", "--disable-extensions", "--mute-audio", ...(process.env.CI ? ["--no-sandbox"] : []), "about:blank"], {stdio: "ignore"});
+try {
+  await open(debug);
+  for (const [name, w, h, dark, phone] of SHAPES) for (const [walk, go] of Object.entries(WALKS)) {
+    if (ONLY && !`${name}-${walk}`.includes(ONLY)) continue;
+    if (phone && walk === "keys") continue;
+    where = `${name}-${walk}`; shots = 0; console.log(where);
+    await send("Emulation.setDeviceMetricsOverride", {width: w, height: h, deviceScaleFactor: 1, mobile: phone});
+    await send("Emulation.setEmulatedMedia", {features: [{name: "prefers-color-scheme", value: dark ? "dark" : "light"}]});
+    await send("Page.navigate", {url: base});
+    try {
+      await until(`document.getElementById("mic-words")?.textContent`, "the page"); await fresh(); await go();
+    } catch (e) { fail(e.message); if (OUT) { try { await screen("stopped"); } catch { /* the page is gone */ } } }
+    while (faults.length) fail(faults.shift());
+    while (others.length) fail("asked another address: " + others.shift());
+  }
+} finally {
+  browser.kill(); server.kill();
+  await wait(600);
+  try { rmSync(home, {recursive: true, force: true, maxRetries: 5}); } catch { say("left " + home); }
+}
+if (wrong) fail("the server said: " + wrong);
+console.log(fails ? `walk_page: ${fails} wrong` : "walk_page: every screen is as it should be");
+process.exit(fails ? 1 : 0);
