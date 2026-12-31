@@ -98,7 +98,7 @@ was broken, its test was red, and it was put back:
 | A damaged piece taken for a good one | `vm_rv32_test.cpp` |
 | 16 bytes lost at each opening | `check_on_chip_send.py`, over a stand-in for the chip |
 | The board run told to overlook lost memory | `check_board_regression.py` |
-| A quiet port not asked again, or asked with an empty line; a refused PIN sent again; one lock for every board; a console that was not woken called fine | `check_board_regression.py` |
+| A quiet port not asked again, or asked with an empty line; a console in its saver, or asleep at once, called broken; a refused PIN sent again; one lock for every board; a console that was not woken called fine | `check_board_regression.py` |
 
 Not seen red yet: `wasm/sandbox/fifty.py` on a program that really leaks.
 
@@ -117,9 +117,9 @@ at its end for a person.
 
 It ran on boards for the first time on 31 December 2026, on three of them with
 a build of the radios' branch: start, settings and idle on the Freenove
-FNK0104B, start and idle on the Attaky Core and the E32R40T. There was no card
-in the FNK0104B, so nothing that opens a game has been tried yet. Three things
-came of it:
+FNK0104B, and then the whole list on the Attaky Core and the E32R40T, where
+start, settings, idle and bluetooth were fine. There was no card in any of
+them, so nothing that opens a game has been tried yet. What came of it:
 
 - **The ESP32-S3's own USB port now and then holds a line back** until the
   board writes its next one: one reply in 120, by 20 seconds. The run called
@@ -127,6 +127,19 @@ came of it:
 - **A console asleep is woken over the cable only by a game from a card.**
   Without one the run still sees it go to sleep and put Wi-Fi away; the waking
   is then for a person.
+- **A board may be in its screen saver when the run comes to sleep**, and one
+  that is up follows only *saver, then sleep*. The run told it to sleep without
+  the saver, and called an E32R40T broken for staying awake. It goes through
+  the saver now.
+- **A console may sleep the moment it is told to**, among the answers to the
+  settings. The run listened only after them, and called an Attaky Core broken
+  that was asleep. It now looks from before the first.
+- **The slowest frame was about 1.36 seconds on both, and the run made it.**
+  Asked over the cable what is on the card, with no card in the slot, the
+  console tries twice to start one, inside one frame. It is not the radios. The
+  report has a line for the slowest frame now, because the console itself says
+  nothing under three seconds, and says so where there was no card. The figure
+  counts from the board's last start.
 - **Reading a board takes a lock for its port alone**, so a build elsewhere
   does not hold it up. The PINs can come from a file outside the repository,
   `--pin-file`, because boards have different ones.
