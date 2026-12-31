@@ -176,9 +176,9 @@ void ProfileApp::renderLook(GameHost& host) {
         tft.drawRect(r.x, r.y, r.w, r.h, Ui::outline());
         tft.setTextColor(given ? Ui::text() : Ui::muted(), Ui::surface());
         tft.setTextDatum(MC_DATUM);
-        const char* name = theme ? Ui::themeName(static_cast<Ui::Theme>(shown))
-                                 : Savers::name(static_cast<Savers::Style>(shown));
-        tft.drawString(Lang::tr(name), static_cast<int16_t>(r.x + r.w / 2),
+        const char* name = theme ? Ui::themeWord(static_cast<Ui::Theme>(shown))
+                                 : Lang::tr(Savers::name(static_cast<Savers::Style>(shown)));
+        tft.drawString(name, static_cast<int16_t>(r.x + r.w / 2),
                        static_cast<int16_t>(r.y + r.h / 2), Ui::Type::Text);
     }
     tft.setTextDatum(TL_DATUM);

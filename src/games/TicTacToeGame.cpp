@@ -14,6 +14,7 @@
 #include "ui/Stops.h"
 
 using Lang::tr;
+using Lang::trc;
 
 namespace {
 constexpr Rect RESET_BUTTON{8, 34, 74, 28};
@@ -227,7 +228,7 @@ void TicTacToeGame::renderStatic(AppContext& host) {
     Ui::Renderer& tft = host.display();
     Ui::clear(tft);
     host.drawTopBar(title());
-    Ui::drawButton(tft, RESET_BUTTON, tr("Reset"), YELLOW, Ui::outline(), TFT_BLACK);
+    Ui::drawButton(tft, RESET_BUTTON, trc("a button", "Reset"), YELLOW, Ui::outline(), TFT_BLACK);
 
     /* The board and its grid bars. Their rects come from the layout and their
      * colours are constants -- neither depends on what has been played. */

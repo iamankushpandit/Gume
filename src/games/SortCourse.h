@@ -77,7 +77,7 @@ struct Level {
 };
 
 constexpr Level LEVELS[LEVEL_COUNT] = {
-    {Lang::key("Three small numbers")}, {Lang::key("To twenty")}, {Lang::key("Both ways")}, {Lang::key("Two digits")}, {Lang::key("Look-alikes")},
+    {Lang::key("Three small numbers")}, {Lang::key("To twenty")}, {Lang::key("Both ways")}, {Lang::key("Two digits")}, {Lang::key("Look-alike numbers")},
     {Lang::key("Hundreds")},            {Lang::key("Below zero")}, {Lang::key("Decimals")}, {Lang::key("Fractions")}, {Lang::key("Mixed")},
 };
 

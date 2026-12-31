@@ -493,7 +493,7 @@ inline constexpr Row ROWS[] = {
     {9, NONE, Lang::key("What makes holes in teeth?"),
      {Lang::key("Sugar and germs"), Lang::key("Water"), Lang::key("Milk"), Lang::key("Brushing")},
      Lang::key("Germs feed on sugar and make acid that wears holes in teeth.")},
-    {9, TONGUE, Lang::key("What is saliva for?"), {Lang::key("Wetting food"), Lang::key("Seeing"), Lang::key("Hearing"), Lang::key("Breathing")},
+    {9, TONGUE, Lang::key("What is saliva for?"), {Lang::key("Wetting food"), Lang::key("Seeing"), Lang::key("Hearing sounds"), Lang::key("Breathing")},
      Lang::key("Saliva makes food soft and slippery, and starts to digest it.")},
     {9, FOOD_PIPE, Lang::key("What pushes food down your food pipe?"),
      {Lang::key("Muscles"), Lang::key("Your tongue"), Lang::key("Air"), Lang::key("Your teeth")},

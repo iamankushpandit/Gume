@@ -352,7 +352,7 @@ void SettingsApp::renderDeviceTab(GameHost& host) {
      * forward. One way round, undoing a tap would mean going through every
      * other theme. */
     snprintf(label, sizeof(label), "< %s >",
-             tr(Ui::themeName(static_cast<Ui::Theme>(board.themeMode()))));
+             Ui::themeWord(static_cast<Ui::Theme>(board.themeMode())));
     Ui::drawButton(tft, themeRect(), label,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
     /* LANDSCAPE and PORTRAIT on screen, Horizontal and Vertical in the code.

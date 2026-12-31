@@ -225,7 +225,7 @@ msgstr "Умножение."
 msgid "Times tables, then division."
 msgstr "Таблица умножения, потом деление."
 
-#: src/games/TimeGame.cpp src/engine/QuizProviders.cpp src/games/SpaceCourse.h host/src/PartyQuizzes.cpp
+#: src/games/TimeGame.cpp src/engine/QuizProviders.cpp host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Time"
 msgstr "Время"
@@ -2091,7 +2091,7 @@ msgstr "Проверить"
 msgid "Saver"
 msgstr "Заставка"
 
-#: src/engine/SetupSteps.cpp src/games/MicroPolyDraw.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
+#: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
 #, fuzzy
 msgid "Off"
 msgstr "Выкл"
@@ -2979,7 +2979,7 @@ msgstr "Мальки"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Cub"
-msgstr "Зверёныш"
+msgstr "Львёнок"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -2989,7 +2989,7 @@ msgstr "Ягнёнок"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Joey"
-msgstr "Джоуи"
+msgstr "Кенгурёнок"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -3069,7 +3069,7 @@ msgstr "Помёт"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "A flock"
-msgstr "Стая"
+msgstr "Табун"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -3361,7 +3361,7 @@ msgstr "Птицы машут крыльями, чтобы летать. У ле
 msgid "What does an elephant use to drink?"
 msgstr "Что помогает слону пить?"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h
+#: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Its trunk"
 msgstr "Хобот"
@@ -3448,7 +3448,7 @@ msgstr "Еда"
 
 #: src/games/AnimalsCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Hearing"
+msgid "Hearing sounds"
 msgstr "Слух"
 
 #: src/games/AnimalsCourse.h
@@ -4109,7 +4109,7 @@ msgstr "Плавает"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "It is big"
-msgstr "Он большой"
+msgstr "Большой размер"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -4368,6 +4368,11 @@ msgstr "Машет крыльями"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "On legs"
+msgstr "На ногах"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "Hopping"
 msgstr "Прыгает"
 
@@ -4616,10 +4621,10 @@ msgstr "Соль"
 msgid "Sand"
 msgstr "Песок"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h src/ui/Ui.cpp
+#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Light"
-msgstr "Светлая"
+msgstr "Свет"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -4845,11 +4850,6 @@ msgstr "Как ползает дождевой червь?"
 #, fuzzy
 msgid "Stretch and squeeze"
 msgstr "Тянется и сжимается"
-
-#: src/games/AnimalsCourse.h
-#, fuzzy
-msgid "On legs"
-msgstr "На ногах"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -6371,10 +6371,10 @@ msgstr "Трава, зебра, лев: кто здесь производите
 msgid "Grass"
 msgstr "Трава"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/SpaceCourse.h src/games/SystemInfoApp.cpp
+#: src/games/AnimalsCourse.h
 #, fuzzy
-msgid "None"
-msgstr "Нет"
+msgid "None of these"
+msgstr "Ничего из этого"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -6851,10 +6851,10 @@ msgstr "Задние"
 msgid "Front legs"
 msgstr "Передние"
 
-#: src/games/AnimalsCourse.h src/games/SpaceCourse.h
+#: src/games/AnimalsCourse.h
 #, fuzzy
-msgid "All four"
-msgstr "Все четыре"
+msgid "All four legs"
+msgstr "Все четыре лапки"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8914,7 +8914,7 @@ msgstr "Тюленёнок"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Cows, elephants, whales and giraffes all have babies called calves."
-msgstr "Детёнышей коров, слонов, китов и жирафов называют телятами."
+msgstr "У коровы телёнок, у слона слонёнок, у кита китёнок, у жирафа жирафёнок."
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8924,7 +8924,7 @@ msgstr "У львов, тигров и медведей рождаются зв�
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Kangaroos and koalas have joeys, which grow in their mother's pouch."
-msgstr "У кенгуру и коал рождаются джоуи, которые растут в маминой сумке."
+msgstr "Детёныши кенгуру и коал растут в маминой сумке."
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -9013,8 +9013,18 @@ msgstr "слона"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby elephant"
+msgstr "Слонёнок"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "whale"
 msgstr "кита"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby whale"
+msgstr "Китёнок"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -9023,8 +9033,18 @@ msgstr "жирафа"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby giraffe"
+msgstr "Жирафёнок"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "lion"
 msgstr "льва"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby lion"
+msgstr "Львёнок"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -9033,8 +9053,18 @@ msgstr "тигра"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby tiger"
+msgstr "Тигрёнок"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "bear"
 msgstr "медведя"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby bear"
+msgstr "Медвежонок"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -9043,8 +9073,18 @@ msgstr "кенгуру"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby kangaroo"
+msgstr "Кенгурёнок"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "koala"
 msgstr "коалы"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby koala"
+msgstr "Детёныш коалы"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -11981,9 +12021,9 @@ msgstr "Черешок отодвигает лист от стебля, к св�
 msgid "What are the lines you can see on a leaf?"
 msgstr "Что за линии видны на листе?"
 
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
+#: src/games/BotanyCourse.h
 #, fuzzy
-msgid "Veins"
+msgid "Leaf veins"
 msgstr "Жилки"
 
 #: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
@@ -12095,6 +12135,11 @@ msgstr "Как часто называют тонкий стебель тюль�
 #, fuzzy
 msgid "Its stalk"
 msgstr "Цветонос"
+
+#: src/games/BotanyCourse.h
+#, fuzzy
+msgid "Its seeds"
+msgstr "Его семена"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -12219,7 +12264,7 @@ msgstr "Какой сладкий напиток цветы делают для 
 #: src/games/BotanyCourse.h
 #, fuzzy
 msgid "Juice"
-msgstr "Сок"
+msgstr "Фруктовый сок"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -16181,6 +16226,11 @@ msgstr "Сколько семян у вишни?"
 msgid "Hundreds"
 msgstr "Сотни"
 
+#: src/games/BotanyCourse.h src/games/SpaceCourse.h src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "None"
+msgstr "Нет"
+
 #: src/games/BotanyCourse.h
 #, fuzzy
 msgid "A cherry has one seed, inside its hard stone."
@@ -16390,11 +16440,6 @@ msgstr "Двулетники, например морковь, в первый �
 #, fuzzy
 msgid "An annual plant dies in winter. What carries on?"
 msgstr "Однолетник зимой погибает. Что остаётся жить?"
-
-#: src/games/BotanyCourse.h
-#, fuzzy
-msgid "Its seeds"
-msgstr "Его семена"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -21045,17 +21090,18 @@ msgstr "Ластик"
 msgid "ON"
 msgstr "ВКЛ"
 
-#: src/games/CircuitsDraw.cpp src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp
+#: src/games/CircuitsDraw.cpp
 #, fuzzy
+msgctxt "a switch"
 msgid "Power"
-msgstr "Питание"
+msgstr "Включить"
 
 #: src/games/CircuitsDraw.cpp
 #, fuzzy
 msgid "Meet the parts  %u/%u"
 msgstr "Знакомство  %u/%u"
 
-#: src/games/CircuitsDraw.cpp src/games/MicroPolyDraw.cpp
+#: src/games/CircuitsDraw.cpp
 #, fuzzy
 msgid "Build"
 msgstr "Собрать"
@@ -25651,7 +25697,7 @@ msgstr "Вспомни"
 msgid "In a sentence"
 msgstr "В предложении"
 
-#: src/games/GreCourse.h src/games/SortCourse.h
+#: src/games/GreCourse.h
 #, fuzzy
 msgid "Look-alikes"
 msgstr "Похожие"
@@ -26185,6 +26231,11 @@ msgstr "Неверно"
 #, fuzzy
 msgid "Which sense do your eyes give you?"
 msgstr "Какое чувство дают тебе глаза?"
+
+#: src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Hearing"
+msgstr "Слух"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -27469,27 +27520,27 @@ msgstr "Растения забирают углекислый газ, кото�
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Where does the air go when you breathe in?"
-msgstr "Куда идёт воздух, когда ты вдыхаешь?"
+msgstr "Что наполняется воздухом, когда ты вдыхаешь?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your lungs"
-msgstr "В лёгкие"
+msgstr "Лёгкие"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your stomach"
-msgstr "В желудок"
+msgstr "Желудок"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your bones"
-msgstr "В кости"
+msgstr "Кости"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your ears"
-msgstr "В уши"
+msgstr "Уши"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -27708,6 +27759,11 @@ msgstr "Какие сосуды несут кровь от сердца?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
+msgid "Veins"
+msgstr "Вены"
+
+#: src/games/HumanBodyCourse.h
+#, fuzzy
 msgid "Tendons"
 msgstr "Сухожилия"
 
@@ -27809,27 +27865,27 @@ msgstr "Работающим мышцам нужно больше кислоро
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Where can you feel your pulse?"
-msgstr "Где можно нащупать пульс?"
+msgstr "Что нужно нажать, чтобы нащупать пульс?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your wrist"
-msgstr "На запястье"
+msgstr "Запястье"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your hair"
-msgstr "На волосах"
+msgstr "Волосы"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your nails"
-msgstr "На ногтях"
+msgstr "Ногти"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your teeth"
-msgstr "На зубах"
+msgstr "Зубы"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -28819,22 +28875,22 @@ msgstr "Маленькие порезы заживают сами, когда п
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Where is your skin thickest?"
-msgstr "Где кожа самая толстая?"
+msgstr "У чего кожа самая толстая?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Soles of feet"
-msgstr "На подошвах"
+msgstr "Подошвы"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Eyelids"
-msgstr "На веках"
+msgstr "Веки"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Lips"
-msgstr "На губах"
+msgstr "Губы"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -33996,6 +34052,12 @@ msgstr "вне игры"
 
 #: src/games/MicroPolyDraw.cpp
 #, fuzzy
+msgctxt "a house on a street"
+msgid "Build"
+msgstr "Строить"
+
+#: src/games/MicroPolyDraw.cpp
+#, fuzzy
 msgid "Buy $%u"
 msgstr "Купить $%u"
 
@@ -34033,6 +34095,12 @@ msgstr "Сделка"
 #, fuzzy
 msgid "Pay $%u"
 msgstr "Платить $%u"
+
+#: src/games/MicroPolyDraw.cpp
+#, fuzzy
+msgctxt "a seat nobody plays"
+msgid "Off"
+msgstr "Нет"
 
 #: src/games/MicroPolyDraw.cpp src/games/MosaicScreens.cpp
 #, fuzzy
@@ -34253,6 +34321,18 @@ msgstr "%s: есть заём. Верни $%s."
 #, fuzzy
 msgid "Loan on %s: get $%s, repay $%s."
 msgstr "Заём под «%s»: получи $%s, верни $%s."
+
+#: src/games/MicroPolyGame.h
+#, fuzzy
+msgctxt "the first square of a board"
+msgid "Start"
+msgstr "Старт"
+
+#: src/games/MicroPolyGame.h
+#, fuzzy
+msgctxt "a player's colour"
+msgid "Gold"
+msgstr "Золотой"
 
 #: src/games/MicroPolyNet.cpp
 #, fuzzy
@@ -37635,6 +37715,11 @@ msgstr "Новый PIN"
 msgid "Re-enter new PIN"
 msgstr "Ещё раз новый PIN"
 
+#: src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Power"
+msgstr "Питание"
+
 #: src/games/SettingsApp.cpp
 #, fuzzy
 msgid "Admin"
@@ -38414,6 +38499,11 @@ msgstr "В обе стороны"
 
 #: src/games/SortCourse.h
 #, fuzzy
+msgid "Look-alike numbers"
+msgstr "Похожие числа"
+
+#: src/games/SortCourse.h
+#, fuzzy
 msgid "Decimals"
 msgstr "Десятичные"
 
@@ -39101,6 +39191,11 @@ msgstr "Метан в их воздухе поглощает красный св
 #, fuzzy
 msgid "Which giant planets have rings?"
 msgstr "У каких планет-гигантов есть кольца?"
+
+#: src/games/SpaceCourse.h
+#, fuzzy
+msgid "All four"
+msgstr "Все четыре"
 
 #: src/games/SpaceCourse.h
 #, fuzzy
@@ -40499,6 +40594,11 @@ msgstr "Что измеряет световой год?"
 
 #: src/games/SpaceCourse.h
 #, fuzzy
+msgid "A length of time"
+msgstr "Время"
+
+#: src/games/SpaceCourse.h
+#, fuzzy
 msgid "Weight"
 msgstr "Вес"
 
@@ -41202,7 +41302,7 @@ msgstr "Сеть"
 msgid "Firmware"
 msgstr "Программа"
 
-#: src/games/SystemInfoApp.cpp src/games/TicTacToeGame.cpp
+#: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Reset"
 msgstr "Перезапуск"
@@ -42254,6 +42354,12 @@ msgstr "Ход O"
 
 #: src/games/TicTacToeGame.cpp
 #, fuzzy
+msgctxt "a button"
+msgid "Reset"
+msgstr "Заново"
+
+#: src/games/TicTacToeGame.cpp
+#, fuzzy
 msgid "X %u  O %u  D %u"
 msgstr "X %u  O %u  Н %u"
 
@@ -43102,6 +43208,12 @@ msgstr "Наверное"
 #, fuzzy
 msgid "Type on the keyboard"
 msgstr "Печатай на клавиатуре"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgctxt "a theme"
+msgid "Light"
+msgstr "Светлая"
 
 #: src/ui/Ui.cpp
 #, fuzzy

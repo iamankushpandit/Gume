@@ -225,7 +225,7 @@ msgstr "पहाड़े सीखो।"
 msgid "Times tables, then division."
 msgstr "पहाड़े, फिर भाग।"
 
-#: src/games/TimeGame.cpp src/engine/QuizProviders.cpp src/games/SpaceCourse.h host/src/PartyQuizzes.cpp
+#: src/games/TimeGame.cpp src/engine/QuizProviders.cpp host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Time"
 msgstr "समय"
@@ -2091,7 +2091,7 @@ msgstr "सुनो"
 msgid "Saver"
 msgstr "सेवर"
 
-#: src/engine/SetupSteps.cpp src/games/MicroPolyDraw.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
+#: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
 #, fuzzy
 msgid "Off"
 msgstr "बंद"
@@ -2989,7 +2989,7 @@ msgstr "मेमना"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Joey"
-msgstr "जोई"
+msgstr "कंगारू का बच्चा"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -3069,7 +3069,7 @@ msgstr "झोल"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "A flock"
-msgstr "झुंड"
+msgstr "डार"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -3361,7 +3361,7 @@ msgstr "पक्षी उड़ने के लिए अपने डैन�
 msgid "What does an elephant use to drink?"
 msgstr "हाथी पानी पीने के लिए किसका इस्तेमाल करता है?"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h
+#: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Its trunk"
 msgstr "उसकी सूँड"
@@ -3448,8 +3448,8 @@ msgstr "खाना"
 
 #: src/games/AnimalsCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Hearing"
-msgstr "सुनना"
+msgid "Hearing sounds"
+msgstr "आवाज़ें सुनना"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -4368,6 +4368,11 @@ msgstr "डैने फड़फड़ाकर"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "On legs"
+msgstr "पैरों पर"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "Hopping"
 msgstr "उछलकर"
 
@@ -4616,10 +4621,10 @@ msgstr "नमक"
 msgid "Sand"
 msgstr "रेत"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h src/ui/Ui.cpp
+#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Light"
-msgstr "उजला"
+msgstr "प्रकाश"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -4845,11 +4850,6 @@ msgstr "केंचुआ कैसे चलता है?"
 #, fuzzy
 msgid "Stretch and squeeze"
 msgstr "खिंचकर और सिकुड़कर"
-
-#: src/games/AnimalsCourse.h
-#, fuzzy
-msgid "On legs"
-msgstr "पैरों पर"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -5254,7 +5254,7 @@ msgstr "पराबैंगनी रोशनी"
 #: src/games/AnimalsCourse.h src/games/SpaceCourse.h
 #, fuzzy
 msgid "Wind"
-msgstr "हवा"
+msgstr "पवन"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -6371,10 +6371,10 @@ msgstr "घास, ज़ेबरा, शेर: उत्पादक कौ�
 msgid "Grass"
 msgstr "घास"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/SpaceCourse.h src/games/SystemInfoApp.cpp
+#: src/games/AnimalsCourse.h
 #, fuzzy
-msgid "None"
-msgstr "कोई नहीं"
+msgid "None of these"
+msgstr "इनमें से कोई नहीं"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -6851,10 +6851,10 @@ msgstr "पिछले पैर"
 msgid "Front legs"
 msgstr "अगले पैर"
 
-#: src/games/AnimalsCourse.h src/games/SpaceCourse.h
+#: src/games/AnimalsCourse.h
 #, fuzzy
-msgid "All four"
-msgstr "चारों"
+msgid "All four legs"
+msgstr "चारों पैर"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8914,7 +8914,7 @@ msgstr "सील शिशु"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Cows, elephants, whales and giraffes all have babies called calves."
-msgstr "गाय, हाथी, व्हेल और जिराफ़, सबके बच्चों को बछड़ा कहते हैं।"
+msgstr "गाय का बच्चा बछड़ा है। हाथी और व्हेल के बच्चे भी माँ का दूध पीते हैं।"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8924,7 +8924,7 @@ msgstr "शेर, बाघ और भालू के शावक होत�
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Kangaroos and koalas have joeys, which grow in their mother's pouch."
-msgstr "कंगारू और कोआला के जोई होते हैं, जो अपनी माँ की थैली में बढ़ते हैं।"
+msgstr "कंगारू और कोआला के बच्चे अपनी माँ की थैली में बढ़ते हैं।"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -9013,8 +9013,18 @@ msgstr "हाथी"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby elephant"
+msgstr "हाथी का बच्चा"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "whale"
 msgstr "व्हेल"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby whale"
+msgstr "व्हेल का बच्चा"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -9023,8 +9033,18 @@ msgstr "जिराफ़"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby giraffe"
+msgstr "जिराफ़ का बच्चा"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "lion"
 msgstr "शेर"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby lion"
+msgstr "शावक"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -9033,8 +9053,18 @@ msgstr "बाघ"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby tiger"
+msgstr "शावक"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "bear"
 msgstr "भालू"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby bear"
+msgstr "शावक"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -9043,8 +9073,18 @@ msgstr "कंगारू"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby kangaroo"
+msgstr "कंगारू का बच्चा"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "koala"
 msgstr "कोआला"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby koala"
+msgstr "कोआला का बच्चा"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -10879,7 +10919,7 @@ msgstr "खून मदद लाया"
 #: src/games/BodySystemsCourse.h
 #, fuzzy
 msgid "White cells eat it"
-msgstr "सफ़ेद ने उसे खाया"
+msgstr "कोशिकाएँ उसे खाती हैं"
 
 #: src/games/BodySystemsCourse.h
 #, fuzzy
@@ -11981,10 +12021,10 @@ msgstr "पर्णवृंत पत्ती को तने से बा�
 msgid "What are the lines you can see on a leaf?"
 msgstr "पत्ती पर दिखने वाली रेखाएँ क्या हैं?"
 
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
+#: src/games/BotanyCourse.h
 #, fuzzy
-msgid "Veins"
-msgstr "नसें"
+msgid "Leaf veins"
+msgstr "शिराएँ"
 
 #: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
@@ -12095,6 +12135,11 @@ msgstr "ट्यूलिप के पतले तने को अक्स�
 #, fuzzy
 msgid "Its stalk"
 msgstr "उसका डंठल"
+
+#: src/games/BotanyCourse.h
+#, fuzzy
+msgid "Its seeds"
+msgstr "उसके बीज"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -16181,6 +16226,11 @@ msgstr "चेरी में कितने बीज होते हैं?
 msgid "Hundreds"
 msgstr "सैकड़ों"
 
+#: src/games/BotanyCourse.h src/games/SpaceCourse.h src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "None"
+msgstr "कोई नहीं"
+
 #: src/games/BotanyCourse.h
 #, fuzzy
 msgid "A cherry has one seed, inside its hard stone."
@@ -16390,11 +16440,6 @@ msgstr "गाजर जैसे द्विवर्षी पौधे प�
 #, fuzzy
 msgid "An annual plant dies in winter. What carries on?"
 msgstr "एकवर्षी पौधा सर्दी में मर जाता है। आगे क्या चलता है?"
-
-#: src/games/BotanyCourse.h
-#, fuzzy
-msgid "Its seeds"
-msgstr "उसके बीज"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -21045,17 +21090,18 @@ msgstr "रबड़"
 msgid "ON"
 msgstr "चालू"
 
-#: src/games/CircuitsDraw.cpp src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp
+#: src/games/CircuitsDraw.cpp
 #, fuzzy
+msgctxt "a switch"
 msgid "Power"
-msgstr "पावर"
+msgstr "चालू करो"
 
 #: src/games/CircuitsDraw.cpp
 #, fuzzy
 msgid "Meet the parts  %u/%u"
 msgstr "भागों से मिलो  %u/%u"
 
-#: src/games/CircuitsDraw.cpp src/games/MicroPolyDraw.cpp
+#: src/games/CircuitsDraw.cpp
 #, fuzzy
 msgid "Build"
 msgstr "बनाओ"
@@ -25651,7 +25697,7 @@ msgstr "याद करो"
 msgid "In a sentence"
 msgstr "वाक्य में"
 
-#: src/games/GreCourse.h src/games/SortCourse.h
+#: src/games/GreCourse.h
 #, fuzzy
 msgid "Look-alikes"
 msgstr "मिलते-जुलते"
@@ -26185,6 +26231,11 @@ msgstr "ग़लत"
 #, fuzzy
 msgid "Which sense do your eyes give you?"
 msgstr "तुम्हारी आँखें तुम्हें कौन-सी इंद्रिय देती हैं?"
+
+#: src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Hearing"
+msgstr "सुनना"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -27705,6 +27756,11 @@ msgstr "हवा नाक के साथ-साथ मुँह से भ�
 #, fuzzy
 msgid "Which tubes carry blood away from your heart?"
 msgstr "कौन-सी नलियाँ खून को दिल से दूर ले जाती हैं?"
+
+#: src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Veins"
+msgstr "नसें"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -33996,6 +34052,12 @@ msgstr "बाहर"
 
 #: src/games/MicroPolyDraw.cpp
 #, fuzzy
+msgctxt "a house on a street"
+msgid "Build"
+msgstr "बनाओ"
+
+#: src/games/MicroPolyDraw.cpp
+#, fuzzy
 msgid "Buy $%u"
 msgstr "खरीदो $%u"
 
@@ -34033,6 +34095,12 @@ msgstr "सौदा"
 #, fuzzy
 msgid "Pay $%u"
 msgstr "दो $%u"
+
+#: src/games/MicroPolyDraw.cpp
+#, fuzzy
+msgctxt "a seat nobody plays"
+msgid "Off"
+msgstr "बंद"
 
 #: src/games/MicroPolyDraw.cpp src/games/MosaicScreens.cpp
 #, fuzzy
@@ -34253,6 +34321,18 @@ msgstr "%s पर कर्ज़ है। $%s चुकाओ।"
 #, fuzzy
 msgid "Loan on %s: get $%s, repay $%s."
 msgstr "%s पर कर्ज़: $%s लो, $%s चुकाओ।"
+
+#: src/games/MicroPolyGame.h
+#, fuzzy
+msgctxt "the first square of a board"
+msgid "Start"
+msgstr "शुरू"
+
+#: src/games/MicroPolyGame.h
+#, fuzzy
+msgctxt "a player's colour"
+msgid "Gold"
+msgstr "सुनहरा"
 
 #: src/games/MicroPolyNet.cpp
 #, fuzzy
@@ -37635,6 +37715,11 @@ msgstr "नया PIN"
 msgid "Re-enter new PIN"
 msgstr "नया PIN फिर से"
 
+#: src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Power"
+msgstr "पावर"
+
 #: src/games/SettingsApp.cpp
 #, fuzzy
 msgid "Admin"
@@ -38414,6 +38499,11 @@ msgstr "दोनों तरफ़"
 
 #: src/games/SortCourse.h
 #, fuzzy
+msgid "Look-alike numbers"
+msgstr "मिलती-जुलती संख्याएँ"
+
+#: src/games/SortCourse.h
+#, fuzzy
 msgid "Decimals"
 msgstr "दशमलव"
 
@@ -39101,6 +39191,11 @@ msgstr "उनकी हवा की मीथेन लाल रोशनी 
 #, fuzzy
 msgid "Which giant planets have rings?"
 msgstr "किन विशाल ग्रहों के छल्ले हैं?"
+
+#: src/games/SpaceCourse.h
+#, fuzzy
+msgid "All four"
+msgstr "चारों"
 
 #: src/games/SpaceCourse.h
 #, fuzzy
@@ -40499,6 +40594,11 @@ msgstr "प्रकाश वर्ष क्या नापता है?"
 
 #: src/games/SpaceCourse.h
 #, fuzzy
+msgid "A length of time"
+msgstr "समय"
+
+#: src/games/SpaceCourse.h
+#, fuzzy
 msgid "Weight"
 msgstr "वज़न"
 
@@ -41202,7 +41302,7 @@ msgstr "नेट"
 msgid "Firmware"
 msgstr "प्रोग्राम"
 
-#: src/games/SystemInfoApp.cpp src/games/TicTacToeGame.cpp
+#: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Reset"
 msgstr "रीसेट"
@@ -42254,6 +42354,12 @@ msgstr "O की बारी"
 
 #: src/games/TicTacToeGame.cpp
 #, fuzzy
+msgctxt "a button"
+msgid "Reset"
+msgstr "रीसेट"
+
+#: src/games/TicTacToeGame.cpp
+#, fuzzy
 msgid "X %u  O %u  D %u"
 msgstr "X %u  O %u  बराबर %u"
 
@@ -43105,6 +43211,12 @@ msgstr "कीबोर्ड पर लिखो"
 
 #: src/ui/Ui.cpp
 #, fuzzy
+msgctxt "a theme"
+msgid "Light"
+msgstr "उजला"
+
+#: src/ui/Ui.cpp
+#, fuzzy
 msgid "Dark"
 msgstr "गहरा"
 
@@ -43741,7 +43853,7 @@ msgstr "%d km"
 #: host/src/HostPartyMap.cpp
 #, fuzzy
 msgid "Where is %s?"
-msgstr "%s कहाँ है?"
+msgstr "नक्शे पर ढूँढो: %s"
 
 #: host/src/HostPartyMore.cpp
 #, fuzzy

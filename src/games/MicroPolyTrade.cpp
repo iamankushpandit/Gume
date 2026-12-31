@@ -416,7 +416,7 @@ void MicroPolyGame::drawDealStreet(Ui::Renderer& tft, const Rect& r, const char*
     tft.fillRect(r.x + 8, r.y + 19, 8, 18, groupColour(sq.group));
     tft.setTextColor(Ui::text(), Ui::panel());
     char line[72];
-    snprintf(line, sizeof(line), "%s $%u", tr(sq.shortName), static_cast<unsigned>(sq.price));
+    snprintf(line, sizeof(line), "%s $%u", mpWord(sq.shortName), static_cast<unsigned>(sq.price));
     Ui::fitInto(tft, line, fit, sizeof(fit), static_cast<int16_t>(r.w - 30), Ui::Type::Text);
     tft.drawString(fit, r.x + 22, r.y + 20, Ui::Type::Text);
 }
@@ -478,7 +478,7 @@ void MicroPolyGame::renderDeal(Ui::Renderer& tft, uint8_t parts) {
         const Rect& r = REPLY_RECT;
         tft.fillRect(r.x, r.y, r.w, r.h, Ui::surface());
         char reply[240];
-        reply_.compose(reply, sizeof(reply), Lang::tr);
+        reply_.compose(reply, sizeof(reply), mpWord);
         char lines[2][Ui::WRAP_LINE_MAX];
         uint8_t n = Ui::wrapLines(tft, reply, static_cast<int16_t>(r.w - 12), Ui::Type::Text, lines, 2);
         if (n > 2) n = 2;

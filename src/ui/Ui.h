@@ -572,6 +572,8 @@ void setTheme(Theme t);
 Theme currentTheme();
 /** Display name for the Settings label. Never null. */
 const char* themeName(Theme t);
+/** themeName() in the current language. "Light" is also what a lamp gives. */
+const char* themeWord(Theme t);
 /** The four positions a panel can be read in, named once. Settings puts this
  *  on its control and System Info on its row, so the two cannot disagree
  *  about what the third one is called. Never null. */

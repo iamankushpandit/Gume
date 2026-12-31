@@ -127,7 +127,7 @@ bool SetupScreen::playerCell(GameHost& host, uint8_t i, Cell& out) {
                 snprintf(out.text, sizeof(out.text), "%s",
                          given ? tr("Theme") : tr("Theme: the console's"));
                 snprintf(out.side, sizeof(out.side), "%s",
-                         tr(Ui::themeName(static_cast<Ui::Theme>(shown))));
+                         Ui::themeWord(static_cast<Ui::Theme>(shown)));
                 return true;
             }
             out.r = gridRect(w, h, rows, static_cast<uint8_t>(rows - 1), cols, i == 0 ? 0 : 1);

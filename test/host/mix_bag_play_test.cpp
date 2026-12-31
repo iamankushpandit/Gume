@@ -329,10 +329,23 @@ void explanations() {
             play.host.panel.w = upright ? 240 : 320;
             play.host.panel.h = upright ? 320 : 240;
             const Rect panel = MixBagLayout::layoutFor(play.host.panel.w, play.host.panel.h).panel;
-            int alone = 0, most = 0;
+            int alone = 0, most = 0, unsaid = 0;
             for (const auto& one : all) {
-                const From& f = one.second;
+                From f = one.second;
                 Quiz::ask(*f.quiz, f.track, f.level, f.seed, asked, Quiz::speech());
+                /* Animals asks about a baby only where the language has a name
+                 * for it, so the seed may be another animal here: look for one
+                 * with this explanation. None is an explanation never said. */
+                uint32_t again = f.seed;
+                for (int n = 0; one.first != asked.fact && n < 3000; ++n) {
+                    f.seed = Quiz::stir(again);
+                    Quiz::ask(*f.quiz, f.track, f.level, f.seed, asked, Quiz::speech());
+                }
+                if (one.first != asked.fact) {
+                    check(std::strcmp(f.quiz->id, "animals") == 0 && lang != 0, "an explanation never said,", where + one.first);
+                    ++unsaid;
+                    continue;
+                }
                 play.start(false);
                 play.press(play.button(false));
                 std::vector<Words> in;
@@ -357,8 +370,8 @@ void explanations() {
                     most = std::max<int>(most, static_cast<int>(in.size()));
                 }
             }
-            std::printf("%s%d explanations laid out, %d of them without the question (%d lines at most)\n", where.c_str(),
-                        static_cast<int>(all.size()), alone, most);
+            std::printf("%s%d explanations laid out, %d never said there, %d of them without the question (%d lines at most)\n",
+                        where.c_str(), static_cast<int>(all.size()) - unsaid, unsaid, alone, most);
         }
     }
     Lang::setCurrent(Lang::Id::English);
