@@ -172,15 +172,18 @@ HELD_JOBS = {
     "walk.yml": {"walk": None},
     "android.yml": {"build": None, "play": None},
     "card-games.yml": {"build": None},
+    "game-engine.yml": {"reached": None, "engine": "needs.reached.outputs.engine == 'true'", "play": None},
     "esp32-qemu.yml": {"load": None, "console": None},
     "pi-image.yml": {"image": None, "news": AFTER_A_PUSH,
                      "card-update": "startsWith(github.ref, 'refs/tags/card-rpi-')"},
     "card-image.yml": {"image": None, "news": AFTER_A_PUSH},
     "card-update.yml": {"update": None},
-    "game-maker-installer.yml": {"state": None, "build": NOT_HELD_BACK,
-                                 "fydeos": NOT_HELD_BACK},
+    "game-maker-installer.yml": {"state": None, "made": NOT_HELD_BACK, "build": NOT_HELD_BACK,
+                                 "fydeos": NOT_HELD_BACK, "npm": NOT_HELD_BACK,
+                                 "parts": NOT_HELD_BACK},
+    "game-maker-parts.yml": {"llama-debian12": None, "linux": None, "windows": None},
     "release.yml": dict.fromkeys(GATES + ("publish",)),
-    "ci.yml": {"plan": None, "host": None, "cardgames": None,
+    "ci.yml": {"plan": None, "host": None, "cardgames": None, "game-engine": None,
                "build": "needs.plan.outputs.envs != '[]'",
                "walk": WALKED, "walk-cards": WALKED, "android": REACHES_PC,
                "gamemaker": "needs.plan.outputs.gamemaker == 'true'",
@@ -207,6 +210,14 @@ HELD_STEPS = (
     ("android.yml", "play", "tools/android_emulator.sh boot", None),
     ("android.yml", "play", "tools/walk_test.py", None),
     ("android.yml", "play", "tools/android_crash_test.py", None),
+    ("card-games.yml", "build", "tools/game_maker/run_tests.py --all", None),
+    ("game-engine.yml", "engine", "engine/build.py --out dist-engine --sizes", None),
+    ("game-engine.yml", "engine", "engine/build.py --out dist-engine --archive", None),
+    ("game-engine.yml", "engine", "tools/game_maker/engine/carts.py", None),
+    ("game-engine.yml", "engine", "tools/game_maker/engine/test_engine.py", None),
+    ("game-engine.yml", "engine", "tools/game_maker/test_pack.py --all", None),
+    ("game-engine.yml", "engine", "tools/game_maker/test_talk_live.py", None),
+    ("game-engine.yml", "play", "tools/game_maker/engine/play.py", None),
     ("card-games.yml", "build", "tools/pack_card_games.py", None),
     ("card-games.yml", "build", "sha256sum -c", None),
     ("esp32-qemu.yml", "load", "tools/esp32_qemu.py version", None),
@@ -231,12 +242,29 @@ HELD_STEPS = (
     ("pi-image.yml", "news", "tools/image_news.py", None),
     ("card-image.yml", "news", "tools/image_news.py", None),
     ("card-update.yml", "update", "tools/pi_update_test.py", None),
+    ("game-maker-installer.yml", "made", "tools/game_maker/installer/made.py --out dist-made", None),
     ("game-maker-installer.yml", "build", "tools/game_maker/installer/build.py", None),
     ("game-maker-installer.yml", "build", "Get-FileHash $line[-1]", None),
     ("game-maker-installer.yml", "build", "unins000.exe", None),
+    ("game-maker-installer.yml", "build", "tools/game_maker/run_tests.py --all test_walls.py", None),
     ("game-maker-installer.yml", "fydeos", "tools/game_maker/installer/build_fydeos.py", None),
     ("game-maker-installer.yml", "fydeos", "sha256sum -c", None),
     ("game-maker-installer.yml", "fydeos", "docker run", None),
+    ("game-maker-installer.yml", "npm", "tools/game_maker/test_npm.py", None),
+    ("game-maker-parts.yml", "llama-debian12", "installer/llama-debian12.sh", None),
+    ("game-maker-parts.yml", "llama-debian12", ".llama_debian12.sha256", None),
+    ("game-maker-parts.yml", "linux", "setup.sh --status && $TRY fetch", None),
+    ("game-maker-parts.yml", "linux", "$TRY start", "!cancelled()"),
+    ("game-maker-parts.yml", "linux", "file and address watched", "!cancelled()"),
+    ("game-maker-parts.yml", "linux", "--network none --cap-add SYS_PTRACE", "!cancelled()"),
+    ("game-maker-parts.yml", "linux", "a network it must not use", "!cancelled()"),
+    ("game-maker-parts.yml", "linux", "$TRY watch-whole", "!cancelled()"),
+    ("game-maker-parts.yml", "windows", "setup.ps1 --status", None),
+    ("game-maker-parts.yml", "windows", "$env:TRY lacking", None),
+    ("game-maker-parts.yml", "windows", "$env:TRY refused", None),
+    ("game-maker-parts.yml", "windows", "$env:TRY runtime", None),
+    ("game-maker-parts.yml", "windows", "$env:TRY start", None),
+    ("game-maker-parts.yml", "windows", "$env:TRY whole", None),
     ("ci.yml", "plan", 'python "$c"', None),
     ("ci.yml", "plan", "check_docs.py --released",
      "github.ref == 'refs/heads/main' || github.base_ref == 'main'"),
@@ -724,6 +752,7 @@ HELD_TESTS = (
     ("cards", "wasm/sandbox/wake.py", "{apps}/tapsquare"),
     ("cards", "wasm/stuck/check.py", ""),
     ("cards", "wasm/stuck/no_memory.py", ""),
+    ("cards", "tools/game_maker/cli.py", "test tapsquare --program {braino}"),
 )
 
 
@@ -828,6 +857,13 @@ def check_called(problems):
     if "gh release" in maker:
         problems.append("game-maker-installer.yml: it publishes; it builds, "
                         "tries and uploads, and release.yml publishes")
+    # An installer without the engine and the console opens and makes no game.
+    for job, needle in (("build", "--iscc $env:ISCC --made dist-made"),
+                        ("fydeos", "--out dist-fydeos --made dist-made"),
+                        ("npm", "--fetch --made dist-made")):
+        text = jobs(maker).get(job, "")
+        if needle not in text or not re.search(r"^    needs: made\s*$", text, re.M):
+            problems.append("game-maker-installer.yml: %s does not carry what the made job built" % job)
     fydeos = jobs(maker).get("fydeos", "")
     for needle in ("tools/game_maker/installer/build_fydeos.py", "sha256sum -c",
                    "docker run", "installer/fydeos/try-in-debian.sh",
@@ -844,6 +880,7 @@ def check_called(problems):
             problems.append("ci.yml: plan has no `%s`" % needle)
     for job, flow in (("walk", "walk.yml"), ("walk-cards", "walk.yml"),
                       ("android", "android.yml"), ("cardgames", "card-games.yml"),
+                      ("game-engine", "game-engine.yml"),
                       ("gamemaker", "game-maker-installer.yml"),
                       ("esp32-qemu", "esp32-qemu.yml"),
                       ("card-update", "card-update.yml")):

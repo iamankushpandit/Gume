@@ -1,0 +1,424 @@
+# The pictures games need and Word Search does not have, in the words of
+# src/games/WordPictures.h: shapes in a 100 x 100 box, y down, painted in order.
+# ELL cx cy rx ry turn, CAP x1 y1 x2 y2 r, TRI, QUAD, BOX x y w h corner,
+# ARC cx cy r from to w; | N is no ink round it, | M its mirror image as well.
+# After a name, the other words somebody might ask for it by. draw.py reads it.
+
+dragon, dino dragon:
+  CAP, GREEN, 24, 74, 8, 60, 5, TRI, GREEN, 2, 62, 14, 58, 4, 48
+  TRI, LIME, 40, 52, 20, 10, 66, 40, TRI, LIME, 40, 52, 44, 14, 72, 42
+  ELL, GREEN, 46, 66, 25, 17, 0, ELL, LIME | N, 46, 74, 17, 7, 0
+  BOX, GREEN, 28, 76, 11, 18, 3, BOX, GREEN, 54, 76, 11, 18, 3
+  CAP, GREEN, 64, 58, 74, 40, 8, ELL, GREEN, 80, 34, 17, 13, 0
+  TRI, SKY, 70, 24, 66, 8, 78, 20, ELL, WHITE | N, 80, 30, 5, 5, 0, ELL, BLACK | N, 82, 30, 3, 3, 0
+  ELL, ORANGE | N, 94, 40, 4, 4, 0
+
+plane, aeroplane, airplane, aircraft, jet:
+  TRI, BLUE, 8, 30, 24, 52, 10, 54, CAP, SKY, 16, 56, 82, 50, 10, ELL, SKY, 84, 50, 12, 10, 0
+  QUAD, BLUE, 40, 58, 60, 56, 44, 92, 30, 92, QUAD, BLUE, 44, 46, 60, 46, 46, 20, 36, 20
+  ELL, WHITE | N, 86, 46, 5, 4, 0, ELL, WHITE | N, 40, 52, 4, 4, 0, ELL, WHITE | N, 54, 51, 4, 4, 0
+  ELL, WHITE | N, 68, 49, 4, 4, 0
+
+dolphin:
+  TRI, BLUE, 2, 84, 26, 66, 24, 92, TRI, BLUE, 44, 34, 50, 10, 66, 32
+  ARC, BLUE, 52, 78, 34, 90, 172, 13, ELL, BLUE, 78, 56, 14, 14, 20, CAP, BLUE, 84, 66, 95, 72, 4
+  ARC, WHITE | N, 54, 84, 27, 112, 168, 6, ELL, BLACK | N, 78, 52, 3, 3, 0
+  TRI, BLUE, 52, 58, 44, 82, 64, 62
+
+snail:
+  CAP, TAN, 14, 84, 78, 84, 8, CAP, TAN, 78, 82, 84, 50, 7, CAP, TAN, 80, 46, 74, 26, 2, CAP, TAN, 86, 46, 92, 26, 2
+  ELL, TAN, 74, 24, 4, 4, 0, ELL, TAN, 93, 24, 4, 4, 0
+  ELL, PURPLE, 42, 52, 30, 28, 0, ARC, PINK | N, 42, 52, 18, 0, 140, 4, ELL, PINK | N, 42, 52, 6, 6, 0
+  ELL, BLACK | N, 86, 54, 3, 3, 0
+
+flower, daisy, rose, tulip:
+  CAP, GREEN, 50, 56, 50, 94, 3, ELL, GREEN, 34, 80, 14, 7, 20, ELL, GREEN, 66, 74, 14, 7, 160
+  ELL, PINK, 50, 14, 12, 14, 0, ELL, PINK | M, 26, 32, 14, 12, 0, ELL, PINK | M, 34, 56, 13, 13, 0
+  ELL, YELLOW, 50, 36, 12, 12, 0
+
+flowers, bunch of flowers:
+  CAP, GREEN | M, 50, 92, 24, 40, 3, CAP, GREEN, 50, 92, 50, 34, 3, ELL, RED | M, 22, 34, 16, 14, 0
+  ELL, YELLOW | N | M, 22, 34, 6, 6, 0, ELL, PURPLE, 50, 22, 17, 16, 0, ELL, YELLOW | N, 50, 22, 6, 6, 0
+  QUAD, WHITE, 32, 64, 68, 64, 58, 94, 42, 94
+
+house, home, cottage:
+  BOX, ORANGE, 66, 12, 12, 26, 1, BOX, CREAM, 18, 46, 64, 46, 1, TRI, RED, 6, 50, 94, 50, 50, 10
+  BOX, BLUE, 42, 64, 18, 28, 1, BOX, SKY, 24, 58, 13, 13, 1, BOX, SKY, 65, 58, 13, 13, 1
+
+igloo:
+  ELL, WHITE, 46, 70, 42, 46, 0, BOX, GROUND | N, 0, 90, 100, 30, 0, BOX, WHITE, 62, 58, 32, 32, 12
+  BOX, BLACK, 70, 68, 18, 22, 8, CAP, SKY | N, 12, 56, 78, 56, 2, CAP, SKY | N, 10, 74, 60, 74, 2
+  CAP, SKY | N, 34, 26, 34, 54, 2, CAP, SKY | N, 58, 26, 58, 54, 2, CAP, SKY | N, 24, 58, 24, 72, 2
+  CAP, SKY | N, 46, 58, 46, 72, 2, CAP, SKY | N, 34, 76, 34, 88, 2, BOX, SKY, 2, 88, 96, 6, 2
+
+bird, sparrow, bluebird:
+  TRI, BLUE, 2, 50, 26, 50, 6, 74, ELL, BLUE, 44, 58, 30, 22, 0, ELL, BLUE, 72, 36, 17, 16, 0
+  TRI, ORANGE, 86, 30, 99, 38, 86, 44, ELL, WHITE | N, 52, 68, 18, 9, 170, ELL, NAVY, 36, 54, 17, 10, 20
+  ELL, WHITE | N, 74, 32, 5, 5, 0, ELL, BLACK | N, 75, 32, 3, 3, 0
+  CAP, ORANGE, 42, 80, 42, 92, 2, CAP, ORANGE, 54, 80, 54, 92, 2
+
+penguin:
+  ELL, ORANGE | M, 36, 92, 12, 5, 0, ELL, BLACK, 50, 54, 29, 39, 0, ELL, BLACK | M, 18, 58, 7, 22, 12
+  ELL, WHITE | N, 50, 64, 20, 27, 0, ELL, WHITE | N | M, 40, 30, 10, 10, 0, ELL, BLACK | N | M, 42, 30, 4, 4, 0
+  TRI, ORANGE | N, 42, 38, 58, 38, 50, 50
+
+heart, love, life:
+  ELL, RED | M, 30, 34, 23, 22, 0, TRI, RED, 9, 44, 91, 44, 50, 92, BOX, RED | N, 28, 30, 44, 24, 0
+  ELL, WHITE | N, 27, 28, 7, 6, 150
+
+butterfly:
+  ELL, PURPLE | M, 24, 32, 22, 22, 20, ELL, ORANGE | M, 28, 70, 17, 18, 160, ELL, YELLOW | N | M, 24, 32, 9, 9, 0
+  CAP, BLACK, 50, 26, 50, 82, 5, CAP, BLACK | M, 48, 22, 38, 6, 1
+
+elephant:
+  BOX, GREY, 26, 66, 13, 28, 3, BOX, GREY, 6, 66, 13, 28, 3, BOX, GREY, 48, 66, 13, 28, 3
+  ELL, GREY, 34, 56, 30, 23, 0, ELL, GREY, 70, 40, 20, 20, 0, CAP, GREY, 86, 46, 90, 78, 6, CAP, GREY, 90, 80, 82, 88, 5
+  ELL, PINK, 56, 38, 13, 19, 0, ELL, BLACK | N, 78, 36, 3, 3, 0, CAP, WHITE, 78, 56, 82, 66, 3
+
+giraffe:
+  CAP, YELLOW, 20, 66, 8, 80, 2, BOX, YELLOW, 20, 66, 9, 30, 2, BOX, YELLOW, 48, 66, 9, 30, 2
+  ELL, YELLOW, 38, 64, 24, 13, 0, QUAD, YELLOW, 48, 64, 62, 64, 72, 20, 60, 20, ELL, YELLOW, 74, 18, 18, 10, 10
+  CAP, ORANGE, 62, 10, 60, 2, 2, ELL, ORANGE | N, 26, 62, 6, 5, 0, ELL, ORANGE | N, 42, 68, 6, 5, 0
+  ELL, ORANGE | N, 56, 54, 5, 5, 0, ELL, ORANGE | N, 62, 36, 5, 5, 0, ELL, BLACK | N, 74, 16, 3, 3, 0
+
+dinosaur, dino, t rex:
+  TRI, LIME, 2, 86, 34, 54, 34, 80, ELL, LIME, 44, 62, 20, 20, 0, BOX, LIME, 34, 72, 12, 22, 3
+  BOX, LIME, 52, 72, 12, 22, 3, CAP, LIME, 54, 50, 62, 32, 9, BOX, LIME, 50, 8, 44, 26, 10
+  CAP, LIME, 62, 56, 74, 58, 3, ELL, WHITE | N, 66, 18, 5, 5, 0, ELL, BLACK | N, 67, 18, 3, 3, 0
+  CAP, WHITE | N, 74, 28, 92, 28, 2, ELL, GREEN | N, 40, 54, 5, 5, 0, ELL, GREEN | N, 30, 70, 5, 5, 0
+
+sheep, lamb:
+  BOX, BLACK, 26, 66, 9, 28, 2, BOX, BLACK, 58, 66, 9, 28, 2
+  ELL, WHITE, 24, 52, 18, 18, 0, ELL, WHITE, 46, 40, 20, 18, 0, ELL, WHITE, 66, 54, 18, 18, 0
+  ELL, WHITE, 44, 62, 22, 16, 0, ELL, WHITE | N, 46, 52, 26, 14, 0, ELL, BLACK, 82, 42, 13, 16, 170
+  ELL, WHITE | N, 84, 38, 4, 4, 0, ELL, WHITE, 74, 26, 11, 8, 0
+
+chick, baby bird:
+  CAP, ORANGE | M, 40, 80, 40, 94, 2, ELL, YELLOW, 50, 54, 32, 32, 0, ELL, ORANGE | N, 24, 58, 9, 14, 170
+  ELL, BLACK | N | M, 40, 42, 4, 4, 0, TRI, ORANGE, 42, 52, 58, 52, 50, 62, CAP, YELLOW, 50, 22, 56, 10, 3
+
+octopus:
+  CAP, PURPLE | M, 34, 60, 10, 78, 5, CAP, PURPLE | M, 38, 62, 26, 92, 5, CAP, PURPLE | M, 46, 62, 44, 92, 5
+  ELL, PURPLE, 50, 38, 32, 32, 0, ELL, WHITE | N | M, 38, 38, 8, 9, 0, ELL, BLACK | N | M, 40, 40, 4, 4, 0
+  ARC, PINK | N, 50, 50, 8, 10, 80, 2
+
+shark:
+  TRI, GREY, 2, 30, 24, 54, 2, 78, TRI, GREY, 40, 42, 50, 10, 66, 40, ELL, GREY, 54, 54, 40, 18, 0
+  ELL, WHITE | N, 58, 64, 32, 8, 0, ELL, BLACK | N, 78, 48, 3, 3, 0, TRI, GREY, 46, 66, 60, 66, 46, 88
+  CAP, RED | N, 74, 60, 88, 58, 2
+
+hedgehog:
+  TRI, ORANGE, 10, 80, 2, 56, 24, 62, TRI, ORANGE, 12, 62, 10, 38, 32, 50, TRI, ORANGE, 22, 50, 28, 22, 44, 42
+  TRI, ORANGE, 38, 44, 50, 14, 58, 42, TRI, ORANGE, 52, 44, 70, 24, 68, 54, ELL, ORANGE, 42, 66, 32, 24, 0
+  ELL, TAN, 74, 70, 20, 15, 10, ELL, BLACK, 94, 72, 4, 4, 0, ELL, BLACK | N, 76, 64, 3, 3, 0
+  ELL, TAN, 34, 90, 8, 4, 0, ELL, TAN, 62, 90, 8, 4, 0
+
+mole:
+  ELL, DGREY, 50, 56, 28, 34, 0, ELL, PINK, 50, 48, 10, 7, 0, ELL, WHITE | N | M, 38, 34, 5, 5, 0
+  ELL, BLACK | N | M, 38, 34, 3, 3, 0, ELL, PINK | M, 22, 72, 10, 7, 0, ELL, ORANGE, 50, 90, 44, 9, 0
+
+ghost, spook:
+  BOX, WHITE, 20, 12, 60, 66, 30, BOX, WHITE | N, 20, 50, 60, 24, 0, TRI, WHITE, 20, 70, 40, 70, 24, 92
+  TRI, WHITE, 38, 70, 62, 70, 50, 92, TRI, WHITE, 60, 70, 80, 70, 76, 92, BOX, WHITE | N, 22, 60, 56, 14, 0
+  ELL, BLACK | N | M, 40, 40, 5, 7, 0, ELL, BLACK | N, 50, 58, 5, 5, 0
+
+monster, creature:
+  CAP, LIME | M, 34, 22, 24, 6, 3, ELL, PURPLE, 50, 54, 34, 36, 0, ELL, WHITE, 50, 38, 14, 14, 0
+  ELL, BLACK | N, 50, 40, 6, 6, 0, ARC, WHITE | N, 50, 58, 16, 8, 82, 3, CAP, PURPLE | M, 18, 58, 6, 74, 5
+  ELL, PURPLE | M, 34, 92, 12, 5, 0
+
+alien, martian:
+  CAP, LIME | M, 40, 18, 30, 4, 2, ELL, LIME, 50, 36, 30, 27, 0, ELL, BLACK | M, 37, 38, 9, 7, 25
+  CAP, WHITE | N, 43, 54, 57, 54, 1, BOX, LIME, 36, 62, 28, 30, 8, CAP, LIME | M, 34, 68, 18, 80, 4
+
+ufo, spaceship, flying saucer, space ship:
+  ELL, SKY, 50, 36, 22, 20, 0, ELL, LIME | N, 50, 36, 9, 9, 0, ELL, GREY, 50, 58, 46, 16, 0
+  ELL, YELLOW | N | M, 24, 60, 5, 4, 0, ELL, RED | N, 50, 64, 5, 4, 0, TRI, YELLOW | N, 40, 78, 60, 78, 50, 94
+
+astronaut, spaceman:
+  BOX, WHITE, 28, 48, 44, 34, 8, ELL, WHITE, 50, 28, 25, 24, 0, ELL, INK, 50, 30, 17, 14, 0
+  ELL, SKY | N, 44, 26, 5, 4, 0, CAP, WHITE | M, 28, 56, 14, 72, 6, BOX, WHITE | M, 30, 78, 15, 16, 4
+  BOX, RED | N, 42, 60, 16, 8, 1
+
+person, boy, man, player, friend, him:
+  BOX, NAVY, 34, 70, 13, 24, 2, BOX, NAVY, 53, 70, 13, 24, 2, BOX, RED, 30, 44, 40, 32, 6
+  CAP, SKIN | M, 28, 50, 16, 66, 4, ELL, SKIN, 50, 26, 18, 18, 0, ARC, BROWN, 50, 26, 16, 90, 0, 5
+  ELL, BLACK | N | M, 43, 28, 3, 3, 0
+
+girl, woman, lady, her:
+  BOX, NAVY, 38, 78, 8, 16, 2, BOX, NAVY, 54, 78, 8, 16, 2, ELL, BROWN | M, 30, 32, 9, 20, 0
+  QUAD, PURPLE, 40, 42, 60, 42, 76, 80, 24, 80, CAP, SKIN | M, 32, 50, 16, 62, 4, ELL, SKIN, 50, 26, 17, 17, 0
+  ARC, BROWN, 50, 26, 16, 90, 0, 5, ELL, BLACK | N | M, 43, 28, 3, 3, 0
+
+queen, princess, king, prince:
+  QUAD, RED, 36, 52, 64, 52, 82, 94, 18, 94, ELL, SKIN, 50, 42, 19, 18, 0, ELL, BLACK | N | M, 42, 42, 3, 3, 0
+  QUAD, YELLOW, 30, 30, 70, 30, 70, 20, 30, 20, TRI, YELLOW, 30, 24, 42, 24, 28, 4, TRI, YELLOW, 40, 24, 60, 24, 50, 4
+  TRI, YELLOW, 58, 24, 70, 24, 72, 4
+
+crown:
+  TRI, YELLOW, 10, 80, 40, 80, 6, 20, TRI, YELLOW, 26, 80, 74, 80, 50, 12, TRI, YELLOW, 60, 80, 90, 80, 94, 20
+  BOX, YELLOW, 10, 66, 80, 20, 2, ELL, RED | N, 50, 76, 6, 6, 0, ELL, BLUE | N | M, 26, 76, 5, 5, 0
+
+wizard, witch, magician:
+  QUAD, NAVY, 36, 56, 64, 56, 80, 94, 20, 94, ELL, SKIN, 50, 46, 17, 15, 0, TRI, WHITE, 34, 54, 66, 54, 50, 82
+  TRI, NAVY, 24, 36, 76, 36, 54, 2, ELL, NAVY, 50, 36, 32, 5, 0, ELL, YELLOW | N, 50, 24, 5, 5, 0
+  ELL, BLACK | N | M, 44, 45, 3, 3, 0
+
+wand, magic wand:
+  CAP, BROWN, 14, 88, 60, 40, 5, TRI, YELLOW, 50, 34, 94, 34, 72, 62, TRI, YELLOW, 52, 52, 92, 52, 72, 12
+
+cheese:
+  QUAD, YELLOW, 6, 52, 94, 40, 94, 82, 6, 82, TRI, YELLOW, 6, 52, 94, 42, 66, 22, ELL, ORANGE | N, 28, 68, 8, 7, 0
+  ELL, ORANGE | N, 58, 60, 7, 6, 0, ELL, ORANGE | N, 80, 70, 6, 6, 0, ELL, ORANGE | N, 62, 34, 6, 4, 170
+
+strawberry, berry:
+  ELL, RED | M, 34, 44, 22, 18, 0, TRI, RED, 12, 50, 88, 50, 50, 96, BOX, RED | N, 30, 40, 40, 20, 0
+  TRI, GREEN, 24, 24, 76, 24, 50, 42, CAP, GREEN, 50, 24, 54, 8, 3, ELL, YELLOW | N | M, 34, 54, 3, 4, 0
+  ELL, YELLOW | N, 50, 64, 3, 4, 0, ELL, YELLOW | N, 50, 80, 3, 4, 0
+
+cherries, cherry:
+  CAP, GREEN, 30, 62, 58, 12, 2, CAP, GREEN, 72, 66, 58, 12, 2, ELL, GREEN, 74, 14, 16, 8, 10
+  ELL, RED, 28, 72, 20, 19, 0, ELL, RED, 72, 74, 20, 19, 0, ELL, WHITE | N, 22, 66, 4, 4, 0, ELL, WHITE | N, 66, 68, 4, 4, 0
+
+watermelon, melon:
+  TRI, GREEN, 4, 80, 96, 80, 50, 6, BOX, GREEN, 6, 74, 88, 16, 6, TRI, RED | N, 12, 74, 88, 74, 50, 10
+  BOX, WHITE | N, 10, 73, 80, 5, 0, ELL, BLACK | N, 50, 38, 3, 4, 0, ELL, BLACK | N | M, 38, 58, 3, 4, 0
+
+kiwi:
+  ELL, BROWN, 50, 50, 42, 38, 0, ELL, LIME | N, 50, 50, 35, 31, 0, ELL, WHITE | N, 50, 50, 11, 9, 0
+  ELL, BLACK | N | M, 30, 42, 3, 3, 0, ELL, BLACK | N | M, 30, 60, 3, 3, 0, ELL, BLACK | N, 50, 28, 3, 3, 0
+  ELL, BLACK | N, 50, 72, 3, 3, 0
+
+pizza:
+  TRI, YELLOW, 10, 26, 90, 26, 50, 94, CAP, ORANGE, 12, 20, 88, 20, 8, ELL, RED | N, 38, 42, 7, 7, 0
+  ELL, RED | N, 62, 46, 7, 7, 0, ELL, RED | N, 50, 66, 6, 6, 0
+
+mushroom, toadstool:
+  BOX, CREAM, 38, 50, 24, 42, 8, ELL, RED, 50, 40, 42, 30, 0, BOX, GROUND | N, 0, 56, 36, 20, 0
+  BOX, GROUND | N, 64, 56, 36, 20, 0, CAP, RED, 12, 52, 88, 52, 4, ELL, WHITE | N, 32, 34, 7, 7, 0
+  ELL, WHITE | N, 58, 24, 6, 6, 0, ELL, WHITE | N, 72, 42, 6, 6, 0
+
+sandwich:
+  QUAD, TAN, 8, 40, 60, 14, 94, 36, 44, 62, QUAD, GREEN, 8, 48, 44, 70, 94, 44, 94, 52
+  QUAD, RED | N, 10, 56, 44, 76, 92, 52, 92, 58, QUAD, TAN, 8, 60, 44, 82, 44, 92, 8, 70
+  QUAD, TAN, 44, 82, 94, 56, 94, 66, 44, 92
+
+cookie, biscuit:
+  ELL, TAN, 50, 50, 42, 42, 0, ELL, DBROWN | N, 34, 36, 7, 7, 0, ELL, DBROWN | N, 64, 32, 6, 6, 0
+  ELL, DBROWN | N, 52, 56, 7, 7, 0, ELL, DBROWN | N, 30, 66, 6, 6, 0, ELL, DBROWN | N, 72, 64, 7, 7, 0
+
+sweet, candy, sweets, lolly:
+  TRI, PINK, 4, 28, 34, 50, 4, 72, TRI, PINK, 96, 28, 66, 50, 96, 72, ELL, RED, 50, 50, 25, 23, 0
+  CAP, WHITE | N, 40, 38, 60, 62, 4
+
+bone:
+  CAP, WHITE, 26, 26, 74, 74, 9, ELL, WHITE, 14, 28, 12, 12, 0, ELL, WHITE, 28, 14, 12, 12, 0
+  ELL, WHITE, 72, 86, 12, 12, 0, ELL, WHITE, 86, 72, 12, 12, 0, CAP, WHITE | N, 26, 26, 74, 74, 8
+
+balloon:
+  CAP, WHITE | N, 50, 70, 46, 96, 2, ELL, RED, 50, 38, 30, 34, 0, TRI, RED, 42, 78, 58, 78, 50, 68
+  ELL, WHITE | N, 38, 26, 6, 9, 15
+
+present, gift, parcel, surprise:
+  BOX, BLUE, 14, 44, 72, 48, 2, BOX, BLUE, 8, 32, 84, 16, 2, BOX, YELLOW | N, 43, 32, 14, 60, 0
+  ELL, YELLOW | M, 34, 20, 15, 9, 20
+
+chest, treasure, treasure chest, trunk:
+  BOX, BROWN, 8, 46, 84, 44, 3, BOX, BROWN, 8, 18, 84, 34, 14, BOX, YELLOW | N, 8, 46, 84, 7, 0
+  BOX, YELLOW, 40, 42, 20, 20, 2, BOX, BLACK | N, 47, 50, 6, 8, 0
+
+coin, money, penny:
+  ELL, ORANGE, 50, 50, 40, 40, 0, ELL, YELLOW | N, 50, 50, 32, 32, 0, BOX, ORANGE | N, 44, 30, 12, 40, 3
+
+trophy, prize, cup prize:
+  ARC, YELLOW | M, 24, 34, 14, 45, 135, 3, BOX, YELLOW, 26, 10, 48, 44, 16, BOX, YELLOW | N, 26, 10, 48, 20, 0
+  BOX, YELLOW, 43, 52, 14, 24, 1, BOX, ORANGE, 26, 76, 48, 14, 2, ELL, WHITE | N, 38, 26, 4, 10, 0
+
+flag:
+  CAP, GREY, 20, 8, 20, 94, 3, QUAD, RED, 24, 12, 90, 22, 90, 54, 24, 50, BOX, WHITE | N, 24, 28, 66, 9, 0
+
+bin, rubbish bin, trash, dustbin:
+  QUAD, GREY, 20, 34, 80, 34, 72, 94, 28, 94, BOX, GREY, 12, 20, 76, 14, 4, BOX, GREY, 38, 8, 24, 12, 4
+  CAP, WHITE | N, 38, 46, 40, 82, 2, CAP, WHITE | N, 62, 46, 60, 82, 2, CAP, WHITE | N, 50, 46, 50, 82, 2
+
+bottle:
+  BOX, GREEN, 28, 40, 44, 54, 10, QUAD, GREEN, 40, 22, 60, 22, 70, 48, 30, 48, BOX, RED, 40, 6, 20, 14, 2
+  BOX, WHITE | N, 30, 58, 40, 20, 0, BOX, GREEN | N, 32, 42, 36, 12, 0
+
+paper, newspaper, letter, page:
+  BOX, WHITE, 18, 8, 64, 84, 2, CAP, GREY | N, 28, 24, 72, 24, 3, CAP, GREY | N, 28, 42, 72, 42, 2
+  CAP, GREY | N, 28, 58, 72, 58, 2, CAP, GREY | N, 28, 74, 56, 74, 2
+
+can, tin:
+  BOX, RED, 22, 18, 56, 74, 6, ELL, GREY, 50, 18, 28, 9, 0, ELL, GREY, 50, 88, 28, 6, 0, BOX, RED | N, 24, 60, 52, 22, 0
+  BOX, WHITE | N, 24, 42, 52, 20, 0
+
+puddle, pond, pool:
+  ELL, BLUE, 50, 66, 46, 20, 0, ELL, BLUE, 34, 54, 24, 12, 0, ELL, SKY | N, 42, 58, 20, 6, 0, ELL, SKY | N, 66, 72, 14, 4, 0
+
+drop, raindrop, water drop, rain drop, tear, droplet:
+  ELL, BLUE, 50, 64, 28, 28, 0, TRI, BLUE, 27, 50, 73, 50, 50, 6, ELL, BLUE | N, 50, 62, 26, 26, 0
+  ELL, WHITE | N, 40, 66, 6, 9, 170
+
+fire, flame:
+  ELL, RED, 50, 64, 32, 28, 0, TRI, RED, 20, 56, 60, 56, 30, 20, TRI, RED, 34, 56, 80, 56, 60, 4
+  ELL, ORANGE | N, 50, 70, 22, 20, 0, TRI, ORANGE | N, 36, 62, 66, 62, 54, 32, ELL, YELLOW | N, 50, 78, 12, 12, 0
+
+lightning, bolt, thunder:
+  QUAD, YELLOW, 40, 6, 72, 6, 56, 42, 26, 52, TRI, YELLOW, 40, 40, 82, 36, 34, 96, BOX, YELLOW | N, 40, 36, 16, 12, 0
+
+volcano:
+  QUAD, BROWN, 34, 36, 66, 36, 96, 92, 4, 92, ELL, RED, 50, 36, 17, 6, 0, CAP, RED | N, 44, 36, 38, 60, 5
+  CAP, RED | N, 56, 36, 60, 50, 5, ELL, ORANGE, 50, 16, 9, 12, 0, ELL, ORANGE, 30, 20, 6, 6, 0, ELL, ORANGE, 72, 20, 6, 6, 0
+
+mountain:
+  TRI, GREY, 30, 92, 98, 92, 66, 26, TRI, DGREY, 2, 92, 74, 92, 36, 10, TRI, WHITE, 24, 36, 49, 36, 36, 10
+
+island:
+  ELL, BLUE, 50, 88, 48, 9, 0, ELL, TAN, 50, 80, 34, 10, 0, CAP, BROWN, 50, 78, 56, 34, 4
+  ELL, GREEN, 38, 28, 20, 8, 170, ELL, GREEN, 74, 30, 20, 8, 10, ELL, GREEN, 56, 18, 9, 14, 0
+
+cactus:
+  BOX, GREEN, 40, 10, 20, 82, 10, CAP, GREEN, 40, 60, 20, 60, 6, CAP, GREEN, 20, 60, 20, 38, 6
+  CAP, GREEN, 60, 50, 80, 50, 6, CAP, GREEN, 80, 50, 80, 26, 6, CAP, LIME | N, 50, 22, 50, 82, 2
+  ELL, TAN, 50, 92, 34, 5, 0
+
+can_of_water, watering can:
+  BOX, BLUE, 26, 42, 44, 44, 4, CAP, BLUE, 70, 66, 92, 38, 4, QUAD, SKY, 84, 30, 98, 40, 94, 48, 80, 36
+  ARC, BLUE, 26, 58, 18, 45, 135, 3, ARC, BLUE, 48, 42, 18, 90, 0, 3
+
+umbrella:
+  CAP, BROWN, 50, 14, 50, 84, 3, ARC, BROWN, 42, 84, 8, 0, 90, 3, ELL, RED, 50, 46, 42, 34, 0
+  BOX, GROUND | N, 4, 48, 40, 34, 0, BOX, GROUND | N, 56, 48, 40, 34, 0, CAP, RED, 10, 46, 90, 46, 2
+  ELL, YELLOW | N, 50, 32, 9, 14, 0
+
+bicycle, bike:
+  ARC, WHITE | N, 22, 66, 18, 0, 179, 4, ARC, WHITE | N, 78, 66, 18, 0, 179, 4
+  CAP, RED | N, 22, 66, 38, 40, 4, CAP, RED | N, 38, 40, 68, 40, 4, CAP, RED | N, 68, 40, 48, 66, 4
+  CAP, RED | N, 48, 66, 22, 66, 4, CAP, RED | N, 78, 66, 66, 26, 4, CAP, GREY | N, 66, 26, 80, 24, 4
+  CAP, GREY | N, 30, 32, 44, 32, 4
+
+helicopter:
+  CAP, GREY | N, 14, 12, 92, 12, 3, CAP, GREY | N, 54, 14, 54, 30, 3, CAP, ORANGE, 6, 44, 40, 50, 5
+  TRI, ORANGE, 2, 28, 14, 44, 4, 54, ELL, ORANGE, 62, 52, 28, 22, 0, ELL, SKY | N, 72, 48, 14, 12, 0
+  CAP, GREY | N, 38, 88, 86, 88, 3, CAP, GREY | N, 52, 74, 52, 86, 3, CAP, GREY | N, 72, 74, 72, 86, 3
+
+tractor:
+  BOX, GREEN, 42, 44, 46, 26, 4, BOX, SKY, 18, 16, 32, 34, 3, BOX, GREEN, 14, 46, 40, 26, 3, CAP, GREY, 76, 42, 76, 24, 3
+  ELL, BLACK, 30, 72, 22, 22, 0, ELL, YELLOW | N, 30, 72, 10, 10, 0, ELL, BLACK, 78, 80, 14, 14, 0
+  ELL, YELLOW | N, 78, 80, 6, 6, 0
+
+football, soccer ball:
+  ELL, WHITE, 50, 50, 42, 42, 0, ELL, BLACK | N, 50, 50, 12, 12, 0, ELL, BLACK | N, 50, 12, 9, 6, 0
+  ELL, BLACK | N | M, 14, 42, 6, 9, 0, ELL, BLACK | N | M, 26, 82, 9, 7, 160
+
+guitar:
+  CAP, BROWN, 46, 54, 86, 14, 4, BOX, BLACK, 80, 6, 14, 14, 2, ELL, ORANGE, 32, 68, 25, 23, 0
+  ELL, ORANGE, 50, 50, 17, 16, 0, ELL, BLACK | N, 38, 62, 8, 8, 0
+
+xylophone:
+  BOX, RED, 6, 22, 14, 62, 3, BOX, ORANGE, 24, 26, 14, 54, 3, BOX, YELLOW, 42, 30, 14, 46, 3
+  BOX, GREEN, 60, 34, 14, 38, 3, BOX, BLUE, 78, 38, 14, 30, 3
+
+eye:
+  ELL, WHITE, 50, 50, 44, 27, 0, ELL, BLUE, 50, 50, 19, 19, 0, ELL, BLACK | N, 50, 50, 10, 10, 0
+  ELL, WHITE | N, 44, 43, 4, 4, 0
+
+hand:
+  BOX, SKIN, 28, 44, 44, 46, 14, CAP, SKIN, 34, 48, 30, 18, 5, CAP, SKIN, 46, 46, 45, 10, 5
+  CAP, SKIN, 58, 46, 60, 12, 5, CAP, SKIN, 68, 50, 74, 24, 5, CAP, SKIN, 32, 68, 12, 52, 6
+  BOX, SKIN | N, 32, 46, 36, 30, 0
+
+face, smile, happy, smiley:
+  ELL, YELLOW, 50, 50, 42, 42, 0, ELL, BLACK | N | M, 36, 40, 5, 7, 0, ARC, BLACK | N, 50, 48, 24, 10, 80, 4
+
+sad_face, sad, unhappy:
+  ELL, SKY, 50, 50, 42, 42, 0, ELL, BLACK | N | M, 36, 42, 5, 7, 0, ARC, BLACK | N, 50, 82, 20, 104, 166, 4
+
+tick, right, yes:
+  CAP, GREEN, 16, 54, 40, 78, 9, CAP, GREEN, 40, 78, 86, 22, 9
+
+cross, no:
+  CAP, RED, 20, 20, 80, 80, 9, CAP, RED, 80, 20, 20, 80, 9
+
+question, question mark, mystery:
+  ARC, YELLOW, 50, 30, 20, 90, 45, 8, CAP, YELLOW, 50, 52, 50, 64, 8, ELL, YELLOW, 50, 88, 9, 9, 0
+
+circle:
+  ELL, BLUE, 50, 50, 40, 40, 0
+
+square, block:
+  BOX, RED, 12, 12, 76, 76, 1
+
+triangle:
+  TRI, GREEN, 50, 10, 94, 88, 6, 88
+
+diamond:
+  QUAD, PURPLE, 50, 4, 90, 50, 50, 96, 10, 50
+
+rectangle:
+  BOX, ORANGE, 4, 26, 92, 48, 1
+
+signpost, sign:
+  BOX, BROWN, 44, 20, 12, 74, 1, QUAD, TAN, 14, 14, 72, 14, 72, 36, 14, 36, TRI, TAN, 72, 10, 94, 25, 72, 40
+
+tent, camp:
+  TRI, ORANGE, 6, 88, 94, 88, 50, 14, TRI, BLACK | N, 34, 88, 66, 88, 50, 44, CAP, BROWN, 50, 14, 50, 6, 2
+
+candle:
+  BOX, SKY, 34, 42, 32, 48, 3, CAP, BLACK | N, 50, 32, 50, 42, 2, ELL, ORANGE, 50, 20, 10, 15, 0, ELL, YELLOW | N, 50, 24, 5, 7, 0
+  ELL, GREY, 50, 92, 32, 5, 0
+
+torch, flashlight:
+  TRI, YELLOW | N, 52, 48, 98, 4, 98, 64, CAP, BLUE, 12, 86, 40, 58, 8, QUAD, GREY, 34, 48, 50, 34, 66, 50, 50, 66
+
+pumpkin:
+  CAP, GREEN, 50, 26, 56, 10, 4, ELL, ORANGE | M, 30, 58, 24, 32, 0, ELL, ORANGE, 50, 58, 20, 33, 0
+  TRI, BLACK | N | M, 26, 52, 42, 52, 34, 38, ARC, BLACK | N, 50, 58, 20, 12, 78, 4
+
+boots, boot, wellies:
+  BOX, RED, 18, 14, 26, 60, 3, BOX, RED, 18, 60, 40, 26, 8, BOX, BLACK, 16, 84, 44, 8, 2
+  BOX, RED, 52, 6, 26, 60, 3, BOX, RED, 52, 52, 40, 26, 8, BOX, BLACK, 50, 76, 44, 8, 2
+
+diver, scuba diver, frogman:
+  CAP, NAVY, 62, 56, 88, 78, 7, CAP, NAVY, 58, 64, 78, 92, 7, TRI, YELLOW, 84, 72, 99, 72, 94, 92, TRI, YELLOW, 72, 86, 90, 98, 70, 99
+  BOX, ORANGE, 48, 22, 24, 26, 8, ELL, NAVY, 52, 56, 20, 15, 30, CAP, NAVY, 42, 60, 22, 80, 6, ELL, SKIN, 18, 84, 6, 6, 0
+  ELL, SKIN, 32, 40, 19, 18, 0, ELL, SKY, 26, 38, 12, 9, 0, CAP, BLACK | N, 26, 54, 48, 44, 3
+
+bubble, bubbles, soap bubble:
+  ELL, SKY, 50, 50, 40, 40, 0, ELL, BLUE | N, 50, 50, 33, 33, 0, ELL, SKY | N, 54, 54, 28, 28, 0
+  ELL, WHITE | N, 34, 34, 9, 7, 140, ELL, WHITE | N, 66, 68, 5, 4, 140
+
+harpoon, spear, arrow:
+  CAP, TAN, 50, 26, 50, 92, 4, TRI, GREY, 50, 4, 70, 38, 30, 38, CAP, RED | M, 48, 82, 38, 94, 3
+
+shell, sea shell, seashell, clam:
+  ELL, PINK, 50, 46, 42, 36, 0, TRI, PINK, 14, 60, 86, 60, 50, 92, CAP, RED | N, 50, 18, 50, 78, 2, CAP, RED | N | M, 30, 22, 44, 76, 2
+  CAP, RED | N | M, 14, 38, 38, 74, 2, BOX, PINK, 34, 80, 32, 12, 4
+
+starfish, sea star:
+  TRI, ORANGE, 36, 44, 64, 44, 50, 4, TRI, ORANGE, 58, 36, 62, 60, 97, 38, TRI, ORANGE, 62, 50, 40, 66, 80, 94
+  TRI, ORANGE, 38, 50, 60, 66, 20, 94, TRI, ORANGE, 42, 36, 38, 60, 3, 38, ELL, ORANGE | N, 50, 50, 18, 18, 0
+  ELL, YELLOW | N, 50, 50, 5, 5, 0, ELL, YELLOW | N, 50, 26, 4, 4, 0, ELL, YELLOW | N | M, 28, 44, 4, 4, 0, ELL, YELLOW | N | M, 34, 74, 4, 4, 0
+
+hedge, bush, shrub, hedgerow, bushes:
+  BOX, GREEN, 4, 46, 92, 50, 8, ELL, GREEN, 22, 44, 20, 20, 0, ELL, GREEN, 52, 36, 22, 22, 0, ELL, GREEN, 80, 46, 18, 20, 0
+  BOX, GREEN | N, 8, 50, 84, 42, 6, ELL, LIME | N, 24, 44, 7, 6, 0, ELL, LIME | N, 54, 34, 7, 6, 0, ELL, LIME | N, 36, 66, 7, 6, 0
+  ELL, LIME | N, 76, 60, 7, 6, 0, ELL, LIME | N, 58, 80, 7, 6, 0, ELL, LIME | N, 18, 80, 7, 6, 0
+
+fence, hurdle, railing:
+  BOX, TAN, 2, 46, 96, 11, 1, BOX, TAN, 2, 70, 96, 11, 1
+  BOX, TAN, 10, 34, 16, 62, 1, BOX, TAN, 42, 34, 16, 62, 1, BOX, TAN, 74, 34, 16, 62, 1
+  TRI, TAN, 9, 36, 27, 36, 18, 20, TRI, TAN, 41, 36, 59, 36, 50, 20, TRI, TAN, 73, 36, 91, 36, 82, 20
+
+log, tree trunk, tree stump, stump:
+  BOX, ORANGE, 4, 54, 80, 38, 4, ELL, TAN, 82, 73, 15, 20, 0, ELL, BLACK | N, 82, 73, 6, 9, 0, ELL, TAN | N, 82, 73, 3, 4, 0
+  BOX, BLACK | N, 10, 66, 24, 5, 0, BOX, BLACK | N, 32, 79, 28, 5, 0, BOX, BLACK | N, 44, 60, 18, 5, 0
+  BOX, ORANGE, 26, 40, 11, 18, 1
+
+barrel, keg, cask:
+  ELL, ORANGE, 50, 52, 38, 40, 0, BOX, ORANGE, 22, 8, 56, 88, 6, ELL, ORANGE | N, 50, 52, 35, 37, 0, BOX, ORANGE | N, 25, 11, 50, 82, 0
+  BOX, GREY | N, 18, 25, 64, 8, 0, BOX, GREY | N, 18, 69, 64, 8, 0
+
+hole, pit, ditch, pothole:
+  ELL, TAN, 50, 76, 48, 20, 0, ELL, BLACK | N, 50, 78, 38, 12, 0

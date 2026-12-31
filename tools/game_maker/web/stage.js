@@ -12,7 +12,7 @@
 import {$, h, PAGE, W} from "/common.js";
 import {Sketch, drawPicture, setColours} from "/replay/sketch.js";
 import {Player, program} from "/player.js";
-import {Console, possible} from "/console.js";
+import {Console, possible} from "/console-page.js";
 
 setColours(PAGE.colours);
 export {drawPicture};
@@ -191,9 +191,20 @@ function words() {
   hint.textContent = no ? PAGE.keys_only : PAGE.hints[game.trace ? "trace" : game.move?.steer] || "";
 }
 
+/* A name or a line was changed inside the version that is there: nobody's play
+ * is stopped for it, but what is opened from now on is the game as it is. So it
+ * has an address of its own, <version>.<change>, or the old file would be played
+ * again and another one put on the card. */
+let changes = 0;
+export function changed(next) {
+  if (!game) return;
+  changes++; game = next;
+  if (real) real = real.replace(/[.][0-9]+$/, "." + changes);
+  words();
+}
 /* A version of the game. A new talk opens it; a change goes on from where it was. */
 export function show(next, fresh, from = {}) {
-  engine = !!from.engine; real = engine && next ? `/api/game/${next.id}/${from.version}` : "";
+  engine = !!from.engine; real = engine && next ? `/api/game/${next.id}/${from.version}.${changes}` : "";
   if (fresh) stills.clear();
   game = next;
   $("stage").hidden = !game || paused;

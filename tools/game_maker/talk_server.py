@@ -48,7 +48,7 @@ MOST_JSON = 64 * 1024
 MOST_SOUND = 20 * 16000 * 2 + 4096      # twenty seconds at 16 kHz, 16 bits
 MOST_PIECE = 64 * 1024                  # two seconds, sent every half second while the button is held
 MOST_EDITS = 80
-GAME_FILE = re.compile(r"/api/game/([a-z][a-z0-9]{1,14})/([0-9]{1,5}|pick-[a-z0-9-]{1,24})/"
+GAME_FILE = re.compile(r"/api/game/([a-z][a-z0-9]{1,14})/([0-9]{1,5}|pick-[a-z0-9-]{1,24})(?:\.[0-9]{1,9})?/"
                        r"(description\.json|game\.txt|game\.wasm|page-[0-9]{1,2}\.wasm)")
 RULES = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; "
          "media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; "
@@ -382,8 +382,16 @@ def live(asked):
     ears = voice.Voice(lambda line: print(line, flush=True))
     ears.start()
     # No AI was found good enough to lead the talk, so the talk needs none: it
-    # goes by the words it knows, and by what is pressed.
-    return talk_live.Live(StandIn() if asked.stand_in else None, ears, asked.engine, asked.games, asked.card)
+    # goes by the words it knows, and by what is pressed. One that is asked for
+    # writes titles and content behind the talk, from whenever it answers.
+    brain = StandIn() if asked.stand_in else None
+    if asked.model:
+        import model
+        from talk.brain import Brain
+        starting = threading.Thread(target=model.start, args=(asked.model, lambda line: print(line, flush=True)), daemon=True)
+        starting.start()
+        brain = Brain(model.PORT, coming=starting.is_alive)
+    return talk_live.Live(brain, ears, asked.engine, asked.games, asked.card)
 
 
 def main():
@@ -391,6 +399,8 @@ def main():
     ask.add_argument("--port", type=int, default=int(os.environ.get("BRAINO_MAKER_PORT", "8765")))
     ask.add_argument("--replay", action="store_true", help="the storyboard's talks, with no model and no engine")
     ask.add_argument("--stand-in", action="store_true", help="a stand-in for the AI beside the talk; without it there is none")
+    ask.add_argument("--model", choices=("small", "default", "big"), help="the model that writes behind the talk (model.py), once it is downloaded; "
+                     "without it there is none, and a computer with 8 GB of memory has no room for one")
     ask.add_argument("--engine", default=str(HERE.parent.parent / ".game-maker" / "engine"), help="the folder of the engine's images")
     ask.add_argument("--console", default=str(HERE.parent.parent / ".game-maker" / "console"), help="the folder of braino-web.js and .wasm (host/web/), to play the game in a whole console")
     ask.add_argument("--games", default=str(HERE.parent.parent / ".game-maker" / "made"), help="where the games made here are kept")
@@ -418,6 +428,8 @@ def main():
         pass
     finally:
         getattr(talk, "close", lambda: None)()
+        if asked.model and not asked.replay:
+            sys.modules["model"].stop()
     return 0
 
 

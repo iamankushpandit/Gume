@@ -9,7 +9,7 @@
   "mic_no": "This computer cannot hear just now. Type it or tap a picture.",
   "mic_rest": "The talk button rests for this one question. It is back for the next.",
   "type": "Or type it here", "send": "Send",
-  "kept": "Nothing you say is kept, and nothing leaves this computer.",
+  "kept": "The sound of your voice is not kept, and nothing leaves this computer.",
   "kept_ours": "What you say now goes into the game. Nothing leaves this computer.",
   "heard": "I heard", "fix": "Not what you said? Change it", "cut": "left out",
   "says": "The maker says",
@@ -25,16 +25,17 @@
   "ask_player": "Ask your player:",
   "slots": "The words in [ ] turn into numbers while somebody plays.",
   "saved": "Saved as version {n}: {label}. Nothing else changed.",
+  "saved_with": "Saved as version {n}: {label}. What comes at you was changed to suit it.",
   "versions": "Every change is kept", "version_now": "now",
   "find": "Look for one: cat, moon, car", "no_such": "There is no picture of that. You can draw it.", "pictures": "Pick a picture", "draw": "Draw one", "draw_help": "Press a square to colour it. With keys: the arrows move, Space colours.", "rub": "Rub out", "use": "Use this picture", "no_picture": "No picture",
   "lost_touch": "The page lost touch with the game maker on this computer. It tries again by itself. If this stays, start the game maker again.",
   "failed": "That did not work. Nothing was changed."
  },
  "colours": [
-  {"name": "night", "hex": "#161a3a"}, {"name": "ink", "hex": "#12141a"}, {"name": "white", "hex": "#ffffff"}, {"name": "sun", "hex": "#ffd600"},
-  {"name": "orange", "hex": "#ff9d2e"}, {"name": "red", "hex": "#e2495a"}, {"name": "pink", "hex": "#ff8fb8"}, {"name": "violet", "hex": "#9a5fd0"},
-  {"name": "indigo", "hex": "#3a3fb8"}, {"name": "blue", "hex": "#2070b8"}, {"name": "sky", "hex": "#6fb7ff"}, {"name": "teal", "hex": "#17766f"},
-  {"name": "green", "hex": "#2fae5c"}, {"name": "leaf", "hex": "#8be0a4"}, {"name": "sand", "hex": "#e5c48a"}, {"name": "grey", "hex": "#aeb6c6"}
+  {"name": "night", "hex": "#101839"}, {"name": "ink", "hex": "#181829"}, {"name": "white", "hex": "#ffffff"}, {"name": "sun", "hex": "#ffd600"},
+  {"name": "orange", "hex": "#ff9518"}, {"name": "red", "hex": "#e63839"}, {"name": "pink", "hex": "#ff8dbd"}, {"name": "violet", "hex": "#9c55cd"},
+  {"name": "indigo", "hex": "#4a50a4"}, {"name": "blue", "hex": "#2975de"}, {"name": "sky", "hex": "#7bd2f6"}, {"name": "teal", "hex": "#18a59c"},
+  {"name": "green", "hex": "#39b25a"}, {"name": "leaf", "hex": "#209541"}, {"name": "sand", "hex": "#eedeb4"}, {"name": "grey", "hex": "#9c9da4"}
  ],
  "shapes": [
   {"key": "small", "name": "2.8-inch board", "w": 320, "h": 210, "bar": 30, "how": "touch"},
@@ -49,7 +50,8 @@
   "trace": "Follow the dots with your finger, or hold the mouse button and draw.",
   "side to side": "Slide your finger, or hold the mouse button and move.",
   "follow finger": "Put your finger on the game and move it, or hold the mouse button and move.",
-  "tap to rise": "Tap the game to go up."
+  "tap to rise": "Tap the game to go up.",
+  "tap to jump": "Tap the game to jump."
  },
  "pages": {"start": "Start", "play": "Play", "right": "After a right one", "wrong": "After a wrong one", "between": "Between stages", "end": "Won", "lost": "Lost"},
  "pages_trace": {"play": "Trace", "right": "After each letter", "end": "End"},
@@ -64,7 +66,7 @@
   {"path": "/subtitle", "label": "Under the name", "max": 39},
   {"path": "/blurb", "label": "What it is, in one line", "max": 55}
  ],
- "look": [{"path": "/look/ground", "label": "Background"}, {"path": "/look/accent", "label": "Title and buttons"}, {"path": "/look/ink", "label": "Words"}],
+ "look": [{"path": "/look/ground", "label": "Background"}, {"path": "/look/accent", "label": "Title and buttons"}, {"path": "/look/ink", "label": "Words"}, {"path": "/move/ground", "label": "The ground"}],
  "sounds": {
   "rows": [{"path": "/sounds/good", "label": "Something good"}, {"path": "/sounds/bad", "label": "Something bad"}, {"path": "/sounds/win", "label": "Won"}, {"path": "/sounds/lose", "label": "Lost"}],
   "of": [["none", "no sound"], ["tap", "a tap"], ["select", "a click"], ["correct", "a bright note"], ["wrong", "a low note"], ["coin", "a coin"], ["level up", "a rising tune"], ["victory", "a tune for winning"], ["game over", "a tune for losing"]]
@@ -90,12 +92,12 @@
   },
   "move": {
    "singles": [{"path": "/move/throw", "title": "What you throw", "fields": [{"key": "name", "label": "Name", "max": 16}, {"key": "picture", "label": "Picture", "kind": "picture"}, {"key": "way", "label": "It flies", "of": [["up", "up"], ["down", "down"], ["right", "to the right"]]}, {"key": "many", "label": "How many at once", "min": 1, "max": 3}]}, {"path": "/move/power", "title": "The power", "fields": [{"key": "does", "label": "It", "of": [["throw more", "throws two more at once"], ["slow", "makes everything slow"], ["safe", "keeps you safe"]]}, {"key": "seconds", "label": "How long it lasts", "min": 3, "max": 20, "unit": " seconds"}]}],
- "settings": [{"path": "/move/steer", "label": "How you move", "of": [["side to side", "side to side"], ["follow finger", "wherever your finger goes"], ["tap to rise", "up when you tap"]]}],
+ "settings": [{"path": "/move/steer", "label": "How you move", "of": [["side to side", "side to side"], ["follow finger", "wherever your finger goes"], ["tap to rise", "up when you tap"], ["tap to jump", "a jump when you tap"]]}],
    "lists": [{"path": "/move/things", "title": "Who and what is in it", "chip": ["name"], "says": true, "new": {"name": "Star", "picture": "star", "moves": "falls", "touch": "point", "many": 2, "big": 1}, "fields": [
     {"key": "name", "label": "Name", "max": 16}, {"key": "picture", "label": "Picture", "kind": "picture"},
-    {"key": "moves", "label": "It", "of": [["player", "is you"], ["still", "stays still"], ["falls", "falls"], ["rises", "rises"], ["across", "goes across"], ["chases", "chases you"]]},
+    {"key": "moves", "label": "It", "of": [["player", "is you"], ["still", "stays still"], ["falls", "falls"], ["rises", "rises"], ["across", "goes across"], ["along", "comes along the ground"], ["chases", "chases you"]]},
     {"key": "touch", "label": "Touching it", "of": [["nothing", "does nothing"], ["point", "gives a point"], ["life", "takes a heart"], ["win", "wins the game"], ["wall", "stops you"], ["power", "gives the power"]], "unless": "player"},
-    {"key": "hit", "label": "Hitting it", "of": [["nothing", "does nothing"], ["point", "gives a point"], ["power", "gives the power"]], "unless": "player", "with": "/move/throw"}, {"key": "away", "label": "If it gets away", "of": [["nothing", "nothing happens"], ["life", "that takes a heart"]], "unless": "player"}, {"key": "rare", "label": "It comes", "of": [[false, "all the time"], [true, "only now and then"]], "unless": "player"}, {"key": "many", "label": "How many at a time", "min": 1, "max": 6, "unless": "player"}, {"key": "big", "label": "Size", "of": [[1, "small"], [2, "middle"], [3, "big"]]}]}]
+    {"key": "hit", "label": "Hitting it", "of": [["nothing", "does nothing"], ["point", "gives a point"], ["power", "gives the power"]], "unless": "player", "with": "/move/throw"}, {"key": "away", "label": "If it gets away", "of": [["nothing", "nothing happens"], ["life", "that takes a heart"], ["point", "that gives a point"]], "unless": "player"}, {"key": "rare", "label": "It comes", "of": [[false, "all the time"], [true, "only now and then"]], "unless": "player"}, {"key": "many", "label": "How many at a time", "min": 1, "max": 6, "unless": "player"}, {"key": "big", "label": "Size", "of": [[1, "small"], [2, "middle"], [3, "big"]]}]}]
   },
   "choose": {
    "settings": [{"path": "/choose/order", "label": "Order", "of": [["mixed", "mixed"], ["as written", "as written here"]]}],
@@ -157,7 +159,7 @@
   "order": ["words", "plays", "kept", "console"],
   "words": {"title": "Every word a player will read", "none": "The AI wrote none of it.", "count": ["The AI wrote 1 line that no adult has read yet.", "The AI wrote {n} lines that no adult has read yet."], "read": "Read by an adult", "groups": {"names": "On the console's home screen", "pages": "On the screens", "parts": "In the game"}},
   "plays": {"title": "Where it plays", "room": "Room on the smallest board"},
-  "kept": {"title": "What this computer kept, and what it did not", "rows": [["Kept", "the game and each of its versions, on this computer only."], ["Not kept", "any sound; anything that was said or typed in the talk; any name, age, school or place."], ["Sent anywhere", "nothing. The page answers on this computer alone."]]},
+  "kept": {"title": "What this computer kept, and what it did not", "rows": [["Kept", "the game and each of its versions, on this computer only."], ["Not kept", "any sound; the talk itself, but for the words you put into the game; any name, age, school or place."], ["Sent anywhere", "nothing. The page answers on this computer alone."]]},
   "console": {"title": "The card and the console", "text": "The game goes onto a microSD card as one small folder. On the console, the administrator gives a card's game to a player in that player's games list, behind the PIN. Guest is given none."}
  },
  "card": {

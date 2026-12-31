@@ -114,7 +114,7 @@ if [ -z "${BRAINO_PYTHON_ARCHIVE:-}" ]; then
 fi
 
 step "2. The installed copy's own tests and checks"
-for t in test_needs.py test_patch.py test_setup.py; do
+for t in test_needs.py test_patch.py test_setup.py test_making.py; do
   "$PY" "$DIR/tools/game_maker/$t" || fail "$t failed in the installed copy"
 done
 for c in check_licenses.py check_identifiers.py; do
@@ -156,19 +156,24 @@ for p in /proc/[0-9]*; do
 done
 [ "$count" = 1 ] || fail "opening it again left $count game makers running, not 1"
 
+for f in engine/bge-choose.wasm console/braino-web.js console/braino-web.wasm console/THIRD-PARTY-LICENSES.txt; do
+  [ -s "$WORK/$f" ] || fail "the installer brought no $f"
+done
+
 step "4. Stop it from the launcher's Stop entry"
 sh -c "$(exec_line "$STOP_ENTRY")"
 if running; then fail "the game maker is still running after Stop"; fi
 grep -q "Ctrl+C to stop" "$WORK/maker.log" || fail "the maker's log is not in $WORK/maker.log"
 
 step "5. Uninstall, keeping the model and the games"
-mkdir -p "$WORK/models" "$WORK/games/apple-count" "$WORK/card/apps/apple-count" "$DIR/wasm/apple-count"
+mkdir -p "$WORK/models" "$WORK/made/20270101-100000/0001" "$WORK/games/apple-count" "$WORK/card/apps/apple-count" "$DIR/wasm/apple-count"
 echo model > "$WORK/models/test.gguf"
+echo '{}' > "$WORK/made/20270101-100000/0001/description.json"
 echo '{}' > "$WORK/games/apple-count/spec.json"
 echo card > "$WORK/card/apps/apple-count/game.wasm"
 echo 'int main(void) { return 0; }' > "$DIR/wasm/apple-count/game.c"
 printf 'n\nn\n' | sh "$DIR/tools/game_maker/installer/fydeos/uninstall.sh"
-want=".game-maker/card/apps/apple-count/game.wasm .game-maker/games/apple-count/spec.json .game-maker/models/test.gguf wasm/apple-count/game.c "
+want=".game-maker/card/apps/apple-count/game.wasm .game-maker/games/apple-count/spec.json .game-maker/made/20270101-100000/0001/description.json .game-maker/models/test.gguf wasm/apple-count/game.c "
 [ "$(remains)" = "$want" ] || fail "kept: $(remains); expected only: $want"
 [ ! -e "$OPEN_ENTRY" ] && [ ! -e "$STOP_ENTRY" ] || fail "the launcher entries are still there"
 

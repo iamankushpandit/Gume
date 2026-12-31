@@ -28,7 +28,8 @@
  *
  * --live --console <folder> plays the whole game in a whole console: the PC
  * build for a browser (host/web/), braino-web.js and .wasm.
- * --live --no-ai walks it with no AI at all, which the talk has to work without.
+ * --live --no-ai walks it with no AI at all, which the talk has to work without;
+ * --live --model default walks it with the model of model.py, which is slow.
  *
  * BRAINO_CHROME names the browser when it is not where it usually is.
  */
@@ -128,8 +129,8 @@ async function js(code) {
   if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description || code);
   return r.result.value;
 }
-async function until(code, what = code) {
-  for (let i = 0; i < 160; i++) { if (await js(`!!(${code})`)) return; await wait(50); }
+async function until(code, what = code, tries = 160) {
+  for (let i = 0; i < tries; i++) { if (await js(`!!(${code})`)) return; await wait(50); }
   throw Error("never came: " + what);
 }
 const KEYS = {Enter: 13, Escape: 27, Tab: 9, " ": 32, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40};
@@ -317,7 +318,7 @@ const inConsole = async name => {
   if (!WHOLE) return;
   const frame = `document.querySelector("#stage .console")`, panel = `${frame}.contentDocument.getElementById("panel")`;
   const began = Date.now();
-  await until(`${frame}?.checkVisibility() && !document.querySelector("#stage .screen").checkVisibility() && ${panel}.width > 300`, "the whole console"); await wait(600);
+  await until(`${frame}?.checkVisibility() && !document.querySelector("#stage .screen").checkVisibility() && ${panel}.width > 300`, "the whole console", arg("model") ? 1200 : 160); await wait(600);
   console.log(`  the console was there ${Date.now() - began - 600} ms after it was looked for`);
   const spot = await js(`(() => { ${frame}.scrollIntoView({block: "center"}); const r = ${frame}.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * .89, ${panel}.toDataURL()]; })()`);
   await screen(name + "-console");
@@ -328,8 +329,8 @@ const inConsole = async name => {
 };
 /* Made, played, read by the adult and written to the card, which then holds the
  * very file that was played. */
-const toCard = async title => {
-  await press("Make it", "#actions"); await state("playing"); await screen("playing"); await inConsole("made");
+const toCard = async (title, made) => {
+  if (!made) { await press("Make it", "#actions"); await state("playing"); } await screen("playing"); await inConsole("made");
   await press("card", "#actions"); await state("card"); await until(`document.querySelector("#card [data-key=write]")`); await screen("card");
   for (let i = 0; i < 30 && await js(`!!document.querySelector("#card-read input")`); i++) { await js(`document.querySelector("#card-read input:not(:disabled)")?.click()`); await wait(150); }
   await until(`document.querySelector("#card [data-key=write]:not(:disabled)")`); await press("Write", "#card");
@@ -337,7 +338,7 @@ const toCard = async title => {
     await until(`document.querySelector("#card b")`, "written"); await screen("card-written");
     const at = join(CARD, "apps"), id = readdirSync(at).map(n => [statSync(join(at, n, "game.wasm")).mtimeMs, n]).sort((x, y) => y[0] - x[0])[0][1], wasm = readFileSync(join(at, id, "game.wasm")), told = readFileSync(join(at, id, "game.txt"), "utf-8");
     check(WebAssembly.validate(wasm) && (!title || told.includes("title = " + title)), "what is on the card is not the game");
-    const made = await js(`(async () => { const u = performance.getEntriesByType("resource").map(r => r.name).filter(n => /\\/[0-9]+\\/game\\.wasm$/.test(n)).at(-1), b = new Uint8Array(await (await fetch(u)).arrayBuffer()); return [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join(""); })()`);
+    const made = await js(`(async () => { const at = ${WHOLE} ? document.querySelector("#stage .console").contentWindow : window, u = at.performance.getEntriesByType("resource").map(r => r.name).filter(n => /\\/[0-9.]+\\/game\\.wasm$/.test(n)).at(-1), b = new Uint8Array(await (await fetch(u)).arrayBuffer()); return [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join(""); })()`);
     check(createHash("sha256").update(wasm).digest("hex") === made && told.includes("sha256 = " + made), "the card has another file than the one that was played");
   } else { await until(`document.querySelector("#card .why")`, "why the card is not written"); await screen("card-no-engine"); }
 };
@@ -435,6 +436,67 @@ const LIVE_WALKS = {
     await until(`/closest/.test(document.getElementById("turn").innerText)`, "what is nearest"); await screen("nearest");
     await js(`document.querySelector("#picks .pick").click()`); await until(`document.querySelectorAll("#board .frame").length > 1`, "a game"); await wait(500); await screen("nearest-game");
   },
+  async together() {
+    await type("a quiz about volcanoes"); await press("Yes, we say them", "#picks"); await said("Say the first question"); await screen("together-first");
+    for (const [words, then] of [["Is lava hot?", "right answer"], ["Yes", "wrong answers"], ["No", "That makes 1"], ["What comes out of the top?", "right answer"], ["Smoke", "wrong answers"], ["Milk and sand", "It grows"]]) { await type(words); await said(then); }
+    await wait(600); await screen("together-game");
+    await press("That is all", "#picks"); await press("whole game now"); await state("storyboard"); await screen("together-whole"); await toCard("Volcanoes Quiz");
+  },
+  /* Make it before the model has written enough: what is played is what goes on
+     the card, under a name that is true of it, and the writing goes on after. */
+  async early() {
+    if (!arg("model")) return;          // the stand-in has written it all at once
+    await type("a quiz about volcanoes"); await press("You write", "#picks"); await press("whole game now"); await state("storyboard"); await screen("early-whole");
+    await toCard("My Quiz");
+    await press("Back to the game", "#actions"); await state("playing"); await press("Change something", "#actions"); await state("storyboard"); await screen("early-back");
+    for (let i = 0; i < 45 && !await js(`document.querySelector("#stage .bar").textContent.includes("Volcano")`); i++) await wait(8000);
+    await until(`document.querySelector("#stage .bar").textContent.includes("Volcano")`, "its own name, once its own questions are in"); await wait(20000); await screen("early-written");
+    await toCard("Volcano");
+  },
+  /* A new name and Make it, both while the console is still starting: it plays
+     the game under its new name, and that is the file for the card. */
+  async quick() {
+    await type("a frog jumps over puddles"); await press("whole game now"); await state("storyboard"); await until(`document.querySelector('#board [data-key="/title"]')`);
+    if (WHOLE) await js(`new Promise(done => { const at = setInterval(() => { if (document.querySelector("#stage .console")) { clearInterval(at); done(); } }, 1); })`);
+    if (WHOLE) {
+      // Asked for before the console's page can hear: it has to be what is played all the same.
+      await js(`(async () => {
+        const {Console} = await import("/console-page.js"), at = performance.getEntriesByType("resource").map(r => /\\/api\\/game\\/\\w+\\/\\d+(?=[/.])/.exec(r.name)?.[0]).filter(Boolean).at(-1), it = await (await fetch(at + "/description.json")).json();
+        window.asked = null;
+        const c = new Console(document.body, {w: 320, h: 210, bar: 30}, it, at, {gone() { window.asked = "gone"; }, keys() {}, ready() {
+          const got = c.el.contentWindow.performance.getEntriesByType("resource").map(r => r.name).filter(n => n.endsWith("/game.wasm")).at(-1);
+          window.asked = got.endsWith(at + ".7/game.wasm") ? "right" : got; c.close();
+        }});
+        c.play(at + ".7");
+      })()`);
+      await until("window.asked", "a console asked at once"); check(await js("window.asked") === "right", "a console plays " + await js("window.asked") + ", and another was asked for");
+    }
+    await js(`document.querySelector('#board [data-key="/title"]').click()`); await until(`document.querySelector("#board .edit input")`);
+    await js(`{ const i = document.querySelector("#board .edit input"); i.value = "Puddle Day"; i.dispatchEvent(new Event("input")); document.querySelector("#board .edit").requestSubmit(); }`);
+    await press("Make it", "#actions"); await state("playing"); await toCard("Puddle Day", true);
+  },
+  /* The same with something to catch in the air: that is what counts then. */
+  async leap() {
+    await type("a frog who jumps over puddles and catches stars"); await press("whole game now"); await state("storyboard");
+    await until(`document.getElementById("stage").innerText.includes("Tap the game to jump")`, "how it is played");
+    const board = await js(`document.getElementById("board").innerText`);
+    check(/Star\s+goes across; touching it gives a point/.test(board) && /Puddle\s+comes along the ground; touching it takes a heart/.test(board), "the stars and the puddles are not what was said");
+    await screen("leap"); await toCard();
+  },
+  /* What is jumped over comes along the ground, and a tap is a jump. */
+  async frog() {
+    await type("a frog jumps over puddles"); await said("jumps over puddles"); await byEngine(); await wait(700); await screen("frog");
+    check(await js(`document.querySelector("#stage .screen canvas").dataset.part`) === "move", "a jumping frog is no moving game");
+    await press("whole game now"); await state("storyboard"); await until(`document.getElementById("stage").innerText.includes("Tap the game to jump")`, "how it is played"); await screen("frog-whole");
+    const steer = `[...document.querySelectorAll("#board select")].find(s => [...s.options].some(o => o.text === "a jump when you tap"))`, ground = `/The ground/.test(document.getElementById("board").innerText)`;
+    check(await js(ground), "no colour of the ground to choose");
+    for (const [to, has] of [["side to side", "!"], ["a jump when you tap", ""]]) {
+      await js(`{ const s = ${steer}; s.value = [...s.options].find(o => o.text === ${JSON.stringify(to)}).value; s.dispatchEvent(new Event("change")); }`);
+      await until(has + ground, "the game, moved " + to);
+    }
+    await toCard();
+    await press("Back to the game", "#actions"); await press("Change something", "#actions"); await state("storyboard"); await press("Make it", "#actions"); await state("playing"); await screen("made-again");
+  },
   /* A story that is ready: no question at all. */
   async story() {
     await type("a story about a lost penguin"); await state("storyboard"); await wait(600); await screen("story-whole");
@@ -494,7 +556,7 @@ const port = await freePort(), debug = await freePort(), home = mkdtempSync(join
 base = `http://127.0.0.1:${port}/`;
 if (OUT) mkdirSync(OUT, {recursive: true});
 const CONSOLE = process.argv.includes("--console") ? process.argv[process.argv.indexOf("--console") + 1] : join(home, "none");
-const CARD = join(home, "card"), how = LIVE ? [...(process.argv.includes("--no-ai") ? [] : ["--stand-in"]), "--card", CARD, "--games", join(home, "games"), "--engine", ENGINE, "--console", CONSOLE] : ["--replay", ...(SLOW ? [] : ["--quick"])];
+const CARD = join(home, "card"), how = LIVE ? [...(process.argv.includes("--no-ai") ? [] : arg("model") ? ["--model", arg("model")] : ["--stand-in"]), "--card", CARD, "--games", join(home, "games"), "--engine", ENGINE, "--console", CONSOLE] : ["--replay", ...(SLOW ? [] : ["--quick"])];
 mkdirSync(CARD);
 const server = spawn(process.platform === "win32" ? "python" : "python3", [join(HERE, "talk_server.py"), ...how, "--no-browser", "--port", String(port)], {stdio: ["ignore", "ignore", "pipe"], env: {...process.env, BRAINO_VOICE: "stand-in"}});
 let wrong = "";

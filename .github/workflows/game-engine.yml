@@ -1,0 +1,162 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+name: Game engine
+
+# The game maker's engine (wasm/engine/): one .wasm for every set of one to
+# three of its eight parts, 92 of them, so that nobody who makes a game needs a
+# compiler. They are built here and kept in no folder of the repository: the
+# archive braino-engine-<format>.zip, each image with its SHA-256, is this
+# run's artifact, for the game maker's installers to take.
+#
+# Before it is handed on, the engine is compiled for this computer and its
+# example games are played to their won and their lost pages on five shapes of
+# screen (tools/game_maker/engine/test_engine.py), and the images themselves
+# are put on a card and played in Braino's PC build, by touch, on a
+# large panel and by keys (tools/game_maker/engine/play.py).
+#
+# ci.yml calls it on every pull request and every push to main or dev, and its
+# `verify` waits for it: the first job says whether the change reaches the
+# engine, and nothing else runs if it does not. Any workflow that needs the
+# archive of one commit can call it with that commit.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to build; empty for the caller's own"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-engine-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  reached:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      engine: ${{ steps.diff.outputs.engine }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      # Asked for by another workflow, or nothing to compare with: everything.
+      - name: Does the change reach the engine?
+        id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          ASKED: ${{ inputs.ref }}
+        run: |
+          engine=true
+          if [ -z "$ASKED" ] && [ -n "$BASE" ] && git diff --name-only "$BASE...HEAD" > changed.txt; then
+            grep -E -f - changed.txt <<'PATHS' || engine=false
+          ^\.github/workflows/game-engine\.yml$
+          ^wasm/(engine/|braino\.h$|sandbox/wake\.py$|stuck/make\.py$)
+          ^src/wasm/
+          ^tools/game_maker/(engine/|describe/|talk/|card\.py$|sdcards\.py$|talk_live\.py$|test_pack\.py$|test_talk_live\.py$)
+          ^tools/(wasm_budget|wasm_depth|lang_fit|lang_catalog)\.py$
+          PATHS
+          fi
+          echo "engine=$engine" | tee -a "$GITHUB_OUTPUT"
+
+  engine:
+    needs: reached
+    if: needs.reached.outputs.engine == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install clang and lld
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends clang lld python3-pil
+
+      - name: What each part weighs
+        run: |
+          python3 tools/game_maker/engine/build.py --out dist-engine --sizes > sizes.txt
+          tee -a "$GITHUB_STEP_SUMMARY" < sizes.txt
+
+      - name: Build all the images
+        run: python3 tools/game_maker/engine/build.py --out dist-engine --archive
+
+      # For the paged machine a small board may get. Nothing runs these yet.
+      - name: Build the same engine as cartridges
+        run: python3 tools/game_maker/engine/carts.py build dist-carts
+
+      - name: Play the example games to their ends
+        run: python3 tools/game_maker/engine/test_engine.py
+
+      # The maker's own tests, which have no images anywhere else on GitHub and
+      # leave this part of themselves out without them.
+      - name: Put the maker's games into these images
+        env:
+          BRAINO_ENGINE: ${{ github.workspace }}/dist-engine
+        run: python3 tools/game_maker/test_pack.py --all
+
+      - name: Talk a game into being, and play the file it becomes
+        env:
+          BRAINO_ENGINE: ${{ github.workspace }}/dist-engine
+        run: python3 tools/game_maker/test_talk_live.py
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: game-engine
+          path: dist-engine/braino-engine-*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  play:
+    needs: engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: game-engine
+          path: engine
+
+      - name: Install the PC build's libraries
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            cmake pkg-config libsdl2-dev libcurl4-openssl-dev
+
+      - name: Build Braino for a PC, with games from a card and the sanitizers
+        run: |
+          cmake -S host -B build/engine -DCMAKE_BUILD_TYPE=Debug -DBRAINO_CARD_GAMES=ON -DBRAINO_TEST_HOOKS=ON \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+          cmake --build build/engine -j "$(nproc)"
+
+      - name: Play the example games in Braino
+        run: |
+          unzip -q engine/braino-engine-*.zip -d images
+          python3 tools/game_maker/engine/play.py build/engine/braino images played
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: game-engine-played
+          path: |
+            played/**/*.bmp
+            played/**/run.log
+          retention-days: 7

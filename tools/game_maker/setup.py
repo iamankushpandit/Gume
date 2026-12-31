@@ -50,6 +50,7 @@ sys.path.insert(0, str(HERE))
 
 import local  # noqa: E402
 import model  # noqa: E402
+from voice import parts  # noqa: E402
 
 # Python packages, into this Python only. Pinned.
 PIP = ["cmake==4.5.1", "ninja==1.13.0", "pillow==12.1.0", "uharfbuzz==0.57.0"]
@@ -140,6 +141,21 @@ def mb(n):
     return "%.0f MB" % (n / 1e6) if n < 1e9 else "%.1f GB" % (n / 1e9)
 
 
+def _windows_judges():
+    """On Windows, let Windows judge a site's certificate. Python looks only
+    at the ones already there, and a new Windows adds each the first time one
+    of its own programs needs it, so there a good site would be refused. pip,
+    in the Python setup brings, carries the way to ask."""
+    if not local.IS_WINDOWS:
+        return None
+    try:
+        import ssl
+        from pip._vendor import truststore
+        return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    except ImportError:
+        return None
+
+
 def fetch(url, dest, size=None, sha256=None):
     """Download url to dest, carrying on from a .part file a cut-off run left,
     with a progress line every two seconds. Checks the size and the sha256."""
@@ -157,7 +173,7 @@ def fetch(url, dest, size=None, sha256=None):
             say("  carrying on from %s" % mb(have))
         req = urllib.request.Request(url, headers={"Range": "bytes=%d-" % have} if have else {})
         try:
-            r = urllib.request.urlopen(req, timeout=60)
+            r = urllib.request.urlopen(req, timeout=60, context=_windows_judges())
         except urllib.error.HTTPError as e:
             fail("%s answered %s." % (url, e))
         except OSError as e:
@@ -328,12 +344,26 @@ def llama():
     if model.server_exe():
         say("llama.cpp %s is installed." % model.LLAMA_TAG)
         return
-    build = model.llama_build()
-    if not build:
-        fail("llama.cpp publishes no build for this computer.")
-    name, size, sha = build
-    url = "https://github.com/ggml-org/llama.cpp/releases/download/%s/%s" % (model.LLAMA_TAG, name)
-    unpack(fetch(url, DOWNLOADS / name, size, sha), local.RUNTIME / "llama")
+    own = parts.own_llama()
+    if own:
+        archive = parts.own_llama_archive()
+        if not archive:
+            say(parts.no_writing_model())
+            return
+        name, size, sha = own["file"], own["size"], own["sha256"]
+        if isinstance(archive, Path):
+            if hashlib.sha256(archive.read_bytes()).hexdigest() != sha:
+                fail("%s is not the file that was made for this computer." % name)
+        else:
+            archive = fetch(archive, DOWNLOADS / name, size, sha)
+        unpack(archive, local.RUNTIME / "llama")
+    else:
+        build = model.llama_build()
+        if not build:
+            fail("llama.cpp publishes no build for this computer.")
+        name, size, sha = build
+        url = "https://github.com/ggml-org/llama.cpp/releases/download/%s/%s" % (model.LLAMA_TAG, name)
+        unpack(fetch(url, DOWNLOADS / name, size, sha), local.RUNTIME / "llama")
     exe = model.server_exe()
     if not exe:
         fail("llama-server is not in %s." % name)
@@ -342,6 +372,8 @@ def llama():
 
 
 def the_model(key):
+    if parts.no_writing_model():
+        return                              # a gigabyte that nothing here could run
     m = model.MODELS[key]
     fetch(model.HF % (m["repo"], m["file"]), model.model_path(key), m["size"], m["sha256"])
     model.CHOICE_FILE.write_text(json.dumps({"model": key}) + "\n")
@@ -362,13 +394,13 @@ def first_build():
         return
     if not host.can_build():
         say("This computer has no C++ compiler and SDL2 to make the PC build with, so games "
-            "will be compiled and checked but not opened here.")
+            "will be opened in the game maker's own player alone.")
         return
     say("Building Braino! for this PC, with card games (several minutes the first time)...")
     ok, _ = host.build(say)
     if not ok:
-        say("The PC build did not finish; the lines above say why. Games will be compiled "
-            "and checked but not opened here until it does.")
+        say("The PC build did not finish; the lines above say why. Games will be opened "
+            "in the game maker's own player alone until it does.")
 
 
 def plan(key):
@@ -385,8 +417,12 @@ def plan(key):
         todo.append(("TFT_eSPI, ArduinoJson, map-n-flag", lib, "github.com"))
     if not (local.WORK / "build" / "ftraster" / "ftraster.js").exists():
         todo.append(("FreeType 2.13.2 source", FREETYPE[1], "download.savannah.gnu.org"))
+    if parts.no_writing_model():
+        return todo
     if not model.server_exe() and model.llama_build():
-        todo.append(("llama.cpp %s" % model.LLAMA_TAG, model.llama_build()[1], "github.com"))
+        own = parts.own_llama()
+        todo.append(("llama.cpp %s" % model.LLAMA_TAG, own["size"] if own else model.llama_build()[1],
+                     "github.com"))
     path = model.model_path(key)
     if not path.exists():
         part = path.with_name(path.name + ".part")
@@ -454,9 +490,17 @@ def main():
     ap = argparse.ArgumentParser(description="Set up the Braino! game maker.")
     ap.add_argument("--model", choices=sorted(model.MODELS), help="which model to use")
     ap.add_argument("--yes", action="store_true", help="do not wait for Enter before downloading")
+    ap.add_argument("--compiler", action="store_true",
+                    help="fetch Emscripten alone, the compiler games are built with (CI's tests)")
     ap.add_argument("--status", action="store_true",
                     help="say what is still to download, download nothing")
     opts = ap.parse_args()
+    if opts.compiler:
+        try:
+            emsdk()
+        except Stopped as e:
+            sys.exit("SETUP STOPPED: %s" % e)
+        return
 
     mach = local.machine()
     key = opts.model or model.choose(mach["ram_gb"])

@@ -33,15 +33,25 @@ console under a television, and a phone where the game uses one there. Each
 press is reported with whether the game answered it.
 
 The game is opened by a player it was given. A card game is hidden from every
-player until the administrator gives it to them, and Guest is given none
-(src/wasm/CardGrant.h), so each run adds a player over the serial console,
-gives it the game with `game <slot> <id> on` and chooses it on the picker,
-as the administrator and a player would on a console.
+player until the administrator gives it to them, Guest is given none, and
+only the administrator's session finds a game nobody was given
+(src/wasm/CardGrant.h). So each run does what an administrator and a player
+do with a new console, over its serial console and its screens. First, in the
+first-time setup, which is the administrator's session: add a player, have
+the console read its apps folder, and give the player the game with
+`game <slot> <id> on`, which approves that file. Then put the setup away,
+choose the player on the picker, and open the game. In any other order the
+console refuses it, and is right to: as_player().
 
 A shape passes when the program did what the listing says it should there:
 played the game (loaded, drew, answered presses by that console's own
 controls, still running), or showed it dimmed with the Compatibility screen.
 Real consoles are not tried here.
+
+What goes wrong is told apart. A PROBLEM is the game's, for the model or the
+author to mend. A FAULT is the test's -- the PC build, its player, the phone
+it presses with -- and says nothing about the game: that shape is "untried",
+which is never a pass and is never sent to the model.
 
 Which program: $BRAINO_HOST_BIN, a PC build made with -DBRAINO_CARD_GAMES=ON
 and -DBRAINO_TEST_HOOKS=ON (no other build reads the '@' lines, logs what is
@@ -52,6 +62,7 @@ setup can build on any computer) does not carry the card-game runtime yet:
 see README.md, "What is not done".
 """
 
+import atexit
 import os
 import queue
 import re
@@ -77,7 +88,25 @@ PLAYER = "Tester"        # the player each run gives the game to
 PAIRING_CODE = "5307"    # the console's code for its remote, given to it (BRAINO_PHONE_CODE) to type back
 PRESSES = 5              # controls pressed, by each way of pressing, a shape
 SETTLE = 0.7             # seconds from a press to looking at what it did
+ANSWER_S = 5             # and how long a busy computer is given before nothing happened
 JOIN_CARD_S = 20         # the phones' join card (host/src/HostPhonesState.h, JOIN_CARD_MS)
+
+NO_PROGRAM = ("There is no PC build with card games on this computer, so the game was not "
+              "opened (see tools/game_maker/README.md).")
+NO_CARD_GAMES = ("This PC build cannot run games from a card: it was made without "
+                 "-DBRAINO_CARD_GAMES=ON.")
+NO_HOOKS = ("This PC build was made without -DBRAINO_TEST_HOOKS=ON, so it draws a pairing code "
+            "of its own and takes no keys from the phone this test presses with.")
+NOT_THE_GAME = "What could not be tried, which is no fault of the game:"
+# What a build with the hooks says at its start when PAIRING_CODE is its code.
+CODE_FIXED = "[phones] test hook: the pairing code was fixed by BRAINO_PHONE_CODE"
+# No game can have this id: src/wasm/CardGame.h allows letters and digits only.
+NO_GAME = "no-such-game"
+
+
+class Untried(Exception):
+    """Why the game was not tried: a fault of the PC build, of the test's
+    player or of its phone, in words -- never of the game."""
 
 
 def program():
@@ -130,29 +159,36 @@ def build(log):
 
 
 class Console:
-    """One running PC build, driven through standard input."""
+    """One running PC build, driven through standard input: out of sight and
+    silent, or with `window` in a window of its own, for a person to play."""
 
-    def __init__(self, panel, log, data_dir, extra_env=None):
+    def __init__(self, panel, log, data_dir, extra_env=None, window=False):
         self.log = log
         self.data = Path(data_dir)
         self.data.mkdir(parents=True, exist_ok=True)
         env = dict(os.environ)
         env.update({"BRAINO_HOST_COMMANDS": "1", "BRAINO_PANEL": panel,
-                    "BRAINO_DATA_DIR": self.data.as_posix(),
-                    # what is on screen and which control is selected, a line a change
-                    "BRAINO_WALK_LOG": "1",
-                    "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy"})
+                    "BRAINO_DATA_DIR": self.data.as_posix()})
+        if not window:
+            # the walk log: what is on screen and which control is selected, a line a change
+            env.update({"BRAINO_WALK_LOG": "1",
+                        "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy"})
         env.pop("BRAINO_APPS", None)            # the run's own <data dir>/apps
         env.update(extra_env or {})
-        self.proc = subprocess.Popen(program(), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     stderr=subprocess.STDOUT, text=True, encoding="utf-8",
-                                     errors="replace", bufsize=1, env=env, cwd=str(ROOT),
-                                     **local.no_window())
+        try:
+            self.proc = subprocess.Popen(program(), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                         stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                                         errors="replace", bufsize=1, env=env, cwd=str(ROOT),
+                                         **local.no_window())
+        except OSError as e:
+            raise Untried("The PC build could not be started: %s" % e)
         self.lines = queue.Queue()
         self.all = []
+        self.over = False                       # it has said all it ever will
         self.walk = None                        # the screen as the walk log last said it
         self.looks = 0
-        threading.Thread(target=self._read, daemon=True).start()
+        self.reader = threading.Thread(target=self._read, daemon=True)
+        self.reader.start()
 
     def _read(self):
         for line in self.proc.stdout:
@@ -163,6 +199,7 @@ class Console:
                 continue
             self.all.append(line)
             self.lines.put(line)
+        self.over = True
         self.lines.put(None)
 
     def wait_walk(self, pred, timeout=15):
@@ -212,6 +249,8 @@ class Console:
             try:
                 line = self.lines.get(timeout=0.5)
             except queue.Empty:
+                if self.over:
+                    return None
                 continue
             if line is None:
                 return None
@@ -251,6 +290,15 @@ class Console:
                 return text[at:at + 3000]
         return None
 
+    def ended(self, wait=0):
+        """Whether the program has stopped, given this long to finish doing so."""
+        try:
+            self.proc.wait(wait)
+        except subprocess.TimeoutExpired:
+            return False
+        self.reader.join(2)                     # so its last words are in `all`
+        return True
+
     def close(self):
         if self.proc.poll() is None:
             self.send("@quit")
@@ -260,36 +308,80 @@ class Console:
                 self.proc.kill()
 
 
-def _prepare(console):
-    """Unlock the console and skip the first-time questions."""
-    if not console.command("unlock 0000", timeout=90):
-        return False
-    console.command("set setup done")
-    return True
-
+# ---- the player who opens the game -----------------------------------------
 
 def _quoted(reply, key):
     found = re.search(r'\b%s="([^"]*)"' % re.escape(key), reply or "")
     return found.group(1) if found else None
 
 
-def as_player(console, game_id, timeout=20):
-    """Add PLAYER, choose it on the picker and give it the game, over the
-    console's own commands and screens. Returns (slot, None), or (None, why).
+def _begin(console):
+    """Wait for the program and open its serial console. It is a new console
+    in its first-time setup, which is left up: as_player() needs it."""
+    reply = console.command("unlock 0000", timeout=90) or ""
+    if not reply.startswith("ok"):
+        last = console.all[-1] if console.all else ""
+        raise Untried("The PC build did not start%s" % (": %s" % (reply or last) if reply or last else "."))
+    if not (console.command("help wasm") or "").startswith("ok"):
+        raise Untried(NO_CARD_GAMES)
 
-    A card game is the administrator's until it is given to a player, and
-    Guest is given none (src/wasm/CardGrant.h), so a game opened as Guest is
-    refused. The rule stays as it is; the test is played the way a player
-    would get to the game."""
+
+def as_player(console, game_id, timeout=JOIN_CARD_S + 10):
+    """Give the game to a player and choose that player, on a console still in
+    its first-time setup. Returns the player's slot; raises Untried.
+
+    The order is the console's own rule (src/wasm/CardGrant.h), and the test
+    keeps it rather than asking for a way round it. Only the administrator's
+    session finds a game nobody has been given, and an approval covers the
+    file the administrator's session saw. A new console is in the
+    administrator's session until its first-time setup is put away, which
+    leaves Guest at the player picker. So the game is found and given first,
+    and the player chosen after: a player chosen first finds nothing, and the
+    console answers that it knows no such game."""
     reply = console.command('profile-add "%s"' % PLAYER) or ""
     slot = _quoted(reply, "profile")
     if not reply.startswith("ok") or slot is None:
-        return None, "The console would not add a player to give the game to: %s" % (reply or "no answer")
+        raise Untried("The console would not add a player to give the game to: %s"
+                      % (reply or "no answer"))
     slot = int(slot)
-    console.host("open profiles")
-    chosen = False
-    tries, end = 0, time.time() + max(timeout, JOIN_CARD_S + 10)
-    while tries < 4 and time.time() < end:
+    _give(console, slot, game_id, timeout)
+    console.command("set setup done")
+    _choose(console, slot, timeout)
+    return slot
+
+
+def _give(console, slot, game_id, timeout):
+    """Have the console find the game and give it to the player in `slot`, and
+    wait until it has approved the file for them."""
+    end = time.time() + timeout
+    while True:
+        # The console reads its apps folder while the launcher is up, and at
+        # any `@open` of an app it does not have (host/src/HostMain.cpp).
+        console.host("open %s" % NO_GAME)
+        reply = console.command("game %d %s on" % (slot, game_id)) or ""
+        if reply.startswith("ok"):
+            break
+        if "unknown game id" not in reply:
+            raise Untried("The console would not give the game to %s: %s"
+                          % (PLAYER, reply or "no answer"))
+        if time.time() > end:
+            raise Untried("The console did not find the game in its apps folder, so it could not "
+                          "be given to %s." % PLAYER)
+        time.sleep(0.5)
+    approved = "[wasm] card: '%s' approved with its file" % game_id
+    while not console.said(approved):
+        if time.time() > end or console.ended():
+            raise Untried("The console took the game for %s but did not approve its file, so "
+                          "nobody may play it. A console does that when it refuses what is in "
+                          "game.txt; Expansions on a console says what." % PLAYER)
+        time.sleep(0.1)
+
+
+def _choose(console, slot, timeout):
+    """Choose the player in `slot` on the player picker, which comes up when
+    the first-time setup is put away."""
+    tries, end = 0, time.time() + timeout
+    while tries < 4 and time.time() < end and not console.ended():
         state = console.wait_walk(lambda s: any(b.get("n") == PLAYER for _i, b in drive.own(s)),
                                   timeout=8)
         if not state:
@@ -306,22 +398,23 @@ def as_player(console, game_id, timeout=20):
         console.host("tap %d %d" % drive.centre(box))
         time.sleep(1.0)
         if _quoted(console.command("profiles"), "active") == str(slot):
-            chosen = True
-            break
-    if not chosen:
-        seen = [b.get("n") for _i, b in drive.own(console.walk)] if console.walk else []
-        return None, ("The player %s could not be chosen on the picker (it showed %s)."
-                      % (PLAYER, ", ".join(repr(n) for n in seen) or "nothing"))
-    # Choosing went home, where the launcher reads the apps folder: until it
-    # has, the console does not know the game's id.
-    end = time.time() + timeout
-    while True:
-        reply = console.command("game %d %s on" % (slot, game_id)) or ""
-        if reply.startswith("ok"):
-            return slot, None
-        if time.time() > end or "unknown game id" not in reply:
-            return None, "The game could not be given to %s: %s" % (PLAYER, reply or "no answer")
-        time.sleep(0.5)
+            return
+    seen = [b.get("n") for _i, b in drive.own(console.walk)] if console.walk else []
+    raise Untried("The player %s could not be chosen on the picker (it showed %s)."
+                  % (PLAYER, ", ".join(repr(n) for n in seen) or "nothing"))
+
+
+def _open(console, game_id):
+    """Open the game as its tile would. Returns 'ok', or 'dimmed' where this
+    console does not play it; raises Untried when the console would not open
+    a game its player was given."""
+    reply = console.host("open %s" % game_id, timeout=90) or ""
+    if console.said("[apps] '%s' is a card game this player was not given" % game_id):
+        raise Untried("The console refused the game to %s, who had been given it." % PLAYER)
+    word = reply.split()[-1] if reply else ""
+    if word not in ("ok", "dimmed"):
+        raise Untried("The console did not find the game in its apps folder.")
+    return word
 
 
 def _free_port():
@@ -330,18 +423,19 @@ def _free_port():
         return s.getsockname()[1]
 
 
-def _fresh(name, game_id):
+def _fresh(name, game_id, files=None):
     """An empty data folder for one run -- a new console every time -- with a
-    copy of the game's card folder in it, so a run never writes into the
-    folder that will be copied to a card."""
+    copy of the game's card folder in it, or of `files` ({name: bytes}), so a
+    run never writes into the folder the game is made in."""
     d = RUNS / name
     shutil.rmtree(d, ignore_errors=True)
     src = card.folder(game_id)
     dest = d / "apps" / game_id
     dest.mkdir(parents=True)
-    for part in ("game.txt", "game.wasm"):
-        shutil.copyfile(src / part, dest / part)
-    card.copy_files(sorted(src.glob("data*.bin")), dest)
+    if files is None:
+        files = {f.name: f.read_bytes() for f in [src / "game.txt", src / "game.wasm", *src.glob("data*.bin")]}
+    for part, data in files.items():
+        (dest / part).write_bytes(data)
     (dest / "saves").mkdir()
     return d
 
@@ -364,11 +458,13 @@ def shapes(spec):
 
     for scr in devices.board_screens():
         add({"name": "A touchscreen console, %s (%s)" % (scr["size"], ", ".join(scr["devices"])),
+             "devices": scr["devices"],
              "key": "touch-%s" % scr["size"], "size": scr["size"], "profile": None,
              "plays": needs_mod.plays(everything, needed), "lacks": []}, "touch")
         if scr["keys"]:
             # Touch as well, and tried above; this run is its keys.
             add({"name": "A console with keys, %s (%s)" % (scr["size"], ", ".join(scr["keys"])),
+                 "devices": scr["keys"],
                  "key": "keys-%s" % scr["size"], "size": scr["size"], "profile": None,
                  "plays": needs_mod.plays(everything, needed), "lacks": []}, "keys")
     w, h = devices.host_default()
@@ -379,10 +475,15 @@ def shapes(spec):
             else "%dx%d" % (w, h)
         stem = Path(con["file"]).stem
         add({"name": "%s, %s" % (con["name"], size), "key": "%s-%s" % (stem, size),
-             "size": size, "profile": con["file"],
+             "devices": [con["name"]], "size": size, "profile": con["file"],
              "plays": needs_mod.plays(con["gives"], needed),
              "lacks": needs_mod.missing(con["gives"], needed)}, drive.controls(con))
     return out
+
+
+def _profile_env(shape):
+    """What makes the PC build the console this shape is."""
+    return {"BRAINO_CONSOLE_PROFILE": str(ROOT / shape["profile"])} if shape["profile"] else {}
 
 
 # ---- reading a frame -------------------------------------------------------
@@ -418,11 +519,20 @@ def drew_something(path, top_fraction):
     return any(row != flat for row in area)
 
 
-# ---- one run ---------------------------------------------------------------
-
 def _wasm_error(con):
     errors = con.said("[wasm] error")
     return errors[0][len("[wasm] "):] if errors else None
+
+
+def _stopped(con, wait=0, when=""):
+    """How the program stopped, if it has, given this long to finish."""
+    ended = con.ended(wait)
+    crash = con.crashed()
+    if crash:
+        return "The PC build stopped%s:\n%s" % (when, crash)
+    if not ended:
+        return None
+    return "The PC build stopped by itself%s%s" % (when, ": " + con.all[-1] if con.all else ".")
 
 
 # ---- pressing it the way the console is held ----------------------------------
@@ -452,18 +562,32 @@ class _Play:
         b = self.con.look()
         self.moves = self.differs(a, b) or drive.boxes_of(a[1]) != drive.boxes_of(b[1])
 
-    def differs(self, a, b, extra=()):
+    def differs(self, a, b):
+        """Whether the game's area changed, but for where the selector's ring
+        may be: the one thing in a photograph the game did not draw. The
+        crosshair is only in the window."""
         masks = drive.ring_masks(set(drive.boxes_of(a[1])) | set(drive.boxes_of(b[1])), self.scale)
-        return drive.differs(a[0], b[0], self.top * self.scale, list(masks) + list(extra))
+        return drive.differs(a[0], b[0], self.top * self.scale, masks)
 
-    def judge(self, before, after, extra=()):
+    def judge(self, before, after):
         """True (it answered), False (nothing changed) or None (cannot tell:
         the game changes on its own and its controls did not)."""
         if drive.boxes_of(before[1]) != drive.boxes_of(after[1]):
             return True
         if self.moves:
             return None
-        return self.differs(before, after, extra)
+        return self.differs(before, after)
+
+    def answered(self, before):
+        """What a press did: looked at after SETTLE, and again while nothing
+        has changed, because other tests may be running beside this one."""
+        end = time.time() + ANSWER_S
+        time.sleep(SETTLE)
+        while True:
+            said = self.judge(before, self.con.look())
+            if said is not False or time.time() >= end:
+                return said
+            time.sleep(0.3)
 
     def owes_answer(self, route):
         """Whether a game that ignored this route has a fault: not when it
@@ -483,9 +607,8 @@ class _Play:
             label = self._label(st, box)
             before = self.con.look()
             self.con.host("tap %d %d" % drive.centre(box))
-            time.sleep(SETTLE)
             presses.append({"what": "tapped %s" % label,
-                            "answered": self.judge(before, self.con.look())})
+                            "answered": self.answered(before)})
             pressed.add(box)
         if self.layout:
             w, h = self.layout
@@ -495,9 +618,8 @@ class _Play:
                 for fx in (1, 3, 5):
                     self.con.host("tap %d %d" % (w * fx // 6, self.top + ah * fy // 6))
                     time.sleep(0.25)
-            time.sleep(SETTLE)
             presses.append({"what": "tapped nine points across its area",
-                            "answered": self.judge(before, self.con.look())})
+                            "answered": self.answered(before)})
         return presses, bool(pressed)
 
     # ---- the selector: the d-pad and A, or a remote's arrows and OK
@@ -536,10 +658,9 @@ class _Play:
             arrows = " ".join(goal[1])
             before = self.con.look()
             press("a")
-            time.sleep(SETTLE)
             presses.append({"what": "%s%s on %s" % (("%s, then " % arrows) if arrows else "",
                                                      confirm_word, self._label(st, box)),
-                            "answered": self.judge(before, self.con.look())})
+                            "answered": self.answered(before)})
             pressed.add(box)
         return presses, bool(drive.own(self.con.walk))
 
@@ -547,9 +668,18 @@ class _Play:
         return self.selector(self.pad_press, "A")
 
     def phone(self):
+        """The phone that is the console's remote: paired, or Untried. A key
+        from a phone the console did not take is dropped, and a game is not
+        to blame for a key that never reached it."""
         if self.remote is None:
-            self.remote = drive.Phone(self.port)
-            self.remote.pair(PAIRING_CODE)
+            if not self.con.said(CODE_FIXED):
+                raise Untried(NO_HOOKS)
+            ph = drive.Phone(self.port)
+            if not ph.pair(PAIRING_CODE):
+                ph.close()
+                raise Untried("The console did not take the test's phone as its remote, though "
+                              "it was told the console's code.")
+            self.remote = ph
         return self.remote
 
     def remote_keys(self):
@@ -569,15 +699,12 @@ class _Play:
         strokes.append(((w // 2, self.top + (h - self.top) // 2), "the middle of its area"))
         for (x, y), label in strokes:
             before = self.con.look()
-            points = [(x - 6, y), (x, y), (x + 6, y)]
-            for px, py in points:
+            for px, py in ((x - 6, y), (x, y), (x + 6, y)):
                 ph.send("t d %d %d" % drive.pad_point(px, py, w, h))
                 time.sleep(0.06)
             ph.send("t u")
-            time.sleep(SETTLE)
-            crosshair = [drive.point_mask(px, py, self.scale) for px, py in points]
             presses.append({"what": "drew a short stroke across %s" % label,
-                            "answered": self.judge(before, self.con.look(), crosshair)})
+                            "answered": self.answered(before)})
         return presses, bool(boxes)
 
     # ---- phones' buzzers on four answers
@@ -592,15 +719,16 @@ class _Play:
             # no network the card does not cover the screen, and Back would
             # go to the game's own way out instead.
             what = "buzzed in and answered top left, %s" % self._label(self.con.walk, grid[0])
+            # Opening a round and taking a buzz are the console's to do, so
+            # where it did not, nothing can be told of the game.
             if not self._phase(ph, ("buzz",), JOIN_CARD_S + 10):
-                return [{"what": what + " (no round opened)", "answered": False}], True
+                return [{"what": what + " (no round opened)", "answered": None}], True
             before = self.con.look()
             ph.send("buzz")
             if not self._phase(ph, ("answering",), 5, mine=True):
-                return [{"what": what + " (the buzz was not taken)", "answered": False}], True
+                return [{"what": what + " (the buzz was not taken)", "answered": None}], True
             ph.send("answer 0")
-            time.sleep(SETTLE)
-            return [{"what": what, "answered": self.judge(before, self.con.look())}], True
+            return [{"what": what, "answered": self.answered(before)}], True
         finally:
             ph.send("party 0")
             time.sleep(0.3)
@@ -626,30 +754,41 @@ class _Play:
         return "the control at %d,%d" % drive.centre(box)
 
 
-def _drive(play, problems, strict):
-    """Every route the shape is held by, in turn. Returns the report."""
-    shape = play.shape
+def _drive(play, out, strict):
+    """Press the game by every route the shape is held by, in turn. What was
+    pressed goes into out["drive"], what the game has to mend into
+    out["problems"], and a route the test could not take into out["faults"]."""
+    shape, problems = play.shape, out["problems"]
     routes = list(shape["routes"])
-    report = []
     play.idle()
     for route in routes + ["buzzers"]:
-        if route == "buzzers":
-            grid = drive.answer_grid(list(drive.boxes_of(play.con.walk)))
-            if shape["how"] != "tv" or not grid:
-                continue
-            presses, found = play.buzzers(grid)
-        else:
-            presses, found = {"taps": play.taps, "pad": play.pad, "remote": play.remote_keys,
-                              "phone-pad": play.phone_pad}[route]()
+        try:
+            if route == "buzzers":
+                grid = drive.answer_grid(list(drive.boxes_of(play.con.walk)))
+                if shape["how"] != "tv" or not grid:
+                    continue
+                presses, found = play.buzzers(grid)
+            else:
+                presses, found = {"taps": play.taps, "pad": play.pad, "remote": play.remote_keys,
+                                  "phone-pad": play.phone_pad}[route]()
+        except (Untried, OSError) as e:
+            # The phone is the test's own hand, so this is no fault of the
+            # game -- unless the console stopped under it, which _run() says.
+            why = str(e) if isinstance(e, Untried) else \
+                "The test's phone could not reach the console's page: %s" % e
+            if not play.con.ended(5) and why not in out["faults"]:
+                out["faults"].append(why)
+            continue
         answers = [p["answered"] for p in presses]
         answered = True if any(a is True for a in answers) else \
             None if any(a is None for a in answers) else False
         entry = {"route": route, "by": drive.WORDS[route], "presses": presses, "answered": answered}
         said = {True: "the game answered", False: "nothing changed",
-                None: "cannot tell (the game changes on its own, and its controls did not)"}[answered]
+                None: "cannot tell" if route == "buzzers" else
+                "cannot tell (the game changes on its own, and its controls did not)"}[answered]
         entry["line"] = "%s: %d press%s, %s" % (drive.WORDS[route][0].upper() + drive.WORDS[route][1:],
                                                 len(presses), "" if len(presses) == 1 else "es", said)
-        report.append(entry)
+        out["drive"].append(entry)
         if not strict or not play.owes_answer(route):
             continue
         if route in ("pad", "remote") and not found:
@@ -660,26 +799,91 @@ def _drive(play, problems, strict):
             problems.append("Nothing pressed with %s changed the game.%s" % (
                 drive.WORDS[route], " Draw what is pressed with braino_button(), and act on the "
                 "touch read at its middle." if route in ("pad", "remote") else ""))
-    return report
 
 
 # ---- one run ---------------------------------------------------------------
 
+def _run(con, game_id, shape, out, shot, presses, needs_words, strict, port):
+    """The game given, opened and pressed on one shape. Returns 'played' or
+    'dimmed', or None once out["problems"] says what the game did instead;
+    raises Untried where the test itself went wrong."""
+    _begin(con)
+    out["player"] = "%s (slot %d), given the game" % (PLAYER, as_player(con, game_id))
+    if _open(con, game_id) == "dimmed":
+        time.sleep(1.5)
+        shot("dimmed")
+        if shape["plays"]:
+            out["problems"].append("The console refused the game, though its listing says "
+                                   "this console plays it.")
+        return "dimmed"
+    if not shape["plays"]:
+        out["problems"].append("The console opened the game, though its listing says this "
+                               "console lacks: %s." % ", ".join(shape["lacks"]))
+    # From here the game's own code runs: what goes wrong is the game's.
+    loaded = con.wait_for(lambda l: l.startswith("[wasm] load:") or l.startswith("[wasm] error"),
+                          timeout=20)
+    if not loaded or loaded.startswith("[wasm] error"):
+        out["problems"].append("The console could not start the game: %s"
+                               % (_wasm_error(con) or _stopped(con, 5)
+                                  or "it said nothing for 20 seconds"))
+        return None
+    for line in con.said("[wasm] ----"):
+        if "area " in line:
+            out["area"] = line.rsplit("area ", 1)[1].strip()
+    time.sleep(1.0)
+    first = shot("first")
+    layout = con.layout()
+    frame = _bmp(first) if first.exists() else None
+    readable = layout and out["area"] and frame
+    if presses and not _stopped(con, 0 if readable else 2):
+        if not readable:
+            raise Untried("The test could not read what the PC build says of itself (its panel, "
+                          "the game's area, or a picture of it), so it pressed nothing.")
+        ah = int(out["area"].split("x")[1])
+        play = _Play(con, shape, needs_words, layout[1] - ah, max(1, frame[0] // layout[0]), port)
+        try:
+            _drive(play, out, strict)
+        finally:
+            if play.remote is not None:
+                play.remote.close()
+        shot("pressed")
+    if layout and out["area"] and first.exists():
+        ah = int(out["area"].split("x")[1])
+        if drew_something(first, (layout[1] - ah) / layout[1]) is False:
+            out["problems"].append("The game drew nothing: its area was one flat colour a "
+                                   "second after it started. Draw the whole screen on the "
+                                   "first frame().")
+    error = _wasm_error(con)
+    if error:
+        out["problems"].append("The console stopped the game: %s" % error)
+    stopped = _stopped(con, when=" while the game was open")
+    if stopped:
+        out["problems"].append(stopped)
+    return "played"
+
+
 def run_shape(game_id, shape, log, presses=True, needs_words=(), strict=True):
     """Open the game on one shape, as a player it was given to, and press it
     the way that console is held. Returns the shape with what happened:
-    result ('played', 'dimmed' or 'failed'), problems, area, shots, and
-    drive -- for each way it was pressed, every press and whether the game
-    answered."""
-    out = dict(shape, result="failed", problems=[], shots=[], area=None, drive=[])
+
+      result    'played' or 'dimmed', as its listing asks; 'failed', for the
+                game to mend; 'untried', when the test itself went wrong
+      problems  what the game has to mend
+      faults    what went wrong with the test
+      drive     for each way it was pressed, every press and whether the
+                game answered; and player, area and shots."""
+    out = dict(shape, result="untried", problems=[], faults=[], shots=[], area=None, drive=[])
     data = _fresh("%s-%s" % (game_id, shape["key"]), game_id)
-    extra = {"BRAINO_CONSOLE_PROFILE": str(ROOT / shape["profile"])} if shape["profile"] else {}
+    extra = _profile_env(shape)
     port = None
     if shape.get("how") == "tv":
         port = _free_port()
         extra.update({"BRAINO_PHONES": "listen", "BRAINO_PHONES_PORT": str(port),
                       "BRAINO_PHONE_CODE": PAIRING_CODE})
-    con = Console(shape["size"], log, data, extra)
+    try:
+        con = Console(shape["size"], log, data, extra)
+    except Untried as e:
+        return dict(out, faults=[str(e)])
     shots = []
 
     def shot(name):
@@ -688,79 +892,13 @@ def run_shape(game_id, shape, log, presses=True, needs_words=(), strict=True):
             shots.append(full)
         return data / ("%s.bmp" % full)
 
-    play = None
+    showed = None
     try:
-        if not _prepare(con):
-            out["problems"].append("The PC build did not start.")
-            return out
-        slot, why = as_player(con, game_id)
-        if why:
-            out["problems"].append(why)
-            return out
-        out["player"] = "%s (slot %d), given the game" % (PLAYER, slot)
-        reply = con.host("open %s" % game_id) or ""
-        word = reply.split()[-1] if reply else "nothing"
-        if word == "unknown" or not reply:
-            out["problems"].append("The console did not find the game in its apps folder.")
-            return out
-        time.sleep(0.5)
-        if con.said("[apps] '%s' is a card game this player was not given" % game_id):
-            out["problems"].append("The console refused the game to %s, who was given it." % PLAYER)
-            return out
-        if word == "dimmed":
-            time.sleep(1.5)
-            shot("dimmed")
-            if shape["plays"]:
-                out["problems"].append("The console refused the game, though its listing says "
-                                       "this console plays it.")
-            else:
-                out["result"] = "dimmed"
-            return out
-        if not shape["plays"]:
-            out["problems"].append("The console opened the game, though its listing says this "
-                                   "console lacks: %s." % ", ".join(shape["lacks"]))
-        loaded = con.wait_for(lambda l: l.startswith("[wasm] load:") or l.startswith("[wasm] error"),
-                              timeout=20)
-        if not loaded or loaded.startswith("[wasm] error"):
-            out["problems"].append("The console could not start the game: %s"
-                                   % (_wasm_error(con) or "it said nothing for 20 seconds"))
-            return out
-        for line in con.said("[wasm] ----"):
-            if "area " in line:
-                out["area"] = line.rsplit("area ", 1)[1].strip()
-        time.sleep(1.0)
-        first = shot("first")
-        layout = con.layout()
-        frame = _bmp(first) if first.exists() else None
-        if presses and layout and out["area"] and frame:
-            ah = int(out["area"].split("x")[1])
-            scale = max(1, frame[0] // layout[0])
-            play = _Play(con, shape, needs_words, layout[1] - ah, scale, port)
-            try:
-                out["drive"] = _drive(play, out["problems"], strict)
-            except OSError as e:
-                out["problems"].append("A phone could not reach the console's page: %s" % e)
-            shot("pressed")
-        if layout and out["area"] and first.exists():
-            ah = int(out["area"].split("x")[1])
-            if drew_something(first, (layout[1] - ah) / layout[1]) is False:
-                out["problems"].append("The game drew nothing: its area was one flat colour a "
-                                       "second after it started. Draw the whole screen on the "
-                                       "first frame().")
-        error = _wasm_error(con)
-        if error:
-            out["problems"].append("The console stopped the game: %s" % error)
-        crash = con.crashed()
-        if crash:
-            out["problems"].append("The PC build stopped:\n%s" % crash)
-        elif con.proc.poll() is not None:
-            out["problems"].append("The PC build stopped by itself while the game was open.")
-        if not out["problems"]:
-            out["result"] = "played"
-        return out
+        showed = _run(con, game_id, shape, out, shot, presses, needs_words, strict, port)
+    except Untried as e:
+        # A program that stopped is why, whatever it was being asked.
+        out["faults"].append(_stopped(con, 1) or str(e))
     finally:
-        if play is not None and play.remote is not None:
-            play.remote.close()
         con.close()
         dest = SHOTS / game_id
         dest.mkdir(parents=True, exist_ok=True)
@@ -770,17 +908,20 @@ def run_shape(game_id, shape, log, presses=True, needs_words=(), strict=True):
                 shutil.copyfile(src, dest / src.name)
                 out["shots"].append("preview/%s/%s" % (game_id, src.name))
         (data / "console.log").write_text("\n".join(con.all), encoding="utf-8")
+    out["result"] = "failed" if out["problems"] else "untried" if out["faults"] else showed
+    return out
 
 
 def smoke(game_id, log):
     """The run the model's loop waits on: the game on the smallest panel, as
-    a touchscreen console, tapped. Returns its problems; a game that did not
+    a touchscreen console, tapped. Returns the run (run_shape()): its
+    problems go back to the model and its faults do not. A game that did not
     answer is said in test(), not here."""
-    if not program():
-        return ["There is no PC build with card games to try the game in."]
     spec_shapes = [s for s in shapes({"needs": []}) if s["how"] == "touch"]
     smallest = min(spec_shapes, key=lambda s: int(s["size"].split("x")[0]))
-    return run_shape(game_id, smallest, log, strict=False)["problems"]
+    if not program():
+        return dict(smallest, result="untried", problems=[], faults=[NO_PROGRAM], shots=[], drive=[])
+    return run_shape(game_id, smallest, log, strict=False)
 
 
 def describe(run):
@@ -795,51 +936,141 @@ def describe(run):
 
 
 def test(spec, log):
-    """The game on every shape. Returns {"runs": [...], "problems": [...]}:
-    a problem names the shape it was seen on."""
+    """The game on every shape. Returns {"runs": [...], "problems": [...],
+    "faults": [...]}: what the game has to mend and, apart from it, what went
+    wrong with the test. Each names the shape it was seen on. It is a pass
+    only where both are empty."""
     if not program():
-        return {"runs": [], "problems": ["There is no PC build with card games to try the game "
-                                         "in (see tools/game_maker/README.md)."]}
+        return {"runs": [], "problems": [], "faults": [NO_PROGRAM]}
     shutil.rmtree(SHOTS / spec["id"], ignore_errors=True)
-    result = {"runs": [], "problems": []}
+    result = {"runs": [], "problems": [], "faults": []}
     for shape in shapes(spec):
         log("Trying it on %s, with %s..." % (shape["name"], shape["held"]))
         run = run_shape(spec["id"], shape, lambda _l: None, needs_words=spec.get("needs", []))
-        said = {"played": "played", "failed": "FAILED",
+        said = {"played": "played", "failed": "FAILED", "untried": "NOT TRIED",
                 "dimmed": "shown dimmed, as its listing asks (no %s)"
                           % ", ".join(shape["lacks"]).lower()}[run["result"]]
         log("  %s%s" % (said, (", in an area of %s" % run["area"]) if run["area"] else ""))
         for line in describe(run):
             log("    " + line)
-        for p in run["problems"]:
-            log("    " + p.splitlines()[0])
-            result["problems"].append("On %s: %s" % (shape["name"], p))
+        for kind in ("problems", "faults"):
+            for p in run[kind]:
+                log("    " + p.splitlines()[0])
+                result[kind].append("On %s: %s" % (shape["name"], p))
         result["runs"].append(run)
     return result
 
 
-def play(game_id, size, log):
-    """Open the game in the PC build's own window, to be played by hand, as
-    a player it was given to."""
+def report(tried):
+    """What test() found, as lines: the game's problems, then the test's own."""
+    lines = [] if not tried["runs"] else ["%d shapes: %s" % (len(tried["runs"]), ", ".join(
+        "%d %s" % (sum(1 for r in tried["runs"] if r["result"] == result), said)
+        for result, said in (("played", "played"), ("dimmed", "shown dimmed as the listing asks"),
+                             ("failed", "failed"), ("untried", "not tried"))))]
+    lines += tried["problems"]
+    if tried["faults"]:
+        lines += [NOT_THE_GAME] + tried["faults"]
+    return lines
+
+
+# ---- playing it by hand ----------------------------------------------------
+
+_windows = {}                       # (game id, shape key) -> the Console in that window
+_opening = threading.Lock()         # one Play at a time: each makes its folder afresh
+
+
+def play_shapes():
+    """The shapes a person can play the game as: each panel and each console,
+    once. A board tried again for its keys is one shape here, since the
+    keyboard is always there beside the pointer."""
+    once = {}
+    for s in shapes({}):
+        once.setdefault((s["size"], s["profile"]), s)
+    return list(once.values())
+
+
+def window_panel(shape):
+    """The panel a shape's window is given: the console's own, but for a
+    television's. That one's pixels do not fit on a laptop, and a window too
+    big for the screen is cut off rather than shrunk; at twice its layout the
+    console lays out exactly the same and draws a quarter or less of it."""
+    w, h = (int(n) for n in shape["size"].split("x"))
+    cw, ch = devices.canvas()
+    scale = min(w // cw, h // ch)           # the UI scale: host/CLAUDE.md
+    if shape["how"] != "tv" or scale <= 2:
+        return shape["size"]
+    return "%dx%d" % (2 * (w // scale), 2 * (h // scale))
+
+
+def play(game_id, key, log, files=None):
+    """Open the game in the PC build's own window, as the shape of console
+    `key` names, to be played by hand by a player it was given to. Returns
+    None once the console has opened it, or why it did not. `files` is what a
+    card would hold, where that is not the folder the game is made in."""
     if not program():
-        return False
-    data = _fresh("%s-play" % game_id, game_id)
-    # The player is made and chosen first, out of sight; a player who is not
-    # the administrator is still chosen when the console starts again.
-    setup = Console(size, lambda _l: None, data)
+        return NO_PROGRAM
+    shape = next((s for s in play_shapes() if s["key"] == key), None)
+    if shape is None:
+        return "There is no shape of console called '%s'." % key
+    if not files and not (card.folder(game_id) / "game.wasm").exists():
+        return "The game has not been built yet, so there is nothing to play."
+    log("Opening %s on %s..." % (game_id, shape["name"]))
+    with _opening:
+        before = _windows.pop((game_id, key), None)
+        if before:
+            before.close()
+        try:
+            dimmed = _play_in_window(game_id, shape, log, files)
+        except Untried as e:
+            return str(e)
+    log("Opened it in a window of its own%s, for the player %s. Close the window when you are "
+        "done." % (", which shows it dimmed, as its listing asks" if dimmed else "", PLAYER))
+    return None
+
+
+def _play_in_window(game_id, shape, log, files=None):
+    """Two runs of one console: the first out of sight, in which the player is
+    made, given the game and chosen, and then the window. A player who is not
+    the administrator is still the one chosen when a console starts again.
+    Returns whether the console shows the game dimmed."""
+    # No phones: a console under a television opens its page to the network
+    # and shows the card for joining it over the game, and in a window the
+    # pointer and the keyboard are the remote.
+    env = dict(_profile_env(shape), BRAINO_PHONES="0")
+    panel = window_panel(shape)
+    data = _fresh("%s-play-%s" % (game_id, shape["key"]), game_id, files)
+    hidden = Console(panel, log, data, env)
     try:
-        why = "The PC build did not start." if not _prepare(setup) else as_player(setup, game_id)[1]
+        _begin(hidden)
+        as_player(hidden, game_id)
+    except Untried as e:
+        raise Untried(_stopped(hidden, 1) or str(e))
     finally:
-        setup.close()
-    if why:
-        log(why)
-        return False
-    env = dict(os.environ, BRAINO_PANEL=size, BRAINO_DATA_DIR=data.as_posix(),
-               BRAINO_HOST_COMMANDS="1")
-    env.pop("BRAINO_APPS", None)
-    proc = subprocess.Popen(program(), stdin=subprocess.PIPE, text=True, env=env, cwd=str(ROOT))
-    proc.stdin.write("@open %s\n" % game_id)
-    proc.stdin.flush()
-    log("Opened %s in a window at %s, as %s. Close the window when you are done."
-        % (game_id, size, PLAYER))
-    return True
+        hidden.close()
+    con = Console(panel, log, data, env, window=True)
+    _windows[(game_id, shape["key"])] = con
+    try:
+        if _open(con, game_id) == "dimmed":
+            return True
+    except Untried as e:
+        why = _stopped(con, 1) or str(e)
+        con.close()
+        raise Untried(why)
+    loaded = con.wait_for(lambda l: l.startswith("[wasm] load:") or l.startswith("[wasm] error"),
+                          timeout=20)
+    if not loaded or loaded.startswith("[wasm] error"):
+        # The window stays: the console's own screen says so too.
+        raise Untried("The console could not start the game: %s" % (
+            _wasm_error(con) or _stopped(con, 5) or "it said nothing for 20 seconds"))
+    return False
+
+
+def close_windows():
+    """Close every window play() opened. A program whose maker has gone would
+    be ended by the next line it says, in the middle of a game."""
+    for con in _windows.values():
+        con.close()
+    _windows.clear()
+
+
+atexit.register(close_windows)

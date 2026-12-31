@@ -174,6 +174,9 @@ def installer_ships():
     match = re.search(r"for Inno Setup (\d+)\.", read("tools", "game_maker", "installer",
                                                       "braino-game-maker.iss"))
     found["inno-setup"] = match.group(1) if match else None
+    # The console for the page (installer/made.py) has Emscripten's libraries in it.
+    match = re.search(r'^EMSDK_VERSION = "([\d.]+)"', read("tools", "game_maker", "local.py"), re.M)
+    found["emscripten"] = match.group(1) if match else None
     return found
 
 
@@ -322,15 +325,20 @@ def licence_files():
     libraries = third_party.LIBRARIES
     release = (list(third_party.PLATFORMS) + list(third_party.ESP32_PARTS)
                + [library for library in libraries if library.pio])
-    maker = ([library for library in libraries if library.installer]
+    maker = ([library for library in libraries if library.installer and library.installer != "emscripten"]
              + list(third_party.PY_PARTS))
+    console = [library for library in libraries
+               if library.fetch and library.fetch != "curl" or library.vendored or library.drawings
+               or library.installer == "emscripten"]
     rule = "=" * 72
     problems = []
     for what, text, entries in (
             ("a release's THIRD-PARTY-LICENSES.txt",
              third_party.notices("x"), release),
             ("the game maker installer's THIRD-PARTY-LICENSES.txt",
-             third_party.installer_notices(), maker)):
+             third_party.installer_notices(), maker),
+            ("the THIRD-PARTY-LICENSES.txt beside the game maker's console",
+             third_party.console_notices(), console)):
         for entry in entries:
             for rel, _ in entry.texts:
                 title = "%s %s: %s" % (entry.name, entry.version, rel)

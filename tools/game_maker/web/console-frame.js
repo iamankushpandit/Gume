@@ -20,10 +20,11 @@
  * plays by keys. {play: <from>} from the page is another version of the game.
  * The one player is this console's administrator, who may open any game. */
 
-const ask = new URLSearchParams(location.search), id = ask.get("id"), drag = ask.get("drag") === "1";
+let id = new URLSearchParams(location.search).get("id");
+const ask = new URLSearchParams(location.search), drag = ask.get("drag") === "1";
 let from = ask.get("from");
 const canvas = document.getElementById("panel"), c = canvas.getContext("2d", {alpha: false});
-const tell = what => parent.postMessage({console: what}, location.origin);
+const tell = what => parent.postMessage({console: what, from}, location.origin);
 const fail = why => { console.warn("console:", why); tell("failed"); };
 
 const file = async name => { const r = await fetch(`${from}/${name}`); if (!r.ok) throw Error(name); return new Uint8Array(await r.arrayBuffer()); };
@@ -31,12 +32,18 @@ let M, W = 0, H = 0, shown = -1, touched = performance.now(), running = false;
 
 /* The serial console, as a cable would use it. */
 const send = line => M._braino_web_input(M.stringToNewUTF8(line + "\n"));
-let tries = 0;
+let tries = 0, up = false, instead = "";      // instead: what was asked for while it was still starting
+function answered(why) {
+  up = true;
+  if (instead) { const next = instead; instead = ""; play(next); }
+  else if (why) fail(why);
+  else { running = true; tell("running"); }
+}
 function heard(line) {
   if (/^\[boot\]/.test(line) && !tries) { tries = 1; setTimeout(() => send("unlock 0000"), 50); }
   else if (/^ok unlocked=/.test(line)) ["set brightness 100", "set saver 300", "wasm " + id].forEach(send);
-  else if (/^ok running=/.test(line)) { running = true; tell("running"); }
-  else if (/^err (failed|dimmed|hidden|nofolder)/.test(line)) ++tries < 6 ? setTimeout(() => send("wasm " + id), 300) : fail(line);
+  else if (/^ok running=/.test(line)) answered();
+  else if (/^err (failed|dimmed|hidden|nofolder)/.test(line)) ++tries < 10 ? setTimeout(() => send("wasm " + id), 300) : answered(line);
   else if (/^\[wasm\].*(ended|not started)/.test(line)) console.warn(line);
 }
 
@@ -78,15 +85,23 @@ for (const [type, down] of [["keydown", 1], ["keyup", 0]]) addEventListener(type
 });
 
 const put = async () => {
-  const at = "/braino/apps/" + id, [listing, code] = await Promise.all([file("game.txt"), file("game.wasm")]);
+  const [listing, code] = await Promise.all([file("game.txt"), file("game.wasm")]);
+  id = /^id = ([a-z0-9]+)/m.exec(new TextDecoder().decode(listing))?.[1] || id;      // a new name is a new folder, and the console looks at both
+  const at = "/braino/apps/" + id;
   return () => { M.FS.mkdirTree(at + "/saves"); M.FS.writeFile(at + "/game.wasm", code); M.FS.writeFile(at + "/game.txt", listing); };
 };
-addEventListener("message", async e => {
-  if (e.origin !== location.origin || !e.data.play || !M?.FS) return;
+async function play(next) {
   try {
-    from = e.data.play; (await put())();
+    from = next;
+    const write = await put();
+    if (from !== next) return;             // another was asked for while this one was fetched
+    write();
     running = false; tries = 1; send("wasm stop"); send("wasm " + id);
   } catch (no) { fail(no.message); }
+}
+addEventListener("message", e => {
+  if (e.origin !== location.origin || !e.data.play) return;
+  if (up) play(e.data.play); else instead = e.data.play;
 });
 
 try {

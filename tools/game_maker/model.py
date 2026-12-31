@@ -39,6 +39,7 @@ context of 4096 tokens cuts the brief short.
 
 import json
 import os
+import socket
 import subprocess
 import threading
 import time
@@ -130,6 +131,11 @@ def running():
         return False
 
 
+def local_port_is_free():
+    with socket.socket() as s:
+        return s.connect_ex(("127.0.0.1", PORT)) != 0
+
+
 _server = None
 
 
@@ -148,7 +154,7 @@ def start(key, log):
         return False
     threads = max(1, (os.cpu_count() or 2) // 2)   # the physical cores, roughly
     argv = [str(exe), "-m", str(path), "--host", "127.0.0.1", "--port", str(PORT),
-            "-c", "16384", "-t", str(threads), "--no-webui"]
+            "-c", "16384", "-t", str(threads), "--no-webui", "--offline"]
     log("Starting the model: %s" % describe(key))
     _server = subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                cwd=str(exe.parent), **local.no_window())
@@ -157,7 +163,8 @@ def start(key, log):
         if running():
             return True
         if _server.poll() is not None:
-            log("The model stopped as it started (exit %s)." % _server.returncode)
+            log("The model stopped as it started (exit %s)%s." % (_server.returncode,
+                "" if local_port_is_free() else ": another program has port %d, and BRAINO_MODEL_PORT names another" % PORT))
             return False
         time.sleep(1)
     return False
@@ -185,10 +192,12 @@ def estimate(prompt_tokens, answer_tokens):
     return prompt_tokens / s["read"] + answer_tokens / s["write"]
 
 
-def chat(key, messages, log, max_tokens=6000, temperature=0.2, expect_tokens=None):
+def chat(key, messages, log, max_tokens=6000, temperature=0.2, expect_tokens=None,
+         tell=None):
     """Ask the model; stream its answer, with a progress line every 10 s.
 
-    Returns (text, stats): tokens read and written, seconds, and both speeds.
+    tell(done), where given, hears how far the answer is, from 0 to 1, about
+    once a second while it is written. Returns (text, stats): tokens read and written, seconds, and both speeds.
     """
     name = os.environ.get("BRAINO_MODEL", MODELS[key]["file"])
     body = {"model": name, "messages": messages, "stream": True,
@@ -204,13 +213,16 @@ def chat(key, messages, log, max_tokens=6000, temperature=0.2, expect_tokens=Non
         % (prompt_guess, "; this should take about %s in all" % _minutes(eta) if eta else
            "; the first time, nothing says how long that takes"))
     started = time.time()
-    first, parts, chunks, usage, last = None, [], 0, None, started
+    first, parts, chunks, usage, last, told = None, [], 0, None, started, started
     # Nothing streams while the model reads, so say it is still at it.
     reading = threading.Event()
 
     def heartbeat():
         while not reading.wait(15):
-            log("  ... still reading, %s so far" % _minutes(time.time() - started))
+            try:
+                log("  ... still reading, %s so far" % _minutes(time.time() - started))
+            except local.Cancelled:
+                return
     threading.Thread(target=heartbeat, daemon=True).start()
     with urllib.request.urlopen(req, timeout=7200) as r:
         for raw in r:
@@ -233,6 +245,9 @@ def chat(key, messages, log, max_tokens=6000, temperature=0.2, expect_tokens=Non
                             % _minutes(first - started))
                     parts.append(piece)
                     chunks += 1
+            if tell and time.time() - told > 1:
+                told = time.time()
+                tell(min(1.0, chunks / (expect_tokens or 1500)))
             if time.time() - last > 10:
                 last = time.time()
                 written = time.time() - (first or time.time())

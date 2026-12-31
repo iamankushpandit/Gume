@@ -1,0 +1,387 @@
+{
+ "about": "Every program, model and voice the game maker fetches: from where, how big, and its SHA-256. voice/parts.py reads it. Copyright (C) 2026 iamankushpandit, GPL-3.0-or-later. computers is the one list of what the maker runs on: Python's name for each, and Node's. other_hearing_models and other_speaking_models are for trying (BRAINO_HEARING_MODEL and BRAINO_SPEAKING_MODEL name one); nobody is given them.",
+ "computers": {
+  "Windows-AMD64": "win32-x64",
+  "Linux-x86_64": "linux-x64",
+  "Linux-aarch64": "linux-arm64"
+ },
+ "parts": [
+  {
+   "name": "whisper.cpp",
+   "version": "1.9.2",
+   "group": "voice",
+   "into": "whisper",
+   "licence": "MIT",
+   "by": "The ggml authors",
+   "files": {
+    "Windows-AMD64": {
+     "url": "https://github.com/ggml-org/whisper.cpp/releases/download/v1.9.2/whisper-bin-x64.zip",
+     "size": 8194445,
+     "sha256": "49dcc16de826f20bd53d44f947a1ae49dfa81f86cad67a64d80820cb192d674a"
+    },
+    "Linux-x86_64": {
+     "url": "https://github.com/ggml-org/whisper.cpp/releases/download/v1.9.2/whisper-bin-ubuntu-x64.tar.gz",
+     "size": 9497583,
+     "sha256": "46811a3ecf584307480a220b9ef5ff81b7b22dc41577cbc274ce3afc61f753b1"
+    },
+    "Linux-aarch64": {
+     "url": "https://github.com/ggml-org/whisper.cpp/releases/download/v1.9.2/whisper-bin-ubuntu-arm64.tar.gz",
+     "size": 4572842,
+     "sha256": "7e26fa6a36d9174d5c0bf033ccbc026c3b5e569e2ee787058241346ef5392719"
+    }
+   }
+  },
+  {
+   "name": "libgomp",
+   "version": "12.2.0",
+   "group": "voice",
+   "into": "libgomp",
+   "only": "Linux",
+   "licence": "GPL-3.0-or-later WITH GCC-exception-3.1",
+   "by": "Free Software Foundation, Inc.; packaged by Debian",
+   "note": "whisper.cpp's and llama.cpp's Linux programs need it, and a Linux without a compiler may lack it. Beside them it is found first (parts.lend).",
+   "files": {
+    "Linux-x86_64": {
+     "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/g/gcc-12/libgomp1_12.2.0-14+deb12u1_amd64.deb",
+     "size": 115772,
+     "sha256": "48fec46bda7f5b1638b9e959889bfbc20491247d402d120bb152687eb48143d7"
+    },
+    "Linux-aarch64": {
+     "url": "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/g/gcc-12/libgomp1_12.2.0-14+deb12u1_arm64.deb",
+     "size": 104092,
+     "sha256": "a48b70dd1a95585466b40bd94564bce56ebcb2566e49ccdb6441e996aaab2098"
+    }
+   }
+  },
+  {
+   "name": "Whisper base",
+   "version": "5359861c739e",
+   "note": "On ARM the same model in fewer bits: heard in half the time there, with no more words missed. On an Intel or AMD processor the full one is the faster.",
+   "group": "voice",
+   "into": "hearing-model",
+   "licence": "MIT",
+   "by": "OpenAI; converted by the ggml authors",
+   "files": {
+    "any": {
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin",
+     "size": 147951465,
+     "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
+    },
+    "Linux-aarch64": {
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base-q5_1.bin",
+     "size": 59707625,
+     "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+    }
+   }
+  },
+  {
+   "name": "piper-tts",
+   "version": "1.9.3",
+   "group": "voice",
+   "into": "piper",
+   "licence": "GPL-3.0-or-later",
+   "by": "The Home Assistant Authors; espeak-ng inside it by its authors",
+   "files": {
+    "Windows-AMD64": {
+     "url": "https://github.com/OHF-Voice/piper1-gpl/releases/download/v1.9.3/piper_tts-1.9.3-cp39-abi3-win_amd64.whl",
+     "size": 34805038,
+     "sha256": "afa19c21053251dfbcacf803b8ec56c34c905a25b75b65e7a5216ac6d711bf7c"
+    },
+    "Linux-x86_64": {
+     "url": "https://github.com/OHF-Voice/piper1-gpl/releases/download/v1.9.3/piper_tts-1.9.3-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux_2_28_x86_64.whl",
+     "size": 34812500,
+     "sha256": "f84d62c0135feead44764c4c01c4c16c6808dff6494318f77002213ed72d6002"
+    },
+    "Linux-aarch64": {
+     "url": "https://github.com/OHF-Voice/piper1-gpl/releases/download/v1.9.3/piper_tts-1.9.3-cp39-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.manylinux_2_28_aarch64.whl",
+     "size": 34812832,
+     "sha256": "4081591d23ca56b4d70be43216dc1541d32cad3dd13ef6b38f1bba7b23ef65df"
+    }
+   }
+  },
+  {
+   "name": "onnxruntime",
+   "version": "1.28.0",
+   "group": "voice",
+   "into": "piper",
+   "licence": "MIT",
+   "by": "Microsoft",
+   "files": {
+    "Windows-AMD64": {
+     "url": "https://files.pythonhosted.org/packages/3e/3b/986ca67c274932ba9ac5332fb10de56f643dfd433c74e33f8ae8f847cf24/onnxruntime-1.28.0-cp312-cp312-win_amd64.whl",
+     "size": 13755036,
+     "sha256": "c35064f9b3c43c81c5d5d282091401d0f1ff22796d93ccade4ea2ece5e137ab8"
+    },
+    "Linux-x86_64": {
+     "url": "https://files.pythonhosted.org/packages/95/df/5486ab03e9be288d5268867054c8b04bebcf95bfd12e801c05cc67703dab/onnxruntime-1.28.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+     "size": 19214257,
+     "sha256": "0a83bdb70d143cede762b677789bf2a7acca54b3fb82565601d5c30695aa933c"
+    },
+    "Linux-aarch64": {
+     "url": "https://files.pythonhosted.org/packages/28/5b/1d77e62097fdbe07e2dc827f389b1c4c0c275f6fab0369a8f46d2461af27/onnxruntime-1.28.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+     "size": 17050628,
+     "sha256": "4e81a23df16e7acb9d51b06d30cc098e49315ef9180f97bc2221d167b4b04d9c"
+    }
+   },
+   "note": "Not raised past 1.28 without reading what it sends: later published builds report to Microsoft over the internet (piper_child.py)."
+  },
+  {
+   "name": "numpy",
+   "version": "2.6.0",
+   "group": "voice",
+   "into": "piper",
+   "licence": "BSD-3-Clause AND 0BSD AND MIT AND CC0-1.0",
+   "by": "NumPy Developers",
+   "files": {
+    "Windows-AMD64": {
+     "url": "https://files.pythonhosted.org/packages/ae/11/23aa5d640f133b5927b5a013c2b1f05952e12b9ecd35ddc10026864119c9/numpy-2.6.0-cp312-cp312-win_amd64.whl",
+     "size": 14049458,
+     "sha256": "ab5d5c7f89194f1d0dc7c3595ec2394e47e3ff2633d954393bf2a2de84e209e4"
+    },
+    "Linux-x86_64": {
+     "url": "https://files.pythonhosted.org/packages/5d/fe/d2987a3ed1ea262dd5aeaea3d2cfd3a9901d1abbb77b27ee024ce7135dd6/numpy-2.6.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+     "size": 16399483,
+     "sha256": "9c1737987e8ec612b39a357447e3a6a4d5dbb385b05aa234ea913b2dacd3ecf4"
+    },
+    "Linux-aarch64": {
+     "url": "https://files.pythonhosted.org/packages/0f/e9/208f0dc480b260bab2fd73c3f925a7a500f5b872b4852157eab50df5555e/numpy-2.6.0-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+     "size": 15933251,
+     "sha256": "15da4b65ce6dec765761d0c82586a3af717ea968b87b7bc7c1e86652245508e4"
+    }
+   }
+  },
+  {
+   "name": "protobuf",
+   "version": "7.37.1",
+   "group": "voice",
+   "into": "piper",
+   "licence": "BSD-3-Clause",
+   "by": "Google",
+   "files": {
+    "Windows-AMD64": {
+     "url": "https://files.pythonhosted.org/packages/42/58/ad17a11e101083565f338e9d21aa31bff4a10a81cbfec25f3dc6153bee11/protobuf-7.37.1-cp310-abi3-win_amd64.whl",
+     "size": 473735,
+     "sha256": "95e9203bdda228df098d4edee78602d00d31939189cddebd488e2c3990834cc8"
+    },
+    "Linux-x86_64": {
+     "url": "https://files.pythonhosted.org/packages/75/4d/b7a3fe939b2401acba4492e7b19881c001cc3de7a2e500147cb7832b880c/protobuf-7.37.1-cp310-abi3-manylinux2014_x86_64.whl",
+     "size": 360691,
+     "sha256": "bd78ca54d30a0569dafd4230d20891906145c06a98343e83bf71b186fca81417"
+    },
+    "Linux-aarch64": {
+     "url": "https://files.pythonhosted.org/packages/0b/b6/abbc80fa6221c7fd927a65eb7b2e1b2796532f0f275f9af2a43f9dcef36c/protobuf-7.37.1-cp310-abi3-manylinux2014_aarch64.whl",
+     "size": 359446,
+     "sha256": "c494ba8431716cae99d878cf5c7bacb778e4037b0da3c9b060e93e799705801b"
+    }
+   }
+  },
+  {
+   "name": "flatbuffers",
+   "version": "26.12.11",
+   "group": "voice",
+   "into": "piper",
+   "licence": "Apache-2.0",
+   "by": "Google",
+   "files": {
+    "any": {
+     "url": "https://files.pythonhosted.org/packages/e6/7f/bcc7654037a71c703a330be75a85a76b0b548c8d0edbfe092a662d268724/flatbuffers-26.12.11-py3-none-any.whl",
+     "size": 30962,
+     "sha256": "d66fbef33012bcb895eed8254f91ced8c3d5ef4ed6019ae3fe96195edd53e6b3"
+    }
+   }
+  },
+  {
+   "name": "packaging",
+   "version": "26.4",
+   "group": "voice",
+   "into": "piper",
+   "licence": "Apache-2.0 OR BSD-2-Clause",
+   "by": "Donald Stufft and individual contributors",
+   "files": {
+    "any": {
+     "url": "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl",
+     "size": 140049,
+     "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"
+    }
+   }
+  },
+  {
+   "name": "pathvalidate",
+   "version": "3.3.1",
+   "group": "voice",
+   "into": "piper",
+   "licence": "MIT",
+   "by": "Tsuyoshi Hombashi",
+   "files": {
+    "any": {
+     "url": "https://files.pythonhosted.org/packages/9a/70/875f4a23bfc4731703a5835487d0d2fb999031bd415e7d17c0ae615c18b7/pathvalidate-3.3.1-py3-none-any.whl",
+     "size": 24305,
+     "sha256": "5263baab691f8e1af96092fa5137ee17df5bdfbd6cff1fcac4d6ef4bc2e1735f"
+    }
+   }
+  },
+  {
+   "name": "Piper voice en_US-ljspeech-medium",
+   "version": "8d2c956a41f5",
+   "group": "voice",
+   "into": "speaking-model",
+   "licence": "MIT",
+   "by": "Bryce Beattie, from LJ Speech by Keith Ito and Linda Johnson (public domain)",
+   "files": {
+    "any": {
+     "url": "https://huggingface.co/rhasspy/piper-voices/resolve/8d2c956a41f53fda9e69322732b123196795ab29/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx",
+     "size": 63531379,
+     "sha256": "6f52a751e2349abe7a76735eb09dc1875298c77ea2342ffd2fef79ff81b87f22"
+    }
+   }
+  },
+  {
+   "name": "Piper voice en_US-ljspeech-medium, its settings",
+   "version": "8d2c956a41f5",
+   "group": "voice",
+   "into": "speaking-model",
+   "licence": "MIT",
+   "by": "Bryce Beattie",
+   "files": {
+    "any": {
+     "url": "https://huggingface.co/rhasspy/piper-voices/resolve/8d2c956a41f53fda9e69322732b123196795ab29/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx.json",
+     "size": 4972,
+     "sha256": "141d612cc0a95ed7efc1ca936b845c2364967f2e9217c5dbfcf69fc4d6c65860"
+    }
+   }
+  },
+  {
+   "name": "Node.js",
+   "version": "24.19.0",
+   "group": "try",
+   "into": "node",
+   "licence": "MIT",
+   "by": "Node.js contributors",
+   "files": {
+    "Windows-AMD64": {
+     "url": "https://nodejs.org/dist/v24.19.0/node-v24.19.0-win-x64.zip",
+     "size": 37304352,
+     "sha256": "57f71ab3652e797d84acddc79c81cc9ff1c6ddb2a1974cdb83f00fee9bff4c73"
+    },
+    "Linux-x86_64": {
+     "url": "https://nodejs.org/dist/v24.19.0/node-v24.19.0-linux-x64.tar.xz",
+     "size": 31633904,
+     "sha256": "14b342e71204f811bde6153be8e04b62aef63c236fef92b55f9c83154b409647"
+    },
+    "Linux-aarch64": {
+     "url": "https://nodejs.org/dist/v24.19.0/node-v24.19.0-linux-arm64.tar.xz",
+     "size": 30553480,
+     "sha256": "01443c1e1a29e531ccad5a46fefa6df490d2189c49f7955904aecdbb0fe86fdc"
+    }
+   }
+  }
+ ],
+ "llama_debian12": {
+  "note": "llama.cpp for a Linux on ARM with a C library older than the publisher's build needs. installer/llama-debian12.sh builds it and always gives these bytes. No address yet: it is taken from the file BRAINO_LLAMA_ARCHIVE names, or from the downloads folder.",
+  "computer": "Linux-aarch64",
+  "older_than_glibc": "2.38",
+  "file": "llama-b13171-bin-debian12-arm64.tar.gz",
+  "url": "",
+  "size": 9246107,
+  "sha256": "a0a7464317c7638f6bf2a766cd1eb42386f132f1337162d90c4e0888619c3720"
+ },
+ "windows_runtime": {
+  "name": "Microsoft Visual C++ Redistributable (x64)",
+  "version": "as published 11 December 2026",
+  "by": "Microsoft Corporation",
+  "licence": "Microsoft's own terms, shown by its installer; not free software",
+  "url": "https://download.visualstudio.microsoft.com/download/pr/c5d455ba-0384-409f-a5c4-c8faba4b0205/7ACA0477C32519E54D888102ECF02495C8C05F83D61858A73BF75958DDC29835/VC_redist.x64.exe",
+  "size": 18863152,
+  "sha256": "7aca0477c32519e54d888102ecf02495c8c05f83d61858a73bf75958ddc29835",
+  "found_at": "https://aka.ms/vc14/vc_redist.x64.exe",
+  "files": [
+   "msvcp140.dll",
+   "vcruntime140.dll",
+   "vcruntime140_1.dll",
+   "vcomp140.dll"
+  ],
+  "at_least": "14.40",
+  "note": "Not a part of the maker: setup may fetch it from Microsoft, on the adult's yes, on a Windows that lacks these files (voice/runtime.py). found_at is Microsoft's moving address; it led to url, which names the file's SHA-256 itself. The signature is checked as well. Below 14.40 a program built with a newer compiler can end at its first lock."
+ },
+ "other_hearing_models": [
+  {
+   "name": "base-q5_1",
+   "version": "q5_1",
+   "group": "voice",
+   "into": "hearing-model",
+   "licence": "MIT",
+   "by": "OpenAI; converted by the ggml authors",
+   "files": {
+    "any": {
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base-q5_1.bin",
+     "size": 59707625,
+     "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
+    }
+   }
+  },
+  {
+   "name": "base.en-q5_1",
+   "version": "q5_1",
+   "group": "voice",
+   "into": "hearing-model",
+   "licence": "MIT",
+   "by": "OpenAI; converted by the ggml authors",
+   "files": {
+    "any": {
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.en-q5_1.bin",
+     "size": 59721011,
+     "sha256": "4baf70dd0d7c4247ba2b81fafd9c01005ac77c2f9ef064e00dcf195d0e2fdd2f"
+    }
+   }
+  },
+  {
+   "name": "base.en",
+   "version": "full",
+   "group": "voice",
+   "into": "hearing-model",
+   "licence": "MIT",
+   "by": "OpenAI; converted by the ggml authors",
+   "files": {
+    "any": {
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.en.bin",
+     "size": 147964211,
+     "sha256": "a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002"
+    }
+   }
+  }
+ ],
+ "other_speaking_models": {
+  "kristin": [
+   {
+    "name": "Piper voice en_US-kristin-medium",
+    "version": "8d2c956a41f5",
+    "group": "voice",
+    "into": "speaking-model",
+    "licence": "MIT",
+    "by": "Bryce Beattie, from LJ Speech by Keith Ito and Linda Johnson (public domain)",
+    "files": {
+     "any": {
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/8d2c956a41f53fda9e69322732b123196795ab29/en/en_US/kristin/medium/en_US-kristin-medium.onnx",
+      "size": 63531379,
+      "sha256": "5849957f929cbf720c258f8458692d6103fff2f0e3d3b19c8259474bb06a18d4"
+     }
+    }
+   },
+   {
+    "name": "Piper voice en_US-kristin-medium, its settings",
+    "version": "8d2c956a41f5",
+    "group": "voice",
+    "into": "speaking-model",
+    "licence": "MIT",
+    "by": "Bryce Beattie",
+    "files": {
+     "any": {
+      "url": "https://huggingface.co/rhasspy/piper-voices/resolve/8d2c956a41f53fda9e69322732b123196795ab29/en/en_US/kristin/medium/en_US-kristin-medium.onnx.json",
+      "size": 4968,
+      "git": "e94be84ab0dc3532b4b2b48cbb1f5d4a8746bedd"
+     }
+    }
+   }
+  ]
+ }
+}

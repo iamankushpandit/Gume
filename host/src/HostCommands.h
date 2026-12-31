@@ -22,7 +22,10 @@
  *
  *   @open <game-id>   open that app as its tile would (splash, then game)
  *                     -- a built-in game, or a game from a card; answers
- *                     ok, dimmed (this console does not play it) or unknown
+ *                     ok, dimmed (this console does not play it) or unknown.
+ *                     Any id that is not built in has the apps folder looked
+ *                     at first, and is opened and answered a frame later,
+ *                     once the runtime has said who may play what it found
  *   @shot <name>      save the panel frame as <data dir>/<name>.bmp
  *   @tap <x> <y> [ms] press the panel at frame (logical) pixels
  *   @key <name> [ms]  hold a key now, through BRAINO_TAPS's own key table:

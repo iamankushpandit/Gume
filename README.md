@@ -101,7 +101,7 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 56 |
-| Flash | 3,650,092 / 3,670,016 bytes of the app partition (**99.5%**) |
+| Flash | 3,651,653 / 3,670,016 bytes of the app partition (**99.5%**) |
 | RAM | 101,964 / 327,680 bytes (**31.1%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
@@ -132,9 +132,15 @@ radios confirmed on hardware, with the RGB LED order and the battery
 divider still unverified (see [E32R32P](#e32r32p-32-inch-st7789p3)); and one
 dual-USB CYD variant whose colours come out inverted has been verified on
 hardware (see
-[ESP32-2432S028 dual-USB](#esp32-2432s028-dual-usb-inverted-panel)). A board
+[ESP32-2432S028 dual-USB](#esp32-2432s028-dual-usb-inverted-panel)); its
+ST7789 twin was written from its owner's report in
+[issue 200](https://github.com/iamankushpandit/Gume/issues/200) and is being
+confirmed by them (see
+[ESP32-2432S028 dual-USB, ST7789](#esp32-2432s028-dual-usb-st7789-panel)). A board
 that is not in that list becomes supported when someone who owns one runs
-it -- that report is the single most useful thing you can send. The CYD
+it -- that report is the single most useful thing you can send, and the
+board-port issue form asks for photos of the board and of its screen because
+the same name is sold with different glass inside. The CYD
 family has many variants whose differences fail silently — backlight on GPIO21 versus GPIO27, GPIO34 as a
 battery sense here but a light sensor on the ESP32-2432S028R. A board is now described in two
 files and nowhere else: a profile header in `include/boards/` and a
@@ -230,9 +236,10 @@ screen rather than an error.
 
 ### Which board do you have?
 
-Six boards are supported, and all six have run on hardware -- the Attaky Core
+Seven boards are supported. Six have run on hardware -- the Attaky Core
 most recently, on a Cyber Deck Plus; its page says what is still unchecked on
-it. Tell them apart by screen size, touch type and USB ports:
+it -- and the seventh, the ST7789 dual-USB CYD, is being confirmed by its
+owner. Tell them apart by screen size, touch type and USB ports:
 
 | Screen | Touch | USB | Board | Pick in the installer | Vendor page |
 |---|---|---|---|---|---|
@@ -242,13 +249,16 @@ it. Tell them apart by screen size, touch type and USB ports:
 | 2.8-inch | resistive | one USB-C | E32R28T-1 (LCDWIKI E32R28T) | [E32R28T-1](BOARD_E32R28T-1.md) | [LCDWIKI 2.8inch ESP32-32E](https://www.lcdwiki.com/2.8inch_ESP32-32E_Display) |
 | 2.8-inch | resistive | USB-C **and** micro-USB | ESP32-2432S028, inverted panel -- **no battery; run it from USB power** | [ESP32-2432S028 dual-USB](#esp32-2432s028-dual-usb-inverted-panel) | none found |
 | 2.0-inch | capacitive | one USB-C | Attaky Core 1.0, in the Cyber Deck Plus -- installed from [Attaky's firmware store](https://fwstore.attaky.com/en/), or from this installer | [Attaky Core](docs/boards/Attaky-Core.md) | [Attaky manual](https://manuals.attaky.com/docs/complete-builds/cyber/deck-plus) |
+| 2.8-inch | resistive | USB-C **and** micro-USB | ESP32-2432S028, ST7789 panel (the CYD2USB) -- **no battery; run it from USB power** | [ESP32-2432S028 dual-USB, ST7789](#esp32-2432s028-dual-usb-st7789-panel) | [witnessmenow CYD2USB](https://github.com/witnessmenow/ESP32-Cheap-Yellow-Display/tree/main/DisplayConfig/CYD2USB) |
 
 Every board has its own page in [docs/boards/](docs/boards/): how to
 recognise it, what has been checked on it, its sources, and a pin table and
 diagram generated from the firmware itself.
 
-The two 2.8-inch resistive boards look alike; the second USB socket is the
-difference -- and so is power. The dual-USB board has **no battery hardware**
+The three 2.8-inch resistive boards look alike; the second USB socket is the
+difference -- and so is power. The two dual-USB boards are told apart only by
+the screen: flash the ST7789 image first, and if every colour is wrong you
+have the inverted ILI9341 glass. The dual-USB board has **no battery hardware**
 the firmware can use: no battery sense line, so no battery badge and no
 low-battery warning. Run it from USB: a wall adapter, a computer, or a USB
 power bank for a portable console (for example
@@ -357,8 +367,9 @@ combinations of panel and backlight behind the same silkscreen, and you cannot
 tell them apart by looking. This firmware supports exactly one of them, the
 dual-USB board with an ILI9341 panel wanting runtime inversion and its
 backlight on GPIO21 (`esp32-2432s028-inv.h`), because that is the one that has
-been run on hardware. Other CYD variants -- the micro-USB ESP32-2432S028R, the
-ST7789 Rv3 -- are not supported.
+been run on hardware -- plus, since 5.14.0, the same board with ST7789 glass
+(see the next section). Other CYD variants -- the micro-USB ESP32-2432S028R
+-- are not supported.
 
 The symptom that identifies this one is specific and easy to misread: the board
 comes up with the backlight on, touch working, the layout correct and a
@@ -393,6 +404,33 @@ green IO16, blue IO17). Inherited and not exercised: the SD card. **Sound** come
 amplifier and the JST 1.25 speaker connector. Its touch clock is GPIO25, the
 other DAC pad -- the conflict that made 5.5.1 switch sound off on the 2.8-inch
 boards -- so the firmware hands GPIO25 back to touch once audio is up.
+
+### ESP32-2432S028 dual-USB (ST7789 panel)
+
+**If your dual-USB 2.8-inch CYD draws correctly under the inverted-panel build
+but the colours are washed out -- flat rather than vivid -- this is your
+build.** Flash `app_esp32_2432s028_st7789`. The community calls this board the
+CYD2USB.
+
+It is the same PCB as the inverted-panel board above, sold under the same
+listings, and nothing on it says which glass is inside: the owner who reported
+it in [issue 200](https://github.com/iamankushpandit/Gume/issues/200) and
+another owner in the same thread had the two controllers from the same
+supplier. The profile (`esp32-2432s028-st7789.h`) is the inverted profile
+with the display told the ST7789 sequence in BGR order with inversion off --
+witnessmenow's `CYD2USB` setup, which is what the reporter runs the board
+with. Only the display's own settings differ. Every pin
+is the inverted board's, including the backlight on GPIO21, and so is
+everything measured there: no battery sense, DAC audio on GPIO26, the RGB
+LED order.
+
+**Checked on hardware by the reporter, and by the maintainer on a board with
+the same glass.** Each build was handed to the reporter from the pull
+request's CI run, which attaches every product image to the run for exactly
+this. Touch and all four rotations are right. Three builds drew every colour as its opposite: the display library
+turns inversion on by itself for this controller, and none of the three
+turned it off again. The fourth does, and shows the right colours on the
+maintainer's board.
 
 ### E32R32P (3.2-inch ST7789P3)
 
@@ -440,9 +478,10 @@ at this board's pins.
 **The E32R28T-1 / ESP32-32E** 2.8-inch resistive-touch board is the one this
 firmware is developed and tested against — use
 [this Amazon board](https://www.amazon.com/dp/B0D92C9MMH?ref=ppx_yo2ov_dt_b_fed_asin_title&th=1).
-Every board offered has been flashed and run on hardware: the E32R28T-1, the
-dual-USB ESP32-2432S028 with the inverted panel, the E32R32P, the E32R40T and
-the Freenove FNK0104B. Other ESP32 boards may accept a binary, but their
+Every board offered but one has been flashed and run on hardware: the
+E32R28T-1, the dual-USB ESP32-2432S028 with the inverted panel, the E32R32P,
+the E32R40T and the Freenove FNK0104B; the dual-USB ESP32-2432S028 with the
+ST7789 panel is being confirmed by its owner. Other ESP32 boards may accept a binary, but their
 display and touch pins will not match.
 
 The site also has an **Experimental** page, `experimental.html`, for a build
@@ -1157,8 +1196,8 @@ simply plays silently. One synthesiser feeds three different outputs:
 
 - The [Freenove FNK0104B](#freenove-fnk0104b-esp32-s3) plays through an
   **ES8311 audio codec**.
-- The E32R28T-1, the dual-USB ESP32-2432S028, the E32R32P and the E32R40T have
-  no codec. The **ESP32's built-in DAC** on GPIO26 drives an onboard amplifier
+- The E32R28T-1, both dual-USB ESP32-2432S028 boards, the E32R32P and the
+  E32R40T have no codec. The **ESP32's built-in DAC** on GPIO26 drives an onboard amplifier
   directly, which gives 8-bit output — coarser than the codec, and the same
   cues, pad notes, piano notes and spoken phrase.
 - The [Attaky Core](docs/boards/Attaky-Core.md) has no codec either: its
@@ -2670,6 +2709,7 @@ the list does not have:
 | `curl` | Wi-Fi requests on Android, which ships no HTTP library | The Android build |
 | `CPython` | The Python the game maker runs on, as python-build-standalone builds it | The game maker's Windows installer; its FydeOS installer downloads the same build |
 | `Inno Setup` | Makes the game maker's Windows installer and its uninstaller | The game maker's Windows installer |
+| `Emscripten` | Builds Braino for a browser, which the game maker's page plays a game in; its own libraries are in the result | The game maker's installers |
 
 The console is on the [web installer](#install-it-without-a-toolchain), one
 firmware per supported board — useful when the board is not on the machine that
@@ -3559,6 +3599,7 @@ them; it licenses *this* work. The libraries, and who holds each:
 | [curl](https://curl.se) (Android) | 8.11.1 | Daniel Stenberg, and the curl contributors | curl, an MIT-style licence |
 | [CPython](https://github.com/astral-sh/python-build-standalone) (the game maker's Windows installer, and the one its FydeOS installer downloads) | 3.12.16 | the Python Software Foundation; the parts its Windows build carries (OpenSSL, libffi, SQLite, zlib, xz, mpdecimal, Expat, bzip2), their own authors | PSF License Version 2, with its parts' own licences |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) (the game maker's Windows installer) | 6 | Jordan Russell, Martijn Laan | the Inno Setup licence, a permissive one |
+| [Emscripten](https://github.com/emscripten-core/emscripten) (Braino for a browser, in the game maker's installers) | 7.0.5 | the Emscripten authors; musl, Rich Felker and others; libc++, libc++abi, compiler-rt and LLVM libc, the LLVM Project contributors | MIT or NCSA, with musl (MIT) and LLVM's libraries (Apache-2.0 with LLVM Exceptions) |
 
 The ESP32 images are built on two more, Espressif's Arduino core and
 ESP-IDF, which arrive already compiled and bring other people's work into
@@ -3608,11 +3649,13 @@ zlib, xz, mpdecimal and Expat -- whose files its archive leaves out. They are
 kept in `tools/third_party/licences/` like the rest
 (`tools/third_party.py installer-notices`), and the build refuses a Python
 or an Inno Setup that is not the one those texts are for.
-`tools/check_credits.py` writes both files as they are given out and fails
+`tools/check_credits.py` writes each of these files as it is given out and fails
 if a licence text kept here is missing from one or cut short.
-Its FydeOS installer carries nobody else's software:
-the Python it downloads at install brings its own licence, in
-`.game-maker/runtime/python/` in the folder it installs.
+Every installer of it also carries Braino for a browser, with a
+`THIRD-PARTY-LICENSES.txt` of its own in `.game-maker/console/`. Beside that
+the FydeOS installer carries nobody else's software: the Python it downloads
+at install brings its own licence, in `.game-maker/runtime/python/` in the
+folder it installs.
 
 | Asset | Source | Licence |
 |---|---|---|

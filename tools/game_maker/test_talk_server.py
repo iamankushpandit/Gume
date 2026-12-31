@@ -17,6 +17,7 @@ taken out. walk_page.js is the same talk pressed in a browser.
 
 import http.client
 import json
+import os
 import re
 import sys
 import tempfile
@@ -316,6 +317,47 @@ class ATalk(Base):
         self.assertEqual(self.server.talk.state, "care")
         self.post("/api/talk/press", what="go on")
         self.assertEqual(self.until("now")["state"], "storyboard")
+
+
+class TheModel(unittest.TestCase):
+    """--model: what the page asks of the model goes to model.py's own server."""
+
+    def test_it_is_asked_there_and_no_model_is_none(self):
+        import argparse
+        import http.server
+        import model
+        from unittest import mock
+        asked_of = []
+
+        class Stub(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                self.send_response(200)
+                self.end_headers()
+
+            def do_POST(self):
+                asked_of.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+                self.send_response(200)
+                self.end_headers()
+                said = json.dumps({"choices": [{"delta": {"content": json.dumps({"title": "Puddle Hop"})}}]})
+                self.wfile.write(("data: %s\n\ndata: [DONE]\n\n" % said).encode())
+
+        stub = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Stub)
+        threading.Thread(target=stub.serve_forever, daemon=True).start()
+        with tempfile.TemporaryDirectory() as home, mock.patch.object(model, "PORT", stub.server_address[1]), \
+                mock.patch.dict(os.environ, {"BRAINO_VOICE": "stand-in"}):
+            os.environ.pop("BRAINO_MODEL_URL", None)
+            for key, title in ((None, None), ("default", "Puddle Hop")):
+                live = talk_server.live(argparse.Namespace(stand_in=False, model=key, engine=home, games=home, card=home))
+                try:
+                    brain = live.talk.brain
+                    self.assertEqual(brain.title("a frog", threading.Event()) if brain else None, title)
+                finally:
+                    live.close()
+        stub.shutdown()
+        self.assertEqual(len(asked_of), 1)
 
 
 if __name__ == "__main__":

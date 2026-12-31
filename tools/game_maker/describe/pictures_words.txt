@@ -1,0 +1,85 @@
+# What a game calls Word Search's pictures. "word: -" leaves one out (a scene
+# with nothing to catch in it, or one that cannot be made out at sixteen dots);
+# "word: =name" gives it the name of what it shows; what follows are the other
+# words somebody might ask for it by. draw.py reads it.
+ball: beach ball
+basket: hamper
+bear: teddy, teddy bear
+beach: -
+boat: sailing boat, sail boat, yacht
+box: crate, cardboard box
+bug: =ladybird, ladybug, bug, beetle, insect
+cab: =taxi, cab
+cake: birthday cake
+cat: pussy cat
+clock: alarm clock, time
+cloud: white cloud
+den: =cave, den, lair
+desk: -
+dog: puppy, doggy
+donkey: mule
+eagle: hawk
+earth: world, globe
+elf: pixie, gnome, fairy
+farm: =barn, farm
+fish: goldfish
+forest: woods, wood
+garden: -
+gem: jewel, precious stone, ruby, crystal
+gold: gold bar, gold bars
+goose: geese
+grape: =grapes, grape
+hen: chicken
+hill: -
+honey: honey pot
+horse: pony
+ice: ice cube, ice cubes
+ink: -
+jacket: -
+jar: jam jar
+kite: flying kite
+lake: -
+leaf: green leaf
+log: -
+map: treasure map
+maple: =maple_leaf, maple leaf, autumn leaf
+milk: milk bottle
+moon: half moon
+moth: -
+mouse: mice
+mud: -
+net: butterfly net, fishing net
+nut: =acorn, nut
+oak: -
+ocean: =whale, big whale
+paint: =paints, paint, paint box
+pan: frying pan, fried egg
+planet: saturn
+plant: pot plant, seedling
+plate: dinner, plate of food
+puppet: -
+rabbit: bunny, hare
+rain: =rain_cloud, rain, rain cloud, cloud of rain, raincloud
+river: -
+road: -
+rock: stone, rocks, boulder
+rocket: space rocket
+sand: =sandcastle, sand castle
+sea: -
+seed: sprout, shoot
+ship: big ship
+sky: =rainbow
+snow: =snowflake, snow, snow flake
+storm: =storm_cloud, storm, storm cloud, thunder cloud
+summer: =ice_cream, ice cream, icecream
+toy: =robot, android
+train: steam train, engine
+truck: lorry
+water: -
+web: -
+wind: -
+winter: =snowman, snow man
+table: -
+wolf: big bad wolf
+yak: -
+zip: -

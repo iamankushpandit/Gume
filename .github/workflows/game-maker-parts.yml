@@ -1,0 +1,203 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+name: Game maker parts
+
+# What the game maker fetches at its first start -- hearing (whisper.cpp),
+# speaking (Piper), Node, llama.cpp and the writing model, each pinned with
+# its size and SHA-256 -- fetched and run on computers like a player's: Debian 12 and 13, which
+# FydeOS and ChromeOS run Linux programs in, on both processors, and a
+# Windows with nothing added to it. The publishers' own files are used as
+# they are, but for one: llama.cpp for ARM with Debian 12, which its publisher
+# does not make and the first job builds. Nothing is published here, and that
+# file is kept for a day.
+#
+# The whole maker runs with no network at all, and again with strace reading
+# every address any part of it speaks to: after the downloads, one try to
+# reach another computer fails this. So when a pinned version is raised, this
+# decides. No person's voice is recorded or used.
+#
+# Called by game-maker-installer.yml, so it runs on a pull request that
+# reaches the game maker and before a release that carries it; and by hand.
+# The maker's other tests use stand-ins and download nothing.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to try; empty for the caller's own"
+        type: string
+        default: ""
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  llama-debian12:
+    name: llama.cpp for ARM with Debian 12
+    # The publisher's ARM build needs a newer Linux than Debian 12, so this
+    # one is made here from the same commit. Once its checksum is in
+    # versions.lock.json every build must give those bytes again.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Build it with no network
+        run: sh tools/game_maker/installer/llama-debian12.sh made
+      - name: The same bytes as recorded
+        run: |
+          want=$(jq -r .llama_debian12.sha256 tools/game_maker/versions.lock.json)
+          got=$(sha256sum made/*.tar.gz | cut -d' ' -f1)
+          echo "recorded: ${want:-nothing yet}; built: $got, $(stat -c %s made/*.tar.gz) bytes"
+          if [ -z "$want" ]; then echo "::warning::No checksum is recorded yet for this build: $got"
+          else [ "$want" = "$got" ]; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: llama-debian12
+          path: made/*.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  linux:
+    needs: llama-debian12
+    name: Debian ${{ matrix.debian }} on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        debian: ["12", "13"]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      TRY: .game-maker/runtime/python/bin/python3 -B tools/game_maker/voice/try_parts.py
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      # curl is what setup.sh fetches with; strace is the only thing here a
+      # player's computer would not have.
+      - name: A bare Debian
+        run: |
+          printf 'FROM debian:%s-slim\nRUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl strace\n' \
+            '${{ matrix.debian }}' | docker build -t bare -
+
+      - name: The llama.cpp made for this Linux
+        if: ${{ matrix.debian == '12' && endsWith(matrix.runner, '-arm') }}
+        uses: actions/download-artifact@v8
+        with:
+          name: llama-debian12
+          path: .game-maker/downloads
+
+      - name: Fetch the parts, each checked against its checksum
+        run: |
+          docker run --rm -v "$PWD:/maker" -w /maker bare \
+            sh -c "sh tools/game_maker/setup.sh --status && $TRY fetch"
+
+      # One that cannot start says nothing about the others, so each step
+      # after the fetch runs whatever the one before it did.
+      - name: Every program starts
+        if: ${{ !cancelled() }}
+        run: docker run --rm --network none -v "$PWD:/maker" -w /maker bare $TRY start
+
+      - name: Hear and speak, with every file and address watched
+        if: ${{ !cancelled() }}
+        run: docker run --rm --cap-add SYS_PTRACE -v "$PWD:/maker" -w /maker bare $TRY watch
+
+      # Twice, because a program may keep quiet when it sees no network.
+      - name: The whole maker with no network, every try to reach out watched
+        if: ${{ !cancelled() }}
+        run: docker run --rm --network none --cap-add SYS_PTRACE -v "$PWD:/maker" -w /maker bare $TRY watch-whole
+
+      - name: The whole maker with a network it must not use
+        if: ${{ !cancelled() }}
+        run: docker run --rm --cap-add SYS_PTRACE -v "$PWD:/maker" -w /maker bare $TRY watch-whole
+
+      # Last: each takes the place of what the steps above use. This is where
+      # the words heard right are judged, over 174 of them; seconds are printed.
+      - name: How long ideas and short sentences are heard, with either voice
+        if: ${{ !cancelled() }}
+        run: |
+          docker run --rm -v "$PWD:/maker" -w /maker bare sh -c "$TRY settings && $TRY samples"
+          docker run --rm -e BRAINO_SPEAKING_MODEL=kristin -v "$PWD:/maker" -w /maker bare sh -c "$TRY fetch && $TRY settings && $TRY samples"
+
+      # Kept for a day, to choose a voice by; no person is in them.
+      - uses: actions/upload-artifact@v7
+        if: ${{ matrix.debian == '13' && matrix.runner == 'ubuntu-24.04' }}
+        with:
+          name: voice-samples
+          path: .game-maker/samples/*.wav
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
+
+  windows:
+    name: A bare Windows
+    # The runner itself has Microsoft's C++ runtime, which a player's Windows
+    # may not. This container has not, so here the maker is tried without it,
+    # with Microsoft's installer refused, and with it installed.
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      IMAGE: mcr.microsoft.com/windows/servercore:ltsc2022
+      TRY: C:\maker\.game-maker\runtime\python\python.exe -B C:\maker\tools\game_maker\voice\try_parts.py
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Is it bare?
+        run: |
+          docker run --rm $env:IMAGE cmd /c "if exist C:\Windows\System32\msvcp140.dll (echo This image has the runtime, so it proves nothing & exit 1) else (echo No MSVCP140.dll, as on a new computer)"
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Fetch the parts, each checked against its checksum
+        run: |
+          docker run --rm -v "${PWD}:C:\maker" -w C:\maker $env:IMAGE cmd /c "powershell -NoProfile -ExecutionPolicy Bypass -File tools\game_maker\setup.ps1 --status && $env:TRY fetch"
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Without Microsoft's runtime the maker says so, and its page works
+        run: |
+          docker run --rm --network none -v "${PWD}:C:\maker" -w C:\maker $env:IMAGE cmd /c "$env:TRY lacking"
+          if ($LASTEXITCODE) { exit 1 }
+
+      # An account with no administrator's rights, as at a school. It may read
+      # the maker's folder, as anybody on a player's computer may.
+      - name: Microsoft's installer refused
+        run: |
+          icacls . /grant "*S-1-5-32-545:(OI)(CI)RX" /T /C /Q
+          docker run --rm --user ContainerUser -v "${PWD}:C:\maker" -w C:\maker $env:IMAGE cmd /c "$env:TRY refused"
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Microsoft's installer, its signature checked, allowed
+        run: |
+          docker run --name installed -v "${PWD}:C:\maker" -w C:\maker $env:IMAGE cmd /c "$env:TRY runtime"
+          if ($LASTEXITCODE) { exit 1 }
+          docker commit installed with-runtime
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: Every program starts
+        run: |
+          docker run --rm --network none -v "${PWD}:C:\maker" -w C:\maker with-runtime cmd /c "$env:TRY start"
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: The whole maker with no network at all
+        run: |
+          docker run --rm --network none -v "${PWD}:C:\maker" -w C:\maker with-runtime cmd /c "$env:TRY whole"
+          if ($LASTEXITCODE) { exit 1 }
+
+      - name: How long ideas and short sentences are heard
+        run: |
+          docker run --rm --network none -v "${PWD}:C:\maker" -w C:\maker with-runtime cmd /c "$env:TRY settings"
+          if ($LASTEXITCODE) { exit 1 }
