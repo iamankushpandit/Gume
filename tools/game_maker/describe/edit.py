@@ -218,16 +218,12 @@ def _over(fix, asked):
 
 
 def _tidy(game):
-    """Signs a game has not got, as the ones it has, in every line at once. Only
-    those that leave nothing in their place are told of."""
-    gone = []
+    """Signs a game has not got, as the ones it has, in every line at once."""
     for path, text in list(check.shown(game)):
         neat = letters.tidy(text)
         if neat and neat != text and not letters.strange(neat, "latin"):
             holder, key = _parent(game, path)
             holder[key] = neat
-            gone += [c for c in text if letters.SAME.get(c) == ""]
-    return ["%s left out, because a game cannot show %s" % (" and ".join(dict.fromkeys(gone)), "them" if len(set(gone)) > 1 else "it")] if gone else []
 
 
 def change(game, edits, by="person", settle=False):
@@ -237,8 +233,9 @@ def change(game, edits, by="person", settle=False):
     said = [_one(new, e, by) for e in edits]
     _pictures(new)
     asked = {e["set"] for e in edits if "set" in e}
-    also = _tidy(new) if settle and not check.shape.faults(new) else []
-    left = check.refuses(new)
+    if settle and not check.shape.faults(new):
+        _tidy(new)
+    also, left = [], check.refuses(new)
     while left:
         first = next((f for f in left if f.fix), left[0]) if settle else left[0]
         if not settle or not first.fix or len(also) >= MOST_SETTLED:

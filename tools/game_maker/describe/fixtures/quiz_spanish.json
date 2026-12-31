@@ -19,7 +19,7 @@
       "kind": "start",
       "words": [
         "{title}",
-        "Cómo se dice?"
+        "¿Cómo se dice?"
       ],
       "buttons": [
         {
@@ -36,7 +36,7 @@
     {
       "kind": "right",
       "words": [
-        "Muy bien! {score} aciertos."
+        "¡Muy bien! {score} aciertos."
       ],
       "buttons": [
         {
@@ -61,7 +61,7 @@
     {
       "kind": "end",
       "words": [
-        "Fin! Acertaste {score}."
+        "¡Fin! Acertaste {score}."
       ],
       "buttons": [
         {
@@ -115,7 +115,7 @@
     "order": "mixed",
     "items": [
       {
-        "ask": "Qué animal es este?",
+        "ask": "¿Qué animal es este?",
         "answer": "el búho",
         "wrong": [
           "el ratón",
@@ -125,7 +125,7 @@
         "picture": "owl"
       },
       {
-        "ask": "Qué animal es este?",
+        "ask": "¿Qué animal es este?",
         "answer": "el ratón",
         "wrong": [
           "el búho",
@@ -135,7 +135,7 @@
         "picture": "mouse"
       },
       {
-        "ask": "Qué animal es este?",
+        "ask": "¿Qué animal es este?",
         "answer": "el pingüino",
         "wrong": [
           "el búho",
@@ -145,7 +145,7 @@
         "picture": "penguin"
       },
       {
-        "ask": "Cómo se llama el hijo de la cigüeña?",
+        "ask": "¿Cómo se llama el hijo de la cigüeña?",
         "answer": "el cigüeñato",
         "wrong": [
           "el lechón",
@@ -154,7 +154,7 @@
         ]
       },
       {
-        "ask": "De qué color es un plátano?",
+        "ask": "¿De qué color es un plátano?",
         "answer": "amarillo",
         "wrong": [
           "azul",
@@ -164,7 +164,7 @@
         "picture": "banana"
       },
       {
-        "ask": "Qué día viene después del viernes?",
+        "ask": "¿Qué día viene después del viernes?",
         "answer": "sábado",
         "wrong": [
           "miércoles",
@@ -173,7 +173,7 @@
         ]
       },
       {
-        "ask": "Cuál es la capital de España?",
+        "ask": "¿Cuál es la capital de España?",
         "answer": "Madrid",
         "wrong": [
           "Málaga",
