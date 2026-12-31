@@ -222,6 +222,9 @@ jobs:
             throw "$dir is still there after the uninstall"
           }
           "Installed, started and uninstalled; nothing left in $dir"
+          # GitHub ends a step with the exit code of the last program it ran.
+          # Here that is the older page's refusal, a 1 that was asked for above.
+          exit 0
 
       # With the compiler a person's own first start fetches, by the same code
       # and checksums (about 780 MB, not kept between runs). Every other job has

@@ -101,8 +101,21 @@ async function whereIsIt() {
   for (let i = 0; i < 50 && !stack; i++) await wait(100);
   return stack || "no line can be had: it is not in a script";
 }
+/* A computer that has not run Chrome since it was switched on can take longer
+ * than ten seconds over it, so it gets a minute. What Chrome says is kept, and
+ * said when it does not come; one that has ended is not waited for. */
+let words = "", ended = null, began = 0;
+function chrome(args) {
+  began = Date.now();
+  const it = spawn(CHROME, args, {stdio: ["ignore", "ignore", "pipe"]});
+  it.stderr.on("data", d => { words = (words + d).slice(-4000); });
+  it.on("error", e => { ended = e.message; });
+  it.on("exit", (code, signal) => { ended ??= "it ended with " + (signal || code); });
+  return it;
+}
 async function open(port) {
-  for (let i = 0; i < 100; i++) {
+  const seconds = () => ((Date.now() - began) / 1000).toFixed(1) + " s";
+  while (Date.now() - began < 60000 && ended === null) {
     try {
       const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === "page");
       if (page) {
@@ -116,13 +129,14 @@ async function open(port) {
           else if (m.method === "Log.entryAdded" && m.params.entry.level === "error") faults.push(m.params.entry.text + " " + (m.params.entry.url || ""));
           else if (m.method === "Network.requestWillBeSent" && !m.params.request.url.startsWith(base) && !/^(data|blob):/.test(m.params.request.url)) others.push(m.params.request.url);
         };
+        console.log(`${CHROME} was there after ${seconds()}`);
         for (const d of ["Page", "Runtime", "Log", "Network", ...(WHERE ? ["Debugger"] : [])]) await send(d + ".enable");
         return;
       }
     } catch { /* not up yet */ }
     await wait(100);
   }
-  throw Error("the browser did not start");
+  throw Error(`the browser did not start: ${CHROME}, ${ended ?? "no answer"} after ${seconds()}. It said:\n${words.trim() || "nothing"}`);
 }
 async function js(code) {
   const r = await send("Runtime.evaluate", {expression: code, awaitPromise: true, returnByValue: true, userGesture: true});
@@ -612,7 +626,7 @@ mkdirSync(CARD);
 const server = spawn(process.platform === "win32" ? "python" : "python3", [join(HERE, "talk_server.py"), ...how, "--no-browser", "--port", String(port)], {stdio: ["ignore", "ignore", "pipe"], env: {...process.env, BRAINO_VOICE: "stand-in"}});
 let wrong = "";
 server.stderr.on("data", d => { wrong += d; process.stderr.write(d); });
-const browser = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${debug}`, `--user-data-dir=${home}`, "--no-first-run", "--no-default-browser-check", "--disable-gpu", "--disable-extensions", "--mute-audio", ...(process.env.CI ? ["--no-sandbox"] : []), "about:blank"], {stdio: "ignore"});
+const browser = chrome(["--headless=new", `--remote-debugging-port=${debug}`, `--user-data-dir=${home}`, "--no-first-run", "--no-default-browser-check", "--disable-gpu", "--disable-extensions", "--mute-audio", ...(process.env.CI ? ["--no-sandbox"] : []), "about:blank"]);
 try {
   for (let n = 0; n < 150; n++) { try { await fetch(`http://127.0.0.1:${port}/page.json`); break; } catch { await wait(100); } }   // it is up first
   await open(debug);
