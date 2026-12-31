@@ -18,6 +18,7 @@ a console sizes a game's memory from it. Everything else stays byte for byte.
 """
 
 import struct
+from collections import namedtuple
 from pathlib import Path
 
 from . import check, edit, parts
@@ -192,9 +193,26 @@ def weld(image, packed):
     return bytes(out)
 
 
-def image_name(description):
+def _into_cartridge(image, packed):
+    """The pack into an engine for the paged processor (`game.rv`). Its layout is
+    not settled; until it is, such a game goes on the card in two files."""
+    raise WeldError("this kind of engine takes the game as a file of its own beside it")
+
+
+# The kinds of engine image: how a file of it begins, what it ends in, and how a pack goes in.
+# "wasm" plays now; "cartridge" is to be read from the card a page at a time, whatever its size.
+Kind = namedtuple("Kind", "starts ending join")
+KINDS = {"wasm": Kind(b"\0asm", ".wasm", weld), "cartridge": Kind(None, ".rv", _into_cartridge)}
+
+
+def kind_of(image):
+    """Which kind of engine image these bytes are; everything asks this, never a file's name."""
+    return next((name for name, k in KINDS.items() if k.starts and image.startswith(k.starts)), "cartridge")
+
+
+def image_name(description, kind="wasm"):
     chosen = set(parts.of(description))
-    return "bge-%s.wasm" % "+".join(p for p in parts.NAMES if p in chosen)
+    return "bge-%s%s" % ("+".join(p for p in parts.NAMES if p in chosen), KINDS[kind].ending)
 
 
 class Unread(Exception):
@@ -205,27 +223,27 @@ class Unread(Exception):
         self.words = words
 
 
-def for_card(description, images, apart=False):
+def for_card(description, images, apart=False, kind="wasm"):
     """The game for a card: game(), and refused while a word of the model's is
     unread. Who wrote what is in the description alone, never in the game."""
     left = edit.unread(description)
     if left:
         raise Unread(left)
-    return game(description, images, apart=apart)
+    return game(description, images, apart=apart, kind=kind)
 
 
-def game(description, images, preview=None, apart=False):
-    """The game's .wasm, or with `apart` (the engine image, the pack), for a card
+def game(description, images, preview=None, apart=False, kind="wasm"):
+    """The game's file, or with `apart` (the engine image, the pack), for a card
     that holds the pack in a file of its own. ValueError, with the first reason,
     if it is not a game."""
     if preview is None:
         bad = check.refuses(description)
         if bad:
             raise ValueError(bad[0].why)
-    path = Path(images) / image_name(description)
+    path = Path(images) / image_name(description, kind)
     try:
         image = path.read_bytes()
     except OSError:
         raise WeldError("the engine for this kind of game is not here (%s)" % path.name)
     packed = pack(description, preview)
-    return (image, packed) if apart else weld(image, packed)
+    return (image, packed) if apart else KINDS[kind].join(image, packed)

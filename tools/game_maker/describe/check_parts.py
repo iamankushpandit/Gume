@@ -106,12 +106,12 @@ def choose(game, block):
 
 def trace(game, block):
     out, hand, items = [], block["hand"], block["items"]
-    kind = {"cursive": "joined writing", "print": "print letter", "hindi": "Hindi letter"}[hand]
+    kind = {"cursive": "joined writing", "print": "print letter", "hindi": "Hindi letter", "shapes": "shape to trace"}[hand]
     for i, it in enumerate(items):
         where, letter = "/trace/items/%d" % i, it["glyph"]
         if not strokes.glyph(hand, letter):
             out.append(Fault(where + "/glyph", "Braino has no %s for %s." % (kind, letter), [{"remove": where}]))
-        elif hand != "hindi" and letter.isalpha() and letter.casefold() not in it.get("word", letter).casefold():
+        elif hand in ("cursive", "print") and letter.isalpha() and letter.casefold() not in it.get("word", letter).casefold():
             out.append(Fault(where + "/word", "There is no %s in %s." % (letter, it["word"]), [{"remove": where + "/word"}]))
     if block["round"] > len(items):
         out.append(Fault("/trace/round", "%d letters in one go, and there are only %d." % (block["round"], len(items)),

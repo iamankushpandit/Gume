@@ -46,6 +46,16 @@ def strange(text, letters):
     return "".join(dict.fromkeys(c for c in text if c not in ok))
 
 
+def writing(text):
+    """Whose letters `text` has that are not ours: "Hindi", "Greek", "Cyrillic"; None if there are none."""
+    for c in text:
+        if c.isalpha() and ord(c) > 0x24F:
+            name = unicodedata.name(c, "OTHER").split()[0]
+            if name != "LATIN":
+                return {"DEVANAGARI": "Hindi", "CJK": "Chinese", "HIRAGANA": "Japanese", "KATAKANA": "Japanese", "HANGUL": "Korean"}.get(name, name.title())
+    return None
+
+
 def encode(text, title="", live=True):
     """A string as the pack holds it; `live`: a page's, where {score} is a number."""
     out = bytearray()

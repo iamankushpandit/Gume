@@ -137,7 +137,7 @@ def _trace(b, ref, pic):
     out = struct.pack("<4B", len(b["items"]), ("none", "dots", "arrow").index(b["guide"]), b["care"], b["round"])
     for i in b["items"]:
         # A letter the engine cannot write as words is called by how it is said.
-        known = not letters.strange(i["glyph"], "latin")
+        known = b["hand"] != "shapes" and not letters.strange(i["glyph"], "latin")
         out += struct.pack("<HHBB", ref(i["glyph"] if known else i.get("word")), ref(i.get("word")),
                            glyphs.index(i["glyph"]), pic(i.get("picture")))
     return out
@@ -208,7 +208,16 @@ def _page(page, ref, pic, title):
     return out + bytes(4 * (2 - len(page["buttons"])))
 
 
+def _stands(game, page, item):
+    """Is there such a page, and such an item for the playing screen to show?"""
+    block = game[game["parts"]["main"]]
+    many = max([1] + [len(block[k]) for k in ("items", "scenes") if k in block])
+    return 0 <= page < len(game["pages"]) and 0 <= item < many
+
+
 def pack(game, preview=None):
+    if preview is not None and not _stands(game, *preview):
+        raise ValueError("this game has no page %d with a number %d to show" % preview)
     words, drawn = _Strings(), []
     ref = words.ref
 

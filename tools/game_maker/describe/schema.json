@@ -127,7 +127,7 @@
       "additionalProperties": false,
       "required": ["hand", "guide", "care", "round", "items"],
       "properties": {
-        "hand": {"enum": ["cursive", "print", "hindi"]},
+        "hand": {"enum": ["cursive", "print", "hindi", "shapes"]},
         "guide": {"enum": ["dots", "arrow", "none"]},
         "care": {"type": "integer", "minimum": 1, "maximum": 3},
         "round": {"type": "integer", "minimum": 1, "maximum": 40},

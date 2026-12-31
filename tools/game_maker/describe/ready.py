@@ -79,7 +79,8 @@ def _pairs(rows):
 def _sort(bins, rows):
     names = [b[0] for b in bins]
     return {"bins": [dict({"name": n}, **({"picture": p} if p else {})) for n, p in bins],
-            "items": [{"thing": thing, "picture": pic, "bin": names.index(where)} for thing, where, pic in rows]}
+            "items": [dict([("thing", thing)] + [("picture", pic)] * bool(pic) + [("bin", names.index(where))])
+                      for thing, where, pic in rows]}
 
 
 # ---- letters to write -------------------------------------------------------
@@ -125,7 +126,7 @@ _set("capital letters", "Big Letters", "capitals, capital letter, upper case, up
      "words: written for Braino; letters: Braino's Trace",
      trace=_trace("print", [(g.upper(), w.capitalize(), p) for g, w, p in ENGLISH]))
 NUMBERS = ("one two three four five six seven eight nine ten eleven twelve").split()
-_set("writing numbers", "Writing Numbers", "trace numbers, trace the numbers, write numbers, digits",
+_set("writing numbers", "Writing Numbers", "trace numbers, trace the numbers, tracing numbers, trace the number, write numbers, digits",
      "numbers: Braino's Trace", trace=_trace("print", [(str(n), NUMBERS[n - 1], "") for n in range(1, 10)]))
 # How each Hindi letter is said, in Roman letters, by its place in Likho's own order.
 HINDI = ("a aa i ii u uu ri e ai o au an ah ka kha ga gha nga cha chha ja jha nya ta tha da dha na ra rha ta tha da dha na "
@@ -423,8 +424,11 @@ def capitals():
     return [(names[c], towns[c]) for c in COUNTRIES if c in names and c in towns]
 
 
-_set("capitals", "Capital Cities", "capital cities, capital of, countries, geography, cities", "Braino's Flags",
+_set("capitals", "Capital Cities", "capital cities, capital of, capitals of, countries, geography, cities", "Braino's Flags",
      choose=_ask([("What is the capital of %s?" % a, b) for a, b in capitals()]))
+
+
+from . import ready_more, ready_stories      # noqa: E402,F401  (they put their sets into SETS)
 
 
 # ---- finding one ------------------------------------------------------------
@@ -462,6 +466,8 @@ def find(words, part=None):
     if missing(words):
         return None
     said = " %s " % " ".join(re.findall(r"[^\W_]+", letters.tidy(words).lower()))
+    if part in (None, "trace") and " french " in said and _WRITING & set(said.split()):
+        return SETS["french letters"]            # "learning to write in French, the small letters"
     best, long = None, 0
     for s in SETS.values():
         if part and part not in s.blocks:

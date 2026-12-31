@@ -173,6 +173,10 @@ def game(main, also=(), title="", player="", others=(), topic="", words="", by="
                 if len(chosen) > 1 and key in out[part] and part != "sort":
                     out[part][key] = out[part][key][:12]
             used = used or (mine if mine.name != SET[part] or part == main else None)
+        elif part == "story" and ready.find("%s %s" % (words, topic), part):
+            mine = ready.find("%s %s" % (words, topic), part)
+            used = used or mine
+            out[part] = copy.deepcopy(mine.blocks[part])
         else:
             out[part] = {"move": _move, "board": _board, "story": _story}[part](cast) if part != "beat" else \
                 {"pattern": "x...x...x.x.x...", "tempo": 90, "quicken": True}

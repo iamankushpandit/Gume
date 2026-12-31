@@ -88,7 +88,8 @@ BROKEN = [
     ("a picture that is not there", "does not have", put(DRAGON, ("/pictures/star", GONE))),
     ("a picture Braino has not", "no picture called", put(DRAGON, ("/pictures/star", {"library": "sparkle"}))),
     ("an empty picture", "is empty", put(DRAGON, ("/pictures/star", {"grid": ["." * 16] * 16}))),
-    ("a letter no console draws", "cannot show", put(DRAGON, ("/title", "Dragon \u661f"))),
+    ("a letter no console draws", "written in Chinese letters", put(DRAGON, ("/title", "Dragon \u661f"))),
+    ("a sign no console draws", "cannot show", put(DRAGON, ("/title", "Dragon \u2602"))),
     ("an accent in plain letters", "cannot show", put(DRAGON, ("/title", "Dragon d'été"))),
     ("space around words", "empty space", put(DRAGON, ("/title", "Dragon "))),
     ("words nobody can read", "cannot be read", put(DRAGON, ("/look/ink", "ink"))),
@@ -231,13 +232,13 @@ class Ready(unittest.TestCase):
                 also = {i["answer"] for i in s.blocks["choose"]["items"] if (i["ask"], i.get("picture"), i.get("count")) ==
                         (item["ask"], item.get("picture"), item.get("count"))}
                 self.assertFalse(also & set(item["wrong"]), (s.name, item))
-                self.assertEqual(len(set(item["wrong"])), 2 if s.name == "spelling" else 3, (s.name, item))
+                self.assertEqual(len(set(item["wrong"])), {"spelling": 2, "true or false": 1}.get(s.name, 3), (s.name, item))
 
     def test_found_by_its_words(self):
         for words, name in (("teach french handwriting", "french letters"), ("I want my times tables", "times tables"),
                             ("the 7 times table", "7 times table"), ("trace the numbers 1 to 9", "writing numbers"),
                             ("a quiz about planets", "planets"), ("animals and their babies", "animals and babies"),
-                            ("learn Spanish words", "spanish words"), ("capitals of the world cities", "capital letters")):
+                            ("learn Spanish words", "spanish words"), ("capitals of the world", "capitals")):
             self.assertEqual(ready.find(words).name, name, words)
         self.assertIsNone(ready.find("a dragon who catches stars"))
 
@@ -251,6 +252,47 @@ class Ready(unittest.TestCase):
         for what in [FIXTURES, {n: s.blocks for n, s in ready.SETS.items()}, {p: start.game(p) for p in parts.NAMES},
                      ready.table(7)]:
             self.assertNotRegex(json.dumps(what, ensure_ascii=False).lower(), r"(?<!\d)13(?!\d)|thirteen")
+
+
+    def test_asked_for_by_people(self):
+        """What people asked the maker for finds its set (talk/bench)."""
+        for words, part, name in (
+                ("My daughter is learning to write in French. She should trace the small letters", "trace", "french letters"),
+                ("a story about a lost penguin where you choose what he does", "story", "lost penguin"),
+                ("Put the story pictures in order", "sort", "what comes first"), ("Tell the time on a clock", "choose", "telling the time"),
+                ("Match the flag to the country", "cards", "flags"), ("Feed the right food to each animal", "sort", "feed the animals"),
+                ("asking the capitals of Europe with four answers", "choose", "capitals"),
+                ("draw along the wavy line with your finger", "trace", "drawing shapes"),
+                ("socks go in one drawer and shirts in the other", "sort", "laundry"),
+                ("a frog jumping across lily pads that sink", None, None), ("a hot air balloon that floats up", None, None)):
+            self.assertEqual(getattr(ready.find(words, part), "name", None), name, words)
+
+    def test_a_story_has_more_than_one_end(self):
+        for s in ready.SETS.values():
+            if "story" in s.blocks:
+                self.assertGreater(sum(not scene["choices"] for scene in s.blocks["story"]["scenes"]), 1, s.name)
+
+
+class Languages(unittest.TestCase):
+    def test_spanish_is_mended(self):
+        """As Spanish is written: its two opening signs go, once said, and the answer gets a line to itself."""
+        game = copy.deepcopy(FIXTURES["quiz_spanish"])
+        for item in game["choose"]["items"]:
+            item["ask"] = "\u00bf" + item["ask"]
+        game["pages"][2]["words"] = ["\u00a1Muy bien!"]
+        game["pages"][3]["words"] = ["No, era: {it}."]
+        done = edit.mend(game)
+        self.assertEqual(done.game["choose"], FIXTURES["quiz_spanish"]["choose"])
+        self.assertEqual(done.game["pages"][3]["words"], ["No, era:", "{it}"])
+        self.assertEqual(len([a for a in done.also if "\u00bf" in a]), 1)
+
+    def test_other_writing_is_said_once(self):
+        for text, name in (("\u092c\u093f\u0932\u094d\u0932\u0940", "Hindi"), ("\u043a\u043e\u0442", "Cyrillic"), ("\u732b", "Chinese")):
+            game = put(QUIZ, ("/title", text), ("/subtitle", text), ("/choose/items/0/ask", text))
+            found = check.faults(game)
+            self.assertEqual(len(found), 1)
+            self.assertIn("written in %s letters" % name, found[0].why)
+            self.assertRaises(edit.Refused, edit.mend, game)
 
 
 class Pictures(unittest.TestCase):

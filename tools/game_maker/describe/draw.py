@@ -19,6 +19,7 @@ sheet afterwards: python -m describe.sheets pictures <out.png>.
 """
 
 import json
+import math
 import re
 import sys
 from collections import Counter
@@ -128,6 +129,53 @@ def _inked(rows):
     return ["".join("1" if c == "." and by(x, y) else c for x, c in enumerate(r)) for y, r in enumerate(rows)]
 
 
+# down: stripes beside each other; across: over each other; disc and cross: the ground, then the sign.
+FLAGS = {"france": "down 992255", "italy": "down cc2255", "ireland": "down cc2244", "belgium": "down 113355", "nigeria": "down cc22cc",
+         "peru": "down 552255", "germany": "across 1115553333", "austria": "across 5552222555", "hungary": "across 5552222ccc",
+         "poland": "across 2222255555", "ukraine": "across 9999933333", "colombia": "across 3333399555",
+         "thailand": "across 5528888255", "japan": "disc 25", "bangladesh": "disc c5", "sweden": "cross 93", "finland": "cross 29",
+         "denmark": "cross 52", "switzerland": "plus 52"}
+
+
+def flags():
+    """{name: rows} of the flags that sixteen dots can show truly."""
+    def dot(kind, c, x, y):
+        if kind == "down":
+            return c[x // 5 * 2]
+        if kind == "across":
+            return c[y]
+        if kind == "disc":
+            return c[(x - 7) ** 2 + (y - 4.5) ** 2 < 12.2]
+        if kind == "cross":
+            return c[x in (4, 5) or y in (4, 5)]
+        return c[(x in (4, 5) and 1 < y < 8) or (y in (4, 5) and 1 < x < 8)]
+    out = {}
+    for name, spec in FLAGS.items():
+        kind, c = spec.split()
+        wide = 10 if kind == "plus" else 15
+        out["flag_" + name] = ["".join(dot(kind, c, x, y) for x in range(wide)).center(SIDE, ".") for y in range(10)]
+    return out
+
+
+def clocks():
+    """{name: rows}: a clock at each full hour, the long hand up, the short one red."""
+    out = {}
+    for hour in range(1, 13):
+        face = [["."] * SIDE for _ in range(SIDE)]
+        for y in range(15):
+            for x in range(15):
+                far = (x - 7) ** 2 + (y - 7) ** 2
+                if far < 57:
+                    face[y][x] = "9" if far > 38 else "2"
+        for y in range(2, 8):
+            face[y][7] = "1"
+        a = math.radians(30 * hour)
+        for i in range(4, 14 if hour == 12 else 20):      # at twelve both show
+            face[round(7 - math.cos(a) * i / 4)][round(7 + math.sin(a) * i / 4)] = "5"
+        out["clock_%d" % hour] = ["".join(r) for r in face]
+    return out
+
+
 def library(only=None):
     """{name: {"words", "grid"}}, all of them or those named."""
     own, kept, named = more(), {}, {}
@@ -144,6 +192,9 @@ def library(only=None):
     for name, (words, data) in own.items():
         if only is None or name in only:
             kept[name] = {"words": words, "grid": grid(data)}
+    for name, rows in {**flags(), **clocks()}.items():
+        if only is None or name in only:
+            kept[name] = {"words": [], "grid": _inked(rows)}
     for name, (words, rows) in dots().items():
         if rows is None:
             kept.pop(name, None)

@@ -167,6 +167,11 @@ class Pack(unittest.TestCase):
         got = self.read(pack.pack(FIXTURES[1], (2, 7)))
         self.assertEqual((got["flags"], got["page"], got["item"]), (1, 2, 7))
 
+    def test_a_preview_of_nothing(self):
+        quiz = start.game("choose")
+        for page, item in ((9, 0), (1, len(quiz["choose"]["items"])), (-1, 0)):
+            self.assertRaises(ValueError, pack.pack, quiz, (page, item))
+
     def test_hindi_and_print(self):
         self.same(start.game("trace", words="hindi letters"))
         self.same(start.game("trace", words="capital letters"))
@@ -267,7 +272,7 @@ def _ends(data):
 
 class Around(unittest.TestCase):
     def test_needs(self):
-        for game, want in ((FIXTURES[0], ["dragging"]), (FIXTURES[1], ["drawing"]), (FIXTURES[2], []), (start.game("choose"), []),
+        for game, want in ((FIXTURES[0], ["dragging"]), (FIXTURES[1], ["drawing"]), (FIXTURES[-1], []), (start.game("choose"), []),
                            (start.game("beat"), ["quick-taps", "fast-screen"])):
             self.assertEqual(needs_of.needs_of(game), want, game["id"])
         self.assertEqual([k["plays"] for k in needs_of.who_plays(FIXTURES[1])["kinds"]][0], True)
@@ -301,6 +306,17 @@ class Around(unittest.TestCase):
             again = edit.change(read, [{"set": "/title", "to": "Cinder"}], "model").game
             self.assertRaises(weld.Unread, weld.for_card, again, tmp)
 
+    def test_two_kinds_of_engine(self):
+        """The engine for the paged processor is asked for by name, and only in two files yet."""
+        with tempfile.TemporaryDirectory() as d:
+            quiz = start.game("choose")
+            (Path(d) / weld.image_name(quiz, "cartridge")).write_bytes(b"RV32 whatever it will be")
+            image_, packed = weld.game(quiz, d, apart=True, kind="cartridge")
+            self.assertEqual((weld.kind_of(image_), packed), ("cartridge", pack.pack(quiz)))
+            self.assertRaises(weld.WeldError, weld.game, quiz, d, None, False, "cartridge")
+            self.assertRaises(weld.WeldError, weld.game, quiz, d)          # that engine is not here
+        self.assertEqual(weld.kind_of(image()), "wasm")
+
     def test_older_and_newer(self):
         self.assertEqual(upgrade.upgrade(FIXTURES[0]), FIXTURES[0])
         self.assertRaises(upgrade.TooNew, upgrade.upgrade, dict(FIXTURES[0], braino_game=2))
@@ -329,7 +345,7 @@ class Around(unittest.TestCase):
             for path, text in check.strings(copy.deepcopy(s.blocks)):
                 if path.rsplit("/", 1)[1] in wall_out._NAMES or path.rsplit("/", 1)[1] in ("order", "hand", "guide"):
                     continue
-                self.assertIsNone(wall_out.why_not(text, "latin"), (s.name, text))
+                self.assertIsNone(wall_out.why_not(text, "latin", path.startswith("/story")), (s.name, text))
 
 
 if __name__ == "__main__":
