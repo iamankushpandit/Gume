@@ -52,8 +52,10 @@ import local  # noqa: E402
 import model  # noqa: E402
 from voice import parts  # noqa: E402
 
-# Python packages, into this Python only. Pinned.
-PIP = ["cmake==4.5.1", "ninja==1.13.0", "pillow==12.1.0", "uharfbuzz==0.57.0"]
+# Python packages, into this Python only, pinned with the sum of every file:
+# pip takes no other.
+PIP_FILE = HERE / "requirements.txt"
+PIP = [line.split()[0] for line in PIP_FILE.read_text(encoding="utf-8").splitlines() if "==" in line]
 PIP_MB = 45
 
 EMSDK_ZIP = ("https://github.com/emscripten-core/emsdk/archive/refs/tags/%s.zip" % local.EMSDK_VERSION,
@@ -63,9 +65,10 @@ EMSDK_MB = 780          # emsdk itself, then LLVM with Emscripten, Node, and on 
 # What `emsdk install 7.0.5` fetches, fetched here first and checked, because
 # emsdk itself checks nothing it downloads. Each goes where emsdk looks for
 # it, under the name it gives it, and EMSDK_KEEP_DOWNLOADS makes it use that
-# file instead of fetching its own. Only the systems these were read on are
-# listed; anywhere else emsdk fetches them unchecked, and setup says so.
-# Node's matches nodejs.org's SHASUMS256.txt for v24.19.0.
+# file instead of fetching its own. A system that is not listed (macOS) has
+# them fetched unchecked, and setup says so.
+# Node's sums are nodejs.org's (SHASUMS256.txt of v24.19.0), Emscripten's are
+# emsdk's own (bazel/revisions.bzl of 7.0.5).
 EMSDK_BUILDS = "https://storage.googleapis.com/webassembly/emscripten-releases-builds/"
 EMSDK_RELEASE = "0c579737e35d4ae5609d3984dbda51ac113f7dff"      # Emscripten 7.0.5
 EMSDK_ARCHIVES = {
@@ -76,6 +79,19 @@ EMSDK_ARCHIVES = {
          "6fe7a540c6b8b185780467cf7495e884ee62316ec4abb19e1c735b8a77c62465"),
         ("win/%s/wasm-binaries.zip" % EMSDK_RELEASE, "%s-wasm-binaries.zip" % EMSDK_RELEASE,
          708707816, "cbd45c9ab1c1aed470d654d9c339c3e57f5e6190773f1a151c301225b6affe73"),
+    ],
+    ("Linux", "x86_64"): [
+        ("deps/node-v24.19.0-linux-x64.tar.xz", "node-v24.19.0-linux-x64.tar.xz", 31633904,
+         "14b342e71204f811bde6153be8e04b62aef63c236fef92b55f9c83154b409647"),
+        ("linux/%s/wasm-binaries.tar.xz" % EMSDK_RELEASE, "%s-wasm-binaries.tar.xz" % EMSDK_RELEASE,
+         307786972, "7f9040402eddaa48a673ba1d4268a83b3271222fe6534d7d579f8607e715ebd0"),
+    ],
+    ("Linux", "aarch64"): [
+        ("deps/node-v24.19.0-linux-arm64.tar.xz", "node-v24.19.0-linux-arm64.tar.xz", 30553480,
+         "01443c1e1a29e531ccad5a46fefa6df490d2189c49f7955904aecdbb0fe86fdc"),
+        ("linux/%s/wasm-binaries-arm64.tar.xz" % EMSDK_RELEASE,
+         "%s-wasm-binaries-arm64.tar.xz" % EMSDK_RELEASE, 288918544,
+         "d19f4fec77700404906aa4a09a423e4f703c50832ef11761afb3b55cf78758ad"),
     ],
 }
 
@@ -254,7 +270,8 @@ def python_packages():
     # (%LOCALAPPDATA%\pip, ~/.cache/pip), which is outside this repository.
     env = dict(local.tool_env(), PIP_CACHE_DIR=str(local.WORK / "pip-cache"))
     code, _ = local.run([sys.executable, "-m", "pip", "install", "--progress-bar", "on",
-                         "--disable-pip-version-check", "--no-warn-script-location"] + missing,
+                         "--disable-pip-version-check", "--no-warn-script-location",
+                         "--require-hashes", "-r", str(PIP_FILE)],
                         say, env=env)
     if code != 0:
         fail("the Python packages did not install. The lines above say why.")
