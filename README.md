@@ -3289,8 +3289,6 @@ src/
     PlayRecord.cpp      eight weeks of play per game: how many, how right (pure)
     PracticeLog.cpp     thirty days of practice per level: right, wrong, time
     ContentLoader.cpp   optional SD-card config (everything has defaults)
-  vm/                   how much of a game from a card is in memory at a time
-    Window.h            the size, from what is free (pure, host-tested); not used yet
   wasm/                 games from a card: WebAssembly games run by wasm3
                         (GUME_CARD_GAMES) -- see docs/WASM_SPIKE.md
     CardGame.h          a card game's folder and its listing (pure, host-tested)

@@ -525,8 +525,6 @@ wrong underneath. Named here so this page lists every one.
   rest between, which is what keeps a board from restarting as one goes off.
 - `join_again_test.cpp`: when a join the router refused is asked for again, and
   that it never gives up and never breaks off one that is under way.
-- `window_test.cpp`: how much of a card game will be in memory at a time, worked
-  out from what is free and never from which board it is. Nothing uses it yet.
 - `launcher_icons_test.cpp`, `letter_rail_test.cpp`, `tile_text_test.cpp`: the
   launcher's tiles, that their words stand inside them in every language, and
   that no icon draws another over itself; `check_catalog.py` keeps one icon to
