@@ -26,7 +26,7 @@ SUM = re.compile(r"(\d{1,4}) ?([-+x*/]) ?(\d{1,4})(?: ?=)? ?\??")
 
 def same(text):
     """Two answers a player would take for one come out alike."""
-    text = letters.tidy(text).casefold().rstrip(".!?")
+    text = letters.tidy(text).casefold().strip(".!?\u00a1\u00bf")
     return str(int(text)) if re.fullmatch(r"[0-9]+", text) else text
 
 

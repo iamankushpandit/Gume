@@ -274,17 +274,17 @@ class Ready(unittest.TestCase):
 
 
 class Languages(unittest.TestCase):
-    def test_spanish_is_mended(self):
-        """As Spanish is written: its two opening signs go, once said, and the answer gets a line to itself."""
+    def test_spanish_is_written_as_it_is(self):
+        """Its two opening signs stay, also in a game that had plain letters, and the answer gets a line to itself."""
         game = copy.deepcopy(FIXTURES["quiz_spanish"])
-        for item in game["choose"]["items"]:
-            item["ask"] = "\u00bf" + item["ask"]
-        game["pages"][2]["words"] = ["\u00a1Muy bien!"]
+        self.assertTrue(game["choose"]["items"][0]["ask"].startswith("\u00bf"))
         game["pages"][3]["words"] = ["No, era: {it}."]
         done = edit.mend(game)
         self.assertEqual(done.game["choose"], FIXTURES["quiz_spanish"]["choose"])
         self.assertEqual(done.game["pages"][3]["words"], ["No, era:", "{it}"])
-        self.assertEqual(len([a for a in done.also if "\u00bf" in a]), 1)
+        self.assertEqual(letters.encode("\u00bfQu\u00e9? \u00a1S\u00ed!"), b"\x89Qu\x80e? \x88S\x80i!")
+        plain = edit.mend(put(QUIZ, ("/letters", "plain"), ("/choose/items/0/ask", "\u00bfWho?")))
+        self.assertEqual((plain.game["letters"], plain.game["choose"]["items"][0]["ask"]), ("latin", "\u00bfWho?"))
 
     def test_other_writing_is_said_once(self):
         for text, name in (("\u092c\u093f\u0932\u094d\u0932\u0940", "Hindi"), ("\u043a\u043e\u0442", "Cyrillic"), ("\u732b", "Chinese")):
