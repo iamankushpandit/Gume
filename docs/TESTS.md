@@ -521,6 +521,8 @@ wrong underneath. Named here so this page lists every one.
 - `check_docs.py` keeps the documents, this page included, true to the tree.
 - `dirty_rows_test.cpp` and `screen_arena_test.cpp`: what the PC panel
   redraws, and the system screens' memory.
+- `radio_rest_test.cpp`: Bluetooth or Wi-Fi given back a step at a time, with a
+  rest between, which is what keeps a board from restarting as one goes off.
 - `launcher_icons_test.cpp`, `letter_rail_test.cpp`, `tile_text_test.cpp`: the
   launcher's tiles, that their words stand inside them in every language, and
   that no icon draws another over itself; `check_catalog.py` keeps one icon to

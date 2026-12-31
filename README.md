@@ -3357,6 +3357,7 @@ src/
     ControlJobs.h       which button does which job (shared with host/)
     BoardPower.cpp      battery telemetry, backlight, panel sleep/wake
     BoardNetwork.cpp    Wi-Fi credentials, timezone, NTP sync
+    RadioRest.h         a radio given back a step at a time (pure, host-tested)
     BoardRadioDuty.cpp  Wi-Fi on demand: up for the time and the update check only
     BoardUpdate.cpp     is a newer firmware available (a notice, not an OTA)
     TrafficLog.cpp      every request to the internet, kept 31 days (pure)
