@@ -38,8 +38,8 @@ GOES = "play start again home".split()
 CUES = {"none": 0xFF, "tap": 0, "select": 1, "correct": 2, "wrong": 3, "coin": 5, "level up": 6, "victory": 7,
         "game over": 8}
 SLOTS = {"score": 1, "goal": 2, "lives": 3, "stage": 4, "best": 5, "time": 6, "n": 7, "of": 8, "it": 9}
-STEERS = ["side to side", "follow finger", "tap to rise"]
-MOVES = ["player", "still", "falls", "rises", "across", "chases"]
+STEERS = ["side to side", "follow finger", "tap to rise", "tap to jump"]
+MOVES = ["player", "still", "falls", "rises", "across", "chases", "along"]
 TOUCHES = ["nothing", "point", "life", "win", "wall", "power"]
 WAYS = ["up", "down", "right"]
 POWERS = ["none", "throw more", "slow", "safe"]
@@ -200,7 +200,7 @@ def part_section(part, d, ref, pic):
         throw, power = v.get("throw") or {}, v.get("power") or {}
         out = pack("<BBBBBBBB", len(v["things"]), STEERS.index(v["steer"]), pic(throw.get("picture")),
                    WAYS.index(throw.get("way", "up")), throw.get("many", 1), POWERS.index(power.get("does", "none")),
-                   power.get("seconds", 0), 0)
+                   power.get("seconds", 0), COLOURS.index(v["ground"]) + 1 if "ground" in v else 0)
         for t in v["things"]:
             out += pack("<BBBBBBBB", pic(t["picture"]), MOVES.index(t["moves"]), TOUCHES.index(t["touch"]), t["many"],
                         t.get("big", 2), TOUCHES.index(t.get("hit", "nothing")), TOUCHES.index(t.get("away", "nothing")),

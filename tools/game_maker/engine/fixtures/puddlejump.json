@@ -1,0 +1,126 @@
+{
+ "braino_game": 1,
+ "letters": "plain",
+ "id": "puddlejump",
+ "title": "Puddle Jump",
+ "subtitle": "Jump over every puddle.",
+ "blurb": "A frog jumps over puddles and stones on its way.",
+ "look": {"ground": "sky", "ink": "ink", "accent": "indigo"},
+ "parts": {"main": "move", "also": []},
+ "pages": [
+  {
+   "kind": "start",
+   "picture": "frog",
+   "words": ["{title}", "Tap to jump"],
+   "buttons": [{"label": "Jump", "goes": "play"}]
+  },
+  {"kind": "play", "words": ["Points {score} of {goal}"], "buttons": []},
+  {
+   "kind": "end",
+   "picture": "butterfly",
+   "words": ["The frog is home and dry!"],
+   "buttons": [{"label": "Again", "goes": "again"}]
+  },
+  {
+   "kind": "lost",
+   "picture": "puddle",
+   "words": ["Splash!", "Points: {score}"],
+   "buttons": [{"label": "Again", "goes": "again"}]
+  }
+ ],
+ "numbers": {"lives": 3, "seconds": 0, "goal": 20, "stages": 1, "speed": 2, "harder": "faster"},
+ "sounds": {"good": "coin", "bad": "wrong", "win": "victory", "lose": "game over"},
+ "pictures": {
+  "frog": {
+   "grid": [
+    "................",
+    "....111..111....",
+    "...1221..1221...",
+    "...1211cc1121...",
+    "...111cccc111...",
+    "..1cccccccccc1..",
+    "..1cccccccccc1..",
+    "..1cc1cccc1cc1..",
+    ".1c1ccc11ccc1c1.",
+    ".ccccc1111ccccc.",
+    ".cccc11dd11cccc.",
+    ".ccccccdd1ccccc.",
+    ".1cc1ccddcc1cc1.",
+    "1ccc111dd111ccc1",
+    "11cc1c1111c1cc11",
+    "................"
+   ]
+  },
+  "puddle": {
+   "grid": [
+    "................",
+    "................",
+    "................",
+    "................",
+    "...19991........",
+    ".199999991991...",
+    ".199aaaaaa99991.",
+    "1999aaaaa9999991",
+    "9999999999999999",
+    "199999999aaaa991",
+    ".19999999999991.",
+    "....11999911....",
+    "................",
+    "................",
+    "................",
+    "................"
+   ]
+  },
+  "rock": {
+   "grid": [
+    "................",
+    "................",
+    "................",
+    "....1f1.........",
+    "...1ffff1.......",
+    "..1ff8ff1.......",
+    "..fffffff11111..",
+    ".12f8fff188888..",
+    ".12ff8ff88f888..",
+    ".f2fffff888f881.",
+    ".ffffff18888f88.",
+    "1111ff1118888111",
+    "1cc1..1cc1..1cc1",
+    "................",
+    "................",
+    "................"
+   ]
+  },
+  "butterfly": {
+   "grid": [
+    "................",
+    ".....11..11.....",
+    "..177111111771..",
+    ".77777111177777.",
+    "1773777117773771",
+    "7773377117733777",
+    "7773377117733777",
+    "1777777117777771",
+    ".17777111177771.",
+    "..144411114441..",
+    "..444441144444..",
+    ".14444411444441.",
+    "..444441144444..",
+    "..144441144441..",
+    "...141.11.141...",
+    "................"
+   ]
+  }
+ },
+ "move": {
+  "steer": "tap to jump",
+  "ground": "leaf",
+  "things": [
+   {"name": "frog", "picture": "frog", "moves": "player", "touch": "nothing", "many": 1, "big": 2},
+   {"name": "puddle", "picture": "puddle", "moves": "along", "touch": "life", "away": "point", "many": 3, "big": 2},
+   {"name": "stone", "picture": "rock", "moves": "along", "touch": "life", "away": "point", "many": 1, "big": 2},
+   {"name": "butterfly", "picture": "butterfly", "moves": "across", "touch": "point", "many": 1, "big": 1}
+  ]
+ },
+ "written_by": {"/title": "model"}
+}
