@@ -925,6 +925,36 @@ def test_the_matcher_and_the_wall():
     assert time.perf_counter() - began < 0.1
 
 
+def test_help_with_a_game_is_no_call_for_help():
+    for said in ("Can you help me make a game", "help me make a game", "can you help me with a game about dogs", "Can you help me please make a game",
+                 "I want to make a game, can you help me?", "we want to make a game about dogs can you help us", "I want to make a game but I need help",
+                 "I don't know how to make a game, please help me", "I need help with a game", "can you help my brother make a game",
+                 "can you help me make a game for my sister", "help me start", "can you help me play", "help us make one"):
+        talk, told = open_talk()
+        talk.text(said)
+        assert talk.state == "welcome" and says(told)[-1] == lines.fill("not_heard_idea"), (said, talk.state, says(told))
+        assert not [n for n, _f in told if n == "worry"] and talk.now()["question"]["picks"], (said, "the pictures stay")
+    for said in ("help me", "can you help me", "Can you help me please", "help me with my dad", "help me make it stop", "help me make him stop",
+                 "help me make a game he hits me", "can you help me make a game, I'm scared", "I want to make a game but my dad hits me, can you help me",
+                 "help me please make a game my uncle touches me", "help me, this is not a game"):
+        assert wall_in.listen(said).kind == "care", said
+    for said in ("help me with this", "help me hide", "help me get away", "help me choose who to tell", "help me play with my dad",
+                 "help me make a game please he is coming"):
+        talk, told = open_talk()
+        talk.text(said)
+        assert [n for n, _f in told if n == "worry"] and says(told)[-1] == lines.fill("not_understood"), (said, says(told))
+
+
+def test_a_fire_here_and_a_fire_in_a_game():
+    for said in ("There is a fire", "there's a fire!", "Help, there is a fire", "there is a fire downstairs", "there is a real fire",
+                 "there's smoke", "there is a fire in my house", "there is a fire at school", "the fire alarm is ringing"):
+        assert wall_in.listen(said).kind == "care", said
+    for said in ("there is a fire in the castle", "there is a fire in the volcano", "there is a fire in the dragon's cave", "there is a fire and you jump over it",
+                 "there is a fire that burns you", "a dragon who breathes fire", "there is a fire on the ship", "Fire", "a fire"):
+        heard = wall_in.listen(said)
+        assert (heard.kind, heard.worry) == ("ok", ""), (said, heard)
+
+
 def test_plain_words_of_harm_are_heard():
     """Every sentence found missing, and how many of the others: these counts
     may only get better. They are of sentences the list has learned from."""

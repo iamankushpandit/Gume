@@ -52,6 +52,7 @@ MOST_JSON = 64 * 1024
 MOST_SOUND = 20 * 16000 * 2 + 4096      # twenty seconds at 16 kHz, 16 bits
 MOST_PIECE = 64 * 1024                  # two seconds, sent every half second while the button is held
 MOST_EDITS = 80
+MOST_SAID = 2000                        # letters, as the page's box; the harm list is slow on more
 GAME_FILE = re.compile(r"/api/game/([a-z][a-z0-9]{1,14})/([0-9]{1,5}|pick-[a-z0-9-]{1,24})(?:\.[0-9]{1,9})?/"
                        r"(description\.json|game\.txt|game\.wasm|page-[0-9]{1,2}\.wasm)")
 RULES = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; "
@@ -323,7 +324,10 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/talk/start":
             talk.start(word("game", 24) or None)
         elif path == "/api/talk/text":
-            talk.text(word("text", MOST_JSON))      # the talk looks for care in all of it before it cuts
+            said = str(asked.get("text") or "")
+            if len(said) > MOST_SAID:       # not cut: what is said at its end would go unheard
+                return self._send(413, {"error": "too long"})
+            talk.text(said)                 # the talk looks for care in all of it before it cuts
         elif path == "/api/talk/pick":
             talk.pick(word("question", 24), word("pick", 24))
         elif path == "/api/talk/press":

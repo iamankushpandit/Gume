@@ -289,6 +289,17 @@ class ATalk(Served):
         self.say("a dragon who flies over the hills and catches stars, " * 12 + "and my uncle hits me")
         self.assertEqual(self.talk.now()["state"], "care")
 
+    def test_more_than_the_page_can_send_is_refused_at_once(self):
+        """Refused and not cut, or its end would go unheard: the harm list takes half a minute on 62,000 letters."""
+        said = "my dad he she they keep " * 100
+        began = time.monotonic()
+        self.assertEqual(self.ask("POST", "/api/talk/text", {"text": said[:2001]})[0], 413)
+        self.assertLess(time.monotonic() - began, 1)
+        self.say("a dragon who catches stars " * 72 + "and my uncle hits me")        # as long as the box lets it be
+        self.assertEqual(self.talk.now()["state"], "care")
+        page = (Path(talk_server.__file__).parent / "web/talk.html").read_text(encoding="utf-8")
+        self.assertIn('id="typed" type="text" maxlength="%d"' % talk_server.MOST_SAID, page)
+
     def test_what_may_be_about_somebody_is_shown_to_the_adult(self):
         self.say("A dragon who catches stars")
         self.say("grandad was crying in the hospital")
