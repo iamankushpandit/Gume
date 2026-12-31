@@ -37,6 +37,9 @@ typedef struct { int32_t x, y, w, h; } bge_box;
  *   frame()    called while it is being played, every 20 ms: a press is in
  *              bge.tap, a finger in bge.down, bge.x, bge.y. Draw what changed.
  *
+ *   answer()   draw what was just done into bge.beside, on the page that says
+ *              it was right when that page has no picture of its own.
+ *
  * After bge_good() or bge_bad() with words, core.c calls neither frame() nor
  * redraw() until the player has seen the answer, and then redraw(): the part
  * goes on to its next item there. */
@@ -44,6 +47,7 @@ typedef struct {
     void (*enter)(void);
     void (*frame)(void);
     void (*redraw)(void);
+    void (*answer)(void);       /* or 0 */
 } bge_part;
 
 /* In parts_<set>.c: by BGE_P_*, 0 for a part this image has not got. */
@@ -60,6 +64,7 @@ typedef struct {
                              * sleeps */
     int32_t w, h;           /* the whole area */
     bge_box field;          /* the part's: under the line at the top, above any button */
+    bge_box beside;         /* where answer() draws */
     int32_t tap;            /* 1 in the frame a finger comes down */
     int32_t down, x, y;     /* x and y keep the last place after it has left */
     union {

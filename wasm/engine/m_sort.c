@@ -102,4 +102,4 @@ static void frame(void) {
     bge_next(draw_bins);
 }
 
-const bge_part bge_sort_part = {enter, frame, draw};
+const bge_part bge_sort_part = {enter, frame, draw, 0};

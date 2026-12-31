@@ -33,8 +33,9 @@ SLOTS = ("score", "goal", "lives", "stage", "best", "left", "n", "of", "it")
 
 
 class State(ctypes.Structure):       # bge_state, engine.h
-    _fields_ = [(n, ctypes.c_int32) for n in ("now", "dt", "w", "h", "fx", "fy", "fw", "fh", "tap", "down", "x", "y")
-                + SLOTS + ("speed", "more", "item", "preview", "left_out")]
+    _fields_ = [(n, ctypes.c_int32) for n in ("now", "dt", "w", "h", "fx", "fy", "fw", "fh", "bx", "by", "bw", "bh", "tap", "down", "x", "y")
+                + SLOTS + ("speed", "more", "item", "preview", "left_out")] \
+        + [(n, ctypes.c_uint16) for n in ("ground", "ink", "accent", "soft")]
 
 
 RGB = dict(zip(packs.COLOURS, (0x10C7, 0x18C5, 0xFFFF, 0xFEA0, 0xFCA3, 0xE1C7, 0xFC77, 0x9AB9, 0x4A94, 0x2BBB, 0x7E9E,

@@ -25,18 +25,52 @@ static int32_t near, radius, step, last_x, last_y;
 /* ---- the walk ----------------------------------------------------------- */
 
 static int32_t scale, left, top;        /* of the glyph on the panel, scale in 1/256 */
+static int32_t least[2], most[2];       /* where the glyph's points lie in the box of its letters */
+static int32_t pen;                     /* the colour of its guide */
 static const uint8_t* point;            /* the one being walked to */
 static int32_t strokes, points;         /* how many are left */
 static int32_t x, y;                    /* where the walk is, in 1/16 of a pixel */
 
-static int32_t to_x(void) { return (left << 4) + (point[0] * scale >> 4); }
-static int32_t to_y(void) { return (top << 4) + (point[1] * scale >> 4); }
+static int32_t to_x(void) { return left * 16 + (point[0] * scale >> 4); }
+static int32_t to_y(void) { return top * 16 + (point[1] * scale >> 4); }
 
+static const uint8_t* glyph(void) { return (const uint8_t*)glyphs + glyphs[3 + trace->item[at].glyph]; }
+
+static void measure(void) {
+    const uint8_t* p = glyph();
+    int32_t lines = *p++, n, i;
+    least[0] = least[1] = 255;
+    most[0] = most[1] = 0;
+    while (lines-- > 0) {
+        n = *p++ * 2;
+        for (i = 0; i < n; ++i) {
+            if (*p < least[i & 1]) least[i & 1] = *p;
+            if (*p > most[i & 1]) most[i & 1] = *p;
+            ++p;
+        }
+    }
+}
+
+/* The glyph itself as large as goes in the box and in its middle, but no more
+ * than twice as large as the box of all its letters would be: a small letter
+ * was lost on the paper, and a full stop is not to fill it. The pen goes with
+ * the box. */
 static void lay_out(const bge_box* b) {
-    int32_t across = b->w * 256 / glyphs[0], down = b->h * 256 / glyphs[1];
-    scale = across < down ? across : down;
-    left = b->x + (b->w - (glyphs[0] * scale >> 8)) / 2;
-    top = b->y + (b->h - (glyphs[1] * scale >> 8)) / 2;
+    int32_t i, room, side = b->w < b->h ? b->w : b->h;
+    measure();
+    radius = side / 50 + 2;
+    step = radius / 2 + 1;
+    scale = 0xFFFF;
+    for (i = 0; i < 2; ++i) {
+        room = (i ? b->h : b->w) * 512 / glyphs[i];
+        if (room < scale) scale = room;
+    }
+    for (i = 0; i < 2; ++i) {
+        room = ((i ? b->h : b->w) - 6 * radius) * 256 / (most[i] - least[i] + 1);
+        if (room < scale) scale = room;
+    }
+    left = b->x + b->w / 2 - ((least[0] + most[0]) * scale >> 9);
+    top = b->y + b->h / 2 - ((least[1] + most[1]) * scale >> 9);
 }
 
 /* To the beginning of the next stroke; 0 when there is none. */
@@ -50,7 +84,7 @@ static int32_t next_stroke(void) {
 }
 
 static void walk_from_start(void) {
-    const uint8_t* g = (const uint8_t*)glyphs + glyphs[3 + trace->item[at].glyph];
+    const uint8_t* g = glyph();
     strokes = *g;
     point = g + 1;
     next_stroke();
@@ -90,14 +124,14 @@ static void dot(int32_t r, int32_t colour) { braino_fill_circle(x >> 4, y >> 4, 
 
 /* ---- drawing ------------------------------------------------------------ */
 
-/* Dots two steps apart, or a pale line, and a larger mark where each stroke
+/* Dots some steps apart, or a pale line, and a larger mark where each stroke
  * begins. */
 static void draw_glyph(int32_t r, int32_t every) {
     int32_t n = 0, went = 2;
     walk_from_start();
     do {
         if (went == 2) n = 0;
-        if (n++ % every == 0) dot(went == 2 ? r + 1 : r, bge.soft);
+        if (n++ % every == 0) dot(went == 2 ? r + 1 : r, pen);
         went = walk();
     } while (went);
 }
@@ -105,7 +139,8 @@ static void draw_glyph(int32_t r, int32_t every) {
 static void draw_paper(void) {
     braino_button(paper.x - 2, paper.y - 2, paper.w + 4, paper.h + 4, 0xFFFF, bge.accent);
     lay_out(&paper);
-    if (trace->guide == BGE_GUIDE_DOTS) draw_glyph(2, 2);
+    pen = bge.soft;
+    if (trace->guide == BGE_GUIDE_DOTS) draw_glyph(radius / 3 + 1, 4);
     else if (trace->guide == BGE_GUIDE_ARROW) draw_glyph(radius, 1);
     walk_from_start();
     dot(radius, bge.accent);
@@ -122,6 +157,7 @@ static void draw_side_picture(void) {
     b->h = side.h * 2 / 3;
     if (trace->guide == BGE_GUIDE_NONE) {
         lay_out(b);
+        pen = bge.ink;
         draw_glyph(1, 1);
     } else if (pic != BGE_NO_PIC) {
         bge_pic_in(b, pic, -1);
@@ -170,8 +206,13 @@ static void enter(void) {
     bge.of = trace->round;
     if (bge.preview) bge.it = trace->item[at].label;
     place();
-    radius = paper.h / 40 + 2;
-    step = radius;
+}
+
+/* The letter that was traced, large, on the page that follows it. */
+static void answer(void) {
+    lay_out(&bge.beside);
+    pen = bge.accent;
+    draw_glyph(radius, 1);
 }
 
 /* The next glyph; a round takes up where the last one ended. */
@@ -193,8 +234,8 @@ static void draw(void) {
 /* The finger is at (fx, fy): every step near it is inked, a few at a time, so
  * that it has to be followed and cannot be waited out. */
 static void ink_near(int32_t fx, int32_t fy) {
-    int32_t most = 3;
-    while (most-- > 0 && !answered && length_of(fx - (x >> 4), fy - (y >> 4)) <= near) {
+    int32_t steps = 4;
+    while (steps-- > 0 && !answered && length_of(fx - (x >> 4), fy - (y >> 4)) <= near) {
         dot(radius, 0x18C5);
         if (!walk()) {
             answered = 1;
@@ -222,4 +263,4 @@ static void frame(void) {
     last_y = bge.y;
 }
 
-const bge_part bge_trace_part = {enter, frame, draw};
+const bge_part bge_trace_part = {enter, frame, draw, answer};

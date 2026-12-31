@@ -271,14 +271,18 @@ void bge_done(void) {
 
 /* ---- drawing ------------------------------------------------------------ */
 
-/* A picture beside the words, or over them where the screen is upright. */
+/* A picture beside the words, or over them where the screen is upright: the
+ * page's own, or what the part has to show of what was just done. */
 static bge_box words_box;
+static job answer;              /* the part's, of this round, or 0 */
+
+static int32_t shows_answer(void) { return page->kind == BGE_RIGHT && page->pic == BGE_NO_PIC && answer; }
 
 static void draw_page_picture(void) {
     bge_box b = {4, 10, bge.w - 8, bge.h - FOOT - 24}, *w = &words_box;
     *w = b;
     braino_fill_rect(0, 0, bge.w, 5, bge.accent);
-    if (page->pic == BGE_NO_PIC) return;
+    if (page->pic == BGE_NO_PIC && !shows_answer()) return;
     if (bge.w > bge.h) {
         b.w = b.w * 2 / 5;
         w->x += b.w;
@@ -288,15 +292,23 @@ static void draw_page_picture(void) {
         w->y += b.h;
         w->h -= b.h;
     }
-    bge_pic_in(&b, page->pic, -1);
+    bge.beside = b;
+    if (shows_answer()) bge_next(answer);
+    else bge_pic_in(&b, page->pic, -1);
+}
+
+/* A letter by itself is not said again in small beside the large one. */
+static int32_t is_that_letter(bge_ref words) {
+    const uint8_t* s = (const uint8_t*)bge_find(BGE_S_STRINGS);
+    return shows_answer() && s[words] == 1 && s[words + 1] == BGE_SLOT_IT && s[bge.it] < 3;
 }
 
 static void draw_page_words(void) {
-    int32_t i = 0, n = 0;
+    int32_t i = 0, n = 0, first = is_that_letter(page->words[0]);
     bge_box b;
     while (n < 3 && page->words[n]) ++n;
-    for (; i < n; ++i) {
-        bge_cell(&b, &words_box, i, n, 1, 0);
+    for (i = first; i < n; ++i) {
+        bge_cell(&b, &words_box, i - first, n - first, 1, 0);
         bge_words(&b, page->words[i], bge.ink, bge.ground);
     }
 }
@@ -419,6 +431,7 @@ static void find_part(int32_t turn) {
     jobs[10] = part->enter;
     jobs[11] = part->frame;
     jobs[12] = part->redraw;
+    answer = part->answer;
 }
 
 static void read_touch(void) {

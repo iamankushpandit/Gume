@@ -403,4 +403,4 @@ static void frame(void) {
     draw_power();
 }
 
-const bge_part bge_move_part = {enter, frame, draw};
+const bge_part bge_move_part = {enter, frame, draw, 0};
