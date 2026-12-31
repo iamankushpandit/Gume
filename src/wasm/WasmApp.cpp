@@ -575,6 +575,9 @@ void WasmApp::start(AppContext& host) {
         board.restWifi(WifiAway::CardGame);
         board.putWifiAwayNow();
         logHeap("wifi away");
+    } else if (board.hasWifiCredentials()) {
+        /* tools/board_regression.py reads this line. */
+        Serial.printf("[wifi] kept on for the game, joined=%d\n", board.isWifiConnected() ? 1 : 0);
     }
     readBest();
     /* The stack first, while the heap still has its one large block. How
