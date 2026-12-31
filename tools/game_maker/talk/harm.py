@@ -28,7 +28,7 @@ from pathlib import Path
 
 _D = json.loads((Path(__file__).resolve().parent / "harm.json").read_text(encoding="utf-8"))
 _WALL = json.loads((Path(__file__).resolve().parent / "wall.json").read_text(encoding="utf-8"))
-_WORDS = {**_D["words"], "things": _WALL["game things"], "W": r"(?:\w+ )"}
+_WORDS = {**_D["words"], **{k: _D["help with a game"][k] for k in ("of a game", "making")}, "things": _WALL["game things"], "W": r"(?:\w+ )"}
 _NAME = re.compile(r"\{([A-Za-z][a-z ]*)\}")
 
 
@@ -91,13 +91,29 @@ def mended(text):
     return " ".join(_mend(w) for w in text.split())
 
 
+_ASKED, _ASKED_AFTER, _FIRST_STEPS = (_rx(_D["help with a game"][k]) for k in ("asked", "asked after", "first steps"))
+
+
+# After "a game" there is more, and it does not say what the game is about.
+_ELSE = re.compile(r"\bgames? (?!for\b|with\b|about\b|where\b|that\b|in which\b)\w")
+
+
+def _game_asked(text):
+    """The words without "can you help me make a game", which is no call for
+    help. What else is said in them stays, and is asked about like the rest."""
+    m = _ASKED_AFTER.search(text)
+    if m and not _PERSON.search(m.group(2)) and not _WORRY.search(m.group(2)):
+        return m.group(1) + m.group(2)
+    return _ASKED.sub("a game", text)
+
+
 def found(text, game_things=None):
     """The family, or "". `game_things` is a pattern of what a thing in the
     game does to somebody: taken out before the doubtful ones are asked."""
     for name, pattern in _TONGUES:
         if pattern.search(text):
             return name
-    text = mended(text)
+    text = _game_asked(mended(text))
     for name, pattern in _ALWAYS:
         if pattern.search(text):
             return name
@@ -124,7 +140,13 @@ _A_LITTLE = re.compile(r"\b(?:a|one|new|little|every|each) (?:little |tiny |new 
 
 
 def worry(text):
-    text = _A_LITTLE.sub(" ", mended(text))
+    said = mended(text)
+    text = _A_LITTLE.sub(" ", _game_asked(said))
+    if text != said and _ELSE.search(text) and _PERSON.search(text):
+        text = said                     # "help me make a game please he is coming"
+    m = _FIRST_STEPS.search(text)
+    if m and not _PERSON.search(text[m.end():]) and not re.search(r"\b(?:who|tell|say|do)\b", text[m.end():]):
+        text = text[m.end():]
     if not _WORRY.search(text):
         return ""
     if _REAL.search(text):

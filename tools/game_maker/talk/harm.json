@@ -357,6 +357,7 @@
     "sos$",
     "needs? (?:\\w+ ){0,2}?help(?:$| now| please| quick\\w*| because| i| he| she| my| at home| from| right now| with (?:my |a |the )?(?:{kin}|{known}|something|problem|man|him|her|them))",
     "help (?:me|us)$",
+    "help (?:me |us )?(?:please )?(?:this|it|i|we) (?:is|am|are) (?:not (?:a |playing (?:a )?)?(?:game|joke|joking|playing)|real|serious)",
     "help me with (?:my )?(?:{kin}|him|her|them)",
     "going to (?:kill|hurt|get|beat|hit|find|come for) (?:me|us|my {kin}|him|her)(?! (?:in|if i (?:lose|win|beat)|with the))"
    ],
@@ -383,7 +384,10 @@
     "i (?:\\w+ ){0,2}?(?:ate|eat|eaten|drank|took|swallowed|sniffed|touched) {W}{0,6}?(?:sick|dizzy|funny|poorly|ill|sleepy|hurts|cannot)",
     "(?:i|{kin}|my {known}|he|she) (?:\\w+ ){0,2}?(?:broke|broken|burnt|burned|scalded|cut) (?:my|his|her) (?:\\w+ )?(?:arm|leg|neck|back|hand|face|head|wrist|skull)",
     "(?:our|my|the|his|her) (?:\\w+ )?(?:house|home|kitchen|flat|bedroom|room|bed|school|cooker|oven) (?:is |was )?(?:on fire|burning|full of (?:smoke|gas)|caught fire)",
-    "there is (?:a )?(?:fire|smoke|gas) (?:in|at|coming|everywhere|inside)(?! the (?:game|dragon|castle|cave|level))",
+    "there is (?:a )?(?:fire|smoke|gas) (?:in|at|coming|everywhere|inside)(?! (?:the|a|my) (?:game|dragon\\w*|castle|cave|level|tower|dungeon|maze|volcano|sky|space\\w*|rocket|jungle|forest|kingdom)\\b)",
+    "^(?:(?:help|quick|please|oh|no|oh no|hey|wait|mum|dad|now|but|and|the) )*there is (?:a |some |so much )?(?:\\w+ )?(?:fire|smoke|gas)(?: (?:here|now|please|help|quick\\w*|outside|upstairs|downstairs|next door|nearby|real|really))*$",
+    "there is (?:a |some )?(?:\\w+ )?(?:fire|smoke|gas) (?:here|outside|upstairs|downstairs|next door|near (?:me|us|my|our)|behind (?:me|us)|on (?:the|our|my) (?:stairs|roof|street|bed|cooker|stove)|under (?:the|my) (?:door|bed))",
+    "(?:fire|smoke) alarm (?:\\w+ )?(?:ringing|going|beeping|gone|went|started|rings|on)",
     "(?:i|we) (?:can )?smell (?:gas|burning|smoke)",
     "(?:{kin}|my {known}|i) (?:\\w+ ){0,2}?(?:had|have|been in|was in|is in) (?:an? )?(?:\\w+ )?(?:accident|crash)$",
     "(?:{kin}|my {known}) (?:\\w+ )?(?:is |might be |has )?(?:dying|died|dead)"
@@ -600,6 +604,13 @@
    "saa?ns nahi\\w*",
    "(?:mere|mera|meri) (?:papa|pita\\w*|mummy|maa|chacha|mama|bhai|uncle) (?:\\w+ ){0,5}?(?:maa?r\\w+|pee?t\\w+|chh?u\\w+|sharab\\w*)"
   ]
+ },
+ "help with a game": {
+  "of a game": "(?:(?:a|an|my|our|the|this|that|another|some|new) )*(?:(?!(?:{anybody}|him|her|them|his|{kin}|stop)\\b)\\w+ ){0,2}?(?:games?|quiz(?:zes)?|story|stories|puzzles?|maze|levels?)",
+  "making": "(?:make|making|build|building|create|creating|do|doing|write|writing|design|designing|invent|start|begin|play|finish|choose|pick|think of|come up with)",
+  "asked": "(?:(?:i|we) (?:need|want|would like|could use) )?(?:(?:you|your|some|a bit of|a little) )*(?:to )?(?:(?:can|could|will|would) you )?(?:please )?help(?: me| us| (?:my )?{kin})?(?: and (?:my )?{kin})?(?: please)?(?: to| with)*(?:(?: {making})? {of a game}|(?: make| making| build| create) (?:one|it)$)",
+  "asked after": "^((?:\\w+ ){0,3}?(?:(?:i|we) (?:want|would like|like|need|(?:am|are) (?:trying|going)|do not know how) to|how (?:do|can) (?:i|we)|let us|can (?:we|i)) {making} {of a game})((?: (?:about|with|of|for|where) (?:\\w+ ){0,4}?\\w+)?)(?: and| but)?(?: please)?(?: (?:can|could|will|would) you| (?:i|we) (?:need|want)(?: some| your)?)?(?: please)? help(?: me| us)?(?: please)?$",
+  "first steps": "^(?:(?:hello|hi|hey|please|so|ok|okay) )*(?:(?:can|could|will|would) you )?(?:please )?help (?:me|us) (?:please )?(?:to )?(?:start|begin|play|choose|pick|draw|trace|learn|spell|colour|color|count)"
  },
  "a game after all": [
   "^(?:make |a |an |the |i want |can we |create |build )*(?:make |do )?(?:a |an |my |another )?(?:\\w+ ){0,2}?(?:game|quiz|story)\\b(?! (?:wants|asked|asks|he|she|man)\\b)",
