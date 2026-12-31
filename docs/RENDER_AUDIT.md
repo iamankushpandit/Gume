@@ -607,7 +607,7 @@ is not a `Game`, so it has no base class flag to migrate to.
 With these two, every drawing path in the firmware is accounted for:
 
 - 31 playable games — Groups A, B, C, D, plus Memory and Whack-a-Mole converted
-- 7 system apps — Groups D and E
+- 8 system apps — Groups D and E
 - the launcher — converted, reference
 - the screen saver and the lock screen — this group, already correct
 - the top bar — `Game::renderChrome()`, done separately

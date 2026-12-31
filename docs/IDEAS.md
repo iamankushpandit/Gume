@@ -603,16 +603,17 @@ from the screen.
 
 **Status: idea.** No flash cost to speak of; the screen is the cost.
 
-### 4.9 The games in Spanish, French, Hindi and Russian
+### 4.9 The games in the other five languages, on the boards
 
-**What.** The system screens come in five languages everywhere. The games
+**What.** The system screens come in six languages everywhere. The games
 are translated on Linux and Android (5.16.0) and stay in English on the
 ESP32 boards; this entry is what is left: the boards.
 
 **Why.** A player who reads Hindi can find a game today and cannot read its
 question.
 
-**Cost.** About 165 KB for every game's own text in all four languages, and
+**Cost.** Worked out before Portuguese: about 165 KB for every game's own text in
+four languages, and
 about 610 KB more for the facts in Botany, Animals, Human Body and Space. The
 app partition has about 200 KB left.
 

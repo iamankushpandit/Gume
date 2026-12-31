@@ -427,7 +427,14 @@ void BrainoApp::selectorMove(int dx, int dy) {
         return;
     }
     FocusMath::Box* boxes = s_boxes;
-    for (int i = 0; i < n; ++i) boxes[i] = toBox(targets[i]);
+    Rect prev{0, 0, 0, 0};
+    Rect after{0, 0, 0, 0};
+    Focus::pager(false, prev);
+    Focus::pager(true, after);
+    for (int i = 0; i < n; ++i) {
+        boxes[i] = toBox(targets[i]);
+        boxes[i].pager = sameBox(targets[i].box, prev) || sameBox(targets[i].box, after);
+    }
 
     if (!sel_.on) {
         /* The first press only brings the selector up, because nobody has

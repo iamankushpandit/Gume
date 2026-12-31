@@ -110,7 +110,7 @@ why coming back to it can ask *Carry on?*
   4 MB
   +-----------+----------------------------------+------------------+
   | NVS 20 KB | the program, 3,584 KB            | data, 448 KB     |
-  | settings  | code, pictures, five languages   | practice history |
+  | settings  | code, pictures, six languages    | practice history |
   | players   |                                  |                  |
   +-----------+----------------------------------+------------------+
 ```
@@ -239,7 +239,7 @@ Arduino core. It adapts to the firmware, never the other way round.
 ## How a change is tested
 
 - **Rules as programs.** 25 checkers read the source: memory, privacy, colours
-  that can be read, words in five languages that fit.
+  that can be read, words in six languages that fit.
 - **138 small test programs** run the pure parts on a computer: chess, courses,
   layouts, the radio's bytes.
 - **A walk through every screen**, by keys and by touch, in the PC build.

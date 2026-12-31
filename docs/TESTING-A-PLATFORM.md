@@ -11,8 +11,16 @@ there are.
 | The words between | `tools/driver.py` | press, touch, what is on the screen, a picture, the console's cable |
 | The driver | `tools/driver_<platform>.py` | how this emulator is started, pressed and read |
 
-There is one driver so far, `driver_pc.py`: the PC build, through the phones'
-remote page.
+| Driver | What it plays | How |
+|---|---|---|
+| `driver_pc.py` | the PC build | the phones' remote page |
+| `driver_esp32.py` | `env:qemu`, in Espressif's QEMU | the emulator's second serial port: keys, taps, and the screen in words |
+| `driver_android.py` | an app built for Google's Android emulator (`tools/android_emulator.sh`) | `adb`: the page's port, Android's own touch and screenshot |
+| `driver_pi.py` | the Raspberry Pi card itself, in QEMU (`tools/pi_qemu_smoke.sh`) | the serial console, so only the tests that need no more |
+
+`python tools/walk_test.py <program> --on esp32` (or `android`, `pi`) walks
+another platform than the PC; `--play wordsearch` plays one game there, `--only guest` or `--only
+admin` that part of the walk.
 
 ## Writing a test
 
@@ -33,7 +41,10 @@ do(check_something, walk)
   start only the tests it reaches.
 - **`needs`** is what the platform must be able to do, by the names in
   `ABILITIES` in `tools/driver.py`: `keys`, `touch`, `controls`, `picture`,
-  `cable`, `restart`, `stored`, `phones`, `panels`, `second`.
+  `cable`, `restart`, `stored`, `phones`, `theme`, `panels`, `second`, `radios`,
+  `sound`, `unlock`. `tools/check_walk_parts.py` reads what the test calls
+  and fails when one is missing. Every platform has the cable: `turn()` and
+  `settle()` wait by it.
 - A game's own play has `@plays("<id>", "keys")` alone on the line above its
   `@part`, and the walk runs it when it opens the game.
 
@@ -54,7 +65,14 @@ new ability in `tools/driver.py`, answered by every driver.
    `platform` (its name in the log), a constructor that returns once Braino can be pressed,
    and the methods under "what each platform does" in `tools/driver.py`. Give
    every line the program says to `hear()`; the waiting and the asking are
-   already written.
+   already written. The class is `Console`, and beside it a `start(program)`
+   gives what its constructor takes from what `--on` was given. Stopped with
+   `stop()` and made again from the same, a `Console` has what the last one
+   stored: that is how a test switches a console off and on.
+   `stop()` asks the program once more first, so that a crash after the last
+   answer is seen, and `restarts()` tells a restart from a crash. Prove it by
+   killing the program, as `tools/pi_crash_test.py` and
+   `tools/android_crash_test.py` do.
 3. **Say what it cannot do.** `cannot` is a dictionary, the ability and the
    reason in words: `{"phones": "the emulator has no network a phone could
    join"}`. A test that needs one of them is left out, and the run prints it
@@ -62,8 +80,20 @@ new ability in `tools/driver.py`, answered by every driver.
    never counted as passed.
 4. **Run `python tools/check_walk_parts.py`.** It fails on a driver with
    something missing and no reason, and prints which tests each one leaves
-   out. Then run the walk, read the time each part took, and look at the
-   pictures.
+   out. It also fails on a test the platform could do and no walk of it ever
+   asks for. Then run the walk, read the time each part took, and look at the
+   pictures. `--play` names games, and `--only` a section: `guest`, `admin`,
+   `small` (the ring on what plays a game) or `splash` (every game started from
+   its opening card). A section or a game that was asked for and ran nothing
+   fails the run.
+
+5. **Name the platform in `PLATFORMS`** in `tools/check_walk_parts.py`. The
+   check fails while a folder of `host/` builds an image and is not there.
+
+**A platform no emulator has** gets a reason in that table in place of a
+driver, with the test that stands in for it. The Anbernic RG40XX V is the one
+today: its card holds the same program, so `tools/walk_consoles_test.py`
+starts the PC build with that console's profile, on a panel of its size.
 
 Before a platform's first release a person plays it by hand as well. No
 emulator shows the real panel and its colours, how the touch feels, the

@@ -43,7 +43,7 @@ struct Level {
     const char* name;
 };
 
-constexpr Level LEVELS[LEVEL_COUNT] = {
+inline constexpr Level LEVELS[LEVEL_COUNT] = {
     {Lang::key("Sun, Earth and Moon")}, {Lang::key("The eight planets")}, {Lang::key("Rocky worlds, giants")},
     {Lang::key("Moons, small worlds")}, {Lang::key("The air above us")},  {Lang::key("Days, years, seasons")},
     {Lang::key("Exploring space")},     {Lang::key("Stars and beyond")},
@@ -72,7 +72,7 @@ struct Row {
     const char* fact;
 };
 
-constexpr Row ROWS[] = {
+inline constexpr Row ROWS[] = {
     // ---- 1. Sun, Earth and Moon ----
     {1, Lang::key("Which planet do we live on?"), {Lang::key("Earth"), Lang::key("Mars"), Lang::key("Venus"), Lang::key("Jupiter")},
      Lang::key("Earth is the only world we know of with liquid water on its surface.")},
@@ -340,7 +340,7 @@ constexpr Row ROWS[] = {
     // ---- 8. Stars and beyond ----
     {8, Lang::key("What is the Sun mostly made of?"), {Lang::key("Hydrogen"), Lang::key("Oxygen"), Lang::key("Iron"), Lang::key("Carbon")},
      Lang::key("The Sun squeezes hydrogen into helium, and that is where its light comes from.")},
-    {8, Lang::key("What does a light year measure?"), {Lang::key("Distance"), Lang::key("Time"), Lang::key("Weight"), Lang::key("Heat")},
+    {8, Lang::key("What does a light year measure?"), {Lang::key("Distance"), Lang::key("A length of time"), Lang::key("Weight"), Lang::key("Heat")},
      Lang::key("It is how far light travels in a year: about 9.5 trillion kilometres.")},
     {8, Lang::key("What is our galaxy called?"), {Lang::key("The Milky Way"), Lang::key("Andromeda"), Lang::key("Orion"), Lang::key("Cassiopeia")},
      Lang::key("Our galaxy holds a few hundred billion stars, and the Sun is one of them.")},

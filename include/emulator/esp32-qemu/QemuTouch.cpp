@@ -27,6 +27,11 @@
  *   down X Y       press, and keep pressing (a drag goes on with move)
  *   move X Y       the finger moves while it is down
  *   up             let go
+ *   turn           nothing: answered once a turn of the firmware's loop, and
+ *                  after what that turn said about its screen
+ *
+ * and the gamepad's keys, which are QemuKeys.cpp's, and the data storage
+ * filled up, which is QemuFiles.cpp's.
  *
  * X and Y are the screen as it shows now, the way the screendump shows it:
  * the inverse of BoardTouch.cpp's mapping for the panel model's rotation.
@@ -45,6 +50,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "QemuFiles.h"
+#include "QemuKeys.h"
 #include "QemuPanel.h"
 
 namespace {
@@ -140,8 +147,25 @@ void obey(const char* cmd) {
         finger.down = false;
         finger.releaseAt = 0;
         reply(echo);
-    } else if (cmd[0] != 0) {
-        reply("err unknown: tap, hold, down, move, up");
+    } else if (strcmp(cmd, "turn") == 0) {
+        reply(echo);
+    } else if (strcmp(cmd, "still") == 0) {
+        /* Hold the loop at its top, between two frames, for a photograph:
+         * the panel is drawn on directly, and a picture taken at any other
+         * moment may be of half a frame. Until the next line, or two
+         * seconds, which is well inside the firmware's stall line. */
+        reply(echo);
+        const uint32_t since = millis();
+        while (millis() - since < 2000) {
+            if (Serial1.available() > 0) {
+                if (Serial1.read() == '\n') break;
+            } else {
+                delay(1);
+            }
+        }
+        reply("ok go");
+    } else if (cmd[0] != 0 && !GumeQemu::keyCommand(cmd, reply) && !GumeQemu::fileCommand(cmd, reply)) {
+        reply("err unknown: tap, hold, down, move, up, turn, still, key, keydown, keyup, record, has, fill, empty");
     }
 }
 
@@ -215,6 +239,12 @@ esp_err_t __real_i2cRead(uint8_t, uint16_t, uint8_t*, size_t, uint32_t, size_t*)
 esp_err_t __wrap_i2cWriteReadNonStop(uint8_t num, uint16_t address, const uint8_t* wbuff,
                                      size_t wsize, uint8_t* rbuff, size_t rsize,
                                      uint32_t timeOutMillis, size_t* readCount) {
+    if (GumeQemu::isPad(address)) {
+        if (wsize > 0) pointer = wbuff[0];
+        GumeQemu::keyRead(address, pointer, rbuff, rsize, reply);
+        if (readCount != nullptr) *readCount = rsize;
+        return ESP_OK;
+    }
     if (address != FT_ADDRESS) {
         return __real_i2cWriteReadNonStop(num, address, wbuff, wsize, rbuff, rsize,
                                           timeOutMillis, readCount);
@@ -232,14 +262,16 @@ esp_err_t __wrap_i2cWriteReadNonStop(uint8_t num, uint16_t address, const uint8_
 
 esp_err_t __wrap_i2cWrite(uint8_t num, uint16_t address, const uint8_t* buff, size_t size,
                           uint32_t timeOutMillis) {
-    if (address != FT_ADDRESS) return __real_i2cWrite(num, address, buff, size, timeOutMillis);
+    if (address != FT_ADDRESS && !GumeQemu::isPad(address)) {
+        return __real_i2cWrite(num, address, buff, size, timeOutMillis);
+    }
     if (size > 0) pointer = buff[0];  // a probe or a setting: acknowledged
     return ESP_OK;
 }
 
 esp_err_t __wrap_i2cRead(uint8_t num, uint16_t address, uint8_t* buff, size_t size,
                          uint32_t timeOutMillis, size_t* readCount) {
-    if (address != FT_ADDRESS) {
+    if (address != FT_ADDRESS && !GumeQemu::isPad(address)) {
         return __real_i2cRead(num, address, buff, size, timeOutMillis, readCount);
     }
     return __wrap_i2cWriteReadNonStop(num, address, nullptr, 0, buff, size, timeOutMillis,

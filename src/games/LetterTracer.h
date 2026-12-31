@@ -10,8 +10,12 @@
 #pragma once
 
 #include "TracingCourse.h"
+#include "TracingHand.h"
 #include "engine/Game.h"
+#include "engine/TouchSwallow.h"
 #include "ui/Ui.h"
+
+namespace LetterTracerLayout { struct Layout; }
 
 /* The finger-tracing engine, shared by every game that asks a young player to draw a
  * shape by following dots.
@@ -76,8 +80,8 @@ public:
          * because a young player who wants the word they had a moment ago has to be
          * able to get back to it. */
         bool randomStart;
-        /* Whether a sharp reversal inside a stroke -- the top of an A, the
-         * points of an M -- gets an arrow of its own, as well as the numbered
+        /* Whether a sharp reversal inside a stroke -- the points of an M,
+         * the waist of a 3 -- gets an arrow of its own, as well as the numbered
          * arrow every stroke gets at its start.
          *
          * On for printed letters, where a stroke really does change direction
@@ -107,7 +111,45 @@ public:
          * lost. The dot a young player is actually aiming at keeps its own size
          * whatever this is; see NEXT_R. */
         uint8_t dotRadius;
+        /* A tab that is a picture of its letters, for letters the panel's
+         * fonts do not have (Likho's). Its points are tenths of a pixel from
+         * the tab's middle. Null for a tab that says `label`. */
+        const Glyph* tab = nullptr;
+        /* `names` say how a single letter is read, not what the word is: they
+         * are translated as they are drawn, and the copy beside the canvas
+         * shows the letter whole, never a part. */
+        bool lettersOnly = false;
+        /* A stroke whose arrow finds no room still gets its number, alone.
+         * For letters of many strokes (Likho), where a number left out makes
+         * the ones after it read as a mistake. */
+        bool everyNumber = false;
+        /* What stands on the canvas already while an entry is traced: the
+         * letter a matra goes on (Likho). One for each entry of this set, in
+         * the same box as its strokes; one with no strokes adds nothing. Null
+         * for a set where everything drawn is traced. */
+        const Glyph* pale = nullptr;
+        /* What each entry means, said after its name: "nadee: river". In
+         * English here, translated as it is drawn. */
+        const char* const* meanings = nullptr;
+        /* No numbered arrows: a word of a dozen strokes would be more numbers
+         * than word. The ball, the ring at a stroke's start and the guide
+         * arrow still say the order and the way. */
+        bool guideOnly = false;
+        /* A table of this set's own, where `first` counts from its start: a
+         * row of the barakhadi is a part of a table too long for an index
+         * (Likho). Null for the table configure() was given. */
+        const Glyph* own = nullptr;
+        /* What was added to entry 0 to make each entry: "ka + aa = kaa". Null
+         * for an entry said by its name alone. */
+        const char* const* adds = nullptr;
+        /* A run with a beginning and an end that the shell keeps: this set's
+         * tab, Prev at its first entry and Next at its last are the shell's to
+         * answer (takeAsked()). The bar has a part for each entry
+         * (setWritten()). */
+        bool run = false;
     };
+
+    using Hand = TracingHand::Hand;
 
     static constexpr uint8_t NO_ALPHABET = 0xFF;
 
@@ -120,15 +162,15 @@ public:
      * is 512 bytes of static RAM, which on this device is nothing; see
      * CLAUDE.md's memory rule on trading RAM for certainty. */
     static constexpr uint8_t MAX_POINTS = 128;
-    /* Eight. A single letter never needs more than three, and a cursive word
-     * is one stroke plus the marks on its i, j or t -- but a PRINTED word is
-     * every stroke of every letter, and 'kit' is already six. */
-    static constexpr uint8_t MAX_STROKES = 8;
+    /* A cursive word is one stroke plus the marks on its i, j or t, a printed
+     * word every stroke of every letter ('kit' is six), and a Hindi word of
+     * three letters with their matras twelve. */
+    static constexpr uint8_t MAX_STROKES = 12;
     static constexpr uint8_t DEFAULT_SPACING = 20;
     /** Four tabs is what the left column holds; see LetterTracerLayout.h. */
     static constexpr uint8_t MAX_SETS = 4;
     /* One numbered arrow per stroke, plus one per sharp reversal in a set
-     * that asks for those. Print 'M' is the most: one stroke, three turns. */
+     * that asks for those. Print 'M' is the most: two strokes, two turns. */
     static constexpr uint8_t MAX_ARROWS = 12;
     /* Raw points in a word spelled out of an alphabet, x and y counted
      * separately: 96 points. The printed lowercase letters are sparse
@@ -150,10 +192,14 @@ public:
     void configure(const Glyph* glyphs, const Set* sets, uint8_t setCount,
                    int16_t coordW = 200, int16_t coordH = 200);
 
-    /* Back to the first letter of alphabet `set` (the first by default), on
-     * a canvas `w` x `h` -- the shell's display(), which is landscape or
-     * portrait (see LetterTracerLayout.h). */
-    void begin(int16_t w, int16_t h, uint8_t set = 0);
+    /* Back to the first letter of alphabet `set`, or to the one `from` places
+     * after it, laid out for the hand this
+     * player said they use -- or, while they have not said, with the question
+     * up. Guest keeps nothing, so Guest is asked at every begin(). */
+    void begin(AppContext& host, uint8_t set, uint8_t aids, uint8_t from = 0);
+    /* The screen came back without begin(): the finger is long gone, and a
+     * letter nobody has touched shows its way again. */
+    void resume();
 
     /* How much help is drawn: 0 all of it, 1 without the numbered arrows and
      * the guide arrow, 2 without the ghost line and the dots not yet reached
@@ -182,6 +228,31 @@ public:
      * whether it just traced a letter or a whole word. */
     bool takeCompleted();
 
+    /* What a set with `run` leaves to the shell, once per press. */
+    enum class Asked : uint8_t { Nothing, Tab, Before, After };
+    Asked takeAsked();
+    /** Which entry of the set is up, from 0. */
+    uint8_t entry() const { return static_cast<uint8_t>(glyphIndex_ - setFirstIndex()); }
+    /* Open an entry of a set from the shell. The finger that asked may stand
+     * on the first dot by now, so it traces nothing. */
+    void open(uint8_t set, uint8_t entry);
+    /** The entries of a run already written, a bit each, for its bar. */
+    void setWritten(uint16_t entries) { written_ = entries; }
+
+    /* For a screen of the shell's own that keeps the tabs. */
+    /** Every frame while one is up, in place of update(): follow the canvas
+     *  and the finger. True when the canvas turned. */
+    bool behind(Ui::Renderer& tft, const TouchPoint& touch);
+    /** The tab under a press, or -1. */
+    int8_t tabAt(int16_t x, int16_t y) const;
+    void drawTabs(Ui::Renderer& tft) const;
+    /** The player's hand, for where the tabs stand. */
+    TracingHand::Hand hand() const { return hand_; }
+    /* A glyph small: `k` pixels to a unit, (midX, midY) of its box at (cx, cy),
+     * in lines 2r thick. */
+    static void drawSmall(Ui::Renderer& tft, const Glyph& g, float cx, float cy, float k,
+                          float midX, float midY, float r, uint16_t ink);
+
 private:
     struct Pt {
         int16_t x, y;
@@ -201,10 +272,33 @@ private:
         bool numbered;
     };
 
+    /** The layout for the canvas and the hand there are now. */
+    LetterTracerLayout::Layout lay() const;
+    bool upright() const { return canvasH_ > canvasW_; }
+    bool asking() const { return hand_ == Hand::Ask; }
+    /** Both hands, held sideways: the columns turn into copies and back. */
+    bool swapsColumns() const { return hand_ == Hand::Both && !upright(); }
+    void answerHand(AppContext& host, const TouchPoint& touch);
+    void drawQuestion(Ui::Renderer& tft);
+    /* The copy or copies of the letter, green for what is done and yellow for
+     * where to go now. whole: all of it, not only what has moved. */
+    void drawCopies(Ui::Renderer& tft, bool whole);
+    void drawCopy(Ui::Renderer& tft, const Rect& box, bool whole);
+    void drawHands(Ui::Renderer& tft, int16_t x, int16_t cy, uint16_t col) const;
+    /* The dots `a` and `z`, first and last, the copy shows in yellow for the
+     * dot `point` of `stroke`. False when there is nothing to show. */
+    bool copyRun(uint8_t stroke, uint8_t point, uint8_t& a, uint8_t& z) const;
+    /** Nothing of this glyph has been traced yet. */
+    bool untouched() const { return !complete_ && activeStroke_ == 0 && nextPoint_ == 0; }
+    /* The ball that runs the whole way once, before the finger comes. */
+    void startShow();
+    bool showAt(int16_t& x, int16_t& y) const;
+    void moveBall(Ui::Renderer& tft);
+    uint8_t dotCount() const;
     /** The set currently selected. */
     const Set& set() const { return sets_[setIndex_]; }
     /** Switch to set `i` and open it at its starting entry. */
-    void selectSet(uint8_t i);
+    void selectSet(uint8_t i, uint8_t from = 0);
     /** True when the current set spells its entries out of an alphabet. */
     bool spelled() const;
     /** The glyph being traced: from the table, or spelled into RAM. */
@@ -232,10 +326,15 @@ private:
     int16_t scaleX(int16_t nx) const;
     int16_t scaleY(int16_t ny) const;
     /** What is being traced, as text: the letter, or the whole word. */
+    static constexpr uint8_t CAPTION_MAX = 80;
     const char* caption(char* buf, size_t len) const;
+    /** How sign n of a barakhadi row is read, in the language that is up. */
+    const char* syllable(uint8_t n) const;
     void drawCaption(Ui::Renderer& tft);
     /** The finished shape, faintly, as the thing to aim at. */
     void drawGhost(Ui::Renderer& tft);
+    /** What stands there already for this entry, or null. See Set::pale. */
+    const Glyph* paleGlyph() const;
     /* Decide where every arrow for this glyph goes. Called once per glyph,
      * from loadGlyph(); see LetterTracerArrows.cpp. */
     void planArrows();
@@ -265,6 +364,8 @@ private:
      * traces -- one dot at a time, in the order the letter is written. */
     bool stopBox(Rect& out) const;
     void repaintCanvasIn(Ui::Renderer& tft, const Rect& r);
+    Rect strip() const;                          // Layout::strip()
+    void clipToStrip(Ui::Renderer& tft) const;   // ends at resetViewport()
     void placeStop(Ui::Renderer& tft, bool force);
 public:
 #if GUME_HAS_NAV_KEYS
@@ -277,8 +378,11 @@ private:
     void drawTracedSegment(Ui::Renderer& tft, uint8_t from, uint8_t to);
     void drawAllDots(Ui::Renderer& tft);
     void drawProgress(Ui::Renderer& tft);
+    void drawRunProgress(Ui::Renderer& tft);
     void drawCompleteStatus(Ui::Renderer& tft);
     void drawModeTabs(Ui::Renderer& tft);
+    void drawTab(Ui::Renderer& tft, const Rect& r, const char* label, bool active) const;
+    void drawTabPicture(Ui::Renderer& tft, const Rect& r, const Glyph& g, uint16_t ink) const;
     void updatePulsePhase();
     void previousGlyph();
     void nextGlyph();
@@ -360,7 +464,24 @@ private:
 
     uint8_t glyphIndex_ = 0;
     bool complete_ = false;
-    uint32_t completeAt_ = 0;
+
+    Hand hand_ = Hand::Ask;
+    TouchSwallow answered_{TOUCH_DROPOUT_MS};   // the press that answered or asked
+    TracingHand::Tracing tracing_;
+    bool copiesUp_ = false;       // the columns show copies (swapsColumns())
+    bool columnsStale_ = false;
+    /* What the copy has on the panel: how far it was, and the middle of the
+     * part of a word it shows, in canvas pixels. */
+    uint8_t copyStroke_ = 0;
+    uint8_t copyPoint_ = 0;
+    int16_t copyMid_ = INT16_MIN;
+
+    bool showing_ = false;
+    bool showHeld_ = false;       // the press that opened the letter is still down
+    uint16_t showStep_ = 0;       // three to a dot
+    uint32_t showNext_ = 0;
+    bool ballOnPanel_ = false;
+    Rect ball_ = {};
 
     uint32_t lastPulseChange_ = 0;
     bool pulseState_ = false;
@@ -368,6 +489,8 @@ private:
     bool dirty_ = true;
     bool fullDirty_ = true;
     bool justCompleted_ = false;
+    Asked asked_ = Asked::Nothing;
+    uint16_t written_ = 0;
     /* What the panel already shows, so a partial frame can draw only what has
      * appeared since. See the note above render() in the .cpp. */
     uint8_t paintedStroke_ = 0;

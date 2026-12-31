@@ -15,6 +15,7 @@
 #include "engine/AppRegistry.h"
 #include "hal/Board.h"
 #include "hal/BleBeacon.h"
+#include "hal/HearNearby.h"
 #include "hal/PhoneLink.h"
 #include "hal/SecretStore.h"
 #include "AboutPages.h"
@@ -303,7 +304,7 @@ void AboutApp::renderIntro(Flow& f) {
     f.value(tft.textWidth(line, Ui::Type::Text) <= f.widthAt(PARA_GAP, Ui::Type::Text) ? line : FIRMWARE_VERSION,
             Ui::text(), PARA_GAP, Ui::Type::Text);
     /* How many of the games play HERE, and of how many. One program serves
-     * consoles that differ in what they can do, and the ESP32 images leave two
+     * consoles that differ in what they can do, and the ESP32 images leave some
      * games out, so the home screen can hold more tiles than this console
      * plays; a bare "48 games built in" left the other five unexplained.
      * Both numbers are the registry's. Where all of them play, nothing is
@@ -381,7 +382,20 @@ void AboutApp::renderGames(Ui::Renderer& tft, int16_t w) {
     const uint8_t start = static_cast<uint8_t>((page_ - PAGE_FIRST_GAME) * perPage);
     /* Blurbs start at a fraction of the width, not a fixed 118px, so the column
      * does not run off the edge of a 240px portrait screen. */
-    const int16_t blurbX = max<int16_t>(100, static_cast<int16_t>((w * 37) / 100));
+    int16_t blurbX = max<int16_t>(100, static_cast<int16_t>((w * 37) / 100));
+    /* And a page with a longer name on it starts them further along, so that
+     * no game's name is cut: 14 before the name, 4 to its version and 6 after. */
+    for (uint8_t i = 0; i < perPage && start + i < here; ++i) {
+        const AppDefinition& app = playableHereAt(static_cast<uint8_t>(start + i));
+        char version[12] = "";
+        if (app.version() != 0) {
+            snprintf(version, sizeof(version), tr("v%u"), static_cast<unsigned>(app.version()));
+        }
+        const int16_t vw = static_cast<int16_t>(tft.textWidth(version, Ui::Type::Caption));
+        const int16_t end = static_cast<int16_t>(20 + tft.textWidth(tr(app.title()), Ui::Type::Text) +
+                                                 (vw > 0 ? vw + 4 : 0));
+        blurbX = min<int16_t>(max(blurbX, end), static_cast<int16_t>(w / 2));
+    }
     const int16_t blurbMaxW = static_cast<int16_t>(w - blurbX - 16);
 
     for (uint8_t i = 0; i < perPage; ++i) {
@@ -537,6 +551,8 @@ void AboutApp::renderRadios(Flow& f, Board& board) {
     }
     f.para(cfg.sharesActivity ? tr("No name, no profile, no location.") : tr("Never sent: names, scores, progress."),
            Ui::muted(), LINE_GAP, Ui::Type::Caption);
+    const char* wants = HearNearby::words(HearNearby::Words::About);
+    if (wants[0] != '\0') f.para(tr(wants), Ui::muted(), LINE_GAP, Ui::Type::Caption);
 }
 
 /* PHONES IN THE ROOM, on a console that serves them (hal/PhoneLink.h). The
@@ -641,6 +657,9 @@ void AboutApp::renderTraffic(Flow& f, Board& board) {
            Ui::Type::Caption);
     f.para(tr("An administrator can read it in\nSystem Info, on the Traffic tab."), Ui::muted(), 12,
            Ui::Type::Caption);
+    /* The other record only the administrator reads (engine/PlayRecord.h). */
+    f.para(tr("Scores is for players. Progress, eight weeks of\nhow they get on, is only for the administrator\nand never leaves this console."),
+           Ui::muted(), 12, Ui::Type::Caption);
 }
 
 /* WHERE THE WI-FI PASSWORD LIVES, said on the device rather than only in a

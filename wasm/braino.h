@@ -140,8 +140,30 @@ BRAINO_IMPORT("mark")       void braino_mark(const char* s, int32_t len);
  * nothing Guest saves is kept (the console slot excepted, as for every game
  * across consoles). No name of anybody's is ever given to an app. */
 
+/* What is too much to hold, a piece at a time: pictures, questions, levels.
+ * They are data1.bin to data8.bin in the game's folder, 1 MB together at the
+ * most, and its game.wasm has to name them: Braino's own tools do that as they
+ * pack a game with the files beside its source, and for one compiled by hand
+ * `python tools/game_maker/card.py files <folder>` does, in a copy of Braino's
+ * repository, each time game.wasm or a file changes. A game.wasm that names
+ * none gets -1 for every read. Reads `len` bytes, 4096 at the most, of
+ * data<file>.bin from `at`, and returns how many there were: fewer, or 0, at
+ * the end of the file, -1 when it cannot be read now. Always be ready for -1:
+ * the card may be out, and an ESP32 board opens its card for each piece only
+ * with 17 KB of its memory free, 14,520 bytes of them in one block. The
+ * smallest boards have 21 KB for a game when their Wi-Fi is set up, so there
+ * every read is -1: have something to show without the file. Reading takes
+ * tens of milliseconds on a board: once a question, never every frame. API 2. */
+BRAINO_IMPORT("file_read")    int32_t braino_file_read(int32_t file, int32_t at, void* dst, int32_t len);
+
 /* Four slots of at most 512 bytes. A load fills `len` bytes only if that
- * many were saved: give it the same size the save did. */
+ * many were saved: give it the same size the save did. A save can be dropped,
+ * and a load find nothing though something was saved: an ESP32 board opens
+ * its card only with 17 KB of memory free, 14,520 bytes of them in one block,
+ * and the smallest boards have 21 KB for a game when their Wi-Fi is set up. So
+ * there a game that takes more than 4 KB keeps nothing in these slots, nor in
+ * the console's below: be playable from the beginning. What could not be
+ * loaded is not saved over. The best score is kept there too. */
 BRAINO_IMPORT("store_load")   int32_t braino_store_load(int32_t slot, void* dst, int32_t len);
 BRAINO_IMPORT("store_save")   void braino_store_save(int32_t slot, const void* src, int32_t len);
 /* The console's slot: a game being played against another console, which
@@ -150,7 +172,8 @@ BRAINO_IMPORT("console_load") int32_t braino_console_load(void* dst, int32_t len
 BRAINO_IMPORT("console_save") void braino_console_save(const void* src, int32_t len);
 BRAINO_IMPORT("console_clear") void braino_console_clear(void);
 /* The player's best score at this app; score_best() keeps `value` if it
- * beats it and says whether it did. */
+ * beats it and says whether it did. Where there is no room to open the card
+ * it is written as the game closes. */
 BRAINO_IMPORT("score_get")    int32_t braino_score_get(void);
 BRAINO_IMPORT("score_best")   int32_t braino_score_best(int32_t value, int32_t lower_is_better);
 

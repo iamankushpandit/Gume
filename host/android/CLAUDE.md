@@ -8,14 +8,16 @@ Android 9) and a **Samsung Galaxy Tab A 8.0** (SM-T350, 32-bit, Android 7.1).
 desktop and for the RG40XX V, into `libbraino.so`. The system's own
 `android.app.NativeActivity` loads it, through a subclass that only passes on
 the Home key. An APK here is a manifest, one native library, one resource
-file and **seven small Java classes** -- `java/.../BrainoActivity.java`, that subclass;
+file and **eight small Java classes** -- `java/.../BrainoActivity.java`, that subclass;
 `java/.../BrainoBle.java`, the Bluetooth API's callbacks (see Radios below);
 `java/.../BrainoScreen.java`, which hands the screen to Android while
 Braino sleeps (see Sleep below); `java/.../BrainoHotspot.java`, a
 local-only hotspot for phones on a tablet with HDMI and no network (see Input below); and `java/.../BrainoCards.java`, the
 removable volumes a card's games are on (see Games from a card below);
-and `java/.../BrainoKiosk.java` with `BrainoAdmin.java`, keeping the tablet on
-Braino (see Keeping the tablet on Braino below).
+`java/.../BrainoKiosk.java` with `BrainoAdmin.java`, keeping the tablet on
+Braino (see Keeping the tablet on Braino below); and
+`java/.../BrainoHear.java`, whether Android lets Braino hear other consoles
+(see Radios below).
 
 ```powershell
 powershell -File host/android/build.ps1            # build/android/braino.apk
@@ -86,6 +88,7 @@ these from `host/src/`:
 | `HostDeviceIdentity.cpp` | `src/HostDeviceIdentityAndroid.cpp` | An app reads no processor serial; the identity comes from what Android gives it |
 | `HostEvdevKeys.cpp` | not built | An app reads no `/dev/input`; Android hands it the keys |
 | `HostScreenPin.cpp` (nothing to pin) | `src/HostScreenPinAndroid.cpp` | Android's screen pinning and device owner, through `BrainoKiosk` |
+| `HostHearNearby.cpp` (nothing in the way) | `src/HostHearNearbyAndroid.cpp` | Android's location permission and switch stand before every scan; what they say, the question and the page, through `BrainoHear` (`HearNearby`, issue 437) |
 
 Everything else in `host/src/` and `host/shim/` is the desktop's own file.
 
@@ -403,6 +406,36 @@ with `getifaddrs()`, as the interface that came up with it.
 Where phones are offered, the button, badge, card and stage are blended into
 the window's RGB565 buffer in `present()`.
 
+## Played in Google's emulator
+
+`ci.yml` plays the shared tests on this app (`tools/walk_test.py --on
+android`, `tools/driver_android.py`; [docs/TESTING-A-PLATFORM.md](../../docs/TESTING-A-PLATFORM.md)).
+`tools/android_emulator.sh` builds the app for them and starts the emulator:
+**a build for that emulator's processor alone**, `x86_64`, with
+`-DBRAINO_TEST_HOOKS=ON`, which `CMakeLists.txt` refuses for the two
+processors a device has. It is gone with the runner; no workflow keeps it.
+**The emulator, its `adb` and the Android 11 in it are one version each, held
+to its SHA-256** (`PINNED` in the script), never the newest of the day, which
+could stop a release with nothing changed here.
+`src/AndroidTestKeys.h` is what the hooks add here: a phone's keys go to the
+PC's own `HostInput`, because a tablet has no selector for a test to find its
+way by. A test's finger is Android's own (`adb shell input`), so the touch
+path is the one a player's finger takes. In every other build each function
+in that file is empty.
+
+**A crash is never a pass.** Android starts a home app that died again, so the
+driver asks once more before it ends the app, and where a test makes Braino
+start again (Reset device) it reads how Android says the old process ended:
+its own exit with status 0, which is `HostPlatform::restart()`, and nothing
+else. `tools/android_crash_test.py` kills and stops the app at those moments,
+in the same job.
+
+A change waits for the setup and Word Search alone. The long sections of the
+walk (`--only guest`, `admin`, `splash`, `small`, `party`) are a job each at
+night and before a release: `android.yml`'s `everything`, which `release.yml`
+sets and `ci.yml` sets when it is started by hand or by the night.
+`check_release_gate.py` holds that list to `one_console()`'s.
+
 ## Radios and the network
 
 - **Bluetooth is Android's, asked through its own BLE API.**
@@ -473,9 +506,31 @@ the window's RGB565 buffer in `present()`.
   host build's own random radio id, as on every host build.
 - **Scanning needs location, as Wi-Fi names do.** Android 6 and later deliver
   BLE scan results to an app only with `ACCESS_FINE_LOCATION`, which
-  `build.ps1 -Install` grants. The device's location setting itself need not
-  be on: the Tab A, with location off, hears consoles. Braino never reads a
-  location. If the
+  `build.ps1 -Install` grants, and, as a rule, only while the device's
+  location is on, which it switches on too, to a kind the device has. This
+  file once said that the switch need not be on, from a look at the Tab A
+  (Android 7.1); on the Portal+ (Android 9) it must be, and one whose location
+  stood on GPS only, with no GPS in it, heard nobody for six days and said
+  "Listening: Yes" (issue 437). `BrainoHear` asks whether it is on, never where
+  the device is, and `check_privacy.py` holds it to the three calls that can
+  answer that. Nearby, Settings and the setup say what is in the way, with one
+  button: Android's question, or its page. Android asks by itself only as
+  Nearby is switched on. On a tablet locked as a full kiosk that page is not
+  in the lock's list and may not open; the log says so.
+- **A scan is stopped before Android can pause it.** Android 9 pauses a scan
+  with no filter while location is off or the screen is dark, and when an app
+  dies it cleans up only among the scans that are running
+  (`GattService$ScannerDeathRecipient` looks in the regular and the batch
+  queue, not among the paused). So every install, crash or restart under a
+  dark screen left one behind for ever: the Portal+ counted 22 scans started
+  and none stopped, each start a new process and no stop ever sent. Now
+  `HearNearby::mayListen()` is no there, and the scan is stopped at once and
+  started again after; nothing is lost, because Android hears nothing then. A
+  stop that does not arrive is logged, keeps its number and is sent again.
+  Scans an older Braino left go with Bluetooth: switch it off and on, or
+  restart the device. `test/host/hear_nearby_test.cpp` has a stand-in for that
+  service.
+- **Bluetooth off on the tablet.** If the
   owner turns the beacon on while Android's Bluetooth is off, Braino turns it
   on, as the desktop build powers its controller up. **At boot Android is
   usually still turning it on** (`STATE_TURNING_ON`), and on the Tab A its own
@@ -524,9 +579,9 @@ the window's RGB565 buffer in `present()`.
   the network it is on, and what a scan found, only if it holds
   `ACCESS_FINE_LOCATION` and location is on. Braino never asks where the
   device is; the permission is what Android puts in front of Wi-Fi names.
-  An app normally asks for it in one of Android's dialogs, which Braino, as
-  the whole device, never shows, so `build.ps1 -Install` grants it
-  (`adb shell pm grant`). Without it the link still works and the clock still syncs; the network's name reads
+  `build.ps1 -Install` grants it (`adb shell pm grant`); on a tablet set up
+  without the cable Android's own question comes up when Nearby is switched
+  on, and nowhere else. Without it the link still works and the clock still syncs; the network's name reads
   empty and a scan finds nothing.
 - **HTTP through libcurl, built here, HTTP only.** Android ships no libcurl,
   so `CMakeLists.txt` builds a pinned one with every optional feature off.

@@ -22,6 +22,7 @@ and the listings disagree. A game from a card may state its version in its
 |---|---|---|---|---|
 | `animals` | Animals | 1 | | The game as it first came. |
 | `backgammon` | Backgammon | 1 | | The game as it first came. |
+| `bodysystems` | Body Systems | 1 | 5.17.0 | The game as it first came. |
 | `botany` | Botany | 1 | | The game as it first came. |
 | `calendar` | Calendar | 1 | | The game as it first came. |
 | `chess` | Chess | 1 | | The game as it first came. |
@@ -43,6 +44,7 @@ and the listings disagree. A game from a card may state its version in its
 | `go` | Go | 1 | | The game as it first came. |
 | `grewords` | GRE Words | 1 | | The game as it first came. |
 | `humanbody` | Human Body | 1 | | The game as it first came. |
+| `likho` | Likho | 1 | | The game as it first came: the letters, the matras, the barakhadi and thirty-two words, to trace. |
 | `ludo` | Ludo | 1 | | The game as it first came. |
 | `mancala` | Mancala | 1 | | The game as it first came. |
 | `math` | Math | 1 | | The game as it first came. |
@@ -50,6 +52,7 @@ and the listings disagree. A game from a card may state its version in its
 | `memory` | Memory | 1 | | The game as it first came. |
 | `microku` | Microku | 1 | | The game as it first came. |
 | `mirabble` | Mirabble | 1 | | The game as it first came. |
+| `mixbag` | Mix Bag | 1 | | The game as it first came. |
 | `money` | Money | 1 | | The game as it first came. |
 | `mosaic` | Mosaic | 1 | | The game as it first came. |
 | `multiply` | Multiply | 1 | | The game as it first came. |

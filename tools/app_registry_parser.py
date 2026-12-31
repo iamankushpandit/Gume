@@ -43,6 +43,7 @@ class AppInfo:
     source_file: str
     score: ScoreInfo | None
     version: int = 0    # the game's own version (AppMetadata::version, issue 191)
+    first_version: bool = False
 
 
 @dataclass(frozen=True)
@@ -176,9 +177,10 @@ def parse_metadata_file(path: str) -> tuple[dict[str, dict], dict[str, str]]:
     for match in re.finditer(r"constexpr\s+AppMetadata\s+(\w+)\s*=\s*\{(.*?)\};", text, re.S):
         name = match.group(1)
         fields = split_fields(match.group(2))
-        if len(fields) != 11:
-            raise ValueError("%s: AppMetadata %s has %d fields, not 11: a listing states its "
-                             "version last (issue 191)" % (path, name, len(fields)))
+        if len(fields) not in (11, 12):
+            raise ValueError("%s: AppMetadata %s has %d fields, not 11 or 12: a listing states its "
+                             "version last (issue 191), and after it only that it is a first one"
+                             % (path, name, len(fields)))
         score = None
         score_ref = fields[6].strip()
         if score_ref != "nullptr":
@@ -198,6 +200,7 @@ def parse_metadata_file(path: str) -> tuple[dict[str, dict], dict[str, str]]:
             "index": parse_int(fields[8]),
             "default_visible": parse_bool(fields[9]),
             "version": parse_int(fields[10]),
+            "first_version": len(fields) == 12 and parse_bool(fields[11]),
             "source_file": game_source(text, match.start(), path),
         }
 
@@ -244,6 +247,9 @@ def playable_apps_in_registry_order() -> list[AppInfo]:
                 raise ValueError("%s declares a listing; listings live in src/catalog/GameListings.cpp" % path)
             metadata_defs.update(defs)
             function_to_metadata.update(funcs)
+    # The accessors: LISTING(memoryAppMetadata, MEMORY_METADATA) in the header.
+    function_to_metadata.update(
+        re.findall(r"^LISTING\((\w+),\s*(\w+)\)", read("src", "catalog", "GameListings.h"), re.M))
 
     registry = read("src", "engine", "AppRegistry.cpp")
     legacy = re.search(
@@ -279,6 +285,7 @@ def playable_apps_in_registry_order() -> list[AppInfo]:
                 source_file=data["source_file"],
                 score=data["score"],
                 version=data["version"],
+                first_version=data["first_version"],
             )
         )
     return apps

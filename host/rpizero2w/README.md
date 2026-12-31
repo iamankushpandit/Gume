@@ -280,11 +280,24 @@ starts each in QEMU and fails unless both hold that commit.
 
 ### In CI
 
-`.github/workflows/pi-image.yml` builds it on a pull request or a push to
+`.github/workflows/pi-image.yml` builds it on a push to
 `main` or `dev` that reaches anything the Pi images are built from
-(`tools/card_inputs.py`'s `PI_TRIGGER_PATHS`), about an hour from
-source, and `release.yml` calls it on every release. It then boots the
-image once in QEMU (`tools/pi_qemu_smoke.sh`), which can show that the kernel
+(`tools/card_inputs.py`'s `PI_TRIGGER_PATHS`), on a pull request that changes
+the platform (`PI_PULL_REQUEST_PATHS`), in full every Monday, and
+`release.yml` calls it on every release.
+
+**Most runs build only Braino**, on an *OS base*: what a full build on `dev`
+or `main` left, without Braino. `host/rpizero2w/os-base.sh` cuts it down and
+names it, for this board and the Zero W, as `host/rg40xxv/os-base.sh` does
+for the RG40XX V, whose [README](../rg40xxv/README.md) says how it works and
+what to watch. A full build takes 70 to 100 minutes on a runner, one on a base three to five minutes.
+`python3 tools/card_inputs.py --board rpizero2w explain` lists which files
+are the OS; the Zero W's (`--board rpizerow`) include this tree's overlay and
+`busybox.fragment`. The kernel's tree is kept without what was compiled in
+it: it holds no root filesystem here, so nothing links it again, and only
+`post-build.sh` and Buildroot read it.
+
+Either way the run then boots the image once in QEMU (`tools/pi_qemu_smoke.sh`), which can show that the kernel
 boots, the system mounts, the init scripts run, every kernel module the
 boot loads is accepted, and Braino runs: the test puts `braino.selftest=1`
 on the kernel's command line, `braino-run` starts Braino with no display
@@ -466,7 +479,8 @@ partition, readable from any Linux machine: `braino.log` (Braino),
        network is up about two minutes later. Put a phone on that and join
        the home network from it as in step 3. The scan lists what was there
        before (`scan from the list read before the console's own network`),
-       and the join takes that network away from the phone, as it should.
+       and the join asks first, on the television and on the phone if it is
+       the remote; Join then takes that network away from the phone.
     7. On the home network, press Reset device twice in Settings. The log has
        `[reset] erasing all stored data` and `the network is left and
        forgotten`, then the new start and `[hotspot] up`: the console is as

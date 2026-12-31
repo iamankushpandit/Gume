@@ -320,7 +320,13 @@ constexpr Part partFor(char c) {
          : Part::Gap;
 }
 
-/* What a part is called on its button: six letters at most. */
+/* What a part is called on its button: six letters at most, and in a
+ * translation no wider than TRAY_NAME_ROOM, in pixels of the canvas, which is
+ * what is left between the part's picture and the button's frame. A switch,
+ * a cell in Russian, a bulb and an eraser in Portuguese are wider, so each has a form of its
+ * own ("a part's button" in lang/); the lesson's card says the whole word.
+ * circuits_course_test.cpp measures every language. */
+constexpr int TRAY_NAME_ROOM = 38;
 inline const char* partName(Part p) {
     switch (p) {
         case Part::Wire: return Lang::key("Wire");

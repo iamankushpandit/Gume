@@ -87,6 +87,8 @@ The first player added is the administrator: the runtime adds one as a new conso
 
 `storageTelemetry()` reports default-partition NVS entries plus the application and watchdog namespace entry counts. System Info -> Memory shows that data with 80% warning and 92% critical soft quota thresholds. Do not call it from per-frame render paths; it enumerates flash-backed metadata.
 
+**The data partition must never be left to fill** (issue 442). Players' practice and progress records are files on it (`DataFiles`), and the core's littlefs 2.9.0 divides by zero in the line that reports there is no space (`lfs.c:689-691`, `lfs_alloc()`), because `esp_littlefs.c:945` mounts with a block count of 0. Two things stand in front of that, and both stay until a core with littlefs 2.9.3 or later is taken. `DataFiles::write()` asks `DataRoom.h` (pure, `test/host/data_room_test.cpp`): a new record leaves 8 blocks free, one that is kept already is written again down to 4, and where there is no room the player's record written longest ago goes, whoever's it is, or, if that would not be enough, the write is refused and nothing goes. And `__wrap_lfs_mount` (`DataFilesEsp32.cpp`, `-Wl,--wrap=lfs_mount` in `[common]`) puts the block count where the division reads it, so that any other writer -- a bench's card game -- gets an error and not a restart. A new record goes through `DataFiles::write()`, never `LittleFS` itself; a new kind of record is named `p<slot>-...`, or it is never given up; and more records per player means working out the year again in that test: today five players take 88 of 112 blocks. `usedBytes()` walks the whole file system, so a screen reads it in `begin()`; `write()` does it once a record, which is why no record is written on the frame of an answer. And `write()` looks at the size of what it wrote before it lets it take the old one's place: a record's end reaches the flash as the file is closed, and the core's `File::close()` does not say that it failed.
+
 `factoryReset()` leaves the Wi-Fi network, removes the practice files, clears the application namespace, has the platform erase what it keeps besides (`SecretStore::eraseAll()`: on a board the whole NVS partition, because a cleared key's bytes stay readable in the flash until something is written over them) and reboots. The watchdog's crash record is put back round that (`Watchdog::keepRecordThrough()`).
 
 ### Touch
@@ -210,6 +212,41 @@ pure sines except BELL's soft octave. Five things are load-bearing:
   (`synthSetNoteFloor()`), where a note left to fall further only buzzes.
 - **Mute fades the notes in 4 ms**, as `synthFadeOut()` fades the rest.
 
+**Other sets of sounds are Linux's and Android's alone** (`SoundSets.h`, the
+owner's decision of 29 December 2026). `GUME_SOUND_SETS`, switched on in
+`host/cmake/BrainoSources.cmake` and nowhere else, brings in
+`host/src/HostSoundSets.cpp`, the list of them, and `host/src/soundsets/`, one
+file a set: scripts for the same words on timbres of their own, numbered on
+from `TIMBRE_COUNT` by the set's id. A second overtone, which metal, a string
+and a drum's skin need, is in the synthesiser behind the same macro. On a board every answer
+in the header is a constant and every branch folds away -- no set, no control,
+no console row, no word in a language table, and
+`check_platforms.py --elf` refuses an image with a symbol of it. It is a macro
+and not a function per platform because a function is bytes, and the boards'
+flash has none to spare. Four things to keep:
+
+- **Set 0 is `BoardAudioCues.cpp`, and a set changes no sample of it.**
+  `test/host/sound_sets_test.cpp` holds a print of every one of its sounds.
+- **The mute gate stays the one door**: `playSound()` asks for the set's script
+  after it, and falls through to the default for what a set leaves out, which
+  is the spoken phrase and `NoteHold`.
+- **A set is held to the default, word by word**: the same meaning and
+  direction, about its length and loudness (the test measures both, by ear's
+  weighting rather than by peak), nothing shrill, and the pads' and the piano's
+  own pitches.
+- **A new `Sound` needs a script in every set.** The switches there have no
+  default case, and the test fails on a set without one.
+
+`Board::soundSet()` is a device setting like the volume (NVS `sndSet`, RAM
+mirror). It is a place in the list, or `SoundSets::asTheTheme()`, the choice
+after the last; `soundSetPlaying()` is the set heard, worked out from
+`Ui::currentTheme()`, the theme on the panel, so a player's own counts and the
+player picker sounds like the console's. What is stored is the
+set's id, which is never given again: **a set is taken out by taking its line
+out of `SETS`**, every other console keeps its choice, and a console or a theme
+that had the one that went plays the default. `FITS` beside it names a set for
+every theme, once, held by a static_assert.
+
 `host/sound/` renders every cue to WAV through these same files (see
 `host/CLAUDE.md`), and `test/host/audio_synth_test.cpp` fails on a step any
 Note shape makes.
@@ -326,7 +363,14 @@ what the last look found, not a mount.
 - **A hold blocks**, tens of milliseconds for a mount, so it belongs in a
   screen's `begin()` or on a task (`WasmFiles`' look, every ten seconds
   while the launcher is up or the setup gives players their games, on a
-  board that has a slot), never in `update()` or `render()`.
+  board that has a slot), never in `update()` or `render()`. The one
+  exception is a game from a card reading a piece of its own data file or its
+  saves (`WasmFiles::dataRead()`, `saveRead()`, `saveWrite()`): the game asks
+  inside its frame, so the hold is there too. Each such call mounts, does one
+  piece of at most 4 KB and lets go before it returns; it asks
+  `WasmBudget::cardFits()` before the card is touched, and it runs through
+  `WasmRun::cardWork()`, which starts the watchdog again round it and charges
+  a call no more than five seconds of waiting. Nothing else may.
 - **Balance every hold**, on every return. `drawBmp()` and
   `ContentLoader` do it with a small struct whose destructor lets go.
 - **`SD.begin()` and `SD.end()` appear in `Board.cpp` and nowhere else.**
@@ -995,6 +1039,16 @@ Three properties are contract, not incidental:
 - **Passive scan.** Never transmits a scan request, so listening adds nothing to what the device puts on air.
 - **Both tests.** A peer must match the `Braino-` name prefix *and* decode as our manufacturer block at a known version.
 - **Zero allocation.** Fixed eight-entry table; the advertisement is parsed straight out of the controller's buffer rather than through the library's `std::string` accessors, and `setMaxResults(0)` stops NimBLE keeping its own results vector. The callback runs on the NimBLE host task at whatever rate the air is busy — exactly the churn that fragments this heap.
+
+**Whether it may listen is the platform's to say, and never assumed.**
+`HearNearby.h` is the interface: a board and Linux answer yes, and Android
+answers from its location permission and switch, without which it delivers
+nothing and says nothing (issue 437). `follow()`, every frame, starts the scan
+when it is wanted and may run and stops it when either is no longer so, by
+`HearNearby::next()`; a stop the platform did not take is asked for again a
+second later, because `isScanning()` stays true until it arrives. A screen
+that says "listening" asks `NearbyPlay::active()`, which asks `now()`.
+Sending is not touched: the beacon goes on, and a poke still leaves.
 
 The table is written from the host task and read from the loop task, so every touch of it sits inside a `portMUX` critical section, and `at()` returns **by value**. `startScan()`/`stopScan()` take a `Watchdog::Pause` for the same reason `BleBeacon` does.
 

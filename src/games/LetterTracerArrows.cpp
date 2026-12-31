@@ -55,6 +55,13 @@ constexpr int16_t LABEL_HALF_H = 4;
 constexpr int16_t LABEL_R = 4;
 /* Anything below this is an arrow drawn over a stroke. Better none at all. */
 constexpr float LAST_RESORT = 2.0f;
+/* A number with no arrow stands this far from its stroke's start -- just past
+ * the start ring -- and may touch nothing. */
+constexpr float NUMBER_NEAR = 12.0f;
+constexpr float NUMBER_FAR = 15.0f;
+constexpr float NUMBER_CLEAR = 0.0f;
+/* How much nearer another stroke may be before a label reads as that one's. */
+constexpr float STRAY_BY = 1.0f;
 
 struct Candidate {
     float tailX, tailY, tipX, tipY, labelX, labelY;
@@ -145,6 +152,18 @@ float LetterTracer::clearance(float x, float y, float floor) const {
             }
         }
     }
+    /* A letter that stands there already is as much in the way. */
+    const Glyph* p = paleGlyph();
+    for (uint8_t s = 0; p != nullptr && s < p->strokeCount; ++s) {
+        const int16_t* at = p->strokes[s].pts;
+        for (uint8_t i = 0; i + 1 < p->strokes[s].count; ++i, at += 2) {
+            const float d2 = segDist2(x, y, scaleX(at[0]), scaleY(at[1]), scaleX(at[2]), scaleY(at[3]));
+            if (d2 < best) {
+                best = d2;
+                if (best < stop) return sqrtf(best);
+            }
+        }
+    }
     return sqrtf(best);
 }
 
@@ -177,7 +196,7 @@ void LetterTracer::updateGuide() {
     if (len2 < 0.5f) return;
     const float ux = dx / len2;
     const float uy = dy / len2;
-    const Layout l = layoutFor(canvasW_, canvasH_);
+    const Layout l = lay();
 
     float bestClear = -1.0e9f;
     for (int8_t side = 1; side >= -1; side -= 2) {
@@ -221,6 +240,7 @@ void LetterTracer::planArrows() {
     arrowCount_ = 0;
     if (glyphs_ == nullptr) return;
     const Glyph& g = glyph();
+    const bool numbers = setCount_ == 0 || !set().guideOnly;
     const bool turns = setCount_ > 0 && set().turnArrows;
 
     /* Every stroke's box, and the whole glyph's middle, once per glyph. */
@@ -246,7 +266,7 @@ void LetterTracer::planArrows() {
     const float cx = (minX + maxX) / 2.0f;
     const float cy = (minY + maxY) / 2.0f;
 
-    for (uint8_t s = 0; s < g.strokeCount && s < MAX_STROKES; ++s) {
+    for (uint8_t s = 0; numbers && s < g.strokeCount && s < MAX_STROKES; ++s) {
         const Stroke& st = g.strokes[s];
         if (st.count < 2) continue;
 
@@ -290,7 +310,7 @@ void LetterTracer::planArrows() {
 void LetterTracer::placeArrow(uint8_t s, float arc, bool numbered, float cx, float cy) {
     if (arrowCount_ >= MAX_ARROWS) return;
     const Stroke& st = glyph().strokes[s];
-    const Layout l = layoutFor(canvasW_, canvasH_);
+    const Layout l = lay();
 
     /* The point `dist` pixels along the stroke, by walking its segments. */
     auto pointAt = [&](float dist, float& px, float& py) {
@@ -398,6 +418,22 @@ void LetterTracer::placeArrow(uint8_t s, float arc, bool numbered, float cx, flo
         return true;
     };
 
+    /* Whether a label at (x, y) reads as another stroke's: that one is nearer.
+     * Asked only where strokes stand as close as two slants on one letter. */
+    auto strays = [&](float x, float y) {
+        if (!set().everyNumber) return false;
+        float own = 1.0e9f, other = 1.0e9f;
+        for (uint8_t k = 0; k < strokeCount_; ++k) {
+            for (uint8_t i = 0; i < strokeLen_[k]; ++i) {
+                const Pt& a = pts_[strokeStart_[k] + i];
+                const Pt& b = i + 1 < strokeLen_[k] ? pts_[strokeStart_[k] + i + 1] : a;
+                float& nearest = k == s ? own : other;
+                nearest = min(nearest, segDist2(x, y, a.x, a.y, b.x, b.y));
+            }
+        }
+        return sqrtf(other) + STRAY_BY < sqrtf(own);
+    };
+
     Candidate best{};
     bool found = false;
     /* Outside first, then inside; the first clear candidate wins. */
@@ -406,6 +442,7 @@ void LetterTracer::placeArrow(uint8_t s, float arc, bool numbered, float cx, flo
             Candidate c{};
             bool outside = false;
             if (!candidate(k, c, outside) || outside != (pass == 0)) continue;
+            if (strays(c.tailX, c.tailY)) continue;
             if (measure(c, ARROW_CLEAR) >= ARROW_CLEAR) {
                 best = c;
                 found = true;
@@ -419,14 +456,42 @@ void LetterTracer::placeArrow(uint8_t s, float arc, bool numbered, float cx, flo
         for (uint8_t k = 0; k < CANDIDATES; ++k) {
             Candidate c{};
             bool outside = false;
-            if (!candidate(k, c, outside)) continue;
+            if (!candidate(k, c, outside) || strays(c.tailX, c.tailY)) continue;
             const float clear = measure(c, -1.0e9f);
             if (clear > bestClear) {
                 best = c;
                 bestClear = clear;
             }
         }
-        if (bestClear < LAST_RESORT) return;
+        if (bestClear < LAST_RESORT) {
+            /* No room for an arrow. A stroke's number is what a player counts
+             * by, so it stands alone at the clearest place round the start:
+             * tail and tip in one point, which draws no shaft. */
+            if (!numbered || !set().everyNumber) return;
+            bestClear = -1.0e9f;
+            constexpr uint8_t WAYS = 16;
+            float px, py;
+            pointAt(arc, px, py);
+            /* Nearer its own stroke than any other if it can be, and anywhere
+             * clear if it cannot. */
+            for (uint8_t pass = 0; pass < 2 && bestClear < NUMBER_CLEAR; ++pass) {
+                for (uint8_t k = 0; k < WAYS * 2; ++k) {
+                    const float turn = (k % WAYS) * (6.2832f / WAYS);
+                    const float off = k < WAYS ? NUMBER_NEAR : NUMBER_FAR;
+                    Candidate c{};
+                    c.labelX = c.tailX = c.tipX = px + cosf(turn) * off;
+                    c.labelY = c.tailY = c.tipY = py + sinf(turn) * off;
+                    c.numbered = true;
+                    if (pass == 0 && strays(c.labelX, c.labelY)) continue;
+                    const float clear = measure(c, -1.0e9f);
+                    if (clear > bestClear) {
+                        best = c;
+                        bestClear = clear;
+                    }
+                }
+            }
+            if (bestClear < NUMBER_CLEAR) return;
+        }
     }
 
     Arrow& a = arrows_[arrowCount_++];

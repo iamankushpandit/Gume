@@ -56,7 +56,6 @@ private:
     Rect imageRect(int16_t w, int16_t h) const;
 
     void startLevel();
-    bool canOffer(const StateFact* cand) const;
     void makeOptions();
     void shuffleOptionsForBonus();
     void newQuestion();

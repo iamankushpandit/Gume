@@ -296,6 +296,15 @@ def check(problems):
     # what each one changed (issue 191).
     check_versions(apps, problems)
 
+    # 11. Every quiz feeds Mix Bag, or says why it does not (issue 288).
+    check_quizzes(apps, problems)
+
+    # 12. A first version says so in its blurb, and no other game does.
+    for app in apps:
+        if app.first_version != app.blurb.startswith("First version"):
+            problems.append("%s: its listing says it is %sa first version and its blurb does not agree"
+                            % (app.id, "" if app.first_version else "not "))
+
 
 VERSIONS_DOC = ("docs", "GAME-VERSIONS.md")
 # | <id> | <game> | <version> | <release> | <what changed> |
@@ -343,6 +352,62 @@ def check_versions(apps, problems):
                             "(one row for each version from 1)"
                             % ("/".join(VERSIONS_DOC), game_id, version,
                                ", ".join(map(str, have)) or "no row"))
+
+
+
+LONG_TABLE = 60     # lines
+
+
+def check_quizzes(apps, problems):
+    """Mix Bag's rules: a quiz added later joins by itself, and is not left out."""
+    known = {app.id for app in apps}
+    # Every game either gives its questions in the shared form, so Mix
+    # Bag asks them, or says why it does not (QuizProviders.cpp).
+    providers = re.sub(r"#define.*(?:\\\n.*)*", "",
+                       read("src", "engine", "QuizProviders.cpp"))
+    given = re.findall(r'GUME_QUIZ\("([a-z0-9]+)"', providers)
+    reasons = re.findall(r'GUME_NO_QUIZ\("([a-z0-9]+)",\s*"([^"]*)"\)', providers)
+    answered = given + [game_id for game_id, _ in reasons]
+    for game_id in sorted(set(answered)):
+        if answered.count(game_id) > 1:
+            problems.append("QuizProviders.cpp: '%s' is there more than once" % game_id)
+        if game_id not in known:
+            problems.append("QuizProviders.cpp: '%s' is not a playable game" % game_id)
+    for game_id, why in reasons:
+        if len(why.strip()) < 5:
+            problems.append("QuizProviders.cpp: '%s' has no reason beside it" % game_id)
+    for app in apps:
+        if app.id not in answered:
+            problems.append(
+                "QuizProviders.cpp: '%s' has neither a quiz provider (GUME_QUIZ) "
+                "nor a reason it has none (GUME_NO_QUIZ)" % app.id)
+
+    # And Mix Bag knows none of them: a quiz named in its files is one a
+    # new quiz would have to be added beside.
+    games = os.path.join(ROOT, "src", "games")
+    for name in sorted(os.listdir(games)):
+        if not name.startswith("MixBag"):
+            continue
+        text = read("src", "games", name)
+        for header in re.findall(r'#include "(?:games/)?(\w+(?:Course|Quiz|Data))\.h"', text):
+            problems.append("%s includes %s.h: Mix Bag asks providers and names no quiz"
+                            % (name, header))
+        for game_id in sorted(known - {"mixbag"}):
+            if '"%s"' % game_id in text:
+                problems.append("%s names the game '%s': Mix Bag names no quiz" % (name, game_id))
+
+    # A course a provider uses is compiled into the quiz and into
+    # QuizProviders.cpp. A long table that is not inline is then in the image
+    # twice: five of them cost the ESP32 boards 26 KB before anybody looked.
+    askers = [name for name in os.listdir(games) if name.endswith("Quiz.h") or name == "ElementsQuestions.h"]
+    courses = {header for name in askers
+               for header in re.findall(r'#include "(?:games/)?(\w+Course\.h)"', read("src", "games", name))}
+    for header in sorted(courses):
+        for table in re.finditer(r"^(?:static )?constexpr [^=\n(]*?(\w+)\[\w*\] = \{\n(.*?)^\};",
+                                 read("src", "games", header), re.M | re.S):
+            if table.group(2).count("\n") > LONG_TABLE:
+                problems.append("%s: %s[] is a long table and not `inline constexpr`, so an image "
+                                "would carry it twice" % (header, table.group(1)))
 
 
 def main():

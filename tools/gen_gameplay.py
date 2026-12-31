@@ -131,15 +131,15 @@ def quiz(fn, fill=None, ink=None, after=None):
 
 def launcher_wide():
     home = gs.launcher_wide()
-    with unanswered() as hits:
-        flag = gs.flags_country()
-    return ([(home, 1400)] + tap(home, flag, (82, 127), wait=0, after_ms=WAIT)[1:]
-            + tap(flag, gs.flags_country(), centre(hits[-1]), wait=0))
+    with unanswered(gs.BLUE, gs.WHITE) as hits:
+        animals = gs.animals()
+    return ([(home, 1400)] + tap(home, animals, (82, 77), wait=0, after_ms=WAIT)[1:]
+            + tap(animals, gs.animals_answered(), centre(hits[-1]), wait=0))
 
 
 def flags_country():
     return (quiz(lambda: gs.flags_country(goal=2), after=gs.flags_country)
-            + tap(gs.flags_capital(goal=3), gs.flags_capital(True, goal=3), (81, 198)))
+            + tap(gs.flags_capital(goal=3), gs.flags_capital(True, goal=3), (81, 201)))
 
 
 def math():
@@ -253,8 +253,34 @@ def humanbody():
             + tap(gs.humanbody_bones(), gs.humanbody_bones(True), (152, 163))
             + tap(gs.humanbody_steps(False), gs.humanbody_steps(), (264, 163)))
 
+def bodysystems():
+    """The level opens and the blood goes round, the way is put in order,
+    and a message is followed on the body."""
+    opening = [(gs.bodysystems_open(at=at), 110) for at in range(0, 216, 12)]
+    start = gs.bodysystems_open(at=216)
+    order = [gs.bodysystems(stage=s) for s in range(5)]
+    frames = opening + tap(start, order[0], (221, 217), wait=0, after_ms=600)[1:]
+    for n, row in enumerate((2, 3, 0, 1)):
+        frames += tap(order[n], order[n + 1], (221, 120 + 27 * row), wait=0,
+                      after_ms=250 if n < 3 else AFTER)[1:]
+    with gs._BsFigure(gs._bs_layout(False)["col"]) as (ox, oy):
+        px, py = gs._bs_pins([(20, 57), (40, 42), (40, 8), (31, 128)])[1]
+    return frames + tap(gs.bodysystems_next(), gs.bodysystems_next(stage=1), (ox + px + 9, oy + py + 9))
+
+
 def animals():
     return quiz(gs.animals, gs.BLUE, gs.WHITE, after=gs.animals_answered)
+
+
+def mixbag():
+    """One question each from three quizzes, then how a game ended."""
+    clocks = ("1:24", "1:20", "1:15")
+    frames = []
+    for i, (kind, right, at) in enumerate((("space", "Stratosphere", (84, 169)), ("time", "4:30", (236, 169)),
+                                           ("math", "15", (236, 169)))):
+        frames += tap(gs.mixbag(kind, score=5 + i, clock=clocks[i], goal=1 + i),
+                      gs.mixbag(kind, answered=right, score=6 + i, clock=clocks[i], goal=2 + i), at)
+    return frames + [(gs.mixbag_result(), 2400)]
 
 
 def time():
@@ -285,36 +311,37 @@ def fingers():
     return frames
 
 
-def _tracer(title, tabs, active_tab, strokes, spacing, turns, dot=2, steps=10):
+def _tracer(draw, ways, steps, shown):
+    """The ball runs the way, then a finger traces it: `draw` is the still
+    with its parameters, `shown` how many places the ball is seen at."""
     frames = []
-    ways = [gs._resample(p, spacing) for p in strokes]
+    run = [p for way in ways for p in way]
+    for k in range(shown):
+        frames.append((draw(active=0, ball=run[round(k * (len(run) - 1) / (shown - 1))]), 90))
     for si, way in enumerate(ways):
         for k in range(1, steps + 1):
-            fraction = k / steps
-            im, d = gs.blank()
-            gs.topbar(d, title[0])
-            gs._tracer_chrome(d, title[1], tabs, active_tab)
-            gs._tracer_canvas(d, strokes, spacing, fraction, turns, active=si, dot=dot)
-            tip = way[max(1, int(len(way) * fraction)) - 1]
+            im = draw(active=si, fraction=k / steps)
+            tip = way[max(1, int(len(way) * k / steps)) - 1]
             frames.append((finger(im, tip, "press"), 90))
-    frames.append((im, AFTER))
+    frames.append((draw(done="Great job"), AFTER))
     return frames
 
 
 def trace():
-    k = gs._box_scale(200, 200)
-    return _tracer(("Trace", "A"), gs.TRACE_TABS, 0,
-                   gs._glyph_strokes("TraceGlyphData.cpp", "A"), 20 * k, True)
+    k = 20 * gs._box_scale(200, 200)
+    return _tracer(gs.trace, [gs._resample(p, k) for p in gs._glyph_strokes("TraceGlyphData.cpp", "A")], 10, 14)
 
 
 def cursive():
-    import re
-    hdr = (ROOT / "src" / "games" / "CursiveGlyphData.h").read_text(encoding="utf-8")
-    cw = int(re.search(r"CURSIVE_COORD_W = (\d+)", hdr).group(1))
-    ch = int(re.search(r"CURSIVE_COORD_H = (\d+)", hdr).group(1))
-    return _tracer(("Cursive", "dog"), ["ABC", "abc", "Words"], 2,
-                   gs._glyph_strokes("CursiveGlyphData.cpp", "W_DOG", cw, ch), 14, False,
-                   dot=1, steps=26)
+    box = gs._cursive_box()
+    k = 14 * gs._box_scale(*box)
+    return _tracer(gs.cursive, [gs._resample(p, k) for p in gs._glyph_strokes("CursiveGlyphData.cpp", "W_DOG", *box)],
+                   26, 18)
+
+
+def likho():
+    paths, spacing = gs._likho_ways("C1")
+    return _tracer(gs.likho, [gs._resample(p, spacing) for p in paths], 8, 14)
 
 
 def cinnamon():
@@ -740,10 +767,10 @@ def shapes():
         return gs._shape_screen(1, names, order, matched, "Level 1   Taps %d   Best 8" % taps)
 
     def row(i):
-        return (16 + 68, 58 + i * 43 + 19)
+        return (16 + 68, 64 + i * 43 + 19)
 
     def target(j):
-        return (168 + 68, 58 + order.index(j) * 43 + 19)
+        return (168 + 68, 64 + order.index(j) * 43 + 19)
     a, b, c = screen(set(), 0), screen({0}, 2), screen({0, 1}, 4)
     return (tap(a, a, row(0), after_ms=150) + tap(a, b, target(0), wait=0, after_ms=700)
             + tap(b, b, row(1), wait=0, after_ms=150) + tap(b, c, target(1), wait=0))
@@ -769,7 +796,10 @@ SEQUENCES = {
 
     "humanbody": humanbody,
 
+    "bodysystems": bodysystems,
+
     "animals": animals,
+    "mixbag": mixbag,
     "time": time,
     "money": lambda: quiz(lambda: gs.money(goal=2), gs.BLUE, gs.TEXT, after=gs.money),
     "fractions": lambda: quiz(lambda: gs.fractions(goal=2), gs.BLUE, gs.WHITE, after=gs.fractions),
@@ -779,12 +809,13 @@ SEQUENCES = {
     "numberline": lambda: tap(gs.numberline(False), gs.numberline(True), (120, 213)),
     "calendar": lambda: quiz(lambda: gs.calendar(goal=2), after=gs.calendar),
     # The answer, orange, is the first button: (26, 142, 120, 34).
-    "colormix": lambda: tap(gs.colormix(False), gs.colormix(True), (86, 159)),
+    "colormix": lambda: tap(gs.colormix(False), gs.colormix(True), (86, 165)),
     "percent": lambda: quiz(lambda: gs.percent(goal=2), after=gs.percent),
     "grewords": grewords,
     "fingers-count": fingers,
     "trace": trace,
     "cursive": cursive,
+    "likho": likho,
     "cinnamon": cinnamon,
     "memory": memory,
     "whack": whack,

@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "FractionGame.h"
+#include "PieArt.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
@@ -18,9 +19,6 @@ namespace {
 constexpr uint16_t BLUE = 0x24BD;
 constexpr uint16_t GREEN = 0x05D1;
 constexpr uint16_t RED = 0xE8E4;
-constexpr uint16_t PIE_EMPTY = 0x39EF;
-constexpr uint16_t PIE_FILL = 0xFEC0;
-constexpr uint16_t PIE_LINE = 0x0843;
 constexpr uint16_t YELLOW = 0xFEC0;
 namespace FC = FractionsCourse;
 
@@ -32,6 +30,17 @@ namespace FC = FractionsCourse;
  * are taller. Every draw and every hit test asks layoutFor() with the canvas
  * it has now, so a device pivoted mid-question redraws the same question the
  * other way up. */
+/* The line has rows of its own. It is Caption, a cell of 8 about lineY, and
+ * Hindi's letters reach 4 rows above that cell and 5 below it; a tablet grows
+ * all of it with the canvas. The row above it, the score and the way to the
+ * next level, is written at y 51 in the same letters. So whatever is drawn
+ * under the line starts at LINE_FOOT or lower (issue 436). */
+constexpr int16_t CAPTION_H = Ui::Type::height(Ui::Type::Caption), TALL_ABOVE = Ui::Type::CAPTION_OVER,
+                  TALL_BELOW = Ui::Type::CAPTION_UNDER;
+constexpr int16_t LINE_TOP = 51 + CAPTION_H + TALL_BELOW;
+constexpr int16_t LINE_Y = LINE_TOP + TALL_ABOVE + CAPTION_H / 2;
+constexpr int16_t LINE_FOOT = LINE_Y + CAPTION_H / 2 + TALL_BELOW + 1;
+
 struct Layout {
     int16_t lineY;                                       // the prompt line's centre
     int16_t pieY, pieR;                                  // Name the pie: the pie
@@ -50,11 +59,11 @@ struct Layout {
  * of the width, and the two to compare are centred over Left and Right. */
 constexpr Layout layoutFor(int16_t w, int16_t h) {
     return h > w
-        ? Layout{70,
-                 140, 56,
+        ? Layout{LINE_Y,
+                 144, 56,
                  12, 214, static_cast<int16_t>((w - 36) / 2), 44,
                  static_cast<int16_t>((w - 36) / 2 + 12), 52,
-                 82,
+                 LINE_FOOT + 2,
                  static_cast<int16_t>(w / 4 - 42), 124, 84, 84, static_cast<int16_t>(w / 2), 96,
                  38,
                  static_cast<int16_t>(w / 4 + 4), static_cast<int16_t>(w - w / 4 - 4), 148, 50,
@@ -63,16 +72,16 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
                  244, 100, 52,
                  12, 100, static_cast<int16_t>(w - 24), 84,
                  4}
-        : Layout{70,
-                 120, 38,
-                 18, 164, 132, 30, 152, 34,
-                 74,
-                 34, 112, 100, 42, 152, 48,
+        : Layout{LINE_Y,
+                 126, 38,
+                 18, 172, 132, 30, 152, 34,
+                 LINE_FOOT + 1,
+                 34, 120, 100, 42, 152, 48,
                  17,
-                 92, 228, 112, 38,
-                 160, 118,
-                 34, 182, 176, 104, 34,
-                 40, 84, 240, 56,
+                 92, 228, 126, 38,
+                 176, 130,
+                 34, 182, 188, 104, 34,
+                 40, 94, 240, 56,
                  2};
 }
 
@@ -80,14 +89,26 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
 constexpr int16_t PIE_BOX = 2;
 constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
 constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
+/* The top of everything drawn under the line: the pies with their rims, the
+ * fraction's box and the question's panel. */
+constexpr bool lineIsClear(const Layout& l) {
+    return l.lineY - CAPTION_H / 2 - TALL_ABOVE >= LINE_TOP && l.pieY - l.pieR - 3 >= LINE_FOOT &&
+           l.labelY >= LINE_FOOT && l.cmpPieY - l.cmpR - 3 >= LINE_FOOT && l.panelY >= LINE_FOOT;
+}
+static_assert(lineIsClear(LAND) && lineIsClear(PORT),
+              "the line would run under the pie, the fraction's box or the question");
+static_assert(LAND.pieY + LAND.pieR + 3 < LAND.optTop && LAND.panelY + LAND.panelH < LAND.optTop &&
+                  LAND.pOptTop + LAND.pOptRow + LAND.pOptH + PIE_BOX <= GAME_CANVAS_HEIGHT &&
+                  LAND.cmpPieY + LAND.cmpR + 3 <= LAND.cmpLabelY - 8 && LAND.cmpLabelY + 8 < LAND.cmpBtnY &&
+                  LAND.cmpBtnY + LAND.cmpBtnH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_HEIGHT,
+              "lying down, the question is stacked over its answers or leaves the canvas");
 /* Nothing off either canvas, nothing stacked over its neighbour, and every
  * pie inside the box it is drawn in. Portrait's numbers are the ones being
  * designed; landscape's are the ones the screen always had. */
 static_assert(PORT.optTop + PORT.optRow + PORT.optH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH &&
                   LAND.optTop + LAND.optRow + LAND.optH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_HEIGHT,
               "the written answers would leave the canvas");
-static_assert(PORT.pieY - PORT.pieR - 3 > PORT.lineY + 4 && PORT.pieY + PORT.pieR + 3 < PORT.optTop,
-              "the portrait pie would reach the line or the answers");
+static_assert(PORT.pieY + PORT.pieR + 3 < PORT.optTop, "the portrait pie would reach the answers");
 static_assert(PORT.pOptTop + PORT.pOptRow + PORT.pOptH + 4 <= GAME_CANVAS_WIDTH,
               "the portrait pies to choose from would leave the canvas");
 static_assert(2 * (PORT.pOptR + 3) <= PORT.pOptW && 2 * (PORT.pOptR + 3) <= PORT.pOptH &&
@@ -108,8 +129,8 @@ static_assert(PORT.cmpPieY + PORT.cmpR + 3 < PORT.cmpLabelY - 8 && PORT.cmpLabel
               "the portrait comparison is stacked over itself");
 static_assert(PORT.cmpBtnY + PORT.cmpBtnH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH,
               "the portrait Left and Right would leave the canvas");
-static_assert(PORT.panelY + PORT.panelH < PORT.optTop && PORT.panelY > PORT.lineY + 4,
-              "the portrait question panel would reach the line or the answers");
+static_assert(PORT.panelY + PORT.panelH < PORT.optTop,
+              "the portrait question panel would reach the answers");
 /* The prompt line is font 1, 6px a character. FractionsCourse's test holds
  * every prompt to 40 characters; the longest real one, "Pick the same amount,
  * cut smaller", is 33, as is the longest level line and the longest answer
@@ -250,39 +271,8 @@ void FractionGame::update(AppContext& host, const TouchPoint& touch) {
     }
 }
 
-void FractionGame::fillSlice(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, float startAngle, float endAngle, uint16_t color) const {
-    /* On the circle fillCircle() drew, whatever the panel's shape. */
-    const float rx = tft.rimX(radius);
-    const float ry = tft.rimY(radius);
-
-    const float step = PI / 24.0f;
-    float angle = startAngle;
-    while (angle < endAngle) {
-        const float next = min(endAngle, angle + step);
-        const int16_t x1 = cx + static_cast<int16_t>(cosf(angle) * rx);
-        const int16_t y1 = cy + static_cast<int16_t>(sinf(angle) * ry);
-        const int16_t x2 = cx + static_cast<int16_t>(cosf(next) * rx);
-        const int16_t y2 = cy + static_cast<int16_t>(sinf(next) * ry);
-        tft.fillTriangle(cx, cy, x1, y1, x2, y2, color);
-        angle = next;
-    }
-}
-
 void FractionGame::drawPie(Ui::Renderer& tft, int16_t cx, int16_t cy, int16_t radius, const Frac& fraction, bool selected) const {
-    tft.fillCircle(cx, cy, radius + 3, selected ? Ui::warning() : Ui::surface());
-    tft.fillCircle(cx, cy, radius, PIE_EMPTY);
-    for (uint8_t i = 0; i < fraction.n; ++i) {
-        const float start = -PI / 2.0f + i * TWO_PI / fraction.d;
-        const float end = -PI / 2.0f + (i + 1) * TWO_PI / fraction.d;
-        fillSlice(tft, cx, cy, radius, start, end, PIE_FILL);
-    }
-    tft.drawCircle(cx, cy, radius, PIE_LINE);
-    for (uint8_t i = 0; i < fraction.d; ++i) {
-        const float angle = -PI / 2.0f + i * TWO_PI / fraction.d;
-        const int16_t x = cx + static_cast<int16_t>(cosf(angle) * tft.rimX(radius));
-        const int16_t y = cy + static_cast<int16_t>(sinf(angle) * tft.rimY(radius));
-        tft.drawLine(cx, cy, x, y, PIE_LINE);
-    }
+    PieArt::pie(tft, cx, cy, radius, fraction.n, fraction.d, selected ? Ui::warning() : Ui::surface());
 }
 
 void FractionGame::drawTextOptions(Ui::Renderer& tft) const {

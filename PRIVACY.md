@@ -45,6 +45,14 @@ All of this is kept on the device and nowhere else:
 - **Progress, for each player:** scores, the level reached in each game, how
   well each item is known in games that track it, saved games, a thirty-day
   practice history, and which games that player sees.
+- **How each player gets on, for the administrator:** for each game played, the
+  last eight weeks: how many questions, how many right, how many of those were
+  on harder levels, the level and the day it was last played, or how many games
+  were finished and won. No question and no answer is kept. The administrator
+  reads it in Progress, and it cannot be given to a player. It is only for the
+  administrator, and it never leaves the console: not to phones, not over
+  Bluetooth, not over the cable, and not into a log. It goes when the player is
+  removed and when the console is reset.
 - **Settings:** display, sound, sleep, time zone and similar choices; the
   Wi-Fi network name and password; and the administrator's PIN.
 - **Names for other consoles,** if the administrator gives any. They are
@@ -192,7 +200,13 @@ four-digit code the screen shows.
   on the television and in its code, and written nowhere else -- not to the
   settings, not to a log. It reaches nothing: the console forwards nothing
   through it, and its DNS answers every name with the console's own
-  address. A console without HDMI never makes one.
+  address. A console without HDMI never makes one. When the administrator
+  joins or forgets a network on the Wi-Fi screen and phones are on the one
+  that goes, the console asks first and then tells the phones. A change from
+  the serial console tells them and asks nobody; Reset device does neither.
+  The phones are given the name of the network it is joining, never its
+  password: whoever wants to play on needs to be on that network already or
+  to be told its password by somebody in the room.
 
 This adds no request to the internet: the console answers phones that ask
 it, on the local network, and asks nothing itself. An ESP32 console has no
@@ -206,8 +220,8 @@ given to join a group game are never stored, and that what a phone types
 into a screen is kept, with whether the page is up just now, how many phones have
 it open, and the code.
 
-**Never:** player names, profile names, answers, practice history, the Wi-Fi
-password or any location. Braino does not read a location on any device.
+**Never:** player names, profile names, answers, practice history, how a player
+gets on, the Wi-Fi password or any location. Braino does not read a location on any device.
 
 ## Platform notes
 
@@ -224,8 +238,11 @@ password or any location. Braino does not read a location on any device.
 - **Android (experimental, not published).** The Wi-Fi network is added to
   Android's own Wi-Fi settings. While Braino's beacon is on, the tablet's
   Bluetooth name is changed to `Braino-` and its id, and put back afterwards.
-  The app asks for Android's location permission because Android requires it
-  to scan for Wi-Fi and Bluetooth; Braino does not read a location. The
+  The app asks for Android's location permission when Nearby is switched on,
+  because Android requires it, and location switched on, before an app may
+  scan for Wi-Fi and Bluetooth. Braino looks whether location is on, so that
+  it can say why it hears nobody; it does not read a location, and stores and
+  sends nothing about it. The
   daily update check cannot complete on Android: the request fails before
   anything is sent. Android itself, and any Google
   services on the tablet, have their own privacy policies.

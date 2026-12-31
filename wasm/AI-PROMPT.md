@@ -65,6 +65,9 @@ nearest game that keeps it.
 - Whole numbers only (int32_t). No float and no double.
 - Memory is small: 48 KB for everything, and a stack of 1 KB. No recursion,
   and no local array of more than about 32 bytes; make it static instead.
+  The smallest boards have about 19 KB for the program and its data together,
+  and every byte of program counts three times there: a game that needs more
+  does not start on them. Keep it short.
 - Many short functions, never one long one. Every step of a function holds a
   little of the console's own stack until the function returns, and a game
   that uses it up is closed. So frame() calls one function for the touch, one

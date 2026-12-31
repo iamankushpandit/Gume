@@ -115,10 +115,13 @@ SPIN_BR_IF = bytes([LOOP, VOID]) + const(1) + bytes([BR_IF, 0, END])     # loop 
 SPIN_TABLE = bytes([LOOP, VOID]) + const(0) + bytes([BR_TABLE, 0, 0, END])   # br_table to the loop
 
 
-def module(funcs, imports=(), start=None, data_offset=None, globals_=(), own_memory=True):
+def module(funcs, imports=(), start=None, data_offset=None, globals_=(), own_memory=True,
+           says=None):
     """funcs: [(type index, body bytes, export name or None)]; types are
     0: () -> (), 1: (i32) -> (), 2: (i32 x5) -> (), 3: (i32 x4) -> (),
-    4: (i32 x2) -> ()."""
+    4: (i32 x2) -> (). `says`: the memory it says it uses, its __heap_base;
+    one that does not say gets all there is."""
+    globals_ = list(globals_) + ([const(says)] if says else [])
     types = [b"\x60" + vec([]) + vec([]),
              b"\x60" + vec([bytes([I32])]) + vec([]),
              b"\x60" + vec([bytes([I32])] * 5) + vec([]),
@@ -138,6 +141,8 @@ def module(funcs, imports=(), start=None, data_offset=None, globals_=(), own_mem
         out += section(6, vec([bytes([I32, 1]) + g + bytes([END]) for g in globals_]))
     exports = [name(e) + b"\x00" + leb(len(imports) + i) for i, (_, _, e) in enumerate(funcs) if e]
     exports.append(name("memory") + b"\x02" + leb(0))
+    if says:
+        exports.append(name("__heap_base") + b"\x03" + leb(len(globals_) - 1))
     out += section(7, vec(exports))
     if start is not None:
         out += section(8, leb(len(imports) + start))
@@ -160,7 +165,7 @@ DRAW = [("braino", "line", 2), ("braino", "fill_circle", 3)]
 LINE = const(0) + const(0) + const(2147483647) + const(0) + const(0xFFFF) + bytes([CALL, 0])
 CIRCLE = const(10) + const(10) + const(1 << 30) + const(0x07E0) + bytes([CALL, 1])
 
-# What a game is given of its 64 KB page (MEMORY_LIMIT in WasmApp.cpp).
+# What a game is given of its 64 KB page (MEMORY_MAX in WasmBudget.h).
 MEMORY = 48 * 1024
 
 
@@ -214,10 +219,52 @@ def nested(blocks):
     return module([(0, bytes([BLOCK, VOID]) * blocks + bytes([END]) * blocks, "init"), (1, NOTHING, "frame")])
 
 
-def long_line(steps):
+def many(functions):
+    """Hundreds of functions that do nothing, and all the memory there is:
+    more than an ESP32 has to give, in a file of a few KB."""
+    return module([(0, NOTHING, "init"), (1, NOTHING, "frame")] + [(0, NOTHING, None)] * functions)
+
+
+def bodies(functions, empty=0, says=None):
+    """As many functions with something in them, and all the memory there is:
+    what they come to once made ready is not in the file to be read. The
+    `empty` ones take memory that is."""
+    return module([(0, NOTHING, "init"), (1, NOTHING, "frame")] + [(0, store(BASE, 1) * 24, None)] * functions
+                  + [(0, NOTHING, None)] * empty, says=says)
+
+
+def with_table(functions):
+    """Forty functions or so in a table that two lists fill, the second longer
+    than the first, and a dozen globals: every list wasm3 has to make longer."""
+    data = module([(0, NOTHING, "init"), (1, NOTHING, "frame")] + [(0, store(BASE, 1), None)] * functions,
+                  globals_=[const(i) for i in range(12)])
+
+    def before(number, new):
+        i = 8
+        while data[i] != number:
+            size = shift = 0
+            i += 1
+            while True:
+                size |= (data[i] & 127) << shift
+                shift += 7
+                i += 1
+                if data[i - 1] < 128:
+                    break
+            i += size
+        return data[:i] + new + data[i:]
+
+    def some(first, count):
+        return leb(0) + const(first) + bytes([END]) + vec([leb(2 + first + n) for n in range(count)])
+    quarter = functions // 4
+    data = before(5, section(4, vec([b"\x70\x00" + leb(functions)])))
+    return before(10, section(9, vec([some(0, quarter), some(quarter, functions - quarter)])))
+
+
+def long_line(steps, empty=0, says=None):
     """One function of `steps` instructions, each keeping its place: the plain
     case tools/wasm_depth.py has to be right about."""
-    return module([(0, store(BASE, 1) * steps, "init"), (1, NOTHING, "frame")])
+    return module([(0, store(BASE, 1) * steps, "init"), (1, NOTHING, "frame")] + [(0, NOTHING, None)] * empty,
+                  says=says)
 
 
 GAMES = {

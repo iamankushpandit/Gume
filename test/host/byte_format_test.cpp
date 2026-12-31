@@ -190,7 +190,8 @@ int main() {
     const Language LANGUAGES[] = {{Lang::Id::Spanish, "lang/es.po", "Spanish"},
                                   {Lang::Id::French, "lang/fr.po", "French"},
                                   {Lang::Id::Hindi, "lang/hi.po", "Hindi"},
-                                  {Lang::Id::Russian, "lang/ru.po", "Russian"}};
+                                  {Lang::Id::Russian, "lang/ru.po", "Russian"},
+                                  {Lang::Id::Portuguese, "lang/pt.po", "Portuguese"}};
     int formats = 0, notAscii = 0;
     for (const Language& lang : LANGUAGES) {
         const std::vector<Entry> entries = readPo(lang.po);

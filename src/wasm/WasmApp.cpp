@@ -17,6 +17,7 @@
 #include <Arduino.h>
 #include <esp_heap_caps.h>
 #include "hal/Board.h"
+#include "hal/Watchdog.h"
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <stdarg.h>
@@ -33,7 +34,9 @@
 #include <mbedtls/sha256.h>
 
 #include "wasm/CardBench.h"
+#include "wasm/CardFiles.h"
 #include "wasm/CardGame.h"
+#include "wasm/WasmBudget.h"
 #include "wasm/WasmDepth.h"
 #include "wasm/WasmFiles.h"
 #include "wasm/WasmGuard.h"
@@ -121,16 +124,17 @@ namespace {
  * static buffer first, and the console's DRAM segment had no 32 KB to give
  * (the link failed by 34 KB), so it comes from the runtime's own allocator
  * (m3_Malloc) sized to the file, owned by the run and given back by unload()
- * -- the one allocation this screen makes, beside the runtime's. */
-constexpr uint32_t IMAGE_CAP = 64 * 1024;
+ * -- the one allocation this screen makes, beside the runtime's. Never larger
+ * than WasmBudget::FILE_MAX. */
+
 /* What an app's linear memory may actually occupy. wasm's page is 64 KB and
  * an app declares one; wasm3's memoryLimit allocates only part of it, and
  * every access past that traps as out of bounds. The part is what the app
  * says it uses -- its __heap_base, rounded up to 1 KB (declaredHeapBase())
- * -- and never more than this. The first run on a board asked a flat 48 KB
+ * -- and never more than WasmBudget::MEMORY_MAX. The first run on a board asked a flat 48 KB
  * and failed: with the console up, an ESP32 without PSRAM had 46.8 KB of
  * heap free and a largest block of 38.9 KB. */
-constexpr uint32_t MEMORY_LIMIT = 48 * 1024;
+using WasmBudget::MEMORY_MAX;
 /* wasm3's value stack, on the heap. 1 KB is 128 slots, plenty for an
  * app whose calls are a few deep; 4 KB, then 2, were tried first and the heap
  * could not spare it beside the compiled code. */
@@ -153,6 +157,8 @@ void logHeap(const char* when) {
             static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
 }
 
+constexpr char OUT_OF_MEMORY[] = "out of memory";
+
 void fail(const char* step, const char* what) {
     snprintf(run.error, sizeof(run.error), "%s: %s", step, what ? what : "?");
     if (run.rt) {
@@ -164,7 +170,85 @@ void fail(const char* step, const char* what) {
         }
     }
     run.ok = false;
+    /* Out of memory wherever it ran out: too big for what is free here. */
+    if (what == OUT_OF_MEMORY || what == m3Err_mallocFailed || what == m3Err_mallocFailedCodePage) {
+        run.ended = Ended::TooBig;
+    }
     logLine("error %s", run.error);
+}
+
+/* What an allocation can be given, extra memory on the board included.
+ * ESP.getFreeHeap() says more, some of it no use to a game (WasmBudget.h,
+ * NOT_USABLE). */
+uint32_t usableHeap() { return heap_caps_get_free_size(MALLOC_CAP_8BIT); }
+
+/* A game that takes the last of the memory brings down the console, not only
+ * itself, so one that cannot fit in what was free as it was opened ends here:
+ * asked again each time more of it is known, before the memory for that is
+ * taken. By the least it can take, so a game that would fit is never refused;
+ * what it does take is seen by enoughLeft(). */
+bool mayFit(const WasmBudget::Parts& parts, uint32_t memory, uint32_t free) {
+    if (!WasmBudget::cannotFit(parts, memory, free)) return true;
+    logLine("budget: needs %u B at the least, of %u free",
+            static_cast<unsigned>(WasmBudget::atLeast(parts, memory)), static_cast<unsigned>(free));
+    fail("budget", OUT_OF_MEMORY);
+    return false;
+}
+static_assert(sizeof(M3Function) >= WasmBudget::LEAST_FUNCTION, "WasmBudget::LEAST_FUNCTION is the least");
+
+/* Whether the radio and the console still have what they need. */
+bool enoughLeft(uint32_t keep) {
+    const uint32_t left = usableHeap();
+    if (left >= keep) return true;
+    logLine("budget: leaves %u B, and %u must stay free", static_cast<unsigned>(left), static_cast<unsigned>(keep));
+    return false;
+}
+
+/* Every data file is the one the game's own file names, which is the one the
+ * administrator gave: said here, once, and no file but these can be read
+ * (run.files). Before wasm3 has any memory, because a board mounts the card
+ * for it. */
+bool filesChecked(const char* game, const uint8_t* wasm, uint32_t bytes) {
+    const uint8_t* hashes = nullptr;
+    uint8_t count = 0;
+    if (!CardFiles::read(wasm, bytes, hashes, count)) {
+        fail("check", "the list of the game's files is damaged");
+        return false;
+    }
+    uint32_t left = CardFiles::TOTAL_MAX;
+    const uint32_t t0 = millis();
+    for (uint8_t n = 1; n <= count; ++n) {
+        uint8_t is[CardGrant::HASH_BYTES];
+        uint32_t size = 0;
+        /* The room as it was before: a card that would not open for want of
+         * it has given back what it took. */
+        const bool room = WasmBudget::cardFits(usableHeap(), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT),
+                                               WasmBudget::KEEP_LOADING);
+        bool read = false;
+        {
+            /* A megabyte from a slow card is seconds, and the game is loaded
+             * and started after it with nothing in between that restarts the
+             * watchdog's twelve. */
+            Watchdog::Pause slow;
+            read = WasmFiles::dataHash(game, n, left, is, size);
+        }
+        if (!read) {
+            fail("check", room ? "a file of the game's could not be read" : OUT_OF_MEMORY);
+            return false;
+        }
+        if (memcmp(is, hashes + (n - 1) * CardFiles::HASH, sizeof(is)) != 0) {
+            fail("check", "a file of the game's is not the one it came with");
+            return false;
+        }
+        left -= size;
+    }
+    if (count) {
+        logLine("%u data file(s), %lu B, checked in %lu ms", count,
+                static_cast<unsigned long>(CardFiles::TOTAL_MAX - left), static_cast<unsigned long>(millis() - t0));
+    }
+    run.files = count;
+    run.saidNoFiles = false;
+    return true;
 }
 
 /* __heap_base, read from the parsed module before it is loaded (and its
@@ -173,8 +257,8 @@ void fail(const char* step, const char* what) {
 /* Free heap after one stage of loading, so a load that runs out says
  * which stage took what. */
 void stageHeap(const char* stage) {
-    logLine("heap after %s: free=%u largest=%u code_pages=%u", stage, static_cast<unsigned>(ESP.getFreeHeap()),
-            static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)),
+    logLine("heap after %s: free=%u usable=%u largest=%u code_pages=%u", stage, static_cast<unsigned>(ESP.getFreeHeap()),
+            static_cast<unsigned>(usableHeap()), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)),
             static_cast<unsigned>(run.rt ? run.rt->numCodePages : 0));
 }
 
@@ -300,8 +384,18 @@ M3Result callOnStack(IM3Function fn, int32_t arg) {
  * start function on the first lookup of an export. */
 void loadModuleJob() { callResult_ = m3_LoadModule(run.rt, run.mod); }
 /* Compiling runs none of the app's code, but it goes one call deeper for
- * every block inside a block, so it belongs on the stack that is watched. */
-void compileJob() { callResult_ = m3_CompileModule(run.mod); }
+ * every block inside a block, so it belongs on the stack that is watched.
+ * m3_CompileModule() a function at a time, to stop before the last of the
+ * memory is gone and not after. */
+void compileJob() {
+    callResult_ = m3Err_none;
+    for (u32 i = 0; i < run.mod->numFunctions && !callResult_; ++i) {
+        IM3Function f = &run.mod->functions[i];
+        if (!f->wasm || f->compiled) continue;
+        callResult_ = CompileFunction(f);
+        if (!callResult_ && !enoughLeft(WasmBudget::KEEP_LOADING)) callResult_ = OUT_OF_MEMORY;
+    }
+}
 IM3Function* findInto_ = nullptr;
 const char* findName_ = nullptr;
 void findJob() { callResult_ = m3_FindFunction(findInto_, run.rt, findName_); }
@@ -310,6 +404,12 @@ M3Result findGuarded(IM3Function* into, const char* name) {
     findInto_ = into;
     findName_ = name;
     return runGuarded(&findJob);
+}
+
+/* A module not loaded into the runtime yet, which freeing that leaves. */
+void dropModule() {
+    m3_FreeModule(run.mod);
+    run.mod = nullptr;
 }
 
 void unload() {
@@ -325,6 +425,21 @@ void unload() {
     run.image = nullptr;
     run.ok = false;
     WasmStack::release();
+    run.nativeStack = 0;
+}
+
+/* The game's memory goes back, and the log says how much it was. A game that
+ * was refused has given its back by the time the screen is left. */
+void giveBack() {
+    if (!run.nativeStack && !run.image && !run.env) return;
+    if (run.nativeStack) {
+        const uint32_t spare = WasmStack::untouched();
+        logLine("native stack: deepest use %u of %u B", static_cast<unsigned>(run.nativeStack - spare),
+                static_cast<unsigned>(run.nativeStack));
+    }
+    logHeap("before unload");
+    unload();
+    logHeap("after unload");
 }
 
 /* The app's area: the whole panel below the top bar, which is drawn on the
@@ -364,6 +479,7 @@ WasmApp::Stopped WasmApp::takeStopped() {
     run.ended = Ended::No;
     return was == Ended::TooLong   ? Stopped::TooLong
            : was == Ended::TooDeep ? Stopped::TooDeep
+           : was == Ended::TooBig  ? Stopped::TooBig
                                    : Stopped::No;
 }
 
@@ -386,8 +502,16 @@ void WasmApp::begin(AppContext& host) {
     load(host);
 }
 
+/* A game that does not start holds nothing from here on: one refused for its
+ * size has taken nearly all there was, and the radio is still running. */
 void WasmApp::load(AppContext& host) {
+    start(host);
+    if (!run.ok) giveBack();
+}
+
+void WasmApp::start(AppContext& host) {
     unload();
+    writeBest();   // a game started over (update()): its memory is free now
     appName = open_;
     /* The name its tile shows (WasmShelf): "ant_storm" -> "Ant storm". */
     snprintf(title_, sizeof(title_), "%s", open_);
@@ -408,7 +532,7 @@ void WasmApp::load(AppContext& host) {
 
     /* A game in a folder: its listing is read and judged again here, since
      * this is the one door every way of starting an app comes through. */
-    uint32_t memoryCap = MEMORY_LIMIT;
+    uint32_t memoryCap = MEMORY_MAX;
     char wantHash[65] = "";
     WasmFiles::opening(open_);
     /* A bench's log starts afresh with every load, so it holds this run's
@@ -416,6 +540,7 @@ void WasmApp::load(AppContext& host) {
     if (CardBench::keepsLog()) WasmFiles::removeLog(open_);
     run.log.begin(CardBench::keepsLog(), millis());
     run.cardKept = WasmFiles::hasFolder(open_);
+    run.files = 0;
     /* A bare <name>.wasm -- no folder, no listing, nothing checked -- is a
      * bench's alone (CardBench.h). A product does not list one, and this
      * is the door a name typed on the serial console comes through too. */
@@ -448,6 +573,7 @@ void WasmApp::load(AppContext& host) {
     logLine("---- %s.wasm, runtime wasm3 %s, area %dx%d", open_, M3_VERSION, run.aw, run.ah);
     logHeap("before load");
     restWifi(host);
+    readBest();
     /* The stack first, while the heap still has its one large block. How
      * much is WasmDepth::stackFor()'s, by what is free now: with the Wi-Fi
      * station stopped (restWifi() above) and the file freed once it is
@@ -461,17 +587,24 @@ void WasmApp::load(AppContext& host) {
     logLine("native stack: %u B of the heap%s", static_cast<unsigned>(nativeStack),
             nativeStack ? "" : " (none: the caller's own)");
     if (!nativeStack && WasmStack::needed()) {
-        fail("stack", "out of memory");
+        fail("stack", OUT_OF_MEMORY);
         markFullDirty();
         return;
     }
     const uint32_t heap0 = ESP.getFreeHeap();
+    const uint32_t free0 = usableHeap();
     const uint32_t largest0 = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
 
     uint32_t t = micros();
     const int32_t size = WasmFiles::size(open_);
-    if (size <= 0 || size > static_cast<int32_t>(IMAGE_CAP)) {
+    if (size <= 0 || size > static_cast<int32_t>(WasmBudget::FILE_MAX)) {
         fail("read", "no such app, or larger than 64 KB");
+        markFullDirty();
+        return;
+    }
+    WasmBudget::Parts parts;
+    parts.file = static_cast<uint32_t>(size);
+    if (!mayFit(parts, 0, free0)) {
         markFullDirty();
         return;
     }
@@ -480,7 +613,10 @@ void WasmApp::load(AppContext& host) {
     const uint32_t readUs = micros() - t;
     logLine("read from %s", WasmFiles::lastReadFrom());
     if (bytes < 0) {
-        fail("read", run.image ? "could not read the file" : "out of memory for the file");
+        /* With less than opening a card takes, that is why: the file is
+         * already in memory beside it. */
+        const bool room = run.image && usableHeap() >= WasmBudget::CARD;
+        fail("read", room ? "could not read the file" : OUT_OF_MEMORY);
         markFullDirty();
         return;
     }
@@ -506,11 +642,21 @@ void WasmApp::load(AppContext& host) {
         return;
     }
 
+    if (!filesChecked(open_, run.image, static_cast<uint32_t>(bytes))) {
+        markFullDirty();
+        return;
+    }
+
+    if (WasmBudget::read(run.image, static_cast<uint32_t>(bytes), parts) && !mayFit(parts, 0, free0)) {
+        markFullDirty();
+        return;
+    }
+
     t = micros();
     run.env = m3_NewEnvironment();
     run.rt = run.env ? m3_NewRuntime(run.env, STACK_BYTES, nullptr) : nullptr;
     if (!run.rt) {
-        fail("runtime", "out of memory");
+        fail("runtime", OUT_OF_MEMORY);
         markFullDirty();
         return;
     }
@@ -524,24 +670,30 @@ void WasmApp::load(AppContext& host) {
     /* Memory that is the console's to give, not the game's own: there is
      * none, and wasm3 would run the game's first instruction without. */
     if (run.mod->memoryImported) {
+        dropModule();
         fail("parse", "the game brings no memory of its own");
         markFullDirty();
         return;
     }
     const uint32_t declared = declaredHeapBase(run.mod);
-    uint32_t limit = declared ? (declared + 1023) & ~1023u : memoryCap;
-    if (limit > memoryCap) limit = memoryCap;
+    const uint32_t limit = WasmBudget::memoryFor(declared, memoryCap);
+    if (!mayFit(parts, limit, free0)) {
+        dropModule();
+        markFullDirty();
+        return;
+    }
     run.rt->memoryLimit = limit;
     stageHeap("parse");
 
     t = micros();
     r = runGuarded(&loadModuleJob);
     const uint32_t loadUs = micros() - t;
-    if (r) { m3_FreeModule(run.mod); run.mod = nullptr; fail("load", r); markFullDirty(); return; }
+    if (r) { dropModule(); fail("load", r); markFullDirty(); return; }
     logLine("linear memory %u B (app's __heap_base %u, cap %u)",
             static_cast<unsigned>(m3_GetMemorySize(run.rt)), static_cast<unsigned>(declared),
-            static_cast<unsigned>(MEMORY_LIMIT));
+            static_cast<unsigned>(MEMORY_MAX));
     stageHeap("load");
+    if (!enoughLeft(WasmBudget::KEEP_LOADING)) { fail("budget", OUT_OF_MEMORY); markFullDirty(); return; }
 
     t = micros();
     for (size_t i = 0; i < DRAW_LINK_COUNT + PLAY_LINK_COUNT; ++i) {
@@ -564,6 +716,7 @@ void WasmApp::load(AppContext& host) {
     m3_FreeImpl(run.image);
     run.image = nullptr;
     stageHeap("freeing the file");
+    if (!enoughLeft(WasmBudget::KEEP_FREE)) { fail("budget", OUT_OF_MEMORY); markFullDirty(); return; }
 
     IM3Function fnInit = nullptr;
     if ((r = findGuarded(&fnInit, "init")) || (r = findGuarded(&run.fnFrame, "frame"))) {
@@ -599,10 +752,11 @@ void WasmApp::load(AppContext& host) {
             loadUs / 1000.0f, linkUs / 1000.0f, compileUs / 1000.0f, initUs / 1000.0f,
             (readUs + newUs + parseUs + loadUs + linkUs + compileUs + initUs) / 1000.0f);
     logLine("memory: linear=%u B (cap %u, app uses %u to __heap_base) wasm_stack=%u B "
-            "runtime_heap=%ld B largest_block %u -> %u",
-            static_cast<unsigned>(m3_GetMemorySize(run.rt)), static_cast<unsigned>(MEMORY_LIMIT),
+            "runtime_heap=%ld B of %u free, %u worked out, largest_block %u -> %u",
+            static_cast<unsigned>(m3_GetMemorySize(run.rt)), static_cast<unsigned>(MEMORY_MAX),
             static_cast<unsigned>(heapBase), static_cast<unsigned>(STACK_BYTES),
             static_cast<long>(heap0) - static_cast<long>(run.heapAfterLoad),
+            static_cast<unsigned>(free0), static_cast<unsigned>(WasmBudget::playing(parts, limit)),
             static_cast<unsigned>(largest0),
             static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)));
     logHeap("after load");
@@ -737,20 +891,14 @@ void WasmApp::resume(AppContext& host, uint32_t awayMs) {
 }
 
 void WasmApp::end(AppContext& host) {
-    wakeWifi(host);
     closeMark();
     if (run.startedMs) {
         logLine("ran %lu frames in %lums", static_cast<unsigned long>(run.totalFrames),
                 static_cast<unsigned long>(millis() - run.startedMs));
     }
-    if (run.nativeStack) {
-        const uint32_t spare = WasmStack::untouched();
-        logLine("native stack: deepest use %u of %u B", static_cast<unsigned>(run.nativeStack - spare),
-                static_cast<unsigned>(run.nativeStack));
-    }
-    logHeap("before unload");
-    unload();
-    logHeap("after unload");
+    giveBack();
+    writeBest();      // the first moment a small board has room for it
+    wakeWifi(host);   // after both: starting takes memory the game had
     if (run.log.appUnheard()) {
         logLine("app: %lu more lines not heard (%u a second at most)",
                 static_cast<unsigned long>(run.log.appUnheard()),

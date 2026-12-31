@@ -13,8 +13,6 @@
 
 #include "engine/AppRegistry.h"
 
-namespace {
-
 /* 0: MemoryGame */
 constexpr AppScoreInfo MEMORY_SCORE = {
     "memory", "Memory", "memBest", "moves", true
@@ -950,164 +948,61 @@ constexpr AppMetadata ANIMALS_METADATA = {
     1,
 };
 
-}   // namespace
+/* 53: MixBagGame */
+constexpr AppScoreInfo MIXBAG_SCORE = {
+    "mixbag", "Mix Bag", "mixTimeBest", "right", false
+};
 
-const AppMetadata& memoryAppMetadata() {
-    return MEMORY_METADATA;
-}
-const AppMetadata& moneyAppMetadata() {
-    return MONEY_METADATA;
-}
-const AppMetadata& flagAppMetadata() {
-    return FLAG_METADATA;
-}
-const AppMetadata& microkuAppMetadata() {
-    return MICROKU_METADATA;
-}
-const AppMetadata& numberLineAppMetadata() {
-    return NUMBER_LINE_METADATA;
-}
-const AppMetadata& greWordsAppMetadata() {
-    return GRE_WORDS_METADATA;
-}
-const AppMetadata& traceAppMetadata() {
-    return TRACE_METADATA;
-}
-const AppMetadata& countingAppMetadata() {
-    return COUNTING_METADATA;
-}
-const AppMetadata& ticTacToeAppMetadata() {
-    return TIC_TAC_TOE_METADATA;
-}
-const AppMetadata& mathAppMetadata() {
-    return MATH_METADATA;
-}
-const AppMetadata& multiplicationAppMetadata() {
-    return MULTIPLICATION_METADATA;
-}
-const AppMetadata& timeGameAppMetadata() {
-    return TIME_GAME_METADATA;
-}
-const AppMetadata& whackAMoleAppMetadata() {
-    return WHACK_A_MOLE_METADATA;
-}
-const AppMetadata& cinnamonAppMetadata() {
-    return CINNAMON_METADATA;
-}
-const AppMetadata& shapeColorAppMetadata() {
-    return SHAPE_COLOR_METADATA;
-}
-const AppMetadata& fractionAppMetadata() {
-    return FRACTION_METADATA;
-}
-const AppMetadata& mazeAppMetadata() {
-    return MAZE_METADATA;
-}
-const AppMetadata& sortAppMetadata() {
-    return SORT_METADATA;
-}
-const AppMetadata& colorMixAppMetadata() {
-    return COLOR_MIX_METADATA;
-}
-const AppMetadata& slidingPuzzleAppMetadata() {
-    return SLIDING_PUZZLE_METADATA;
-}
-const AppMetadata& oddOneOutAppMetadata() {
-    return ODD_ONE_OUT_METADATA;
-}
-const AppMetadata& objectAddAppMetadata() {
-    return OBJECT_ADD_METADATA;
-}
-const AppMetadata& fingerCountAppMetadata() {
-    return FINGER_COUNT_METADATA;
-}
-const AppMetadata& sequenceAppMetadata() {
-    return SEQUENCE_METADATA;
-}
-const AppMetadata& statesAppMetadata() {
-    return STATES_METADATA;
-}
-const AppMetadata& stateFlagAppMetadata() {
-    return STATE_FLAG_METADATA;
-}
-const AppMetadata& stateMapAppMetadata() {
-    return STATE_MAP_METADATA;
-}
-const AppMetadata& percentCircleAppMetadata() {
-    return PERCENT_METADATA;
-}
-const AppMetadata& diceAppMetadata() {
-    return DICE_METADATA;
-}
-const AppMetadata& coinFlipAppMetadata() {
-    return COIN_FLIP_METADATA;
-}
-const AppMetadata& elementsAppMetadata() {
-    return ELEMENTS_METADATA;
-}
-const AppMetadata& pianoAppMetadata() {
-    return PIANO_METADATA;
-}
-const AppMetadata& chessAppMetadata() {
-    return CHESS_METADATA;
-}
-const AppMetadata& seaBattleAppMetadata() {
-    return SEA_BATTLE_METADATA;
-}
-const AppMetadata& cursiveAppMetadata() {
-    return CURSIVE_METADATA;
-}
-const AppMetadata& ludoAppMetadata() {
-    return LUDO_METADATA;
-}
-const AppMetadata& backgammonAppMetadata() {
-    return BACKGAMMON_METADATA;
-}
-const AppMetadata& goAppMetadata() {
-    return GO_METADATA;
-}
-const AppMetadata& spaceAppMetadata() {
-    return SPACE_METADATA;
-}
-const AppMetadata& romanAppMetadata() {
-    return ROMAN_METADATA;
-}
-const AppMetadata& pencilMathAppMetadata() {
-    return PENCIL_MATH_METADATA;
-}
-const AppMetadata& signAppMetadata() {
-    return SIGN_METADATA;
-}
-const AppMetadata& circuitsAppMetadata() {
-    return CIRCUITS_METADATA;
-}
-const AppMetadata& wordSearchAppMetadata() {
-    return WORD_SEARCH_METADATA;
-}
-const AppMetadata& mancalaAppMetadata() {
-    return MANCALA_METADATA;
-}
-const AppMetadata& mosaicAppMetadata() {
-    return MOSAIC_METADATA;
-}
-const AppMetadata& mirabbleAppMetadata() {
-    return MIRABBLE_METADATA;
-}
-const AppMetadata& microPolyAppMetadata() {
-    return MICROPOLY_METADATA;
-}
-const AppMetadata& spanishAppMetadata() {
-    return SPANISH_METADATA;
-}
-const AppMetadata& crosswordAppMetadata() {
-    return CROSSWORD_METADATA;
-}
-const AppMetadata& botanyAppMetadata() {
-    return BOTANY_METADATA;
-}
-const AppMetadata& humanBodyAppMetadata() {
-    return HUMANBODY_METADATA;
-}
-const AppMetadata& animalsAppMetadata() {
-    return ANIMALS_METADATA;
-}
+constexpr AppMetadata MIXBAG_METADATA = {
+    "mixbag",
+    "Mix Bag",
+    nullptr,
+    "Every quiz, mixed.",
+    "Mix Bag",
+    "Questions from every quiz, mixed together.",
+    &MIXBAG_SCORE,
+    LauncherIcon::MixBag,
+    53,
+    true,
+    1,
+};
+
+/* 54: BodySystemsGame */
+constexpr AppScoreInfo BODYSYSTEMS_SCORE = {
+    "bodysystems", "Body Systems", "bodysysBest", "pts", false
+};
+
+constexpr AppMetadata BODYSYSTEMS_METADATA = {
+    "bodysystems",
+    "Body Systems",
+    nullptr,
+    "How it works together.",
+    "Body Systems",
+    "Heart, lungs, nerves and more, as a team.",
+    &BODYSYSTEMS_SCORE,
+    LauncherIcon::BodySystems,
+    54,
+    true,
+    1,
+};
+
+/* 55: LikhoGame */
+constexpr AppScoreInfo LIKHO_SCORE = {
+    "likho", "Likho", "likTrace", "traced", false
+};
+
+/* The name is a working one, and is written nowhere else. */
+constexpr AppMetadata LIKHO_METADATA = {
+    "likho",
+    "Likho",
+    nullptr,
+    "Learn to write Hindi.",
+    "Likho",
+    "First version: trace the letters of Hindi.",
+    &LIKHO_SCORE,
+    LauncherIcon::Likho,
+    55,
+    true,
+    1,
+    true,
+};

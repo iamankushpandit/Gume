@@ -18,6 +18,7 @@
 #include "engine/PeerNames.h"
 #include "hal/BleBeacon.h"
 #include "hal/Board.h"
+#include "hal/HearNearby.h"
 #include "ui/Lang.h"
 #if GUME_CARD_GAMES
 #include "wasm/WasmShelf.h"
@@ -578,7 +579,8 @@ void setEnabled(Board& board, bool on) {
 bool enabled() { return enabled_; }
 
 bool active() {
-    return enabled_ && BleBeacon::active() && BleScan::scanning();
+    return enabled_ && BleBeacon::active() && BleScan::scanning() &&
+           HearNearby::now() == HearNearby::Can::Hear;
 }
 
 #if GUME_CARD_GAMES
@@ -709,11 +711,11 @@ void tick(Board& board) {
         }
         publish(board);
     }
+    BleScan::tick();
     if (!enabled_) {
         return;
     }
 
-    BleScan::tick();
     /* Takes our own poke off air once it has had its few seconds. Idempotent
      * and free when there is no poke live. */
     BleBeacon::clearExpiredPoke();

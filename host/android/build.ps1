@@ -152,12 +152,34 @@ if ($Install) {
         $to = @("-s", $t)
         Invoke-Step "install on $t" { & adb @to install -r $apk }
         # Android shows an app Wi-Fi names, and Bluetooth scan results, only
-        # behind the location permission. An app normally asks for it in one
-        # of Android's dialogs, which Braino, as the whole device, never shows.
-        # It never asks where the device is; see HostWifiOsAndroid.cpp and
-        # HostNimBLEAndroid.cpp.
+        # behind the location permission. Braino asks for it in Android's
+        # own dialog when Nearby is switched on; a console set up over the
+        # cable has it already. It never asks where the device is; see
+        # HostWifiOsAndroid.cpp and BrainoHear.java.
         Invoke-Step "grant the Wi-Fi names and Bluetooth scan permission on $t" {
             & adb @to shell pm grant io.github.iamankushpandit.braino android.permission.ACCESS_FINE_LOCATION
+        }
+        # And Android gives an app neither while the device's location is
+        # switched off (issue 437). A kind the device has: a Portal+ stood on
+        # "GPS only", has no GPS, and heard nobody for six days. From Android
+        # 10 there is one switch and no kinds.
+        $api = [int]("$(& adb @to shell getprop ro.build.version.sdk)".Trim())
+        if ($api -ge 29) {
+            Invoke-Step "switch location on on $t" {
+                & adb @to shell cmd location set-location-enabled true
+            }
+        } else {
+            $features = @(& adb @to shell pm list features) -replace "\s", ""
+            $kind = @("network", "gps") |
+                Where-Object { $features -contains "feature:android.hardware.location.$_" } |
+                Select-Object -First 1
+            if ($kind) {
+                Invoke-Step "switch location on ($kind) on $t" {
+                    & adb @to shell settings put secure location_providers_allowed "+$kind"
+                }
+            } else {
+                "[android] $t has no kind of location to switch on: Nearby may hear nobody there"
+            }
         }
         # Braino's brightness slider is the device's brightness, so Android's
         # own slider and the keyguard agree with it (BrainoScreen.java). A
@@ -171,6 +193,11 @@ if ($Install) {
         # its profile takes no cards (consoles/meta-portal-plus.conf).
         Invoke-Step "let Braino read games from a card on $t" {
             & adb @to shell pm grant io.github.iamankushpandit.braino android.permission.READ_EXTERNAL_STORAGE
+        }
+        if ($api -ge 29 -or $kind) {
+            "[android] $t`: location is now switched on, so that Android lets Braino listen for"
+            "[android]   other consoles and list Wi-Fi networks. Braino never reads where it is."
+            "[android]   Nearby and its beacon stay off until they are switched on in Braino."
         }
     }
 }

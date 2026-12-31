@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "SlidingPuzzleGame.h"
+#include "engine/Heard.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
 
@@ -214,6 +215,7 @@ void SlidingPuzzleGame::update(AppContext& host, const TouchPoint& touch) {
     ++moves_;
     if (solved()) {
         won_ = true;
+        Heard::finished();
         /* Two different things can have just happened -- the puzzle was
          * solved, or it was solved in fewer moves than ever before -- and
          * until now they made the same noise. The green pulse belongs to

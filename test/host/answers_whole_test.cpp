@@ -7,7 +7,7 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
-// Covers: animals botany humanbody space roman math multiply counting fingers numberline shapearith time percent fractions sort calendar flags states stateflags statemaps
+// Covers: animals botany humanbody bodysystems space roman math multiply counting fingers numberline shapearith time percent fractions sort calendar flags states stateflags statemaps
 
 // Host-side test of src/ui/ButtonText.h against every answer a quiz can deal
 // (issue 194): every option string of every level of every course, laid into
@@ -27,8 +27,8 @@
 // the vowel signs u, uu, the vocalic r's, e, ai, and the virama) takes no
 // width of its own; every other sign is counted at the widest advance.
 //
-// Line heights are Lang::lineHeight()'s: 8/16/26 for English, Spanish, French
-// and Russian, and the host's taller Hindi line (HostLangGlyphs.cpp:
+// Line heights are Lang::lineHeight()'s: 8/16/26 for English, Spanish, French,
+// Russian and Portuguese, and the host's taller Hindi line (HostLangGlyphs.cpp:
 // LANG_TALL_ABOVE {4, 2, 3}, LANG_TALL_BELOW {5, 2, 4}) for Hindi.
 //
 // Translations are read from lang/*.po at run time (the runner starts every
@@ -40,6 +40,11 @@
 // and line it comes from. Not covered, and why: Spanish and Money draw their
 // own text over an empty drawButton(); GRE Words, Elements, Odd One Out,
 // Shapes, Colour Mix, Memory and Cinnamon draw no answers with drawButton().
+//
+// Mix Bag asks these quizzes' questions in buttons of its own, so every answer
+// is laid into those as well, in the part beside a tick or a cross
+// (MixBagLayout.h: 149 x 38 and 216 x 28, each less MARK_ROOM). Its answers
+// from the quizzes above that are not covered here are mix_bag_test.cpp's.
 #include "ui/ButtonText.h"
 #include "ui/LangText.h"
 
@@ -50,6 +55,8 @@
 #include "FingersCourse.h"
 #include "FractionsCourse.h"
 #include "HumanBodyCourse.h"
+#include "BodySystemsCourse.h"
+#include "BodySystemsLayout.h"
 #include "MathCourse.h"
 #include "MultiplicationCourse.h"
 #include "NumberLineCourse.h"
@@ -130,8 +137,8 @@ static int16_t lineHindi(uint8_t font) { return font == 1 ? 8 + 4 + 5 : (font ==
 
 /* ---- the translations --------------------------------------------------- */
 
-static const char* const LANGS[] = {"en", "es", "fr", "hi", "ru"};
-constexpr int LANG_COUNT = 5;
+static const char* const LANGS[] = {"en", "es", "fr", "hi", "ru", "pt"};
+constexpr int LANG_COUNT = 6;
 static std::map<std::string, std::string> s_po[LANG_COUNT];
 static int s_lang = 0;
 static bool s_hit = false;
@@ -264,9 +271,28 @@ static void addNumber(Quiz& q, long v) {
 /* Seeds for a drawn question, or for the order of a numbered one's options. */
 static uint32_t seedAt(uint32_t k) { return (k + 1) * 2654435761u ^ 0x9E3779B9u; }
 
+/* Four answers as the screen shows them in the language of the moment, and no
+ * two of them the same words: English keeps a flock and a pack apart, and a
+ * translation that did not offered the right answer twice. */
+template <class Options>
+static void fourAnswers(Quiz& q, const char* text, const Options& options) {
+    std::string said[4];
+    for (int o = 0; o < 4; ++o) {
+        said[o] = trPo(options[o]);
+        if (!said[o].empty()) q.labels[s_lang].insert(said[o]);
+    }
+    for (int a = 0; a < 4; ++a) {
+        for (int b = a + 1; b < 4; ++b) {
+            CHECK(said[a].empty() || said[a] != said[b], "%s, %s: \"%s\" is two of the four answers (%s and %s) to: %s", q.id,
+                  LANGS[s_lang], said[a].c_str(), options[a], options[b], text);
+        }
+    }
+}
+
 /* Animals, Botany, Space: AnimalsGame.cpp:73-78, BotanyGame.cpp:81-89 and
  * SpaceGame.cpp:76-84, layoutFor(): landscape answers 132 x 38 (Math's four
- * rects); portrait four full rows of w - 24 = 216, 34 tall (Space's 30). Font
+ * rects); portrait four full rows of w - 24 = 216, 34 tall (Space's 30,
+ * and all three in Hindi: TallNote.h). Font
  * 2 (Ui::Type::Text), AnimalsGame.cpp:398, BotanyGame.cpp:476,
  * SpaceGame.cpp:412. */
 template <class Question, class Make>
@@ -275,9 +301,13 @@ static void textCourse(Quiz& q, uint8_t levels, uint16_t (*pool)(uint8_t), Make 
         const uint16_t n = pool(level);
         for (uint16_t item = 0; item < n; ++item) {
             for (uint32_t k = 0; k < 30; ++k) {
-                Question question;
-                make(level, item, seedAt(k), question);
-                for (int o = 0; o < 4; ++o) addWord(q, question.options[o]);
+                for (int l = 0; l < LANG_COUNT; ++l) {
+                    s_lang = l;
+                    Question question;
+                    make(level, item, seedAt(k), question);
+                    fourAnswers(q, question.text, question.options);
+                }
+                s_lang = 0;
             }
         }
     }
@@ -285,14 +315,29 @@ static void textCourse(Quiz& q, uint8_t levels, uint16_t (*pool)(uint8_t), Make 
 
 static void collectTextQuizzes() {
     {
-        Quiz& q = quiz("animals", {{"landscape", 132, 38, 2}, {"portrait", 216, 34, 2}});
+        Quiz& q = quiz("animals", {{"landscape", 132, 38, 2}, {"portrait", 216, 34, 2}, {"portrait, Hindi", 216, 30, 2}});
         textCourse<AnimalsCourse::Question>(q, AnimalsCourse::LEVEL_COUNT, AnimalsCourse::poolSize,
                                             [](uint8_t l, uint16_t i, uint32_t s, AnimalsCourse::Question& x) {
-                                                AnimalsCourse::make(l, i, s, x);
+                                                AnimalsCourse::make(l, i, s, x, trPo);
                                             });
     }
+    /* A baby is asked about only where the language has a name for it. */
+    for (int l = 0; l < LANG_COUNT; ++l) {
+        s_lang = l;
+        int named = 0;
+        for (uint8_t g = 0; g < AnimalsCourse::BABY_ANIMAL_COUNT; ++g) {
+            const AnimalsCourse::BabyAnimal& a = AnimalsCourse::BABY_ANIMALS[AnimalsCourse::babyAsked(g, trPo)];
+            CHECK(AnimalsCourse::babyHasName(a, trPo), "%s: \"%s\" says its own question", LANGS[l],
+                  AnimalsCourse::babyName(a, trPo));
+            if (AnimalsCourse::babyHasName(AnimalsCourse::BABY_ANIMALS[g], trPo)) ++named;
+        }
+        CHECK(named >= 8, "%s: only %d animals whose baby has a name", LANGS[l], named);
+        CHECK(l != 0 || named == AnimalsCourse::BABY_ANIMAL_COUNT, "English asks about %d animals", named);
+        printf("%s: %d animals whose baby has a name\n", LANGS[l], named);
+    }
+    s_lang = 0;
     {
-        Quiz& q = quiz("botany", {{"landscape", 132, 38, 2}, {"portrait", 216, 34, 2}});
+        Quiz& q = quiz("botany", {{"landscape", 132, 38, 2}, {"portrait", 216, 34, 2}, {"portrait, Hindi", 216, 30, 2}});
         textCourse<BotanyCourse::Question>(q, BotanyCourse::LEVEL_COUNT, BotanyCourse::poolSize,
                                            [](uint8_t l, uint16_t i, uint32_t s, BotanyCourse::Question& x) {
                                                BotanyCourse::make(l, i, s, x);
@@ -313,6 +358,34 @@ static void collectTextQuizzes() {
                                               [](uint8_t l, uint16_t i, uint32_t s, HumanBodyCourse::Question& x) {
                                                   HumanBodyCourse::make(l, i, s, x);
                                               });
+    }
+    {
+        /* BodySystemsLayout.h, an answer's row less its MARK_ROOM: every
+         * kind of question whose answers are words, those Mix Bag leaves out
+         * included. */
+        namespace BC = BodySystemsCourse;
+        Quiz& q = quiz("bodysystems", {{"landscape", 176, 23, 2}, {"portrait", 96, 41, 2}});
+        for (uint8_t level = 1; level <= BC::LEVEL_COUNT; ++level) {
+            for (uint16_t item = 0; item < BC::poolSize(level); ++item) {
+                for (uint32_t s = 0; s < 8; ++s) {
+                    BC::Question x;
+                    BC::make(level, item, seedAt(s), x);
+                    if (x.kind == BC::Kind::Next) continue;     // its answers are places
+                    for (const char* o : x.option) addWord(q, o, true);
+                }
+            }
+        }
+        /* And the names of the way so far, beside the body. They are no
+         * button's words, so the air a button keeps is given back. */
+        auto step = [](const char* where, const BodySystemsLayout::Layout& L) {
+            return Button{where, static_cast<int16_t>(L.wayWidth() + ButtonText::INSET), L.wayStep(), 2};
+        };
+        Quiz& way = quiz("bodysystems, the way", {step("a step, landscape", BodySystemsLayout::LANDSCAPE),
+                                                  step("a step, portrait", BodySystemsLayout::PORTRAIT)});
+        for (const BC::Journey& j : BC::JOURNEYS) {
+            if (!BC::somewhere(j.steps[0].spot)) continue;
+            for (uint8_t i = 0; i < j.count; ++i) addWord(way, j.steps[i].name, true);
+        }
     }
 }
 
@@ -411,9 +484,9 @@ static void collectNumberQuizzes() {
         }
     }
     {
-        /* ObjectAddGame.cpp:73-98: landscape 62 x 42, portrait 48 x 42; font 4
+        /* ObjectAddGame.cpp, layoutFor(): landscape 62 x 42, portrait 48 x 38; font 4
          * at ObjectAddGame.cpp:633. */
-        Quiz& q = quiz("shapearith", {{"landscape", 62, 42, 4}, {"portrait", 48, 42, 4}});
+        Quiz& q = quiz("shapearith", {{"landscape", 62, 42, 4}, {"portrait", 48, 38, 4}});
         for (uint8_t level = 1; level <= ShapeArithCourse::LEVEL_COUNT; ++level) {
             for (uint16_t item = 0; item < ShapeArithCourse::poolSize(level); ++item) {
                 for (uint32_t s = 0; s < 8; ++s) {
@@ -443,7 +516,7 @@ static void collectNumberQuizzes() {
         }
     }
     {
-        /* FractionGame.cpp:44-70: written answers landscape 132 x 30 at font 2,
+        /* FractionGame.cpp, layoutFor(): written answers landscape 132 x 30 at font 2,
          * portrait (240 - 36) / 2 = 102 x 44 at font 4 (Layout::buttonFont);
          * Left and Right landscape 104 x 34, portrait 100 x 52. Only Name the
          * pie and Written draw options as words (FractionGame.cpp:448-460). */
@@ -552,11 +625,11 @@ static std::string readFile(const char* path) {
 
 static void collectPlaces() {
     {
-        /* FlagGame.cpp:65-77: landscape 150 x 25, portrait 216 x 28; font 2
+        /* FlagGame.cpp, layoutFor(): landscape 150 x 23, portrait 216 x 28; font 2
          * at FlagGame.cpp:543, translated with tr(). The names are
          * CountryNameKeys.cpp's (mnf_name()'s English), the capitals
          * CountryDataTable.cpp's, for the countries in COUNTRY_FACTS. */
-        Quiz& q = quiz("flags", {{"landscape", 150, 25, 2}, {"portrait", 216, 28, 2}});
+        Quiz& q = quiz("flags", {{"landscape", 150, 23, 2}, {"portrait", 216, 28, 2}});
         const std::string facts = readFile("src/games/CountryDataTable.cpp");
         const std::string names = readFile("src/games/CountryNameKeys.cpp");
         CHECK(!facts.empty() && !names.empty(), "the country tables could not be read");
@@ -578,11 +651,11 @@ static void collectPlaces() {
     {
         /* The US states: StateData.cpp. Drawn untranslated. StatesGame.cpp:49-53:
          * landscape 150 x 36, portrait 216 x 34 (font 2, StatesGame.cpp:298;
-         * name, capital or postal code); StateFlagGame.cpp:51-57 and
-         * StateMapGame.cpp:47-53: landscape 150 x 25, portrait 216 x 28 (font
+         * name, capital or postal code); StateFlagGame.cpp and
+         * StateMapGame.cpp, layoutFor(): landscape 150 x 23 and 150 x 25, portrait 216 x 28 (font
          * 2; name or capital). */
         Quiz& states = quiz("states", {{"landscape", 150, 36, 2}, {"portrait", 216, 34, 2}});
-        Quiz& flags = quiz("stateflags", {{"landscape", 150, 25, 2}, {"portrait", 216, 28, 2}});
+        Quiz& flags = quiz("stateflags", {{"landscape", 150, 23, 2}, {"portrait", 216, 28, 2}});
         Quiz& maps = quiz("statemaps", {{"landscape", 150, 25, 2}, {"portrait", 216, 28, 2}});
         const std::string data = readFile("src/games/StateData.cpp");
         const std::regex row("\\{ \"([A-Z]{2})\", \"([^\"]*)\", \"([^\"]*)\", [0-9]+ \\}");
@@ -644,11 +717,11 @@ static void testChoose() {
     const ButtonText::Fit c = chooseEn(two, 216, 28, 2);
     CHECK(c.whole && c.font == 1 && c.lines == 1, "\"%s\" in 216 x 28: font %u, %u lines", two, c.font, c.lines);
     /* A name joined by hyphens breaks after one, which stays on the first
-     * line: Flags' 150 x 25, two lines of Caption. */
+     * line: Flags' 150 x 23, two lines of Caption. */
     const char* hy = "Saint-Vincent-et-les-Grenadines";
-    const ButtonText::Fit hf = chooseEn(hy, 150, 25, 2);
+    const ButtonText::Fit hf = chooseEn(hy, 150, 23, 2);
     CHECK(hf.whole && hf.font == 1 && hf.lines == 2 && hy[hf.breakAt - 1] == '-' && hf.firstEnd == hf.breakAt,
-          "\"%s\" in 150 x 25: font %u, %u lines at %zu, first %zu", hy, hf.font, hf.lines, hf.breakAt,
+          "\"%s\" in 150 x 23: font %u, %u lines at %zu, first %zu", hy, hf.font, hf.lines, hf.breakAt,
           hf.firstEnd);
     /* A word with no space and no room is cut, and says so. */
     const ButtonText::Fit cut = chooseEn("Pneumonoultramicroscopic", 60, 38, 2);
@@ -671,6 +744,13 @@ static void testChoose() {
     const char* noSpace = "\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96\xD0\x96";
     const ButtonText::Fit ns = ButtonText::choose(noSpace, 60, 60, 2, widthOf, lineEnglish);
     CHECK(ns.lines == 1 && ns.breakAt == 0, "a word with no space was split at %zu", ns.breakAt);
+    /* A label with none of Hindi's letters does without its taller lines, but
+     * only where it would be cut. */
+    const char* english = "accept reluctantly, without protest";
+    const ButtonText::Fit low = ButtonText::choose(english, 205, 28, 2, widthOf, lineHindi);
+    CHECK(low.whole && low.plain && low.lines == 2 && low.font == 1, "\"%s\" is cut on a Hindi screen", english);
+    const ButtonText::Fit roomy = ButtonText::choose(english, 205, 50, 2, widthOf, lineHindi);
+    CHECK(roomy.whole && !roomy.plain, "\"%s\" lost Hindi's lines where there was room", english);
     /* Hindi's taller line: two lines of Text need 2 * 20 + 4 rows. */
     CHECK(ButtonText::lineStep(2, lineHindi) == 20, "Hindi's line of Text steps %d", ButtonText::lineStep(2, lineHindi));
 }
@@ -698,6 +778,12 @@ int main() {
     collectNumberQuizzes();
     collectComposedQuizzes();
     collectPlaces();
+
+    for (Quiz& q : s_quizzes) {
+        if (strcmp(q.id, "sort") == 0 || strcmp(q.buttons[0].where, "landscape") != 0) continue;
+        q.buttons.push_back(Button{"in Mix Bag, landscape", 138, 38, 2});
+        q.buttons.push_back(Button{"in Mix Bag, upright", 205, 28, 2});
+    }
 
     std::vector<Miss> misses;
     std::map<std::string, Tally> tallies[2];   // [0] English, [1] translations

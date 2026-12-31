@@ -13,6 +13,7 @@
 #include "hal/Board.h"
 #include "hal/DevicePose.h"
 #include "hal/ScreenPin.h"
+#include "hal/SoundSets.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
 
@@ -120,6 +121,7 @@ void SettingsApp::syncPanel(GameHost& host) {
 
 void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
     updateControls(host, touch);
+    watchHearing(host.board());
     /* The saver's preview moves every frame. A frame in which nothing else
      * changed asks for a render that draws the preview alone; any other
      * repaint draws it too, after the controls. */
@@ -127,6 +129,19 @@ void SettingsApp::update(GameHost& host, const TouchPoint& touch) {
         previewOnly_ = true;
         markDirty();
     }
+}
+
+/* Nearby switched on or off, or Android's location switch or permission
+ * changed under it: the tab's last button and its sentences come or go. */
+void SettingsApp::watchHearing(Board& board) {
+    const HearNearby::Can now = board.bleBeaconEnabled() && NearbyPlay::enabled()
+                                    ? HearNearby::now()
+                                    : HearNearby::Can::Hear;
+    if (now == shownHear_) return;
+    shownHear_ = now;
+    if (tab_ != Tab::Nearby) return;
+    dirtyRect_ = Rect{0, 0, 0, 0};   // the whole body
+    markDirty();
 }
 
 void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
@@ -272,6 +287,16 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
             markDirty();
             return;
         }
+#if GUME_SOUND_SETS
+        /* The volume's minus and plus are right above these two, nearer than
+         * the slop of either: between the rows a press is the nearer one's. */
+        const bool back = soundSetBackRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP);
+        if (2 * touch.y >= volumeRect().y + volumeRect().h + soundSetRow().y &&
+            (back || soundSetOnRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP))) {
+            stepSoundSet(board, back);
+            return;
+        }
+#endif
         /* The minus and the plus at the ends of the volume's bar; the bar
          * itself takes no touch (issue 185). */
         const bool less = Ui::levelLess(volumeRect()).contains(touch.x, touch.y, TOUCH_HIT_SLOP);
@@ -288,7 +313,7 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
             return;
         }
         if (volumeRect().contains(touch.x, touch.y, 0)) return;   // the bar: nothing, and nothing near it
-        if (testCueRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        if (testCueRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {   // or the set's name
             board.playSound(board.soundEnabled() ? Sound::Victory : Sound::Correct);
             if (!board.soundEnabled()) board.beepError();
             return;
@@ -490,6 +515,12 @@ void SettingsApp::updateNearbyTab(GameHost& host, const TouchPoint& touch) {
         markControl(nearbyRect());
         markControl(newsRect());
         markControl(findAlertRect());
+        if (board.bleBeaconEnabled() && board.nearbyEnabled()) HearNearby::switchedOn();
+        return;
+    }
+    if (hearRect().w > 0 && hearRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        board.playSound(Sound::Tap);
+        HearNearby::fix();
         return;
     }
     if (whoIsHereRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
@@ -507,6 +538,7 @@ void SettingsApp::updateNearbyTab(GameHost& host, const TouchPoint& touch) {
     }
     if (play) {
         NearbyPlay::setEnabled(board, !NearbyPlay::enabled());
+        if (NearbyPlay::enabled()) HearNearby::switchedOn();
         markControl(nearbyRect());
         return;
     }
@@ -548,6 +580,20 @@ void SettingsApp::stepLevel(GameHost& host, Held which, bool held) {
         markLevel(brightRect());
     }
 }
+
+#if GUME_SOUND_SETS
+/* The set before or the one after, round and round, heard as it is chosen: a
+ * few notes, long enough to know it by and short enough to press through them
+ * all. Muted, the choice is kept and playSound() stays silent. */
+void SettingsApp::stepSoundSet(Board& board, bool back) {
+    const uint8_t last = SoundSets::asTheTheme();
+    const uint8_t now = board.soundSet();
+    board.setSoundSet(back ? (now == 0 ? last : static_cast<uint8_t>(now - 1))
+                           : (now == last ? 0 : static_cast<uint8_t>(now + 1)));
+    board.playSound(Sound::LevelUp);
+    markControl(soundSetRow());
+}
+#endif
 
 /* The readout sits 10 to 12px above the row (renderDeviceTab,
  * renderSoundTab), so the repaint takes in 14 rows above it. */

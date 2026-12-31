@@ -352,6 +352,7 @@ void SetupScreen::update(GameHost& host, const TouchPoint& touch) {
     readKeyboard(host);
     watchHeader(host);
     if (onStep(Step::Wifi)) watchWifi(host);
+    if (onStep(Step::Nearby) || onStep(Step::NearbyNames)) watchHearing(host.board());
     if (onStep(Step::NearbyNames)) {
         watchPeers(host);
         if (step_ != Step::NearbyNames) return;     // gone on: a press was for what was there

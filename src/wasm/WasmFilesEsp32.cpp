@@ -36,7 +36,9 @@
 
 #include "hal/DataFiles.h"
 #include "wasm/CardBench.h"
+#include "wasm/CardFiles.h"
 #include "wasm/CardGame.h"
+#include "wasm/CardSaves.h"
 
 #include <Arduino.h>
 #include <freertos/FreeRTOS.h>
@@ -44,12 +46,17 @@
 #include <freertos/task.h>
 #include <stdlib.h>
 
+#include <errno.h>
 #include <esp_heap_caps.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #include <mbedtls/sha256.h>
 
 #include "hal/Board.h"
 #include "hal/Watchdog.h"
 #include "wasm/CardLook.h"
+#include "wasm/WasmBudget.h"
 
 namespace {
 
@@ -84,16 +91,19 @@ volatile uint8_t passedOverLast = 0;
 bool holdCard() {
     static int8_t reported = -1;   // what the log last said: -1 nothing yet
     const uint32_t t0 = millis();
+    const uint32_t free0 = heap_caps_get_free_size(MALLOC_CAP_8BIT);
     cardSeen = Board::sdHold();
+    const uint32_t free1 = heap_caps_get_free_size(MALLOC_CAP_8BIT);
     /* Said when the answer changes, not at every look: discovery looks at
      * an empty slot every ten seconds. */
     if (reported != static_cast<int8_t>(cardSeen)) {
         reported = static_cast<int8_t>(cardSeen);
-        Serial.printf("[wasm] SD: %s in %lu ms, type=%d size=%lluMB\n",
+        Serial.printf("[wasm] SD: %s in %lu ms, type=%d size=%lluMB, holds %u B\n",
                       cardSeen ? "mounted" : "no card",
                       static_cast<unsigned long>(millis() - t0),
                       static_cast<int>(SD.cardType()),
-                      cardSeen ? static_cast<unsigned long long>(SD.cardSize() >> 20) : 0ULL);
+                      cardSeen ? static_cast<unsigned long long>(SD.cardSize() >> 20) : 0ULL,
+                      static_cast<unsigned>(free0 > free1 ? free0 - free1 : 0));   // WasmBudget::CARD
     }
     return cardSeen;
 }
@@ -149,16 +159,57 @@ fs::FS* visitingFs = nullptr;
 char visiting[40] = "";
 bool visitingFolder = false;
 
-/* The game's code on one file system: its folder's game.wasm if there is
- * one, else -- on a bench only (CardBench.h) -- the bare <name>.wasm. */
-File openCode(fs::FS* fs, const char* name) {
-    char path[64];
-    if (CardGame::validId(name)) {
-        snprintf(path, sizeof(path), "/apps/%s/game.wasm", name);
-        if (fs->exists(path)) return fs->open(path, FILE_READ);
+/* Everything a game's files are read and written with, by full path: open()
+ * and not the core's File, whose buffer is 4 KB more of the heap a running
+ * game has little of, and which is made with an allocation that throws. */
+constexpr size_t PATH_MOST = 112;
+constexpr char FLASH_ROOT[] = "/braino";   // DataFilesEsp32.cpp mounts it there
+
+const char* rootOf(fs::FS* fs) { return fs == &SD ? Board::SD_ROOT : FLASH_ROOT; }
+
+bool there(const char* path, uint32_t* bytes = nullptr) {
+    struct stat st;
+    if (::stat(path, &st) != 0 || !S_ISREG(st.st_mode)) return false;
+    if (bytes) *bytes = static_cast<uint32_t>(st.st_size);
+    return true;
+}
+
+struct OpenFile {
+    int fd;
+    OpenFile(const char* path, int how) : fd(::open(path, how, 0666)) {}
+    ~OpenFile() { shut(); }
+    bool shut() {
+        const bool ok = fd < 0 || ::close(fd) == 0;
+        fd = -1;
+        return ok;
     }
-    if (!CardBench::lists(false)) return File();
-    return fs->open(pathOf(name, ".wasm", path), FILE_READ);
+    OpenFile(const OpenFile&) = delete;
+    OpenFile& operator=(const OpenFile&) = delete;
+
+    /* `len` bytes, fewer where the file ends, -1 if it cannot be read. */
+    int32_t read(uint8_t* dst, uint32_t len) {
+        uint32_t got = 0;
+        while (got < len) {
+            const ssize_t n = ::read(fd, dst + got, len - got);
+            if (n < 0) return -1;
+            if (n == 0) break;
+            got += static_cast<uint32_t>(n);
+        }
+        return static_cast<int32_t>(got);
+    }
+};
+
+/* Where the game's code is on one file system: its folder's game.wasm if
+ * there is one, else -- on a bench only (CardBench.h) -- the bare
+ * <name>.wasm. */
+bool codeAt(fs::FS* fs, const char* name, char (&path)[PATH_MOST], uint32_t& bytes) {
+    if (CardGame::validId(name)) {
+        snprintf(path, sizeof(path), "%s/apps/%s/game.wasm", rootOf(fs), name);
+        if (there(path, &bytes)) return true;
+    }
+    if (!CardBench::lists(false)) return false;
+    snprintf(path, sizeof(path), "%s/apps/%s.wasm", rootOf(fs), name);
+    return there(path, &bytes);
 }
 
 void listIn(fs::FS* fs, void (*visit)(const char*, uint32_t, void*), void* ctx) {
@@ -267,26 +318,32 @@ int32_t WasmFiles::listingRead(char* dst, uint32_t cap) {
 }
 
 /* On the look's own task, a card's game only when a card has arrived (the
- * look lists a card once, not every ten seconds): 256 bytes at a time, so
- * the task's stack holds it. */
-bool WasmFiles::codeHash(uint8_t (&out)[CardGrant::HASH_BYTES]) {
-    if (visitingFs == nullptr || visiting[0] == 0) return false;
-    File f = openCode(visitingFs, visiting);
-    if (!f) return false;
-    const uint32_t size = static_cast<uint32_t>(f.size());
+ * look lists a card once, not every ten seconds): a piece at a time, in the
+ * caller's own buffer, because that task has little stack. */
+namespace {
+bool hashFile(OpenFile& f, uint32_t size, uint8_t* buf, uint32_t piece, uint8_t (&out)[CardGrant::HASH_BYTES]) {
     mbedtls_sha256_context c;
     mbedtls_sha256_init(&c);
-    bool ok = size > 0 && size <= CODE_MAX && mbedtls_sha256_starts_ret(&c, 0) == 0;
-    uint8_t buf[256];
+    bool ok = mbedtls_sha256_starts_ret(&c, 0) == 0;
     for (uint32_t at = 0; ok && at < size;) {
-        const size_t want = size - at < sizeof(buf) ? size - at : sizeof(buf);
-        ok = f.read(buf, want) == want && mbedtls_sha256_update_ret(&c, buf, want) == 0;
-        at += static_cast<uint32_t>(want);
+        const uint32_t want = size - at < piece ? size - at : piece;
+        ok = f.read(buf, want) == static_cast<int32_t>(want) && mbedtls_sha256_update_ret(&c, buf, want) == 0;
+        at += want;
     }
     ok = ok && mbedtls_sha256_finish_ret(&c, out) == 0;
     mbedtls_sha256_free(&c);
-    f.close();
     return ok;
+}
+}   // namespace
+
+bool WasmFiles::codeHash(uint8_t (&out)[CardGrant::HASH_BYTES]) {
+    if (visitingFs == nullptr || visiting[0] == 0) return false;
+    char path[PATH_MOST];
+    uint32_t size = 0;
+    if (!codeAt(visitingFs, visiting, path, size) || size == 0 || size > CODE_MAX) return false;
+    OpenFile f(path, O_RDONLY);
+    uint8_t buf[256];
+    return f.fd >= 0 && hashFile(f, size, buf, sizeof(buf), out);
 }
 
 namespace {
@@ -304,14 +361,36 @@ bool plainName(const char* s) {
 
 /* The file system that holds <name>'s folder, or null. Leaves it held. */
 fs::FS* folderOf(const char* name) {
-    char path[64];
-    snprintf(path, sizeof(path), "/apps/%s/game.wasm", name);
+    char path[PATH_MOST];
     fs::FS* fs = store();
-    if (fs && fs->exists(path)) return fs;
+    snprintf(path, sizeof(path), "%s/apps/%s/game.wasm", rootOf(fs), name);
+    if (fs && there(path)) return fs;
     if (fs) letGo(fs);
     fs::FS* data = logStore();
-    if (data && data != fs && data->exists(path)) return data;
+    snprintf(path, sizeof(path), "%s/apps/%s/game.wasm", FLASH_ROOT, name);
+    if (data && data != fs && there(path)) return data;
     return nullptr;
+}
+
+/* Said once for each game opened: that a file of its own was not touched for
+ * want of memory. */
+bool saidNoRoom = false;
+
+/* Asked before a game's data file or save is touched, never after: the card
+ * is mounted for it, and with too little left that takes what the radio needs
+ * (WasmBudget::cardFits()). The same without a card slot, so that a bench
+ * answers as a board does. */
+bool roomToOpen(const char* name, uint32_t keep) {
+    const uint32_t free = heap_caps_get_free_size(MALLOC_CAP_8BIT);
+    const uint32_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+    if (WasmBudget::cardFits(free, largest, keep)) return true;
+    if (!saidNoRoom) {
+        saidNoRoom = true;
+        Serial.printf("[wasm] a file of '%s' was not opened: free %u, largest block %u, wants %u and %u\n", name,
+                      static_cast<unsigned>(free), static_cast<unsigned>(largest),
+                      static_cast<unsigned>(WasmBudget::CARD + keep), static_cast<unsigned>(WasmBudget::CARD_BLOCK));
+    }
+    return false;
 }
 }   // namespace
 
@@ -320,7 +399,10 @@ static int8_t askSaid = -1;
 
 /* Nothing to pin on a board: its one card is the only removable place, and
  * the data partition holds only what `wasm-put` sent a bench. */
-void WasmFiles::opening(const char*) { askSaid = -1; }
+void WasmFiles::opening(const char*) {
+    askSaid = -1;
+    saidNoRoom = false;
+}
 
 bool WasmFiles::stillThere(const char* name) {
     /* Asking means mounting the card, and a mount needs heap the running
@@ -367,47 +449,109 @@ int32_t WasmFiles::listingOf(const char* name, char* dst, uint32_t cap) {
     return got;
 }
 
+namespace {
+/* Where the game's data file <n> is, and its size. Leaves `fs` held when it
+ * is there. */
+bool dataAt(const char* name, uint8_t n, fs::FS*& fs, char (&path)[PATH_MOST], uint32_t& bytes) {
+    char file[12];
+    if (!CardFiles::nameOf(n, file)) return false;
+    fs = CardGame::validId(name) ? folderOf(name) : nullptr;
+    if (fs) {
+        snprintf(path, sizeof(path), "%s/apps/%s/%s", rootOf(fs), name, file);
+    } else {
+        if (!CardBench::lists(false) || (fs = logStore()) == nullptr) return false;
+        snprintf(path, sizeof(path), "%s/apps/%sdata%u.wasm", FLASH_ROOT, name, static_cast<unsigned>(n));
+    }
+    if (there(path, &bytes)) return true;
+    letGo(fs);
+    return false;
+}
+}   // namespace
+
+bool WasmFiles::dataHash(const char* name, uint8_t n, uint32_t most, uint8_t (&out)[CardGrant::HASH_BYTES],
+                         uint32_t& bytes) {
+    if (!roomToOpen(name, WasmBudget::KEEP_LOADING)) return false;
+    Hold hold;
+    fs::FS* fs = nullptr;
+    char path[PATH_MOST];
+    if (!dataAt(name, n, fs, path, bytes)) return false;
+    bool ok = false;
+    if (bytes <= most) {
+        OpenFile f(path, O_RDONLY);
+        uint8_t buf[1024];   // two of the card's sectors at once, on the loop's stack
+        ok = f.fd >= 0 && hashFile(f, bytes, buf, sizeof(buf), out);
+    }
+    letGo(fs);
+    return ok;
+}
+
+int32_t WasmFiles::dataRead(const char* name, uint8_t n, uint32_t at, uint8_t* dst, uint32_t len) {
+    if (!roomToOpen(name, WasmBudget::KEEP_FREE)) return -1;
+    Hold hold;
+    fs::FS* fs = nullptr;
+    char path[PATH_MOST];
+    uint32_t size = 0;
+    if (!dataAt(name, n, fs, path, size)) return -1;
+    int32_t got = 0;
+    if (at < size) {
+        const uint32_t want = size - at < len ? size - at : len;
+        OpenFile f(path, O_RDONLY);
+        got = f.fd >= 0 && ::lseek(f.fd, static_cast<off_t>(at), SEEK_SET) == static_cast<off_t>(at) &&
+                      f.read(dst, want) == static_cast<int32_t>(want)
+                  ? static_cast<int32_t>(want)
+                  : -1;
+    }
+    letGo(fs);
+    return got;
+}
+
 int32_t WasmFiles::saveRead(const char* name, const char* file, uint8_t* dst, uint32_t cap) {
-    if (!CardGame::validId(name) || !plainName(file)) return -1;
+    if (!CardGame::validId(name) || !plainName(file) || !roomToOpen(name, WasmBudget::KEEP_FREE)) {
+        return CardSaves::NOT_READ;
+    }
     Hold hold;
     fs::FS* fs = folderOf(name);
-    if (!fs) return -1;
-    char path[96];
-    snprintf(path, sizeof(path), "/apps/%s/saves/%s", name, file);
-    File f = fs->open(path, FILE_READ);
-    int32_t got = -1;
-    if (f) {
-        got = static_cast<int32_t>(f.read(dst, cap));
-        f.close();
+    if (!fs) return CardSaves::NOT_READ;
+    char path[PATH_MOST];
+    snprintf(path, sizeof(path), "%s/apps/%s/saves/%s", rootOf(fs), name, file);
+    int32_t got = CardSaves::NOT_READ;
+    {
+        errno = 0;
+        OpenFile f(path, O_RDONLY);
+        if (f.fd >= 0) {
+            got = f.read(dst, cap);
+            if (got < 0) got = CardSaves::NOT_READ;
+        } else if (errno == ENOENT) {
+            got = CardSaves::NOT_THERE;
+        }
     }
     letGo(fs);
     return got;
 }
 
 bool WasmFiles::saveWrite(const char* name, const char* file, const uint8_t* data, uint32_t len) {
-    if (!CardGame::validId(name) || !plainName(file)) return false;
+    if (!CardGame::validId(name) || !plainName(file) || !roomToOpen(name, WasmBudget::KEEP_FREE)) return false;
     Hold hold;
     fs::FS* fs = folderOf(name);
     if (!fs) return false;
-    char path[96];
-    snprintf(path, sizeof(path), "/apps/%s/saves", name);
-    if (!fs->exists(path)) fs->mkdir(path);
+    char path[PATH_MOST], part[PATH_MOST + 8];
+    snprintf(path, sizeof(path), "%s/apps/%s/saves", rootOf(fs), name);
+    ::mkdir(path, 0777);   // there already but the first time
     /* Written beside and renamed over, so a card pulled halfway leaves the
      * old file whole. */
-    char part[104];
-    snprintf(path, sizeof(path), "/apps/%s/saves/%s", name, file);
+    snprintf(path, sizeof(path), "%s/apps/%s/saves/%s", rootOf(fs), name, file);
     snprintf(part, sizeof(part), "%s.part", path);
-    File f = fs->open(part, FILE_WRITE);
     bool ok = false;
-    if (f) {
-        ok = f.write(data, len) == len;
-        f.close();
+    {
+        OpenFile f(part, O_WRONLY | O_CREAT | O_TRUNC);
+        ok = f.fd >= 0 && ::write(f.fd, data, len) == static_cast<ssize_t>(len);
+        ok = f.shut() && ok;   // the last of it is written as it is closed
     }
     if (ok) {
-        if (fs->exists(path)) fs->remove(path);
-        ok = fs->rename(part, path);
+        if (there(path)) ::unlink(path);
+        ok = ::rename(part, path) == 0;
     }
-    if (!ok) fs->remove(part);
+    if (!ok) ::unlink(part);
     letGo(fs);
     return ok;
 }
@@ -434,23 +578,20 @@ namespace {
 
 /* One file's size, or -1, from one file system. */
 int32_t sizeIn(fs::FS* fs, const char* name) {
-    File f = openCode(fs, name);
-    int32_t n = -1;
-    if (f) {
-        n = static_cast<int32_t>(f.size());
-        f.close();
-    }
+    char path[PATH_MOST];
+    uint32_t bytes = 0;
+    const int32_t n = codeAt(fs, name, path, bytes) ? static_cast<int32_t>(bytes) : -1;
     letGo(fs);
     return n;
 }
 
 int32_t readIn(fs::FS* fs, const char* name, uint8_t* dst, uint32_t cap) {
-    File f = openCode(fs, name);
+    char path[PATH_MOST];
+    uint32_t size = 0;
     int32_t got = -1;
-    if (f) {
-        const uint32_t size = static_cast<uint32_t>(f.size());
-        if (size > 0 && size <= cap && f.read(dst, size) == size) got = static_cast<int32_t>(size);
-        f.close();
+    if (codeAt(fs, name, path, size) && size > 0 && size <= cap) {
+        OpenFile f(path, O_RDONLY);
+        if (f.fd >= 0 && f.read(dst, size) == static_cast<int32_t>(size)) got = static_cast<int32_t>(size);
     }
     letGo(fs);
     return got;

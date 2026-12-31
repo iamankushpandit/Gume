@@ -149,13 +149,14 @@ rule; the last group is the part only reading catches.
 | The site header is styled once, in `site/nav.css`; no template styles `.nav`; nothing in it is fixed wider than 320px; the mark and Star cannot shrink; its links are written once, in `gen_site.NAV_LINKS`, and no template types its own; every page carries the visit counter in its head | `check_docs.py` (and `gen_site.py`) |
 | Every download and install link on the site has a count name in the one scheme | `check_docs.py`, and `gen_site.py` refuses to write the page |
 | A board is two files; no board flag in `[common]`; every board is flashable from the installer; TFT_eSPI and the profile agree; no workflow builds a diagnostic environment but the emulator's `qemu` and `qemu_cards`, and README lists every one | `check_boards.py` |
-| Launcher indices contiguous; no two game ids share a course or visibility key; every game has the icon, title and subtitle its splash is made of; every game is in one subject | `check_catalog.py` |
+| Launcher indices contiguous; no two game ids share a course or visibility key; every game has the icon, title and subtitle its splash is made of; every game is in one subject; every game either gives questions to Mix Bag or says why not, and Mix Bag names no quiz | `check_catalog.py` |
 | Every file in `src/games/` is a game's, several games' or every build's; every game has a seat keyed by its own id; every game that keeps a level (a `Course::Ladder`) shows how far the next one is, with `LevelGoal` | `check_game_libs.py` |
 | Every theme's colour pairs meet the contrast floors: words in a status colour on every ground, labels on every status fill, Chess's rings on both woods; no screen draws words in a bare status colour or a fixed ink on a status fill | `check_contrast.py` |
 | The phone page's script parses and draws every screen and group game without a throw; no local hides one of its helpers; every element it looks up is in the page | `check_phone_page.py` |
 | Every string the screens translate is in all of `lang/*.po`, with the English's placeholders, and fits where its width is known; the generated tables match the files; untranslated words on a converted screen (a ratchet: may only fall) | `check_lang.py` |
 | The d-pad selector's ring is seen on every control in every theme | `run_host_tests.py` (`ring_colour_test`) |
-| About keeps every line inside its panel and off Prev and Next, and cuts no sentence, in all five languages at 320x240 and 480x320 | `about_fit_test.py` (the `walk-cards` job) |
+| About keeps every line inside its panel and off Prev and Next, and cuts no sentence, in all six languages at 320x240 and 480x320 | `about_fit_test.py` (the `walk-cards` job) |
+| Nothing drawn after a line of words covers it in any quiz that keeps a level, with a tablet's text on a 1024x768 panel lying down: Hindi at levels 1, 3, 5 and 9, each other language at one of those a game, three presses each; only Spanish's marked words are allowed six rows (words drawn over something already there, cut short or held upright are not seen) | `quiz_fit_test.py` (the `walk-cards` job), over `fit_log_test.cpp` |
 | Forget and Reset device take a console off its Wi-Fi network at once, and what joined it for the console keeps nothing of it; a computer's own network is left alone; a network chosen on the Wi-Fi screen is joined and saved though the screen is left first | `own_network_join_test.cpp`, `internet_requests_test.cpp`, and `phone_guard_test.py` (the `walk` job) |
 | On Linux and Android an old copy of the settings or of a practice file is overwritten where it lies, at every change, and a power cut at any step leaves the old file or the new one whole | `erased_on_card_test.cpp`, and `phone_guard_test.py` (the `walk` job) |
 | A phone that has not typed the television's code presses nothing but an answer to a quiz played in a group: one of four equal buttons in two rows while a game is on the screen, and nothing on any other screen; three wrong PINs from phones start a wait no phone's PIN gets round, and that never holds up the console's own controls | `phone_guard_test.py` (the `walk` job) and `phone_guard_test.cpp` |
@@ -173,16 +174,19 @@ rule; the last group is the part only reading catches.
 | Every file carries its licence notice | `check_licenses.py` |
 | Every library a build compiles in -- `lib_deps`, Braino's Buildroot packages, FetchContent, `host/third_party/` -- is in `tools/third_party.py` at the pinned version, and README and NOTICE.md name it and its holders; so are the Arduino core and ESP-IDF under the ESP32 images and every part they bring (`ESP32_PARTS`); each has its licence texts in `tools/third_party/licences/` at the SHA-256 recorded, and each text is whole in the licence file a release carries or the game maker's installer does; and nothing is in a board's image that the list does not have | `check_credits.py`, and `check_credits.py --map .pio/build` after a build |
 | Every script run directly is 100755 in git: a `#!` file under `host/`, `tools/` or `wasm/`, a workflow's command, a Buildroot post-build or post-image script, a program in an image overlay; none starts with a byte-order mark, which hides the `#!` from Linux | `check_scripts.py` |
-| Only the four outbound flows; the update request is anonymous; Linux adds nothing underneath; no card image's packages, init scripts or overlay reach out (no time client, downloader, server, forwarding or upstream DNS; IPv6 compiled out); every call a card game can make is in `wasm/braino.h` and none reaches the network; the phone page answers a private network only and makes no request; the router is told one fixed name; no rulebook miscounts the flows; the beacon reaches no name; no log or console reply carries the Wi-Fi network's name or password but as a length; the phones' pairing code is never printed or stored, and it and the random seed are fixed by an environment variable only in a test build, which no image is or passes one on to; a call a card game makes reaches no player's name, setting, Wi-Fi detail or other game's file; System Info draws the beacon from the bytes that are sent; every image makes the update check, card games or not; every variable a test sets is read in a test build alone, and one a product build reads is on a list; nothing reads a location; no OTA or Bluetooth connection service anywhere, and no web server, ESP-NOW, mDNS or access point on a board; the time-zone lookup asks for the offset only | `check_privacy.py` |
+| Only the four outbound flows; the update request is anonymous; Linux adds nothing underneath; no card image's packages, init scripts or overlay reach out (no time client, downloader, server, forwarding or upstream DNS; IPv6 compiled out); every call a card game can make is in `wasm/braino.h` and none reaches the network; the phone page answers a private network only and makes no request; the router is told one fixed name; no rulebook miscounts the flows; the beacon reaches no name; no log or console reply carries the Wi-Fi network's name or password but as a length; the phones' pairing code is never printed or stored, and it and the random seed are fixed by an environment variable only in a test build, which no image is or passes one on to; a call a card game makes reaches no player's name, setting, Wi-Fi detail or other game's file; System Info draws the beacon from the bytes that are sent; every image makes the update check, card games or not; every variable a test sets is read in a test build alone, and one a product build reads is on a list; nothing reads a location, and the one Android file that asks whether location is on asks nothing else of it; no OTA or Bluetooth connection service anywhere, and no web server, ESP-NOW, mDNS or access point on a board; the time-zone lookup asks for the offset only | `check_privacy.py` |
 | No platform `#if` or SDL include under `src/` or `include/`; every platform interface has a host implementation and `host/cmake/BrainoSources.cmake` leaves out exactly the ESP32 ones; Attaky macros only in its header | `check_platforms.py` |
-| No image but the Attaky Core's carries an Attaky-only symbol | `check_platforms.py --elf .pio/build`, after a build |
+| Only Progress reads how players get on: it is the administrator's app, the record is given to an administrator alone, no other file names it, and nothing of it is printed | `check_privacy.py` |
+| No image but the Attaky Core's carries an Attaky-only symbol, and no board's a sound set beside the default; an image without Mix Bag carries none of the quizzes' providers | `check_platforms.py --elf .pio/build`, after a build |
 | The emulator walk tells a dimmed tile from a game whatever the console's clock does meanwhile, waits for the answers the firmware gives, judges every line said while it waits, and reads a panic to its end, with each core's backtrace | `check_emulator_walk.py` |
-| A game sent to the emulated ESP32 arrives whole or the run fails: a `wasm-put` with no reply is asked again, never a command that changes anything else, each time is in the log, and more than three in a run fail it | `check_on_chip_send.py` |
-| The QEMU panel, touch and flash guard are `env:qemu`'s alone: only it names `include/emulator/esp32-qemu/` or wraps a call, nothing under `src/` includes it, and no product image carries its symbols | `check_platforms.py`, and `--elf` after a build |
+| A game sent to the emulated ESP32 arrives whole or the run fails: a `wasm-put` with no reply is asked again, never a command that changes anything else, each time is in the log, and more than twelve in a run fail it | `check_on_chip_send.py` |
+| A full data partition never restarts an ESP32 board: `DataFiles::write()` asks `DataRoom.h` first, the record written longest ago makes room, and what would have none even so is refused | `data_room_test.cpp`, and `esp32_qemu.py storage` (the `esp32-qemu` job) |
+| The QEMU panel, touch, keys, fixed random numbers and flash guard, and the screen's controls said in words (`GUME_SAYS_CONTROLS`), are `env:qemu`'s alone: only it names `include/emulator/esp32-qemu/` or wraps a call (but for `lfs_mount`, which every ESP32 image must wrap: the core's file system restarts a console whose data partition is full), nothing under `src/` includes it, and no product image carries its symbols | `check_platforms.py`, and `--elf` after a build |
 | Nothing is published until every image is built and every emulator test has passed: `release.yml`'s one publishing job needs the checks, both walks (as built, and with card games on), Android, the ESP32 builds, the ESP32 images started in QEMU, both card workflows, the card games, the game maker's installers and the Pi card update run on made-up cards; the Pi images must answer `identify` in QEMU; every ESP32 image must start as far as its app in QEMU and `env:qemu` answer `identify` and walk every screen, in a pull request (`verify` judges it) and a release; the site waits for every release; the card workflows refuse a versioned card; the checks run every checker, `check_game_tests.py` among them, and skip none but `check_about.py` | `check_release_gate.py` |
-| The card workflows' trigger paths and Buildroot version match `card_inputs.py` and `build.sh` | `check_card_inputs.py` |
+| The card workflows' trigger paths, for a push and for a pull request, and their Buildroot version match `card_inputs.py` and `build.sh`; what a pull request leaves out is built by another job of it; an image that fails after a merge is told in an issue; what they leave out as the ESP32's alone is exactly what the PC build does not compile; an OS base is taken only from a run of `dev` or `main` of this repository and stored only by one, the Raspberry Pi's only after its image answered in QEMU; a weekly build uses none | `check_card_inputs.py` |
 | A change to what a job of CI runs starts that job: each script its steps name, what that script uses, the headers a build takes from outside `src/` and the job's own workflow, for every job a pull request may skip (the board builds, the emulator's walk, the PC build, both walks, Android, the game maker's installers) and both card workflows | `check_ci_inputs.py` |
 | Every action a workflow uses runs on Node.js 24 | `check_ci_inputs.py` |
+| A change leaves out only the screen tests it cannot reach: shared code, and any file nobody has said anything about, walks everything; one game's files walk that game; a result counts a second time only from a pull request of this repository that passed with exactly the same files | `check_choose_tests.py` |
 | No check a pull request or a release waits for is switched off: no step or job of one has a condition it may not have, lets a failure through or has lost its command, and `verify` needs and judges every job of `ci.yml`. A release carries the game maker's installers when `PUBLISH_GAME_MAKER` says so and not otherwise, and the documents agree | `check_release_gate.py` |
 | A release that stopped part-way is finished whole by starting it again, a draft of it becomes the release, a card never becomes the newest release, and nothing is made while GitHub does not answer or a file does not match its checksum: `publish`'s own steps, taken from `release.yml` and run against a stand-in for GitHub | `check_release_run.py` (in Linux or WSL; on Windows it says it did not run) |
 | Every host test states its build line, builds and passes | `run_host_tests.py` |
@@ -194,11 +198,11 @@ rule; the last group is the part only reading catches.
 | No Wi-Fi set up, or the time off: no request of any kind; a zone picked: no lookup; what the radio is handed is what System Info shows, with no game or score in it while Nearby is off; the notice of a newer release comes once a day, whether the storage keeps that it did or not | `internet_requests_test.cpp`, `beacon_payload_test.cpp` (`run_host_tests.py`) |
 | On Linux and Android a card game's save is out on the card before the game goes on, where the platform says saves go; a game two folders hold keeps to the one it was opened from, and the RG40XX V's slot script mounts and lets go of the right card | `card_writes_test.cpp`, `braino_slots_test.cpp` (`run_host_tests.py`), `wasm/sandbox/two_folders.py` (the `walk-cards` job) |
 | On Linux and Android a change the settings file does not take -- its card is full, or cannot be written -- is answered as not stored and undone, and the file is what it was | `nvs_writes_test.cpp` (`run_host_tests.py`) |
-| One call into a card game ends at three seconds, whatever it loops on: at load, in `init()`, in a frame, on big memory copies or on drawing calls, and a game that goes too deep for the interpreter's stack is ended before it runs out; the console goes home and still answers | `wasm/stuck/check.py` (the `walk-cards` job), and `wasm/stuck/on_chip.py` on the ESP32's own code in QEMU (`env:qemu_cards`, the `esp32-qemu` job) |
+| One call into a card game ends at three seconds, whatever it loops on: at load, in `init()`, in a frame, on big memory copies or on drawing calls, and a game that goes too deep for the interpreter's stack is ended before it runs out; the console goes home and still answers. One that needs more memory than is free is not started (a board alone: the PC build has room for every game) | `wasm/stuck/check.py` (the `walk-cards` job), and `wasm/stuck/on_chip.py`, which also has the games too big to start, on the ESP32's own code in QEMU (`env:qemu_cards`, the `esp32-qemu` job) |
 
 | A card game's screen is there again after the lock screen and the saver, whether it exports `redraw()`, draws everything every frame or neither; one slow save does not end a game, and a game that does nothing but save is stopped | `wasm/sandbox/wake.py` (the `walk-cards` job), `wasm_picture_test.cpp`, `wasm_guard_test.cpp` |
 | Every game and app in `APP_REGISTRY` has a host test naming it (`// Covers: <id>`), counted only if `docs/TESTS.md`, where it exists, names it in a `test` row, and a play in `walk_test.py` by keys and by touch (`@plays`); the ones from before the rule are a list that may only shrink, checked against the list as git first saw it | `check_game_tests.py` |
-| Every part of the walk says which game, app or shared screen it covers and what it needs of a platform, and is run by the runner that leaves out, by name and with the reason, what a platform cannot do; every platform's driver does all that a test may ask, or says why not | `check_walk_parts.py` |
+| Every part of the walk says which game, app or shared screen it covers and what it needs of a platform, and is run by the runner that leaves out, by name and with the reason, what a platform cannot do; every platform's driver does all that a test may ask, or says why not; a platform that builds an image has a driver or a stated reason it has none (`PLATFORMS` in the checker) | `check_walk_parts.py` |
 | The pin tables and diagrams in `docs/boards/` match the profiles | `gen_board_docs.py --check` |
 | `gen_screens.py` rewrites no picture that did not change, and takes map-n-flag at the pinned commit and Windows' fonts or stops (that a mock-up is up to date is still for whoever changed the screen to see) | `check_screen_art.py` |
 | Every environment says whether it is product, experimental or diagnostic | `envs.py` |
@@ -592,8 +596,8 @@ allocations, and its baseline holds today's seventeen lines: an eighteenth
 fails, and so does an allocation anywhere else. (The baseline's entries in
 `src/hal/` are its tasks and the sound's lock, each made once at boot.)
 
-**Six system screens share one block of static RAM, and are in it only while
-open.** Settings, Wi-Fi, Scores, About, System Info and Nearby were static
+**Seven system screens share one block of static RAM, and are in it only while
+open.** Settings, Wi-Fi, Scores, Progress, About, System Info and Nearby are there; the first six were static
 instances for the life of the device, about 14 KB with one of them up at a time
 at most. They live in `GameInstances::systemScreens` now
 (`src/engine/ScreenArena.h`): `AppDefinition::game()` builds the one being
@@ -615,7 +619,7 @@ in the same frame (`runDeferredMove()`). A new way to change screens from
 inside a screen goes through `goHome()`, `launch()` or `showSetup()`, which
 already do this.
 
-**The 53 games share a second arena, and only the last one left is in it.**
+**The 56 games share a second arena, and only the last one left is in it.**
 They were 24 KB resident, Go alone 5 KB; `GameInstances::playable` is as big
 as the largest, which saves about 19 KB. A game is not destroyed when it is
 left -- that is what lets Carry on? bring it back -- but opening another game
@@ -685,9 +689,9 @@ Rules, in the order they bite:
 
 ## One console, multiple platforms
 
-Braino! is a handheld educational console for young players: 53 games, all
-built in (the ESP32 boards carry the code of 51 and show State Flags and
-State Maps dimmed), no accounts, no telemetry, no SD card required. One `src/` (C++17,
+Braino! is a handheld educational console for young players: 56 games, all
+built in (the ESP32 boards carry the code of 51 and show State Flags,
+State Maps, Mix Bag, Body Systems and Likho dimmed), no accounts, no telemetry, no SD card required. One `src/` (C++17,
 written against the Arduino API) builds for every platform below. The rules in
 this file are the product's and hold on all of them; a rule that is true of one
 platform lives beside that platform, and this file points at it.
@@ -761,6 +765,31 @@ What follows from the classification:
   break nobody sees before the merge. `check_ci_inputs.py` follows the steps
   of every job that may be skipped and fails on such a file; it cannot see
   one a script finds by listing a folder.
+- **A change runs the screen tests it can reach, and everything runs in the
+  night and before a release** (the owner's rules on issue 307).
+  `tools/choose_tests.py` decides in `plan` and says at the top of the run,
+  in plain words, what runs, what is left out and why. Shared code, and a
+  path nobody has said anything about, walks everything. A change to files
+  that `tools/game_libs.py` gives to some games alone walks those games and
+  the screens every game shares (`GAME_TESTS` in `tools/pc_tests.py`). A push
+  to `dev` with exactly the files its pull request passed with is not walked
+  again; when GitHub cannot be asked, it is. `verify` takes a missing walk
+  only when `plan` said there was nothing to walk. `nightly.yml` runs
+  `tools/ready_to_release.py --start`, which starts every board, every screen
+  and both kinds of card image on `dev`'s newest commit unless they have run
+  on it; started by hand from the Actions page it answers whether `dev` is
+  ready to release. **`release.yml` never asks what to leave out.** GitHub
+  runs a schedule from `main` alone.
+- **The PC build's tests run side by side on one runner.** `tools/pc_tests.py`
+  is the one list of them, for the build as it is and with card games on: the
+  sections of `walk_test.py` (`SECTIONS`, each from a new console, so none
+  needs another), the scenarios of `phone_guard_test.py` in three parts, and
+  the rest. A new test of the PC build is a line there, not a step in
+  `walk.yml`; `check_release_gate.py` fails when a section, a scenario or a
+  test a release rests on is not on it. On Saturdays every one runs three
+  times, eight at once on four processors, and those that did not pass each
+  time are listed (issue 368): such a test is mended, never run again until
+  it passes.
 - **The PC build is walked on every pull request that reaches it, and on
   every release tag before anything is published** (the owner's rule of
   2026-12-21: every image built and run in an emulator before a release).
@@ -778,8 +807,9 @@ What follows from the classification:
   both gates, and `check_release_gate.py` fails if either is dropped.
   Both walks run as a console that turns and takes whatever cards the build
   does, so each is followed by `walk_consoles_test.py`: a short start from
-  the Raspberry Pi's profile and, with card games on, the Meta Portal+'s,
-  checking what must be missing. **A new thing a console may lack gets its
+  the Raspberry Pi's profile, the RG40XX V's (which no emulator has, so this
+  is its test) and, with card games on, the Meta Portal+'s, checking what
+  must be missing. **A new thing a console may lack gets its
   check there**, beside the start with no profile that shows it is found
   where it should be.
   Each walk takes a free port and a data folder of its own and waits on
@@ -842,21 +872,23 @@ What follows from the classification:
   pull request, `verify` judges it, and `release.yml`'s `publish` needs it, as
   does `pi-image.yml`'s for a `card-rpi-*` test tag.
   A new check in that file gets a case there, and the test never names a
-  real disk. `pi-image.yml` runs on every pull request that reaches `src/`, `include/` or
-  the Pi trees (`card_inputs.PI_TRIGGER_PATHS`, held by
-  `check_card_inputs.py`), about an hour per image, the two in parallel and
-  outside `verify`. **Every ESP32 image is started in QEMU** too
+  real disk. `pi-image.yml` runs on every push to `dev` or `main` that reaches `src/`,
+  `include/` or the Pi trees (`card_inputs.PI_TRIGGER_PATHS`), and on a pull
+  request only when it changes the platform (`PI_PULL_REQUEST_PATHS`; both held
+  by `check_card_inputs.py`), 3 to 5 minutes per image on a stored OS base and
+  70 to 100 minutes when the OS changed, the two in parallel and outside `verify`. **Every ESP32 image is started in QEMU** too
   (Espressif's fork, the release pinned with its SHA-256 in
   `tools/esp32_qemu.py`; the owner's decision of 2026-12-22 on issue 34),
   by `esp32-qemu.yml`, which `ci.yml` calls after its builds -- `verify`
-  judges it -- and `release.yml` on the images it publishes. Three
+  judges it -- and `release.yml` on the images it publishes. Four
   checks: each merged image passes only if the app prints its first
   line after the bootloader (`esp_core_dump_flash: No core dump partition
   found!` -- the Arduino core's bootloader prints nothing at all, so the
   app's own first line is the evidence that the bootloader read the
   partition table and verified app0); `env:qemu` is booted until
   Braino answers `identify` with this commit and a few commands that only
-  read; and **`env:qemu` is walked** -- it draws into QEMU's virtual RGB
+  read; its data partition is filled and one more record written
+  (`storage`); and **`env:qemu` is walked** -- it draws into QEMU's virtual RGB
   panel and takes taps from the second UART, and `esp32_qemu.py walk`
   skips the setup, opens every game tile as Guest and every system app
   as the administrator, and photographs each screen with QMP's
@@ -879,10 +911,14 @@ What follows from the classification:
   replacing "no Android in CI"). `ci.yml`'s `android` job compiles
   `libbraino.so` for both processors with the runner's NDK and the Java
   against its SDK, when the diff reaches the PC build, and `verify` judges
-  it. It packs, signs, keeps and publishes nothing: the APK stays a hand
+  it. It keeps and publishes nothing: the APK stays a hand
   build, no release carries one, and no workflow may attach one. It is there
   because the NDK's Clang refuses what GCC lets through -- the arenas' size
-  was a constexpr of 2^53 calls that only Clang gave up on.
+  was a constexpr of 2^53 calls that only Clang gave up on. Its `play` job
+  runs the shared tests in Google's emulator (`tools/android_emulator.sh`,
+  `tools/driver_android.py`): an app for that emulator's processor alone,
+  with the test hooks no other Android build may have
+  (`check_privacy.py`), gone with the runner.
 - **Each environment builds in its own job, in parallel.** `ci.yml` is eleven
   jobs with `walk`, `walk-cards`, `esp32-qemu`, `android`, `cardgames`, `gamemaker` and `card-update`; the other four: `plan` runs every repository check, asks `envs.py` what to build and
   installs all the toolchains once into the one cache it alone saves; `build`
@@ -928,26 +964,46 @@ What follows from the classification:
   even on a docs-only pull request (they need only the runner's g++); the
   SDL build beside them waits for source to change.
 - **The RG40XX V's card image is `card-image.yml`, not a check.** It builds
-  on a pull request or push that touches what the image is built from, on a
+  on a push to `dev` or `main` that touches what the image is built from, on a
+  pull request that changes the platform (below), on a
   `card-rg40xxv-*` test tag, when `release.yml` calls it, and once a week
   in full from source, ignoring the stored OS base, so a vanished upstream
   tarball is found on a Monday rather than on the day an OS change needs it.
   It is not part of `verify`: it takes an hour when the OS changed, and it
   protects a download rather than the firmware.
-- **The card image rebuilds the OS only when an OS input changed.** A full
-  build is 50-80 minutes; Braino on a stored OS base is about two and a half.
+- **A pull request builds a card image only when it changes the platform**:
+  the images' own trees, Braino's code for Linux, `src/hal/`, `include/`, the
+  wasm3 patch, and the scripts and workflows that build an image
+  (`PULL_REQUEST_PATHS` and `PI_PULL_REQUEST_PATHS` in `tools/card_inputs.py`).
+  A game, a screen, a translation or a picture builds none: the push that
+  merges it does. An image that fails after a push to `dev` or `main`, or in
+  the weekly build, opens an issue, which the next run that passes closes
+  (`tools/image_news.py`).
+- **A card image rebuilds the OS only when an OS input changed**, the
+  RG40XX V's and both Raspberry Pi's alike. A full build of the RG40XX V's is
+  50-80 minutes and of a Pi's 70 to 100; Braino on a stored OS base is about two
+  and a half, and three to five on a Pi's.
   **`tools/card_inputs.py` is the one definition of which files are the OS**
-  -- every file in `host/rg40xxv/` but Braino's package, the boot menu, the
+  -- every file in the board's tree but Braino's package (its `Config.in`
+  apart: it names libraries), the boot menu, the
   card layout, `post-image.sh` and the overlay's contents (its file names
-  count) -- and of the workflow's trigger paths. The base is named after the
-  hash it prints, the download cache is keyed on the same hash, and
-  `tools/check_card_inputs.py` fails if the workflow's paths or Buildroot
+  count) -- and of the workflows' trigger paths. A base is named after the
+  hash it prints, the RG40XX V's download cache is keyed on the same hash,
+  `tools/find_os_base.py` says which stored base may be used (only one a run
+  of `dev` or `main` here stored), and
+  `tools/check_card_inputs.py` fails if a workflow's paths or Buildroot
   version drift from it or if anything else starts keeping a list. Never key
   the base on `src/`, `host/src/` or a date. A push to `main` or `dev` is
   never cancelled, because the full build after an OS change is the run that
   stores the next base, and a push that finds a base over 60 days old stores
   it again so it does not expire. `host/rg40xxv/README.md` ("In CI") has the
   detail.
+- **A file only an ESP32 compiles starts no Linux build.** `ESP32_ONLY` in
+  `tools/card_inputs.py` is that list -- the ESP32 implementations, the bench
+  probes, the boards' own translations, the Attaky Core's modules and the
+  board headers -- and both card workflows, the PC build, the two walks and
+  Android leave it out. `check_card_inputs.py` holds it to
+  `host/cmake/BrainoSources.cmake`, file by file.
 - **GitHub builds no diagnostic** (the owner's decision of 25 December
   2026), except that `esp32-qemu.yml` builds `qemu` and
   `qemu_cards` for the emulator's tests itself. A change to `platformio.ini` built twelve probes nobody downloaded.
@@ -1011,8 +1067,8 @@ need it:
   .pio/build/qemu_cards` can send games that go too deep to the ESP32's own
   code. The PC build cannot show that: there wasm3's calls are jumps.
 - `pio run -e qemu` -- the whole console for Espressif's QEMU, not for a
-  board: the 2.8-inch board's firmware with no battery sense, no SD slot
-  and no speaker, and its touch declared capacitive so the calibration
+  board: the 2.8-inch board's firmware with no battery sense, no SD slot,
+  no speaker and no BOOT key, and its touch declared capacitive so the calibration
   wizard is not waited on (`include/emulator/esp32-qemu.h`, a board-style
   profile over `e32r28t1.h`; it reports `+qemu`). Three pieces in
   `include/emulator/esp32-qemu/`, a library only this environment names,
@@ -1026,11 +1082,23 @@ need it:
   where `ESP.getSketchSize()` would hash all of it again with QEMU's
   register-at-a-time SHA peripheral (3.7 s, on System Info's first
   frame). The speaker is taken away because QEMU has no
-  I2S and every cue stalled the loop. Nothing under `src/` knows any of
-  it exists, and `check_platforms.py` holds that. `python
+  I2S and every cue stalled the loop. `QemuKeys.cpp` is what a test needs
+  and no board of this kind has: the Attaky Core's clip-on gamepad, answered
+  at its I2C addresses from `key a` on UART1, so the module's own driver, the
+  jobs and the selector run as they do there; and random numbers that are the
+  same every run. `QemuFiles.cpp` fills the data partition and writes a
+  record through `DataFiles`, told by `fill N` and `record NAME` on UART1.
+  **`src/` knows one thing for it, `GUME_SAYS_CONTROLS`**
+  (`engine/AppRuntimeControlsLog.cpp`): the controls on the screen in words,
+  a player's name among them, so it is set in the emulator's profile alone,
+  and an image that set it would not link. Nothing else under `src/` knows
+  any of this exists. `check_platforms.py` holds all of it, `--elf` on every
+  board's image. `python
   tools/esp32_qemu.py console --build .pio/build/qemu` boots it until
-  Braino answers `identify`, and `walk` opens every screen; CI does both
-  in `esp32-qemu.yml`. Never flash it to a board.
+  Braino answers `identify`, `storage` fills its data partition and writes
+  once more, and `walk` opens every screen;
+  `tools/walk_test.py .pio/build/qemu --on esp32 --play wordsearch` plays the
+  PC's own tests there. CI does all four in `esp32-qemu.yml`. Never flash it to a board.
 
 ### Every build is stamped, and nothing about the stamp is a `-D`
 
@@ -1095,7 +1163,7 @@ stay here:
   `src/` with one implementation per platform (`PanelSize`, `PowerProbe`,
   `SystemSuspend`, `SleepPower`, `PanelArt`, `TypeZoom`, `DevicePose`,
   `ScreenTurns`, `PanelLamp`, `SecretStore`, `LevelReach`,
-  `ScreenPin`). `tools/check_platforms.py`
+  `ScreenPin`, `HearNearby`). `tools/check_platforms.py`
   checks both, and that `host/cmake/BrainoSources.cmake` (the source list
   every host build shares) leaves out exactly the ESP32
   implementations.
@@ -1280,18 +1348,20 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (3,593,973 / 3,670,016 bytes,
-**97.9%**, with the card-game runtime and without State Flags and State Maps, which no ESP32 image carries; NimBLE plus the BT controller account for ~192 KB of that, four
-languages of the system screens for 87 KB, and the games' `Lang::tr()` calls
+Flash is global and nearly the binding constraint (3,651,653 / 3,670,016 bytes,
+**99.5%**, with the card-game runtime and without State Flags, State Maps, Mix Bag, Body Systems and Likho, which no ESP32 image carries; NimBLE plus the BT controller account for ~192 KB of that, five
+languages of the system screens for 131 KB, and the games' `Lang::tr()` calls
 for about 19 KB although the boards draw the games in English). RAM sits
-at 103,612 / 327,680 (31.6%) -- higher than it was, deliberately: RowList holds
+at 101,964 / 327,680 (31.1%) -- higher than it was, deliberately: RowList holds
 its rows in fixed buffers, wide enough for Hindi at two bytes a letter, for zero
 heap traffic, storage diagnostics keep their
 profile-move buffers static, and the console's reply and the `[power]` line
 are each composed whole in a static buffer (1.5 KB together) so either goes
 to the port in one write. On this device that is a good
-trade every time. The two screen arenas took it down by about 28 KB: six
-system screens share one screen's worth of RAM, and 53 games one game's. Two agents can each add artwork that fits locally and together overflow it. Read the size line from `pio run` and report it when you add data tables or images.
+trade every time. The two screen arenas took it down by about 28 KB: seven
+system screens share one screen's worth of RAM, and 56 games one game's. The table of apps
+is a constant in flash (`LISTING()` in `GameListings.h`), which gave back
+1.5 KB; a row that is not one does not compile. Two agents can each add artwork that fits locally and together overflow it. Read the size line from `pio run` and report it when you add data tables or images.
 
 ### Modularity rule
 
@@ -1535,7 +1605,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     what is kept, what plays it (issue 176) -- the first answer of Flags,
     State Flags, State Maps, US States and Calendar, not Level or Days;
     Tic-Tac-Toe's first square, not Reset; Mancala's first pit, not New;
-    the dot Trace and Cursive aim at, not a set's tab -- and a screen that
+    the dot Trace, Cursive and Likho aim at, not a set's tab -- and a screen that
     names nothing starts on its first control below the header and the
     tabs. A game names it through the renderer it draws with
     (`Ui::setNextStop(tft, rect)`), which says where its canvas puts the
@@ -1635,7 +1705,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   - **`resume()` is also what a game gets after the screen saver, sleep and the lock screen**, with how long it was not being updated. A game with a deadline or a stopwatch moves it on (`Game::movedOn()`), so time away is not counted: before this a countdown ran out behind a dark panel. So `resume()` has to be right when nothing was lost at all, and harmless on a result screen.
   - **Quietly is only for a state the player can get out of.** A game that comes straight back with no question and no control of its own to start over is a game the player is shut in until another is opened or the console is switched off. If a state has no such control, the answer is Ask.
   - **The question is the runtime's screen, drawn as the game it stands in front of** -- that game's title in the top bar, its canvas and its rotation -- and neither `begin()` nor `resume()` runs until it is answered. The rotation is the game's own `playsInPortrait()`, which the runtime asks (`BrainoApp::playsUpright()`) and passes to the screen, as the splash passes it on; without it the question lay on its side in front of every game played upright. A game the arena does not hold is built to be asked only when that ends no kept game (`KeptGames::Table::keepsAnother()`); otherwise an invitation in front of it is asked lying down. Leaving it by Home answers nothing and the game goes on waiting.
-- **A quiz that teaches is a course, and its level is the player's, not the visit's.** `src/engine/Course.h` is two pieces, pure C++ and host-tested (`test/host/course_test.cpp`). `Course::Ladder` is a player's level in one game: a meter a right answer pushes up by one and a miss pulls down by two, a step up at +6 and down at -6, so two right in three holds a player where they are; the meter starts again every visit and only the level is kept. `Course::QuestionDeck` deals every item of a level once per pass in a new order each pass, holds back the last eighth so the end of a pass cannot be counted down to, and brings a missed item back after `RETRY_AFTER` (three) others. Math, Multiplication, Pencil Math, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, Spanish, Botany, Human Body, Animals, GRE Words, Elements, Circuits, Word Search, Crossword, Trace and Cursive are built on them, each over a pure `...Course.h` of levels, questions and wrong options with a host test of its own. Five things are load-bearing:
+- **A quiz that teaches is a course, and its level is the player's, not the visit's.** `src/engine/Course.h` is two pieces, pure C++ and host-tested (`test/host/course_test.cpp`). `Course::Ladder` is a player's level in one game: a meter a right answer pushes up by one and a miss pulls down by two, a step up at +6 and down at -6, so two right in three holds a player where they are; the meter starts again every visit and only the level is kept. `Course::QuestionDeck` deals every item of a level once per pass in a new order each pass, holds back the last eighth so the end of a pass cannot be counted down to, and brings a missed item back after `RETRY_AFTER` (three) others. Math, Multiplication, Pencil Math, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, Spanish, Botany, Human Body, Body Systems, Animals, GRE Words, Elements, Circuits, Word Search, Crossword, Trace, Cursive and Likho are built on them, each over a pure `...Course.h` of levels, questions and wrong options with a host test of its own. Five things are load-bearing:
   - **The level comes from `AppContext::courseLevel()` and goes back through `setCourseLevel()`, never from the score.** All three worked it out of the visit (`1 + score / 5`), so every visit began at level 1 and no level could ever fall. Read it in `begin()` and nowhere else -- `resume()` carries on with the ladder it has -- and store only when `Ladder::answer()` returns Up or Down. That pair is what makes the console's `level` command honest: a level set while the game is open or kept is the one its next `begin()` reads (`applies="next visit"`), and nothing overwrites it on the way out -- only a level move in the game still open, which stores that game's own level over it. New game on the *Carry on?* question starts the score again and keeps the level.
   - **One blob per player holds every game's level** (`AppRuntimeKeep.cpp`): `COURSE_SLOTS` entries of a two-byte key and a level byte, because a stored number per game would be two hundred NVS entries of the five hundred there are, against ten per player. The key is an FNV-1a hash of the game's id with the track in its top `COURSE_TRACK_BITS`, never the launcher index -- a game inserted in the list would slide every later game's level onto its neighbour -- and `tools/check_catalog.py` refuses two ids with one key. The runtime reads the blob once per change of player, so `courseLevel()` is a RAM read. Guest's level is held in memory until another player takes the console, and dropped like every other Guest write.
   - **Only the first try at a question moves the ladder.** These screens have no second try; a game that offers one calls `answer()` for the first press only, or guessing all four buttons would climb.
@@ -1645,13 +1715,13 @@ and it is the same guard, not a second one: it sleeps through the ordinary
 - **Ordinary games should not receive the full board anymore.** Use `AppGame` + `AppContext` for catalog games; that surface is limited to `Ui::Renderer` drawing, content, scoped persistence, feedback and basic navigation. The only screens still on `GameHost&` are Launcher, Settings, Wi-Fi, Profiles, Scores, About, System Info, Nearby and Expansions, and the runtime's own Carry on?, splash, setup, search and Compatibility screens, and system screens must guard privileged actions with `requireCapability()`.
 - **Profile scoping is automatic and invisible to games.** `Board::scopedKey()` is **private**; it prefixes `p{N}_` and translates plain game keys into compact app-scoped leaves inside `getScore` / `setScore` / `saveBestScore` / `worstScore` / `loadBlob` / `saveBlob`. `BoardStorage.cpp` owns the schema-versioned migrator from the older key format; `BoardStorageMaintenance.cpp` owns NVS usage telemetry and profile deletion: removing a player clears that slot's `pN_` keys, shifts later slots down with their own persisted data, and clears the old last slot; where the storage takes no change it removes nobody and answers false, before any player's file has gone. Just call the storage API with a plain key and per-profile behaviour comes for free. Guest (`GUEST_INDEX == 5`) silently **drops all writes** — that is what makes it a guest rather than a sixth player. The one exception is the state of a game being played against another console, which is the console's and not a player's (`saveConsoleBlob()`, see below); the card games the administrator approved, with their files' hashes, are kept there too.
 - **Device settings are global, not per-profile**: theme, language, layout, screen flip, brightness,
-  sound on/off, volume, Wi-Fi credentials, NTP, NTP resync interval, timezone,
+  sound on/off, volume, the set of sounds (not on the ESP32 boards), Wi-Fi credentials, NTP, NTP resync interval, timezone,
   deep sleep, keeping a tablet on Braino, the launcher's letters.
   Sound belongs on that list for a reason worth stating: the speaker belongs to
   whoever is in the room, and a console that came back loud because a different
   player picked it up is a poor thing to hand a young player in a quiet house. Per-profile: scores, mastery blobs, game visibility, course levels.
 - **A screen's words go through `Lang::tr()`, at the moment they are drawn.**
-  The screens come in five languages; English is the source's, and a
+  The screens come in six languages; English is the source's, and a
   string with no translation comes out in English (`src/ui/Lang.h`,
   [docs/LANGUAGES.md](docs/LANGUAGES.md)). `tools/gen_lang.py` writes two
   sets of tables from the same `.po` files: the boards' (`src/ui/Lang*.cpp`,
@@ -1744,7 +1814,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   right after `begin()` with each index's key, because the board cannot know
   the catalogue. **Renaming a game's id resets its visibility for every
   player**, as it resets their level in it.
-- **Settings, Wi-Fi and System Info are the admin's alone.** They carry
+- **Settings, Wi-Fi, System Info and Progress are the admin's alone.** They carry
   `APP_CAP_ADMIN_ONLY`, and `AppDefinition::availableTo()` is the one rule
   that reads it. For anyone but the admin they have no launcher tile; the gear
   is neither drawn nor pressable in the launcher header, the top bar or the
@@ -1758,6 +1828,23 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   everyone: it is the way to become admin. `SettingsApp::update()` still
   returns early for a non-admin, a second lock behind the first; a control
   added below that return is covered by it automatically.
+- **Progress reads a record no game writes.** `Course::Ladder::answer()` and a
+  strategy game's ending leave one note a frame (`engine/Heard.h`), and
+  `BrainoApp::noteProgress()` adds it to the player's file for that subject
+  (`engine/PlayRecord.h`: weeks of counts, never a question or an answer;
+  pure). It is written when a game is left, on going idle, and in a pause after
+  twenty answers (`PlayRecord::Pause`), never on the frame of an answer, and Guest
+  has none. So a course needs no line of its own; a game with an ending says
+  `Heard::finished()` once, where it ends, with Won or Lost only against the
+  computer; a game that asks another game's question says
+  `Heard::answerOf()` first. What the screen says is `engine/PlayInsight.h`,
+  pure too: every suggestion is one of its rules, in its order, over what
+  `engine/PlayTable.h` says each level teaches, and a rule or a row changed is
+  a test changed (**a course that gains a level gains it in that table**). **Nothing else may read the record**
+  (`check_privacy.py`): not the console, the phones, the beacon or a log, and
+  both its pages say so. It is given to nobody by any door, a stored tick
+  included (`phone_guard_test.py`, `progress`). The screen gives no mark and
+  never shows two players.
 - **The other system apps are the admin's to give.** About, Nearby, Profiles
   and Scores are hidden from every player but the admin until the admin
   ticks them in that player's games list in Profiles, beside the games
@@ -2004,11 +2091,11 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   out which games each kind of console does not play; changing a game's
   needs or a console's `plays` fails it until that list is changed on
   purpose.
-- **Each playable game has one listing, and it lives in the catalogue, apart from the game's code.** `AppMetadata` owns id, title, screen title, subtitle, launcher label, blurb, score pointer, launcher icon, launcher index, default visibility and the game's own version; all 53 are in `src/catalog/GameListings.cpp`, in launcher order, each under a `/* <index>: <GameFile> */` line naming the file in `src/games/` that holds its code. `APP_REGISTRY` only binds a listing to the concrete instance. The launcher, the splash, Compatibility, About, Scores, a player's games list and search are made of a listing and nothing else, which is what will let a build list every game and carry the code of only the games it plays (the owner's decision, 2026-12-21: each game a library, inside this repository). A game reads its own listing through the accessor in `catalog/GameListings.h` like everybody else. **No file under `src/games/` declares an `AppMetadata` or an `AppScoreInfo`**: `tools/app_registry_parser.py` refuses one, so every `check_*.py` that reads the catalogue fails. **A game has a version of its own, and it is not the product's** (issue 191): `AppMetadata::version`, a whole number from 1, last in the listing. It goes up when the way the game is played or looks changes so that a player notices -- a new way to play it, a board or a screen a player would call another game -- and never for a mended fault, a translation, keys or a colour. `docs/GAME-VERSIONS.md` has one row for each version of each game saying what it changed, in the CHANGELOG's words, and `check_catalog.py` refuses a listing without a version and a table that does not have a row for each one. The splash shows it beside its hint ("Version 2 · Tap to start") and About's list after the game's name ("v2"), both read from the listing; nothing else reads it, and nothing sends it -- not the update check, the beacon or a game across consoles. A game from a card may say `version = N` in its `game.txt`; with none, none is shown.
-- **An image may leave a game's code out, and still lists the game.** The build names the games it does without, once -- `custom_games_out = flags, chess` in a PlatformIO environment, `-DBRAINO_GAMES_OUT="flags;chess"` for the Linux builds -- and the ESP32 environments all name the same two, State Flags and State Maps, through `[esp32_games_out]` in `platformio.ini` (the owner's choice of 2026-12-21, for the room card games need); the Linux and Android builds name none. A game is left out of every ESP32 board or none, so the boards' catalogue is one thing to explain, and README's "Why the ESP32 boards come without State Flags and State Maps" changes with that list. `tools/game_libs.py` is the one definition of which files a game is, worked out from the source: a `.cpp` written against a game's class is that game's, a file several games include is left out only when all of them are (LetterTracer is Trace's and Cursive's, NearbyWatch the nine nearby games'), and a file a system screen or anything outside `src/games/` includes is in every build. `tools/games_out.py` and `host/CMakeLists.txt` drop those `.cpp` files and define `GUME_GAMES_OUT`; `include/GameBuild.h` reads it; and `AppRegistry.cpp` seats every game through `Seat<Game, GameBuild::has("id")>`, whose second form names no constructor, so nothing of the game is linked. Such a game is on the launcher dimmed, opens the Compatibility screen saying it was left out (`AppDefinition::built()`, `refusal()`), and is not in About's or Scores' lists. **No file under `src/games/` reads `GUME_GAMES_OUT`**, and a new game is seated through `Seat<>`: `check_game_libs.py` holds both, and that every file in `src/games/` has an owner. Headers are never left out -- the arena needs every game's size -- so the games' arena is as big with a game left out as with it in.
-- **Games from a card are in every ESP32 product image, the Linux card images and the Android build, behind `GUME_CARD_GAMES`.** `[card_games]` in `platformio.ini` is the one place the boards' runtime (wasm3 0.5.0) and its three flags are stated, and every product environment composes it; on Linux and Android it is `braino_card_games()` in `host/cmake/BrainoSources.cmake`, which the card images reach through `BRAINO_CARD_GAMES` from Buildroot and the Android build always calls; the PC build leaves it off unless asked. The room on a board is what `[esp32_games_out]` frees. The code is `src/wasm/` and `src/engine/AppRuntimeWasm.cpp`; a build with it has two more registry entries (`SYSTEM_APP_COUNT` is 9 there): **Expansions**, which lists what the card brought and launches nothing, and a hidden `wasm` entry every card game is played in. `tools/app_registry_parser.py` reads the source with `#if GUME_CARD_GAMES` blanked, so the counts the documents state are the catalogue no build is without. The rules: a card is `apps/<id>/` with `game.txt`, `game.wasm` and `saves/` on every console (`wasm/CardGame.h`, pure, host-tested); **a game comes with its data and leaves with it** -- nothing of a card game is kept on the console, and its files are named by the console's id and a number drawn for the player, never a name; a card's games are the administrator's until given to a player in that player's games list, and Guest is given none -- **one rule, `wasm/CardGrant.h` (pure, host-tested), and every door asks it**: the tile (`AppDefinition::visible()`), `openApp()` and `launch()`, the serial console's `wasm <name>` before it changes anything, the end of a splash, the way back from an idle (`resumeUnderlyingScreen()`), the ten-second look while a game is open, and Expansions' list (a game that is open is asked about by its file's name, `WasmShelf::mayRunFile()`, never by its place on the shelf, which `sync()` rewrites in place, and only while the launcher or Expansions is up or the setup gives players their games); **only the administrator's session finds new games** (the owner's decision of 2026-12-22) -- while anybody else plays, Guest included, a look at the card opens only the folders whose id the administrator has given to some player, and passes every other over by its name before anything in it is opened: no listing parsed, no hash, no code read (`CardGrant::mayRead()` and `CardGrant::Readable`, pure and host-tested beside `mayPlay()`; the runtime works the set out on the loop from who is playing and every player's games list, only when one of those moves -- `Board::visibilityEpoch()` counts list writes -- and hands it to `WasmFiles::readOnly()`, which every platform's look asks; a change lists the card again at once, on the Pi too, and quietly); **an approval covers the file as well as the id** (the owner's decision of 2026-12-22): the SHA-256 of the `game.wasm` given is kept beside its whole id in one console blob (`CardGrant::Approvals`, `cardok`, at most 32, one per game given to some player -- the administrator's record, not a game's write) -- the whole id, because a player's list holds 14 bits of it and a folder can be named to share them: such a game is refused as one whose name is taken, cannot be given or taken back in the other's place, and is not read for players (`CardGrant::keyTaken()`), discovery hashes every file it reads (`WasmFiles::codeHash()`, a piece at a time; Linux keeps a hash while the file's inode, size and change time stand still, because it looks on the loop every two seconds) and a listing whose own `sha256` is not its file's is refused there (`Verdict::WrongFile`), the runtime settles every game on the shelf whenever the shelf or the lists move (`BrainoApp::settleCardGames()`, `CardGrant::settleShelf()`), **and a file is approved only by the administrator's own tick, seen as it is made**: the console had that very file on its shelf, given to nobody, and then finds it given. A tick is never by itself a reason to approve what is on the card, because it and the approval are two writes: a game found given with no approval, or whose file changed, is taken out of every player's list, so it is new again and Expansions shows it *Waiting*. So whatever a power cut leaves half done -- a tick with no approval, an approval with no tick -- gives nobody a file the administrator did not give, which the host test holds with the power cut after every single write. Anybody else's session approves nothing and takes nothing back, and simply does not get a changed file; a game the console refuses, or whose name is taken, cannot be ticked, in Profiles or over the cable (`WasmShelf::givable()`), because its file could be another by the time it is not refused; a player's look reads only games with an approval (`Readable::begin()`), and `WasmApp::load()` checks the file again, because a card can be swapped between a look and a tap; games given before any approval was stored keep their players until the administrator's next look takes the file's hash once (`Approvals::upgrade()`) -- but only once a table that says so is really stored: until the storage takes one, no game is approved or any player's -- and approvals stored by key alone are taken over with their hashes (`takeOver()`), while a table that is there and cannot be read approves nothing (`readApprovals()`); **a write of the approvals can fail, and is never taken to have worked**: a game whose approval was not stored is taken back at once, and a notice says which and why; a player's list the storage did not take is read again (`Board::storeVisibility()`), so a tick that could not be cleared is still seen to have no approval; and on Linux and Android a write the card did not take is answered as one, as on a board (`host/src/HostNvs.cpp`); **and a tick whose approval could not be kept is refused where it is made**, because 32 are given already or no table is stored (`CardGrant::roomFor()`), so a screen that ticks a game asks `GameHost::mayGive()` first and the console's `game` answers `err limit` -- but not for the administrator's own list, where a tick gives nothing and where the screens list no game from a card; all of it pure and host-tested; the card-game screen has no list of games of its own to pick from, so a new way in goes through `openApp()` or `launch()`; a card game may draw, read the controls, play sounds, keep files in its own folder and use the same move-shaped nearby service as the built-in games, and has no call that reaches the internet (`check_privacy.py` holds every call the runtime links to `wasm/braino.h`, no call's name to anything of the network, and the runtime to no network header or call); the runtime is the one place the firmware takes memory from the heap, and the memory rule lists each place; **on an ESP32 board the Wi-Fi station is stopped while a card game is open**, for the memory it holds (`WasmApp::restWifi()` in `load()`, through `Board::restWifiForSleep()`: the driver and Bluetooth kept, so Nearby carries on), and `WasmApp::end()` starts it again on every way out, so the time sync, the time-zone lookup and the update check wait for the game to close -- the owner kept this on 2026-12-22, and README's card-games section and About's card page say it; a wake from sleep starts the station and `WasmApp::resume()` stops it again, the screen saver leaves it stopped, and either way the game owes it until it closes (`wasm/WifiRest.h`, pure, host-tested); on the Raspberry Pi Zero W and Zero 2 W, whose station is on demand, the same call leaves it alone once the console is on a network, because it is kept up for phones (`HostWifiOs::keepStationUp()`); the update check waits while a card game is open on every platform (`UpdateGate::radioWants()`); **it writes nothing to the console's storage** -- no NVS key, and no log outside a bench image -- and **draws only inside its own area**: every drawing call refuses a value outside 16 bits before any sum and cuts to the area before the panel is told where (`wasm/WasmClip.h`, pure, host-tested); **only a game in its own folder with a listing is listed or run** -- a loose `<name>.wasm` is a bench's alone (`wasm/CardBench.h`: `GUME_CARD_BENCH`, set by `env:wasmspike*` and the PC build's `-DBRAINO_CARD_BENCH=ON`), and its log is held to 8 KB a run and one write in five seconds (`wasm/WasmLog.h`, pure, host-tested); one call into a game may take three seconds and no longer, not counting up to five of waiting for the card (`WasmRun::cardWork()`, which every host function that touches the card goes through); **a game that would go past the end of the interpreter's stack is ended before it does** (`wasm/WasmDepth.h`, pure, host-tested): on an ESP32 every instruction keeps 48 bytes until its function returns, so depth is the length of a game's functions, wasm3 looks before each one (`tools/wasm3_patch.py`), and `tools/wasm_depth.py` works the same sum out from the `.wasm` so that the packer and the game maker refuse such a game first; **a cleared area is the game's to draw again** -- coming back from the saver, sleep or the lock clears it, and no board can keep a copy -- so the console calls the game's `redraw()` if it exports one, and otherwise starts from the beginning a game whose picture is not whole again within a second (`wasm/WasmPicture.h`, pure, host-tested; every drawing call tells it what was painted, and black is nothing to miss); a card taken out while its game is open ends the game, goes home and says why -- except on an ESP32 board while the game leaves no free block of 24 KB, where the card is not asked after, because asking mounts it (`WasmFiles::stillThere()`) --, and **an open game's files stay in the folder its code was read from** (`WasmFiles::opening()`, forgotten as `WasmApp::end()` closes it), never a same-named game's on another card or `BRAINODATA`; **on an Android tablet a game's saves are in Braino's own folder on that same card**, `Android/data/<package>/apps/<id>/saves/`, because Android lets an app write a removable volume nowhere else (the owner's decision of 2026-12-22): other consoles do not read them and Android deletes them with Braino; where a card's games save is the platform's answer, `HostCardFolders::savesRoot()`, and a card with nowhere to write keeps no saves rather than putting them on the tablet (`host/android/CLAUDE.md`); the same FAT32 card works in every console that takes card games, and **mounting is the image's, never the program's**. The setup's steps that give players their games look for the card as the launcher does (`SetupScreen::givesGames()`, through the same look and in the administrator's session only), because a new console has had no launcher yet; its list one by one takes a card's games while it has none and never changes them under a finger. On a board the slot is looked at every ten seconds while the launcher or those steps are up, on a task (`WasmFiles::watch()`), and the card is listed again when a print of it moved -- each folder's name, its `game.wasm`'s size and time, its `game.txt` -- so one card changed for another is seen whatever screen was up (`wasm/CardLook.h`, pure, host-tested); the Raspberry Pi reads once at start, from a card in a USB reader or a stick (its one slot holds the system), and again when the administrator starts or stops playing; the RG40XX V watches its slots; an Android tablet watches its removable volumes, and one with none has no card games -- decided from the device, never a list of models. **A console may take no cards at all** (`WasmFiles::takesCards()`): then nothing is looked for, the launcher's card mark and Expansions' tile are not drawn, and Expansions is in no player's games list and not on the tour (`neverATile()`). On Linux and Android that is a console profile saying `cards = none`, and the Meta Portal+ is the one that does (the owner's decision of 2026-12-22; `host/android/consoles/`). On an ESP32 board it is a board profile with no card slot -- none of the six today -- and there the card watcher's task is never made; a bench image takes a game over the cable and so answers yes (`CardBench::takesCards()`).
-- **Nobody keeps the SD card mounted.** A mounted card holds heap from the mount to the unmount whether a file is open or not -- about 26 KB with the core's five open-file slots, measured -- so `Board::sdHold()` mounts it for one piece of work and `Board::sdLetGo()` gives it back; they nest and are safe from the loop and a task at once. Memory's settings, `drawBmp()` and every look at a card's games go through that pair, and `Board::mountSd()` at boot is only a look. `Board::sdReady()` is what the last look found. That is also why a card put in or taken out is seen with no reboot. **Never call `SD.begin()` or `SD.end()` anywhere else**, and never hold the card across frames: a hold is a blocking mount, tens of milliseconds, so it belongs in `begin()` or on a task.
-- **`APP_REGISTRY` holds the 53 playable games plus 7 launchable system apps** (9 where games from a card are built in: Expansions and the hidden `wasm` entry). The launcher itself is not a tile in that table; it is `LauncherApp`, activated by `goHome()`.
+- **Each playable game has one listing, and it lives in the catalogue, apart from the game's code.** `AppMetadata` owns id, title, screen title, subtitle, launcher label, blurb, score pointer, launcher icon, launcher index, default visibility and the game's own version; all 56 are in `src/catalog/GameListings.cpp`, in launcher order, each under a `/* <index>: <GameFile> */` line naming the file in `src/games/` that holds its code. `APP_REGISTRY` only binds a listing to the concrete instance. The launcher, the splash, Compatibility, About, Scores, a player's games list and search are made of a listing and nothing else, which is what will let a build list every game and carry the code of only the games it plays (the owner's decision, 2026-12-21: each game a library, inside this repository). A game reads its own listing through the accessor in `catalog/GameListings.h` like everybody else. **No file under `src/games/` declares an `AppMetadata` or an `AppScoreInfo`**: `tools/app_registry_parser.py` refuses one, so every `check_*.py` that reads the catalogue fails. **A game has a version of its own, and it is not the product's** (issue 191): `AppMetadata::version`, a whole number from 1, last in the listing. It goes up when the way the game is played or looks changes so that a player notices -- a new way to play it, a board or a screen a player would call another game -- and never for a mended fault, a translation, keys or a colour. `docs/GAME-VERSIONS.md` has one row for each version of each game saying what it changed, in the CHANGELOG's words, and `check_catalog.py` refuses a listing without a version and a table that does not have a row for each one. The splash shows it beside its hint ("Version 2 · Tap to start") and About's list after the game's name ("v2"), both read from the listing; nothing else reads it, and nothing sends it -- not the update check, the beacon or a game across consoles. A game from a card may say `version = N` in its `game.txt`; with none, none is shown.
+- **An image may leave a game's code out, and still lists the game.** The build names the games it does without, once -- `custom_games_out = flags, chess` in a PlatformIO environment, `-DBRAINO_GAMES_OUT="flags;chess"` for the Linux builds -- and the ESP32 environments all name the same five, through `[esp32_games_out]` in `platformio.ini`: State Flags and State Maps (the owner's choice of 2026-12-21, for the room card games need) and Mix Bag, Body Systems and Likho (a new game is only for the consoles where memory is not an issue, the owner's rule of 2026-12-29); the Linux and Android builds name none. A game is left out of every ESP32 board or none, so the boards' catalogue is one thing to explain, and README's "Why the ESP32 boards come without five of the games" changes with that list. Its words go with it: the boards' language table keeps such a game's title and subtitle, which its tile shows, and drops the rest (`device_keys()` in `tools/lang_catalog.py`). So do the providers only Mix Bag asks: `BrainoApp::quizAt()` names none in an image without it. `tools/game_libs.py` is the one definition of which files a game is, worked out from the source: a `.cpp` written against a game's class is that game's, a file several games include is left out only when all of them are (LetterTracer is Trace's, Cursive's and Likho's, NearbyWatch the nine nearby games'), and a file a system screen or anything outside `src/games/` includes is in every build. `tools/games_out.py` and `host/CMakeLists.txt` drop those `.cpp` files and define `GUME_GAMES_OUT`; `include/GameBuild.h` reads it; and `AppRegistry.cpp` seats every game through `Seat<Game, GameBuild::has("id")>`, whose second form names no constructor, so nothing of the game is linked. Such a game is on the launcher dimmed, opens the Compatibility screen saying it was left out (`AppDefinition::built()`, `refusal()`), and is not in About's or Scores' lists. **No file under `src/games/` reads `GUME_GAMES_OUT`**, and a new game is seated through `Seat<>`: `check_game_libs.py` holds both, and that every file in `src/games/` has an owner. Headers are never left out -- the arena needs every game's size -- so the games' arena is as big with a game left out as with it in.
+- **Games from a card are in every ESP32 product image, the Linux card images and the Android build, behind `GUME_CARD_GAMES`.** `[card_games]` in `platformio.ini` is the one place the boards' runtime (wasm3 0.5.0) and its three flags are stated, and every product environment composes it; on Linux and Android it is `braino_card_games()` in `host/cmake/BrainoSources.cmake`, which the card images reach through `BRAINO_CARD_GAMES` from Buildroot and the Android build always calls; the PC build leaves it off unless asked. The room on a board is what `[esp32_games_out]` frees. The code is `src/wasm/` and `src/engine/AppRuntimeWasm.cpp`; a build with it has two more registry entries (`SYSTEM_APP_COUNT` is 9 there): **Expansions**, which lists what the card brought and launches nothing, and a hidden `wasm` entry every card game is played in. `tools/app_registry_parser.py` reads the source with `#if GUME_CARD_GAMES` blanked, so the counts the documents state are the catalogue no build is without. The rules: a card is `apps/<id>/` with `game.txt`, `game.wasm` and `saves/` on every console (`wasm/CardGame.h`, pure, host-tested); **a game comes with its data and leaves with it** -- nothing of a card game is kept on the console, and its files are named by the console's id and a number drawn for the player, never a name; a card's games are the administrator's until given to a player in that player's games list, and Guest is given none -- **one rule, `wasm/CardGrant.h` (pure, host-tested), and every door asks it**: the tile (`AppDefinition::visible()`), `openApp()` and `launch()`, the serial console's `wasm <name>` before it changes anything, the end of a splash, the way back from an idle (`resumeUnderlyingScreen()`), the ten-second look while a game is open, and Expansions' list (a game that is open is asked about by its file's name, `WasmShelf::mayRunFile()`, never by its place on the shelf, which `sync()` rewrites in place, and only while the launcher or Expansions is up or the setup gives players their games); **only the administrator's session finds new games** (the owner's decision of 2026-12-22) -- while anybody else plays, Guest included, a look at the card opens only the folders whose id the administrator has given to some player, and passes every other over by its name before anything in it is opened: no listing parsed, no hash, no code read (`CardGrant::mayRead()` and `CardGrant::Readable`, pure and host-tested beside `mayPlay()`; the runtime works the set out on the loop from who is playing and every player's games list, only when one of those moves -- `Board::visibilityEpoch()` counts list writes -- and hands it to `WasmFiles::readOnly()`, which every platform's look asks; a change lists the card again at once, on the Pi too, and quietly); **an approval covers the file as well as the id** (the owner's decision of 2026-12-22): the SHA-256 of the `game.wasm` given is kept beside its whole id in one console blob (`CardGrant::Approvals`, `cardok`, at most 32, one per game given to some player -- the administrator's record, not a game's write) -- the whole id, because a player's list holds 14 bits of it and a folder can be named to share them: such a game is refused as one whose name is taken, cannot be given or taken back in the other's place, and is not read for players (`CardGrant::keyTaken()`), discovery hashes every file it reads (`WasmFiles::codeHash()`, a piece at a time; Linux keeps a hash while the file's inode, size and change time stand still, because it looks on the loop every two seconds) and a listing whose own `sha256` is not its file's is refused there (`Verdict::WrongFile`), the runtime settles every game on the shelf whenever the shelf or the lists move (`BrainoApp::settleCardGames()`, `CardGrant::settleShelf()`), **and a file is approved only by the administrator's own tick, seen as it is made**: the console had that very file on its shelf, given to nobody, and then finds it given. A tick is never by itself a reason to approve what is on the card, because it and the approval are two writes: a game found given with no approval, or whose file changed, is taken out of every player's list, so it is new again and Expansions shows it *Waiting*. So whatever a power cut leaves half done -- a tick with no approval, an approval with no tick -- gives nobody a file the administrator did not give, which the host test holds with the power cut after every single write. Anybody else's session approves nothing and takes nothing back, and simply does not get a changed file; a game the console refuses, or whose name is taken, cannot be ticked, in Profiles or over the cable (`WasmShelf::givable()`), because its file could be another by the time it is not refused; a player's look reads only games with an approval (`Readable::begin()`), and `WasmApp::load()` checks the file again, because a card can be swapped between a look and a tap; games given before any approval was stored keep their players until the administrator's next look takes the file's hash once (`Approvals::upgrade()`) -- but only once a table that says so is really stored: until the storage takes one, no game is approved or any player's -- and approvals stored by key alone are taken over with their hashes (`takeOver()`), while a table that is there and cannot be read approves nothing (`readApprovals()`); **a write of the approvals can fail, and is never taken to have worked**: a game whose approval was not stored is taken back at once, and a notice says which and why; a player's list the storage did not take is read again (`Board::storeVisibility()`), so a tick that could not be cleared is still seen to have no approval; and on Linux and Android a write the card did not take is answered as one, as on a board (`host/src/HostNvs.cpp`); **and a tick whose approval could not be kept is refused where it is made**, because 32 are given already or no table is stored (`CardGrant::roomFor()`), so a screen that ticks a game asks `GameHost::mayGive()` first and the console's `game` answers `err limit` -- but not for the administrator's own list, where a tick gives nothing and where the screens list no game from a card; all of it pure and host-tested; the card-game screen has no list of games of its own to pick from, so a new way in goes through `openApp()` or `launch()`; a card game may draw, read the controls, play sounds, keep files in its own folder and use the same move-shaped nearby service as the built-in games, and has no call that reaches the internet (`check_privacy.py` holds every call the runtime links to `wasm/braino.h`, no call's name to anything of the network, and the runtime to no network header or call); the runtime is the one place the firmware takes memory from the heap, and the memory rule lists each place; **on an ESP32 board the Wi-Fi station is stopped while a card game is open**, for the memory it holds (`WasmApp::restWifi()` in `load()`, through `Board::restWifiForSleep()`: the driver and Bluetooth kept, so Nearby carries on), and `WasmApp::end()` starts it again on every way out, so the time sync, the time-zone lookup and the update check wait for the game to close -- the owner kept this on 2026-12-22, and README's card-games section and About's card page say it; a wake from sleep starts the station and `WasmApp::resume()` stops it again, the screen saver leaves it stopped, and either way the game owes it until it closes (`wasm/WifiRest.h`, pure, host-tested); on the Raspberry Pi Zero W and Zero 2 W, whose station is on demand, the same call leaves it alone once the console is on a network, because it is kept up for phones (`HostWifiOs::keepStationUp()`); the update check waits while a card game is open on every platform (`UpdateGate::radioWants()`); **it writes nothing to the console's storage** -- no NVS key, and no log outside a bench image -- and **draws only inside its own area**: every drawing call refuses a value outside 16 bits before any sum and cuts to the area before the panel is told where (`wasm/WasmClip.h`, pure, host-tested); **only a game in its own folder with a listing is listed or run** -- a loose `<name>.wasm` is a bench's alone (`wasm/CardBench.h`: `GUME_CARD_BENCH`, set by `env:wasmspike*` and the PC build's `-DBRAINO_CARD_BENCH=ON`), and its log is held to 8 KB a run and one write in five seconds (`wasm/WasmLog.h`, pure, host-tested); one call into a game may take three seconds and no longer, not counting up to five of waiting for the card (`WasmRun::cardWork()`, which every host function that touches the card goes through); **a game that would go past the end of the interpreter's stack is ended before it does** (`wasm/WasmDepth.h`, pure, host-tested): on an ESP32 every instruction keeps 48 bytes until its function returns, so depth is the length of a game's functions, wasm3 looks before each one (`tools/wasm3_patch.py`), and `tools/wasm_depth.py` works the same sum out from the `.wasm` so that the packer and the game maker refuse such a game first; **a card game's best score is read before the game takes its memory, held in RAM, and written at once where the card can be opened or as the game closes where it cannot; a file of a game's that could not be read is never written over** (`wasm/CardSaves.h`, pure, host-tested), and a game's own slots on such a board are still not saved; **a game's data files are part of its `game.wasm`'s approval** (`wasm/CardFiles.h`, pure, host-tested): `data1.bin` to `data8.bin`, read a piece at a time with `file_read()` (API 2), their SHA-256s written into the `game.wasm` by the packing tool and each checked once as the game opens; a file is a number to the game, never a path, and what a listing says its API is, is the lowest it needs; **a game that needs more memory than is free is not started** (`wasm/WasmBudget.h`, pure, host-tested: every number of a game's memory is there and nowhere else, the most any console takes included): `load()` refuses beforehand only a game that cannot fit by the least it can take (`cannotFit()`), so one that fits never is, and then goes by the memory really left as each function is compiled and once the file is freed, of which 2 KB must stay for the radio; the console goes home and says the game is too big; memory here is `MALLOC_CAP_8BIT`'s, because `ESP.getFreeHeap()` counts 6.6 KB of instruction memory no game can use; `tools/wasm_budget.py` does the careful sum (`fits()`) with the same numbers for the smallest board, `pack_card_games.py` refuses a game over it and the game maker says so; **a cleared area is the game's to draw again** -- coming back from the saver, sleep or the lock clears it, and no board can keep a copy -- so the console calls the game's `redraw()` if it exports one, and otherwise starts from the beginning a game whose picture is not whole again within a second (`wasm/WasmPicture.h`, pure, host-tested; every drawing call tells it what was painted, and black is nothing to miss); a card taken out while its game is open ends the game, goes home and says why -- except on an ESP32 board while the game leaves no free block of 24 KB, where the card is not asked after, because asking mounts it (`WasmFiles::stillThere()`) --, and **an open game's files stay in the folder its code was read from** (`WasmFiles::opening()`, forgotten as `WasmApp::end()` closes it), never a same-named game's on another card or `BRAINODATA`; **on an Android tablet a game's saves are in Braino's own folder on that same card**, `Android/data/<package>/apps/<id>/saves/`, because Android lets an app write a removable volume nowhere else (the owner's decision of 2026-12-22): other consoles do not read them and Android deletes them with Braino; where a card's games save is the platform's answer, `HostCardFolders::savesRoot()`, and a card with nowhere to write keeps no saves rather than putting them on the tablet (`host/android/CLAUDE.md`); the same FAT32 card works in every console that takes card games, and **mounting is the image's, never the program's**. The setup's steps that give players their games look for the card as the launcher does (`SetupScreen::givesGames()`, through the same look and in the administrator's session only), because a new console has had no launcher yet; its list one by one takes a card's games while it has none and never changes them under a finger. On a board the slot is looked at every ten seconds while the launcher or those steps are up, on a task (`WasmFiles::watch()`), and the card is listed again when a print of it moved -- each folder's name, its `game.wasm`'s size and time, its `game.txt` -- so one card changed for another is seen whatever screen was up (`wasm/CardLook.h`, pure, host-tested); the Raspberry Pi reads once at start, from a card in a USB reader or a stick (its one slot holds the system), and again when the administrator starts or stops playing; the RG40XX V watches its slots; an Android tablet watches its removable volumes, and one with none has no card games -- decided from the device, never a list of models. **A console may take no cards at all** (`WasmFiles::takesCards()`): then nothing is looked for, the launcher's card mark and Expansions' tile are not drawn, and Expansions is in no player's games list and not on the tour (`neverATile()`). On Linux and Android that is a console profile saying `cards = none`, and the Meta Portal+ is the one that does (the owner's decision of 2026-12-22; `host/android/consoles/`). On an ESP32 board it is a board profile with no card slot -- none of the six today -- and there the card watcher's task is never made; a bench image takes a game over the cable and so answers yes (`CardBench::takesCards()`).
+- **Nobody keeps the SD card mounted.** A mounted card holds heap from the mount to the unmount whether a file is open or not -- about 26 KB with the core's five open-file slots, measured -- so `Board::sdHold()` mounts it for one piece of work and `Board::sdLetGo()` gives it back; they nest and are safe from the loop and a task at once. Memory's settings, `drawBmp()` and every look at a card's games go through that pair, and `Board::mountSd()` at boot is only a look. `Board::sdReady()` is what the last look found. That is also why a card put in or taken out is seen with no reboot. **Never call `SD.begin()` or `SD.end()` anywhere else**, and never hold the card across frames: a hold is a blocking mount, tens of milliseconds, so it belongs in `begin()` or on a task. The one exception is a card game's own data files and saves, a piece at a time (`src/hal/CLAUDE.md`).
+- **`APP_REGISTRY` holds the 56 playable games plus 8 launchable system apps** (10 where games from a card are built in: Expansions and the hidden `wasm` entry). The launcher itself is not a tile in that table; it is `LauncherApp`, activated by `goHome()`.
 - **Metadata launcher indices must stay contiguous and index-aligned.** `check_catalog.py` enforces this now, but the failure mode is still the same: a misalignment launches the wrong game from the right tile. **The index is a game's identity, not its tile's place**: kept games and the catalogue checks key on it, and the launcher shows the games by title.
 - **The launcher lists the games A to Z, and a rail of letters finds them.** Before them all, on a console with HDMI, is the group games' tile, which is not in the registry and not in any player's list to tick (`src/engine/GroupGames.h`; a board has none, dimmed or not). `appVisibleAt()` walks the registry in title order (`LetterRail::compareTitles()`: case aside, anything not a letter after Z), games first; the system apps follow on a page of their own (`LauncherApp::slotEntry()` / `slotCount()` lay the grid out in slots, with empty ones to the end of the games' last page). The rail down the right of the grid (`AppRuntimeLauncherRail.cpp`, arithmetic in `ui/LetterRail.h`, `test/host/letter_rail_test.cpp`) has a stop for each first letter the player's visible games have and a computer for the system apps -- **derived every paint from the titles, so nothing about it is typed in**: a game added tomorrow adds its letter by itself, and a hidden game takes its letter away. Pressing a stop, or scrubbing down the rail, turns to that letter's page; the stops on the page up now are lit. It takes another column only where one fewer would make its stops shorter than `LetterRail::MIN_PITCH` (13px), and `Geometry::box()` draws none under 12, because the d-pad's selector ignores anything smaller: **each stop is a fill and an outline of one box, so the Attaky Core's and the Anbernic's keys reach it as they reach any button, with no code that knows keys exist.** The stop above the letters is the search's magnifier (`LetterRail::SEARCH`): a press on it opens `SearchScreen`, the runtime's screen like Carry on?, and a scrub that reaches it stays on its page. Search finds what `GameHost::launcherEntry()` gives that player -- so a hidden game is not found and a dimmed one is -- ranks by `engine/GameSearch.h` (pure, `test/host/game_search_test.cpp`: the title first, then a word of the subtitle or blurb that starts with the letters) and opens through `openApp()`, the tile's own door. **Every match is a stop for the d-pad, however few** (`Ui::setBoardStops()` over the matches' rows, issue 174): a match is a card, and the selectors take one to three cards beside buttons for pictures, so a search that found one game could not be opened by keys. It adds a screen and one stop; **the launcher's tiles, pages and letters are not to change for it** (the owner's decision, 2026-12-21). **The letters can be switched off** (issue 207, `Board::lettersShown()`, RAM-mirrored, the console's; *Letter search* on Settings' Device tab and `set letters`; on by default, and off on a new console whose board can carry a keyboard, `StartLevels::lettersStartOff()`): `LauncherLayout::lettersShown()`, a query the runtime registers at boot like `Ui::settingsShown()`, makes `railWidth()` 0 -- so the tiles take the width and the rail draws and takes nothing -- and adds `searchRect()`, the first control of the header's pressed row, before the padlock. That control is one more in `controlCount()`, so the row packs itself; where it would leave a player's nine letters too little room (the administrator on a console with phones and a rotation lock, or on the RG40XX V with a card), the row's gap closes below the usual 6px, down to 2, and the name is never cut (`launcher_header_test.cpp`). The launcher only: the top bar has no search. The tour's page about the letters is not shown while they are off.
 - **The launcher's writing is one size whichever way up the console is.** `LauncherApp::chooseStyles()` measures every title and every subtitle against the tiles of both orientations -- the panel as it is and turned a quarter -- and takes the largest **pair** at which all of them fit in both: Display titles over Text subtitles (26px and 16px), or Text over Caption (16px and 8px), never the two alike (`TileText::PAIRS`, `choosePair()`). They were chosen apart, so a panel with room for Text subtitles and not Display titles set both in Text: on the Tab A lying down a game's name and its subtitle were one size and upright two to one (issue 193). Font 2 doubled is not offered: on the Portal+ in landscape it read as shouting. The icon is doubled only beside a 26px title, so icon and text move together. It logs `[launcher] WxH: titles font F xS, subtitles ...` once per layout, naming the app that held the larger pair and whether by its name or its subtitle. **Android is the one exception**, through `LauncherText::perOrientation()` (`src/hal/LauncherText.h`, one answer per platform: no on a board, yes on Android, `BRAINO_LAUNCHER_TEXT=orientation` on the PC build): a tablet's landscape tiles are far wider than its portrait ones, so there the sizes are measured against the way up the console is now, and the log adds `(this way up only)`. The icon stays its tile size there -- doubled beside the bigger text it read as too big on the Tab A. **The smallest sizes are taken whether they fit or not, so a tall language is held to the tile's height as well** (`src/ui/TileText.h`, `test/host/tile_text_test.cpp`): Hindi's lines are painted whole, signs over and under included, and on a 240px panel its title and two lines of subtitle are taller than a landscape tile, so there every tile takes one line of subtitle, cut with its mark, or the title alone where even that is too tall -- one answer for the whole launcher, logged as `, one line in landscape`. Every other language keeps its two lines, row for row as before.
@@ -2266,6 +2353,15 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   The spoken phrase is a phoneme table, not text-to-speech -- there is no
   dictionary and there is no second phrase; adding one means writing its
   phonemes out by hand, which is the intended cost.
+- **A set of sounds changes what the words sound like, never what they mean,
+  and no board carries one.** Linux and Android have others beside the
+  default, one file each in `host/src/soundsets/`, behind `GUME_SOUND_SETS`
+  (`src/hal/SoundSets.h`); `host/src/HostSoundSets.cpp` has the one list of
+  them and the one table of which set each theme plays under *As the theme*,
+  so **a new theme needs a line there** or the build stops. The default's samples are held as they are by
+  `test/host/sound_sets_test.cpp`, which also holds each set to its meaning,
+  length and loudness, and `check_platforms.py --elf` keeps every symbol of it
+  off the boards. A new cue needs a script in each set.
 - **Mute is gated in exactly one place, `Board::playSound()`.** Every sound in
   the firmware goes through that door -- both beeps and the boot phrase
   included -- so a switch labelled Mute cannot leave something still audible.
@@ -2373,7 +2469,7 @@ Work through all four groups. Nothing here is optional for a screen that ships.
 ### 1. Code — miss one and it fails silently or won't link
 
 1. `src/games/NewGame.{h,cpp}` — subclass `AppGame` unless it is a privileged system screen.
-2. In `src/catalog/GameListings.cpp`, add the game's listing: one `AppMetadata` block under a `/* <index>: <GameFile> */` line, and its accessor, declared in `GameListings.h`. Blurbs render at font 1
+2. In `src/catalog/GameListings.cpp`, add the game's listing: one `AppMetadata` block under a `/* <index>: <GameFile> */` line, and its accessor, a `LISTING()` line in `GameListings.h` (a constant, so that the table of apps stays in flash; a row that is not one does not compile). Blurbs render at font 1
    across ~292 px, so keep them under ~46 chars. Put the launcher icon,
    launcher index and default visibility in that listing, not in the registry and not in the game's `.cpp`.
 2a. Its version, last in the listing: 1 for a new game. Raise it when a change makes the game
@@ -2383,6 +2479,7 @@ Work through all four groups. Nothing here is optional for a screen that ships.
 3. If it records a score, declare one `AppScoreInfo` above the listing and point the listing at it.
 3b. Say what the game owes a player who leaves in the middle: `keepsGame()` in every state the screen can be in (Ask, Quietly or No -- the rule is in `src/games/CLAUDE.md`), and `resume()` if it has a deadline or a stopwatch. Then leave it in the middle and come back, on the PC build or a board.
 3c. If it asks questions at levels, make it a course rather than working a level out of the score: a `Course::Ladder` started from `courseLevel()` in `begin()`, `setCourseLevel()` when the ladder moves, a `QuestionDeck` for a level that can be numbered or `RecentQuestions` for one that cannot, and the level's real mistakes as the wrong options -- in a pure `<Game>Course.h` with a test in `test/host/`. The wiring is in `src/games/CLAUDE.md`, the invariant under "A quiz that teaches is a course" above.
+3d. **A quiz says how it is asked anywhere else.** Give it a provider: a pure `<Game>Quiz.h` that makes one question at a level as a `Quiz::Question` (`src/engine/QuizQuestion.h`) out of the game's own course, and a `GUME_QUIZ(...)` line in `src/engine/QuizProviders.cpp`. Mix Bag then asks it with no change to Mix Bag. A game with no such questions gets a `GUME_NO_QUIZ("<id>", "<why>")` line there. `check_catalog.py` fails a game with neither, and `mix_bag_test.cpp` asks every provider hundreds of questions a level.
 4. `src/games/GameInstances.h` — the game's class in the arena's list; `src/engine/AppRegistry.cpp` — its one-line accessor, written `Seat<NewGame, GameBuild::has("<id>")>::in(games)` like the others so a build can leave the game out, and a `metadataCatalogApp(...AppMetadata(), instance)` entry at the intended playable position.
 5. `src/engine/AppRegistry.h` — update `PLAYABLE_APP_COUNT`.
 5a. `src/engine/GameSubjects.cpp` -- the game's subject, one line. It is what
@@ -2580,7 +2677,7 @@ Most games still repaint wholesale. Cinnamon is the reference for partial redraw
 
 Playable games are authored against a fixed 320×240 landscape canvas, which `ScaledRenderer` fits to the panel `PanelSize` reports -- a whole scale centred from twice the canvas up, the fractional fill below it. Launcher and system/UI apps support portrait (`LayoutMode::Vertical`; the launcher is 2x3 in landscape and square in portrait: 3x3 where three columns beside the A-Z rail are each at least `MIN_DENSE_TILE_W` (85px) wide -- the 4-inch board, and the Android tablets, whose UI scale comes down until the layout's short side is 320 (`AndroidWindowFit::SHORT_SIDE_MIN`: 512x384 on the Galaxy Tab A, 640x360 on the Portal+) -- and 2x2 on a 240px panel; `LauncherLayout::grid()` is the one answer to "how many columns and rows", read by the tile rects, the page size and the tile colouring alike; in either orientation a subtitle too wide for its tile goes onto two lines rather than being chopped -- landscape had one line, which on a 320x240 board cut every subtitle to about thirteen letters, and two subtitles that still did not fit in two lines there were said in fewer words, the type scale's last resort).
 
-**System/UI apps** (Settings, Wi-Fi, System Info, Profiles, Scores, About, Nearby, and any future app-style screen beyond the playable game catalog) read `tft.width()` / `tft.height()` at render time rather than the compile-time constants `SCREEN_WIDTH` / `SCREEN_HEIGHT`, and lay themselves out against them: the same screen runs on every panel size.
+**System/UI apps** (Settings, Wi-Fi, System Info, Profiles, Scores, Progress, About, Nearby, and any future app-style screen beyond the playable game catalog) read `tft.width()` / `tft.height()` at render time rather than the compile-time constants `SCREEN_WIDTH` / `SCREEN_HEIGHT`, and lay themselves out against them: the same screen runs on every panel size.
 
 **Portrait is decided screen by screen, not owed by every screen.** The rule used to be that every system app must work in both orientations, and Settings and Wi-Fi were listed as violating it. The maintainer withdrew it when closing issue 22 as not planned: no supported board has a gyro, so orientation is a setting somebody chooses rather than how the console is held, and some screens -- the status row is the clearest -- are better in landscape because of screen space, not taste. So a screen that reads better in one orientation may say so (Settings is always landscape). What already works stays working: the launcher, the lock screen and the saver lay out against the live size in both orientations and must keep doing so. Reopening portrait for a screen is its own issue for that screen. Use `Ui::drawTab()` + `Ui::drawTabBaseline()` for multi-section content; the tab strip width adapts by dividing `tft.width()` at render time.
 
@@ -2596,7 +2693,8 @@ include/boards/           one header per supported board -- the ONLY place
                           in the tree that names a GPIO
 include/emulator/         esp32-qemu.h: env:qemu's profile, a board for
                           Espressif's QEMU rather than a real one;
-                          esp32-qemu/: its panel, touch and flash guard
+                          esp32-qemu/: its panel, touch, keys, flash
+                          guard and what fills its storage
 include/AppVersion.h      the version and the product's name
 include/UpdateChannel.h   the update check's one compiled-in address
 src/main.cpp              bringup entrypoint + normal app setup/loop
@@ -2634,7 +2732,9 @@ src/engine/               Game, LauncherApp, GameCatalog, AppRegistry,
                           notice is up, and where it goes),
                           AppRuntimeIdentity,
                           AppRuntimeSelector (the d-pad's selector, on a
-                          board with keys), AppRuntimeLights (the
+                          board with keys), AppRuntimeControlsLog (the
+                          screen in words, for a test in the emulator
+                          alone), AppRuntimeLights (the
                           console's light test),
                           AppRuntimeConsole (+Settings, +Profiles),
                           AppRuntimeContext (the calls every screen makes,
@@ -2645,6 +2745,12 @@ src/engine/               Game, LauncherApp, GameCatalog, AppRegistry,
                           turning with the device), AppRuntimeNearby (the
                           nearby calls, forwarded), AppRuntimeWasm (games
                           from a card, and the console's `wasm`),
+                          AppRuntimeProgress (what was played, into the
+                          player's record) + Heard (the note a game leaves) +
+                          PlayRecord (weeks of counts) + PlayTable (what each
+                          level teaches) + PlayInsight (what
+                          Progress says of them, and its rules; all pure,
+                          host-tested),
                           AppRuntimePractice (which practice record, and
                           when it is written) + PracticeLog (a player's
                           days at each level; pure, host-tested),
@@ -2686,12 +2792,18 @@ src/engine/               Game, LauncherApp, GameCatalog, AppRegistry,
                           built in; pure, host-tested),
                           RecentQuestions, Course (the kept level and
                           the deck that turn a quiz into a course; pure,
-                          host-tested), ContentLoader
+                          host-tested), QuizQuestion (one question of any
+                          quiz, in one form; pure) + QuizProviders (which
+                          games give them), ContentLoader
 src/games/                one or more files per game (tools/game_libs.py
                           says which) + GameInstances.h +
-                          LetterTracer (the finger-tracing engine Trace and
-                          Cursive share: logic, Draw, Arrows, Words and a
-                          Layout header), CursiveGlyphData (generated) +
+                          LetterTracer (the finger-tracing engine Trace,
+                          Cursive and Likho share: logic, Draw, Arrows, Words, Copy
+                          (the copy where the hand is not) and a Layout
+                          header, over TracingHand (which hand, and when the
+                          buttons sleep; pure, host-tested)), CursiveGlyphData and
+                          LikhoGlyphData (generated) + LikhoRows (which rows of
+                          the barakhadi are written; pure, host-tested) +
                           Country/State, Maze and Trace data.
                           Wi-Fi is WifiApp (phases, input, drawing),
                           WifiPassword (the password phase) and
@@ -2717,6 +2829,14 @@ src/games/                one or more files per game (tools/game_libs.py
                           circuit worked out by nodal analysis) and
                           CircuitsCourse (levels, puzzles, verdicts),
                           both pure and host-tested.
+                          Each quiz's provider is its ...Quiz.h (Elements'
+                          is ElementsQuestions.h), with a .cpp where it
+                          has a picture. Mix Bag is MixBagGame (flow),
+                          MixBagDraw and MixBagResult (the chart, the last
+                          thirty days) over MixBagLayout, MixBagDeal (whose
+                          question is next) and MixBagRun (its levels, the
+                          misses, the clock, the score); the last two pure,
+                          host-tested.
                           SystemInfoPower is System Info's Batt tab,
                           SystemInfoTraffic its Traffic tab (every request
                           to the internet in the last 31 days).
@@ -2787,14 +2907,18 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           pure and host-tested) + BoardAudio (its task) +
                           BoardAudioBackend (codec, I2S, amp) + BoardAudioCues
                           (every cue and the spoken phrase),
-                          Sound.h (the cue vocabulary), BoardButton (the BOOT
+                          Sound.h (the cue vocabulary), SoundSets.h (the
+                          sets beside the default, on Linux and Android;
+                          constants on a board), BoardButton (the BOOT
                           key), GameVisibility (which games a player sees,
                           keyed by id; pure, host-tested), PixelLed (the
                           status LED where it is one WS2812 pixel) +
                           PixelCode (what it is sent; pure, host-tested),
                           DataFiles (whole
                           files for what is too big for NVS: the practice
-                          records), UpdateGate (when the update check may
+                          records) + DataRoom (is there room for one more,
+                          and which goes if not; pure, host-tested),
+                          UpdateGate (when the update check may
                           run; pure, host-tested), BoardUpdate (is a newer
                           firmware available -- a notice, never an OTA),
                           PlayerLook (a
@@ -2824,7 +2948,10 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           SecretStore (how the Wi-Fi password is
                           kept, for About), ScreenPin (keeping the screen
                           on Braino: Android's pinning and device owner;
-                          the answer is BoardKiosk), LauncherText (the launcher's writing sized
+                          the answer is BoardKiosk), HearNearby (whether the
+                          platform lets this console listen for others, and
+                          the words where Android does not; its decisions
+                          pure, host-tested), LauncherText (the launcher's writing sized
                           for one way up or both), PhoneLink (whether
                           phones are offered as controllers), SystemFacts
                           (what System Info says about the machine) -- each
@@ -2847,7 +2974,9 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
 src/ui/                   Renderer, TftRenderer, Type (the type scale:
                           Display, Text, Caption), ButtonText (the size and
                           lines a button's label takes so it is whole; pure,
-                          host-tested), Lang (the language the screens
+                          host-tested), WrapLines (Ui::wrapLines(), apart
+                          from Ui.cpp so a host test can wrap by it),
+                          Lang (the language the screens
                           are in, and tr()) + LangText (how translated text
                           is encoded and where it may be cut; pure,
                           host-tested) + LangFont (draws the letters the
@@ -2898,7 +3027,12 @@ src/wasm/                 games from a card (behind GUME_CARD_GAMES):
                           it may call), WasmDraw and WasmPlay (those calls),
                           WasmGuard (the three-second limit), WasmDepth (how
                           deep a game may go, and how much stack a board
-                          gives it; pure, host-tested), WasmPicture
+                          gives it; pure, host-tested), CardSaves (the best
+                          score, held until there is room to write it;
+                          pure, host-tested), CardFiles (a game's
+                          data files; pure, host-tested), WasmBudget (how
+                          much of a console's memory a game takes and what
+                          must stay free; pure, host-tested), WasmPicture
                           (did a game draw its screen again after a wake;
                           both pure, host-tested), WasmShelf and
                           WasmFiles (what the card holds, and watching it),
@@ -2958,6 +3092,10 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           gen_cursive_glyphs.py (cursive letterforms, from a
                           GPLv3 dotted teaching font -- writes a preview sheet
                           that MUST be looked at),
+                          gen_likho_glyphs.py (Likho's letters, matras and
+                          words, from the strokes in hindi_strokes.py) +
+                          gen_hindi_sheet.py (those strokes on one sheet, for
+                          a person who writes Hindi to look at),
                           gen_board_docs.py (each board's pin table and
                           diagram in docs/boards/; --check fails if stale),
                           gen_country_facts.py, gen_country_names.py and
@@ -2968,6 +3106,9 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           host_shape_art.py (the same shapes as vectors for
                           the PC build), gen_party_world.py (the group
                           games' world map, host/src/PartyWorldMap.cpp),
+                          gen_sharp_art.py (the flags and state outlines,
+                          large, for Linux and Android only, from the
+                          original drawings),
                           gen_poster.py (the site's A2 posters),
                           gif_timing.py + check_animations.py (no 13 in an
                           animation's timing either),
@@ -3019,20 +3160,38 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           build_stamp.py,
                           envs.py (which environments are the product and
                           which are bench probes -- the only list),
-                          card_inputs.py (which files of the card image
-                          are the OS -- the only list) +
+                          card_inputs.py (which files of each card image
+                          are the OS, and which only an ESP32 compiles --
+                          the only lists) + find_os_base.py (which stored
+                          base a run may build on) +
                           check_card_inputs.py,
                           check_ci_inputs.py (a change to what a CI job
                           runs starts that job),
+                          choose_tests.py (how much of the PC build a change
+                          walks, and why, in plain words) +
+                          check_choose_tests.py,
+                          pc_tests.py (every test of the PC build, run side
+                          by side -- the only list),
+                          ready_to_release.py (has everything run on dev's
+                          newest commit; the night starts what has not),
                           build_pi_images.sh (both Raspberry Pi card images
                           from one commit, never one without the other),
                           about_fit_test.py (every About screen of the PC
                           build, each language, both board sizes: no line
                           on a control or under the outline),
+                          quiz_fit_test.py (every quiz with a level, each
+                          language, a tablet's text: nothing over a line of
+                          words),
                           walk_test.py (every screen of the PC build walked
                           with a remote's keys; run before handing anybody a
                           Linux image) over driver.py (what a test may ask
-                          of a platform) + driver_pc.py (the PC build's) +
+                          of a platform) + driver_pc.py (the PC build's) and
+                          driver_esp32.py (env:qemu's),
+                          driver_android.py (Google's emulator, started by
+                          android_emulator.sh) and driver_pi.py (a Pi card
+                          in QEMU); android_crash_test.py and
+                          pi_crash_test.py kill Braino to show that a
+                          crash on each is seen; and
                           walk_parts.py (what each part covers and needs,
                           and the runner that leaves out and says so) +
                           check_walk_parts.py,
@@ -3053,7 +3212,8 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           esp32_qemu.py (fetches Espressif's QEMU, starts
                           an ESP32 image as far as its app, boots
                           env:qemu until Braino answers `identify`, and
-                          walks every screen of it with screendumps),
+                          walks every screen of it with screendumps, and
+                          fills its data storage and writes once more),
                           check_emulator_walk.py (that walk, run on a
                           stand-in for the console with its clock turning),
                           check_on_chip_send.py (how on_chip.py sends a game
@@ -3098,6 +3258,8 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           lot of memory, can be stopped, and so can a game
                           about to run out of stack), wasm_depth.py (how deep
                           a card game goes, worked out from its .wasm),
+                          wasm_budget.py (how much of a small board's
+                          memory it takes, by WasmBudget.h's numbers),
                           wasm_bench.py (runs a card game on a bench board
                           and keeps its log),
                           pack_release.py, pack_card_games.py (the card
@@ -3153,8 +3315,10 @@ site/                     index.template.html — the GitHub Pages landing page;
                           sanitizers, as built and with card games on),
                           esp32-qemu.yml (every ESP32 image started in
                           QEMU as far as its app, and env:qemu booted to
-                          its serial console and walked screen by screen),
-                          android.yml (Android compiled,
+                          its serial console, its storage filled, and
+                          walked screen by screen),
+                          android.yml (Android compiled, and played in
+                          Google's emulator,
                           nothing kept), card-games.yml (every game
                           under wasm/ built from source, the shipped ones
                           packed) and game-maker-installer.yml (the game
@@ -3168,7 +3332,9 @@ site/                     index.template.html — the GitHub Pages landing page;
                           builds the RG40XX V's card image and its source
                           bundle -- Braino alone, on an OS base a full build
                           on dev or main stored, unless the OS changed --
-                          and also runs in full once a week
+                          and also runs in full once a week;
+                          nightly.yml runs everything on dev once a night
+                          if it changed, and the timing tests on Saturdays
 docs/                     SD_CONTENT_SPEC.md, PORTING.md, screens/,
                           LANGUAGES.md (correcting a language, adding one,
                           converting a game, and what it costs in flash),
@@ -3205,7 +3371,8 @@ host/                     src/ built unchanged as an SDL desktop program:
                           CMakeLists.txt (the PC program: the firmware's
                           src/ against shim/ and host/src/), fonts/ (the typeface every
                           Linux build draws in, and the boards' extra
-                          letters are drawn from), web/ (the same build
+                          letters are drawn from), art/ (every flag,
+                          large: gen_sharp_art.py's), web/ (the same build
                           for WebAssembly with Emscripten, for a browser
                           and for Node: the game maker's previews),
                           cmake/ (aarch64 toolchain, the shared
@@ -3241,9 +3408,9 @@ is one run, from the tag's commit, of jobs that one `publish` job needs:
 | `checks` | the tag is `v<BRAINO_VERSION>`, no snapshot, no `+`; every `tools/check_*.py`; `check_about.py --release` (the live About box must match `.github/about.json`) |
 | `gate` | `walk.yml`: the PC build with the sanitizers, every screen walked, every host test |
 | `gate-cards` | `walk.yml` with `card-games: true`: the same walk of the PC build with card games on, as the Linux card images are built, opening a card game as the administrator |
-| `android` | `android.yml`: Android compiles for both processors; nothing of it is kept |
+| `android` | `android.yml`: Android compiles for both processors, and the shared tests play Word Search in Google's emulator; nothing of it is kept |
 | `esp32` | every product environment (`tools/envs.py --product`, never a list in the YAML), packed by `tools/pack_release.py`, its checksums verified |
-| `esp32-qemu` | `esp32-qemu.yml`: every image `esp32` packed, started in Espressif's QEMU until the bootloader has verified the app and the app has started; `env:qemu` booted until Braino answers `identify` with this commit, then every game and system app opened on QEMU's panel and photographed. The real panel's SPI timing, resistive touch, sound, the radios, the SD card and the battery are not tested |
+| `esp32-qemu` | `esp32-qemu.yml`: every image `esp32` packed, started in Espressif's QEMU until the bootloader has verified the app and the app has started; `env:qemu` booted until Braino answers `identify` with this commit, its data storage filled and written to once more, then every game and system app opened on QEMU's panel and photographed. The real panel's SPI timing, resistive touch, sound, the radios, the SD card and the battery are not tested |
 | `pi` | `pi-image.yml`: both Raspberry Pi images built and booted in QEMU until Braino answers `identify` with this commit |
 | `card` | `card-image.yml`: the RG40XX V's card built (not booted: QEMU has no such machine) |
 | `gamemaker` | `game-maker-installer.yml`: the game maker's Windows installer built with Inno Setup from the tag, installed, started until its page answers, and uninstalled; and its FydeOS installer built from the tag and tried the same way in Debian 12 and 13 containers; `publish` attaches both with their `.sha256` files and adds them to `SHA256SUMS.txt`. **Held back from the release** (below): while it is, this job builds nothing and passes, and `publish` attaches nothing of it |

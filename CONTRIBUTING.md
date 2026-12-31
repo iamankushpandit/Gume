@@ -1,8 +1,8 @@
 # Contributing
 
 GUme is the repository behind **Braino!**, a small firmware project with a
-large code surface: 53 built-in games, 7
-system apps (9 where games from a card run), hardware drivers, generated screenshots, a web installer and CI.
+large code surface: 56 built-in games, 8
+system apps (10 where games from a card run), hardware drivers, generated screenshots, a web installer and CI.
 The repo includes explicit instructions and machine checks to keep that
 surface consistent. Read those instructions first; they are part of the
 engineering process, not side notes.
@@ -198,6 +198,9 @@ gh pr create --repo iamankushpandit/Gume --base dev
 Keep the branch current — `git fetch upstream && git rebase upstream/dev` —
 because the protection rules will not let a stale branch merge. Leave "allow
 edits by maintainers" ticked so a maintainer can rebase or fix a check for you.
+If you point an open pull request at another base branch, close it and open it
+again: GitHub starts no check for the change of base, and what is tested depends
+on it.
 
 CI runs on pull requests from forks with a read-only token, so `verify` will
 report on your PR without any secret being exposed to it. That one job covers
@@ -218,6 +221,9 @@ three things, and it is worth knowing which of them your change triggers:
   plus whatever `tools/envs.py --for-changes` says the diff reaches. The bench
   probes are never built there; if you change one, build it yourself
   ([README, Diagnostics](README.md#diagnostics)).
+  The screen tests are chosen the same way: one game's files play that game
+  and the shared screens, anything shared plays everything, and the top of the
+  run says what was left out and why (`tools/choose_tests.py`).
   Every product and experimental environment is built on a push to `main` or
   `dev`, which is the safety net rather than the first line of defence. If your change touches something every board shares, build
   the full derived set locally before opening the PR.
@@ -378,8 +384,8 @@ directly through `TFT_eSPI`.
 
 ## Adding A System App
 
-System apps are screens such as Settings, Wi-Fi, Profiles, Scores, About,
-System Info, Nearby and, where games from a card run, Expansions. They can use `GameHost` only when they truly need privileged board
+System apps are screens such as Settings, Wi-Fi, Profiles, Scores,
+Progress, About, System Info, Nearby and, where games from a card run, Expansions. They can use `GameHost` only when they truly need privileged board
 access.
 
 System apps must:

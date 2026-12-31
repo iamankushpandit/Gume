@@ -15,7 +15,7 @@
 <rect x="32" y="170" width="200" height="180" rx="12" fill="#ffd60a"/>
 <text x="132" y="221" font-size="21" fill="#14151a" font-weight="700" text-anchor="middle">One source</text>
 <text x="132" y="241" font-size="14" fill="#14151a" font-weight="400" text-anchor="middle">C++17</text>
-<text x="132" y="260" font-size="14" fill="#14151a" font-weight="400" text-anchor="middle">53 games</text>
+<text x="132" y="260" font-size="14" fill="#14151a" font-weight="400" text-anchor="middle">56 games</text>
 <text x="132" y="279" font-size="14" fill="#14151a" font-weight="400" text-anchor="middle">one engine</text>
 <text x="132" y="298" font-size="14" fill="#14151a" font-weight="400" text-anchor="middle">no #ifdef for</text>
 <text x="132" y="317" font-size="14" fill="#14151a" font-weight="400" text-anchor="middle">a device</text>

@@ -8,6 +8,10 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "BoardAudioInternal.h"
+#include "SoundSets.h"
+#if GUME_SOUND_SETS
+#include "ui/Ui.h"
+#endif
 
 /* Nothing here talks to a codec register or a DAC pad -- that is all
  * BoardAudioBackend.cpp -- so nothing here includes Wire or the DAC and RTC
@@ -382,4 +386,31 @@ void Board::setSoundEnabled(bool on) {
     }
 #endif
 }
+
+#if GUME_SOUND_SETS
+/* Which set of sounds plays: the console's, like the volume, and mirrored for
+ * the same reason, because playSound() asks on every cue. */
+uint8_t Board::soundSet() {
+    if (!soundSetCached_) {
+        cachedSoundSet_ = SoundSets::fromStored(prefs_.getUChar("sndSet", SoundSets::DEFAULT_SET));
+        soundSetCached_ = true;
+    }
+    return cachedSoundSet_;
+}
+
+void Board::setSoundSet(uint8_t choice) {
+    if (choice > SoundSets::asTheTheme()) return;
+    cachedSoundSet_ = choice;
+    soundSetCached_ = true;
+    prefs_.putUChar("sndSet", SoundSets::stored(choice));
+}
+
+/* As the theme: the theme on the panel, which on the player picker is the
+ * console's, whoever played last. */
+uint8_t Board::soundSetPlaying() {
+    const uint8_t choice = soundSet();
+    return choice == SoundSets::asTheTheme()
+               ? SoundSets::forTheme(static_cast<uint8_t>(Ui::currentTheme())) : choice;
+}
+#endif
 

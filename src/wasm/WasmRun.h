@@ -23,6 +23,7 @@
 
 #include "hal/TouchTypes.h"
 #include "wasm/CardBench.h"
+#include "wasm/CardSaves.h"
 #include "wasm/WasmLog.h"
 #include "wasm/WasmPicture.h"
 
@@ -55,12 +56,15 @@ struct Mark {
 
 /* Why the console ended a game that had not finished a call: it took longer
  * than one call may (WasmGuard.h), or went deeper than its stack
- * (WasmDepth.h). */
-enum class Ended : uint8_t { No, TooLong, TooDeep };
+ * (WasmDepth.h). Or never began one: there is not the memory for it
+ * (WasmBudget.h). */
+enum class Ended : uint8_t { No, TooLong, TooDeep, TooBig };
 
 struct Run {
     bool ok = false;
     char error[96] = "";
+    CardSaves::Slots slots;   // what could not be read, and so is not written
+    CardSaves::Best best;     // the player's, held until it is on the card
     IM3Environment env = nullptr;
     IM3Runtime rt = nullptr;
     IM3Module mod = nullptr;
@@ -78,6 +82,8 @@ struct Run {
      * game ever writes to the console's own storage. */
     bool cardKept = false;
     bool guest = false;
+    uint8_t files = 0;     // its data files, each checked as it opened (CardFiles.h)
+    bool saidNoFiles = false;   // asked for one with none named: said once in the log
     uint16_t player = 0;   // Board::playerCardId(); 0 for Guest
     char device[20] = "";
 
@@ -129,6 +135,12 @@ void settleRequests();
 /* Work on the card for a host function: on the console's stack, and not
  * charged to the game's three seconds (WasmGuard.h, CARD_WAIT_MS). */
 void cardWork(void (*fn)());
+
+/* The player's best score at this game (CardSaves.h): read before the game
+ * takes its memory, and written, if it is not on the card yet, once the game
+ * has given it back. */
+void readBest();
+void writeBest();
 
 /* One host function, as m3_LinkRawFunction() takes it. */
 struct Link {

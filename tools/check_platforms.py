@@ -33,12 +33,15 @@ machine can check:
      switch it on are non-zero only in `include/boards/attaky-core.h`, and
      capacitive touch only on the boards that have it.
   4. (--elf) The same rule, measured: given built firmware, no image but the
-     Attaky Core's carries an Attaky-only symbol. Run after `pio run`:
+     Attaky Core's carries an Attaky-only symbol, and no board's carries a
+     set of sounds beside its own (GUME_SOUND_SETS). Run after `pio run`:
 
          python tools/check_platforms.py --elf .pio/build
 
      Environments not built are skipped and named, so a run with no builds
      still checks rules 1-3.
+  5. (--elf) An image that leaves Mix Bag out carries no quiz's provider
+     (src/engine/QuizProviders.cpp): only Mix Bag asks for one.
 
     python tools/check_platforms.py
 """
@@ -98,6 +101,12 @@ ATTAKY_SYMBOLS = ("pollControls", "pollTypedChar", "::typedChar(",
                   "selectorFrame", "Focus::", "BoardExpander",
                   "sampleModuleBattery", "Modules::", "i2sUp")
 
+# The sets of sounds beside the console's own (src/hal/SoundSets.h) are for
+# the platforms where memory is no issue: the host build's switch and no
+# board's, so no board's image has a symbol of them.
+SOUND_SETS_MACRO = "GUME_SOUND_SETS"
+SOUND_SETS_SYMBOL = "SoundSets::"
+
 # --- rule 5 ---------------------------------------------------------------
 
 # env:qemu's panel and touch: a folder only that environment names, and the
@@ -106,9 +115,17 @@ ATTAKY_SYMBOLS = ("pollControls", "pollTypedChar", "::typedChar(",
 QEMU_ENV = "qemu"
 QEMU_FOLDER = "include/emulator/esp32-qemu"
 QEMU_LINK = re.compile(r"--wrap=")
+# The one call every ESP32 image wraps: src/hal/DataFilesEsp32.cpp mends the
+# core's littlefs, which divides by zero when the data partition is full.
+LFS_WRAP = "-Wl,--wrap=lfs_mount"
 # What only that folder defines: the panel model's namespace, the touch's
 # I2C wraps and the flash guard's.
-QEMU_SYMBOLS = ("GumeQemu", "__wrap_i2c", "__wrap_spi_flash")
+# And the screen said in words, which src/ holds behind a macro of its own
+# (engine/AppRuntimeControlsLog.cpp): a player's name is on some screens.
+QEMU_SYMBOLS = ("GumeQemu", "__wrap_i2c", "__wrap_lfs_file", "__wrap_spi_flash", "__wrap_esp_random",
+                "gumeSayControls", "sayControls", "Focus::noteText")
+SAYS_CONTROLS = "GUME_SAYS_CONTROLS"
+QEMU_PROFILE = "include/emulator/esp32-qemu.h"
 
 
 def rel(path):
@@ -253,13 +270,30 @@ def check_attaky_macros(problems):
                                              else "off"))
 
 
+def check_sound_sets(problems):
+    """No board is given the sets of sounds, and the host builds are."""
+    for path in ["platformio.ini"] + [rel(p) for p in sources("include")]:
+        if SOUND_SETS_MACRO in read(path):
+            problems.append("%s names %s; only %s switches it on" %
+                            (path, SOUND_SETS_MACRO, HOST_SOURCE_LIST))
+    if SOUND_SETS_MACRO + "=1" not in read(HOST_SOURCE_LIST):
+        problems.append("%s does not switch %s on, so no console offers a set of "
+                        "sounds" % (HOST_SOURCE_LIST, SOUND_SETS_MACRO))
+
+
 def without_comments(body):
     return "\n".join(line for line in body.splitlines()
                      if not line.lstrip().startswith(";"))
 
 
+def bodies_of_common(ini):
+    match = re.search(r"^\[common\]$.*?(?=^\[|\Z)", ini, re.M | re.S)
+    return match.group(0) if match else ""
+
+
 def check_qemu_confined(problems):
-    """Only env:qemu names the emulator's folder or wraps a call; it does
+    """Only env:qemu names the emulator's folder or wraps a call, but for the
+    one mend every ESP32 image has (LFS_WRAP); it does
     both; and nothing under src/ includes from that folder."""
     import envs  # tools/envs.py: the one reader of platformio.ini's envs
     ini = envs.read_ini()
@@ -276,18 +310,42 @@ def check_qemu_confined(problems):
     match = re.search(r"^\[env:%s\].*?(?=^\[|\Z)" % QEMU_ENV, ini, re.M | re.S)
     rest = ini[:match.start()] + ini[match.end():]
     rest = without_comments(rest)
+    if LFS_WRAP not in without_comments(bodies_of_common(ini)):
+        problems.append("platformio.ini's [common] no longer has %s; a full data "
+                        "partition restarts a board without it" % LFS_WRAP)
+    if "__wrap_lfs_mount" not in read("src/hal/DataFilesEsp32.cpp"):
+        problems.append("src/hal/DataFilesEsp32.cpp no longer defines __wrap_lfs_mount")
+    rest = rest.replace(LFS_WRAP, "", 1)
     if QEMU_FOLDER in rest:
         problems.append("platformio.ini names %s outside [env:%s]; the QEMU panel "
                         "and touch are that environment's alone" % (QEMU_FOLDER, QEMU_ENV))
     if QEMU_LINK.search(rest):
         problems.append("platformio.ini wraps a call outside [env:%s]; only the "
                         "emulator's touch does" % QEMU_ENV)
+    on = re.compile(r"^\s*#\s*define\s+%s\s+[^0\s]" % SAYS_CONTROLS)
+    if not any(on.match(line) for _, line in code_lines(read(QEMU_PROFILE))):
+        problems.append("%s no longer turns on %s" % (QEMU_PROFILE, SAYS_CONTROLS))
+    if SAYS_CONTROLS in without_comments(ini):
+        problems.append("platformio.ini names %s; only %s turns it on"
+                        % (SAYS_CONTROLS, QEMU_PROFILE))
+    for folder in ("include", "src", "host"):
+        for path in sources(folder):
+            if rel(path) == QEMU_PROFILE:
+                continue
+            for n, line in code_lines(read(rel(path))):
+                if on.match(line):
+                    problems.append("%s:%d turns on %s; the screen is said in words by "
+                                    "env:qemu alone" % (rel(path), n, SAYS_CONTROLS))
     for path in sources("src"):
         for n, line in code_lines(read(rel(path))):
             if re.match(r'^\s*#\s*include\s*[<"](emulator/esp32-qemu/|tft_setup\.h|'
                         r'QemuPanel\.h)', line):
                 problems.append("%s:%d includes env:qemu's panel; nothing under src/ "
                                 "knows it exists" % (rel(path), n))
+
+
+# What only Mix Bag's questions bring (src/engine/QuizProviders.cpp).
+PROVIDER_SYMBOLS = ("Quiz::of(", "MathQuiz::make(", "FlagQuiz::make(", "MixBagGame::update(")
 
 
 def find_nm():
@@ -299,6 +357,17 @@ def find_nm():
         for path in glob.glob(os.path.join(pkgs, "toolchain-xtensa-*", "bin", name + "*")):
             return path
     return None
+
+
+def check_unasked_quizzes(problems, env, lines, left_out):
+    """An image without Mix Bag links no quiz's provider: nothing else asks
+    for one, and together they are about 15 KB of a board's flash."""
+    if "mixbag" not in left_out:
+        return
+    for sym in PROVIDER_SYMBOLS:
+        if any(sym in line for line in lines):
+            problems.append("[env:%s] leaves Mix Bag out and still carries `%s`: a quiz's "
+                            "questions for a game that is not there" % (env, sym))
 
 
 def check_elves(problems, build_dir):
@@ -324,6 +393,7 @@ def check_elves(problems, build_dir):
             problems.append("%s: nm failed: %s" % (elf, out.stderr.decode()[:200]))
             continue
         lines = out.stdout.decode("utf-8", "replace").splitlines()
+        check_unasked_quizzes(problems, env, lines, envs.games_out(env, ini))
         qemu = {sym for sym in QEMU_SYMBOLS for line in lines if sym in line}
         if env == QEMU_ENV:
             # The other way round: the emulator's own image must carry its
@@ -337,6 +407,9 @@ def check_elves(problems, build_dir):
         for sym in sorted(qemu):
             problems.append("[env:%s] firmware carries QEMU-only `%s`; only env:%s "
                             "links include/emulator/esp32-qemu" % (env, sym, QEMU_ENV))
+        if any(SOUND_SETS_SYMBOL in line for line in lines):
+            problems.append("[env:%s] firmware carries `%s`: a board has one set of "
+                            "sounds (src/hal/SoundSets.h)" % (env, SOUND_SETS_SYMBOL))
         if "board_attaky_core" not in bodies[env]:
             found = set()
             for line in lines:
@@ -360,6 +433,7 @@ def main():
     check_no_platform_conditionals(problems)
     check_platform_interfaces(problems)
     check_attaky_macros(problems)
+    check_sound_sets(problems)
     check_qemu_confined(problems)
     note = ""
     if args.elf:

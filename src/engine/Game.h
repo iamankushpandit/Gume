@@ -17,6 +17,7 @@
  * first. BoardConfig.h is the board profile and its checks; no driver. */
 #include "BoardConfig.h"
 #include "engine/AppCapabilities.h"
+#include "engine/PlayRecord.h"
 #include "engine/PracticeLog.h"
 #include "hal/Sound.h"
 #include "hal/TouchTypes.h"
@@ -99,6 +100,8 @@ struct NearbyTurn {
     bool ended = false;
 };
 
+namespace Quiz { struct Source; }
+
 class AppContext {
 public:
     virtual ~AppContext() = default;
@@ -144,6 +147,13 @@ public:
      * changes. For Guest nothing is stored, as with everything of Guest's,
      * and the level lasts until another player takes the console. */
     virtual uint8_t courseLevel(uint8_t track = 0) = 0;
+    /* The same for any game by its id: Mix Bag asks each quiz's question at
+     * the level reached in that quiz. Read only -- a level is moved by its
+     * own game and nobody else. */
+    virtual uint8_t courseLevelOf(const char* gameId, uint8_t track) = 0;
+    /* Playable game `index` as a source of questions (QuizProviders.h);
+     * false past the last. */
+    virtual bool quizAt(uint8_t index, Quiz::Source& out) = 0;
     virtual void setCourseLevel(uint8_t level, uint8_t track = 0) = 0;
 
     /* THE OTHER PLAYERS ON THIS CONSOLE, for a game that ranks a player's
@@ -175,6 +185,10 @@ public:
     virtual void practiceAnswer(uint8_t level, bool right, uint32_t ms) = 0;
     virtual void practiceEnd() = 0;
     virtual Practice::Summary practiceSummary(uint8_t level) = 0;
+    /* And day by day, oldest first: one level's, or every level's together
+     * for 0. Returns how many days it wrote. */
+    virtual uint8_t practiceDays(uint8_t level, uint16_t keys[Practice::DAYS],
+                                 Practice::Summary sums[Practice::DAYS]) = 0;
 
     /* ---- two-player games on nearby consoles ---------------------------
      *
@@ -317,6 +331,13 @@ public:
     /* The active player's practice record for any game, for the Scores app.
      * False, and `out` empty, when there is none (or the player is Guest). */
     virtual bool practiceLogOf(const char* gameId, uint8_t levelCount, Practice::Log& out) = 0;
+    /* Any player's record of ordinary play in one subject
+     * (GameSubjects::Subject), brought up to today, for the Progress app.
+     * False, and an empty record, unless the administrator is the player
+     * using the console. A file read: once a visit, never per frame. */
+    virtual bool playRecordOf(uint8_t player, uint8_t subject, PlayRecord::File& out) = 0;
+    /** Today, as that record writes a day (Practice::dateKey); 0 with no date. */
+    virtual uint16_t today() = 0;
 #if GUME_HAS_KEYBOARD
     /* This frame's character from an attached keyboard, or 0: printable
      * ASCII, '\b' for Delete, '\n' for Enter (hal/modules/KeyboardModule.cpp).

@@ -65,7 +65,7 @@ msgstr "Монеты и купюры."
 msgid "Coins, notes and change in six currencies."
 msgstr "Монеты, купюры и сдача в шести валютах."
 
-#: src/games/MoneyGame.cpp src/games/GreWordsGame.cpp src/games/MathGame.cpp src/games/MultiplicationGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp src/games/FractionGame.cpp src/games/SortGame.cpp src/games/ColorMixGame.cpp src/games/StatesGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/PercentCircleGame.cpp src/games/ElementsGame.cpp src/games/SpaceGame.cpp src/games/RomanGame.cpp src/games/CircuitsGame.cpp src/games/WordSearchGame.cpp src/games/MosaicGame.cpp src/games/SpanishGame.cpp src/games/CrosswordGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/AnimalsGame.cpp
+#: src/games/MoneyGame.cpp src/games/GreWordsGame.cpp src/games/MathGame.cpp src/games/MultiplicationGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp src/games/FractionGame.cpp src/games/SortGame.cpp src/games/ColorMixGame.cpp src/games/StatesGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/PercentCircleGame.cpp src/games/ElementsGame.cpp src/games/SpaceGame.cpp src/games/RomanGame.cpp src/games/CircuitsGame.cpp src/games/WordSearchGame.cpp src/games/MosaicGame.cpp src/games/SpanishGame.cpp src/games/CrosswordGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/AnimalsGame.cpp src/games/BodySystemsGame.cpp
 #, fuzzy
 msgid "pts"
 msgstr "очки"
@@ -225,7 +225,7 @@ msgstr "Умножение."
 msgid "Times tables, then division."
 msgstr "Таблица умножения, потом деление."
 
-#: src/games/TimeGame.cpp src/games/SpaceCourse.h host/src/PartyQuizzes.cpp
+#: src/games/TimeGame.cpp src/engine/QuizProviders.cpp host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Time"
 msgstr "Время"
@@ -310,7 +310,7 @@ msgstr "Фигуры: контур, стороны, имя, поворот."
 msgid "taps"
 msgstr "касания"
 
-#: src/games/FractionGame.cpp src/games/SortCourse.h host/src/PartyQuizzes.cpp
+#: src/games/FractionGame.cpp src/engine/QuizProviders.cpp src/games/SortCourse.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Fractions"
 msgstr "Дроби"
@@ -415,7 +415,7 @@ msgstr "Найди лишний."
 msgid "Timed runs, or Practice with no clock."
 msgstr "На время или тренировка без часов."
 
-#: src/games/OddOneOutGame.cpp
+#: src/games/OddOneOutGame.cpp src/games/MixBagGame.cpp
 #, fuzzy
 msgid "right"
 msgstr "верно"
@@ -635,7 +635,7 @@ msgstr "Слитные буквы."
 msgid "Trace joined-up letters and words."
 msgstr "Обводи слитные буквы и слова."
 
-#: src/games/CursiveGame.cpp
+#: src/games/CursiveGame.cpp src/games/LikhoGame.cpp
 #, fuzzy
 msgid "traced"
 msgstr "обведено"
@@ -690,7 +690,7 @@ msgstr "Окружай и бери. 9x9, пять правил."
 msgid "wins"
 msgstr "победы"
 
-#: src/games/SpaceGame.cpp host/src/PartyQuizzes.cpp
+#: src/games/SpaceGame.cpp host/src/HostSoundSetWords.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Space"
 msgstr "Космос"
@@ -940,6 +940,51 @@ msgstr "Как они живут."
 msgid "Groups, babies, food, homes and life cycles."
 msgstr "Группы, малыши, еда, дома и циклы жизни."
 
+#: src/games/MixBagGame.cpp
+#, fuzzy
+msgid "Mix Bag"
+msgstr "Ассорти"
+
+#: src/games/MixBagGame.cpp
+#, fuzzy
+msgid "Every quiz, mixed."
+msgstr "Все викторины сразу."
+
+#: src/games/MixBagGame.cpp
+#, fuzzy
+msgid "Questions from every quiz, mixed together."
+msgstr "Вопросы из всех викторин вперемешку."
+
+#: src/games/BodySystemsGame.cpp
+#, fuzzy
+msgid "Body Systems"
+msgstr "Системы тела"
+
+#: src/games/BodySystemsGame.cpp
+#, fuzzy
+msgid "How it works together."
+msgstr "Всё работает вместе."
+
+#: src/games/BodySystemsGame.cpp
+#, fuzzy
+msgid "Heart, lungs, nerves and more, as a team."
+msgstr "Сердце, лёгкие, нервы: одна команда."
+
+#: src/games/LikhoGame.cpp
+#, fuzzy
+msgid "Likho"
+msgstr "Likho"
+
+#: src/games/LikhoGame.cpp
+#, fuzzy
+msgid "Learn to write Hindi."
+msgstr "Учись писать на хинди."
+
+#: src/games/LikhoGame.cpp
+#, fuzzy
+msgid "First version: trace the letters of Hindi."
+msgstr "Первая версия: обводи буквы хинди."
+
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Scores"
@@ -949,6 +994,16 @@ msgstr "Счёт"
 #, fuzzy
 msgid "Best & worst."
 msgstr "Лучшие и худшие."
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Progress"
+msgstr "Успехи"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Only for you."
+msgstr "Только для вас."
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
@@ -1035,7 +1090,7 @@ msgstr "Сыграем: %s?"
 msgid "Join"
 msgstr "Играть"
 
-#: src/engine/AppRuntimeKeep.cpp
+#: src/engine/AppRuntimeKeep.cpp src/games/WifiConnect.cpp host/src/HostPhonesMove.cpp
 #, fuzzy
 msgid "Not now"
 msgstr "Не сейчас"
@@ -1045,7 +1100,7 @@ msgstr "Не сейчас"
 msgid "Prev"
 msgstr "Пред."
 
-#: src/engine/AppRuntimeLauncher.cpp src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/AboutApp.cpp src/games/CircuitsDraw.cpp src/games/GreWordsGame.cpp src/games/LetterTracerDraw.cpp src/games/OddOneOutModes.cpp src/games/ProfileDraw.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/games/WordSearchNoList.cpp src/ui/Ui.cpp src/wasm/ExpansionsApp.cpp host/src/HostParty.cpp host/src/HostTft.cpp
+#: src/engine/AppRuntimeLauncher.cpp src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/AboutApp.cpp src/games/BodySystemsDraw.cpp src/games/CircuitsDraw.cpp src/games/GreWordsGame.cpp src/games/LetterTracerDraw.cpp src/games/OddOneOutModes.cpp src/games/ProfileDraw.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/games/WordSearchNoList.cpp src/ui/Ui.cpp src/wasm/ExpansionsApp.cpp host/src/HostParty.cpp host/src/HostTft.cpp
 #, fuzzy
 msgid "Next"
 msgstr "След."
@@ -1132,13 +1187,13 @@ msgstr "Хранилище"
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
-msgid "The game is too big for this console."
-msgstr "Игра велика для этой консоли."
+msgid "The game stopped answering."
+msgstr "Игра перестала отвечать."
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
-msgid "The game stopped answering."
-msgstr "Игра перестала отвечать."
+msgid "The game is too big for this console."
+msgstr "Игра велика для этой консоли."
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
@@ -1290,12 +1345,12 @@ msgstr "Есть на консоли"
 msgid "You can play it on:"
 msgstr "В неё можно играть здесь:"
 
-#: src/engine/GameSubjects.cpp src/games/ElementsCourse.h src/games/TracingCourse.h
+#: src/engine/GameSubjects.cpp src/engine/QuizProviders.cpp src/games/ElementsCourse.h src/games/TracingCourse.h
 #, fuzzy
 msgid "Numbers"
 msgstr "Числа"
 
-#: src/engine/GameSubjects.cpp src/games/CursiveGame.cpp src/games/TraceGame.cpp src/games/TracingCourse.h
+#: src/engine/GameSubjects.cpp src/engine/QuizProviders.cpp src/games/CursiveGame.cpp src/games/TraceGame.cpp src/games/TracingCourse.h
 #, fuzzy
 msgid "Words"
 msgstr "Слова"
@@ -1450,6 +1505,26 @@ msgstr "Спальня"
 msgid "School"
 msgstr "Школа"
 
+#: src/engine/QuizProviders.cpp
+#, fuzzy
+msgid "Places"
+msgstr "Места"
+
+#: src/engine/QuizProviders.cpp
+#, fuzzy
+msgid "Living things"
+msgstr "Живое"
+
+#: src/engine/QuizProviders.cpp
+#, fuzzy
+msgid "Science"
+msgstr "Наука"
+
+#: src/engine/QuizProviders.cpp
+#, fuzzy
+msgid "every subject together"
+msgstr "все темы вместе"
+
 #: src/engine/Savers.cpp
 #, fuzzy
 msgid "Pong + clock"
@@ -1505,7 +1580,7 @@ msgstr "Введи имя"
 msgid "No game by that name"
 msgstr "Нет игры с таким названием"
 
-#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ElementsCard.cpp src/games/ElementsGroups.cpp src/games/LudoLobby.cpp src/games/MicroPolyTrade.cpp src/games/MirabbleDraw.cpp src/games/PracticeFront.cpp src/games/ProfileDraw.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp host/src/HostParty.cpp
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ElementsCard.cpp src/games/ElementsGroups.cpp src/games/LudoLobby.cpp src/games/MicroPolyTrade.cpp src/games/MirabbleDraw.cpp src/games/PracticeFront.cpp src/games/ProfileDraw.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ProgressApp.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp host/src/HostParty.cpp
 #, fuzzy
 msgid "Back"
 msgstr "Назад"
@@ -1526,7 +1601,7 @@ msgctxt "button"
 msgid "Close"
 msgstr "Закрыть"
 
-#: src/engine/SetupDraw.cpp src/games/LudoLobby.cpp src/games/LudoPanel.cpp src/games/MicroPolyRules.cpp host/src/HostParty.cpp
+#: src/engine/SetupDraw.cpp src/games/BodySystemsDraw.cpp src/games/LudoLobby.cpp src/games/LudoPanel.cpp src/games/MicroPolyRules.cpp host/src/HostParty.cpp
 #, fuzzy
 msgid "Start"
 msgstr "Начать"
@@ -1771,7 +1846,7 @@ msgstr "Все игры"
 msgid "Scores and other apps"
 msgstr "Очки и другое"
 
-#: src/engine/SetupPlayers.cpp src/games/WordSearchNoList.cpp
+#: src/engine/SetupPlayers.cpp src/games/MixBagResult.cpp src/games/ProgressApp.cpp src/games/WordSearchNoList.cpp
 #, fuzzy
 msgid "%u of %u"
 msgstr "%u из %u"
@@ -2016,7 +2091,7 @@ msgstr "Проверить"
 msgid "Saver"
 msgstr "Заставка"
 
-#: src/engine/SetupSteps.cpp src/games/MicroPolyDraw.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
+#: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
 #, fuzzy
 msgid "Off"
 msgstr "Выкл"
@@ -2135,6 +2210,11 @@ msgstr "После игр в меню:"
 #, fuzzy
 msgid "Tap to start"
 msgstr "Нажми, чтобы начать"
+
+#: src/engine/SplashScreen.cpp
+#, fuzzy
+msgid "First version"
+msgstr "Первая версия"
 
 #: src/engine/SplashScreen.cpp src/games/AboutApp.cpp
 #, fuzzy
@@ -2435,6 +2515,11 @@ msgstr "Список никуда не уходит. В нём нет IP-адр�
 #, fuzzy
 msgid "An administrator can read it in\nSystem Info, on the Traffic tab."
 msgstr "Администратор может прочесть его в Системе, вкладка Трафик."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Scores is for players. Progress, eight weeks of\nhow they get on, is only for the administrator\nand never leaves this console."
+msgstr "Счёт — для игроков. Успехи, восемь недель\nих игры, только для администратора\nи не покидают эту консоль."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -2894,7 +2979,7 @@ msgstr "Мальки"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Cub"
-msgstr "Зверёныш"
+msgstr "Львёнок"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -2904,7 +2989,7 @@ msgstr "Ягнёнок"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Joey"
-msgstr "Джоуи"
+msgstr "Кенгурёнок"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -2984,7 +3069,7 @@ msgstr "Помёт"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "A flock"
-msgstr "Стая"
+msgstr "Табун"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -3161,7 +3246,7 @@ msgstr "Что помогает рыбам дышать под водой?"
 msgid "Gills"
 msgstr "Жабры"
 
-#: src/games/AnimalsCourse.h src/games/HumanBodyCourse.h
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Lungs"
 msgstr "Лёгкие"
@@ -3276,7 +3361,7 @@ msgstr "Птицы машут крыльями, чтобы летать. У ле
 msgid "What does an elephant use to drink?"
 msgstr "Что помогает слону пить?"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h
+#: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Its trunk"
 msgstr "Хобот"
@@ -3363,7 +3448,7 @@ msgstr "Еда"
 
 #: src/games/AnimalsCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Hearing"
+msgid "Hearing sounds"
 msgstr "Слух"
 
 #: src/games/AnimalsCourse.h
@@ -4024,7 +4109,7 @@ msgstr "Плавает"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "It is big"
-msgstr "Он большой"
+msgstr "Большой размер"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -4283,6 +4368,11 @@ msgstr "Машет крыльями"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "On legs"
+msgstr "На ногах"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "Hopping"
 msgstr "Прыгает"
 
@@ -4516,7 +4606,7 @@ msgstr "Дельфин — млекопитающее, поэтому ему н�
 msgid "What do fish take from water to breathe?"
 msgstr "Что рыбы берут из воды, чтобы дышать?"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/HumanBodyCourse.h src/games/SpaceCourse.h
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/HumanBodyCourse.h src/games/SpaceCourse.h
 #, fuzzy
 msgid "Oxygen"
 msgstr "Кислород"
@@ -4531,10 +4621,10 @@ msgstr "Соль"
 msgid "Sand"
 msgstr "Песок"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h src/ui/Ui.cpp
+#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Light"
-msgstr "Светлая"
+msgstr "Свет"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -4760,11 +4850,6 @@ msgstr "Как ползает дождевой червь?"
 #, fuzzy
 msgid "Stretch and squeeze"
 msgstr "Тянется и сжимается"
-
-#: src/games/AnimalsCourse.h
-#, fuzzy
-msgid "On legs"
-msgstr "На ногах"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -6286,10 +6371,10 @@ msgstr "Трава, зебра, лев: кто здесь производите
 msgid "Grass"
 msgstr "Трава"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/SpaceCourse.h src/games/SystemInfoApp.cpp
+#: src/games/AnimalsCourse.h
 #, fuzzy
-msgid "None"
-msgstr "Нет"
+msgid "None of these"
+msgstr "Ничего из этого"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -6766,10 +6851,10 @@ msgstr "Задние"
 msgid "Front legs"
 msgstr "Передние"
 
-#: src/games/AnimalsCourse.h src/games/SpaceCourse.h
+#: src/games/AnimalsCourse.h
 #, fuzzy
-msgid "All four"
-msgstr "Все четыре"
+msgid "All four legs"
+msgstr "Все четыре лапки"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8829,7 +8914,7 @@ msgstr "Тюленёнок"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Cows, elephants, whales and giraffes all have babies called calves."
-msgstr "Детёнышей коров, слонов, китов и жирафов называют телятами."
+msgstr "У коровы телёнок, у слона слонёнок, у кита китёнок, у жирафа жирафёнок."
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8839,7 +8924,7 @@ msgstr "У львов, тигров и медведей рождаются зв�
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Kangaroos and koalas have joeys, which grow in their mother's pouch."
-msgstr "У кенгуру и коал рождаются джоуи, которые растут в маминой сумке."
+msgstr "Детёныши кенгуру и коал растут в маминой сумке."
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8928,8 +9013,18 @@ msgstr "слона"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby elephant"
+msgstr "Слонёнок"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "whale"
 msgstr "кита"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby whale"
+msgstr "Китёнок"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8938,8 +9033,18 @@ msgstr "жирафа"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby giraffe"
+msgstr "Жирафёнок"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "lion"
 msgstr "льва"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby lion"
+msgstr "Львёнок"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8948,8 +9053,18 @@ msgstr "тигра"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby tiger"
+msgstr "Тигрёнок"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "bear"
 msgstr "медведя"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby bear"
+msgstr "Медвежонок"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8958,8 +9073,18 @@ msgstr "кенгуру"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby kangaroo"
+msgstr "Кенгурёнок"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "koala"
 msgstr "коалы"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby koala"
+msgstr "Детёныш коалы"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -9211,27 +9336,27 @@ msgstr "К какой группе животных относится %s?"
 msgid "What is a baby %s called?"
 msgstr "Как называют детёныша %s?"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MultiplicationCourse.h src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BodySystemsDraw.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MultiplicationCourse.h src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
 #, fuzzy
 msgid "Tap the answer"
 msgstr "Нажми на ответ"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
+#: src/games/AnimalsGame.cpp src/games/BodySystemsDraw.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/ProgressApp.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
 #, fuzzy
 msgid "Level %u"
 msgstr "Уровень %u"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/MixBagDraw.cpp src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
 #, fuzzy
 msgid "Correct %u"
 msgstr "Верно %u"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/FractionGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/TimeGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BodySystemsDraw.cpp src/games/BotanyGame.cpp src/games/FractionGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/TimeGame.cpp
 #, fuzzy
 msgid "Streak %u"
 msgstr "Серия %u"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CinnamonGame.cpp src/games/FractionGame.cpp src/games/HumanBodyGame.cpp src/games/MemoryGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/SlidingPuzzleGame.cpp src/games/SortGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CinnamonGame.cpp src/games/FractionGame.cpp src/games/HumanBodyGame.cpp src/games/MemoryGame.cpp src/games/MixBagResult.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/SlidingPuzzleGame.cpp src/games/SortGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp
 #, fuzzy
 msgid "Best %u"
 msgstr "Рекорд %u"
@@ -9485,6 +9610,2071 @@ msgstr "%s не в игре"
 #, fuzzy
 msgid "%s gone quiet"
 msgstr "%s молчит"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Meet the systems"
+msgstr "Знакомство"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your body is a team of systems. Each has a job, and they help each other."
+msgstr "Тело — это команда систем. У каждой своя работа, и они помогают друг другу."
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Bones"
+msgstr "Кости"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bones hold you up, guard the soft parts and give muscles something to pull."
+msgstr "Кости держат тебя, берегут мягкие части и дают мышцам опору."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Muscles"
+msgstr "Мышцы"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your brain sends a message, a muscle pulls on a bone, and you move."
+msgstr "Мозг шлёт сигнал, мышца тянет кость, и ты двигаешься."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lungs and breath"
+msgstr "Дыхание"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Air comes in, its oxygen goes into your blood, and used air goes out."
+msgstr "Воздух входит, кислород идёт в кровь, а старый воздух выходит."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Heart and blood"
+msgstr "Сердце и кровь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your heart sends blood to your lungs, and then all round your body."
+msgstr "Сердце гонит кровь в лёгкие, а потом по всему телу."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Digestion"
+msgstr "Пищеварение"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Food travels down a long tube, and your body takes what it needs."
+msgstr "Еда идёт по длинной трубке, и тело берёт то, что ему нужно."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Nerves"
+msgstr "Нервы"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A touch sends a message to your brain, and your brain sends one back."
+msgstr "Касание шлёт сигнал в мозг, а мозг шлёт ответ."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin and senses"
+msgstr "Кожа и чувства"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin, eyes, ears, nose and tongue tell your brain about the world."
+msgstr "Кожа, глаза, уши, нос и язык рассказывают мозгу о мире."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidneys and water"
+msgstr "Почки и вода"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidneys clean your blood. Waste and spare water leave as urine."
+msgstr "Почки чистят кровь. Лишнее выходит с мочой."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Defences"
+msgstr "Защита"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Germs try to get in. Your body blocks them, finds them and fights them."
+msgstr "Микробы хотят внутрь. Тело их не пускает, ищет и бьёт."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hormones"
+msgstr "Гормоны"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Glands put messages into your blood, and blood carries them everywhere."
+msgstr "Железы шлют сигналы в кровь, а кровь несёт их всюду."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "All together"
+msgstr "Все вместе"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Running, eating or being ill: your systems always work as a team."
+msgstr "Бежишь, ешь или болеешь — системы всегда работают вместе."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Skull"
+msgstr "Череп"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What guards your brain?"
+msgstr "Что бережёт твой мозг?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your skull is a helmet of bone round your brain."
+msgstr "Череп — это костяной шлем для мозга."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Ribs"
+msgstr "Рёбра"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes a cage round your lungs?"
+msgstr "Что стоит клеткой вокруг лёгких?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your ribs move as you breathe, and guard your heart too."
+msgstr "Рёбра движутся, когда ты дышишь, и берегут сердце."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Spine"
+msgstr "Позвоночник"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What holds your back upright?"
+msgstr "Что держит спину прямо?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your spine is a stack of small bones called vertebrae."
+msgstr "Позвоночник — это стопка маленьких костей, позвонков."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thigh bone"
+msgstr "Бедренная кость"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which bone is your longest?"
+msgstr "Какая кость самая длинная?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your thigh bone, the femur, is your longest and strongest."
+msgstr "Бедренная кость самая длинная и самая крепкая."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Pelvis"
+msgstr "Таз"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What joins your legs to your spine?"
+msgstr "Что соединяет ноги с позвоночником?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your pelvis is a strong ring that passes your weight to your legs."
+msgstr "Таз — крепкое кольцо. Он передаёт твой вес ногам."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Bone marrow"
+msgstr "Костный мозг"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What is soft, deep inside some bones?"
+msgstr "Что мягкое внутри некоторых костей?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Marrow, the soft middle of some bones, makes blood cells all day."
+msgstr "Костный мозг внутри костей весь день делает кровь."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Biceps"
+msgstr "Бицепс"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What bends your arm?"
+msgstr "Что сгибает руку?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Muscles only pull. Your biceps pulls, and your arm bends."
+msgstr "Мышцы только тянут. Бицепс тянет, и рука сгибается."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Triceps"
+msgstr "Трицепс"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What straightens your arm?"
+msgstr "Что разгибает руку?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Biceps and triceps take turns: one pulls while the other rests."
+msgstr "Бицепс и трицепс по очереди: один тянет, другой отдыхает."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thigh muscle"
+msgstr "Мышца бедра"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What straightens your knee?"
+msgstr "Что разгибает колено?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The big muscles on the front of your thigh kick a ball."
+msgstr "Большие мышцы бедра бьют по мячу."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Calf muscle"
+msgstr "Икроножная мышца"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What lifts your heel?"
+msgstr "Что поднимает пятку?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your calf muscle pulls your heel up at every step."
+msgstr "Икра тянет пятку вверх при каждом шаге."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Tendon"
+msgstr "Сухожилие"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What ties a muscle to a bone?"
+msgstr "Что крепит мышцу к кости?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A muscle pulls its tendon, and the tendon pulls the bone."
+msgstr "Мышца тянет сухожилие, а сухожилие тянет кость."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Nose"
+msgstr "Нос"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What first warms and cleans air?"
+msgstr "Что первым греет и чистит воздух?"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Hairs and sticky mucus in your nose catch dust and germs."
+msgstr "Волоски и липкая слизь в носу ловят пыль и микробов."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Windpipe"
+msgstr "Трахея"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What carries air down your neck?"
+msgstr "Что ведёт воздух через шею?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Rings of springy cartilage keep your windpipe open."
+msgstr "Кольца из хряща не дают трахее закрыться."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Air tubes"
+msgstr "Бронхи"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What branches like a tree in your lungs?"
+msgstr "Что ветвится в лёгких, как дерево?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "They get thinner and thinner, all the way to the air sacs."
+msgstr "Они всё тоньше и тоньше, до самых альвеол."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Air sacs"
+msgstr "Альвеолы"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Where does oxygen enter your blood?"
+msgstr "Где кислород входит в кровь?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You have millions of air sacs. Their walls are very thin."
+msgstr "В лёгких миллионы пузырьков с очень тонкими стенками."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Diaphragm"
+msgstr "Диафрагма"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What moves down to pull air in?"
+msgstr "Что опускается, чтобы втянуть воздух?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It is a wide, flat muscle under your lungs."
+msgstr "Это широкая плоская мышца под лёгкими."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Heart"
+msgstr "Сердце"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What pumps your blood?"
+msgstr "Что качает кровь?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your heart is a muscle about as big as your fist."
+msgstr "Сердце — это мышца размером с твой кулак."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Arteries"
+msgstr "Артерии"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What carries blood away from your heart?"
+msgstr "Что несёт кровь от сердца?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Artery walls are thick, because the heart pushes hard."
+msgstr "Стенки артерий толстые, ведь сердце толкает сильно."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood veins"
+msgstr "Вены"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What brings blood back to your heart?"
+msgstr "Что несёт кровь к сердцу?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Valves in many veins stop blood from slipping back."
+msgstr "Клапаны в венах не пускают кровь назад."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Capillaries"
+msgstr "Капилляры"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which blood vessels are thinnest?"
+msgstr "Какие сосуды самые тонкие?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Here oxygen and food pass from your blood to your cells."
+msgstr "Здесь кислород и еда идут из крови в клетки."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Red blood cells"
+msgstr "Красные клетки крови"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What in your blood carries oxygen?"
+msgstr "Что в крови несёт кислород?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Red blood cells carry oxygen, and they make blood red."
+msgstr "Красные клетки несут кислород, и от них кровь красная."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Platelets"
+msgstr "Тромбоциты"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "What helps a cut stop bleeding?"
+msgstr "Что помогает остановить кровь из пореза?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Platelets stick together and plug the cut."
+msgstr "Тромбоциты слипаются и закрывают порез."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Teeth"
+msgstr "Зубы"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What cuts and crushes your food?"
+msgstr "Что режет и давит еду?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Small pieces are easier to swallow and to digest."
+msgstr "Маленькие кусочки легче глотать и переваривать."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Food pipe"
+msgstr "Пищевод"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What takes food to your stomach?"
+msgstr "Что ведёт еду в желудок?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Its muscles push the food along in waves."
+msgstr "Его мышцы толкают еду волнами."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Stomach"
+msgstr "Желудок"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What mixes food with strong acid?"
+msgstr "Что мешает еду с кислотой?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The acid breaks food up and kills many germs."
+msgstr "Кислота разбивает еду и убивает много микробов."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Small intestine"
+msgstr "Тонкий кишечник"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Where does most food enter your blood?"
+msgstr "Где еда входит в кровь?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It is long and folded, so it can soak up a lot."
+msgstr "Она длинная, со складками, и впитывает очень много."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Large intestine"
+msgstr "Толстый кишечник"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What soaks up water at the end?"
+msgstr "Что впитывает воду в конце?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It takes back water. What is left becomes poo."
+msgstr "Она забирает воду. Остаток станет какашкой."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Liver"
+msgstr "Печень"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes bile to help with fat?"
+msgstr "Что делает желчь для жира?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Food never goes through your liver. It sends its bile in."
+msgstr "Еда не идёт через печень. Печень шлёт свою желчь."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Brain"
+msgstr "Мозг"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes the plans?"
+msgstr "Кто строит планы?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your brain takes in messages and decides what to do."
+msgstr "Мозг получает сигналы и решает, что делать."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Spinal cord"
+msgstr "Спинной мозг"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What runs down inside your spine?"
+msgstr "Что идёт внутри позвоночника?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Messages go up and down it, between brain and body."
+msgstr "По нему сигналы идут вверх и вниз, от мозга к телу."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Leg nerve"
+msgstr "Нерв ноги"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What runs from your back down to your toes?"
+msgstr "Что идёт от спины до пальцев ног?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerves branch out from your spinal cord to every part."
+msgstr "От спинного мозга нервы идут ко всем частям тела."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Reflex"
+msgstr "Рефлекс"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What moves you before you think?"
+msgstr "Что двигает тебя раньше мысли?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A reflex can turn round in your spinal cord, to be quick."
+msgstr "Рефлекс может повернуть в спинном мозге, так быстрее."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerve cell"
+msgstr "Нервная клетка"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What is too small to see, but passes messages on?"
+msgstr "Что не видно глазом, но передаёт сигналы?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerve cells, called neurons, pass a message one to the next."
+msgstr "Нервные клетки, нейроны, передают сигнал друг другу."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Skin"
+msgstr "Кожа"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What feels touch all over you?"
+msgstr "Что чувствует касание по всему телу?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin is your biggest organ, and it keeps germs out."
+msgstr "Кожа — самый большой орган, и она не пускает микробов."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Eyes"
+msgstr "Глаза"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What turns light into messages?"
+msgstr "Что делает из света сигналы?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your brain turns the messages from your eyes into a picture."
+msgstr "Мозг складывает картинку из сигналов глаз."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Ears"
+msgstr "Уши"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What turns sound into messages?"
+msgstr "Что делает из звука сигналы?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your ears also help you to balance."
+msgstr "Уши ещё помогают держать равновесие."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Tongue"
+msgstr "Язык"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What tells sweet from salty?"
+msgstr "Что отличает сладкое от солёного?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Taste buds on your tongue taste. Your nose adds the flavour."
+msgstr "Язык чувствует вкус, а нос добавляет запах."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sweat glands"
+msgstr "Потовые железы"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What in your skin cools you down?"
+msgstr "Что в коже охлаждает тебя?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "As sweat dries, it takes heat away from your skin."
+msgstr "Пот высыхает и уносит тепло с кожи."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Kidneys"
+msgstr "Почки"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which two organs clean your blood?"
+msgstr "Какие два органа чистят кровь?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your kidneys clean all your blood many times a day."
+msgstr "Почки чистят всю кровь много раз в день."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Ureters"
+msgstr "Мочеточники"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What takes urine to your bladder?"
+msgstr "Что ведёт мочу в пузырь?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A thin tube runs down from each kidney."
+msgstr "От каждой почки вниз идёт тонкая трубка."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Bladder"
+msgstr "Мочевой пузырь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What stores your urine?"
+msgstr "Что хранит мочу?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It stretches as it fills, and tells your brain it is time."
+msgstr "Он растягивается и говорит мозгу, что пора."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidney filters"
+msgstr "Фильтры почек"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which tiny parts sieve your blood?"
+msgstr "Какие крошечные части цедят кровь?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Each kidney has about a million tiny filters."
+msgstr "В каждой почке около миллиона крошечных фильтров."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "White blood cells"
+msgstr "Белые клетки крови"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What hunts germs inside you?"
+msgstr "Кто ловит микробов внутри тебя?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Some white blood cells swallow germs whole."
+msgstr "Некоторые белые клетки глотают микробов целиком."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Tears"
+msgstr "Слёзы"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What washes dust from your eyes?"
+msgstr "Что смывает пыль с глаз?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tears have something in them that harms germs."
+msgstr "В слезах есть то, что вредит микробам."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Mucus"
+msgstr "Слизь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What traps germs in your nose?"
+msgstr "Что ловит микробов в носу?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Mucus is sticky. You blow it out or swallow it, germs and all."
+msgstr "Слизь липкая. Её сморкают или глотают вместе с микробами."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lymph nodes"
+msgstr "Лимфоузлы"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What swells when germs are caught?"
+msgstr "Что опухает, когда ловит микробов?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lumps in your neck can be lymph nodes busy with a cold."
+msgstr "Шишки на шее могут быть лимфоузлами: они борются с простудой."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Antibodies"
+msgstr "Антитела"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What sticks to one kind of germ?"
+msgstr "Что липнет к одному виду микробов?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Each antibody fits one germ, as a key fits a lock."
+msgstr "Антитело подходит к микробу, как ключ к замку."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Pituitary"
+msgstr "Гипофиз"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which gland tells other glands what to do?"
+msgstr "Какая железа командует другими?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It is as small as a pea, and it helps you grow."
+msgstr "Он маленький, как горошина, и помогает тебе расти."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thyroid"
+msgstr "Щитовидная железа"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which gland sets how fast you use energy?"
+msgstr "Какая железа решает, как быстро тратить силы?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your thyroid is at the front of your neck, like a butterfly."
+msgstr "Она спереди на шее и похожа на бабочку."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Adrenal glands"
+msgstr "Надпочечники"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes adrenaline in a fright?"
+msgstr "Что делает адреналин при испуге?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Adrenaline makes your heart beat faster, ready to run."
+msgstr "От адреналина сердце бьётся быстрее: пора бежать."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Pancreas"
+msgstr "Поджелудочная"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes insulin?"
+msgstr "Что делает инсулин?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Insulin lets sugar go from your blood into your cells."
+msgstr "Инсулин пускает сахар из крови в клетки."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Pineal gland"
+msgstr "Шишковидная железа"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which gland helps you feel sleepy?"
+msgstr "Какая железа помогает заснуть?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It makes melatonin when it gets dark."
+msgstr "Она делает мелатонин, когда темнеет."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You stand up. Your weight goes down to the ground."
+msgstr "Ты встаёшь. Вес идёт вниз, к земле."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Each bone hands your weight to the next one down."
+msgstr "Каждая кость отдаёт вес той, что ниже."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Shin bone"
+msgstr "Большеберцовая кость"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Foot bones"
+msgstr "Кости стопы"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A broken bone mends itself."
+msgstr "Сломанная кость чинит себя."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A cast only holds the bone still. The bone does the mending."
+msgstr "Гипс только держит кость. Чинит себя она сама."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood clot forms"
+msgstr "Кровь густеет"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Soft bridge grows"
+msgstr "Растёт мягкий мостик"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hard bone grows"
+msgstr "Растёт твёрдая кость"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bone gets its shape"
+msgstr "Кость берёт форму"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You decide to bend your arm."
+msgstr "Ты решаешь согнуть руку."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The message takes far less than a second."
+msgstr "Сигнал идёт намного меньше секунды."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Arm nerve"
+msgstr "Нерв руки"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Forearm bone"
+msgstr "Кость предплечья"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You breathe in. Follow the air."
+msgstr "Ты вдыхаешь. Иди за воздухом."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Used air goes back out the same way."
+msgstr "Старый воздух выходит тем же путём."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Throat"
+msgstr "Горло"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood to the heart"
+msgstr "Кровь к сердцу"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "How does a breath begin?"
+msgstr "Как начинается вдох?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lungs cannot pull air in alone. The diaphragm does most of it."
+msgstr "Сами лёгкие не вдохнут. Главное делает диафрагма."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Diaphragm pulls down"
+msgstr "Диафрагма вниз"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Chest gets bigger"
+msgstr "Грудь шире"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Air rushes in"
+msgstr "Воздух входит"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Oxygen enters blood"
+msgstr "Кислород в крови"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood leaves your toes. Follow it round."
+msgstr "Кровь уходит от пальцев ног. Иди за ней."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "One trip round takes a minute or less when you rest."
+msgstr "В покое круг длится минуту или меньше."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Heart, right side"
+msgstr "Правая сторона сердца"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Heart, left side"
+msgstr "Левая сторона сердца"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood takes oxygen from your lungs to your toes."
+msgstr "Кровь несёт кислород от лёгких к пальцам ног."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Then veins bring the blood all the way back up."
+msgstr "Потом вены поднимают кровь обратно наверх."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Belly artery"
+msgstr "Артерия живота"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thigh artery"
+msgstr "Артерия бедра"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Toes"
+msgstr "Пальцы ног"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You eat an apple. Follow it down."
+msgstr "Ты ешь яблоко. Иди за ним."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The whole trip can take a day or more."
+msgstr "Весь путь может занять день или больше."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Mouth"
+msgstr "Рот"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What happens to one bite?"
+msgstr "Что будет с одним кусочком?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Digestion starts in your mouth, before you swallow."
+msgstr "Еда переваривается уже во рту, до глотка."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Teeth crush it"
+msgstr "Зубы жуют"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You swallow it"
+msgstr "Ты глотаешь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Acid breaks it up"
+msgstr "Кислота разбивает"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It goes into blood"
+msgstr "Идёт в кровь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A feather touches your fingertip."
+msgstr "Пёрышко касается пальца."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You feel the touch when the message reaches your brain."
+msgstr "Ты чувствуешь касание, когда сигнал дошёл до мозга."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Fingertip"
+msgstr "Кончик пальца"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hot! A reflex in your spinal cord saves your hand."
+msgstr "Горячо! Рефлекс спинного мозга спасает руку."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your hand is already moving when your brain feels it."
+msgstr "Рука уже движется, когда мозг чувствует боль."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin feels heat"
+msgstr "Коже горячо"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerve tells the cord"
+msgstr "Нерв зовёт спинной мозг"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Cord tells a muscle"
+msgstr "Спинной мозг — мышце"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hand jumps back"
+msgstr "Рука отскочила"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Brain feels pain"
+msgstr "Мозг чувствует боль"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You look at a star. Follow the light."
+msgstr "Ты смотришь на звезду. Иди за светом."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your eyes catch the light, but your brain does the seeing."
+msgstr "Глаза ловят свет, но видит мозг."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Pupil"
+msgstr "Зрачок"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Lens"
+msgstr "Хрусталик"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Retina"
+msgstr "Сетчатка"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eye nerve"
+msgstr "Нерв глаза"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A bell rings. Follow the sound."
+msgstr "Звенит звонок. Иди за звуком."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The three ear bones are the smallest in your body."
+msgstr "Три косточки в ухе — самые маленькие в теле."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Ear canal"
+msgstr "Слуховой проход"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Eardrum"
+msgstr "Барабанная перепонка"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Ear bones"
+msgstr "Слуховые косточки"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Cochlea"
+msgstr "Улитка"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hearing nerve"
+msgstr "Нерв уха"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Follow the waste out of your blood."
+msgstr "Иди за тем, что уходит из крови."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Most of the water your kidneys filter goes back to your blood."
+msgstr "Почти вся вода из почек идёт обратно в кровь."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidney"
+msgstr "Почка"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Ureter"
+msgstr "Мочеточник"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Out as urine"
+msgstr "Выходит моча"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Why do you get thirsty?"
+msgstr "Почему хочется пить?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thirst is your brain asking for water."
+msgstr "Жажда — это мозг просит воды."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You sweat a lot"
+msgstr "Ты сильно потеешь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood gets saltier"
+msgstr "Кровь солонее"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Brain notices"
+msgstr "Мозг замечает"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You feel thirsty"
+msgstr "Хочется пить"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You drink"
+msgstr "Ты пьёшь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A germ gets into a cut."
+msgstr "Микроб попал в порез."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Red and warm round a cut means blood is bringing help."
+msgstr "Порез красный и тёплый: кровь несёт помощь."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Germ gets in"
+msgstr "Микроб внутри"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood brings help"
+msgstr "Кровь несёт помощь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "White cells eat it"
+msgstr "Белые клетки едят его"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "New skin grows"
+msgstr "Растёт новая кожа"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your body meets a germ for the first time."
+msgstr "Тело встретило микроба в первый раз."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Next time, your body is ready much sooner."
+msgstr "В другой раз тело будет готово намного раньше."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "New germ comes"
+msgstr "Новый микроб"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "White cells learn it"
+msgstr "Клетки его изучают"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Antibodies made"
+msgstr "Готовы антитела"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Germ is beaten"
+msgstr "Микроб побеждён"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lymph washes a germ away from a cut finger."
+msgstr "Лимфа смывает микроба из пореза на пальце."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lymph is a clear liquid. Its nodes filter germs out."
+msgstr "Лимфа — прозрачная жидкость. Узлы её чистят."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Finger"
+msgstr "Палец"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lymph tube"
+msgstr "Лимфососуд"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Armpit node"
+msgstr "Узел подмышки"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Back to the blood"
+msgstr "Обратно в кровь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A loud bang gives you a fright."
+msgstr "Громкий звук пугает тебя."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "When the fright is over, your heart slows down again."
+msgstr "Когда испуг прошёл, сердце бьётся медленнее."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Heart beats fast"
+msgstr "Сердце стучит"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It is getting late."
+msgstr "Уже поздно."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bright light in the evening can keep you awake."
+msgstr "Яркий свет вечером мешает заснуть."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It gets dark"
+msgstr "Темнеет"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eyes tell the brain"
+msgstr "Глаза говорят мозгу"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Melatonin is made"
+msgstr "Готов мелатонин"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You feel sleepy"
+msgstr "Хочется спать"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You have eaten a sweet pear."
+msgstr "Съедена сладкая груша."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your cells burn the sugar for energy."
+msgstr "Клетки сжигают сахар, чтобы были силы."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sugar enters blood"
+msgstr "Сахар в крови"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Pancreas notices"
+msgstr "Железа замечает"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Insulin goes out"
+msgstr "Инсулин выходит"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Cells take sugar in"
+msgstr "Клетки берут сахар"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You run. Oxygen goes to your leg."
+msgstr "Ты бежишь. Кислород идёт в ногу."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Breathing brings it in, and blood takes it there."
+msgstr "Дыхание берёт его, а кровь несёт в ногу."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Leg artery"
+msgstr "Артерия ноги"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lunch gives your calf its energy."
+msgstr "Обед даёт силы икре."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Digestion takes the sugar out, and blood carries it."
+msgstr "Пищеварение берёт сахар, а кровь его несёт."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You catch a ball."
+msgstr "Ты ловишь мяч."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Senses, nerves, muscles and bones, all in under a second."
+msgstr "Чувства, нервы, мышцы и кости — меньше чем за секунду."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eyes see it"
+msgstr "Глаза видят"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Brain makes a plan"
+msgstr "Мозг решает"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerves carry it"
+msgstr "Нервы несут сигнал"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Muscles pull"
+msgstr "Мышцы тянут"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bones move"
+msgstr "Кости движутся"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system holds you up?"
+msgstr "Какая система держит тебя?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Without bones you would be as floppy as a jellyfish."
+msgstr "Без костей тело было бы мягким, как медуза."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system pulls on your bones?"
+msgstr "Какая система тянет кости?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Muscles pull, bones move. Each needs the other."
+msgstr "Мышцы тянут, кости движутся. Нужны и те и другие."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system brings in oxygen?"
+msgstr "Какая система даёт кислород?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Every part of you needs oxygen, every minute."
+msgstr "Всему телу нужен кислород, каждую минуту."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system carries things everywhere?"
+msgstr "Какая система всё разносит?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood carries oxygen, food, waste and messages."
+msgstr "Кровь несёт кислород, еду, отходы и сигналы."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system breaks up your lunch?"
+msgstr "Какая система разбивает обед?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Food must be very small before blood can carry it."
+msgstr "Еда должна стать крошечной, чтобы попасть в кровь."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system sends the fastest messages?"
+msgstr "Чьи сигналы самые быстрые?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Some nerve messages go faster than any animal can run."
+msgstr "Некоторые сигналы быстрее любого зверя."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system tells you that soup is hot?"
+msgstr "Какая система скажет, что суп горячий?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin and tongue feel the heat and warn your brain."
+msgstr "Кожа и язык чувствуют жар и говорят мозгу."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system makes urine?"
+msgstr "Какая система делает мочу?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Urine is waste and spare water from your blood."
+msgstr "Моча — это лишняя вода и отходы из крови."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system fights a cold?"
+msgstr "Какая система борется с простудой?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your defences can learn a germ and remember it."
+msgstr "Защита может изучить микроба и запомнить его."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system uses glands to help you grow?"
+msgstr "Какая система растит тебя с помощью желёз?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hormones are messages that travel in your blood."
+msgstr "Гормоны — это сигналы, которые плывут в крови."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two jobs your bones do."
+msgstr "Нажми две работы костей."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Guard soft parts"
+msgstr "Беречь мягкое"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Make blood cells"
+msgstr "Делать кровь"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Pump blood"
+msgstr "Качать кровь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Taste food"
+msgstr "Чувствовать вкус"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bones are alive. They grow, they mend and they make blood."
+msgstr "Кости живые: растут, чинятся и делают кровь."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "How does a muscle move a bone?"
+msgstr "Как мышца двигает кость?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It pulls"
+msgstr "Тянет"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It pushes"
+msgstr "Толкает"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It twists off"
+msgstr "Откручивает"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It melts away"
+msgstr "Тает"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Muscles can only pull, so many of them work in pairs."
+msgstr "Мышцы только тянут, поэтому работают парами."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two muscles that take turns."
+msgstr "Нажми две мышцы, что работают по очереди."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Biceps bends your arm, triceps straightens it again."
+msgstr "Бицепс сгибает руку, трицепс разгибает."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which gas does your body need to get rid of?"
+msgstr "От какого газа телу надо избавиться?"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h src/games/SpaceCourse.h
+#, fuzzy
+msgid "Carbon dioxide"
+msgstr "Углекислый газ"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/SpaceCourse.h
+#, fuzzy
+msgid "Nitrogen"
+msgstr "Азот"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Helium"
+msgstr "Гелий"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your cells make carbon dioxide, and you breathe it out."
+msgstr "Клетки делают углекислый газ, а ты его выдыхаешь."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two things your blood carries."
+msgstr "Нажми два, что несёт кровь."
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Sugar"
+msgstr "Сахар"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sounds"
+msgstr "Звуки"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thoughts"
+msgstr "Мысли"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood brings oxygen and sugar, and takes waste away."
+msgstr "Кровь несёт кислород и сахар и уносит отходы."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that help, but food never goes through."
+msgstr "Нажми два, что помогают, но еда туда не идёт."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "They send their juices into the small intestine."
+msgstr "Они шлют свой сок в тонкую кишку."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two parts that bones wrap round."
+msgstr "Нажми две части внутри костей."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The skull guards your brain, the spine your spinal cord."
+msgstr "Череп бережёт мозг, а позвоночник — спинной мозг."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Where does seeing happen in the end?"
+msgstr "Где на самом деле видят?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eyelid"
+msgstr "Веко"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The picture in your eye is upside down. Your brain understands it."
+msgstr "Картинка в глазу вверх ногами. Мозг её понимает."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two more ways water leaves you."
+msgstr "Как ещё уходит вода? Нажми два."
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Sweat"
+msgstr "Пот"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Breath"
+msgstr "Дыхание"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thinking"
+msgstr "Мысли"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Guessing"
+msgstr "Догадки"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Breathe on a cold window: the fog is water from your lungs."
+msgstr "Подыши на холодное окно: это вода из лёгких."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Dark yellow urine often means you should..."
+msgstr "Тёмная моча часто значит, что надо..."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Drink more"
+msgstr "Больше пить"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eat more"
+msgstr "Больше есть"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Run more"
+msgstr "Больше бегать"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sleep less"
+msgstr "Меньше спать"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "When you are short of water, your kidneys save it."
+msgstr "Когда воды мало, почки её берегут."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What safely teaches your body to know a germ?"
+msgstr "Что безопасно учит тело узнавать микроб?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Vaccine"
+msgstr "Прививка"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Plaster"
+msgstr "Пластырь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Warm bath"
+msgstr "Тёплая ванна"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Cough sweet"
+msgstr "Леденец"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A vaccine shows your body a germ without the illness."
+msgstr "Прививка показывает телу микроба без болезни."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that keep germs out."
+msgstr "Нажми два, что не пускают микробов."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Washing your hands with soap helps your skin do its job."
+msgstr "Мыть руки с мылом — помогать своей коже."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What carries hormones round your body?"
+msgstr "Что разносит гормоны?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your blood"
+msgstr "Кровь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your nerves"
+msgstr "Нервы"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your breath"
+msgstr "Дыхание"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your skeleton"
+msgstr "Скелет"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hormones are slower than nerves, but they reach everywhere."
+msgstr "Гормоны медленнее нервов, но доходят всюду."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "When do you make most growth hormone?"
+msgstr "Когда больше всего гормона роста?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "As you sleep"
+msgstr "Когда спишь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "As you eat"
+msgstr "Когда ешь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "As you read"
+msgstr "Когда читаешь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "As you sneeze"
+msgstr "Когда чихаешь"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Deep sleep is when most growth hormone is made."
+msgstr "Гормон роста идёт больше всего в глубоком сне."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that bring oxygen to your legs."
+msgstr "Кто несёт кислород к ногам? Нажми два."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lungs take oxygen in, and blood carries it down."
+msgstr "Лёгкие берут кислород, а кровь несёт его вниз."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that send messages."
+msgstr "Нажми две, что шлют сигналы."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerves are quick. Hormones are slower: they go by blood."
+msgstr "Нервы быстры. Гормоны медленнее: они идут с кровью."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that take away waste."
+msgstr "Нажми две, что уносят отходы."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidneys make urine, and lungs breathe out carbon dioxide."
+msgstr "Почки делают мочу, а лёгкие выдыхают углекислый газ."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that turn an apple into energy for you."
+msgstr "Нажми две, что дают силы из яблока."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Digestion takes the sugar out. Blood delivers it."
+msgstr "Пищеварение берёт сахар. Кровь его разносит."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that close and clean a cut."
+msgstr "Нажми два, что закрывают и чистят порез."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Platelets close it, and white blood cells clean it."
+msgstr "Тромбоциты его закрывают, белые клетки чистят."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that keep you standing."
+msgstr "Нажми две, что держат тебя стоя."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bones hold you up, and muscles keep them in place."
+msgstr "Кости держат тебя, а мышцы держат кости."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap three that help you catch a ball."
+msgstr "Нажми три, чтобы поймать мяч."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eyes see it, nerves carry the plan, muscles do it."
+msgstr "Глаза видят, нервы несут план, мышцы делают."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that cool you after a run."
+msgstr "Нажми две, что охлаждают после бега."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your skin sweats, and warm blood comes up to it."
+msgstr "Кожа потеет, и тёплая кровь идёт к ней."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that make your heart race in a fright."
+msgstr "Нажми две, что гонят сердце при испуге."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerves call the adrenal glands, and adrenaline goes out."
+msgstr "Нервы зовут надпочечники, и выходит адреналин."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that keep the water in you right."
+msgstr "Нажми две, что следят за водой."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A hormone tells your kidneys how much water to keep."
+msgstr "Гормон говорит почкам, сколько воды оставить."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "%s: part of which system?"
+msgstr "%s: часть какой системы?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "%s: which one is not in this system?"
+msgstr "%s: что не из этой системы?"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Knee"
+msgstr "Колено"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "Not yet"
+msgstr "Ещё рано"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "Not that one"
+msgstr "Не это"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "Tap them in order"
+msgstr "Нажимай по порядку"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "Tap where it goes next"
+msgstr "Нажми, куда дальше"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "%u more to find"
+msgstr "Осталось: %u"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -9831,9 +12021,9 @@ msgstr "Черешок отодвигает лист от стебля, к св�
 msgid "What are the lines you can see on a leaf?"
 msgstr "Что за линии видны на листе?"
 
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
+#: src/games/BotanyCourse.h
 #, fuzzy
-msgid "Veins"
+msgid "Leaf veins"
 msgstr "Жилки"
 
 #: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
@@ -9948,6 +12138,11 @@ msgstr "Цветонос"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
+msgid "Its seeds"
+msgstr "Его семена"
+
+#: src/games/BotanyCourse.h
+#, fuzzy
 msgid "Its bark"
 msgstr "Кора"
 
@@ -9990,11 +12185,6 @@ msgstr "Лепестки — часть цветка, поэтому они ес
 #, fuzzy
 msgid "What do roots soak up from the soil?"
 msgstr "Что корни впитывают из почвы?"
-
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Sugar"
-msgstr "Сахар"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -10074,7 +12264,7 @@ msgstr "Какой сладкий напиток цветы делают для 
 #: src/games/BotanyCourse.h
 #, fuzzy
 msgid "Juice"
-msgstr "Сок"
+msgstr "Фруктовый сок"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -10615,16 +12805,6 @@ msgstr "Без воды растение обвисает, то есть вян�
 #, fuzzy
 msgid "Which gas do plants take in to make food?"
 msgstr "Какой газ растения поглощают, чтобы делать пищу?"
-
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h src/games/SpaceCourse.h
-#, fuzzy
-msgid "Carbon dioxide"
-msgstr "Углекислый газ"
-
-#: src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Helium"
-msgstr "Гелий"
 
 #: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
@@ -11171,11 +13351,6 @@ msgstr "Лишняя вода вытекает, и корни не стоят в
 msgid "Which mineral helps plants grow green leaves?"
 msgstr "Какой минерал помогает растениям растить зелёные листья?"
 
-#: src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/SpaceCourse.h
-#, fuzzy
-msgid "Nitrogen"
-msgstr "Азот"
-
 #: src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/MicroPolyGame.cpp
 #, fuzzy
 msgid "Gold"
@@ -11301,15 +13476,15 @@ msgstr "Каждый огромный дуб начинался с одного 
 msgid "Which way do roots grow, however a seed is planted?"
 msgstr "Куда растут корни, как бы ни посадили семя?"
 
-#: src/games/BotanyCourse.h src/hal/PowerProbeEsp32.cpp
+#: src/games/BotanyCourse.h
 #, fuzzy
 msgid "Down"
-msgstr "Стоит"
+msgstr "Вниз"
 
-#: src/games/BotanyCourse.h src/hal/PowerProbeEsp32.cpp
+#: src/games/BotanyCourse.h
 #, fuzzy
 msgid "Up"
-msgstr "Работает"
+msgstr "Вверх"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -12300,11 +14475,6 @@ msgstr "Что держит прямо мягкий зелёный стебел�
 #, fuzzy
 msgid "Water inside it"
 msgstr "Вода внутри него"
-
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Bones"
-msgstr "Кости"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -14056,6 +16226,11 @@ msgstr "Сколько семян у вишни?"
 msgid "Hundreds"
 msgstr "Сотни"
 
+#: src/games/BotanyCourse.h src/games/SpaceCourse.h src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "None"
+msgstr "Нет"
+
 #: src/games/BotanyCourse.h
 #, fuzzy
 msgid "A cherry has one seed, inside its hard stone."
@@ -14265,11 +16440,6 @@ msgstr "Двулетники, например морковь, в первый �
 #, fuzzy
 msgid "An annual plant dies in winter. What carries on?"
 msgstr "Однолетник зимой погибает. Что остаётся жить?"
-
-#: src/games/BotanyCourse.h
-#, fuzzy
-msgid "Its seeds"
-msgstr "Его семена"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -18096,10 +20266,10 @@ msgstr "Чёрные победили"
 msgid "White wins"
 msgstr "Белые победили"
 
-#: src/games/ChessDraw.cpp src/games/SystemInfoPower.cpp
+#: src/games/ChessDraw.cpp
 #, fuzzy
 msgid "Draw"
-msgstr "Расход"
+msgstr "Ничья"
 
 #: src/games/ChessDraw.cpp
 #, fuzzy
@@ -18611,7 +20781,7 @@ msgstr "Монета — металл."
 msgid "Metal conducts: current gets through."
 msgstr "Металл проводит: ток проходит."
 
-#: src/games/CircuitsCourse.h src/games/HumanBodyCourse.h
+#: src/games/CircuitsCourse.h
 #, fuzzy
 msgid "Nail"
 msgstr "Гвоздь"
@@ -18893,20 +21063,45 @@ msgstr "%s — слишком мало. Нужно %s."
 
 #: src/games/CircuitsDraw.cpp
 #, fuzzy
+msgctxt "a part's button"
+msgid "Switch"
+msgstr "Ключ"
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
+msgctxt "a part's button"
+msgid "Cell"
+msgstr "Батарея"
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
+msgctxt "a part's button"
+msgid "Bulb"
+msgstr "Лампа"
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
+msgctxt "a part's button"
+msgid "Eraser"
+msgstr "Ластик"
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
 msgid "ON"
 msgstr "ВКЛ"
 
-#: src/games/CircuitsDraw.cpp src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp
+#: src/games/CircuitsDraw.cpp
 #, fuzzy
+msgctxt "a switch"
 msgid "Power"
-msgstr "Питание"
+msgstr "Включить"
 
 #: src/games/CircuitsDraw.cpp
 #, fuzzy
 msgid "Meet the parts  %u/%u"
 msgstr "Знакомство  %u/%u"
 
-#: src/games/CircuitsDraw.cpp src/games/MicroPolyDraw.cpp
+#: src/games/CircuitsDraw.cpp
 #, fuzzy
 msgid "Build"
 msgstr "Собрать"
@@ -19018,186 +21213,12 @@ msgstr "Свет: что получится?"
 msgid "What do you get?"
 msgstr "Что получится?"
 
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "red"
-msgstr "красный"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "blue"
-msgstr "синий"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "yellow"
-msgstr "жёлтый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "white"
-msgstr "белый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "black"
-msgstr "чёрный"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "purple"
-msgstr "фиолетовый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "green"
-msgstr "зелёный"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "orange"
-msgstr "оранжевый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "pink"
-msgstr "розовый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "light blue"
-msgstr "голубой"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "gray"
-msgstr "серый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "brown"
-msgstr "коричневый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "light green"
-msgstr "салатовый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "lilac"
-msgstr "сиреневый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "peach"
-msgstr "персиковый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "cream"
-msgstr "кремовый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "tan"
-msgstr "бежевый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "maroon"
-msgstr "бордовый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "navy"
-msgstr "тёмно-синий"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "dark green"
-msgstr "тёмно-зелёный"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "olive"
-msgstr "оливковый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "red-orange"
-msgstr "красно-оранжевый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "yellow-orange"
-msgstr "жёлто-оранжевый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "yellow-green"
-msgstr "жёлто-зелёный"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "blue-green"
-msgstr "сине-зелёный"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "blue-purple"
-msgstr "сине-фиолетовый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "red-purple"
-msgstr "красно-фиолетовый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "cyan"
-msgstr "бирюзовый"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "magenta"
-msgstr "пурпурный"
-
-#: src/games/ColorMixGame.cpp src/games/NumberLineGame.cpp src/games/PercentCircleGame.cpp
+#: src/games/ColorMixGame.cpp src/games/MixBagDraw.cpp src/games/NumberLineGame.cpp src/games/PercentCircleGame.cpp
 #, fuzzy
 msgid "Correct!"
 msgstr "Верно!"
 
-#: src/games/ColorMixGame.cpp host/src/HostPartyDraw.cpp
+#: src/games/ColorMixGame.cpp src/games/MixBagDraw.cpp host/src/HostPartyDraw.cpp
 #, fuzzy
 msgid "It was %s"
 msgstr "Ответ: %s"
@@ -19206,6 +21227,180 @@ msgstr "Ответ: %s"
 #, fuzzy
 msgid "It makes %s"
 msgstr "Получится: %s"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "red"
+msgstr "красный"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "blue"
+msgstr "синий"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "yellow"
+msgstr "жёлтый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "white"
+msgstr "белый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "black"
+msgstr "чёрный"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "purple"
+msgstr "фиолетовый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "green"
+msgstr "зелёный"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "orange"
+msgstr "оранжевый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "pink"
+msgstr "розовый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "light blue"
+msgstr "голубой"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "gray"
+msgstr "серый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "brown"
+msgstr "коричневый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "light green"
+msgstr "салатовый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "lilac"
+msgstr "сиреневый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "peach"
+msgstr "персиковый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "cream"
+msgstr "кремовый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "tan"
+msgstr "бежевый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "maroon"
+msgstr "бордовый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "navy"
+msgstr "тёмно-синий"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "dark green"
+msgstr "тёмно-зелёный"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "olive"
+msgstr "оливковый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "red-orange"
+msgstr "красно-оранжевый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "yellow-orange"
+msgstr "жёлто-оранжевый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "yellow-green"
+msgstr "жёлто-зелёный"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "blue-green"
+msgstr "сине-зелёный"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "blue-purple"
+msgstr "сине-фиолетовый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "red-purple"
+msgstr "красно-фиолетовый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "cyan"
+msgstr "бирюзовый"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "magenta"
+msgstr "пурпурный"
 
 #: src/games/CountingCourse.h
 #, fuzzy
@@ -21257,7 +23452,7 @@ msgstr "Большой кроссворд"
 msgid "Erase"
 msgstr "Стереть"
 
-#: src/games/CrosswordDraw.cpp src/games/LevelGoal.cpp src/games/WordSearchDraw.cpp
+#: src/games/CrosswordDraw.cpp src/games/LevelGoal.cpp src/games/MixBagDraw.cpp src/games/WordSearchDraw.cpp
 #, fuzzy
 msgid "Level up!"
 msgstr "Новый уровень!"
@@ -22894,18 +25089,6 @@ msgstr "Элементов: %u"
 
 #: src/games/FingerCountGame.cpp
 #, fuzzy
-msgctxt "a hand"
-msgid "Left"
-msgstr "Левая"
-
-#: src/games/FingerCountGame.cpp
-#, fuzzy
-msgctxt "a hand"
-msgid "Right"
-msgstr "Правая"
-
-#: src/games/FingerCountGame.cpp
-#, fuzzy
 msgid "Show me 1 finger"
 msgstr "Покажи 1 палец"
 
@@ -22914,12 +25097,12 @@ msgstr "Покажи 1 палец"
 msgid "Show me %u fingers"
 msgstr "Покажи на пальцах: %u"
 
-#: src/games/FingerCountGame.cpp
+#: src/games/FingerCountGame.cpp src/games/FingersQuiz.h
 #, fuzzy
 msgid "How many are down?"
 msgstr "Сколько загнуто?"
 
-#: src/games/FingerCountGame.cpp src/games/ObjectAddGame.cpp
+#: src/games/FingerCountGame.cpp src/games/FingersQuiz.h src/games/ObjectAddGame.cpp src/games/ShapeArithQuiz.h
 #, fuzzy
 msgid "How many in all?"
 msgstr "Сколько всего?"
@@ -22929,7 +25112,7 @@ msgstr "Сколько всего?"
 msgid "Make it %u"
 msgstr "Сделай %u"
 
-#: src/games/FingerCountGame.cpp
+#: src/games/FingerCountGame.cpp src/games/FingersQuiz.h
 #, fuzzy
 msgid "How many fingers?"
 msgstr "Сколько пальцев?"
@@ -23014,6 +25197,18 @@ msgstr "Обе руки"
 msgid "Change it"
 msgstr "Измени"
 
+#: src/games/FingersQuiz.cpp
+#, fuzzy
+msgctxt "a hand"
+msgid "Left"
+msgstr "Левая"
+
+#: src/games/FingersQuiz.cpp
+#, fuzzy
+msgctxt "a hand"
+msgid "Right"
+msgstr "Правая"
+
 #: src/games/FlagCourse.h
 #, fuzzy
 msgid "Famous flags"
@@ -23073,6 +25268,11 @@ msgstr "Бонус! Столица: %s?"
 #, fuzzy
 msgid "Which country?"
 msgstr "Какая страна?"
+
+#: src/games/FlagQuiz.h host/src/PartyQuizMaps.cpp
+#, fuzzy
+msgid "Which country's flag is this?"
+msgstr "Это флаг какой страны?"
 
 #: src/games/FractionGame.cpp src/games/MoneyDraw.cpp
 #, fuzzy
@@ -23191,7 +25391,7 @@ msgstr "Выбери такой же круг"
 msgid "Which fraction is bigger?"
 msgstr "Какая дробь больше?"
 
-#: src/games/FractionsCourse.h host/src/PartyQuizzes.cpp
+#: src/games/FractionsCourse.h src/games/MathQuiz.h src/games/PercentQuiz.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Work it out"
 msgstr "Посчитай"
@@ -23251,7 +25451,7 @@ msgstr "Всего"
 msgid "Lobby"
 msgstr "Лобби"
 
-#: src/games/GoDraw.cpp src/games/MosaicScreens.cpp src/games/OddOneOutModes.cpp src/games/WordSearchTwoDraw.cpp host/src/HostParty.cpp
+#: src/games/GoDraw.cpp src/games/MixBagResult.cpp src/games/MosaicScreens.cpp src/games/OddOneOutModes.cpp src/games/WordSearchTwoDraw.cpp host/src/HostParty.cpp
 #, fuzzy
 msgid "Play again"
 msgstr "Ещё раз"
@@ -23336,10 +25536,11 @@ msgstr "%s: таких правил здесь нет"
 msgid "Rules"
 msgstr "Правила"
 
-#: src/games/GoLobby.cpp src/games/SystemInfoApp.cpp
+#: src/games/GoLobby.cpp
 #, fuzzy
+msgctxt "a game's board"
 msgid "Board"
-msgstr "Плата"
+msgstr "Доска"
 
 #: src/games/GoLobby.cpp
 #, fuzzy
@@ -23496,7 +25697,7 @@ msgstr "Вспомни"
 msgid "In a sentence"
 msgstr "В предложении"
 
-#: src/games/GreCourse.h src/games/SortCourse.h
+#: src/games/GreCourse.h
 #, fuzzy
 msgid "Look-alikes"
 msgstr "Похожие"
@@ -23525,6 +25726,21 @@ msgstr "Не знаю"
 #, fuzzy
 msgid "Study"
 msgstr "Учить"
+
+#: src/games/GreWordsQuiz.h host/src/PartyQuizzes.cpp
+#, fuzzy
+msgid "What does this word mean?"
+msgstr "Что значит это слово?"
+
+#: src/games/GreWordsQuiz.h host/src/PartyQuizzes.cpp
+#, fuzzy
+msgid "Which word means: %s?"
+msgstr "Какое слово значит: %s?"
+
+#: src/games/GreWordsQuiz.h host/src/PartyQuizzes.cpp
+#, fuzzy
+msgid "Fill the gap: %s"
+msgstr "Заполни пропуск: %s"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23558,11 +25774,6 @@ msgstr "Мышцы и движение"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Heart and blood"
-msgstr "Сердце и кровь"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Food and teeth"
 msgstr "Еда и зубы"
 
@@ -23583,11 +25794,6 @@ msgstr "Как быть здоровым"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Brain"
-msgstr "Мозг"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Run your body"
 msgstr "Управлять телом"
 
@@ -23595,11 +25801,6 @@ msgstr "Управлять телом"
 #, fuzzy
 msgid "Your brain thinks, feels and tells every part of you what to do."
 msgstr "Твой мозг думает, чувствует и говорит каждой части тела, что делать."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Eyes"
-msgstr "Глаза"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23613,11 +25814,6 @@ msgstr "Глаза впускают свет, а мозг превращает �
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Ears"
-msgstr "Уши"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Hear"
 msgstr "Слышать"
 
@@ -23628,28 +25824,13 @@ msgstr "Уши ловят звуки. А глубоко внутри они ещ
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Nose"
-msgstr "Нос"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Your nose smells, and it warms and cleans the air you breathe."
 msgstr "Нос чует запахи, а ещё согревает и очищает воздух, которым ты дышишь."
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Tongue"
-msgstr "Язык"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Your tongue tastes sweet, salty, sour and bitter things."
 msgstr "Язык чувствует сладкое, солёное, кислое и горькое."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Skin"
-msgstr "Кожа"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23660,16 +25841,6 @@ msgstr "Чувствовать касания"
 #, fuzzy
 msgid "Skin is your biggest organ. It feels touch and keeps germs out."
 msgstr "Кожа — твой самый большой орган. Она чувствует касания и не пускает микробов."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Heart"
-msgstr "Сердце"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Pump blood"
-msgstr "Качать кровь"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23688,11 +25859,6 @@ msgstr "Лёгкие вдыхают воздух и передают кисло�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Windpipe"
-msgstr "Трахея"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Carry air"
 msgstr "Проводить воздух"
 
@@ -23700,11 +25866,6 @@ msgstr "Проводить воздух"
 #, fuzzy
 msgid "Your windpipe carries air from your nose and mouth to your lungs."
 msgstr "Трахея проводит воздух из носа и рта в лёгкие."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Food pipe"
-msgstr "Пищевод"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23718,11 +25879,6 @@ msgstr "Пищевод проталкивает каждый кусочек вн
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Stomach"
-msgstr "Желудок"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Mash food"
 msgstr "Перемешивать еду"
 
@@ -23733,11 +25889,6 @@ msgstr "Желудок перемешивает еду с сильными со�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Liver"
-msgstr "Печень"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Make bile"
 msgstr "Делать желчь"
 
@@ -23745,11 +25896,6 @@ msgstr "Делать желчь"
 #, fuzzy
 msgid "Your liver makes bile for digesting fat, and cleans your blood."
 msgstr "Печень делает желчь, чтобы переваривать жир, и очищает кровь."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Kidneys"
-msgstr "Почки"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23778,11 +25924,6 @@ msgstr "Кишечник забирает из еды всё полезное, �
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Bladder"
-msgstr "Мочевой пузырь"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Hold urine"
 msgstr "Хранить мочу"
 
@@ -23793,11 +25934,6 @@ msgstr "Мочевой пузырь держит мочу, пока ты не с
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Spinal cord"
-msgstr "Спинной мозг"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Carry messages"
 msgstr "Передавать сигналы"
 
@@ -23805,11 +25941,6 @@ msgstr "Передавать сигналы"
 #, fuzzy
 msgid "Your spinal cord carries messages between brain and body."
 msgstr "Спинной мозг передаёт сигналы между мозгом и телом."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Skull"
-msgstr "Череп"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23878,11 +26009,6 @@ msgstr "Грудина держит передние концы рёбер."
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Ribs"
-msgstr "Рёбра"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Guard your lungs"
 msgstr "Защищать лёгкие"
 
@@ -23890,11 +26016,6 @@ msgstr "Защищать лёгкие"
 #, fuzzy
 msgid "Your ribs make a cage that guards your heart and lungs."
 msgstr "Рёбра образуют клетку, которая защищает сердце и лёгкие."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Spine"
-msgstr "Позвоночник"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23925,11 +26046,6 @@ msgstr "Кости предплечья"
 #, fuzzy
 msgid "Your forearm has two bones side by side: the radius and ulna."
 msgstr "В предплечье две кости рядом: лучевая и локтевая."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Pelvis"
-msgstr "Таз"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23988,11 +26104,6 @@ msgstr "Коленная чашечка, или надколенник, — ма
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Shin bone"
-msgstr "Большеберцовая кость"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Your shin bone, the tibia, carries your weight down to your foot."
 msgstr "Большеберцовая кость передаёт твой вес вниз, к стопе."
 
@@ -24008,11 +26119,6 @@ msgstr "Малоберцовая кость — тонкая кость рядо
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Foot bones"
-msgstr "Кости стопы"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Help you walk"
 msgstr "Помогать ходить"
 
@@ -24023,11 +26129,6 @@ msgstr "В каждой стопе 26 костей, которые вместе 
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Biceps"
-msgstr "Бицепс"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Bend your arm"
 msgstr "Сгибать руку"
 
@@ -24035,11 +26136,6 @@ msgstr "Сгибать руку"
 #, fuzzy
 msgid "Your biceps muscle pulls on a bone to bend your arm."
 msgstr "Бицепс тянет кость и сгибает руку."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Diaphragm"
-msgstr "Диафрагма"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24065,11 +26161,6 @@ msgstr "Выпрямлять ногу"
 #, fuzzy
 msgid "Your quadriceps, on the front of your thigh, straighten your knee."
 msgstr "Квадрицепс на передней стороне бедра выпрямляет колено."
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Calf muscle"
-msgstr "Икроножная мышца"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24113,11 +26204,6 @@ msgstr "Тазобедренный сустав шаровидный и держ
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Knee"
-msgstr "Колено"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Your knee is a hinge joint, and the biggest joint you have."
 msgstr "Колено — блоковидный сустав и самый большой сустав в теле."
 
@@ -24145,6 +26231,11 @@ msgstr "Неверно"
 #, fuzzy
 msgid "Which sense do your eyes give you?"
 msgstr "Какое чувство дают тебе глаза?"
+
+#: src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Hearing"
+msgstr "Слух"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24288,18 +26379,8 @@ msgstr "Что передаёт сигналы от органов чувств 
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Nerves"
-msgstr "Нервы"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Hair"
 msgstr "Волосы"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Muscles"
-msgstr "Мышцы"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24315,11 +26396,6 @@ msgstr "Что сметает пыль с глаз?"
 #, fuzzy
 msgid "Eyelashes"
 msgstr "Ресницы"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Teeth"
-msgstr "Зубы"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24575,11 +26651,6 @@ msgstr "По какой трубке еда идёт изо рта в желуд
 #, fuzzy
 msgid "Vein"
 msgstr "Вена"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Tendon"
-msgstr "Сухожилие"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -25218,11 +27289,6 @@ msgstr "Какая мышца разгибает руку?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Triceps"
-msgstr "Трицепс"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Biceps bends your arm and triceps straightens it: a team of two."
 msgstr "Бицепс сгибает руку, а трицепс разгибает: команда из двух."
 
@@ -25454,27 +27520,27 @@ msgstr "Растения забирают углекислый газ, кото�
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Where does the air go when you breathe in?"
-msgstr "Куда идёт воздух, когда ты вдыхаешь?"
+msgstr "Что наполняется воздухом, когда ты вдыхаешь?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your lungs"
-msgstr "В лёгкие"
+msgstr "Лёгкие"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your stomach"
-msgstr "В желудок"
+msgstr "Желудок"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your bones"
-msgstr "В кости"
+msgstr "Кости"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your ears"
-msgstr "В уши"
+msgstr "Уши"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -25485,16 +27551,6 @@ msgstr "Воздух идёт по трахее вниз и наполняет �
 #, fuzzy
 msgid "What are the tiny air bags in your lungs called?"
 msgstr "Как называются крошечные воздушные мешочки в лёгких?"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Air sacs"
-msgstr "Альвеолы"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Air tubes"
-msgstr "Бронхи"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -25585,11 +27641,6 @@ msgstr "Ногти на ногах"
 #, fuzzy
 msgid "Eyebrows"
 msgstr "Брови"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Hairs and sticky mucus in your nose catch dust and germs."
-msgstr "Волоски и липкая слизь в носу ловят пыль и микробов."
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -25708,8 +27759,8 @@ msgstr "Какие сосуды несут кровь от сердца?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Arteries"
-msgstr "Артерии"
+msgid "Veins"
+msgstr "Вены"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -25778,21 +27829,6 @@ msgstr "Когда микробы попадают внутрь, белые кл
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "What helps a cut stop bleeding?"
-msgstr "Что помогает остановить кровь из пореза?"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Platelets"
-msgstr "Тромбоциты"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Tears"
-msgstr "Слёзы"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Platelets stick together in a plug, which becomes a scab."
 msgstr "Тромбоциты слипаются в пробку, и она становится корочкой."
 
@@ -25829,27 +27865,27 @@ msgstr "Работающим мышцам нужно больше кислоро
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Where can you feel your pulse?"
-msgstr "Где можно нащупать пульс?"
+msgstr "Что нужно нажать, чтобы нащупать пульс?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your wrist"
-msgstr "На запястье"
+msgstr "Запястье"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your hair"
-msgstr "На волосах"
+msgstr "Волосы"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your nails"
-msgstr "На ногтях"
+msgstr "Ногти"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your teeth"
-msgstr "На зубах"
+msgstr "Зубы"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -25918,11 +27954,6 @@ msgstr "Как называются самые тонкие кровеносны
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Capillaries"
-msgstr "Капилляры"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Capillaries are thinner than a hair, and reach every part of you."
 msgstr "Капилляры тоньше волоса и доходят до каждой части тела."
 
@@ -25955,11 +27986,6 @@ msgstr "Плазма — это в основном вода. Она разно�
 #, fuzzy
 msgid "Where are new blood cells made?"
 msgstr "Где делаются новые клетки крови?"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Bone marrow"
-msgstr "Костный мозг"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -26048,11 +28074,6 @@ msgstr "Где начинается пищеварение?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Mouth"
-msgstr "Рот"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Chewing and saliva start breaking food down in your mouth."
 msgstr "Жевание и слюна начинают расщеплять еду уже во рту."
 
@@ -26120,16 +28141,6 @@ msgstr "Желудочный сок такой сильный, что желуд
 #, fuzzy
 msgid "Where is most food taken into your blood?"
 msgstr "Где большая часть еды попадает в кровь?"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Small intestine"
-msgstr "Тонкий кишечник"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Large intestine"
-msgstr "Толстый кишечник"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -26438,11 +28449,6 @@ msgstr "Мозжечок"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Eardrum"
-msgstr "Барабанная перепонка"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "The cerebellum, at the back of your brain, keeps your moves smooth."
 msgstr "Мозжечок в задней части мозга делает твои движения плавными."
 
@@ -26476,7 +28482,7 @@ msgstr "Каждая половина мозга управляет против
 msgid "What helps you remember what you learn?"
 msgstr "Что помогает запоминать то, что ты учишь?"
 
-#: src/games/HumanBodyCourse.h src/games/OddOneOutGame.cpp src/games/OddOneOutModes.cpp src/games/PracticeFront.cpp src/games/ScoresApp.cpp src/games/SignDraw.cpp
+#: src/games/HumanBodyCourse.h src/games/MixBagDraw.cpp src/games/OddOneOutGame.cpp src/games/OddOneOutModes.cpp src/games/PracticeFront.cpp src/games/ScoresApp.cpp src/games/SignDraw.cpp
 #, fuzzy
 msgid "Practice"
 msgstr "Занятия"
@@ -26600,11 +28606,6 @@ msgstr "Крошечные мышцы"
 #, fuzzy
 msgid "Cold blood"
 msgstr "Холодная кровь"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Sweat"
-msgstr "Пот"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -26874,22 +28875,22 @@ msgstr "Маленькие порезы заживают сами, когда п
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Where is your skin thickest?"
-msgstr "Где кожа самая толстая?"
+msgstr "У чего кожа самая толстая?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Soles of feet"
-msgstr "На подошвах"
+msgstr "Подошвы"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Eyelids"
-msgstr "На веках"
+msgstr "Веки"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Lips"
-msgstr "На губах"
+msgstr "Губы"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -26966,7 +28967,7 @@ msgstr "Твоё тело больше чем наполовину состои�
 msgid "How long should you brush your teeth?"
 msgstr "Сколько нужно чистить зубы?"
 
-#: src/games/HumanBodyCourse.h
+#: src/games/HumanBodyCourse.h src/games/MixBagDraw.cpp
 #, fuzzy
 msgid "Two minutes"
 msgstr "Две минуты"
@@ -27533,21 +29534,6 @@ msgstr "Свет в глазу"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Pupil"
-msgstr "Зрачок"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Lens"
-msgstr "Хрусталик"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Retina"
-msgstr "Сетчатка"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Optic nerve"
 msgstr "Зрительный нерв"
 
@@ -27585,21 +29571,6 @@ msgstr "Звук в ухе"
 #, fuzzy
 msgid "Ear flap"
 msgstr "Ушная раковина"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Ear canal"
-msgstr "Слуховой проход"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Ear bones"
-msgstr "Слуховые косточки"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Cochlea"
-msgstr "Улитка"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -27691,7 +29662,27 @@ msgstr "%s: что идёт после шага «%s»?"
 msgid "%s, what comes just before the %s?"
 msgstr "%s: что идёт прямо перед шагом «%s»?"
 
-#: src/games/LetterTracerDraw.cpp
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Which hand do you use?"
+msgstr "Какой рукой ты пишешь?"
+
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Left hand"
+msgstr "Левая"
+
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Right hand"
+msgstr "Правая"
+
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Both sides"
+msgstr "Обе"
+
+#: src/games/LetterTracerDraw.cpp src/games/LikhoRowScreens.cpp
 #, fuzzy
 msgid "Again"
 msgstr "Ещё раз"
@@ -27710,6 +29701,3489 @@ msgstr "Ещё %u до уровня %u"
 #, fuzzy
 msgid "Top level"
 msgstr "Высший уровень"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka"
+msgstr "ка"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kaa"
+msgstr "каа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ki"
+msgstr "ки"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kee"
+msgstr "кии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ku"
+msgstr "ку"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "koo"
+msgstr "куу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "kri"
+msgstr "кри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ke"
+msgstr "ке"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kai"
+msgstr "кай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ko"
+msgstr "ко"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kau"
+msgstr "кау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kam"
+msgstr "кам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kah"
+msgstr "ках"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kha"
+msgstr "кха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khaa"
+msgstr "кхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khi"
+msgstr "кхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khee"
+msgstr "кхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khu"
+msgstr "кху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khoo"
+msgstr "кхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khe"
+msgstr "кхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khai"
+msgstr "кхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kho"
+msgstr "кхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khau"
+msgstr "кхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kham"
+msgstr "кхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khah"
+msgstr "кхах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ga"
+msgstr "га"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gaa"
+msgstr "гаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gi"
+msgstr "ги"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gee"
+msgstr "гии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gu"
+msgstr "гу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "goo"
+msgstr "гуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "gri"
+msgstr "гри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ge"
+msgstr "ге"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gai"
+msgstr "гай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "go"
+msgstr "го"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gau"
+msgstr "гау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gam"
+msgstr "гам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gah"
+msgstr "гах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "gha"
+msgstr "гха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghaa"
+msgstr "гхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghi"
+msgstr "гхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghee"
+msgstr "гхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghu"
+msgstr "гху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghoo"
+msgstr "гхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "ghri"
+msgstr "гхри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghe"
+msgstr "гхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghai"
+msgstr "гхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gho"
+msgstr "гхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghau"
+msgstr "гхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gham"
+msgstr "гхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghah"
+msgstr "гхах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "cha"
+msgstr "ча"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chaa"
+msgstr "чаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chi"
+msgstr "чи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chee"
+msgstr "чии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chu"
+msgstr "чу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "choo"
+msgstr "чуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "che"
+msgstr "че"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chai"
+msgstr "чай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "cho"
+msgstr "чо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chau"
+msgstr "чау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "cham"
+msgstr "чам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chah"
+msgstr "чах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "chha"
+msgstr "чха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhaa"
+msgstr "чхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhi"
+msgstr "чхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhee"
+msgstr "чхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhu"
+msgstr "чху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhoo"
+msgstr "чхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhe"
+msgstr "чхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhai"
+msgstr "чхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chho"
+msgstr "чхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhau"
+msgstr "чхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chham"
+msgstr "чхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhah"
+msgstr "чхах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ja"
+msgstr "джа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jaa"
+msgstr "джаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ji"
+msgstr "джи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jee"
+msgstr "джии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ju"
+msgstr "джу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "joo"
+msgstr "джуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "je"
+msgstr "дже"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jai"
+msgstr "джай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jo"
+msgstr "джо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jau"
+msgstr "джау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jam"
+msgstr "джам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jah"
+msgstr "джах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "jha"
+msgstr "джха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhaa"
+msgstr "джхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhi"
+msgstr "джхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhee"
+msgstr "джхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhu"
+msgstr "джху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhoo"
+msgstr "джхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhe"
+msgstr "джхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhai"
+msgstr "джхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jho"
+msgstr "джхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhau"
+msgstr "джхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jham"
+msgstr "джхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhah"
+msgstr "джхах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Ta"
+msgstr "Та"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Taa"
+msgstr "Таа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ti"
+msgstr "Ти"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tee"
+msgstr "Тии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tu"
+msgstr "Ту"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Too"
+msgstr "Туу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Te"
+msgstr "Те"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tai"
+msgstr "Тай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "To"
+msgstr "То"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tau"
+msgstr "Тау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tam"
+msgstr "Там"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tah"
+msgstr "Тах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Tha"
+msgstr "Тха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thaa"
+msgstr "Тхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thi"
+msgstr "Тхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thee"
+msgstr "Тхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thu"
+msgstr "Тху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thoo"
+msgstr "Тхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "The"
+msgstr "Тхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thai"
+msgstr "Тхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tho"
+msgstr "Тхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thau"
+msgstr "Тхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tham"
+msgstr "Тхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thah"
+msgstr "Тхах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Da"
+msgstr "Да"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Daa"
+msgstr "Даа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Di"
+msgstr "Ди"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dee"
+msgstr "Дии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Du"
+msgstr "Ду"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Doo"
+msgstr "Дуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "De"
+msgstr "Де"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dai"
+msgstr "Дай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Do"
+msgstr "До"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dau"
+msgstr "Дау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dam"
+msgstr "Дам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dah"
+msgstr "Дах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Dha"
+msgstr "Дха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhaa"
+msgstr "Дхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhi"
+msgstr "Дхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhee"
+msgstr "Дхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhu"
+msgstr "Дху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhoo"
+msgstr "Дхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhe"
+msgstr "Дхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhai"
+msgstr "Дхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dho"
+msgstr "Дхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhau"
+msgstr "Дхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dham"
+msgstr "Дхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhah"
+msgstr "Дхах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Na"
+msgstr "На"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Naa"
+msgstr "Наа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ni"
+msgstr "Ни"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nee"
+msgstr "Нии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nu"
+msgstr "Ну"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Noo"
+msgstr "Нуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ne"
+msgstr "Не"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nai"
+msgstr "Най"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "No"
+msgstr "Но"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nau"
+msgstr "Нау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nam"
+msgstr "Нам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nah"
+msgstr "Нах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Ra"
+msgstr "Ра"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Raa"
+msgstr "Раа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ri"
+msgstr "Ри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ree"
+msgstr "Рии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ru"
+msgstr "Ру"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Roo"
+msgstr "Руу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Re"
+msgstr "Ре"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rai"
+msgstr "Рай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ro"
+msgstr "Ро"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rau"
+msgstr "Рау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ram"
+msgstr "Рам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rah"
+msgstr "Рах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Rha"
+msgstr "Рха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhaa"
+msgstr "Рхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhi"
+msgstr "Рхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhee"
+msgstr "Рхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhu"
+msgstr "Рху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhoo"
+msgstr "Рхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhe"
+msgstr "Рхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhai"
+msgstr "Рхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rho"
+msgstr "Рхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhau"
+msgstr "Рхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rham"
+msgstr "Рхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhah"
+msgstr "Рхах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ta"
+msgstr "та"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "taa"
+msgstr "таа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ti"
+msgstr "ти"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tee"
+msgstr "тии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tu"
+msgstr "ту"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "too"
+msgstr "туу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "tri"
+msgstr "три"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "te"
+msgstr "те"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tai"
+msgstr "тай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "to"
+msgstr "то"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tau"
+msgstr "тау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tam"
+msgstr "там"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tah"
+msgstr "тах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "tha"
+msgstr "тха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thaa"
+msgstr "тхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thi"
+msgstr "тхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thee"
+msgstr "тхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thu"
+msgstr "тху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thoo"
+msgstr "тхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "the"
+msgstr "тхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thai"
+msgstr "тхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tho"
+msgstr "тхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thau"
+msgstr "тхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tham"
+msgstr "тхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thah"
+msgstr "тхах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "da"
+msgstr "да"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "daa"
+msgstr "даа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "di"
+msgstr "ди"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dee"
+msgstr "дии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "du"
+msgstr "ду"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "doo"
+msgstr "дуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "dri"
+msgstr "дри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "de"
+msgstr "де"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dai"
+msgstr "дай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "do"
+msgstr "до"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dau"
+msgstr "дау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dam"
+msgstr "дам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dah"
+msgstr "дах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "dha"
+msgstr "дха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhaa"
+msgstr "дхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhi"
+msgstr "дхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhee"
+msgstr "дхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhu"
+msgstr "дху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhoo"
+msgstr "дхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "dhri"
+msgstr "дхри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhe"
+msgstr "дхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhai"
+msgstr "дхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dho"
+msgstr "дхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhau"
+msgstr "дхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dham"
+msgstr "дхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhah"
+msgstr "дхах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "na"
+msgstr "на"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "naa"
+msgstr "наа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ni"
+msgstr "ни"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nee"
+msgstr "нии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nu"
+msgstr "ну"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "noo"
+msgstr "нуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "nri"
+msgstr "нри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ne"
+msgstr "не"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nai"
+msgstr "най"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "no"
+msgstr "но"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nau"
+msgstr "нау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nam"
+msgstr "нам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nah"
+msgstr "нах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pa"
+msgstr "па"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "paa"
+msgstr "паа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pi"
+msgstr "пи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pee"
+msgstr "пии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pu"
+msgstr "пу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "poo"
+msgstr "пуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "pri"
+msgstr "при"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pe"
+msgstr "пе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pai"
+msgstr "пай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "po"
+msgstr "по"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pau"
+msgstr "пау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pam"
+msgstr "пам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pah"
+msgstr "пах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pha"
+msgstr "пха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phaa"
+msgstr "пхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phi"
+msgstr "пхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phee"
+msgstr "пхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phu"
+msgstr "пху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phoo"
+msgstr "пхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phe"
+msgstr "пхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phai"
+msgstr "пхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pho"
+msgstr "пхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phau"
+msgstr "пхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pham"
+msgstr "пхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phah"
+msgstr "пхах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ba"
+msgstr "ба"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "baa"
+msgstr "баа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bi"
+msgstr "би"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bee"
+msgstr "бии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bu"
+msgstr "бу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "boo"
+msgstr "буу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "bri"
+msgstr "бри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "be"
+msgstr "бе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bai"
+msgstr "бай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bo"
+msgstr "бо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bau"
+msgstr "бау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bam"
+msgstr "бам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bah"
+msgstr "бах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bha"
+msgstr "бха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhaa"
+msgstr "бхаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhi"
+msgstr "бхи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhee"
+msgstr "бхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhu"
+msgstr "бху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhoo"
+msgstr "бхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "bhri"
+msgstr "бхри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhe"
+msgstr "бхе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhai"
+msgstr "бхай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bho"
+msgstr "бхо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhau"
+msgstr "бхау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bham"
+msgstr "бхам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhah"
+msgstr "бхах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ma"
+msgstr "ма"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "maa"
+msgstr "маа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mi"
+msgstr "ми"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mee"
+msgstr "мии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mu"
+msgstr "му"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "moo"
+msgstr "муу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "mri"
+msgstr "мри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "me"
+msgstr "ме"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mai"
+msgstr "май"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mo"
+msgstr "мо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mau"
+msgstr "мау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mam"
+msgstr "мам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mah"
+msgstr "мах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ya"
+msgstr "я"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yaa"
+msgstr "яа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yi"
+msgstr "йи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yee"
+msgstr "йии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yu"
+msgstr "ю"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yoo"
+msgstr "юу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ye"
+msgstr "е"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yai"
+msgstr "яй"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yo"
+msgstr "йо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yau"
+msgstr "яу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yam"
+msgstr "ям"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yah"
+msgstr "ях"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ra"
+msgstr "ра"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "raa"
+msgstr "раа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ri"
+msgstr "ри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ree"
+msgstr "рии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ru"
+msgstr "ру"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "roo"
+msgstr "руу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "re"
+msgstr "ре"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "rai"
+msgstr "рай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ro"
+msgstr "ро"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "rau"
+msgstr "рау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ram"
+msgstr "рам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "rah"
+msgstr "рах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "la"
+msgstr "ла"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "laa"
+msgstr "лаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "li"
+msgstr "ли"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lee"
+msgstr "лии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lu"
+msgstr "лу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "loo"
+msgstr "луу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "le"
+msgstr "ле"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lai"
+msgstr "лай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lo"
+msgstr "ло"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lau"
+msgstr "лау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lam"
+msgstr "лам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lah"
+msgstr "лах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "va"
+msgstr "ва"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vaa"
+msgstr "ваа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vi"
+msgstr "ви"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vee"
+msgstr "вии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vu"
+msgstr "ву"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "voo"
+msgstr "вуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "vri"
+msgstr "ври"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ve"
+msgstr "ве"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vai"
+msgstr "вай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vo"
+msgstr "во"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vau"
+msgstr "вау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vam"
+msgstr "вам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vah"
+msgstr "вах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "sha"
+msgstr "ша"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shaa"
+msgstr "шаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shi"
+msgstr "ши"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shee"
+msgstr "шии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shu"
+msgstr "шу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shoo"
+msgstr "шуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "shri"
+msgstr "шри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "she"
+msgstr "ше"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shai"
+msgstr "шай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sho"
+msgstr "шо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shau"
+msgstr "шау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sham"
+msgstr "шам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shah"
+msgstr "шах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Sha"
+msgstr "Ша"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shaa"
+msgstr "Шаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shi"
+msgstr "Ши"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shee"
+msgstr "Шии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shu"
+msgstr "Шу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shoo"
+msgstr "Шуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "She"
+msgstr "Ше"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shai"
+msgstr "Шай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Sho"
+msgstr "Шо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shau"
+msgstr "Шау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Sham"
+msgstr "Шам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shah"
+msgstr "Шах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "sa"
+msgstr "са"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "saa"
+msgstr "саа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "si"
+msgstr "си"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "see"
+msgstr "сии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "su"
+msgstr "су"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "soo"
+msgstr "суу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "sri"
+msgstr "сри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "se"
+msgstr "се"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sai"
+msgstr "сай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "so"
+msgstr "со"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sau"
+msgstr "сау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sam"
+msgstr "сам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sah"
+msgstr "сах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ha"
+msgstr "ха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "haa"
+msgstr "хаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hi"
+msgstr "хи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hee"
+msgstr "хии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hu"
+msgstr "ху"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hoo"
+msgstr "хуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "hri"
+msgstr "хри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "he"
+msgstr "хе"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hai"
+msgstr "хай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ho"
+msgstr "хо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hau"
+msgstr "хау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ham"
+msgstr "хам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hah"
+msgstr "хах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ksha"
+msgstr "кша"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshaa"
+msgstr "кшаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshi"
+msgstr "кши"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshee"
+msgstr "кшии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshu"
+msgstr "кшу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshoo"
+msgstr "кшуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshe"
+msgstr "кше"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshai"
+msgstr "кшай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ksho"
+msgstr "кшо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshau"
+msgstr "кшау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ksham"
+msgstr "кшам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshah"
+msgstr "кшах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "tra"
+msgstr "тра"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "traa"
+msgstr "траа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tri"
+msgstr "три"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tree"
+msgstr "трии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tru"
+msgstr "тру"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "troo"
+msgstr "труу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tre"
+msgstr "тре"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "trai"
+msgstr "трай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tro"
+msgstr "тро"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "trau"
+msgstr "трау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tram"
+msgstr "трам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "trah"
+msgstr "трах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "gya"
+msgstr "гья"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyaa"
+msgstr "гьяа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyi"
+msgstr "гьи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyee"
+msgstr "гьии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyu"
+msgstr "гью"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyoo"
+msgstr "гьюу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gye"
+msgstr "гье"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyai"
+msgstr "гьяй"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyo"
+msgstr "гьо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyau"
+msgstr "гьяу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyam"
+msgstr "гьям"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyah"
+msgstr "гьях"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "shra"
+msgstr "шра"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shraa"
+msgstr "шраа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shri"
+msgstr "шри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shree"
+msgstr "шрии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shru"
+msgstr "шру"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shroo"
+msgstr "шруу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shre"
+msgstr "шре"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shrai"
+msgstr "шрай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shro"
+msgstr "шро"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shrau"
+msgstr "шрау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shram"
+msgstr "шрам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shrah"
+msgstr "шрах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "aa"
+msgstr "аа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "i"
+msgstr "и"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ee"
+msgstr "ии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "u"
+msgstr "у"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "oo"
+msgstr "уу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ri"
+msgstr "ри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "e"
+msgstr "э"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ai"
+msgstr "ай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "o"
+msgstr "о"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "au"
+msgstr "ау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "am"
+msgstr "ам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ah"
+msgstr "ах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "a"
+msgstr "а"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nga"
+msgstr "нга"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nya"
+msgstr "нья"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + aa = kaa"
+msgstr "ка + аа = каа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kaa"
+msgstr "каа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "maa"
+msgstr "маа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "laa"
+msgstr "лаа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "naa"
+msgstr "наа"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + ee = kee"
+msgstr "ка + ии = кии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kee"
+msgstr "кии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nee"
+msgstr "нии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "dee"
+msgstr "дии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "lee"
+msgstr "лии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + o = ko"
+msgstr "ка + о = ко"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ko"
+msgstr "ко"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mo"
+msgstr "мо"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "to"
+msgstr "то"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "lo"
+msgstr "ло"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + au = kau"
+msgstr "ка + ау = кау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kau"
+msgstr "кау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pau"
+msgstr "пау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mau"
+msgstr "мау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nau"
+msgstr "нау"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + ah = kah"
+msgstr "ка + ах = ках"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kah"
+msgstr "ках"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "tah"
+msgstr "тах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nah"
+msgstr "нах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "chhah"
+msgstr "чхах"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + i = ki"
+msgstr "ка + и = ки"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ki"
+msgstr "ки"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "chi"
+msgstr "чи"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "di"
+msgstr "ди"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mi"
+msgstr "ми"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + u = ku"
+msgstr "ка + у = ку"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ku"
+msgstr "ку"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "gu"
+msgstr "гу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "su"
+msgstr "су"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bu"
+msgstr "бу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + oo = koo"
+msgstr "ка + уу = куу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "koo"
+msgstr "куу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "phoo"
+msgstr "пхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "doo"
+msgstr "дуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bhoo"
+msgstr "бхуу"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + ri = kri"
+msgstr "ка + ри = кри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kri"
+msgstr "кри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "gri"
+msgstr "гри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mri"
+msgstr "мри"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "vri"
+msgstr "ври"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + e = ke"
+msgstr "ка + э = ке"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ke"
+msgstr "ке"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "se"
+msgstr "се"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "me"
+msgstr "ме"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "le"
+msgstr "ле"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + ai = kai"
+msgstr "ка + ай = кай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kai"
+msgstr "кай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pai"
+msgstr "пай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mai"
+msgstr "май"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bai"
+msgstr "бай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + am = kam"
+msgstr "ка + ам = кам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kam"
+msgstr "кам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ram"
+msgstr "рам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pam"
+msgstr "пам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bam"
+msgstr "бам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + an = kan"
+msgstr "ка + ан = кан"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kan"
+msgstr "кан"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "han"
+msgstr "хан"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "man"
+msgstr "ман"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ban"
+msgstr "бан"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ghar"
+msgstr "гхар"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "jal"
+msgstr "джал"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "phal"
+msgstr "пхал"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nal"
+msgstr "нал"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bas"
+msgstr "бас"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "van"
+msgstr "ван"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "rath"
+msgstr "ратх"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kamal"
+msgstr "камал"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "namak"
+msgstr "намак"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "maTar"
+msgstr "маТар"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "saRak"
+msgstr "саРак"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kalam"
+msgstr "калам"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "shahad"
+msgstr "шахад"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "batakh"
+msgstr "батакх"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "maala"
+msgstr "маала"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "naav"
+msgstr "наав"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nadee"
+msgstr "надии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "paanee"
+msgstr "паании"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "haathee"
+msgstr "хаатхии"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kitaab"
+msgstr "китааб"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "chiRiya"
+msgstr "чиРия"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "gulaab"
+msgstr "гулааб"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "phool"
+msgstr "пхуул"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "doodh"
+msgstr "дуудх"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "seb"
+msgstr "себ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kela"
+msgstr "кела"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pair"
+msgstr "пайр"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mor"
+msgstr "мор"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "tota"
+msgstr "тота"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "paudha"
+msgstr "паудха"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "patang"
+msgstr "патанг"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "chaand"
+msgstr "чаанд"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "house"
+msgstr "дом"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "water"
+msgstr "вода"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "fruit"
+msgstr "фрукт"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "tap"
+msgstr "кран"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "bus"
+msgstr "автобус"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "forest"
+msgstr "лес"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "chariot"
+msgstr "колесница"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "lotus"
+msgstr "лотос"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "salt"
+msgstr "соль"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "peas"
+msgstr "горох"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "road"
+msgstr "дорога"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "pen"
+msgstr "ручка"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "honey"
+msgstr "мёд"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "duck"
+msgstr "утка"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "necklace"
+msgstr "ожерелье"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "boat"
+msgstr "лодка"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "river"
+msgstr "река"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "elephant"
+msgstr "слон"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "book"
+msgstr "книга"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "bird"
+msgstr "птица"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "rose"
+msgstr "роза"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "flower"
+msgstr "цветок"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "milk"
+msgstr "молоко"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "apple"
+msgstr "яблоко"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "banana"
+msgstr "банан"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "foot"
+msgstr "нога"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "peacock"
+msgstr "павлин"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "parrot"
+msgstr "попугай"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "plant"
+msgstr "растение"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "kite"
+msgstr "змей"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "moon"
+msgstr "луна"
+
+#: src/games/LikhoRowScreens.cpp
+#, fuzzy
+msgid "Pick a letter"
+msgstr "Выбери букву"
+
+#: src/games/LikhoRowScreens.cpp
+#, fuzzy
+msgid "The whole row!"
+msgstr "Весь ряд!"
+
+#: src/games/LikhoRowScreens.cpp
+#, fuzzy
+msgid "Next letter"
+msgstr "Следующая буква"
+
+#: src/games/LikhoRowScreens.cpp
+#, fuzzy
+msgid "Letters"
+msgstr "Буквы"
 
 #: src/games/LudoGame.cpp
 #, fuzzy
@@ -28578,6 +34052,12 @@ msgstr "вне игры"
 
 #: src/games/MicroPolyDraw.cpp
 #, fuzzy
+msgctxt "a house on a street"
+msgid "Build"
+msgstr "Строить"
+
+#: src/games/MicroPolyDraw.cpp
+#, fuzzy
 msgid "Buy $%u"
 msgstr "Купить $%u"
 
@@ -28615,6 +34095,12 @@ msgstr "Сделка"
 #, fuzzy
 msgid "Pay $%u"
 msgstr "Платить $%u"
+
+#: src/games/MicroPolyDraw.cpp
+#, fuzzy
+msgctxt "a seat nobody plays"
+msgid "Off"
+msgstr "Нет"
 
 #: src/games/MicroPolyDraw.cpp src/games/MosaicScreens.cpp
 #, fuzzy
@@ -28835,6 +34321,18 @@ msgstr "%s: есть заём. Верни $%s."
 #, fuzzy
 msgid "Loan on %s: get $%s, repay $%s."
 msgstr "Заём под «%s»: получи $%s, верни $%s."
+
+#: src/games/MicroPolyGame.h
+#, fuzzy
+msgctxt "the first square of a board"
+msgid "Start"
+msgstr "Старт"
+
+#: src/games/MicroPolyGame.h
+#, fuzzy
+msgctxt "a player's colour"
+msgid "Gold"
+msgstr "Золотой"
 
 #: src/games/MicroPolyNet.cpp
 #, fuzzy
@@ -29766,6 +35264,91 @@ msgstr "В мешке мало фишек"
 msgid "Play it anyway?"
 msgstr "Всё равно сыграть?"
 
+#: src/games/MixBagDraw.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "How do you want to play?"
+msgstr "Как будешь играть?"
+
+#: src/games/MixBagDraw.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "No clock"
+msgstr "Без часов"
+
+#: src/games/MixBagDraw.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "Timed"
+msgstr "На время"
+
+#: src/games/MixBagDraw.cpp
+#, fuzzy
+msgid "Five wrong answers end the game"
+msgstr "Пять ошибок -- и игра окончена"
+
+#: src/games/MixBagDraw.cpp
+#, fuzzy
+msgid "There are no quizzes here to ask from."
+msgstr "Здесь нет викторин с вопросами."
+
+#: src/games/MixBagDraw.cpp src/games/MixBagResult.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "Home"
+msgstr "Домой"
+
+#: src/games/MixBagResult.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "%u right"
+msgstr "Верно %u"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "Time is up"
+msgstr "Время вышло"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "Five wrong answers"
+msgstr "Пять ошибок"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "New best!"
+msgstr "Новый рекорд!"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "not asked"
+msgstr "не было"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "Over time"
+msgstr "По дням"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "All subjects"
+msgstr "Все темы"
+
+#: src/games/MixBagResult.cpp src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Not practised yet"
+msgstr "Ещё не занимались"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "%u%% right, %u questions"
+msgstr "%u%% верно, вопросов: %u"
+
+#: src/games/MixBagResult.cpp src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Guests' practice is not kept"
+msgstr "Занятия Гостя не хранятся"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "Results"
+msgstr "Итог"
+
 #: src/games/MoneyCourse.h
 #, fuzzy
 msgid "US Dollar"
@@ -30521,7 +36104,7 @@ msgstr "Их рекорд"
 msgid "Your best"
 msgstr "Твой рекорд"
 
-#: src/games/NearbyApp.cpp
+#: src/games/NearbyApp.cpp src/games/ProgressApp.cpp
 #, fuzzy
 msgid "Not played yet"
 msgstr "Ещё не играли"
@@ -30681,17 +36264,17 @@ msgstr "Смотри, лягушка прыгает вправо!"
 msgid "Watch the frog hop left!"
 msgstr "Смотри, лягушка прыгает влево!"
 
-#: src/games/NumberLineGame.cpp
+#: src/games/NumberLineGame.cpp src/games/NumberLineQuiz.h
 #, fuzzy
 msgid "Where did the frog land?"
 msgstr "Куда приземлилась лягушка?"
 
-#: src/games/NumberLineGame.cpp
+#: src/games/NumberLineGame.cpp src/games/NumberLineQuiz.h
 #, fuzzy
 msgid "How many hops to the ring?"
 msgstr "Сколько прыжков до кольца?"
 
-#: src/games/NumberLineGame.cpp
+#: src/games/NumberLineGame.cpp src/games/NumberLineQuiz.h
 #, fuzzy
 msgid "Which ten is it nearest?"
 msgstr "К какому десятку ближе?"
@@ -30701,7 +36284,7 @@ msgstr "К какому десятку ближе?"
 msgid "Hop to 10 first, then the rest"
 msgstr "Прыгни до 10, потом дальше"
 
-#: src/games/NumberLineGame.cpp
+#: src/games/NumberLineGame.cpp src/games/NumberLineQuiz.h
 #, fuzzy
 msgid "Where will the frog land?"
 msgstr "Куда приземлится лягушка?"
@@ -30817,12 +36400,12 @@ msgstr "Уровень %u  %u/%u"
 msgid "Green is the answer - tap for next"
 msgstr "Ответ — зелёный, нажми, дальше"
 
-#: src/games/ObjectAddGame.cpp
+#: src/games/ObjectAddGame.cpp src/games/ShapeArithQuiz.h
 #, fuzzy
 msgid "How many are left?"
 msgstr "Сколько осталось?"
 
-#: src/games/ObjectAddGame.cpp
+#: src/games/ObjectAddGame.cpp src/games/ShapeArithQuiz.h
 #, fuzzy
 msgid "How many more make %u?"
 msgstr "Сколько добавить до %u?"
@@ -30954,11 +36537,6 @@ msgstr "Твоё место: %u из %u"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy
-msgid "Timed"
-msgstr "На время"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
 msgid "Race the clock"
 msgstr "Наперегонки с часами"
 
@@ -30969,18 +36547,8 @@ msgstr "Побей свой рекорд"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy
-msgid "No clock"
-msgstr "Без часов"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
 msgid "Next when ready"
 msgstr "Дальше, когда хочешь"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
-msgid "How do you want to play?"
-msgstr "Как будешь играть?"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy
@@ -31024,18 +36592,8 @@ msgstr "Забег окончен"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy
-msgid "%u right"
-msgstr "Верно %u"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
 msgid "%lu us"
 msgstr "%lu мкс"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
-msgid "Home"
-msgstr "Домой"
 
 #: src/games/OddOneTimes.h
 #, fuzzy
@@ -31567,6 +37125,11 @@ msgstr "Прибавь %u%% к %u"
 msgid "Take %u%% off %u"
 msgstr "Отними %u%% от %u"
 
+#: src/games/PercentQuiz.h host/src/PartyQuizzes.cpp
+#, fuzzy
+msgid "What percent is shaded?"
+msgstr "Сколько процентов закрашено?"
+
 #: src/games/PianoGame.cpp
 #, fuzzy
 msgid "Tap the keys"
@@ -31677,6 +37240,156 @@ msgstr "Заставка"
 msgid "Screen saver: the console's"
 msgstr "Заставка: как у консоли"
 
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Only for the administrator. This never leaves this console."
+msgstr "Только для администратора. Не покидает эту консоль."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Scores is for players, if you give it to them. Progress is only for you."
+msgstr "Счёт — для игроков, если дать. Успехи — только для вас."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Not enough yet"
+msgstr "Пока мало"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Stuck here"
+msgstr "Застрял здесь"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Finding it hard just now"
+msgstr "Сейчас трудно"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "About the same"
+msgstr "Примерно так же"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Getting better"
+msgstr "Всё лучше"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Not for %u weeks"
+msgstr "Перерыв %u нед."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "won %u of %u"
+msgstr "побед %u из %u"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "%u finished"
+msgstr "Закончено: %u"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Nothing to do"
+msgstr "Всё хорошо"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Going well."
+msgstr "Дела идут хорошо."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "A few more visits first."
+msgstr "Сначала ещё несколько игр."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "In Profiles, the pencil of %s."
+msgstr "В Профилях, карандаш: %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "On the home screen, from A to Z."
+msgstr "В меню, от A до Z."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Give it to %s in Profiles."
+msgstr "Откройте в Профилях: %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Try it next."
+msgstr "Попробуйте дальше."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Play it together this week."
+msgstr "Сыграйте вместе на этой неделе."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Ten minutes in Practice, level %u."
+msgstr "Десять минут Занятий, уровень %u."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "A short way back to %s."
+msgstr "Лёгкий путь назад: %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It comes after %s."
+msgstr "Идёт после: %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It is hard just now."
+msgstr "Сейчас это трудно."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Level %u is hard just now."
+msgstr "Уровень %u сейчас труден."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It shows %s as a picture."
+msgstr "В картинках: %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It shows %s another way."
+msgstr "По-другому: %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Smaller steps towards %s."
+msgstr "Меньшие шаги к цели: %s."
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Goes well"
+msgstr "Идёт хорошо"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Hard just now"
+msgstr "Сейчас трудно"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Last 4 weeks"
+msgstr "За 4 недели"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Lately"
+msgstr "В последнее время"
+
 #: src/games/RomanCourse.h
 #, fuzzy
 msgid "I, V and X"
@@ -31732,12 +37445,12 @@ msgstr "Сначала большие; один знак не больше тр�
 msgid "I before V, X; X before L, C; C before D, M."
 msgstr "I перед V, X; X перед L, C; C перед D, M."
 
-#: src/games/RomanGame.cpp host/src/PartyQuizzes.cpp
+#: src/games/RomanGame.cpp src/games/RomanQuiz.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "What number is this?"
 msgstr "Какое это число?"
 
-#: src/games/RomanGame.cpp host/src/PartyQuizzes.cpp
+#: src/games/RomanGame.cpp src/games/RomanQuiz.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Write this in Roman numerals"
 msgstr "Запиши римскими цифрами"
@@ -31789,11 +37502,6 @@ msgstr "%u,%u с"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
-msgid "Guests' practice is not kept"
-msgstr "Занятия Гостя не хранятся"
-
-#: src/games/ScoresPractice.cpp
-#, fuzzy
 msgid "Switch to a player to keep it"
 msgstr "Выбери игрока, чтобы сохранять"
 
@@ -31821,11 +37529,6 @@ msgstr "все уровни вместе"
 #, fuzzy
 msgid "bars: % right  dots: time each"
 msgstr "полосы: % верно  точки: время"
-
-#: src/games/ScoresPractice.cpp
-#, fuzzy
-msgid "Not practised yet"
-msgstr "Ещё не занимались"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
@@ -32011,6 +37714,11 @@ msgstr "Новый PIN"
 #, fuzzy
 msgid "Re-enter new PIN"
 msgstr "Ещё раз новый PIN"
+
+#: src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Power"
+msgstr "Питание"
 
 #: src/games/SettingsApp.cpp
 #, fuzzy
@@ -32791,6 +38499,11 @@ msgstr "В обе стороны"
 
 #: src/games/SortCourse.h
 #, fuzzy
+msgid "Look-alike numbers"
+msgstr "Похожие числа"
+
+#: src/games/SortCourse.h
+#, fuzzy
 msgid "Decimals"
 msgstr "Десятичные"
 
@@ -33478,6 +39191,11 @@ msgstr "Метан в их воздухе поглощает красный св
 #, fuzzy
 msgid "Which giant planets have rings?"
 msgstr "У каких планет-гигантов есть кольца?"
+
+#: src/games/SpaceCourse.h
+#, fuzzy
+msgid "All four"
+msgstr "Все четыре"
 
 #: src/games/SpaceCourse.h
 #, fuzzy
@@ -34876,6 +40594,11 @@ msgstr "Что измеряет световой год?"
 
 #: src/games/SpaceCourse.h
 #, fuzzy
+msgid "A length of time"
+msgstr "Время"
+
+#: src/games/SpaceCourse.h
+#, fuzzy
 msgid "Weight"
 msgstr "Вес"
 
@@ -35469,6 +41192,16 @@ msgstr "Все пятьдесят"
 msgid "Fifty and capitals"
 msgstr "Пятьдесят и столицы"
 
+#: src/games/StateImageQuiz.h host/src/PartyQuizMaps.cpp
+#, fuzzy
+msgid "Which state is this?"
+msgstr "Какой это штат?"
+
+#: src/games/StateImageQuiz.h host/src/PartyQuizMaps.cpp
+#, fuzzy
+msgid "Which state's flag is this?"
+msgstr "Это флаг какого штата?"
+
 #: src/games/StatesCourse.h
 #, fuzzy
 msgid "Nine capitals"
@@ -35531,6 +41264,11 @@ msgstr "%s назад"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
+msgid "Board"
+msgstr "Плата"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
 msgid "BLE"
 msgstr "BLE"
 
@@ -35564,7 +41302,7 @@ msgstr "Сеть"
 msgid "Firmware"
 msgstr "Программа"
 
-#: src/games/SystemInfoApp.cpp src/games/TicTacToeGame.cpp
+#: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Reset"
 msgstr "Перезапуск"
@@ -35718,6 +41456,16 @@ msgstr "Данные программы"
 #, fuzzy
 msgid "Watchdog"
 msgstr "Сторож"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Players' records"
+msgstr "Записи игроков"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Full: oldest go first"
+msgstr "Нет места: старые удаляются"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
@@ -36351,6 +42099,11 @@ msgstr "Заряжается"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
+msgid "Drain"
+msgstr "Расход"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
 msgid "No current sensor"
 msgstr "Нет датчика тока"
 
@@ -36601,6 +42354,12 @@ msgstr "Ход O"
 
 #: src/games/TicTacToeGame.cpp
 #, fuzzy
+msgctxt "a button"
+msgid "Reset"
+msgstr "Заново"
+
+#: src/games/TicTacToeGame.cpp
+#, fuzzy
 msgid "X %u  O %u  D %u"
 msgstr "X %u  O %u  Н %u"
 
@@ -36751,6 +42510,36 @@ msgstr "Слитные слова"
 
 #: src/games/TracingCourse.h
 #, fuzzy
+msgid "Vowels"
+msgstr "Гласные"
+
+#: src/games/TracingCourse.h
+#, fuzzy
+msgid "Consonants"
+msgstr "Согласные"
+
+#: src/games/TracingCourse.h
+#, fuzzy
+msgid "Matras"
+msgstr "Матры"
+
+#: src/games/TracingCourse.h
+#, fuzzy
+msgid "More matras"
+msgstr "Ещё матры"
+
+#: src/games/TracingCourse.h
+#, fuzzy
+msgid "The last matras"
+msgstr "Последние матры"
+
+#: src/games/TracingCourse.h
+#, fuzzy
+msgid "Barakhadi"
+msgstr "Баракхади"
+
+#: src/games/TracingCourse.h
+#, fuzzy
 msgid "Next: %s"
 msgstr "Дальше: %s"
 
@@ -36784,7 +42573,7 @@ msgstr "Сети в памяти нет"
 msgid "Scan Wi-Fi"
 msgstr "Искать Wi-Fi"
 
-#: src/games/WifiApp.cpp
+#: src/games/WifiApp.cpp src/games/WifiConnect.cpp host/src/HostPhonesMove.cpp
 #, fuzzy
 msgid "Forget"
 msgstr "Забыть"
@@ -36891,6 +42680,16 @@ msgstr "НЕ сохранено: имя пустое"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
+msgid "That network was not found."
+msgstr "Такая сеть не найдена."
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Check the password, then try again."
+msgstr "Проверь пароль и попробуй ещё раз."
+
+#: src/games/WifiApp.cpp
+#, fuzzy
 msgid "Saved: %s"
 msgstr "Сохранено: %s"
 
@@ -36903,6 +42702,11 @@ msgstr "Сверяем часы"
 #, fuzzy
 msgid "Tap to return"
 msgstr "Нажми, чтобы вернуться"
+
+#: src/games/WifiConnect.cpp src/games/WifiPassword.cpp host/src/HostPhonesMove.cpp host/src/HostPhonesType.cpp
+#, fuzzy
+msgid "JOIN"
+msgstr "ВОЙТИ"
 
 #: src/games/WifiPassword.cpp
 #, fuzzy
@@ -36918,11 +42722,6 @@ msgstr "Пароль"
 #, fuzzy
 msgid "Show"
 msgstr "Вид"
-
-#: src/games/WifiPassword.cpp host/src/HostPhonesType.cpp
-#, fuzzy
-msgid "JOIN"
-msgstr "ВОЙТИ"
 
 #: src/games/WifiPassword.cpp host/src/HostPhonesType.cpp
 #, fuzzy
@@ -37239,6 +43038,16 @@ msgstr "Вкл, экономно"
 msgid "BT control"
 msgstr "Контроллер BT"
 
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Working"
+msgstr "Работает"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Stopped"
+msgstr "Стоит"
+
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy
 msgid "Chip"
@@ -37399,6 +43208,12 @@ msgstr "Наверное"
 #, fuzzy
 msgid "Type on the keyboard"
 msgstr "Печатай на клавиатуре"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgctxt "a theme"
+msgid "Light"
+msgstr "Светлая"
 
 #: src/ui/Ui.cpp
 #, fuzzy
@@ -37620,6 +43435,66 @@ msgstr "Групповые игры"
 msgid "Play with phones."
 msgstr "Игра с телефонов."
 
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android wants location on before an app may listen. Braino never reads where you are."
+msgstr "Android требует включить геолокацию, чтобы приложение слушало. Braino никогда не читает, где вы."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "No, not allowed yet"
+msgstr "Нет, нужно разрешение"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "No, location is off"
+msgstr "Нет, геолокация выключена"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Not listening: not allowed yet."
+msgstr "Не слушаю: нет разрешения."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Not listening: location is off."
+msgstr "Не слушаю: геолокация выключена."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android needs you to allow location before an app may listen for other consoles."
+msgstr "Android просит разрешить геолокацию, чтобы приложение могло слушать другие консоли."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android's location is set to a kind this device does not have. An app may listen for other consoles once location is on."
+msgstr "Геолокация Android настроена на способ, которого нет в этом устройстве. Приложение сможет слушать другие консоли, когда она включится."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android needs its location switched on before an app may listen for other consoles."
+msgstr "Android просит включить геолокацию, чтобы приложение могло слушать другие консоли."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Braino never reads where you are."
+msgstr "Braino никогда не читает, где вы."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "The administrator can put this right in Settings."
+msgstr "Администратор может исправить это в настройках."
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Allow listening"
+msgstr "Разрешить слушать"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Location settings"
+msgstr "Настройки геолокации"
+
 #: host/src/HostKioskWords.h
 #, fuzzy
 msgid "Keep on Braino"
@@ -37720,7 +43595,7 @@ msgstr "Другая игра"
 msgid "Waiting for players to join"
 msgstr "Ждём игроков"
 
-#: host/src/HostParty.cpp
+#: host/src/HostParty.cpp host/src/HostPartyDraw.cpp
 #, fuzzy
 msgid "Waiting for 1 more player"
 msgstr "Ждём ещё одного игрока"
@@ -38400,6 +44275,11 @@ msgstr "Пчёлы справились!"
 msgid "The Wasps spelt it!"
 msgstr "Осы справились!"
 
+#: host/src/HostPhones.cpp host/src/HostPhonesMove.cpp host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Join this phone to %s."
+msgstr "Подключи этот телефон к сети %s."
+
 #: host/src/HostPhones.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Wi-Fi %s, password %s"
@@ -38465,6 +44345,56 @@ msgstr "1. Подключись к Wi-Fi"
 msgid "2. Open Braino"
 msgstr "2. Открой Braino"
 
+#: host/src/HostPhonesMessages.cpp host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "The console is changing its Wi-Fi"
+msgstr "Консоль меняет сеть Wi-Fi"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Phones will disconnect"
+msgstr "Телефоны отключатся"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Phones connected now: %u."
+msgstr "Сейчас подключено телефонов: %u."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "They are on the console's own Wi-Fi, which stops when the console joins another."
+msgstr "Они в собственной сети Wi-Fi консоли, а она выключится, когда консоль подключится к другой."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "They are on the network that the console is about to leave."
+msgstr "Они в сети, из которой консоль сейчас выйдет."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "The console then makes a Wi-Fi of its own. Each phone comes back by scanning the code on this screen."
+msgstr "Потом консоль создаст свою сеть Wi-Fi. Чтобы вернуться, на каждом телефоне отсканируй код с этого экрана."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Each phone comes back by joining %s too and then scanning the new code on this screen."
+msgstr "Чтобы вернуться, подключи каждый телефон к сети %s и отсканируй новый код с этого экрана."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Scan the new code on the TV."
+msgstr "Отсканируй новый код на телевизоре."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "If the TV shows another Wi-Fi by then, join that one."
+msgstr "Если на телевизоре будет другая сеть Wi-Fi, подключись к ней."
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "The phones can come back in a moment."
+msgstr "Телефоны скоро смогут вернуться."
+
 #: host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Join the group games"
@@ -38494,6 +44424,16 @@ msgstr "Наведи камеру или подключись к Wi-Fi %s"
 #, fuzzy
 msgid "Password %s, then open %s"
 msgstr "Пароль %s, потом открой %s"
+
+#: host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Bring the phones back"
+msgstr "Верни телефоны"
+
+#: host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Scan this code, or open %s"
+msgstr "Отсканируй этот код или открой %s"
 
 #: host/src/HostPhonesOverlay.cpp
 #, fuzzy
@@ -38569,6 +44509,51 @@ msgstr "Радио BT"
 #, fuzzy
 msgid "Blocked"
 msgstr "Заблокировано"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Sound set: %s"
+msgstr "Звуки: %s"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "As the theme"
+msgstr "Как тема"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Smooth"
+msgstr "Мягкие"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Wooden"
+msgstr "Деревянные"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Arcade"
+msgstr "Аркада"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Bells"
+msgstr "Колокольчики"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Bubbles"
+msgstr "Пузыри"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Strings"
+msgstr "Струны"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Drums"
+msgstr "Барабаны"
 
 #: host/src/HostSuspend.cpp
 #, fuzzy
@@ -39065,42 +45050,7 @@ msgstr "Страна на букву %s"
 msgid "A job beginning with %s"
 msgstr "Профессия на букву %s"
 
-#: host/src/PartyQuizMaps.cpp
-#, fuzzy
-msgid "Which country's flag is this?"
-msgstr "Это флаг какой страны?"
-
-#: host/src/PartyQuizMaps.cpp
-#, fuzzy
-msgid "Which state is this?"
-msgstr "Какой это штат?"
-
-#: host/src/PartyQuizMaps.cpp
-#, fuzzy
-msgid "Which state's flag is this?"
-msgstr "Это флаг какого штата?"
-
-#: host/src/PartyQuizzes.cpp
-#, fuzzy
-msgid "What does this word mean?"
-msgstr "Что значит это слово?"
-
-#: host/src/PartyQuizzes.cpp
-#, fuzzy
-msgid "Which word means: %s?"
-msgstr "Какое слово значит: %s?"
-
-#: host/src/PartyQuizzes.cpp
-#, fuzzy
-msgid "Fill the gap: %s"
-msgstr "Заполни пропуск: %s"
-
 #: host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "%s  or  %s"
 msgstr "%s  или  %s"
-
-#: host/src/PartyQuizzes.cpp
-#, fuzzy
-msgid "What percent is shaded?"
-msgstr "Сколько процентов закрашено?"

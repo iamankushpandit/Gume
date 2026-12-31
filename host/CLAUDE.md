@@ -29,11 +29,16 @@ python3 tools/run_host_tests.py go_rules_test # one
 
 The runner builds each test with the `g++` line written in its own header,
 so a new test states that line or fails. The card image is
-`.github/workflows/card-image.yml`: on changes under `host/`, `src/` or
-`include/`, on a `card-rg40xxv-*` test tag, in full every Monday, and on
+`.github/workflows/card-image.yml`: on a push to `dev` or `main` that
+changes `host/`, `src/` or `include/`, on a pull request that changes the
+platform (`PULL_REQUEST_PATHS` in `tools/card_inputs.py`; a game or a screen
+does not), on a `card-rg40xxv-*` test tag, in full every Monday, and on
 every release, where `release.yml` calls it and publishes nothing until it
 and every other image has passed. The Raspberry Pi images are
-`pi-image.yml`, the same way, on every pull request that reaches them too.
+`pi-image.yml`, on the same pushes and pull requests (`PI_PULL_REQUEST_PATHS`).
+Both build only Braino, on a stored OS base, unless a file of the OS moved
+(`tools/card_inputs.py`), and neither starts for a file only an ESP32
+compiles (`ESP32_ONLY` there).
 
 A mouse click is a finger on the glass, and a quick swipe of it left or right
 turns the page (see "A swipe turns the page" below). With a gamepad, the left stick moves a
@@ -526,7 +531,8 @@ when the daily update check is due, or while a screen holds it
 existing ones.
 
 **Phones as a remote and as buzzers in group games** (`src/HostPhones.cpp`;
-what each message from a phone does is `HostPhonesMessages.cpp`, what the
+what each message from a phone does is `HostPhonesMessages.cpp`, how phones
+are asked and told when their network goes is `HostPhonesMove.cpp`, what the
 press it becomes may do `HostPhonesGuard.cpp`, and how long one that is
 typed, answered or touched lasts `HostPhonesPress.cpp`). **Only
 on a device with an HDMI socket, whatever the platform** (the owner's
@@ -605,10 +611,12 @@ shows the name, the password and the page's address, and its code is the
 Wi-Fi code a phone camera reads, name and password both
 (`HotspotPolicy::wifiQrText()`). **One radio, so the two take turns**: a
 join while the hotspot is up takes the radio (`HostHotspot::yieldRadio()`)
-if it is the owner's -- the Wi-Fi screen scanned within
-`OWNER_WINDOW_MS` (10 minutes) -- or the firmware's own retry with no phone
-on the page; a retry with phones playing waits
-(`HotspotPolicy::joinTakesRadio()`). A scan while phones are on it lists
+if somebody said yes to it (`HostWifiOs::ownerSaysYes()`, below) or if no
+phone is on the page; any other join with phones playing waits
+(`HotspotPolicy::joinTakesRadio()`). A scan in the Wi-Fi screen only holds
+the station for `OWNER_WINDOW_MS` (10 minutes): it was once taken for the
+yes, and the screen's Back rejoined the saved network and took the phones'
+away with nobody asked. A scan while phones are on it lists
 what was read just before the hotspot went up (`rememberNetworks()`); with
 nobody on it the scan takes the radio. **`HostPhones::tick()` asks every
 three seconds whether the network phones were given is still there**
@@ -651,6 +659,43 @@ counts as one (its mark in `/run/braino`), so a join takes that down too.
 `HostHotspot.cpp` themselves through these sequences, over scripts that only
 pretend to be the radio.
 
+**A network is not taken from the phones on it before somebody has said
+yes** (issue 413; `src/HostPhonesMove.cpp`). The Wi-Fi screen asks
+`PhoneLink::question()` before a join and before Forget. With a phone on a
+network that would go, it says how many, what stops and how they come back,
+with **Not now** first and Join or Forget beside it; with none, or on a
+board, there is no question. The same question is on the page of a phone
+that typed the code (`ask` in its state, answered `say yes` or `say no`),
+because the phone may be all there is to press with. No group game opens
+while it is up or while phones are being told (`mayOpenGames()`), since the
+stage would cover it; and none is up when it is asked, because Settings is
+not reachable from inside one and the serial console refuses `wifi` there
+(`PhoneLink::groupGameUp()`). The group games' tile asks `mayOpenGames()` as a
+phone's `pick` does, a phone whose pick is refused is told why, and no phone
+brings the join card up over the question (`questionUp()`). Two things follow a yes:
+- **Every phone is told before the radio changes hands**
+  (`PhoneLink::leaving()`, the `moving` message): the network goes
+  `TELL_MS` (1.5 s) later, waited for in the join's own thread, never in a
+  frame. `wifi` on the serial console, which asks nobody, tells them
+  too, and joins there and then (`Board::joinChosenNetwork()`): only saved, the
+  network was joined some time later, from under phones nobody had told.
+- **The card after it has two steps**: join this phone to the network, by
+  its name, then scan the code. The code opens the page and nothing else. No
+  saved network's password is on the card, in a code or on a phone. It says so
+  until as many phones are back as were there. **Back is a phone that has
+  connected, or said something, since the network went** (`Phone::heardMs`),
+  never one that is only still in the list: a phone whose Wi-Fi goes closes
+  nothing, and the server finds the dead connection after 22 s.
+- **A join that fails says which it was.** wpa_supplicant only goes on
+  scanning for a network that is not there, so a join somebody waits for ends
+  as `NoSuchNetwork` after `NOT_FOUND_MS` (12 s) with no answer from it, which
+  has to be under the Wi-Fi screen's 15. One that answered is the password's,
+  as far as this can tell: a router that gives no address says the same.
+A phone that comes back has another address, and so none of what its browser
+kept: it types its name, and the code if it is the remote, again.
+A join that fails leaves the phones without the network they were on: the
+console makes another, with a new name and password, as at any start.
+
 In a test build (`-DBRAINO_TEST_HOOKS=ON`) `BRAINO_HOTSPOT_SCRIPT`
 names another script, which is how the PC build is shown the whole flow
 (`tools/gen_tv_screens.py`'s `join-own`); no other build reads it, because
@@ -660,7 +705,7 @@ the script runs as root and is handed the password (issue 57).
 modes, and the console says which one its screen wants
 (`HostPhonesType.cpp`, the `mode` in every state): the d-pad, a number
 pad where the screen's keyboard has only digits (a PIN), the phone's own
-keyboard where it has letters, and a touch pad in Trace and Cursive. Under a
+keyboard where it has letters, and a touch pad in Trace, Cursive and Likho. Under a
 group game there is a small remote too (`under()` in the page, issue 340):
 arrows, OK and Back, no Home, on a paired phone with a seat. It is fixed to
 the foot of the window and the page ends above it, so it never covers an
@@ -778,7 +823,7 @@ judged were still waiting their turn for a frame after it. So:
 
 `tools/phone_guard_test.py` tries all of it on the PC build, from a phone
 that never types the code and from one that has, and fails on the program
-as it was before (`walk.yml`, after the walk). Two of its scenarios are the
+as it was before (`walk.yml`, through `tools/pc_tests.py`). Two of its scenarios are the
 join card's: `card`, how long the one at start stays, with the console kept
 awake for it, and the console's own keys on one asked for, and `moved`, the
 network phones use going while the console is on, over a radio that only
@@ -788,6 +833,8 @@ console kept awake by its own arrows alone, one that goes idle with a group
 game up, and one woken by a finger on its glass. And `slow` is a console
 whose frames are 300ms longer, sent a PIN and a name typed, a PIN tapped on
 the touch pad and a group's answers, each all at once: all of it arrives.
+`asked` is the network going with phones on it: the question, on the screen
+and on the remote, and a group game kept out of its way.
 `seat` is a phone that slept: it is back on a new connection before the
 console finds the old one dead, and **a connection that closes empties a
 seat only when no other has it** (`handle()` in `HostPhonesMessages.cpp`).
@@ -950,7 +997,7 @@ sentence was, and the instructions of games were cut in every language
 so far that they touch, and keeps Hindi's lines further apart for its marks
 (`closestLines()`). So is Name one's list of answers, all 24 of them at the most
 (`AnswerGrid.h`). `test/host/party_stage_test.cpp` draws the real games'
-list and lobbies in five languages on a television and on a 4:3 panel and
+list and lobbies in six languages on a television and on a 4:3 panel and
 holds both, with a floor on how small the letters may get and a clear row
 of pixels between any two lines; run with a
 folder's name it writes every one of those screens there, and **they are
@@ -1043,7 +1090,10 @@ is on a network, and is started for the clock before that -- so About does
 not say otherwise), `RadioDuty`,
 `DevicePose`, `LauncherText`, `PhoneLink`, `PlayAbilities`, `DataFiles`,
 `SystemFacts`, `ScreenTurns`, `ScreenPin` (nothing to pin on Linux; Android
-pins, `android/CLAUDE.md`), `PanelLamp`, `LevelReach` (both sliders reach the
+pins, `android/CLAUDE.md`), `HearNearby` (the radio is ours, so nothing is in
+the way of listening; Android puts location there. In a test build
+`BRAINO_HEAR=<file>` reads `permission`, `location` or `kind` from that file
+and says what a tablet would, for `walk_consoles_test.py`), `PanelLamp`, `LevelReach` (both sliders reach the
 whole device here, so Settings' captions are as on a board), `TypeZoom` (every size of text grows with a
 stretched game canvas alike; `BRAINO_TYPE_ZOOM=tablet` shows the Android
 tablets' sizes, from `TypeZoomTablet.h`), `SecretStore` (sealed, or in memory only where
@@ -1188,10 +1238,38 @@ resolution, supersampled; a board declines and draws its one-bit masks.
 The outlines are generated with the masks, by `tools/gen_chess_sprites.py`
 and `tools/gen_body_art.py`, so the two cannot disagree about the shape.
 
-**What is still blocks, and why.** The flags and state maps are bitmaps
-(`map-n-flag`) at the size the 2.8-inch panel shows them, so at 2x they are
-their own pixels doubled; sharper ones need bigger artwork, which is flash
-on every board.
+**Nor are the flags and the state maps.** `map-n-flag`'s are 80x60 and 96x96,
+made for the 2.8-inch panel; Linux and Android carry the same ones made again
+from the original drawings, 640x480 in up to 64 colours and as outlines, and a
+board carries none of it. `Ui::drawCountryImage*()` offers each picture to
+`PanelArt::drawImage()` with its box; `src/HostPictureArt.cpp` finds which
+picture the pointer is in the library's tables, and `src/HostFlagArt.cpp`
+draws it as large as fits the box, averaged down or blended up. The group
+games' quiz asks `HostFlagArt` itself, by code. A screen draws its flag again
+with every answer, so the last picture is kept at the size it was drawn (8 MB
+at the most, `HostFlagArt::KEPT`), and its rows go to the panel through
+`TFT_eSPI::solidRow()`, which works out the clip and the turn once a row: on
+the Pi Zero W's one core a pixel at a time took longer than the drawing.
+**The file is checked as it is read** (`HostFlagArt::find()`,
+`HostInflate.h`): nothing in it is taken for a size or a place that is not
+inside it. Hawaii's outline leaves out the reefs past Kauai (`WEST_END` in the
+script), or its islands are a quarter of the box. The large drawings are the
+newer ones, so about forty of the 195 country flags differ a little from a
+board's, nearly all in a shade: Honduras, navy blue again since January 2026
+and turquoise in `map-n-flag`, is the plainest. **Minnesota and Utah are the
+new flags of 2024 at every size** (`HostFlagArt::newer()`, issue 434):
+`map-n-flag` still has the old two, so they are drawn from the large ones even
+at a UI scale of 1. No board carries State Flags. `tools/gen_sharp_art.py`
+writes `art/flags.bin`, which the assembler copies into the program
+(`src/HostFlagFile.cpp`), and `src/HostStateMapArt.cpp`; run it when
+`map-n-flag` gains a flag, and `sharp_art_test` fails until it has one. The
+originals are not in the repository: the script says which commits of which
+projects they are, and stops at a file that is another one. It also writes
+`test/host/small_flags.h`, the small flags in eight by six colours, by which
+`sharp_art_test` notices two large ones under each other's names. At a UI scale of 1 the small ones are drawn, as every
+other picture's are.
+
+**What is still blocks.** Sign ABC's hands, which are `map-n-flag`'s own.
 
 Everything else reads that one answer:
 
@@ -1668,7 +1746,8 @@ in `SetupFlow.h`: a new step goes in one of them or the walk fails), and Next
 cannot be pressed on Wi-Fi with no network, nor on the naming with no console
 named (`SETUP_WAITS`). A second `braino` runs beside it for that, on a 320x240
 panel held upright. Its own setup's four buttons are each pressed just inside
-their edges, a dimmed Next too, and it is left by Leave setup. Then the first
+their edges, a dimmed Next too, and it is left by Leave setup. Both ways of
+playing Mix Bag are then played on it to their end. Then the first
 one's setup hears it, over a `BRAINO_BLE_LOOPBACK` folder of the run's own,
 names it on Nearby's screen and comes back with Home. Set up again
 is walked too, and gives a player *Scores and other apps*, which must bring
@@ -1685,6 +1764,11 @@ cmake -S host -B build/walk -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBRAINO_TEST_HOOK
 cmake --build build/walk --target braino -j
 python3 tools/walk_test.py build/walk/braino --shots out/
 ```
+
+The walk is in sections (`--only guest`, and so on; `SECTIONS`), each from a
+new console and each complete by itself, and `--games chess,ludo` opens those
+games' tiles alone. `python3 tools/pc_tests.py build/walk/braino` runs every
+section and every other test of the PC build side by side, as CI does.
 
 `--pose landscape` gives the program a motion sensor (`BRAINO_POSE`), so every
 header must also offer the rotation lock, and pressing it must turn Auto off
@@ -1742,7 +1826,8 @@ for `BRAINO_TEXT=board` with `BRAINO_FIT_LOG=1`, whose lines `--program-log`
 keeps. It walks with no console profile. **`tools/walk_consoles_test.py`
 starts the consoles that lack something**, on the walk's own `Console` and
 `Walk`: the Raspberry Pi Zero 2 W's profile, with Portrait and a half turn
-already in its `nvs.txt`, and, with `--apps`, the Meta Portal+'s. It reads
+already in its `nvs.txt`, the RG40XX V's on a 640x480 panel (no emulator has
+that machine, so this is its test), and, with `--apps`, the Meta Portal+'s. It reads
 what the setup, the tour, Settings, the launcher, a player's list and About
 say, and fails on an orientation or a card's games where there are none --
 and, on a start with no profile, on not finding them where there are. A
@@ -1939,10 +2024,17 @@ Environment variables, all off by default. **Configure with
   of the next line -- a Hindi line too close to the one above it), or across
   an outline drawn before it (`src/HostFit.h`). Use it with
   `BRAINO_TEXT=board`. `tools/about_fit_test.py` reads it to turn every
-  About page in all five languages at 320x240 and 480x320, to the last one
+  About page in all six languages at 320x240 and 480x320, to the last one
   -- the log also says each page counter drawn, `[fit] counter 3/19` -- as
   three kinds of console, and fails on any of those but the first: About is the screen it was written for, after a
-  Hindi page ran onto Prev and Next (issue 58).
+  Hindi page ran onto Prev and Next (issue 58). With the typeface a line is
+  as tall as its ink, Hindi's marks counted: `tools/quiz_fit_test.py` plays
+  every quiz that keeps a level so, with a tablet's text
+  (`BRAINO_TYPE_ZOOM=tablet`), and fails when something is drawn over a line
+  of words (issue 436). A cover is said when the frame is over, so words
+  cleared and written again are none, and what was said is forgotten at
+  `@open`, so one game's cover never hides the next one's
+  (`test/host/fit_log_test.cpp`).
 - `BRAINO_ANSWER_AS=board` makes About's words an ESP32 board's -- the Wi-Fi
   password readable in flash, a card game stopping the Wi-Fi -- and
   `=keyless` those of a device with no key to seal the password with
@@ -2243,7 +2335,11 @@ memory with no output, and every flip is a no-op -- and sends Braino's
 output to the serial console as well as `braino.log`.
 `tools/pi_qemu_smoke.sh` types `identify` into that console until the
 reply comes, and fails unless it carries a `+linux-` version and, given
-`BRAINO_EXPECT_COMMIT`, that commit. Nothing on a card sets either: the
+`BRAINO_EXPECT_COMMIT`, that commit. **A crash there is a second start**:
+init starts Braino again within seconds and the new one answers, so the
+script, and `tools/driver_pi.py` while it plays the tests, fail on
+`braino: starting Braino` said twice; `tools/pi_crash_test.py` kills a
+program at each moment that could hide it. Nothing on a card sets either: the
 command line on the boot partition does not carry it, and a real board
 starts exactly as before. **Do not make `BRAINO_DISPLAY=none` reachable any
 other way**; a console that silently draws nowhere is a dark television
@@ -2381,6 +2477,7 @@ computes a sample, it has stopped being a stand-in.
 
 ```bash
 build/host/braino-sounds out/codec        # one WAV per cue, plus sequences
+build/host/braino-sounds out/wooden 1     # the same of another set of sounds
 build/host/braino-sounds-dac out/dac      # as the 8-bit built-in DAC plays them
 build/host/braino-sounds --check          # the same renders, judged
 build/host/braino-sounds --bench          # time per generated sample
@@ -2393,7 +2490,19 @@ hears. The sequences (a held piano key, a key pressed twice, a Ludo walk,
 the find alert) are played on the device's own timeline, the generator a
 DMA ahead of the speaker, because that is where a held note is decided.
 This is how the sound set chosen on 2026-11-15 was auditioned; a cue is
-changed by ear here first, then on a board.
+changed by ear here first, then on a board. The column `loud dB` is what a
+sound level meter would say, and is what to compare two sounds by: a square
+and a sine of one peak are far apart.
+
+**The sets beside the default are in `src/soundsets/`, listed in
+`src/HostSoundSets.cpp`**
+(`src/hal/SoundSets.h` is the interface; `src/hal/CLAUDE.md`, "Sound", has the
+rules). `braino-sounds` carries them all and `--check` judges every one, in `ci.yml` too;
+`braino-sounds-dac` has the default alone, like the board it stands for. Their
+names and the control's words are in `src/HostSoundSetWords.h`, which
+`tools/lang_catalog.py` keeps out of the boards' language tables.
+`sound/SoundMeasure.h` is what plays and measures a cue, for these programs and
+for `test/host/sound_sets_test.cpp`.
 
 ## Known differences from a board
 

@@ -26,8 +26,9 @@ namespace HostParty {
 struct Door {
     bool looking = false;            // for a network, so there is no code yet
     unsigned phones = 0;             // with the page open, joined or not
+    std::string first;               // "Join this phone to <network>.", when the code is no use before that
     std::vector<std::string> how;    // under the first step: the address, or the network and its password
-    bool operator==(const Door& o) const { return looking == o.looking && phones == o.phones && how == o.how; }
+    bool operator==(const Door& o) const { return looking == o.looking && phones == o.phones && first == o.first && how == o.how; }
 };
 
 /* `card` is told where each game's card is, for the selector. */

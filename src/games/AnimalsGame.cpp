@@ -9,6 +9,7 @@
 
 #include "AnimalsGame.h"
 #include "engine/AppRegistry.h"
+#include "KnowledgeLayout.h"
 #include "ui/Lang.h"
 
 using Lang::tr;
@@ -55,57 +56,16 @@ uint8_t AnimalsGame::level() const {
  * 92px for it. So the answers are four full-width rows (206px of label
  * room, every option at font 2), the frame the knowledge games share, and
  * the fact after an answer gets a third line, which the narrower strip
- * needs. Every draw and hit test asks layoutFor() with the canvas it has
+ * needs. Every draw and hit test asks layoutNow() with the canvas it has
  * now, so a device pivoted mid-question redraws it the other way up. */
 namespace {
-struct Layout {
-    int16_t panelX, panelY, panelW, panelH;   // the question panel
-    int16_t buttonX, buttonTop, buttonW, buttonH;
-    uint8_t cols;                             // answers per row
-    int16_t colStep, rowStep;
-    int16_t noteX;                            // the strip between panel and answers
-    uint8_t factLines;                        // lines of font 1 the fact may take there
-    int16_t headerW;                          // each half of the counters
-    bool centreNote;                          // the note centred in its strip, or at its top
-};
+using namespace KnowledgeLayout;
 
-constexpr Layout layoutFor(int16_t w, int16_t h) {
-    return h > w
-        ? Layout{12, 66, static_cast<int16_t>(w - 24), 62,
-                 12, 168, static_cast<int16_t>(w - 24), 34, 1, 0, 38,
-                 12, 3, static_cast<int16_t>(w / 2 - 10), true}
-        : Layout{20, 66, 280, 58,
-                 18, 144, 132, 38, 2, 152, 46,
-                 14, 2, 150, false};
-}
+/* The layout for the language of now. */
+Layout layoutNow(int16_t w, int16_t h) { return KnowledgeLayout::layoutNow(w, h, Ui::Type::Caption); }
 
-/* The note strip runs from the panel's bottom edge to the first answer, so
- * the panel may not grow downwards without the strip moving -- which is why
- * it is derived rather than typed in twice. */
-/* The counters' clear rect ends two rows above the question panel. It was
- * a typed-in 36 rows from y=33, which reached y=68 while the panel starts
- * at y=66: every answer redrew the counters and took the top of the panel
- * with them, so the question looked cut off under the header. Level is
- * font 2 at y=35 and Correct font 1 at y=52, 8 rows tall. */
-constexpr int16_t HEADER_Y = 33;
-constexpr int16_t headerH(const Layout& l) { return static_cast<int16_t>(l.panelY - 2 - HEADER_Y); }
-static_assert(HEADER_Y + headerH(layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT)) >= 52 + 8 &&
-                  HEADER_Y + headerH(layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH)) >= 52 + 8,
-              "the counters' clear rect does not cover Correct and Best");
-constexpr int16_t noteTop(const Layout& l) { return static_cast<int16_t>(l.panelY + l.panelH + 1); }
-constexpr int16_t noteH(const Layout& l) { return static_cast<int16_t>(l.buttonTop - noteTop(l) - 1); }
-
-constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
-constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH);
-static_assert(LAND.buttonTop + LAND.rowStep + LAND.buttonH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_HEIGHT &&
-                  PORT.buttonTop + 3 * PORT.rowStep + PORT.buttonH + Ui::BUTTON_SHADOW_DY <= GAME_CANVAS_WIDTH,
-              "the answers would leave the canvas");
-static_assert(LAND.panelH >= 3 * 18 && PORT.panelH >= 3 * 18,
-              "the question panel cannot hold three lines of font 2");
-/* Fact lines are 10px apart and font 1 is 8px tall. */
-static_assert(noteH(LAND) >= (LAND.factLines - 1) * 10 + 8 && noteH(PORT) >= (PORT.factLines - 1) * 10 + 8 &&
-                  noteH(LAND) >= 16 && noteH(PORT) >= 16,
-              "the note strip cannot hold its prompt or its fact");
+constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT, false, Ui::Type::Caption);
+constexpr Layout PORT = layoutFor(GAME_CANVAS_HEIGHT, GAME_CANVAS_WIDTH, false, Ui::Type::Caption);
 /* What animals_course_test.cpp holds the course to, against these: a question
  * in three lines of 36 characters (landscape) or 25 (portrait: 200px at
  * font 2's widest common advance, 8px), a fact in two lines of 48 (288px at
@@ -114,11 +74,10 @@ static_assert(noteH(LAND) >= (LAND.factLines - 1) * 10 + 8 && noteH(PORT) >= (PO
 static_assert(PORT.panelW - 16 >= 25 * 8 && PORT.noteX + 36 * 6 <= GAME_CANVAS_HEIGHT - PORT.noteX &&
                   PORT.buttonW - 10 >= 20 * 8,
               "the portrait layout is narrower than animals_course_test allows for");
-static_assert(LAND.factLines <= 3 && PORT.factLines <= 3, "drawNote() wraps into three lines at most");
 }  // namespace
 
 Rect AnimalsGame::answerRect(uint8_t index, int16_t w, int16_t h) const {
-    const Layout l = layoutFor(w, h);
+    const Layout l = layoutNow(w, h);
     const int16_t col = index % l.cols;
     const int16_t row = index / l.cols;
     return Rect{static_cast<int16_t>(l.buttonX + col * l.colStep),
@@ -126,12 +85,12 @@ Rect AnimalsGame::answerRect(uint8_t index, int16_t w, int16_t h) const {
 }
 
 Rect AnimalsGame::questionRect(int16_t w, int16_t h) const {
-    const Layout l = layoutFor(w, h);
+    const Layout l = layoutNow(w, h);
     return Rect{l.panelX, l.panelY, l.panelW, l.panelH};
 }
 
 Rect AnimalsGame::noteRect(int16_t w, int16_t h) const {
-    const Layout l = layoutFor(w, h);
+    const Layout l = layoutNow(w, h);
     return Rect{l.noteX, noteTop(l), static_cast<int16_t>(w - 2 * l.noteX), noteH(l)};
 }
 
@@ -295,7 +254,7 @@ void AnimalsGame::drawQuestion(Ui::Renderer& tft) {
  * whole before either is written rather than relying on an opaque background
  * colour behind the glyphs. */
 void AnimalsGame::drawNote(Ui::Renderer& tft) {
-    const Layout l = layoutFor(tft.width(), tft.height());
+    const Layout l = layoutNow(tft.width(), tft.height());
     const Rect r = noteRect(tft.width(), tft.height());
     tft.fillRect(r.x, r.y, r.w, r.h, Ui::bg());
     tft.setTextDatum(TC_DATUM);
@@ -331,7 +290,7 @@ void AnimalsGame::drawNote(Ui::Renderer& tft) {
 void AnimalsGame::renderDynamic(AppContext& host) {
     Ui::Renderer& tft = host.display();
     const int16_t w = tft.width(), h = tft.height();
-    const Layout l = layoutFor(w, h);
+    const Layout l = layoutNow(w, h);
 
     if (!drawnQuestion_) {
         drawQuestion(tft);

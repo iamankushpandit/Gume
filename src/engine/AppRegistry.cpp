@@ -36,6 +36,12 @@ public:
     void begin(GameHost&) override {}
     void update(GameHost&, const TouchPoint&) override {}
 };
+/* One for all of them: a static inside Seat<> is one for each game left out,
+ * sixteen bytes of RAM apiece on a board. */
+inline Game& absentGame() {
+    static AbsentGame absent;
+    return absent;
+}
 
 /* A game's place in the arena -- or, for a game this image leaves out, none:
  * the second form never names the game's constructor, so nothing of the game
@@ -44,10 +50,7 @@ template <class T, bool Built> struct Seat {
     static Game& in(GameInstances& games) { return games.playable.use<T>(); }
 };
 template <class T> struct Seat<T, false> {
-    static Game& in(GameInstances&) {
-        static AbsentGame absent;
-        return absent;
-    }
+    static Game& in(GameInstances&) { return absentGame(); }
 };
 
 Game& ticTacToe(GameInstances& games) { return Seat<TicTacToeGame, GameBuild::has("tictactoe")>::in(games); }
@@ -103,10 +106,14 @@ Game& crossword(GameInstances& games) { return Seat<CrosswordGame, GameBuild::ha
 Game& botany(GameInstances& games) { return Seat<BotanyGame, GameBuild::has("botany")>::in(games); }
 Game& humanBody(GameInstances& games) { return Seat<HumanBodyGame, GameBuild::has("humanbody")>::in(games); }
 Game& animals(GameInstances& games) { return Seat<AnimalsGame, GameBuild::has("animals")>::in(games); }
-/* These six are built in the arena as they are opened (engine/ScreenArena.h),
+Game& mixBag(GameInstances& games) { return Seat<MixBagGame, GameBuild::has("mixbag")>::in(games); }
+Game& bodySystems(GameInstances& games) { return Seat<BodySystemsGame, GameBuild::has("bodysystems")>::in(games); }
+Game& likho(GameInstances& games) { return Seat<LikhoGame, GameBuild::has("likho")>::in(games); }
+/* All but Profiles are built in the arena as they are opened (engine/ScreenArena.h),
  * so for them game() constructs a fresh screen: it is called once per visit,
  * by BrainoApp::enterApp(), and leaveActiveGame() destroys it. */
 Game& scores(GameInstances& games) { return games.systemScreens.open<ScoresApp>(); }
+Game& progress(GameInstances& games) { return games.systemScreens.open<ProgressApp>(); }
 Game& profiles(GameInstances& games) { return games.profile; }
 Game& settings(GameInstances& games) { return games.systemScreens.open<SettingsApp>(); }
 Game& wifi(GameInstances& games) { return games.systemScreens.open<WifiApp>(); }
@@ -118,22 +125,26 @@ Game& wasmApps(GameInstances&) { return wasmApp(); }
 Game& expansions(GameInstances&) { return expansionsApp(); }
 #endif
 
-AppDefinition metadataCatalogApp(const AppMetadata& metadata, Game& (*instance)(GameInstances&),
+constexpr AppDefinition metadataCatalogApp(const AppMetadata& metadata, Game& (*instance)(GameInstances&),
                                  bool followsLayout = false) {
     return AppDefinition{&metadata, nullptr, nullptr, nullptr,
                          false, followsLayout, LauncherIcon::About, APP_CAP_NONE, instance};
 }
 
-AppDefinition systemApp(const char* id, const char* title, const char* subtitle,
+static_assert(APP_CAP_ADMIN_ONLY <= 0xFF, "an app's capabilities are kept in a byte");
+
+constexpr AppDefinition systemApp(const char* id, const char* title, const char* subtitle,
                         LauncherIcon icon, Game& (*instance)(GameInstances&),
-                        uint32_t capabilities, bool followsLayout = false) {
+                        uint8_t capabilities, bool followsLayout = false) {
     return AppDefinition{nullptr, id, title, subtitle,
                          true, followsLayout, icon, capabilities, instance};
 }
 
 }
 
-const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
+/* constexpr, so that a row that is not a constant does not compile: one such
+ * row and the whole table is in RAM again. */
+constexpr const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
     metadataCatalogApp(memoryAppMetadata(), memory),
     metadataCatalogApp(moneyAppMetadata(), money),
     metadataCatalogApp(flagAppMetadata(), flag),
@@ -202,10 +213,17 @@ const AppDefinition APP_REGISTRY[APP_REGISTRY_COUNT] = {
     metadataCatalogApp(botanyAppMetadata(), botany),
     metadataCatalogApp(humanBodyAppMetadata(), humanBody),
     metadataCatalogApp(animalsAppMetadata(), animals),
+    metadataCatalogApp(mixBagAppMetadata(), mixBag),
+    metadataCatalogApp(bodySystemsAppMetadata(), bodySystems),
+    metadataCatalogApp(likhoAppMetadata(), likho),
     /* Follows layout: every rect is measured against the live panel, and the
      * practice chart is the one screen here that is better tall. */
     systemApp("scores", "Scores", "Best & worst.", LauncherIcon::Scores, scores,
               APP_CAP_SCORES, true),
+    /* How each player is getting on: the administrator's alone, so no tile,
+     * no search result and no way in for anybody else. */
+    systemApp("progress", "Progress", "Only for you.", LauncherIcon::Progress, progress,
+              APP_CAP_SCORES | APP_CAP_ADMIN_ONLY),
     systemApp("settings", "Settings", "Device prefs.", LauncherIcon::Settings, settings,
               APP_CAP_DEVICE_STATUS | APP_CAP_DEVICE_SETTINGS | APP_CAP_FACTORY_RESET |
               APP_CAP_ADMIN_ONLY),

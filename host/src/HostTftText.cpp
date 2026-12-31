@@ -236,9 +236,13 @@ void TFT_eSPI::blendArt(int32_t x, int32_t y, int32_t dx, int32_t dy, const uint
     const int32_t ay = vpDatum_ ? y + vpY_ : y;
     const int32_t px = ax * scale_ + dx, py = ay * scale_ + dy;
     beginShape('M', px, py, w, h, color);
-    for (int32_t j = 0; j < h; ++j) {
+    /* Only the part inside the viewport: blendReal() would refuse the rest a
+     * pixel at a time, and a picture is often drawn through a small one. */
+    const int32_t i0 = std::max<int32_t>(0, vpX_ * scale_ - px), i1 = std::min(w, (vpX_ + vpW_) * scale_ - px);
+    const int32_t j0 = std::max<int32_t>(0, vpY_ * scale_ - py), j1 = std::min(h, (vpY_ + vpH_) * scale_ - py);
+    for (int32_t j = j0; j < j1; ++j) {
         const uint8_t* row = alpha + j * w;
-        for (int32_t i = 0; i < w; ++i) {
+        for (int32_t i = i0; i < i1; ++i) {
             if (row[i]) blendReal(px + i, py + j, color, row[i]);
         }
     }
@@ -273,6 +277,8 @@ int32_t TFT_eSPI::ttDraw(const char* text, int32_t x, int32_t y, uint8_t font, i
             }
         }
         const int32_t rowsAbove = (-above + d - 1) / d;
+        ttAbove_ = rowsAbove;
+        ttRows_ = rowsAbove + (below + d - 1) / d;
         fillRectQuiet(x, y - rowsAbove, w, rowsAbove + (below + d - 1) / d, textBg_);
     }
     const int32_t ax = vpDatum_ ? x + vpX_ : x;
@@ -466,6 +472,8 @@ int16_t TFT_eSPI::drawString(const char* text, int32_t x, int32_t y, uint8_t fon
         default: break;
     }
     int32_t advance = 0;
+    ttAbove_ = 0;
+    ttRows_ = h;
     if (ttAdvance(text, font) >= 0) {
         advance = ttDraw(text, x, y, font, w, h);
     } else {
@@ -476,7 +484,8 @@ int16_t TFT_eSPI::drawString(const char* text, int32_t x, int32_t y, uint8_t fon
         }
     }
     notePagerLabel(text, x, y, advance, h);
-    HostFit::drawn(text, font, x + (vpDatum_ ? vpX_ : 0), y + (vpDatum_ ? vpY_ : 0), advance, h,
+    /* As tall as its ink: a Hindi line stands above and below its cell. */
+    HostFit::drawn(text, font, x + (vpDatum_ ? vpX_ : 0), y - ttAbove_ + (vpDatum_ ? vpY_ : 0), advance, ttRows_,
                    vpX_, vpY_, vpW_, vpH_);
     return static_cast<int16_t>(advance);
 }

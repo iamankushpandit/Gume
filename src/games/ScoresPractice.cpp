@@ -27,6 +27,7 @@
 #include "ScoresApp.h"
 #include "ScoresLayout.h"
 #include "engine/AppRegistry.h"
+#include "engine/QuizQuestion.h"
 #include "games/PracticeGames.h"
 #include "hal/Clock.h"
 #include "ui/Lang.h"
@@ -269,6 +270,8 @@ void ScoresApp::renderPracticeDetail(Ui::Renderer& tft, int16_t sW, int16_t sH) 
     /* The heading: which view, and whose game. */
     if (practiceView_ == 0) {
         snprintf(line, sizeof(line), "%s", tr("Overall"));
+    } else if (g.subjects) {
+        snprintf(line, sizeof(line), "%s", tr(g.name(practiceView_)));
     } else {
         snprintf(line, sizeof(line), tr("Level %u"), static_cast<unsigned>(practiceView_));
     }
@@ -283,7 +286,9 @@ void ScoresApp::renderPracticeDetail(Ui::Renderer& tft, int16_t sW, int16_t sH) 
 
     /* What the view is, and how to read the chart. The legend is the one
      * that gives way: the level's name says what was practised. */
-    const char* sub = practiceView_ == 0 ? tr("every level together")
+    const char* sub = practiceView_ == 0 ? tr(g.subjects ? Quiz::everySubject()
+                                                         : Lang::key("every level together"))
+                                         : g.subjects ? ""
                                          : (g.name ? tr(g.name(practiceView_)) : "");
     const char* legend = tr("bars: % right  dots: time each");
     const int16_t subW = tft.textWidth(sub, Ui::Type::Caption);

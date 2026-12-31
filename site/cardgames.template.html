@@ -232,7 +232,10 @@
       <code>mygame</code>. The inner one has to be named exactly like the
       <code>id</code>, or Braino passes the game over.</li>
     <li><b>Copy the two files</b> into it, <code>game.txt</code> and
-      <code>game.wasm</code>. They keep these names in every game.</li>
+      <code>game.wasm</code>. They keep these names in every game. A game that reads
+      files of its own, <code>data1.bin</code> and on, has them here too, and its
+      <code>game.wasm</code> has to name them: in a copy of Braino&rsquo;s repository,
+      <code>python tools/game_maker/card.py files</code> and the folder does it.</li>
     <li><b>Put the card in the console</b>, and choose the administrator as the
       player. The game joins the others on the home screen, with a small card on
       its tile. The console makes a <code>saves</code> folder beside the two files
@@ -256,8 +259,8 @@
     love to see what you made.
   </p>
   <ol class="steps">
-    <li><b>Zip the folder</b> <code>mygame</code> with its two files. That is the whole
-      game. Leave the <code>saves</code> folder out: those are your scores.</li>
+    <li><b>Zip the folder</b> <code>mygame</code> with everything you put in it, its
+      data files too. That is the whole game. Leave the <code>saves</code> folder out: those are your scores.</li>
     <li><b>Put the zip where people can download it</b>, with the C file beside it, so
       that others can read it and learn from it. GitHub is a good place.</li>
     <li><b>Post it in r/vibeesp32</b>: the link, a picture or a short video, how it is

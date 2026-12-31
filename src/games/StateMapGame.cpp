@@ -10,6 +10,7 @@
 #include "StateMapGame.h"
 #include "map_n_flag.h"
 #include "engine/AppRegistry.h"
+#include "games/StateImageQuiz.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
 
@@ -22,11 +23,11 @@ const char* StateMapGame::title() const {
 }
 
 /* Two layouts, one per canvas (Game::playsInPortrait()), in the frame Flags
- * and State Flags share. Landscape is the one this screen always had, number
- * for number, the capital's prompt and all. Portrait centres the 96x96
+ * and State Flags share. In both the outline's frame stands clear of the
+ * Level button above it (issue 415). Portrait centres the 96x96
  * outline in the same 160x120 picture zone the flag games use, so the prompt
- * and the four full-width answer rows below it land where theirs do; both
- * prompts share the one line there. Every draw and hit test asks layoutFor()
+ * and the four full-width answer rows below it land where theirs do. The two
+ * prompts share one line either way. Every draw and hit test asks layoutFor()
  * with the canvas it has now, so a device pivoted mid-round redraws the same
  * round the other way up. */
 namespace {
@@ -48,7 +49,7 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
     return h > w
         ? Layout{static_cast<int16_t>((w - IMAGE_SIZE) / 2), 52 + (120 - IMAGE_SIZE) / 2, 186, 186,
                  12, 198, static_cast<int16_t>(w - 24), 28, 1, 0, 30}
-        : Layout{112, 44, 176, 150,
+        : Layout{112, 52, 176, 176,
                  6, 186, 150, 25, 2, 158, 27};
 }
 
@@ -64,6 +65,10 @@ static_assert(PORT.imageY + IMAGE_SIZE + 2 <= PORT.promptY - 8 && PORT.promptY +
               "the portrait prompt would overlap the outline or the first answer");
 static_assert(PORT.imageY - 2 > 31 + 16 && PORT.imageX >= 10,
               "the portrait outline would cover the counters row or crowd the edge");
+static_assert(LAND.imageY - 2 >= 31 + 16 + Ui::BUTTON_SHADOW_DY &&
+                  LAND.imageY + IMAGE_SIZE + 2 <= LAND.promptY - 8 && LAND.promptY + 8 <= LAND.buttonTop &&
+                  LAND.capitalPromptY == LAND.promptY,
+              "lying down, the outline would cover the Level button or a prompt");
 }  // namespace
 
 Rect StateMapGame::imageRect(int16_t w, int16_t h) const {
@@ -94,41 +99,10 @@ void StateMapGame::startLevel() {
     deck_.reset(poolSize_);
 }
 
-bool StateMapGame::canOffer(const StateFact* cand) const {
-    if (cand == nullptr || cand == current_) return false;
-    if (!SIC::offers(ladder_.level(), cand->tier)) return false;
-    if (SIC::outlineLookalike(cand->code, current_->code)) return false;
-    // Capitals must be distinct too, since the bonus round reuses these.
-    if (strcmp(cand->capital, current_->capital) == 0) return false;
-    for (uint8_t j = 0; j < OPTION_COUNT; ++j) {
-        if (options_[j] == cand) return false;
-    }
-    return true;
-}
-
 void StateMapGame::makeOptions() {
     correctBtn_ = static_cast<uint8_t>(random(OPTION_COUNT));
-    for (uint8_t i = 0; i < OPTION_COUNT; ++i) options_[i] = current_;
-    for (uint8_t i = 0; i < OPTION_COUNT; ++i) {
-        if (i == correctBtn_) continue;
-        for (uint8_t attempt = 0; attempt < 60; ++attempt) {
-            const StateFact* cand = &STATE_FACTS[random(STATE_COUNT)];
-            if (!canOffer(cand)) continue;
-            options_[i] = cand;
-            break;
-        }
-        /* Every question of every level has three to find:
-         * test/host/state_image_course_test.cpp. */
-        if (options_[i] == current_) {
-            const uint8_t start = static_cast<uint8_t>(random(STATE_COUNT));
-            for (uint8_t k = 0; k < STATE_COUNT; ++k) {
-                const StateFact* cand = &STATE_FACTS[(start + k) % STATE_COUNT];
-                if (!canOffer(cand)) continue;
-                options_[i] = cand;
-                break;
-            }
-        }
-    }
+    StateImageQuiz::choose(ladder_.level(), true, current_, correctBtn_, options_,
+                           [](uint8_t n) { return random(n); });
 }
 
 /* A plain shuffle. State Flags used to force the capital off the button
@@ -300,9 +274,8 @@ void StateMapGame::render(AppContext& host) {
     /* A step up keeps the row full until the next state, through the capital. */
     const bool justUp = announce_ && phase_ != Phase::State;
     goal_.forget();
-    Rect dots = LevelGoal::besideButton(tierRect(w), static_cast<int16_t>(w - 8 - BONUS_W));
-    dots.y = static_cast<int16_t>(dots.y - 3);        // clear of the map's frame, which starts under the button
-    goal_.draw(tft, ladder_, justUp, dots);
+    goal_.draw(tft, ladder_, justUp,
+               LevelGoal::besideButton(tierRect(w), static_cast<int16_t>(w - 8 - BONUS_W)));
 
     if (current_ == nullptr) {
         Ui::drawLabel(tft, Rect{20, 110, static_cast<int16_t>(w - 40), 20}, tr("No states available"),

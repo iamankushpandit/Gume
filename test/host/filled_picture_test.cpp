@@ -22,16 +22,20 @@
  *     pixel, and it is never a fill, which the d-pad's selector would take
  *     for part of a control;
  *   - a pie's wedges and spokes (Percent, Fractions) end on its circle's rim
- *     (issue 173).
+ *     (issue 173);
+ *   - a shape Shape Arith takes away leaves nothing behind, wherever it stood
+ *     (issue 436).
  *
  * Build and run from the repository root:
  *   g++ -std=c++17 -O2 -Wall -Wextra -I src -I include -I host -I host/shim -DGUME_BOARD_HEADER='"boards/host.h"' test/host/filled_picture_test.cpp -o /tmp/filled_picture_test && /tmp/filled_picture_test
  */
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <vector>
 
+#include "games/ShapeArithQuiz.h"
 #include "ui/ScaledRenderer.h"
 
 namespace {
@@ -73,7 +77,13 @@ public:
     void drawCircle(int32_t, int32_t, int32_t, uint16_t) override {}
     void fillCircle(int32_t, int32_t, int32_t r, uint16_t) override { radius = r; }
     void drawTriangle(int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, uint16_t) override {}
-    void fillTriangle(int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, uint16_t) override {}
+    /* The whole box of its corners, both ends in it: no triangle is more. */
+    void fillTriangle(int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint16_t c) override {
+        const int32_t left = std::min({x0, x1, x2}), right = std::max({x0, x1, x2});
+        for (int32_t y = std::min({y0, y1, y2}); y <= std::max({y0, y1, y2}); ++y) {
+            drawFastHLine(left, y, right - left + 1, c);
+        }
+    }
     void setTextDatum(uint8_t) override {}
     void setTextColor(uint16_t) override {}
     void setTextColor(uint16_t, uint16_t, bool) override {}
@@ -148,6 +158,26 @@ void onPanel(int w, int h) {
     r.fillCircle(0, 0, R, INK);
     check(std::fabs(across - down) < 0.01f && std::fabs(across - rows.radius) <= 0.5f, w, h,
           "a pie's wedges and spokes miss the rim");
+    /* Every place on the canvas, in both sizes of shape, drawn as
+     * ShapeArithQuiz::drawShape() draws its triangle: a pixel larger. */
+    Panel taken(w, h);
+    Ui::ScaledRenderer t(taken);
+    t.configure(static_cast<int16_t>(w), static_cast<int16_t>(h), static_cast<int16_t>(cw),
+                static_cast<int16_t>(ch));
+    int left = 0;
+    for (int radius : {9, 10, 13}) {
+        for (int at = radius + 2; at < 200; ++at) {
+            const int far = radius + 1;
+            t.fillTriangle(at, at - far, at - far, at + far, at + far, at + far, INK);
+            ShapeArithQuiz::eraseShape(t, static_cast<int16_t>(at), static_cast<int16_t>(at),
+                                       static_cast<int16_t>(radius), 0);
+            for (uint16_t& p : taken.px) {
+                if (p != 0) ++left;
+                p = 0;
+            }
+        }
+    }
+    check(left == 0, w, h, "a shape taken away leaves part of itself");
     if (w == cw && h == ch) {
         Panel lines(w, h);
         for (int y = 0; y < BH; ++y) lines.drawFastHLine(BX, BY + y, BW, INK);

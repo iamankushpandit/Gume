@@ -150,6 +150,7 @@ private:
      * Name chips, so one hit test still resolves all three by range. */
     static constexpr int8_t FIND_ACTION_BASE = 8;
     static constexpr int8_t NAME_ACTION_BASE = 16;
+    static constexpr int8_t HEAR_ACTION = 24;    // the one button: HearNearby::fix()
 
     RowList rows_;
     bool rowsStale_ = true;

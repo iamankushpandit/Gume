@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**201 promises: 162 proved by a test, 19 only by hand, 20 open.**
+**230 promises: 191 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -22,15 +22,16 @@ words, and the count below is the count of the rows.
 |---|---|---|
 | plan | `ci.yml` | every `tools/check_*.py`, on every pull request |
 | host | `ci.yml` | `run_host_tests.py`: every `test/host/*_test.cpp`, built with the line it states; `test_switches_test.py` on the PC build |
-| walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then short starts as a Raspberry Pi, as a console in use and as a computer already on Wi-Fi with `walk_consoles_test.py`, then `about_fit_test.py`, `phone_guard_test.py` and `test_switches_test.py` |
-| walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, then `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
+| walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then short starts as a Raspberry Pi, as an Anbernic RG40XX V, as a console in use, as a computer already on Wi-Fi and as a tablet whose location is off with `walk_consoles_test.py`, `phone_guard_test.py` and `test_switches_test.py`, side by side (`pc_tests.py`), as much of it as the change reaches (`choose_tests.py`) |
+| walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, `about_fit_test.py`, `quiz_fit_test.py`, `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
 | build | `ci.yml` | every ESP32 image, and `check_platforms.py --elf` and `check_credits.py --map` on each |
-| esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py`; card games that go too deep sent to `env:qemu_cards`, by `wasm/stuck/on_chip.py` |
-| android | `android.yml` | the Android build, compiled for both processors |
+| esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py`; its data storage filled and one more record written, by `esp32_qemu.py storage`; then the setup and Word Search played by `walk_test.py --on esp32`, the PC's own test; card games that go too deep sent to `env:qemu_cards`, by `wasm/stuck/on_chip.py` |
+| android | `android.yml` | the Android build, compiled for both processors; then the setup and Word Search played in Google's emulator by `walk_test.py --on android`, the PC's own test; at night and before a release its sections `guest`, `admin`, `splash`, `small` and `party` as well, a job for each; and `android_crash_test.py`, which kills Braino there and fails unless the tests notice |
 | cardgames | `card-games.yml` | the card games built from source and packed |
 | card-update | `card-update.yml` | `pi_update_test.py`: the card updater, started as a double-click starts it, run on made-up card images, on Windows |
-| pi-image | `pi-image.yml` | both Raspberry Pi card images, each booted in QEMU by `pi_qemu_smoke.sh` |
-| card-image | `card-image.yml` | the RG40XX V card image |
+| pi-image | `pi-image.yml` | on every push to `dev` or `main`, and on a pull request that changes the platform (`card_inputs.py`): both Raspberry Pi card images, each booted in QEMU by `pi_qemu_smoke.sh`, which then tries players, settings and the PIN over its console with `walk_test.py --on pi`, and fails if the card had to start Braino again |
+| card-image | `card-image.yml` | the RG40XX V card image, when the Pi's are built. No emulator has that machine, so its program is tested as the PC build started with its profile, in walk above |
+| nightly | `nightly.yml` | everything above on `dev`, once a night if it changed (`ready_to_release.py`), red when something failed; none before `nightly.yml` is on `main`, from which alone GitHub starts it; on Saturdays the walks three times over on a busy runner |
 | pages | `pages.yml` | the website, generated from the firmware |
 
 The platforms column says where a test proves the promise: *source* is a rule
@@ -59,7 +60,7 @@ the board images.
 | 15 | The RG40XX V and Pi cards hold Braino and Linux only: no login, remote shell, time daemon, mDNS or IPv6, and nothing reaches out on its own | README, site, PRIVACY, DATA-FLOWS | `check_privacy.py` (Linux images stay quiet), `check_linux_images.py`; the Pi image booted by `pi_qemu_smoke.sh` | RG40XX V, Pi | plan, pi-image | test |
 | 16 | No image has a Bluetooth connection service, and an ESP32 board has no web server, ESP-NOW, mDNS or Wi-Fi access point | DATA-FLOWS | `check_privacy.py` (`check_absent_services`) | source | plan | test |
 | 17 | Never sent: player and profile names, answers, practice history, the Wi-Fi password or any location | README, site, About, PRIVACY | `check_privacy.py` (forbidden patterns, `check_beacon_reads_no_name`, `check_logs_name_no_network`) | source | plan | test |
-| 18 | Braino reads no location on any device, though Android makes it hold the permission | README, PRIVACY, DATA-FLOWS | `check_privacy.py` (`check_no_location_is_read`) | source, Android | plan | test |
+| 18 | Braino reads no location on any device, though Android makes it hold the permission | README, PRIVACY, DATA-FLOWS | `check_privacy.py` (`check_no_location_is_read`: no location service anywhere but in `BrainoHear.java`, which may ask only whether location is on) | source, Android | plan | test |
 | 19 | The Wi-Fi network's name and password are never written to a log or sent over the cable | README, SECURITY, PRIVACY | `check_privacy.py` (`check_logs_name_no_network`, which reads the console's replies too) | source | plan | test |
 | 20 | System Info's Traffic record keeps 31 days of requests, oldest dropped, with no IP, network name or place in it, and is never sent | README, About, PRIVACY, DATA-FLOWS | `traffic_log_test.cpp`: the 31 days, the capacity, and an entry with no field to hold an address | source | host | test |
 | 21 | A factory reset clears the Traffic record | README | none yet: the walk could reset the console and read the record | — | — | open |
@@ -144,7 +145,7 @@ the board images.
 | 75 | A card game cannot reach the internet | README, site, About, PRIVACY, DATA-FLOWS | `check_privacy.py` (card games reach no network: every linked call in `wasm/braino.h`) | source | plan | test |
 | 76 | A card game cannot read a player's name, the settings, the Wi-Fi details or another game's files | README, site, About, PRIVACY, DATA-FLOWS | `check_privacy.py` (`check_card_games_read_nothing_of_the_console`): the calls linked into a game may include, ask the console for and open only what is on a list, and no name, setting, Wi-Fi detail or other game's folder is on it | source | plan | test |
 | 77 | A card game draws only in its own part of the screen | README | `wasm_sandbox_test.cpp`, `wasm/sandbox/check.py` (nothing of its colour anywhere else, the top bar included) | source, PC | host, walk-cards | test |
-| 78 | A card game gets a fixed amount of memory, and one that stops answering is stopped after three seconds, one that goes too deep for its stack before it can harm the console; its screen is there again when the console wakes | README, DATA-FLOWS, SECURITY | `wasm/stuck/check.py` (games that loop at load, in `init()`, in a frame, copying, filling or growing memory, or drawing, are each stopped, and the console still answers; games that go too deep in calls, in a frame or in blocks are ended the same way), `wasm_guard_test.cpp`, `wasm_depth_test.cpp`; `wasm/stuck/on_chip.py` (the same, and one long function, on the ESP32's own code in QEMU); `wasm/sandbox/wake.py` (the screen after the lock and the saver, and a slow save that ends nothing), `wasm_picture_test.cpp` | PC, source | walk-cards, host | test |
+| 78 | A card game gets a fixed amount of memory, and one that stops answering is stopped after three seconds, one that goes too deep for its stack before it can harm the console, and one that needs more memory than is free is not started; its screen is there again when the console wakes | README, DATA-FLOWS, SECURITY | `wasm/stuck/check.py` (games that loop at load, in `init()`, in a frame, copying, filling or growing memory, or drawing, are each stopped, and the console still answers; games that go too deep in calls, in a frame or in blocks are ended the same way), `wasm_guard_test.cpp`, `wasm_depth_test.cpp`, `wasm_budget_test.cpp` (the memory worked out for four games against what they were measured to take); `wasm/stuck/no_memory.py` (wasm3 with every allocation failing in turn and with every amount of memory: no crash, nothing left behind); `wasm/stuck/on_chip.py` (the same, and one long function, on the ESP32's own code in QEMU; games too big to start, one for each of the places that can say so, and what each game that plays takes; the PC build has memory for every game and refuses none); `wasm/sandbox/wake.py` (the screen after the lock and the saver, and a slow save that ends nothing), `wasm_picture_test.cpp` | PC, source | walk-cards, host | test |
 | 79 | A loose `.wasm` outside a game's folder is neither listed nor played | README | `wasm_sandbox_test.cpp`, `wasm/sandbox/check.py` | source, PC | host, walk-cards | test |
 | 80 | The SHA-256 a game's listing names is checked before the game runs | README, site, DATA-FLOWS | `card_game_test.cpp` (a listing with a bad hash is refused), `wasm/sandbox/check.py` (a card game whose listing names another file's checksum is refused, and cannot be given to a player) | source, PC | host, walk-cards | test |
 | 81 | A card's games arrive with no restart, and taking the card out takes them away; a card changed for another is read again; a card pulled mid-game ends it with a notice, but on an ESP32 board not while the game fills the memory | README, site | By hand: put a card in a running ESP32 board and an RG40XX V, change it for another while Settings is open, open a game, pull the card. `card_look_test.cpp` holds when a board lists its card again; `braino_slots_test.cpp` runs the RG40XX V's slot script with stand-in cards, not a real slot | ESP32, RG40XX V, Android | — | hand |
@@ -152,7 +153,7 @@ the board images.
 | 83 | A card with nowhere Braino may write keeps no saves, and never sends them to the console instead: a folder for them counts only on that same card | README | `card_saves_test.cpp` (a folder counts only inside its own volume), `card_writes_test.cpp` (saves apart from the game are written and read back there, nothing beside the code) | source | host | test |
 | 84 | A two-console card game sends only numbered moves, on the same opt-in beacon | README, site, PRIVACY, DATA-FLOWS | none yet: a rule that the nearby host calls take numbers only | — | — | open |
 | 85 | The card games build from their source, and the ready card zip is that build | README | `card-games.yml` | source | cardgames | test |
-| 86 | A game given is that file, not just its name: if its `game.wasm` changes, the players it was given to lose it until the administrator gives it again, and a listing whose SHA-256 is not its file's is not played. One more than the 32 a console remembers is refused as it is ticked | README | `card_grant_test.cpp` (an approval keeps its file's hash; a changed file is taken back, and only in the administrator's session; no file but the one the administrator ticked is ever approved, with the power cut after every write and with a storage that does not take the approvals), `wasm/sandbox/check.py` (the same on the PC build: a tick with no approval, a refused game, a folder that shares a given game's key; the 33rd game, by the cable and in Profiles; and a storage that takes no change for a while), `nvs_writes_test.cpp` (on Linux and Android a change the card does not take is answered as one and undone), `sha256_stream_test.cpp` (the hash taken a piece at a time, as a look at the card takes it) | source, PC | host, walk-cards | test |
+| 86 | A game given is that file, not just its name: if its `game.wasm` changes, the players it was given to lose it until the administrator gives it again; if one of its data files does, it does not start; and a listing whose SHA-256 is not its file's is not played. One more than the 32 a console remembers is refused as it is ticked | README | `card_files_test.cpp`, `card_grant_test.cpp` (an approval keeps its file's hash; a changed file is taken back, and only in the administrator's session; no file but the one the administrator ticked is ever approved, with the power cut after every write and with a storage that does not take the approvals), `wasm/sandbox/check.py` (the same on the PC build: a tick with no approval, a refused game, a folder that shares a given game's key; the 33rd game, by the cable and in Profiles; and a storage that takes no change for a while; and a game whose data file was changed, cut short or taken away), `wasm/stuck/on_chip.py` (a changed data file, on the ESP32's own code in QEMU), `nvs_writes_test.cpp` (on Linux and Android a change the card does not take is answered as one and undone), `sha256_stream_test.cpp` (the hash taken a piece at a time, as a look at the card takes it) | source, PC | host, walk-cards | test |
 
 ## Games kept, courses and levels
 
@@ -164,7 +165,7 @@ the board images.
 | 90 | A right answer climbs one, a miss slips two, two right in three holds a player where they are | README, site | `course_test.cpp` (the ladder) | source | host | test |
 | 91 | Every question in a level comes up once before any repeats, and a missed one returns three questions later | README, site | `course_test.cpp` (the deck) | source | host | test |
 | 92 | A level too big to deal draws at random and never repeats within ten | README | `course_test.cpp`, `math_course_test.cpp` | source | host | test |
-| 93 | The wrong answers offered are the mistakes players make, never a second right answer, and every question fits where it is drawn | README | `math_course_test.cpp`, `multiplication_course_test.cpp`, `counting_course_test.cpp`, `fractions_course_test.cpp`, `percent_course_test.cpp`, `roman_course_test.cpp`, `money_course_test.cpp`, `time_course_test.cpp`, `calendar_course_test.cpp`, `number_line_course_test.cpp`, `shape_arith_course_test.cpp`, `shapes_course_test.cpp`, `fingers_course_test.cpp`, `color_mix_course_test.cpp`, `odd_one_course_test.cpp`, `sort_course_test.cpp`, `memory_course_test.cpp`, `cinnamon_course_test.cpp`, `flag_course_test.cpp`, `state_image_course_test.cpp`, `states_course_test.cpp`, `space_course_test.cpp`, `gre_course_test.cpp`, `elements_course_test.cpp`, `tracing_course_test.cpp`, `animals_course_test.cpp`, `botany_course_test.cpp`, `circuits_course_test.cpp`, `crossword_course_test.cpp`, `humanbody_course_test.cpp`, `pencil_math_course_test.cpp`, `spanish_course_test.cpp`, `word_search_course_test.cpp` | source | host | test |
+| 93 | The wrong answers offered are the mistakes players make, never a second right answer, and every question fits where it is drawn | README | `math_course_test.cpp`, `multiplication_course_test.cpp`, `counting_course_test.cpp`, `fractions_course_test.cpp`, `percent_course_test.cpp`, `roman_course_test.cpp`, `money_course_test.cpp`, `time_course_test.cpp`, `calendar_course_test.cpp`, `number_line_course_test.cpp`, `shape_arith_course_test.cpp`, `shapes_course_test.cpp`, `fingers_course_test.cpp`, `color_mix_course_test.cpp`, `odd_one_course_test.cpp`, `sort_course_test.cpp`, `memory_course_test.cpp`, `cinnamon_course_test.cpp`, `flag_course_test.cpp`, `state_image_course_test.cpp`, `states_course_test.cpp`, `space_course_test.cpp`, `gre_course_test.cpp`, `elements_course_test.cpp`, `tracing_course_test.cpp`, `animals_course_test.cpp`, `body_systems_course_test.cpp`, `botany_course_test.cpp`, `circuits_course_test.cpp`, `crossword_course_test.cpp`, `humanbody_course_test.cpp`, `pencil_math_course_test.cpp`, `spanish_course_test.cpp`, `word_search_course_test.cpp` | source | host | test |
 | 94 | A player's level in each game is kept between visits, and one player's never moves another's | README, site | none yet: a walk step setting a level with `level` as one player and reading it as another | — | — | open |
 | 95 | A step up is celebrated and a step down says nothing | README, site | none yet: the screens' cue on a ladder move | — | — | open |
 | 96 | The Scores app's practice history is kept thirty days, per player | README, PRIVACY, DATA-FLOWS | `practice_log_test.cpp` | source | host | test |
@@ -193,8 +194,8 @@ the board images.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 112 | Every system screen in English, Spanish, French, Hindi and Russian, every string translated | README, site | `check_lang.py` (each string there and within its width, and each page of the tour within its card), `tour_card_test.cpp` (a card that long is clear of what it points at), `tile_text_test.cpp` (a launcher tile's title and subtitle inside its frame, in each language's line heights, on every panel, landscape and upright), `lang_text_test.cpp` | source | plan, host | test |
-| 113 | About keeps every line inside its panel and off its buttons, and cuts no sentence, in all five languages, on the small panel and the large | README | `about_fit_test.py`: every About screen at 320x240 and 480x320 in each language, to the last one, as a Linux console, an ESP32 board and a tablet that takes no cards, on the PC build with the boards' fonts, fails on a line on a control, under the outline or over other words, and on a line of words shortened to fit. The Attaky Core's page about its modules is in no PC build and is not turned | PC | walk-cards | test |
+| 112 | Every system screen in English, Spanish, French, Hindi, Russian and Portuguese, every string translated | README, site | `check_lang.py` (each string there and within its width, and each page of the tour within its card), `tour_card_test.cpp` (a card that long is clear of what it points at), `tile_text_test.cpp` (a launcher tile's title and subtitle inside its frame, in each language's line heights, on every panel, landscape and upright), `lang_text_test.cpp` | source | plan, host | test |
+| 113 | About keeps every line inside its panel and off its buttons, and cuts no sentence, in all six languages, on the small panel and the large | README | `about_fit_test.py`: every About screen at 320x240 and 480x320 in each language, to the last one, as a Linux console, an ESP32 board and a tablet that takes no cards, on the PC build with the boards' fonts, fails on a line on a control, under the outline or over other words, and on a line of words shortened to fit. The Attaky Core's page about its modules is in no PC build and is not turned | PC | walk-cards | test |
 | 114 | The games are translated on the Linux consoles and Android, and stay English on the ESP32 boards except names and opening cards | README, site | `check_lang.py`, `party_lang_test.cpp`, `byte_format_test.cpp` (on Android 7 as well: every translated format comes out as glibc formats it, never empty) | source | plan, host | test |
 | 115 | The launcher sorts by name in the console's language, and its rail and search follow | README, site | `letter_rail_test.cpp`, `game_search_test.cpp` | source | host | test |
 | 116 | Changing the language takes effect at once, with no restart | README | none yet in CI: `walk_test.py --language` walks in a language set over the cable, and no job runs it | — | — | open |
@@ -209,7 +210,7 @@ the board images.
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
-| 123 | On a console with keys, or a phone's remote, every control on every screen can be reached and pressed | README | `walk_test.py`, `focus_math_test.cpp`, `mode_cards_test.cpp` (every card that asks how to play, whichever way was played last), `stops_test.cpp` (a board's squares follow their game's own rule at every panel width), `letter_rail_test.cpp` (every letter beside the launcher's tiles, for any number of them on any panel), `host_controls_test.cpp`, `host_frame_taps_test.cpp` and `host_input_keys_test.cpp` (in a slow frame, no arrow steps twice, and OK, Home and a page key are each one press in the order they were made, OK among the arrows too), `phone_press_test.cpp` (nor is a letter, a tap or an answer from a phone lost or joined to the next), `phone_guard_test.py` (a PIN, a name, quick taps and answers sent to a slow console all at once) | PC, source | walk, host | test |
+| 123 | On a console with keys, or a phone's remote, every control on every screen can be reached and pressed | README | `walk_test.py`, `focus_math_test.cpp`, `mode_cards_test.cpp` (every card that asks how to play, whichever way was played last, and in Hindi no line of a card on another), `stops_test.cpp` (a board's squares follow their game's own rule at every panel width), `letter_rail_test.cpp` (every letter beside the launcher's tiles, for any number of them on any panel), `host_controls_test.cpp`, `host_frame_taps_test.cpp` and `host_input_keys_test.cpp` (in a slow frame, no arrow steps twice, and OK, Home and a page key are each one press in the order they were made, OK among the arrows too), `phone_press_test.cpp` (nor is a letter, a tap or an answer from a phone lost or joined to the next), `phone_guard_test.py` (a PIN, a name, quick taps and answers sent to a slow console all at once) | PC, source | walk, host | test |
 | 124 | Swiping turns the launcher's pages on a touch screen, and never presses a game's own Prev or Next | README | `host_swipe_test.cpp`, `host_input_keys_test.cpp` | source | host | test |
 | 125 | A game a console does not play well keeps a dimmed tile, in black, white and grey, that says why | README, site | `game_needs_test.cpp`, `compatibility_test.cpp`, `grey_tile_test.cpp`, `check_contrast.py`, `check_game_libs.py`; `walk_consoles_test.py` (Maze on the Raspberry Pi: no pixel of its tile has a colour, the selector leaves nothing on it, and the table, its two headings and the answers) | source | host, plan, walk, walk-cards | test |
 | 126 | A notice covers no button on any screen, and leaves the screen as it was when it goes | README | `notice_place_test.cpp`: the home screen, each page of Profiles and the setup, on every panel size, both ways up. `walk_test.py` raises one on each screen with no top bar at 320x240 and compares the pictures before and after, and a player's Back works after one was left in a top bar. By hand, `notice "<words>"` over the cable in a game | source, PC | host, walk, walk-cards | test |
@@ -231,7 +232,7 @@ the board images.
 | 137 | The version says which device it is for after the `+`, and the update check uses the plain version | README | `check_docs.py` | source | plan | test |
 | 138 | Code made for the Attaky Core is in no other image | README | `check_platforms.py --elf` | ESP32 | build | test |
 | 139 | One `src/` for every platform, with an implementation of each interface per platform | README, site | `check_platforms.py`, `check_linux_images.py` | source | plan | test |
-| 140 | The Pi image boots and Braino answers with that image's version | README, site | `pi_qemu_smoke.sh` | Pi | pi-image | test |
+| 140 | The Pi image boots and Braino answers with that image's version | README, site | `pi_qemu_smoke.sh`; that a crash there is seen, `pi_crash_test.py` | Pi | pi-image | test |
 | 141 | The RG40XX V card starts straight into Braino and is nothing but Braino; the original card restores the handheld | README, site | By hand: boot the card, then the handheld's own card | RG40XX V | card-image | hand |
 | 142 | On Android, Home and Back lead to Braino and sleep is the tablet's | site | By hand: on the Tab A and the Portal+ | Android | android | hand |
 | 143 | Android compiles for both processors, from the same `src/` | README, site | `android.yml` | Android | android | test |
@@ -377,7 +378,6 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 
 | 190 | A game's name on the launcher is always a step of the type scale above its subtitle -- 26px over 16px or 16px over 8px, never one size -- on every panel, both ways up, in every language | CHANGELOG (issue 193), `CLAUDE.md` | `tile_text_test.cpp` (every pair a step apart; `choosePair()` gives the largest that fits for every pattern of fits, and on every panel, way up and language never two alike) | source | host | test |
 
-
 ## Elements' chart
 
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
@@ -392,9 +392,9 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 194 | Settings' Letters switch takes the A to Z letters off the home screen: the tiles take their width, the search is the first control of the header, the same size as the padlock, every player's whole name still fits beside it, and the d-pad reaches it; switched on again, all is as it was | README, CHANGELOG (issue 207) | `launcher_header_test.cpp` (the header with and without the letters at every width and set of controls; no rail and tiles to the edge on every panel); `setup_flow_test.cpp` (the tour's letters page only with them on); `walk_test.py` `check_letters_off()` (switched off from the cable, a page by keys and by touch, the search from the header by both, switched on again) | source, PC | host, walk, walk-cards | test |
 | 195 | A game that a remote can play can be answered with one, pictures included: Fractions' pies, every pad of Cinnamon while one is lit, and Mirabble's Level and Show tiles | README, CHANGELOG (issue 322) | `walk_test.py` `check_answers_with_a_remote()`: ten Fractions questions answered with arrows and OK, at least two of them pies | PC | walk, walk-cards | test |
-| 196 | Settings' Nearby tab holds everything about other consoles, each control reached with a remote: Beacon, Nearby play, Find alert and Who is here, which opens Nearby; with the beacon off the switches that ride on it refuse a press; the Sound tab has no Find alert and the Device tab no Beacon | README, CHANGELOG (issue 325) | `walk_test.py` `check_nearby_tab()` (each switch pressed by keys and read back over the cable, with the beacon on and off); `check_lang.py` (the five tabs and every label whole at 320 wide in five languages) | PC | walk, walk-cards, plan | test |
+| 196 | Settings' Nearby tab holds everything about other consoles, each control reached with a remote: Beacon, Nearby play, Find alert and Who is here, which opens Nearby; with the beacon off the switches that ride on it refuse a press; the Sound tab has no Find alert and the Device tab no Beacon | README, CHANGELOG (issue 325) | `walk_test.py` `check_nearby_tab()` (each switch pressed by keys and read back over the cable, with the beacon on and off); `check_lang.py` (the five tabs and every label whole at 320 wide in six languages) | PC | walk, walk-cards, plan | test |
 | 197 | Another console is told as nearby once, and again only after an hour away; one that drops out and comes back raises nothing; what others play and score comes in one notice at most every fifteen minutes, only if it is still so, and never with Who is playing what off | README, CHANGELOG (issue 324) | `nearby_news_test.cpp`: the first message, forty drop-outs, an hour less a second and an hour, news inside and after fifteen minutes, a change taken back, a beaten score once, the switch off and on again, the clock wrapping; `walk_test.py` `check_nearby_tab()` (the switch, by keys) | source, PC | host, walk, walk-cards | test |
-| 198 | The letters beside the games are switched by a button named Letter search, whole at 320 wide in five languages; a new Attaky Core starts with them off, any other new console with them on, and a console in use or with a choice keeps what it has | README, CHANGELOG (issue 293) | `start_levels_test.cpp` (each of the four cases); `check_lang.py` (the button's width) | source | host, plan | test |
+| 198 | The letters beside the games are switched by a button named Letter search, whole at 320 wide in six languages; a new Attaky Core starts with them off, any other new console with them on, and a console in use or with a choice keeps what it has | README, CHANGELOG (issue 293) | `start_levels_test.cpp` (each of the four cases); `check_lang.py` (the button's width) | source | host, plan | test |
 | 199 | With a remote or keys the selector stands on what goes on after every change of screen: the first setting of each tab, the button that opened the screen just left, a PIN pad's first key and then OK, Carry on; and after the saver and the lock screen it is where it was, on every console | CHANGELOG (issue 302) | `stop_placement_test.cpp` (when it is placed, and on which control where a screen names none, for the boards' selector and the Linux one); `walk_test.py` `check_ring_after_changes()` (Settings and its tabs, the PIN pad, Wi-Fi and back, Carry on?, the saver and the lock screen, the padlock) | source, PC | host, walk, walk-cards | test |
 | 200 | A console nearby is named with a remote in one press, from twelve ready-made names, or typed on a keyboard whose arrows go round its edges, with every letter and digit in reach; a name another console has cannot be picked; nothing on either page is off the panel or on another control | README, CHANGELOG (issue 283) | `name_pad_test.cpp` (both pages on nine panels, every key reached from every other, the presses three names take); `walk_test.py` `setup_names()` (a second console named by keys from the list, then renamed on the keyboard with a letter and a digit) | source, PC | host, walk, walk-cards | test |
 
@@ -403,6 +403,115 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 201 | The check mark beside the clock means a time server has answered since the console was started: a console that kept its time through a restart, or that nobody answered, shows the exclamation mark | README | `internet_requests_test.cpp` (`markWaitsForAnAnswer`): the firmware's own network code with a date already set, asked for two days with no answer, then answered | source | host | test |
+
+## Which tests a change runs
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 202 | A change leaves out only the tests it cannot reach, the run says which and why, and a release leaves out none | README, CONTRIBUTING | `check_choose_tests.py`, `check_release_gate.py` | CI | plan | test |
+
+## What a build is made of
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 203 | A changed board header builds every source file again, on a developer's machine and from the objects CI keeps | PORTING | `check_boards.py` (the hash moves for the boards that read the header and no other) | ESP32 | plan | test |
+
+## The sets of sounds
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 204 | On a Raspberry Pi, the RG40XX V, a PC and an Android tablet there are eight sets of sounds, and "As the theme" plays the one that fits the theme that is on; a sound means the same in every set and is about as long and as loud, the console's own set is as it always was, and the ESP32 boards have that one alone | README | `sound_sets_test.cpp`: a print of every sound of the console's own set, made before there were others; and each other set, sound by sound: it is there, it rises or falls as its meaning does, the piano's and Cinnamon's pitches are kept, and its length and its loudness to the ear are near the default's, with nothing clipped; right ends at least an octave above wrong in each; every theme has a set and plays it, and a set that has gone leaves the default. `walk_test.py`: the Sound tab's arrows go round the sets and back, the name plays a sample and changes nothing, a finger on the edge of the volume's buttons or of the arrows under them works that one alone, and the cable sets one and refuses one that is not there. `check_platforms.py`: no board is given the sets, and with `--elf` no board's image has a symbol of them | source, PC, ESP32 | host, plan, build, walk, walk-cards | test |
+
+## Trace and Cursive
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 205 | Every printed letter and digit in Trace begins where school handwriting guides begin it, with its strokes in their order, and so does every word made of them | README | `trace_order_test.cpp` (all 62, against the list written from the guides; every word's strokes fit) | source | host | test |
+| 206 | In Trace and Cursive a copy of the letter stands where the hand is not and every button where it is; the buttons do not answer while somebody traces nor for half a second after; a player says once which hand, for both games, and Guest is asked each time; changing it keeps what was traced | README | `tracing_hand_test.cpp` (each hand and both ways up: nothing overlaps or leaves the canvas, the copy never on the hand's side; the sleep; the stored answer), `tracing_press_test.cpp` (the real screen pressed and drawn: the finger that answers traces and presses nothing until it is off, a resistive panel's gaps included; the copy painted piece by piece is the copy painted whole, for every letter, and no button or copy is touched by the letter's own drawing), `walk_test.py` (`trace_by_keys()`, `trace_by_touch()`, `cursive_by_keys()`, `cursive_by_touch()`: both hands, a letter to its end, the hand changed in the middle of it; `check_hand_is_kept()` as Guest and as a player) | source, PC | host, walk | test |
+
+## Mix Bag
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 207 | Mix Bag asks every quiz a player has and never one hidden from them; its subjects take turns, no quiz comes twice running, a missed question comes back, and every question has one right answer among four; a quiz added later is asked with no change to Mix Bag, and one left out fails a check | README | `mix_bag_test.cpp`, `check_catalog.py` | source | host, checks | test |
+| 208 | Mix Bag ends at the fifth wrong answer in either mode, its two minutes leave out time away and the look at an answer, its score is the right answers, and its chart counts what was asked | README, CHANGELOG (issue 288) | `mix_bag_test.cpp`, `walk_test.py` (a game of each to its end by keys and by touch, and again on a small console held upright) | source, PC | host, walk | test |
+| 209 | Mix Bag has ten levels of its own, each asking every quiz one level harder, and changes no quiz's level; its answers are whole in their buttons in six languages | README, CHANGELOG (issue 288) | `mix_bag_test.cpp`, `answers_whole_test.cpp` | source | host | test |
+| 210 | Mix Bag says why an answer is right in full: every quiz's explanation whole and clear of the question, in six languages, lying down and upright; the best score is stored with the answer that makes it; and a press meant to go on, as Timed goes on by itself, answers nothing | CHANGELOG (issue 288) | `mix_bag_play_test.cpp` | source | host | test |
+
+## How a player is getting on
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 211 | Progress is only for the administrator: no player has its tile, finds it in the search, can open it or can be given it, whatever is stored, and it is not there again after the saver, sleep or a lock. Scores stays the administrator's to give | README, PRIVACY, DATA-FLOWS, Progress | `phone_guard_test.py` (progress): as a player given Scores with a tick for Progress written into the storage, as one given neither, and as Guest; `walk_test.py`; `check_privacy.py` | source, PC | checks, walk, walk-cards | test |
+| 212 | The numbers Progress shows are the sums of what was played, a game a week, for eight weeks, and Guest's play is not kept | README, PRIVACY | `play_record_test.cpp`: 40 records of 75 made-up days against a plain list; `phone_guard_test.py` (progress): answers given are the answers shown | source, PC | host, walk | test |
+| 213 | Every suggestion in Progress is a rule that is written down, over a table that has every level of every course once, names only games this console plays, and never tells a player who does as well as before that it got harder | README, CHANGELOG | `play_insight_test.cpp` | source | host | test |
+| 214 | Progress never leaves the console: a phone that is its remote is told no name, number or word of it, and the cable and the log say nothing of it | README, PRIVACY, DATA-FLOWS, Progress | `phone_guard_test.py` (progress) reads every message to the phone and every reply; `check_privacy.py` (`check_play_record_stays_put`) | source, PC | checks, walk | test |
+
+## Flags and state maps on a large screen
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 215 | On Linux and Android every flag and every state's outline the games ask for is drawn from the original drawing at the panel's own resolution, its shape kept, each under its own name; Minnesota's and Utah's are the flags they have had since 2024, at every size | CHANGELOG (issues 216, 434), `host/CLAUDE.md` | `sharp_art_test.cpp`: every country and state the games hold has its picture, which unpacks to its size, fits its box and reaches its sides; of every two flags, each fits map-n-flag's small one of its own name better than the other's, so two swapped fail, and Honduras, Minnesota and Utah have their own colours; each outline is filled where asking every point by itself says it is inside; plain colours stay themselves at every size; the picture kept is given for itself alone; a file cut short is refused, and one with any byte of its header, its index or a packed stream changed is never read or written outside its bytes. `fine_row_test.cpp`: a row of real pixels lands where the panel puts every other pixel, all four ways up, inside the viewport and the notice's clip | source | host | test |
+
+## Changing the console's network with phones on it
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 216 | The Wi-Fi screen asks before it takes a network from the phones on it, there and on a phone that typed the code, and on no other; Not now changes nothing; every phone is told what to do before the network goes, the serial console's `wifi` included, with the name of the one to join and never its password; the card on the television has the way back until the phones are back; a join that fails says whether the network was not found | README, PRIVACY, DATA-FLOWS | `phone_guard_test.py` (`asked`: a join refused, one that fails for its password and one for its network, one that works while the phones' dead connections stay open and silent, another from the cable, and Forget, answered on the screen and on the remote; `forgotten`: Forget with a phone on the network), `own_network_join_test.cpp` (only a join somebody said yes to takes the phones' network, and it stays until they have had time to read; a network that never answers is not found, and one that answered is not called missing), `phone_guard_test.cpp` (whose the answer is), `check_phone_page.py` (the question and the steps on the page) | source, PC | host, plan, walk | test |
+| 217 | No group game opens while the console asks that or while phones are being told, from a phone or from its tile, and no join card covers the question; and no network changes under one: the serial console refuses `wifi` while a group game is up | README | `phone_guard_test.py` (`asked`: a phone picks a game and asks for the card with the question up, the tile is pressed while phones are being told, and the cable changes the network with a game up) | source, PC | walk | test |
+
+## Words in a quiz
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 218 | On a tablet nothing is drawn over a line of words in a quiz: its prompt, its question or what it says of an answer | CHANGELOG (issue 436) | `quiz_fit_test.py`: every game that keeps a level, opened with a tablet's text on a 1024x768 panel lying down, on the PC build, in Hindi, whose letters are the tallest, at levels 1, 3, 5 and 9 and in each of the other five languages at one of those levels, and pressed three times; it fails when a box, a button, a picture or another line's ground, drawn after a line of words, still covers more than two of the panel's rows of it when the frame is over, Hindi's marks counted. A cover is said for each game by itself, and again when it grows (`fit_log_test.cpp`). One thing is allowed: six rows of a Spanish word that has a marked letter, because that game draws the mark itself. It does not see words drawn over something already there, words cut short or past the edge, a panel held upright, or a question that did not come up; `--every-level` and `--panel` try the other levels and sizes by hand | PC | walk-cards | test |
+
+## Body Systems
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 219 | Every question of Body Systems' twelve levels has its right answers and no second one, names the part or the system it is about, its text fits where it is drawn, and its places are on the body and never under one another's letters | README, CHANGELOG (issue 286) | `body_systems_course_test.cpp` (every question of every level, many shuffles of each) | source | host | test |
+| 220 | Body Systems is played with a remote's keys and with a finger: each answer is reached, the first tap on a question shows on the answer or in the words at the foot and the question goes on, nothing travels on the body while its way is being put in order, and once it is answered the ring is on Next | README, CHANGELOG (issue 286) | `walk_test.py` (levels 5 and 12, both kinds of question) | PC | walk | test |
+| 221 | The name on every part's button in Circuits is short enough for it, in every language | CHANGELOG (issue 436) | `circuits_course_test.cpp`: every part a puzzle puts on the tray, the width of its name in all five languages in the typeface it is drawn in, at every size from 320x240 to eight times that | source | host | test |
+
+## Likho
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 222 | Likho has every letter of Hindi's two sets to trace, in the order they are recited in, each ending with the line on top but for the dot of two of them, and a curve is one stroke | README | `likho_glyphs_test.cpp` (no letter missing, every stroke in its box, no more strokes or dots than the tracer holds, the line last, straight and at one height, and touching its letter; shra's loop and ri's tail the way the teacher writes them; ka's and pha's curve through the upright in one stroke, no line cut in two, in letters, syllables and words, and each letter's strokes in their order, each the way it runs), `walk_test.py` (letters traced by keys and by touch) | source, PC | host, walk | test |
+| 223 | Likho teaches each of the thirteen vowel signs in steps -- the vowel, the sign beside a letter already there, the whole syllable, then other letters -- every sign written after its letter, the short i in one stroke, and no two letters are read alike | README | `likho_glyphs_test.cpp` (every whole syllable begins with its letter's own strokes), `tracing_press_test.cpp` (every stroke of a matra has its number, inside the letter's own strip) | source | host | test |
+| 224 | Likho's words are written a syllable at a time with the line over the whole word last but for a dot below, the words with no matra first, each with how it is read and what it means | README | `likho_glyphs_test.cpp` (each letter whole, then its matra, through the word), `tracing_press_test.cpp` (every caption fits its place) | source | host | test |
+| 225 | Likho's barakhadi has a row for every letter but nga and nya, each with every matra Hindi writes on it; a row is done once every sign of it is written, and a player who leaves in the middle comes back to that sign | README | `likho_glyphs_test.cpp` (every row, its order, each sign beginning with its letter's strokes, its line last and at one height, and no two signs with one translation), `likho_rows_test.cpp` (the rules, what is stored, every box on both ways up), `tracing_press_test.cpp` (a row picked, left, taken up and finished on the real screen) | source | host | test |
+
+## What a card game keeps on a small board
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 226 | A card game's best score is kept on a small board whose memory the game fills: held while it is open and written as it closes, never over a better one; and no file of a game's that could not be read is written over | README | `card_best_score_test.cpp` | source | host | test |
+
+## A full storage on an ESP32 board
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 227 | On an ESP32 board a full storage never restarts the console: the record written longest ago makes room for the new one, a kept one is written again, and one that would have no room even so is refused with nothing lost; five players' records fit whole | README, CHANGELOG | `data_room_test.cpp`: what goes, what is refused, a year of five players; `esp32_qemu.py storage`: the ESP32's own code, its storage filled to the last block and written to again, and a record whose last bytes the flash refuses never takes the place of the whole one | source, ESP32 | host, esp32-qemu | test |
+
+## A tablet that may not listen
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 228 | Where Android will not let Braino hear other consoles -- no permission, location off, or on to a kind the device lacks -- Nearby, Settings and the setup say so and why, with one button to Android's question or page, the administrator's alone; the permission is asked only as Nearby is switched on, and listening starts again by itself | README, PRIVACY, CHANGELOG (issue 437) | `hear_nearby_test.cpp` (every case, and a stand-in for Android 9's Bluetooth service: location, permission and screen off, a restart under each, a stop that fails); `walk_consoles_test.py` (the three screens, the button and the way back, by a stand-in for Android) | source, PC | host, walk, walk-cards | test |
+
+## A heading beside its Back button
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 229 | The heading of the PIN pad stands clear of its Back button on a small console held upright, in every language | source | `check_lang.py`: the heading's width in each language against the room beside the button (`tools/lang_fit.py`) | source | plan | test |
+
+## Four different answers
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 230 | No quiz offers the same word on two of its four answers in any language, and a baby animal is asked about only in a language that has a name for it | source | `answers_whole_test.cpp`: every question of Animals, Botany, Space and Human Body in six languages, its four answers compared; `mix_bag_test.cpp`: questions of every other quiz at every level, compared the same way | source | host | test |
 
 ## Checks and tests that guard how it works
 
@@ -418,7 +527,8 @@ wrong underneath. Named here so this page lists every one.
   one tile.
 - `filled_picture_test.cpp`: a picture drawn a row or a column at a time
   (Human Body's figure, Coin Flip's coin) has no gaps on any panel, and a
-  pie's wedges and spokes end on its rim.
+  pie's wedges and spokes end on its rim; a shape Shape Arith takes away
+  leaves nothing behind.
 - `wide_line_test.cpp`: a line two pixels wide (Trace's and Cursive's
   stroke and arrows) is the lines it replaced at 1:1 and one solid band
   on a stretched canvas, meeting itself at every joint and no dearer.
@@ -463,16 +573,35 @@ wrong underneath. Named here so this page lists every one.
   firmware's own printf lines, so the two cannot be wrong together.
 - `check_on_chip_send.py`: a game sent to the ESP32 in QEMU arrives whole though
   the serial port loses a line or a reply, nothing but a piece of a file is ever
-  sent twice, and a port that loses more than three pieces fails the run.
+  sent twice, and a port that loses more than twelve pieces fails the run. The
+  games too big to start are what they are for with 90 to 130 KB free, in one
+  piece or two, so a change of a few KB does not break the trial.
 - `check_scripts.py` and `check_card_inputs.py`: every script a card image or
-  a workflow runs can run, and the card image is rebuilt when its inputs move.
+  a workflow runs can run; a card image is rebuilt when its inputs move, by a
+  pull request only when it changes the platform, and then whatever is left
+  out there is built by another job of it; one that breaks on `dev` or `main`
+  is told in an issue (`image_news.py`); it is
+  built only on a system this repository's own `dev` or `main` stored; and its
+  source bundle is not packed until `source_bundle.py` has found every licence
+  text of Braino's in it, this commit's, and the manifest saying the same.
 - `check_ci_inputs.py`: a change to what a job runs -- a script, what it uses,
-  the workflow itself -- starts that job, so no check is skipped over a change
-  to itself; and every action the workflows use runs on Node.js 24.
+  the platform's driver, the workflow itself -- starts that job, so no check is skipped over a change
+  to itself; every action the workflows use runs on Node.js 24; and only a push
+  to `main` or `dev` saves the toolchains or the compiled objects.
+- `check_choose_tests.py`: shared code and any unknown file walk everything, each
+  game's own files walk that game, documents walk nothing; a test left out that
+  plays the changed game is found; a pull request into another branch than
+  `dev` and a bundle run everything; a night that finds a fault ends red; a walk
+  that ran nothing of what it was asked for fails; a result counts a
+  second time only from a pull request of this repository that passed with
+  exactly the same files.
 - `check_walk_parts.py`: every part of the walk names the game, app or shared
   screen it covers and what it needs, and is run by the runner that leaves a
   part out, with the reason, where a platform cannot do it; every driver does
-  all a test may ask, or says why not. No emulator is started for it.
+  all a test may ask, or says why not. A platform that builds an image and
+  has neither a driver nor a stated reason fails it. No emulator is started.
+- `list_chips_test.cpp`: a chip that the edge of its list cuts takes a press on
+  the part that shows, so what the selector rings is never dead.
 - `check_screen_art.py`: a run of the mock-up generator on an unchanged tree
   changes no picture: the same pixels are not written again, and artwork or a
   font that is not the right one is refused.

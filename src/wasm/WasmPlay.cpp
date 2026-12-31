@@ -47,7 +47,9 @@
 
 #include "engine/Game.h"
 #include "hal/Sound.h"
+#include "wasm/CardFiles.h"
 #include "wasm/CardGame.h"
+#include "wasm/CardSaves.h"
 #include "wasm/WasmFiles.h"
 #include "wasm/WasmRun.h"
 #include "wasm/WasmStack.h"
@@ -77,6 +79,7 @@ namespace {
  * and a cap stops an app filling the card it came on. */
 constexpr int32_t BLOB_MAX = 512;
 constexpr int32_t BLOB_SLOTS = 4;
+constexpr int32_t CONSOLE_SLOT = BLOB_SLOTS;   // for CardSaves::Slots, after a game's own
 
 /* A host function's work, run on the console's stack (WasmStack::onConsole)
  * with its arguments here, because flash and the radio can want more stack
@@ -102,22 +105,30 @@ bool cardFile(char what) {
     return CardGame::saveName(p.file, sizeof(p.file), run.device, run.player, what);
 }
 
-/* Reads p.file into p.ptr, p.a bytes, zeroes after what was there. */
+/* Reads p.file, slot p.b, into p.ptr, p.a bytes, zeroes after what was there. */
 void cardLoad() {
     const int32_t got = WasmFiles::saveRead(appName, p.file, static_cast<uint8_t*>(p.ptr), static_cast<uint32_t>(p.a));
+    run.slots.loaded(static_cast<uint8_t>(p.b), got);
     const int32_t have = got > 0 ? got : 0;
     if (have < p.a) memset(static_cast<uint8_t*>(p.ptr) + have, 0, static_cast<size_t>(p.a - have));
 }
 
+/* Not over a file that is there and could not be read: the game was told it
+ * is empty, so what it saves knows nothing of what is in it. */
 void cardSave() {
+    if (!run.slots.mayWrite(static_cast<uint8_t>(p.b))) return;
     WasmFiles::saveWrite(appName, p.file, static_cast<const uint8_t*>(p.ptr), static_cast<uint32_t>(p.a));
 }
 
-uint32_t cardScore(bool& have) {
-    uint8_t raw[4] = {0, 0, 0, 0};
-    have = WasmFiles::saveRead(appName, p.file, raw, 4) == 4;
-    return static_cast<uint32_t>(raw[0]) | (static_cast<uint32_t>(raw[1]) << 8) |
-           (static_cast<uint32_t>(raw[2]) << 16) | (static_cast<uint32_t>(raw[3]) << 24);
+void bestFromCard() {
+    uint8_t raw[CardSaves::SCORE_BYTES] = {0, 0, 0, 0};
+    run.best.read(WasmFiles::saveRead(appName, p.file, raw, sizeof(raw)), raw);
+}
+
+void bestToCard() {
+    uint8_t raw[CardSaves::SCORE_BYTES];
+    run.best.bytes(raw);
+    if (WasmFiles::saveWrite(appName, p.file, raw, sizeof(raw))) run.best.held = false;
 }
 
 /* An app's view of a seat: wasm/braino.h's braino_seat, 16 bytes. */
@@ -169,6 +180,31 @@ bool tagFrom(const char* s, char (&out)[5]) {
     return true;
 }
 
+/* ---- the game's data files --------------------------------------------- */
+
+m3ApiRawFunction(h_file_read) {
+    m3ApiReturnType(int32_t);
+    m3ApiGetArg(int32_t, file);
+    m3ApiGetArg(int32_t, at);
+    m3ApiGetArgMem(void*, dst);
+    m3ApiGetArg(int32_t, len);
+    if (run.files == 0 && !run.saidNoFiles) {
+        run.saidNoFiles = true;
+        logLine("file_read: this game.wasm names no data files (tools/game_maker/card.py files)");
+    }
+    if (file < 1 || file > run.files || at < 0 || len <= 0 || len > CardFiles::PIECE_MAX) m3ApiReturn(-1);
+    m3ApiCheckMem(dst, static_cast<uint32_t>(len));
+    p.ptr = dst;
+    p.a = file;
+    p.b = at;
+    p.c = len;
+    cardWork([] {
+        p.result = WasmFiles::dataRead(appName, static_cast<uint8_t>(p.a), static_cast<uint32_t>(p.b),
+                                       static_cast<uint8_t*>(p.ptr), static_cast<uint32_t>(p.c));
+    });
+    m3ApiReturn(p.result);
+}
+
 /* ---- storage --------------------------------------------------------- */
 
 m3ApiRawFunction(h_store_load) {
@@ -180,6 +216,7 @@ m3ApiRawFunction(h_store_load) {
     m3ApiCheckMem(dst, static_cast<uint32_t>(len));
     p.ptr = dst;
     p.a = len;
+    p.b = slot;
     if (cardFile(static_cast<char>('0' + slot))) {
         cardWork([] { cardLoad(); });
     } else {
@@ -196,6 +233,7 @@ m3ApiRawFunction(h_store_save) {
     m3ApiCheckMem(src, static_cast<uint32_t>(len));
     p.ptr = const_cast<void*>(src);
     p.a = len;
+    p.b = slot;
     if (cardFile(static_cast<char>('0' + slot))) cardWork([] { cardSave(); });
     m3ApiSuccess();
 }
@@ -211,6 +249,7 @@ m3ApiRawFunction(h_console_load) {
     m3ApiCheckMem(dst, static_cast<uint32_t>(len));
     p.ptr = dst;
     p.a = len;
+    p.b = CONSOLE_SLOT;
     if (cardFile('c')) {
         cardWork([] { cardLoad(); });
     } else {
@@ -226,6 +265,7 @@ m3ApiRawFunction(h_console_save) {
     m3ApiCheckMem(src, static_cast<uint32_t>(len));
     p.ptr = const_cast<void*>(src);
     p.a = len;
+    p.b = CONSOLE_SLOT;
     if (cardFile('c')) cardWork([] { cardSave(); });
     m3ApiSuccess();
 }
@@ -235,19 +275,20 @@ m3ApiRawFunction(h_console_clear) {
     static const uint8_t none = 0;
     p.ptr = const_cast<uint8_t*>(&none);
     p.a = 0;
+    p.b = CONSOLE_SLOT;
     if (cardFile('c')) cardWork([] { cardSave(); });
     m3ApiSuccess();
 }
 
-/* One best score an app, the player's own, like a game's AppScoreInfo. */
+/* One best score an app, the player's own, like a game's AppScoreInfo. The
+ * console holds it while the game is open (CardSaves.h), so it is kept where
+ * the game leaves no room to open the card too. */
 m3ApiRawFunction(h_score_get) {
     m3ApiReturnType(int32_t);
     p.result = 0;
     if (cardFile('s')) {
-        cardWork([] {
-            bool have = false;
-            p.result = static_cast<int32_t>(cardScore(have));
-        });
+        if (!run.best.known) cardWork([] { bestFromCard(); });
+        p.result = static_cast<int32_t>(run.best.value);
     }
     m3ApiReturn(p.result);
 }
@@ -257,19 +298,13 @@ m3ApiRawFunction(h_score_best) {
     m3ApiGetArg(int32_t, value);
     m3ApiGetArg(int32_t, lowerIsBetter);
     if (value < 0) m3ApiReturn(0);
-    p.a = value;
-    p.b = lowerIsBetter;
     p.result = 0;
     if (cardFile('s')) {
-        cardWork([] {
-            bool have = false;
-            const uint32_t best = cardScore(have);
-            const uint32_t now = static_cast<uint32_t>(p.a);
-            if (have && (p.b != 0 ? now >= best : now <= best)) return;
-            const uint8_t raw[4] = {static_cast<uint8_t>(now), static_cast<uint8_t>(now >> 8),
-                                    static_cast<uint8_t>(now >> 16), static_cast<uint8_t>(now >> 24)};
-            p.result = WasmFiles::saveWrite(appName, p.file, raw, 4) ? 1 : 0;
-        });
+        if (!run.best.known) cardWork([] { bestFromCard(); });
+        if (run.best.offer(static_cast<uint32_t>(value), lowerIsBetter != 0)) {
+            p.result = 1;
+            cardWork([] { bestToCard(); });
+        }
     }
     m3ApiReturn(p.result);
 }
@@ -490,7 +525,26 @@ m3ApiRawFunction(h_go_home) {
 
 }  // namespace
 
+void readBest() {
+    run.slots = CardSaves::Slots();
+    run.best = CardSaves::Best();
+    if (cardFile('s')) bestFromCard();
+}
+
+void writeBest() {
+    if (!run.best.held) return;
+    /* Asked of the card again first: it may be another card by now. */
+    if (cardFile('s')) {
+        uint8_t raw[CardSaves::SCORE_BYTES] = {0, 0, 0, 0};
+        const int32_t got = WasmFiles::saveRead(appName, p.file, raw, sizeof(raw));
+        if (run.best.stillBest(got, raw)) bestToCard();
+        logLine("best score, held while the game was open: %s", run.best.held ? "not written" : "written");
+    }
+    run.best.held = false;
+}
+
 const Link PLAY_LINKS[] = {
+    {"file_read", "i(iiii)", &h_file_read},
     {"store_load", "i(iii)", &h_store_load},
     {"store_save", "v(iii)", &h_store_save},
     {"console_load", "i(ii)", &h_console_load},

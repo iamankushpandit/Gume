@@ -1018,7 +1018,7 @@ def _wasm_link_issues(lines: list) -> list:
 _CARD_CALL_FILES = {
     "WasmPlay.cpp": {
         "Arduino.h", "stdio.h", "string.h", "wasm3.h", "engine/Game.h", "hal/Sound.h",
-        "wasm/CardGame.h", "wasm/WasmFiles.h", "wasm/WasmRun.h", "wasm/WasmStack.h",
+        "wasm/CardFiles.h", "wasm/CardGame.h", "wasm/CardSaves.h", "wasm/WasmFiles.h", "wasm/WasmRun.h", "wasm/WasmStack.h",
         "../../wasm/braino.h"},
     "WasmDraw.cpp": {
         "Arduino.h", "string.h", "wasm3.h", "ui/Renderer.h", "ui/Ui.h",
@@ -1038,6 +1038,11 @@ _CARD_OUT_OF_REACH = re.compile(
     r"DataFiles|loadBlob|saveBlob|loadConsoleBlob|profileName|activeProfile)\b")
 
 
+# What h_file_read() asks before a data file is read: a number that is one of
+# the files the game's own game.wasm names, each checked as it opened.
+_CARD_FILE_CHECKED = "if (file < 1 || file > run.files ||"
+
+
 def check_card_games_read_nothing_of_the_console() -> list:
     """A card game cannot read a player's name, a setting, the Wi-Fi details
     or another game's files.
@@ -1048,7 +1053,8 @@ def check_card_games_read_nothing_of_the_console() -> list:
     includes only what is listed there; each asks the console (run.host) only
     for _CARD_HOST_CALLS; and a file is only ever one of this game's own
     saves, `appName` being the folder the runtime opened and p.file a name
-    CardGame::saveName() made.
+    CardGame::saveName() made -- or one of the data files it was packed with,
+    known by a number no higher than the count checked as the game opened.
     """
     found = []
     folder = REPO_ROOT / "src" / "wasm"
@@ -1077,6 +1083,9 @@ def check_card_games_read_nothing_of_the_console() -> list:
                     found.append("%s:%d: a card game's call reaches %s"
                                  % (_rel(path), number, m.group(0)))
             for call in re.finditer(r"\bWasmFiles\s*::\s*(\w+)\s*(\([^;]*)?", code):
+                if (call.group(1) == "dataRead" and _CARD_FILE_CHECKED in text and
+                        re.match(r"\(\s*appName\s*,\s*static_cast<uint8_t>\(p\.a\)\s*,", call.group(2) or "")):
+                    continue
                 if (call.group(1) not in ("saveRead", "saveWrite") or
                         not re.match(r"\(\s*appName\s*,\s*p\.file\s*,", call.group(2) or "")):
                     found.append("%s:%d: a card game's call opens something other than its own "
@@ -1546,6 +1555,77 @@ def check_beacon_reads_no_name() -> list:
     return issues
 
 
+# Who may name the record of how a player gets on (engine/PlayRecord.h): what
+# keeps it, the rules over it, the calls between, and the one screen.
+PLAY_RECORD_READERS = {
+    "src/engine/PlayRecord.h", "src/engine/PlayRecord.cpp",
+    "src/engine/PlayInsight.h", "src/engine/PlayInsight.cpp",
+    "src/engine/AppRuntimeProgress.cpp", "src/engine/AppRuntime.h", "src/engine/Game.h",
+    "src/games/ProgressApp.h", "src/games/ProgressApp.cpp",
+}
+
+
+def check_play_record_stays_put() -> list:
+    """How a player gets on is read by Progress, for the administrator, and
+    goes nowhere else.
+
+    PRIVACY.md, README and the screen itself say so. Held as four facts: no
+    file but the ones above names the record or the rules over it, so the
+    console, the phones' page, the beacon and a card game cannot reach it;
+    those files print no value, send nothing and open no connection; the app
+    is the administrator's; and the runtime gives the record to an
+    administrator only.
+    """
+    issues = []
+    names = re.compile(r"\b(?:PlayRecord|PlayInsight|playRecordOf|playFile_)\b|-prog%")
+    for path in _source_files("src", "include", "host/src", "host/shim", "host/android"):
+        rel = _rel(path).replace("\\", "/")
+        if rel in PLAY_RECORD_READERS:
+            continue
+        for number, line in _code_only(path):
+            if names.search(line):
+                issues.append("%s:%d: reaches the record of how a player gets on -- only "
+                              "Progress may (PLAY_RECORD_READERS)" % (rel, number))
+    outward = re.compile(r"\b(?:WiFi\w*|HTTPClient|HttpClient|BleBeacon|BleScan|PhoneLink|NearbyPlay|"
+                         r"curl_\w+|socket|sendto|nearby[A-Z]\w*)\b")
+    for rel in sorted(PLAY_RECORD_READERS - {"src/engine/AppRuntime.h", "src/engine/Game.h"}):
+        path = REPO_ROOT / rel
+        if not path.exists():
+            issues.append("%s: not there, though PLAY_RECORD_READERS names it" % rel)
+            continue
+        for number, line in _code_only(path):
+            m = outward.search(line)
+            if m:
+                issues.append("%s:%d: reaches %s -- the record of how a player gets on "
+                              "never leaves the console" % (rel, number, m.group(0)))
+        for number, args in _print_statements(path):
+            if args.replace('""', "").strip():
+                issues.append("%s:%d: prints a value -- nothing about how a player gets on "
+                              "goes into a log" % (rel, number))
+    registry = "\n".join(t for _, t in _code_only(REPO_ROOT / "src/engine/AppRegistry.cpp"))
+    entry = re.search(r'systemApp\(\s*"progress"[^;]*?\),\n', registry)
+    if not entry or "APP_CAP_ADMIN_ONLY" not in entry.group(0):
+        issues.append("src/engine/AppRegistry.cpp: Progress is not APP_CAP_ADMIN_ONLY -- it is "
+                      "the administrator's alone")
+    # A phone is told nothing the screen says: what is sent to one is written in
+    # these files, and none of them may ask what is drawn or which app is up.
+    # HostPhonesType.cpp does, to tell a keyboard from a pad, and sends one of
+    # four words. phone_guard_test.py (progress) reads every message.
+    for path in sorted((REPO_ROOT / "host/src").glob("Host*.cpp")):
+        if not path.name.startswith(("HostPhone", "HostParty")) or path.name == "HostPhonesType.cpp":
+            continue
+        for number, line in _code_only(path):
+            if re.search(r"(?:\.|->)label\b|\bWatchdog::context\b", line):
+                issues.append("%s:%d: reads what is on the screen where phones are sent messages -- "
+                              "Progress promises that it never leaves the console" % (_rel(path), number))
+    keeper = "\n".join(t for _, t in _code_only(REPO_ROOT / "src/engine/AppRuntimeProgress.cpp"))
+    given = keeper.split("::playRecordOf(", 1)[-1].split("\n}", 1)[0]
+    if "isAdminProfile(board_.activeProfile())" not in given:
+        issues.append("src/engine/AppRuntimeProgress.cpp: playRecordOf() does not ask whether the "
+                      "administrator is the player using the console")
+    return issues
+
+
 def check_logs_name_no_network() -> list:
     """No line the product prints carries the Wi-Fi network's name or password.
 
@@ -1618,7 +1698,7 @@ _TEST_ONLY_VARIABLES = ("BRAINO_PHONE_CODE", "BRAINO_SEED", "BRAINO_HOTSPOT_SCRI
                         "BRAINO_SLOW_FRAME_MS", "BRAINO_HOST_COMMANDS", "BRAINO_WALK_LOG",
                         "BRAINO_FIT_LOG", "BRAINO_SHOTS", "BRAINO_TAPS", "BRAINO_PHONES",
                         "BRAINO_BLE_LOOPBACK", "BRAINO_FAKE_SUSPEND",
-                        "BRAINO_WORDS_LOG", "BRAINO_SLOW_CARD_MS")
+                        "BRAINO_WORDS_LOG", "BRAINO_SLOW_CARD_MS", "BRAINO_HEAR")
 # What a product build may read: which device it is on and how an image has set
 # it up, and measurements that log numbers alone. A variable in neither list
 # fails, so a new test switch cannot reach a console by being forgotten here.
@@ -1738,15 +1818,36 @@ def check_test_variables_need_a_test_build() -> list:
                 or "GUME_HOST_TEST_HOOKS" in text.replace(block.group(0), "")):
             issues.append("host/web/CMakeLists.txt: the test hooks are no longer an option that is off by default")
 
+    # Android's build has one for the emulator (tools/driver_android.py): off
+    # by default, and refused for every processor but the emulator's, which no
+    # device Braino is put on has. The block that does it is the one place in
+    # an image's tree that may name the hooks.
+    android, emulator_only = REPO_ROOT / "host" / "android" / "CMakeLists.txt", ""
+    if android.exists():
+        text = android.read_text(encoding="utf-8", errors="replace")
+        block = re.search(r"\nif\(BRAINO_TEST_HOOKS\)\n(.*?)\nendif\(\)", text, re.S)
+        if block:
+            emulator_only = block.group(0)
+            if (not re.search(r'option\(BRAINO_TEST_HOOKS\s+"[^"]*"\s+OFF\)', text)
+                    or not re.match(r'\s*if\(NOT ANDROID_ABI STREQUAL "x86_64"\)\s*\n\s*message\(FATAL_ERROR',
+                                    block.group(1))):
+                issues.append("host/android/CMakeLists.txt: the test hooks are no longer off by default and "
+                              "refused for every processor but the emulator's x86_64")
+
     turns_on = re.compile(r"BRAINO_TEST_HOOKS\s*[=:]|GUME_HOST_TEST_HOOKS")
+    # A source file that asks whether they are on does not turn them on.
+    asks = re.compile(r"\s*#\s*(?:if|ifdef)\s+GUME_HOST_TEST_HOOKS\s*$")
     image_files = [p for tree in _IMAGE_TREES for p in (REPO_ROOT / tree).rglob("*")
                    if p.is_file() and p.suffix != ".md"]
     image_files += [REPO_ROOT / ".github" / "workflows" / w for w in _IMAGE_WORKFLOWS]
     for path in image_files:
         if not path.exists():
             continue
-        for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
-            if turns_on.search(line):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if path == android and emulator_only:
+            text = text.replace(emulator_only, "\n" * emulator_only.count("\n"), 1)
+        for number, line in enumerate(text.splitlines(), 1):
+            if turns_on.search(line) and not (path.suffix in (".cpp", ".h") and asks.match(line)):
                 issues.append("%s:%d: an image's build turns the test hooks on" % (_rel(path), number))
 
     runs = sorted(REPO_ROOT.glob("host/*/board/overlay/usr/bin/braino-run"))
@@ -1785,12 +1886,41 @@ def check_test_variables_need_a_test_build() -> list:
     return issues
 
 
+_LOCATION_SWITCH_FILE = "host/android/java/io/github/iamankushpandit/braino/BrainoHear.java"
+_LOCATION_SWITCH = ("isLocationEnabled", "getAllProviders", "isProviderEnabled")
+
+
+def _beyond_the_switch(line: str) -> list:
+    """What a line of BrainoHear.java does with location beyond asking
+    whether it is on."""
+    wrong = ["imports %s; only android.location.LocationManager may be" % name
+             for name in re.findall(r"\bandroid\.location\.([\w.*]+)", line) if name != "LocationManager"]
+    wrong += ["asks the LocationManager for %s(), not whether location is on" % call
+              for call in re.findall(r"\bmanager\s*\.\s*(\w+)", line) if call not in _LOCATION_SWITCH]
+    # Under any other name, or handed on, its calls could not be read here.
+    if "LocationManager" in line and not re.search(
+            r"^\s*import android\.location\.LocationManager;|"
+            r"^\s*LocationManager manager = \(LocationManager\) a\.getSystemService\(Context\.LOCATION_SERVICE\);",
+            line):
+        wrong.append("holds the LocationManager under another name than `manager`")
+    if re.search(r"\bmanager\b(?!\s*(?:\.|==|= \(LocationManager\)))", line):
+        wrong.append("hands the LocationManager on")
+    if "LOCATION_SERVICE" in line and "LocationManager manager =" not in line:
+        wrong.append("asks for the location service again")
+    return wrong
+
+
 def check_no_location_is_read() -> list:
     """Braino reads no location on any device.
 
     PRIVACY.md and DATA-FLOWS.md: Android makes Braino hold a location
     permission to list Wi-Fi networks, and Braino never uses it to read
     where it is. Nothing under src/ or host/ may call a location service.
+
+    One file may hold Android's LocationManager, because Android hears no
+    Bluetooth while location is off and Braino has to say so (issue 437), and
+    there it may be asked only whether location is on: the calls in
+    _LOCATION_SWITCH, none of which has a place in its answer.
     """
     issues = []
     reads = re.compile(r"\b(?:LocationManager|getLastKnownLocation|requestLocationUpdates|"
@@ -1798,6 +1928,9 @@ def check_no_location_is_read() -> list:
                        r"LocationServices|getLatitude|getLongitude|CLLocationManager|geoclue)\b")
     for path in _source_files("src", "host/src", "host/android"):
         for number, line in _code_only(path):
+            if _rel(path) == _LOCATION_SWITCH_FILE:
+                issues.extend("%s:%d: %s" % (_rel(path), number, wrong) for wrong in _beyond_the_switch(line))
+                line = re.sub(r"\bLocationManager\b", "", line)
             m = reads.search(line)
             if m:
                 issues.append("%s:%d: reads a location (%s)" % (_rel(path), number, m.group(0)))
@@ -2020,6 +2153,7 @@ def main():
     all_issues.extend(check_ble_screen_shows_what_is_sent())
     all_issues.extend(check_every_image_asks_for_updates())
     all_issues.extend(check_logs_name_no_network())
+    all_issues.extend(check_play_record_stays_put())
     all_issues.extend(check_pairing_code_kept_in_memory())
     all_issues.extend(check_test_variables_need_a_test_build())
     all_issues.extend(check_no_location_is_read())
@@ -2058,12 +2192,13 @@ def main():
         print("Update check: made by every image, card games or not.")
         print("Public privacy wording: no absolute network-silence claims.")
         print("Beacon: built from the console's id and numbers; it reaches no name.")
+        print("How players get on: read by Progress alone, for the administrator.")
         print("Logs: the Wi-Fi network's name and password only as lengths;")
         print("  the phones' pairing code never printed or stored.")
         print("Test variables: %d, the pairing code's and the random seed's among" % len(_TEST_ONLY_VARIABLES))
         print("  them, are read only in a test build, and no image builds one or")
         print("  passes them on.")
-        print("Location: nothing calls a location service.")
+        print("Location: nothing asks where the device is; one file asks whether it is on.")
         print("Absent: no OTA and no GATT service anywhere; on the boards no web")
         print("  server, ESP-NOW, mDNS or access point. Time zone: the offset only.")
         print("Router host name: one fixed word, set before every station start.")

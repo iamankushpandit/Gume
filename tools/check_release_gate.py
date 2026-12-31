@@ -84,7 +84,11 @@ It reads the YAML as text (the checks run without PyYAML) and checks:
       workflow, and `verify` needs and judges it; pi-image.yml's own publish,
       for a test tag, needs it too.
   tools/pi_qemu_smoke.sh
-    - starts Braino with braino.selftest=1 and waits for its `identify` reply.
+    - starts Braino with braino.selftest=1 and waits for its `identify` reply;
+      a Braino the card had to start again fails it.
+  tools/android_emulator.sh
+    - the emulator, its adb and the Android in it are each one named version,
+      held to its SHA-256, and nothing asks for the newest.
   esp32-qemu.yml / tools/esp32_qemu.py
     - callable, checking out the ref it is given; every image is started with
       `esp32_qemu.py load`, env:qemu with `esp32_qemu.py console` and then
@@ -93,6 +97,9 @@ It reads the YAML as text (the checks run without PyYAML) and checks:
       the console to identify itself, and the walk photographs the panel with
       screendump and fails on a stall; ci.yml calls the same workflow.
   walk.yml / android.yml / card-games.yml / ci.yml
+    - every test of the two PC builds is on tools/pc_tests.py's list, which
+      walk.yml runs whole: each test taken out in turn is noticed, and the
+      script fails when one of its tests does;
     - the walk uses the sanitizers and runs the host tests when asked, and
       with card-games builds with BRAINO_CARD_GAMES and walks with a card
       game in its apps folder (--apps); the card games are built from
@@ -122,12 +129,16 @@ It reads the YAML as text (the checks run without PyYAML) and checks:
     python tools/check_release_gate.py
 """
 
+import contextlib
 import functools
+import io
+import json
 import os
 import re
 import sys
 
 import live_site
+import pc_tests
 import release_ready  # the one switch for the game maker
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -147,26 +158,31 @@ CARDS = "inputs.card-games && !cancelled()"
 NOT_HELD_BACK = "!inputs.held-back"
 MAKER_ON = "needs.checks.outputs.game-maker == 'true'"
 NOT_A_DRAFT = "github.event.inputs.draft != 'true'"
+# The card workflows tell of a broken image themselves, after a push to dev or
+# main and after the weekly build.
+AFTER_A_PUSH = ("always() && (github.event_name == 'push' || github.event_name == 'schedule') && "
+                "(github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')")
 REACHES_PC = "needs.plan.outputs.host == 'true'"
+WALKED = "needs.plan.outputs.walk != 'none'"
 
 # Every job a release or a pull request rests on, and the condition it may
 # have. ci.yml's own are skipped when a change does not reach them, and
 # `verify` lets a skipped job pass, so an `if: false` there is a check gone.
 HELD_JOBS = {
     "walk.yml": {"walk": None},
-    "android.yml": {"build": None},
+    "android.yml": {"build": None, "play": None},
     "card-games.yml": {"build": None},
     "esp32-qemu.yml": {"load": None, "console": None},
-    "pi-image.yml": {"image": None,
+    "pi-image.yml": {"image": None, "news": AFTER_A_PUSH,
                      "card-update": "startsWith(github.ref, 'refs/tags/card-rpi-')"},
-    "card-image.yml": {"image": None},
+    "card-image.yml": {"image": None, "news": AFTER_A_PUSH},
     "card-update.yml": {"update": None},
     "game-maker-installer.yml": {"state": None, "build": NOT_HELD_BACK,
                                  "fydeos": NOT_HELD_BACK},
     "release.yml": dict.fromkeys(GATES + ("publish",)),
     "ci.yml": {"plan": None, "host": None, "cardgames": None,
                "build": "needs.plan.outputs.envs != '[]'",
-               "walk": REACHES_PC, "walk-cards": REACHES_PC, "android": REACHES_PC,
+               "walk": WALKED, "walk-cards": WALKED, "android": REACHES_PC,
                "gamemaker": "needs.plan.outputs.gamemaker == 'true'",
                "esp32-qemu": "needs.plan.outputs.qemu != '[]' && "
                              "needs.plan.outputs.qemu != ''",
@@ -183,18 +199,14 @@ NOT_A_CHECK = (("pi-image.yml", "publish"), ("card-image.yml", "publish"))
 HELD_STEPS = (
     ("walk.yml", "walk", "cmake --build build/walk", None),
     ("walk.yml", "walk", "wasm/tapsquare/build.sh", "inputs.card-games"),
-    ("walk.yml", "walk", "tools/walk_test.py", None),
-    ("walk.yml", "walk", "tools/walk_consoles_test.py", "!cancelled()"),
-    ("walk.yml", "walk", "tools/about_fit_test.py", CARDS),
-    ("walk.yml", "walk", "tools/phone_guard_test.py", "!inputs.card-games && !cancelled()"),
-    ("walk.yml", "walk", "tools/test_switches_test.py", "!inputs.card-games && !cancelled()"),
-    ("walk.yml", "walk", "wasm/sandbox/check.py", CARDS),
-    ("walk.yml", "walk", "wasm/sandbox/two_folders.py", CARDS),
-    ("walk.yml", "walk", "wasm/sandbox/wake.py", CARDS),
-    ("walk.yml", "walk", "wasm/stuck/check.py", CARDS),
+    ("walk.yml", "walk", "tools/pc_tests.py", None),
     ("walk.yml", "walk", "tools/run_host_tests.py", "inputs.host-tests && !cancelled()"),
     ("android.yml", "build", "cmake --build", None),
     ("android.yml", "build", "javac", None),
+    ("android.yml", "play", "tools/android_emulator.sh build", None),
+    ("android.yml", "play", "tools/android_emulator.sh boot", None),
+    ("android.yml", "play", "tools/walk_test.py", None),
+    ("android.yml", "play", "tools/android_crash_test.py", None),
     ("card-games.yml", "build", "tools/pack_card_games.py", None),
     ("card-games.yml", "build", "sha256sum -c", None),
     ("esp32-qemu.yml", "load", "tools/esp32_qemu.py version", None),
@@ -204,12 +216,20 @@ HELD_STEPS = (
     ("esp32-qemu.yml", "console", "tools/esp32_qemu.py version", None),
     ("esp32-qemu.yml", "console", "tools/esp32_qemu.py fetch", None),
     ("esp32-qemu.yml", "console", "tools/esp32_qemu.py console", None),
+    ("esp32-qemu.yml", "console", "tools/esp32_qemu.py storage", None),
     ("esp32-qemu.yml", "console", "wasm/stuck/on_chip.py", None),
     ("esp32-qemu.yml", "console", "tools/esp32_qemu.py walk", None),
+    ("pi-image.yml", "image", "tools/find_os_base.py", None),
+    ("esp32-qemu.yml", "console", "tools/walk_test.py", "success() || failure()"),
     ("pi-image.yml", "image", "/build.sh 2>&1", None),
     ("pi-image.yml", "image", "tools/pi_qemu_smoke.sh", None),
     ("pi-image.yml", "image", "tools/pack_pi_update.py", None),
+    ("pi-image.yml", "image", "tools/source_bundle.py", None),
+    ("card-image.yml", "image", "tools/find_os_base.py", None),
     ("card-image.yml", "image", "/build.sh 2>&1", None),
+    ("card-image.yml", "image", "tools/source_bundle.py", None),
+    ("pi-image.yml", "news", "tools/image_news.py", None),
+    ("card-image.yml", "news", "tools/image_news.py", None),
     ("card-update.yml", "update", "tools/pi_update_test.py", None),
     ("game-maker-installer.yml", "build", "tools/game_maker/installer/build.py", None),
     ("game-maker-installer.yml", "build", "Get-FileHash $line[-1]", None),
@@ -491,8 +511,25 @@ def check_release(problems):
                             "only what the gated jobs built" % needle)
 
 
+def permissions(block):
+    """A job's own `permissions:`, as {what: read or write}."""
+    found = re.search(r"^    permissions:\n((?:      .*\n?)+)", block, re.M)
+    return dict(re.findall(r"^      ([\w-]+):\s*(\w+)", found.group(1), re.M)) if found else {}
+
+
 def check_card_flow(problems, name, versioned):
     text = strip_comments(read(".github", "workflows", name))
+    # GitHub starts nothing of a run in which a called workflow's job asks for
+    # more than the job that calls it has, even a job that would not run.
+    for caller, block in flow_jobs("release.yml").items():
+        if "uses: ./.github/workflows/" + name not in block:
+            continue
+        given = permissions(block)
+        for job, asked in ((job, permissions(b)) for job, b in jobs(text).items()):
+            for what, how in asked.items():
+                if given.get(what) not in (how, "write"):
+                    problems.append("release.yml: its %s job does not give %s's %s job `%s: %s`, so "
+                                    "GitHub would refuse to start the release" % (caller, name, job, what, how))
     on = re.search(r"^on:\n(.*?)(?=^\S)", text, re.M | re.S)
     if not on or not re.search(r"^  workflow_call:", on.group(1), re.M):
         problems.append("%s: not callable (no workflow_call), so release.yml "
@@ -525,6 +562,8 @@ def check_pi(problems):
             ("braino.selftest=1", "start Braino with braino.selftest=1"),
             ("identify", "ask Braino to identify itself"),
             ('ok v="1"', "wait for the identify reply"),
+            ('[ "$starts" -gt 1 ]', "fail when the card started Braino again, "
+                                    "which is how a crash shows there"),
             ("BRAINO_EXPECT_COMMIT", "compare the commit Braino reports")):
         if needle not in smoke:
             problems.append("tools/pi_qemu_smoke.sh does not %s" % why)
@@ -532,6 +571,22 @@ def check_pi(problems):
     if "braino.selftest=1" not in run or "BRAINO_DISPLAY=none" not in run:
         problems.append("braino-run does not start Braino without a display "
                         "under braino.selftest=1, which the QEMU boot needs")
+
+
+def check_android_pins(problems, script=None):
+    script = script or strip_comments(read("tools", "android_emulator.sh"))
+    pins = re.findall(r"^(\S+)\.zip \S+(?: \S+\))? ([0-9a-f]{64})$", script, re.M)
+    named = " ".join(name for name, _ in pins)
+    for what in ("emulator-linux_x64-", "platform-tools_r", "x86_64-30_r"):
+        if not re.search(re.escape(what) + r"\d", named):
+            problems.append("tools/android_emulator.sh: %s... is not one version "
+                            "with its SHA-256" % what)
+    if "sdkmanager" in script:
+        problems.append("tools/android_emulator.sh: sdkmanager installs the newest "
+                        "emulator there is, which nobody here has seen")
+    if "sha256sum -c" not in script:
+        problems.append("tools/android_emulator.sh: does not check what it downloaded")
+
 
 # Where a Raspberry Pi card's partitions are. The update that keeps the
 # players (tools/pack_pi_update.py, host/card-update/Update-Braino-Card.cmd) writes a
@@ -629,6 +684,8 @@ def check_esp32_qemu(problems):
             ("tools/esp32_qemu.py load", "start every image (esp32_qemu.py load)"),
             ("tools/esp32_qemu.py console", "boot env:qemu to its console "
                                             "(esp32_qemu.py console)"),
+            ("tools/esp32_qemu.py storage", "fill the console's storage "
+                                            "(esp32_qemu.py storage)"),
             ("tools/esp32_qemu.py walk", "walk env:qemu's screens "
                                          "(esp32_qemu.py walk)"),
             ("--expect-commit", "tell the console check which commit to expect"),
@@ -649,6 +706,69 @@ def check_esp32_qemu(problems):
             problems.append("tools/esp32_qemu.py does not %s" % why)
 
 
+# The tests of the two PC builds a release rests on, which tools/pc_tests.py
+# runs side by side for walk.yml's one step: the build, the script, and what
+# it must be given.
+HELD_TESTS = (
+    ("plain", "tools/walk_test.py", "--pose"),
+    ("plain", "tools/walk_consoles_test.py", ""),
+    ("plain", "tools/test_switches_test.py", "--expect honoured"),
+    ("plain", "tools/phone_guard_test.py", ""),
+    ("plain", "tools/pi_crash_test.py", ""),
+    ("cards", "tools/walk_test.py", "--apps {apps}"),
+    ("cards", "tools/walk_consoles_test.py", "--apps {apps}"),
+    ("cards", "tools/about_fit_test.py", ""),
+    ("cards", "tools/quiz_fit_test.py", ""),
+    ("cards", "wasm/sandbox/check.py", ""),
+    ("cards", "wasm/sandbox/two_folders.py", ""),
+    ("cards", "wasm/sandbox/wake.py", "{apps}/tapsquare"),
+    ("cards", "wasm/stuck/check.py", ""),
+    ("cards", "wasm/stuck/no_memory.py", ""),
+)
+
+
+def held_tests(tests):
+    """What a list of the PC builds' tests lacks of HELD_TESTS."""
+    out = []
+    for build, script, given in HELD_TESTS:
+        runs = [test for test in tests if test[1] == build and test[3] == script]
+        if not runs or any(given not in test[4] for test in runs):
+            out.append("the %s build no longer runs `%s`%s"
+                       % (build, script, " with " + given if given else ""))
+    return out
+
+
+def tried_tests(tests):
+    """The exit status of tools/pc_tests.py with these tests in its list."""
+    kept, argv = pc_tests.TESTS, sys.argv
+    pc_tests.TESTS, sys.argv = tests, ["pc_tests.py", "braino", "--at-once", "2"]
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            return pc_tests.main()
+    finally:
+        pc_tests.TESTS, sys.argv = kept, argv
+
+
+def check_pc_tests(problems):
+    found = held_tests(pc_tests.TESTS) + pc_tests.problems()
+    for i, test in enumerate(pc_tests.TESTS):
+        without = pc_tests.TESTS[:i] + pc_tests.TESTS[i + 1:]
+        kept, pc_tests.TESTS = pc_tests.TESTS, without
+        if not held_tests(without) and not pc_tests.problems():
+            found.append("%s taken out of the %s build's list is not noticed" % (test[0], test[1]))
+        pc_tests.TESTS = kept
+    for build in ("plain", "cards"):
+        some = " ".join(given for _, of, _, script, given in pc_tests.GAME_TESTS
+                        if of == build and script == "tools/walk_test.py")
+        for needed in ("setup", "guest", "admin-games", "splash", "small"):
+            if not re.search(r"--only %s\b" % needed, some) or some.count("--games {games}") != 2:
+                found.append("a change to one game walks no %r in the %s build" % (needed, build))
+    good, bad = [("%s" % n, "plain", 1, "-c", what) for n, what in (("good", "pass"), ("bad", "raise(SystemExit(3))"))]
+    if tried_tests([good]) != 0 or tried_tests([bad, good]) == 0 or tried_tests([good, bad]) == 0:
+        found.append("it does not fail when, and only when, one of its tests fails")
+    problems.extend("tools/pc_tests.py: " + p for p in found)
+
+
 def check_called(problems):
     # How the walk is built and called; what it runs is HELD_STEPS.
     walk = strip_comments(read(".github", "workflows", "walk.yml"))
@@ -656,12 +776,41 @@ def check_called(problems):
                    "card-games:", "-DBRAINO_CARD_GAMES=", "--apps"):
         if needle not in walk:
             problems.append("walk.yml: no `%s`" % needle)
+    if re.search(r"(pc_tests\.py|set --).*--(test|list)\b", walk):
+        problems.append("walk.yml: it runs some of tools/pc_tests.py's tests, not all")
+    # Only ci.yml's plan may ask for fewer games, and a walk may be missing
+    # only when it said so: a release walks every screen.
+    if 'if [ "$GAMES" != all ]' not in walk or not re.search(r"games:\n.*\n.*\n\s+default: all\n", walk):
+        problems.append("walk.yml: it does not walk every game unless it is told which")
+    if re.search(r"^\s+games:", strip_comments(read(".github", "workflows", "release.yml")), re.M):
+        problems.append("release.yml: it names games to walk; a release walks them all")
     android = strip_comments(read(".github", "workflows", "android.yml"))
     if "workflow_call" not in android:
         problems.append("android.yml: not callable (no workflow_call)")
     if "upload-artifact" in android or "gh release" in android:
         problems.append("android.yml: Android is in CI, not CD -- it uploads "
                         "or publishes nothing")
+    # Android's long sections: every one that walk_test.py can play there, at
+    # night and before a release, and a change is not made to wait for them.
+    part = re.search(r"part: \$\{\{ fromJSON\(inputs\.everything && '(\[[^']*\])' \|\| '(\[[^']*\])'\) \}\}", android)
+    walk = read("tools", "walk_test.py")
+    body = walk[walk.index("def one_console("):]
+    sections = set(re.findall(r'\bwant\("([\w-]+)"\)', body[:body.index("\ndef ", 1)]))
+    if not part:
+        problems.append("android.yml: play does not say which parts it plays with `everything` and without")
+    else:
+        long, short = (json.loads(one) for one in part.groups())
+        if short != ["--play wordsearch"]:
+            problems.append("android.yml: a change plays %s, not Word Search alone" % short)
+        if len(sections) < 5 or set(long) != set(short) | {"--only " + one for one in sections}:
+            problems.append("android.yml: with `everything` it plays %s, and one_console() has the "
+                            "sections %s" % (long, ", ".join(sorted(sections))))
+    if "--on android ${{ matrix.part }}" not in android:
+        problems.append("android.yml: play does not walk the part its job is for")
+    for flow, says in (("ci.yml", "${{ github.event_name == 'workflow_dispatch' }}"), ("release.yml", "true")):
+        called = jobs(strip_comments(read(".github", "workflows", flow))).get("android", "")
+        if not re.search(r"^\s+everything: %s\s*$" % re.escape(says), called, re.M):
+            problems.append("%s: android is not called with `everything: %s`" % (flow, says))
     games = strip_comments(read(".github", "workflows", "card-games.yml"))
     for needle in ("workflow_call", "ref: ${{ inputs.ref }}",
                    "tools/pack_card_games.py", "sha256sum -c", "name: card-games"):
@@ -686,6 +835,13 @@ def check_called(problems):
         if needle not in fydeos:
             problems.append("game-maker-installer.yml: the fydeos job has no `%s`" % needle)
     ci = flow_jobs("ci.yml")
+    # A pull request that is not measured against dev is tested whole, or its
+    # green result goes with it when it is pointed there.
+    for needle in ('--base "$BASE" --head "$HEAD" --whole)"', '|| [ "$WHOLE" = true ]; then',
+                   '--branch "$GITHUB_REF_NAME" --base "$BASE" --head "$HEAD"',
+                   "BASE: ${{ github.base_ref }}", "HEAD: ${{ github.head_ref }}"):
+        if needle not in strip_comments(ci.get("plan", "")):
+            problems.append("ci.yml: plan has no `%s`" % needle)
     for job, flow in (("walk", "walk.yml"), ("walk-cards", "walk.yml"),
                       ("android", "android.yml"), ("cardgames", "card-games.yml"),
                       ("gamemaker", "game-maker-installer.yml"),
@@ -696,6 +852,11 @@ def check_called(problems):
             problems.append("ci.yml: %s does not call %s, so a pull request "
                             "and a release would not run the same check"
                             % (job, flow))
+    for job in ("walk", "walk-cards"):
+        if ('[ "${{ needs.%s.result }}" = "success" ] || [ "${{ needs.plan.outputs.walk }}" '
+                '= "none" ] || exit 1' % job) not in ci.get("verify", ""):
+            problems.append("ci.yml: verify takes a skipped %s for a pass though plan "
+                            "did not say that there is nothing to walk" % job)
     if not CARD_GAMES_ON.search(ci.get("walk-cards", "")):
         problems.append("ci.yml: walk-cards does not walk with card games on "
                         "(card-games: true)")
@@ -799,6 +960,7 @@ def flow_problems():
     check_card_flow(problems, "pi-image.yml", "card-rpi-v[0-9]*")
     check_card_flow(problems, "card-image.yml", "card-rg40xxv-v[0-9]*")
     check_pi(problems)
+    check_android_pins(problems)
     check_pi_update(problems)
     check_esp32_qemu(problems)
     check_called(problems)
@@ -851,6 +1013,17 @@ def switched_off():
         yield ("ci.yml: verify no longer judges " + job, "ci.yml",
                re.sub(r' "\$\{\{ needs\.%s\.result \}\}"(?! = )|^.*"\$\{\{ needs\.%s\.result \}\}" = .*$'
                       % (job, job), "", text, flags=re.M))
+    for what, flow, was, now in (
+            ("release.yml: a card job may not write the issue its workflow asks to", "release.yml",
+             "      issues: write\n", ""),
+            ("android.yml: a section left out", "android.yml", ', "--only party"', ""),
+            ("android.yml: every job plays the same", "android.yml", "--on android ${{ matrix.part }}",
+             "--on android --play wordsearch"),
+            ("release.yml: Android's long sections not asked for", "release.yml", "everything: true",
+             "everything: false"),
+            ("ci.yml: Android's long sections not asked for at night", "ci.yml",
+             "everything: ${{ github.event_name == 'workflow_dispatch' }}", "everything: false")):
+        yield what, flow, strip_comments(read(".github", "workflows", flow)).replace(was, now)
 
 
 def notices():
@@ -871,6 +1044,7 @@ def notices():
 
 def main():
     problems = flow_problems()
+    check_pc_tests(problems)
     check_maker_words(problems)
     tried = 0
     if not problems:

@@ -438,6 +438,27 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
                            static_cast<int16_t>(cy - 13), 3, amber());
             break;
         }
+        case LauncherIcon::Likho: {
+            /* Hindi's first letter, ka: the game's own strokes for it
+             * (tools/gen_likho_glyphs.py --icon), with the line on top, which
+             * is written last, in the accent. Trace is an A beside dots and
+             * Cursive a slanted line; this is a letter hung from a line. */
+            static constexpr int8_t KA[][2] = {
+                {-4, -4}, {-7, -5}, {-11, -3}, {-13, 1}, {-12, 4}, {-10, 5}, {-6, 6}, {-3, 5}, {0, 2},
+                {0, 0}, {3, -3}, {6, -5}, {8, -5}, {11, -3}, {12, -1}, {12, 2}, {7, 8},
+            };
+            constexpr uint8_t POINTS = sizeof(KA) / sizeof(KA[0]);
+            for (uint8_t i = 0; i + 1 < POINTS; ++i) {
+                const float piece[5] = {cx + KA[i][0] + 1.5f, cy + KA[i][1] + 2.5f,
+                                        cx + KA[i + 1][0] + 1.5f, cy + KA[i + 1][1] + 2.5f, 1.4f};
+                if (tft.drawCapsulesArt(piece, 1, snow())) continue;
+                tft.drawWideLine(cx + KA[i][0] + 1, cy + KA[i][1] + 2, cx + KA[i + 1][0] + 1,
+                                 cy + KA[i + 1][1] + 2, true, snow());
+            }
+            tft.fillRect(cx, cy - 10, 3, 26, snow());
+            tft.fillRect(cx - 16, cy - 13, 34, 3, amber());
+            break;
+        }
         case LauncherIcon::Ludo:
             /* The board's cross, home in the middle in the one accent, and
              * two tokens on their way round. Rule 5: Math's plus is ink drawn
@@ -716,6 +737,40 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             tft.fillCircle(cx - 6, cy + 9, 6, snow());
             tft.fillCircle(cx + 6, cy + 9, 6, snow());
             break;
+        case LauncherIcon::MixBag:
+            /* An open bag with a different shape coming out of each part of
+             * its mouth, and a question on its front. Rule 5: no other icon
+             * is a sack. The shapes and the bag's mouth stay inside
+             * ICON_HALF. */
+            tft.fillTriangle(cx - 11, cy - 2, cx + 11, cy - 2, cx - 16, cy + 12, snow());
+            tft.fillTriangle(cx + 11, cy - 2, cx - 16, cy + 12, cx + 16, cy + 12, snow());
+            tft.fillRoundRect(cx - 16, cy + 4, 33, 14, 6, snow());
+            tft.fillRoundRect(cx - 12, cy - 4, 25, 5, 2, steel());
+            tft.fillCircle(cx - 9, cy - 12, 5, coral());
+            tft.fillRoundRect(cx - 1, cy - 18, 9, 11, 2, amber());
+            tft.fillTriangle(cx + 9, cy - 7, cx + 17, cy - 7, cx + 13, cy - 15, sky());
+            {
+                static constexpr int8_t MARK[][2] = {{-5, 6}, {-4, 5}, {-3, 4}, {-2, 4}, {-1, 4}, {0, 4}, {1, 4}, {2, 5},
+                                                     {3, 6}, {3, 7}, {2, 8}, {1, 9}, {0, 10}, {0, 11}, {0, 14}};
+                for (const auto& m : MARK) tft.fillRect(cx + m[0], cy + m[1], 2, 2, ink());
+            }
+            break;
+        case LauncherIcon::BodySystems: {
+            /* A heart with its beat drawn across it. Rule 5: Human Body's
+             * heart is a speck on a figure; here it is the whole icon, and
+             * the line runs out of it on both sides, which no other has.
+             * Rule 2: coral, and snow for the beat. */
+            tft.fillCircle(cx - 7, cy - 5, 8, coral());
+            tft.fillCircle(cx + 7, cy - 5, 8, coral());
+            tft.fillTriangle(cx - 14, cy, cx + 14, cy, cx, cy + 15, coral());
+            static constexpr int8_t BEAT[] = {-18, 1, -8, 1, -4, -7, 2, 8, 6, 1, 18, 1};
+            for (uint8_t i = 0; i + 3 < sizeof(BEAT); i += 2) {
+                for (int8_t k = 0; k < 3; ++k) {
+                    tft.drawLine(cx + BEAT[i], cy + BEAT[i + 1] + k, cx + BEAT[i + 2], cy + BEAT[i + 3] + k, snow());
+                }
+            }
+            break;
+        }
         case LauncherIcon::Profiles:
             tft.fillCircle(cx - 7, cy - 6, 6, snow());
             tft.fillCircle(cx - 7, cy + 8, 10, snow());
@@ -767,6 +822,17 @@ void drawLauncherIcon(Ui::Renderer& tft, LauncherIcon icon, const Rect& r,
             }
             break;
 
+        case LauncherIcon::Progress:
+            /* A hill, the way up it, and a flag at the top. Rule 5: Scores is
+             * a chart, and this is about how far somebody has come. */
+            tft.fillTriangle(cx - 17, cy + 14, cx + 17, cy + 14, cx, cy - 5, snow());
+            tft.fillRect(cx - 1, cy - 16, 3, 13, steel());
+            tft.fillTriangle(cx + 2, cy - 16, cx + 2, cy - 6, cx + 14, cy - 11, amber());
+            for (uint8_t i = 0; i < 4; ++i) {
+                tft.fillRect(static_cast<int16_t>(cx - 10 + i * 4 - (i & 1) * 2),
+                             static_cast<int16_t>(cy + 10 - i * 4), 3, 3, ink());
+            }
+            break;
         case LauncherIcon::GroupGames:
             /* A television, and three heads in front of it. Rule 5: System
              * Info's screen is on a stand with nobody there. */

@@ -89,6 +89,8 @@ private:
     bool rowsStale_ = true;
     int16_t scrollOffset_[TAB_COUNT] = {};
     uint8_t trafficPage_ = 0;   // the Traffic tab's page, 0 the newest
+    uint32_t recordsUsed_ = 0;  // the data partition's bytes, read as the screen opens
+    uint32_t recordsTotal_ = 0; // 0: no partition of its own
     bool bleAdvanced_ = false;   // Advanced BLE diagnostics expanded
     bool scrolling_ = false;
     int16_t scrollAnchorY_ = 0;

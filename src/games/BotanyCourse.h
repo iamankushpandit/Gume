@@ -81,7 +81,7 @@ struct Level {
     const char* name;
 };
 
-constexpr Level LEVELS[LEVEL_COUNT] = {
+inline constexpr Level LEVELS[LEVEL_COUNT] = {
     {Lang::key("Parts of a plant")},    {Lang::key("What each part does")}, {Lang::key("What plants need")},  {Lang::key("Seeds and growing")},
     {Lang::key("Water's journey")},     {Lang::key("Making food")},         {Lang::key("Using food")},        {Lang::key("Flowers and pollen")},
     {Lang::key("Fruits and seeds")},    {Lang::key("Life cycles")},         {Lang::key("Plant groups")},      {Lang::key("Plants and habitats")},
@@ -111,7 +111,7 @@ struct Row {
     const char* why;
 };
 
-constexpr Row ROWS[] = {
+inline constexpr Row ROWS[] = {
     // ---- 1. Parts of a plant: the names ----
     {1, Lang::key("Which part holds a plant in the soil?"), {Lang::key("The roots"), Lang::key("The leaves"), Lang::key("The petals"), Lang::key("The flower")},
      Lang::key("Roots grip the soil, so wind and rain cannot pull the plant away.")},
@@ -137,7 +137,7 @@ constexpr Row ROWS[] = {
      Lang::key("Root hairs are tiny and grow in their thousands near the root's tip.")},
     {1, Lang::key("What joins a leaf to the stem?"), {Lang::key("The leaf stalk"), Lang::key("The petal"), Lang::key("The root"), Lang::key("The bud")},
      Lang::key("The leaf stalk holds the leaf out from the stem, into the light.")},
-    {1, Lang::key("What are the lines you can see on a leaf?"), {Lang::key("Veins"), Lang::key("Roots"), Lang::key("Hairs"), Lang::key("Cracks")},
+    {1, Lang::key("What are the lines you can see on a leaf?"), {Lang::key("Leaf veins"), Lang::key("Roots"), Lang::key("Hairs"), Lang::key("Cracks")},
      Lang::key("Veins are bundles of tiny tubes running all through the leaf.")},
     {1, Lang::key("What are the small green parts under a flower's petals?"), {Lang::key("Sepals"), Lang::key("Roots"), Lang::key("Seeds"), Lang::key("Pollen")},
      Lang::key("Sepals are usually green and leaf-like, just under the petals.")},
@@ -149,7 +149,7 @@ constexpr Row ROWS[] = {
      Lang::key("Branches are side stems: they grow out from the trunk and hold up leaves.")},
     {1, Lang::key("What is the juice inside a plant's stem called?"), {Lang::key("Sap"), Lang::key("Nectar"), Lang::key("Pollen"), Lang::key("Honey")},
      Lang::key("Sap is the water and food flowing through a plant's tubes.")},
-    {1, Lang::key("What is the thin stem of a tulip often called?"), {Lang::key("Its stalk"), Lang::key("Its trunk"), Lang::key("Its bark"), Lang::key("Its root")},
+    {1, Lang::key("What is the thin stem of a tulip often called?"), {Lang::key("Its stalk"), Lang::key("Its seeds"), Lang::key("Its bark"), Lang::key("Its root")},
      Lang::key("A thin, soft stem like a tulip's is often called a stalk.")},
     {1, Lang::key("Where on a plant would you find petals?"), {Lang::key("On the flower"), Lang::key("On the root"), Lang::key("On the bark"), Lang::key("On the seed")},
      Lang::key("Petals are part of the flower, so you only find them where it blooms.")},

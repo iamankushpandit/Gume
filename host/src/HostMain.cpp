@@ -28,6 +28,7 @@
 #endif
 
 #include "HostCommands.h"
+#include "HostFit.h"
 #include "HostInput.h"
 #include "HostMain.h"
 #include "HostPlatform.h"
@@ -93,6 +94,7 @@ void openRequested() {
         if (found != nullptr) {
             said = found->playableHere() ? "ok" : "dimmed";
             app.openApp(*found);
+            if (HostFit::on) HostFit::opened();
         }
         std::printf("[host] @open %s %s\n", id, said);
     }
@@ -144,6 +146,7 @@ int hostMain(int argc, char** argv) {
         if (slowMs > 0) std::this_thread::sleep_for(std::chrono::milliseconds(slowMs));
 #endif
         loop();
+        if (HostFit::on) HostFit::frameOver();
         if (HostCommands::enabled()) openRequested();
     }
     hostExit(0);

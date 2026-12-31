@@ -12,6 +12,7 @@
 #include "BoardConfig.h"
 #include "engine/Game.h"
 #include "engine/Savers.h"
+#include "hal/HearNearby.h"
 #include "hal/LevelSlide.h"
 #include "ui/TypingPanel.h"
 #include "ui/Ui.h"
@@ -144,12 +145,25 @@ private:
     Rect findAlertRect() const;
     Rect whoIsHereRect() const;     // opens Nearby
     Rect nearbyNotesRect() const;   // what the beacon does, and this console's tag
+    /* The button to Android's page or question while it will not let this
+     * console hear the others (hal/HearNearby.h); empty when nothing is in
+     * the way, which on a board is always. */
+    Rect hearRect() const;
+    void watchHearing(Board& board);
 
     /* Sound tab. Mute is a switch of its own rather than volume zero, so the
      * level survives being silenced and comes back where it was. The two test
      * buttons exist because a volume control you cannot hear while you set it
      * is guesswork -- one plays a cue, the other says the boot phrase. */
     Rect muteRect() const;
+#if GUME_SOUND_SETS
+    /* The set of sounds: back, its name, which plays a sample, and on. */
+    Rect soundSetRow() const;
+    Rect soundSetBackRect() const;
+    Rect soundSetRect() const;
+    Rect soundSetOnRect() const;
+    void stepSoundSet(Board& board, bool back);
+#endif
     Rect volumeRect() const;
     Rect testCueRect() const;
     Rect testVoiceRect() const;
@@ -246,6 +260,8 @@ private:
      * that actually changed reaches the panel. That is why a control can be
      * repainted without any renderer knowing it is being repainted alone. */
     Rect dirtyRect_{0, 0, 0, 0};
+    /* HearNearby::now() while Nearby play is on, as the tab last showed it. */
+    HearNearby::Can shownHear_ = HearNearby::Can::Hear;
     /* The live picture of the chosen saver on the Power tab. It moves every
      * frame, so a frame that changes nothing else asks for a render that
      * draws the preview and nothing more (previewOnly_). */

@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "MicroPolyGame.h"
+#include "engine/Heard.h"
 #include "engine/AppRegistry.h"
 #include "engine/PeerNames.h"
 #include "engine/Entropy.h"
@@ -131,7 +132,7 @@ static bool namesAConsole(bool remote, bool you) { return remote && !you; }
 
 const char* MicroPolyGame::seatLabel(uint8_t seat) const {
     const bool remote = mode_ == Mode::Remote || mode_ == Mode::Waiting;
-    return namesAConsole(remote, isYou(seat)) ? seatName(seat) : Lang::tr(seatName(seat));
+    return namesAConsole(remote, isYou(seat)) ? seatName(seat) : mpWord(seatName(seat));
 }
 
 MpSaid& MicroPolyGame::withSeat(MpSaid& said, uint8_t seat) const {
@@ -335,6 +336,11 @@ void MicroPolyGame::finishHop(AppContext& host) {
 
     if (ev.over) {
         const bool ours = mode_ == Mode::Local ? !isComputer(state_.winner) : state_.winner == mySeat_;
+        uint8_t people = 0;
+        for (uint8_t s = 0; s < state_.players; ++s) people = static_cast<uint8_t>(people + (isComputer(s) ? 0 : 1));
+        Heard::finished(mode_ != Mode::Local || people != 1 ? Heard::What::Finished
+                        : ours                              ? Heard::What::Won
+                                                            : Heard::What::Lost);
         if (isYou(state_.winner)) {
             line.set(Lang::key("You win the game!"));
         } else {

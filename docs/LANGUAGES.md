@@ -1,8 +1,9 @@
 # Languages
 
-Braino's screens can be read in English, Spanish, French, Hindi and Russian.
+Braino's screens can be read in English, Spanish, French, Hindi,
+Russian and Brazilian Portuguese.
 
-## Is Spanish, French, Hindi or Russian your first language?
+## Is Spanish, French, Hindi, Russian or Portuguese your first language?
 
 **Every translation here is a machine draft, and needs a reader who speaks the
 language.** Telling us what sounds wrong is worth more to this project than any
@@ -16,8 +17,8 @@ code in it, and it takes no programming and no git.
    translated too. On the ESP32 boards and the Attaky the games stay in
    English, and everything around them is in your language. With no console,
    read [the pictures of the screens](lang-sheets): `es` is Spanish, `fr`
-   French, `hi` Hindi, `ru` Russian. Some are older than what a console shows
-   now.
+   French, `hi` Hindi, `ru` Russian, `pt` Portuguese. Some are older than what
+   a console shows now.
 3. **Tell us what sounds wrong.**
    [Open an issue](https://github.com/iamankushpandit/Gume/issues/new?template=bug_report.yml&title=Translation%3A%20)
    and write under *What happened*: the language, the screen or the game, what
@@ -41,7 +42,7 @@ translation there, to add a language, or to convert a game.
 
 ## Correcting a translation
 
-Open `lang/es.po`, `fr.po`, `hi.po` or `ru.po` in Poedit or any text editor.
+Open `lang/es.po`, `fr.po`, `hi.po`, `ru.po` or `pt.po` in Poedit or any text editor.
 Each entry is the English (`msgid`), the translation (`msgstr`) and, until
 somebody has read it, the mark `#, fuzzy`. **Taking the mark off is how you say
 it is right.** A marked entry is still used on the console.
@@ -80,17 +81,20 @@ cut. See [host/CLAUDE.md](../host/CLAUDE.md).
    square, a score key, a log line. In the Spanish game the words are the
    lesson; its buttons are not.
 4. **A word with two meanings takes a context**: `trc("a colour", "Orange")`.
+   A quiz's answers have no context, so give the second meaning English of its
+   own ("Leaf veins" beside "Veins"), and write an answer that fits every
+   question it stands under: the test counts equal answers, not wrong grammar.
 5. **Measure, never count.** A letter may be two bytes. Cut with
    `Ui::fitInto()` or `LangText::copy()`, wrap with `Ui::wrapLines()` or
    `Ui::drawLines()`, and step lines by `Lang::lineHeight(font)`, because Hindi
    is taller. Leave a third more width than the English needs.
-6. `python3 tools/gen_lang.py --sync` adds the new strings to the four files.
+6. `python3 tools/gen_lang.py --sync` adds the new strings to the five files.
    Translate them, run `gen_lang.py` again, then
    `python tools/check_lang.py --update-baseline`. From then on the file is
    held to it: a new English string drawn without `tr()` fails the check.
 7. If a label sits in a space of a known width, add it to
    `tools/lang_fit.py`, so the next translation is measured too.
-8. Play it in all five, in both orientations, on the PC build:
+8. Play it in all six, in both orientations, on the PC build:
    `python3 tools/walk_test.py <braino> --only guest --language Hindi`
    opens every game in that language and photographs it.
 
@@ -139,19 +143,20 @@ should start there: it shows where each string lands and how much room it has.
 
 The strings are tables in the app itself, built from the `.po` files. A 32-bit
 hash of the English finds the string, so the English is not stored twice, and
-the letters a language uses most take one byte each. Measured on the 1,134
+the letters a language uses most take one byte each. Measured on the 1,180
 strings of the system screens:
 
 | | Bytes | For each byte of English |
 |---|---:|---:|
-| The English (already in the source) | 21,318 | 1.00 |
-| Spanish | 22,839 | 1.07 |
-| French | 22,897 | 1.07 |
-| Hindi | 19,757 | 0.93 |
-| Russian | 20,748 | 0.97 |
-| The hashes, shared by all four | 4,536 | |
-| The letters: 125 characters and 136 Hindi shapes, at three sizes | 15,134 | |
-| **All four languages** | **105,911** | |
+| The English (already in the source) | 22,172 | 1.00 |
+| Spanish | 23,849 | 1.08 |
+| French | 23,950 | 1.08 |
+| Hindi | 20,673 | 0.93 |
+| Russian | 21,674 | 0.98 |
+| Portuguese | 23,631 | 1.07 |
+| The hashes, shared by all five | 4,720 | |
+| The letters: 128 characters and 136 Hindi shapes, at three sizes | 15,360 | |
+| **All five languages** | **133,857** | |
 
 **Why not a partition of their own?** It was the alternative, and it buys
 nothing. The bytes are the same wherever they sit. A fifth part to flash is a
@@ -164,25 +169,28 @@ the app runs out of room, the same 448 KB of data partition can be handed to
 
 `tools/gen_lang.py` writes two sets of tables from the same `.po` files:
 
-| Set | Files | Strings | All four languages |
+| Set | Files | Strings | All five languages |
 |---|---|---:|---:|
-| The boards | `src/ui/LangStrings.cpp`, `src/ui/LangGlyphs.cpp` | 1,134 | 105,911 bytes |
-| Linux and Android | `host/src/HostLangStrings.cpp`, `HostLangGlyphs.cpp` | 7,865 | 899,354 bytes |
+| The boards | `src/ui/LangStrings.cpp`, `src/ui/LangGlyphs.cpp` | 1,180 | 133,857 bytes |
+| Linux and Android | `host/src/HostLangStrings.cpp`, `HostLangGlyphs.cpp` | 8,966 | 1,195,392 bytes |
 
 A string belongs to the boards' set if anything but a game draws it
-(`device_keys()` in `tools/lang_catalog.py`); the rest is the games'. The
+(`device_keys()` in `tools/lang_catalog.py`); the rest is the games'. A game
+no ESP32 image carries (`[esp32_games_out]` in `platformio.ini`) keeps its
+title and subtitle there, because its dimmed tile shows them, and nothing
+else. The
 Linux and Android build compiles its own pair in place of the boards'
 (`host/cmake/BrainoSources.cmake`, and `check_platforms.py` knows the pair is
 replaced). So a game on a board calls `Lang::tr()` like any screen and gets
 its English back, unless the same English is also a system screen's string
 ("Back", "Level %u"), which is translated there too.
 
-The boards' app partition is 3,584 KB and about 74 KB of it is free. Making
+The boards' app partition is 3,584 KB and about 18 KB of it is free. Making
 the games translatable cost the boards about 19 KB of it even though they
 draw the games in English: every `tr()` call and the larger buffers are there
 on every platform. The games'
-strings in all four languages would be about 770 KB more (the Linux and
-Android tables less the boards'), most of it the facts in Botany, Animals,
+strings in all five languages would be about 1,037 KB more (the Linux and
+Android tables less the boards'), most of it the facts in Botany, Animals, Body Systems,
 Human Body and Space. The choices if the
 boards are to have them too: a larger `app0` taken from the practice
 history's partition (enough for the games' words, never the facts), an image

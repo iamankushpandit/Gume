@@ -55,6 +55,7 @@ from __future__ import annotations
 import math
 import re
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 import PIL
@@ -254,11 +255,12 @@ def gear_icon(d, r, colour, bg=None):
     d.ellipse([cx - bore, cy - bore, cx + bore, cy + bore], fill=bg)
 
 
-def topbar(d, title, synced=True, bars=3, muted=False, w=W, notice=None, battery=72):
+def topbar(d, title, synced=True, bars=3, muted=False, w=W, notice=None, battery=72, clock=True):
     """Ui::drawTopBar. Takes a width because the firmware reads tft.width() at
     render time -- that is what lets the portrait mock-ups carry the same bar
     the device draws. A notice takes the title's place, and the clock and its
-    sync badge give way to it; every control stays where it is."""
+    sync badge give way to it; every control stays where it is. The clock gives
+    way as well where that lets the title be read whole: `clock` is False then."""
     d.rectangle([0, 0, w - 1, 29], fill=BAR)
     d.line([(0, 0), (w, 0)], fill=shade(BAR, 145))
     d.line([(0, 29), (w, 29)], fill=shade(BAR, 60))
@@ -287,7 +289,7 @@ def topbar(d, title, synced=True, bars=3, muted=False, w=W, notice=None, battery
     title_left = 86
     status_left = int(clock_right - d.textlength(t, font=F2))
     title_gap = status_left - title_left - 4
-    show_clock = title_gap >= 44                      # Ui::TOP_BAR_MIN_TITLE_W
+    show_clock = clock and title_gap >= 44            # Ui::TOP_BAR_MIN_TITLE_W
     title_max = title_gap if show_clock else clock_right - title_left - 4
     fitted = title
     while len(fitted) > 2 and d.textlength(fitted, font=F2) > title_max:
@@ -1616,13 +1618,13 @@ def flags_country(goal=3):
     button(d, (132, 31, 56, 16), "Level 1", f=F1)
     level_dots(d, 193, 39, goal)
     goal_column(d, 249, 56, W - 4 - 249, goal, 1)
-    d.rectangle([78, 46, 242, 170], fill=WHITE, outline=OUTLINE)
+    d.rectangle([78, 50, 242, 174], fill=WHITE, outline=OUTLINE)
     f = art("mnf_flag_br")
-    if f: im.paste(f.resize((160, 120), Image.NEAREST), (80, 48), f.resize((160, 120), Image.NEAREST))
+    if f: im.paste(f.resize((160, 120), Image.NEAREST), (80, 52), f.resize((160, 120), Image.NEAREST))
     q = "Which country?"
-    d.text((W / 2 - d.textlength(q, font=F2) / 2, 169), q, font=F2, fill=TEXT)
+    d.text((W / 2 - d.textlength(q, font=F2) / 2, 174), q, font=F2, fill=TEXT)
     for i, (lab, ok) in enumerate([("Brazil", True), ("Argentina", 0), ("Portugal", 0), ("Colombia", 0)]):
-        button(d, (6 + (i % 2) * 158, 186 + (i // 2) * 27, 150, 25), lab,
+        button(d, (6 + (i % 2) * 158, 190 + (i // 2) * 25, 150, 23), lab,
                SUCCESS if ok else PANEL, ink_for(SUCCESS) if ok else TEXT)
     return im
 
@@ -1634,14 +1636,14 @@ def flags_capital(answered=False, goal=4):
     button(d, (132, 31, 56, 16), "Level 1", f=F1)
     level_dots(d, 193, 39, goal)
     goal_column(d, 249, 56, W - 4 - 249, goal, 1)
-    d.rectangle([78, 46, 242, 170], fill=WHITE, outline=OUTLINE)
+    d.rectangle([78, 50, 242, 174], fill=WHITE, outline=OUTLINE)
     f = art("mnf_flag_br")
-    if f: im.paste(f.resize((160, 120), Image.NEAREST), (80, 48), f.resize((160, 120), Image.NEAREST))
+    if f: im.paste(f.resize((160, 120), Image.NEAREST), (80, 52), f.resize((160, 120), Image.NEAREST))
     q = "Bonus! Capital of Brazil?"
-    d.text((W / 2 - d.textlength(q, font=F2) / 2, 169), q, font=F2, fill=GOLD)
+    d.text((W / 2 - d.textlength(q, font=F2) / 2, 174), q, font=F2, fill=GOLD)
     for i, lab in enumerate(["Brasilia", "Buenos Aires", "Lisbon", "Bogota"]):
         ok = answered and i == 0
-        button(d, (6 + (i % 2) * 158, 186 + (i // 2) * 27, 150, 25), lab,
+        button(d, (6 + (i % 2) * 158, 190 + (i // 2) * 25, 150, 23), lab,
                SUCCESS if ok else None, ink_for(SUCCESS) if ok else None)
     return im
 
@@ -1688,34 +1690,36 @@ def _state_header(d, title, score, capitals, goal, dots_y, words_x):
     goal_column(d, words_x, 56, W - 4 - words_x, goal, 1)
 
 
-def _which_state(d, answers):
+def _which_state(d, answers, y=169, top=186, tall=25):
     """The question and the four answers under a picture, on its side: the same
-    layoutFor() numbers in StateFlagGame.cpp and StateMapGame.cpp, and Flags'."""
+    layoutFor() numbers in StateFlagGame.cpp and StateMapGame.cpp, and Flags'.
+    A flag reaches further down than a map, so its question and its answers
+    are lower and the answers less tall."""
     q = "Which state?"
-    d.text((W / 2 - d.textlength(q, font=F2) / 2, 169), q, font=F2, fill=TEXT)
+    d.text((W / 2 - d.textlength(q, font=F2) / 2, y), q, font=F2, fill=TEXT)
     for i, lab in enumerate(answers):
-        button(d, (6 + (i % 2) * 158, 186 + (i // 2) * 27, 150, 25), lab,
+        button(d, (6 + (i % 2) * 158, top + (i // 2) * (tall + 2), 150, tall), lab,
                SUCCESS if i == 0 else PANEL, ink_for(SUCCESS) if i == 0 else TEXT)
 
 
 def stateflags(score="2/6", goal=3):
     im, d = blank(); _state_header(d, "State Flags", score, "+1", goal, 39, 247)
-    d.rectangle([78, 46, 241, 169], fill=WHITE, outline=OUTLINE)
+    d.rectangle([78, 50, 241, 173], fill=WHITE, outline=OUTLINE)
     f = art("mnf_state_flag_ca")
     if f:
         f2 = f.resize((f.width * 2, f.height * 2), Image.NEAREST)
-        im.paste(f2, (80 + (160 - f2.width) // 2, 48 + (120 - f2.height) // 2), f2)
-    _which_state(d, ["California", "Texas", "Alaska", "New York"])
+        im.paste(f2, (80 + (160 - f2.width) // 2, 52 + (120 - f2.height) // 2), f2)
+    _which_state(d, ["California", "Texas", "Alaska", "New York"], y=174, top=190, tall=23)
     return im
 
 
 def statemaps(score="4/6", goal=4):
     """The outline is painted in one blue on the theme's own ground, inside a
     frame: StateMapGame::render()."""
-    im, d = blank(); _state_header(d, "State Maps", score, "+2", goal, 36, 215)
-    d.rectangle([110, 42, 209, 141], fill=BG, outline=OUTLINE)
+    im, d = blank(); _state_header(d, "State Maps", score, "+2", goal, 39, 215)
+    d.rectangle([110, 50, 209, 149], fill=BG, outline=OUTLINE)
     m = tinted("mnf_state_map_fl", (36, 132, 204))
-    if m: im.paste(m, (112 + (96 - m.width) // 2, 44 + (96 - m.height) // 2), m)
+    if m: im.paste(m, (112 + (96 - m.width) // 2, 52 + (96 - m.height) // 2), m)
     _which_state(d, ["Florida", "Washington", "Hawaii", "Illinois"])
     return im
 
@@ -1732,32 +1736,153 @@ def statemaps(score="4/6", goal=4):
 # spelling is LetterTracerWords.cpp's. If either changes, change this too, or
 # the pictures will show arrows the device does not draw.
 
-TRACER_DRAW = (60, 52, 200, 156)       # LetterTracerLayout DRAW_X/Y/W/H
-TRACER_BAR_Y = 220
-TRACER_PREV_Y = 168
+# The same screens held upright, and for each hand, are LetterTracerLayout.h's
+# landscapeFor() and portraitFor(), restated in _tracer_layout(). tracing_on()
+# chooses one for the drawing below it.
 
 
-def _tracer_chrome(d, title, tabs, active):
-    """The side columns and caption row. Keep in step with LetterTracerLayout.h."""
-    for i, label in enumerate(tabs):
-        y = 52 + i * 26
-        on = i == active
-        d.rounded_rectangle([4, y, 56, y + 22], 4, fill=WARN if on else PANEL,
-                            outline=OUTLINE)
-        d.text((30 - d.textlength(label, font=F1) / 2, y + 7), label, font=F1,
-               fill=PANEL if on else TEXT)
-    for label, y in (("Again", 52), ("Next", 78)):
-        d.rounded_rectangle([264, y, 316, y + 22], 4, fill=PANEL, outline=OUTLINE)
-        d.text((290 - d.textlength(label, font=F1) / 2, y + 7), label, font=F1,
-               fill=TEXT)
-    py = TRACER_PREV_Y
-    d.rounded_rectangle([4, py, 56, py + 22], 4, fill=PANEL, outline=OUTLINE)
-    d.text((30 - d.textlength("Prev", font=F1) / 2, py + 7), "Prev", font=F1, fill=TEXT)
-    d.text((160 - d.textlength(title, font=F2) / 2, 33), title, font=F2, fill=TEXT)
+def _tracer_layout(hand, tall=False):
+    """LetterTracerLayout.h: landscapeFor() and portraitFor()."""
+    left, both = hand == "left", hand == "both"
+    if tall:
+        row, tabs = (4 if left else 38 if both else 72), (4 if left or both else 130)
+        w = 52 if both else 51
+        return dict(draw=(6, 114, 228, 156), caption=(tabs, 86, 52 if both else 106, 19), bar=(282, 140),
+                    tabs=(tabs, 184 if both else tabs + 55, 34, w), row=[(row + 56 * i, 296, 52, 22) for i in range(3)],
+                    copy=(116 if left else 60 if both else 4, 34, 120, 76), hand=hand, tall=True)
+    if both:
+        return dict(draw=(60, 52, 200, 156), caption=(60, 31, 200, 19), bar=(220, 120), tabs=(4, None, 52, 52),
+                    row=[(4, 168, 52, 22), (264, 52, 52, 22), (264, 78, 52, 22)], copy=None, hand=hand, tall=False)
+    col, canvas = (4, 59) if left else (264, 87)
+    return dict(draw=(canvas, 52, 174, 156), caption=(canvas, 31, 174, 19), bar=(220, 120), tabs=(col, None, 44, 52),
+                row=[(col, y, 52, 22) for y in (152, 178, 204)], copy=(236 if left else 2, 46, 82, 160), hand=hand, tall=False)
+
+
+_TL = _tracer_layout("right")
+
+
+@contextmanager
+def tracing_on(hand, tall=False):
+    global _TL
+    was, _TL = _TL, _tracer_layout(hand, tall)
+    try:
+        yield
+    finally:
+        _TL = was
+
+
+def _tracer_tab(d, box, label, on=False):
+    x, y, w, h = box
+    d.rounded_rectangle([x, y, x + w, y + h], 4, fill=WARN if on else PANEL, outline=OUTLINE)
+    d.text((x + w / 2 - d.textlength(label, font=F1) / 2, y + 7), label, font=F1, fill=PANEL if on else TEXT)
+
+
+def _tracer_chrome(d, title, tabs, active, copies=False):
+    """The buttons and the caption. `copies`: Both, sideways, while somebody
+    traces: the buttons have given way."""
+    x, x2, y0, w = _TL["tabs"]
+    if not copies:
+        for i, label in enumerate(tabs):
+            two = x2 is not None
+            _tracer_tab(d, (x2 if two and i % 2 else x, y0 + (i // 2 if two else i) * 26, w, 22), label, i == active)
+        for label, box in zip(("Prev", "Again", "Next"), _TL["row"]):
+            _tracer_tab(d, box, label)
+        if _TL["hand"] == "both" and not _TL["tall"]:
+            _tracer_tab(d, (264, 168, 52, 22), "")
+            _hand(d, 282, 180, False, 2, TEXT)
+            _hand(d, 298, 180, True, 2, TEXT)
+    cx, cy, cw, _ = _TL["caption"]
+    d.text((cx + cw / 2 - d.textlength(title, font=F2) / 2, cy + 2), title, font=F2, fill=TEXT)
+
+
+def _hand(d, cx, cy, right, s, col):
+    """LetterTracerCopy.cpp's drawHand()."""
+    for x, top, w, h in ((-18, -4, 37, 36), (-18, -34, 8, 42), (-8, -40, 8, 48), (2, -36, 8, 44), (11, -26, 8, 34)):
+        x0, y0 = cx + (x if right else -x - w) * s / 10, cy + top * s / 10
+        w, h = w * s / 10, h * s / 10
+        d.rounded_rectangle([x0, y0, x0 + w, y0 + h], max(1, min(w, h) * 10 / 24), fill=col)
+    for i in range(9):
+        x, y, r = cx + (1 if right else -1) * (-14 - 2 * i) * s / 10, cy + (20 - 2 * i) * s / 10, 5 * s / 10
+        d.ellipse([x - r, y - r, x + r, y + r], fill=col)
+
+
+def trace_hand(tall=False):
+    """The question a player answers once: LetterTracer::drawQuestion()."""
+    im, d = blank(PW, PH) if tall else blank()
+    w = PW if tall else W
+    topbar(d, "Trace", w=w)
+    d.text((w / 2, 49 if tall else 53), "Which hand do you use?", font=F2, fill=TEXT, anchor="mm")
+    for i, name in enumerate(("Left hand", "Right hand", "Both sides")):
+        x, y, cw, ch = (8, 68 + i * 82, 224, 74) if tall else (8 + i * 104, 76, 96, 140)
+        d.rounded_rectangle([x, y, x + cw, y + ch], 8, fill=PANEL, outline=OUTLINE)
+        cx, cy = (x + 58, y + 40) if tall else (x + cw / 2, y + 62)
+        if i < 2:
+            _hand(d, cx + (-5 if i == 0 else 5), cy, i == 1, 8 if tall else 10, WARN)
+        else:
+            _hand(d, cx - 22, cy, False, 6, WARN)
+            _hand(d, cx + 22, cy, True, 6, WARN)
+        d.text((x + 162, cy - 3) if tall else (cx, y + ch - 18), name, font=F2, fill=TEXT, anchor="mm")
+    return im
+
+
+def _tracer_copy(im, box, paths, ways, active, inked, spacing, words):
+    """LetterTracer::drawCopy(): the letter again, where the hand is not."""
+    import math as _m
+    PAD, INSET = 9, 4
+    x, y, w, h = box
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([x, y, x + w, y + h], 6, fill=PANEL, outline=OUTLINE)
+    dots = [p for way in ways for p in way]
+    x0, x1 = min(p[0] for p in dots), max(p[0] for p in dots)
+    y0, y1 = min(p[1] for p in dots), max(p[1] for p in dots)
+    high = min(0.8, (h - 2 * PAD) / max(1, y1 - y0))
+    wide = (w - 2 * PAD) / max(1, x1 - x0)
+    part = words and not (active == len(ways) - 1 and inked >= len(ways[active])) and wide < min(high, 0.7)
+    k = min(high, 0.7) if part else min(high, wide)
+    # The part of a word that is up is the one the strokes before led to.
+    half = (w - 2 * PAD) / (2 * k)
+    mid = x0 + half if part else (x0 + x1) / 2
+
+    def run(si, n):
+        way = ways[si]
+        a = max(0, n - 1)
+        return way[a:min(len(way), a + (5 if words else 4))]
+
+    if part:
+        for si in range(active + 1):
+            for n in range((len(ways[si]) if si < active else inked) + 1):
+                r = run(si, n)
+                if r and (min(r[0][0], r[-1][0]) < mid - half or max(r[0][0], r[-1][0]) > mid + half):
+                    mid = max(x0 + half, min(x1 - half, r[0][0] + half / 3))
+    m = lambda p: (w / 2 + (p[0] - mid) * k, h / 2 + (p[1] - (y0 + y1) / 2) * k)
+    inner = Image.new("RGB", (w, h), PANEL)
+    e = ImageDraw.Draw(inner)
+    hands = {"left": [(12, False)], "right": [(12, True)], "both": [(12, False), (28, True)]}[_TL["hand"]]
+    if _TL["copy"]:
+        for hx, right in hands:
+            _hand(e, hx, h - 12, right, 2, MUTED)
+    for p in paths:
+        e.line([m(q) for q in p], fill=MUTED, width=2)
+    for si, way in enumerate(ways):
+        done = way if si < active else way[:inked] if si == active else []
+        if len(done) > 1:
+            e.line([m(q) for q in done], fill=SUCCESS, width=3)
+    r = run(active, inked) if inked < len(ways[active]) else []
+    if r:
+        q = [m(v) for v in r]
+        if len(q) > 1:
+            e.line(q, fill=WARN, width=3)
+            (ax, ay), (bx, by) = q[-2], q[-1]
+            L = _m.dist(q[-2], q[-1]) or 1
+            ux, uy = (bx - ax) / L, (by - ay) / L
+            e.polygon([(bx + ux * 6, by + uy * 6), (bx - ux * 2 - uy * 5, by - uy * 2 + ux * 5),
+                       (bx - ux * 2 + uy * 5, by - uy * 2 - ux * 5)], fill=WARN)
+        e.ellipse([q[0][0] - 4, q[0][1] - 4, q[0][0] + 4, q[0][1] + 4], fill=WARN)
+    im.paste(inner.crop((INSET, INSET, w - INSET, h - INSET)), (x + INSET, y + INSET))
 
 
 def _box_scale(coord_w, coord_h):
-    dx, dy, dw, dh = TRACER_DRAW
+    dx, dy, dw, dh = _TL["draw"]
     return min(dw / coord_w, dh / coord_h)
 
 
@@ -1768,7 +1893,7 @@ def _box_map(coord_w, coord_h):
     invisible on this sheet and obvious on the panel -- which is exactly what
     happened when x scaled by DRAW_W/200 and y by DRAW_H/200.
     """
-    dx, dy, dw, dh = TRACER_DRAW
+    dx, dy, dw, dh = _TL["draw"]
     k = _box_scale(coord_w, coord_h)
     ox = dx + int((dw - int(coord_w * k)) / 2)
     oy = dy + int((dh - int(coord_h * k)) / 2)
@@ -1818,7 +1943,8 @@ def _spell(word):
     drawn at, from its widest word, capped at a lone letter's scale.
     """
     MIN_W, GAP, MARGIN = 36, 26, 10
-    dx, dy, dw, dh = TRACER_DRAW
+    dw, dh = 200, 156                      # WORD_FRAME_W, WORD_FRAME_H
+    m2p = _box_map(dw, dh)
     lower = {label: strokes for label, _, strokes in _glyph_table("TraceGlyphData.cpp")[26:52]}
 
     def extent(strokes):
@@ -1833,7 +1959,7 @@ def _spell(word):
     top = min(extent(s)[2] for s in lower.values())
     bottom = max(extent(s)[3] for s in lower.values())
     widest = max(width(w) for w in _trace_words())
-    scale = min(_box_scale(200, 200), (dw - 2 * MARGIN) / widest, dh / (bottom - top))
+    scale = min(dw / 200, dh / 200, (dw - 2 * MARGIN) / widest, dh / (bottom - top))
     word_top = int((dh - (bottom - top) * scale) / 2 - top * scale)
     left = (dw - width(word) * scale) / 2
     out, pen = [], 0
@@ -1841,8 +1967,8 @@ def _spell(word):
         x0, x1, _, _ = extent(lower[c])
         pad = (max(MIN_W, x1 - x0) - (x1 - x0)) // 2
         for s in lower[c]:
-            out.append([(dx + int(left + (pen + pad + x - x0) * scale + 0.5),
-                         dy + int(word_top + y * scale + 0.5)) for x, y in s])
+            out.append([m2p(int(left + (pen + pad + x - x0) * scale + 0.5),
+                            int(word_top + y * scale + 0.5)) for x, y in s])
         pen += max(MIN_W, x1 - x0) + GAP
     return out
 
@@ -1877,8 +2003,8 @@ def _plan_arrows(paths, ways, turns):
     OFFS, BACK, OUT = (9, 12, 15), 3, 7
     CLEAR, RING, LABEL_R, REACH = 5, 6, 4, 10.0
     SLIDES = (0, 6, 12, 18, 24, 30)
-    dx, dy, dw, dh = TRACER_DRAW
-    bx0, bx1, by0, by1 = dx - 2, dx + dw + 2, dy + 3, TRACER_BAR_Y - 7
+    dx, dy, dw, dh = _TL["draw"]
+    bx0, bx1, by0, by1 = dx - 2, dx + dw + 2, dy + 3, _TL["bar"][0] - 7
 
     def seg2(p, a, b):
         abx, aby = b[0] - a[0], b[1] - a[1]
@@ -2032,6 +2158,7 @@ def _guide(d, ways, active, inked):
         return ex * ex + ey * ey
 
     segs = [(w[i], w[i + 1] if i + 1 < len(w) else w[i]) for w in ways for i in range(len(w))]
+    dx, dy, dw, _ = _TL["draw"]
     best, chosen = -1e9, None
     for side in (1, -1):
         nx, ny = -uy * side, ux * side
@@ -2040,7 +2167,7 @@ def _guide(d, ways, active, inked):
         worst = 1e9
         for t in range(0, LEN + 1, 4):
             pt = (tail[0] + ux * t, tail[1] + uy * t)
-            if not (58 <= pt[0] <= 262 and 55 <= pt[1] <= 213):
+            if not (dx - 2 <= pt[0] <= dx + dw + 2 and dy + 3 <= pt[1] <= _TL["bar"][0] - 7):
                 worst = -1e9
                 break
             worst = min(worst, _m.sqrt(min(seg2(pt, a, b) for a, b in segs)))
@@ -2050,21 +2177,28 @@ def _guide(d, ways, active, inked):
         _draw_arrow(d, chosen, WARN)
 
 
-def _tracer_canvas(d, paths, spacing, fraction, turns, active=0, dot=2):
-    """The ghost, the traced part, the dots, the arrows and the start ring.
+def _tracer_canvas(im, paths, spacing, fraction, turns, active=0, dot=2, words=False, copies=False,
+                   ball=None, done=None):
+    """The ghost, the traced part, the dots, the arrows, the start ring, the
+    progress bar and the copy of the letter.
 
     Strokes before `active` are finished, `fraction` of the active one is
-    traced, and the rest are waiting.
+    traced, and the rest are waiting. `ball`: where the ball that shows the
+    way is, before anybody has traced. `done`: the words of the badge on a
+    finished letter. `copies` as in _tracer_chrome().
     """
+    d = ImageDraw.Draw(im)
     ways = [_resample(pts, spacing) for pts in paths]
     r = dot
+    if done:
+        active, fraction = len(ways) - 1, 1.0
+    aimed = 0 if ball else len(ways[active]) if done else max(1, int(len(ways[active]) * fraction))
     for pts in paths:
         d.line(pts, fill=OUTLINE, width=1)
     arrows = _plan_arrows(paths, ways, turns)
     inked_total = 0
     for si, way in enumerate(ways):
-        inked = len(way) if si < active else (
-            max(1, int(len(way) * fraction)) if si == active else 0)
+        inked = len(way) if si < active else aimed if si == active else 0
         inked_total += inked
         for i in range(1, inked):
             d.line([way[i - 1], way[i]], fill=SUCCESS, width=2)
@@ -2076,48 +2210,82 @@ def _tracer_canvas(d, paths, spacing, fraction, turns, active=0, dot=2):
             else:
                 d.ellipse([x - r, y - r, x + r, y + r], fill=MUTED)
     _draw_arrows(d, arrows)
-    _guide(d, ways, active, max(1, int(len(ways[active]) * fraction)))
-    hx, hy = ways[active][0]
-    d.ellipse([hx - 6, hy - 6, hx + 6, hy + 6], outline=WARN, width=2)
-    total = sum(len(w) for w in ways)
-    barW, barX, barY = 120, (W - 120) // 2, TRACER_BAR_Y
-    d.rounded_rectangle([barX, barY, barX + barW, barY + 10], 4, fill=PANEL,
-                        outline=OUTLINE)
-    fill = int(barW * inked_total / max(1, total))
+    if not done:
+        _guide(d, ways, active, aimed)
+        hx, hy = ways[active][0]
+        d.ellipse([hx - 6, hy - 6, hx + 6, hy + 6], outline=WARN, width=2)
+    if ball:
+        x, y = ball
+        d.ellipse([x - 6, y - 6, x + 6, y + 6], fill=WARN)
+        d.ellipse([x - 3, y - 3, x + 3, y + 3], fill=TEXT)
+    dx, dy, dw, dh = _TL["draw"]
+    barY, barW = _TL["bar"]
+    barX = dx + (dw - barW) // 2
+    d.rounded_rectangle([barX, barY, barX + barW, barY + 10], 4, fill=PANEL, outline=OUTLINE)
+    fill = int(barW * inked_total / max(1, sum(len(w) for w in ways)))
     if fill > 0:
         d.rounded_rectangle([barX, barY, barX + fill, barY + 10], 4, fill=SUCCESS)
+    if done:
+        x, y = dx + (dw - 156) // 2, dy + dh + 5
+        d.rounded_rectangle([x, y, x + 156, y + 21], 6, fill=SUCCESS, outline=OUTLINE)
+        d.text((x + 78, y + 10), done, font=F2, fill=ink_for(SUCCESS), anchor="mm")
+    boxes = [_TL["copy"]] if _TL["copy"] else [(4, 52, 52, 138), (264, 52, 52, 138)] if copies else []
+    for box in boxes:
+        _tracer_copy(im, box, paths, ways, active, aimed, spacing, words)
 
 
 TRACE_TABS = ["ABC", "abc", "123", "Words"]
 
 
-def trace():
-    im, d = blank(); topbar(d, "Trace")
-    _tracer_chrome(d, "A", TRACE_TABS, 0)
-    # A third of the way up the first stroke: the numbered arrows beside each
-    # stroke and the turn arrow at the apex are all in shot.
-    k = _box_scale(200, 200)
-    _tracer_canvas(d, _glyph_strokes("TraceGlyphData.cpp", "A"), 20 * k, 0.30, True)
+def trace(fraction=0.45, active=1, tall=False, hand="right", copies=False, **more):
+    """An A, its second line on the way down."""
+    with tracing_on(hand, tall):
+        im, d = blank(PW, PH) if tall else blank()
+        topbar(d, "Trace", w=PW if tall else W)
+        _tracer_chrome(d, "A", TRACE_TABS, 0, copies)
+        _tracer_canvas(im, _glyph_strokes("TraceGlyphData.cpp", "A"), 20 * _box_scale(200, 200), fraction, True,
+                       active=active, copies=copies, **more)
     return im
+
+
+def trace_both():
+    return trace(hand="both", copies=True)
+
+
+def trace_tall():
+    return trace(tall=True)
+
+
+def trace_hand_tall():
+    return trace_hand(True)
 
 
 def trace_lower():
-    im, d = blank(); topbar(d, "Trace")
-    _tracer_chrome(d, "g", TRACE_TABS, 1)
-    k = _box_scale(200, 200)
-    _tracer_canvas(d, _glyph_strokes("TraceGlyphData.cpp", "g"), 20 * k, 0.8, True)
+    """A left hand's: the buttons on the left, the copy on the right."""
+    with tracing_on("left"):
+        im, d = blank(); topbar(d, "Trace")
+        _tracer_chrome(d, "g", TRACE_TABS, 1)
+        _tracer_canvas(im, _glyph_strokes("TraceGlyphData.cpp", "g"), 20 * _box_scale(200, 200), 0.8, True)
     return im
 
 
-def trace_words():
+def trace_words(tall=False):
     """Trace's Words tab: 'cat' spelled out of the abc letters, c done."""
-    im, d = blank(); topbar(d, "Trace")
-    _tracer_chrome(d, "cat", TRACE_TABS, 3)
-    _tracer_canvas(d, _spell("cat"), 14, 0.5, False, active=1)
+    with tracing_on("right", tall):
+        im, d = blank(PW, PH) if tall else blank()
+        topbar(d, "Trace", w=PW if tall else W)
+        _tracer_chrome(d, "cat", TRACE_TABS, 3)
+        _tracer_canvas(im, _spell("cat"), 14 * _box_scale(200, 156), 0.5, False, active=1, words=True)
     return im
 
 
-def cursive():
+def _cursive_box():
+    import re as _re
+    hdr = (ROOT / "src" / "games" / "CursiveGlyphData.h").read_text(encoding="utf-8")
+    return tuple(int(_re.search(r"CURSIVE_COORD_%s = (\d+)" % c, hdr).group(1)) for c in "WH")
+
+
+def cursive(fraction=0.45, **more):
     """Cursive: the word 'dog' part traced, with the target behind it.
 
     A word rather than a letter, because Trace already contributes letter
@@ -2125,14 +2293,128 @@ def cursive():
     real table in src/games/CursiveGlyphData.cpp, so the picture cannot drift
     from the letterforms the device draws.
     """
-    import re as _re
     im, d = blank(); topbar(d, "Cursive")
     _tracer_chrome(d, "dog", ["ABC", "abc", "Words"], 2)
-    hdr = (ROOT / "src" / "games" / "CursiveGlyphData.h").read_text(encoding="utf-8")
-    cw = int(_re.search(r"CURSIVE_COORD_W = (\d+)", hdr).group(1))
-    ch = int(_re.search(r"CURSIVE_COORD_H = (\d+)", hdr).group(1))
-    _tracer_canvas(d, _glyph_strokes("CursiveGlyphData.cpp", "W_DOG", cw, ch),
-                   14, 0.45, False, dot=1)
+    box = _cursive_box()
+    _tracer_canvas(im, _glyph_strokes("CursiveGlyphData.cpp", "W_DOG", *box),
+                   14 * _box_scale(*box), fraction, False, dot=1, words=True, **more)
+    return im
+
+
+def _likho_strokes(tag):
+    """One glyph's strokes from LikhoGlyphData.cpp, in the table's own units."""
+    import re as _re
+    src = (ROOT / "src" / "games" / "LikhoGlyphData.cpp").read_text(encoding="utf-8")
+    names = _re.search(r"Stroke %s\[\] = \{(.*?)\};" % tag, src).group(1)
+    out = []
+    for name in _re.findall(r"\{(\w+), \d+\}", names):
+        v = [int(n) for n in _re.search(r"int16_t %s\[\] = \{([^}]*)\}" % name, src).group(1).split(",")]
+        out.append(list(zip(v[::2], v[1::2])))
+    return out
+
+
+def _likho_ways(tag):
+    """The same strokes in canvas pixels, and how far apart their dots are."""
+    import re as _re
+    hdr = (ROOT / "src" / "games" / "LikhoGlyphData.h").read_text(encoding="utf-8")
+    n = lambda what: int(_re.search(r"%s = (\d+)" % what, hdr).group(1))
+    box = n("LIKHO_COORD_W"), n("LIKHO_COORD_H")
+    m2p = _box_map(*box)
+    return [[m2p(x, y) for x, y in s] for s in _likho_strokes(tag)], n("LIKHO_SPACING") * _box_scale(*box)
+
+
+def likho(fraction=0.45, active=0, tag="C1", caption="ka", tab=0, **more):
+    """Likho: ka, the first letter of Hindi, on its way. The tabs are pictures,
+    LetterTracer::drawTabPicture()."""
+    im, d = blank(); topbar(d, "Likho")
+    _tracer_chrome(d, caption, [""] * 4, tab)
+    x, _, y0, w = _TL["tabs"]
+    for i, name in enumerate(("VOWEL", "MATRA", "ROW", "WORD")):
+        cx, cy = x + w / 2, y0 + i * 26 + 11
+        for s in _likho_strokes("TAB_" + name):
+            d.line([(cx + px / 10, cy + py / 10) for px, py in s], fill=PANEL if i == tab else TEXT, width=1)
+    paths, spacing = _likho_ways(tag)
+    # The device also tries a number with no arrow where none fits; a letter
+    # that needs one cannot be shown here, because this does not place it.
+    if len(_plan_arrows(paths, [_resample(p, spacing) for p in paths], False)) != len(paths):
+        raise AssertionError("%s has a stroke this mock-up cannot number" % tag)
+    _tracer_canvas(im, paths, spacing, fraction, False, active=active, **more)
+    return im
+
+
+def _likho_box(d, x, y, w, h, label, fill, line, ink, f=None):
+    f = f or F2
+    d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 4, fill=fill, outline=line)
+    if label:
+        d.text((x + w / 2, y + h / 2), label, font=f, fill=ink, anchor="mm")
+
+
+def _likho_screen(boxes, tags, heading, tint, under=0):
+    """One of the barakhadi's own two screens, LikhoRowScreens.cpp: glyphs at one
+    scale, each in the middle of its box."""
+    im, d = blank(); topbar(d, "Likho")
+    x, _, y0, w = _TL["tabs"]
+    for i, name in enumerate(("VOWEL", "MATRA", "ROW", "WORD")):
+        _likho_box(d, x, y0 + i * 26, w, 22, "", WARN if i == 2 else PANEL, OUTLINE, TEXT)
+        for s in _likho_strokes("TAB_" + name):
+            d.line([(x + w / 2 + px / 10, y0 + i * 26 + 11 + py / 10) for px, py in s],
+                   fill=PANEL if i == 2 else TEXT, width=1)
+    d.text((131, 40), heading, font=F2, fill=TEXT, anchor="mm")
+    glyphs = [_likho_strokes(t) for t in tags]
+    ends = lambda g, a: [p[a] for s in g for p in s]
+    wide = max(max(ends(g, 0)) - min(ends(g, 0)) for g in glyphs)
+    top, foot = min(min(ends(g, 1)) for g in glyphs), max(max(ends(g, 1)) for g in glyphs)
+    for (bx, by, bw, bh), g, (fill, line, ink) in zip(boxes, glyphs, tint):
+        _likho_box(d, bx, by, bw, bh, "", fill, line, ink)
+        bh -= under
+        k = min((bw - 10) / wide, (bh - 10) / (foot - top))
+        mid = (min(ends(g, 0)) + max(ends(g, 0))) / 2
+        for s in g:
+            at = [(bx + bw / 2 + (px - mid) * k, by + bh / 2 + (py - (top + foot) / 2) * k) for px, py in s]
+            if len(at) == 1:
+                d.ellipse([at[0][0] - 1, at[0][1] - 1, at[0][0] + 1, at[0][1] + 1], fill=ink)
+            else:
+                d.line(at, fill=ink, width=2, joint="curve")
+    return im, d
+
+
+def _likho_rows():
+    """(first sign, how many, the letter) of each row, from LIKHO_ROWS."""
+    import re as _re
+    src = (ROOT / "src" / "games" / "LikhoGlyphData.cpp").read_text(encoding="utf-8")
+    body = _re.search(r"LIKHO_ROWS\[\w*\] = \{(.*?)\};", src, _re.S).group(1)
+    return [tuple(map(int, m)) for m in _re.findall(r"\{(\d+), (\d+), (\d+)\}", body)]
+
+
+def likho_letters():
+    """Likho: the letters of the barakhadi, two rows written, the third next."""
+    rows = _likho_rows()
+    boxes = [(4 + i % 8 * 32, 52 + i // 8 * 37, 30, 35) for i in range(len(rows))]
+    tint = [(PANEL, SUCCESS, TEXT) if i < 2 else (WARN, OUTLINE, PANEL) if i == 2 else (PANEL, OUTLINE, TEXT)
+            for i in range(len(rows))]
+    im, d = _likho_screen(boxes, ["C%d" % (r[2] + 1) for r in rows], "Pick a letter", tint, 5)
+    for x, y, w, h in boxes[:2]:
+        d.rectangle([x + 6, y + h - 7, x + w - 7, y + h - 6], fill=SUCCESS)
+    return im
+
+
+def likho_row():
+    """Likho: ka with every matra, the row just written."""
+    first, count, _ = _likho_rows()[0]
+    boxes = [(4 + i % 5 * 51, 52 + i // 5 * 47, 49, 45) for i in range(count)]
+    im, d = _likho_screen(boxes, ["R%d" % (first + i + 1) for i in range(count)], "The whole row!",
+                          [(PANEL, OUTLINE, SUCCESS)] * count)
+    _likho_box(d, 4, 196, 254, 38, "", SUCCESS, OUTLINE, PANEL)
+    d.text((112, 215), "Next letter", font=F2, fill=PANEL, anchor="mm")
+    g = _likho_strokes("C%d" % (_likho_rows()[1][2] + 1))
+    xs, ys = [p[0] for s in g for p in s], [p[1] for s in g for p in s]
+    k = 28 / max(max(xs) - min(xs), max(ys) - min(ys))
+    for s in g:
+        d.line([(176 + (px - (min(xs) + max(xs)) / 2) * k, 215 + (py - (min(ys) + max(ys)) / 2) * k) for px, py in s],
+               fill=PANEL, width=2, joint="curve")
+    x = _TL["tabs"][0]
+    _likho_box(d, x, 168, 52, 22, "Letters", PANEL, OUTLINE, TEXT, F1)
+    _likho_box(d, x, 194, 52, 22, "Again", PANEL, OUTLINE, TEXT, F1)
     return im
 
 
@@ -2448,6 +2730,35 @@ def launcher_icon(d, icon, cx, cy, fill):
         _idisc(d, cx - 8, cy - 6, 10, ICON_CORAL)
         _idisc(d, cx + 8, cy - 6, 10, ICON_SKY)
         _idisc(d, cx, cy + 7, 10, ICON_AMBER)
+    elif icon == "Space":
+        # A ringed planet and one star.
+        _idisc(d, cx, cy, 12, ICON_SNOW)
+        ct, st = math.cos(math.radians(-20)), math.sin(math.radians(-20))
+        ringed = [(int(cx + 18 * math.cos(a) * ct - 6 * math.sin(a) * st),
+                   int(cy + 18 * math.cos(a) * st + 6 * math.sin(a) * ct))
+                  for a in (k * math.pi / 12 for k in range(25))]
+        for down in (0, 1):
+            d.line([(x, y + down) for x, y in ringed], fill=ICON_STEEL)
+        star = [(cx - 13 + r * math.sin(k * math.pi / 5), cy - 13 - r * math.cos(k * math.pi / 5))
+                for k in range(10) for r in ((4, 1.7)[k % 2],)]
+        d.polygon(star, fill=ICON_AMBER)
+    elif icon == "Math":
+        # Plus over minus.
+        _iplate(d, cx, cy, 34, 32, ICON_SNOW)
+        _ih(d, cx - 12, cy - 9, 12, ICON_INK)
+        _iv(d, cx - 7, cy - 14, 12, ICON_INK)
+        _ih(d, cx, cy + 7, 12, ICON_INK)
+    elif icon == "MixBag":
+        # A drawstring bag, one of everything coming out of it.
+        d.polygon([(cx - 11, cy - 2), (cx + 11, cy - 2), (cx + 16, cy + 12), (cx - 16, cy + 12)], fill=ICON_SNOW)
+        _irr(d, cx - 16, cy + 4, 33, 14, 6, ICON_SNOW)
+        _irr(d, cx - 12, cy - 4, 25, 5, 2, ICON_STEEL)
+        _idisc(d, cx - 9, cy - 12, 5, ICON_CORAL)
+        _irr(d, cx - 1, cy - 18, 9, 11, 2, ICON_AMBER)
+        d.polygon([(cx + 9, cy - 7), (cx + 17, cy - 7), (cx + 13, cy - 15)], fill=ICON_SKY)
+        for x, y in ((-5, 6), (-4, 5), (-3, 4), (-2, 4), (-1, 4), (0, 4), (1, 4), (2, 5), (3, 6),
+                     (3, 7), (2, 8), (1, 9), (0, 10), (0, 11), (0, 14)):
+            d.rectangle([cx + x, cy + y, cx + x + 1, cy + y + 1], fill=ICON_INK)
     elif icon == "Animals":
         # A paw print: four toes over a pad, all snow (LauncherIcons.cpp).
         for dx, dy, r in ((-14, -2, 4), (-6, -12, 5), (6, -12, 5), (14, -2, 4)):
@@ -2455,6 +2766,37 @@ def launcher_icon(d, icon, cx, cy, fill):
         _idisc(d, cx, cy + 7, 8, ICON_SNOW)
         _idisc(d, cx - 6, cy + 9, 6, ICON_SNOW)
         _idisc(d, cx + 6, cy + 9, 6, ICON_SNOW)
+    elif icon == "States":
+        # A capital star on its map pin.
+        _idisc(d, cx, cy - 3, 14, ICON_SNOW)
+        d.polygon([(cx - 7, cy + 7), (cx + 7, cy + 7), (cx, cy + 17)], fill=ICON_SNOW)
+        _istar(d, cx, cy - 3, 11, ICON_AMBER)
+    elif icon == "WhackAMole":
+        # A mole in its hole, and the mallet over it.
+        _idisc(d, cx - 2, cy - 2, 12, ICON_SNOW)
+        _idisc(d, cx - 6, cy - 5, 2, ICON_INK)
+        _idisc(d, cx + 3, cy - 5, 2, ICON_INK)
+        _idisc(d, cx - 2, cy + 1, 3, ICON_CORAL)
+        _irr(d, cx - 18, cy + 5, 36, 12, ICON_RADIUS, ICON_INK)
+        _irr(d, cx + 6, cy - 18, 12, 7, 3, ICON_STEEL)
+        _iv(d, cx + 10, cy - 12, 8, ICON_STEEL)
+    elif icon == "MicroPoly":
+        # A little house on its lot and a gold coin beside it.
+        d.polygon([(cx - 18, cy - 1), (cx + 6, cy - 1), (cx - 6, cy - 16)], fill=ICON_SNOW)
+        d.rectangle([cx - 15, cy - 1, cx + 2, cy + 15], fill=ICON_SNOW)
+        d.rectangle([cx - 9, cy + 6, cx - 4, cy + 15], fill=ICON_INK)
+        _idisc(d, cx + 11, cy + 10, 7, ICON_AMBER)
+        d.ellipse([cx + 4, cy + 3, cx + 18, cy + 17], outline=ICON_INK)
+        _iv(d, cx + 10, cy + 6, 9, ICON_INK)
+    elif icon == "BodySystems":
+        # A heart with its beat drawn across it (LauncherIcons.cpp).
+        _idisc(d, cx - 7, cy - 5, 8, ICON_CORAL)
+        _idisc(d, cx + 7, cy - 5, 8, ICON_CORAL)
+        d.polygon([(cx - 14, cy), (cx + 14, cy), (cx, cy + 15)], fill=ICON_CORAL)
+        beat = [(-18, 1), (-8, 1), (-4, -7), (2, 8), (6, 1), (18, 1)]
+        for (x0, y0), (x1, y1) in zip(beat, beat[1:]):
+            for k in range(3):
+                d.line([(cx + x0, cy + y0 + k), (cx + x1, cy + y1 + k)], fill=ICON_SNOW)
     elif icon == "Cursive":
         # A joined-up i on a writing line, its dot in amber.
         path = [(-16, 15), (-11, 12), (-7, 9), (-2, 6), (2, 2), (6, -2), (7, -1),
@@ -2464,6 +2806,13 @@ def launcher_icon(d, icon, cx, cy, fill):
             d.line([(cx + x0, cy + y0), (cx + x1, cy + y1)], fill=ICON_SNOW)
             d.line([(cx + x0 + 1, cy + y0), (cx + x1 + 1, cy + y1)], fill=ICON_SNOW)
         _idisc(d, cx + 12, cy - 13, 3, ICON_AMBER)
+    elif icon == "Likho":
+        # Hindi's ka under its line, the line in the accent.
+        ka = [(-4, -4), (-7, -5), (-11, -3), (-13, 1), (-12, 4), (-10, 5), (-6, 6), (-3, 5), (0, 2),
+              (0, 0), (3, -3), (6, -5), (8, -5), (11, -3), (12, -1), (12, 2), (7, 8)]
+        d.line([(cx + x + 1, cy + y + 2) for x, y in ka], fill=ICON_SNOW, width=3)
+        d.rectangle([cx, cy - 10, cx + 2, cy + 15], fill=ICON_SNOW)
+        d.rectangle([cx - 16, cy - 13, cx + 17, cy - 11], fill=ICON_AMBER)
     elif icon == "HumanBody":
         # A whole figure with a heart on its chest.
         _idisc(d, cx, cy - 13, 5, ICON_SNOW)
@@ -2492,6 +2841,13 @@ def launcher_icon(d, icon, cx, cy, fill):
         for b in range(3):
             bar = 10 + b * 8
             _irr(d, cx - 16 + b * 11, cy + 14 - bar, 10, bar, 3, ICON_AMBER if b == 2 else ICON_SNOW)
+    elif icon == "Progress":
+        d.polygon([(cx - 17, cy + 14), (cx + 17, cy + 14), (cx, cy - 5)], fill=ICON_SNOW)
+        d.rectangle([cx - 1, cy - 16, cx + 1, cy - 4], fill=ICON_STEEL)
+        d.polygon([(cx + 2, cy - 16), (cx + 2, cy - 6), (cx + 14, cy - 11)], fill=ICON_AMBER)
+        for i in range(4):
+            x, y = cx - 10 + i * 4 - (i & 1) * 2, cy + 10 - i * 4
+            d.rectangle([x, y, x + 2, y + 2], fill=ICON_INK)
     elif icon == "About":
         _idisc(d, cx, cy, 17, ICON_SNOW)
         d.text((cx - d.textlength("i", font=F4) / 2, cy - 10), "i", font=F4, fill=ICON_INK)
@@ -2726,7 +3082,19 @@ def launcher_grid(d, w, h, tall, cols, rows, fills, tiles=None, lit=None):
             tops = [mid + 1, mid + 11] if len(lines) == 2 else [mid + 6]
             for line, top in zip(lines, tops):
                 d.text((tx, top), line, font=F1, fill=on_fill_soft(fill))
+        if title in _left_out_titles():
+            # Ui::GreyRenderer: a game this board does without keeps its tile,
+            # in black, white and grey.
+            box = (x, y, x + tile_w, y + tile_h)
+            d._image.paste(d._image.crop(box).convert("L").convert("RGB"), box)
     return cols * rows
+
+
+def _left_out_titles():
+    """The titles of the games no ESP32 image carries (platformio.ini)."""
+    import console_games
+    out = set(console_games.esp32_left_out())
+    return {a.title for a in launcher_order()[0] if a.id in out}
 
 
 def on_fill(fill):
@@ -3430,8 +3798,12 @@ def wakelock_tall():
     return wakelock(240, 320)
 
 
-def settings_sound():
+def settings_sound(sound_set=None):
     """Settings tab: the mute switch and the volume, with the two test buttons.
+
+    With `sound_set`, as Linux and Android draw it: "Say hello" beside the
+    mute switch, and soundSetRow() under the volume -- the set before, its
+    name, which plays a sample, and the one after.
 
     Geometry from muteRect() / volumeRect() / testCueRect() / testVoiceRect(). This tab does NOT use the shared four-row grid -- it has
     a caption line and two footnotes, which does
@@ -3457,18 +3829,32 @@ def settings_sound():
     mute_y = 58
     track_y = mute_y + h + 4 + 12              # SOUND_GAP + SOUND_CAPTION_H
     tests_y = track_y + 32 + 4
-    button(d, (8, mute_y, 304, h), "Sound: On")
+    if sound_set:
+        button(d, (8, mute_y, 144, h), "Sound: On")
+        button(d, (164, mute_y, 144, h), "Say hello", ACCENT, on_fill(ACCENT))
+    else:
+        button(d, (8, mute_y, 304, h), "Sound: On")
     d.text((8, track_y - 12), "Volume", font=F1, fill=MUTED)
     d.text((312 - d.textlength("70%", font=F1), track_y - 12), "70%",
            font=F1, fill=MUTED)
     settings_level(d, (8, track_y, 304, 32), 70 / 85)   # value / AUDIO_VOLUME_MAX
-    button(d, (8, tests_y, 144, h), "Test sound", ACCENT, on_fill(ACCENT))
-    button(d, (164, tests_y, 144, h), "Say hello", ACCENT, on_fill(ACCENT))
+    if sound_set:                               # SOUND_STEP_W 44, SETTINGS_GAP 12
+        button(d, (8, tests_y, 44, h), "<")
+        button(d, (64, tests_y, 192, h), "Sound set: " + sound_set, ACCENT, on_fill(ACCENT))
+        button(d, (268, tests_y, 44, h), ">")
+    else:
+        button(d, (8, tests_y, 144, h), "Test sound", ACCENT, on_fill(ACCENT))
+        button(d, (164, tests_y, 144, h), "Say hello", ACCENT, on_fill(ACCENT))
     foot = tests_y + h + 8
     d.text((8, foot), "Volume is capped for young ears.", font=F1, fill=MUTED)
     d.text((8, foot + 16), "Every sound is made by the device, not a file.",
            font=F1, fill=MUTED)
     return im
+
+
+def settings_sound_sets():
+    """The Sound tab of a console that carries more than one set of sounds."""
+    return settings_sound("Bubbles")
 
 
 def settings_admin():
@@ -3642,7 +4028,7 @@ def timezone_picker():
     d.text((8, 34), "Choose your time zone", font=F2, fill=TEXT)
     zones = ["UTC", "US Eastern", "US Central", "US Mountain", "US Arizona"]
     for i, z in enumerate(zones):
-        y = 46 + i * 28
+        y = 54 + i * 28
         sel = (z == "US Central")
         d.rounded_rectangle([8, y, 311, y + 25], 4, fill=ACCENT if sel else SURFACE, outline=OUTLINE)
         d.text((18, y + 6), z, font=F2, fill=WHITE if sel else TEXT)
@@ -3906,6 +4292,10 @@ SCREENS = [
     ("trace", trace, "Trace: uppercase and digits"),
     ("trace-lower", trace_lower, "Trace: lowercase letters"),
     ("trace-words", trace_words, "Trace: printed words"),
+    ("trace-hand", trace_hand, "Trace: which hand do you use?"),
+    ("trace-both", trace_both, "Trace, both sides: a copy beside either hand"),
+    ("trace-tall", trace_tall, "Trace held upright"),
+    ("trace-hand-tall", trace_hand_tall, "Trace held upright: which hand do you use?"),
     ("fingers-count", fingers_count, "Finger Counting: count them"),
     ("fingers-show", fingers_show, "Finger Counting: show me N"),
     ("cinnamon", cinnamon, "Cinnamon Says"),
@@ -4782,7 +5172,700 @@ def humanbody_steps(answered=True):
                              ("Level 9", "Correct 9", "Streak 0", "Best 21"), "intestines",
                              "Mouth, food pipe, stomach, small intestine, large intestine.", ERROR, goal=2)
 
+# --------------------------------------------------------------- Body Systems
+#
+# Mirrors src/games/BodySystemsLayout.h and BodySystemsDraw.cpp: one layout
+# for each way up, the body in the column on the left with room either side
+# for the lettered places, and the quiz beside it.
+
+BS_COL_W = 116
+BS_NAMES = ["BONES", "MUSCLES", "BREATHING", "BLOOD", "DIGESTION", "NERVES", "SENSES", "WATER",
+            "DEFENCES", "HORMONES"]
+BS_FINE = 4                 # how much finer than the picture the lines are drawn, then smoothed
+
+
+def _bs_565(v):
+    return ((v >> 11) * 255 // 31, (v >> 5 & 63) * 255 // 63, (v & 31) * 255 // 31)
+
+
+def _bs_tables():
+    """BodySystemsScene.cpp's own lines, ways and colours, read back."""
+    src = re.sub(r"//[^\n]*", "", (ROOT / "src" / "games" / "BodySystemsScene.cpp").read_text(encoding="utf-8"))
+
+    def body(name):
+        at = src.index(name)
+        return src[at:src.index("};", at)].split("= {", 1)[1]
+    pairs = lambda name: [(int(x) / 2, int(y)) for x, y in re.findall(r"\{(\d+), (\d+)\}", body(name))]
+    points, ways = pairs("TUBE_POINTS[]"), pairs("ROUTE_POINTS[]")
+    tubes = []
+    for m in re.finditer(r"\{(\d+), (\d+), (\d+), (\d+), (true|false), (true|false), BC::(\w+), ([^}]*)\}",
+                         body(" TUBES[]")):
+        first, count, r0, r1 = (int(v) for v in m.groups()[:4])
+        tubes.append((points[first:first + count], r0 / 10, r1 / 10, m[5] == "true", m[6] == "true", m[7],
+                      re.findall(r"BC::(\w+)", m[8])))
+    routes = [(ways[int(f):int(f) + int(n)], int(t)) for f, n, t in
+              re.findall(r"\{(\d+), (\d+), (\d+)\}", body(" ROUTES["))]
+    dots = [(int(x) / 2, int(y), int(r) / 10, m == "true") for x, y, r, m in
+            re.findall(r"\{(\d+), (\d+), (\d+), (true|false)\}", body(" DOTS[]"))]
+    looks = [(_bs_565(int(h, 16)), [o.lower() for o in re.findall(r"ORGAN_(\w+)", o)], int(a), int(n), int(d))
+             for h, o, a, n, d in re.findall(r"\{(0x\w+), (.*?),\s+(\d+), (\d+), (\d+)\}", body(" LOOKS["), re.S)]
+    layers = re.findall(r"BC::(\w+)", body(" LAYERS["))
+    assert len(looks) == len(routes) == len(layers) == len(BS_NAMES) and len(tubes) > 30, "read BodySystemsScene.cpp again"
+    return tubes, routes, dots, looks, layers
+
+
+BS_TUBES, BS_ROUTES, BS_DOTS, BS_LOOKS, BS_LAYERS = _bs_tables()
+BS_BACK = _bs_565(0x647F)
+
+
+def _bs_layout(tall):
+    if tall:
+        return dict(w=PW, h=PH, col=(4, 108, BS_COL_W, 188), head=(6, 33, 228), ask=(6, 53, 230, 53),
+                    row=(126, 109, 110, 41, 47), foot=(6, 298, 230, 19))
+    return dict(w=W, h=H, col=(4, 34, BS_COL_W, 202), head=(126, 33, 190), ask=(126, 53, 192, 54),
+                row=(126, 109, 190, 23, 27), foot=(126, 217, 190, 19))
+
+
+class _BsFigure:
+    """The figure's drawing functions, moved to this column for a while."""
+
+    def __init__(self, col):
+        self.at = (col[0] + (col[2] - HB_W) // 2, col[1] + (col[3] - HB_H) // 2)
+
+    def __enter__(self):
+        global HB_OX, HB_OY
+        self.kept = HB_OX, HB_OY
+        HB_OX, HB_OY = self.at
+        return self.at
+
+    def __exit__(self, *_):
+        global HB_OX, HB_OY
+        HB_OX, HB_OY = self.kept
+
+
+def _bs_curve(points):
+    """Curve::through(): a smooth line in short straight pieces."""
+    def blend(a, b, c, d, t):
+        return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)
+    out, n = [], len(points)
+    for i in range(n - 1):
+        four = [points[min(n - 1, max(0, i + k))] for k in (-1, 0, 1, 2)]
+        out += [tuple(blend(*(q[axis] for q in four), k / 5) for axis in (0, 1)) for k in range(5)]
+    return out + [points[-1]]
+
+
+def _bs_at(points, gone):
+    """Curve::at(): the place `gone` pixels along, and the piece that is on."""
+    for i, ((x0, y0), (x1, y1)) in enumerate(zip(points, points[1:])):
+        length = math.hypot(x1 - x0, y1 - y0)
+        if length and gone <= length:
+            return x0 + (x1 - x0) * gone / length, y0 + (y1 - y0) * gone / length, i
+        gone -= length
+    return (*points[-1], len(points) - 1)
+
+
+def _bs_strokes(d, pieces, colour):
+    """Round-ended strokes (x0, y0, x1, y1, radius) on the figure, smooth."""
+    x0 = min(min(p[0], p[2]) - p[4] for p in pieces) - 1
+    y0 = min(min(p[1], p[3]) - p[4] for p in pieces) - 1
+    x1 = max(max(p[0], p[2]) + p[4] for p in pieces) + 2
+    y1 = max(max(p[1], p[3]) + p[4] for p in pieces) + 2
+    left, top = math.floor(x0), math.floor(y0)
+    w, h = math.ceil(x1) - left, math.ceil(y1) - top
+    mask = Image.new("L", (w * BS_FINE, h * BS_FINE), 0)
+    m = ImageDraw.Draw(mask)
+    for ax, ay, bx, by, r in pieces:
+        ax, ay, bx, by = ((v + 0.5 - o) * BS_FINE for v, o in ((ax, left), (ay, top), (bx, left), (by, top)))
+        r *= BS_FINE
+        if (ax, ay) != (bx, by):
+            nx, ny = (ay - by), (bx - ax)
+            k = r / math.hypot(nx, ny)
+            m.polygon([(ax + nx * k, ay + ny * k), (bx + nx * k, by + ny * k),
+                       (bx - nx * k, by - ny * k), (ax - nx * k, ay - ny * k)], fill=255)
+        for x, y in ((ax, ay), (bx, by)):
+            m.ellipse([x - r, y - r, x + r, y + r], fill=255)
+    mask = mask.resize((w, h), Image.BOX)
+    d._image.paste(colour, (HB_OX + left, HB_OY + top), mask)
+
+
+def _bs_disc(d, x, y, r, colour):
+    _bs_strokes(d, [(x, y, x, y, r)], colour)
+
+
+def _bs_flesh():
+    return _hb_mix(PANEL, TEXT, 14)
+
+
+def _bs_body(d, col, skin=None):
+    x, y, w, h = col
+    d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 8, fill=PANEL)
+    _hb_body(d, 2 if skin else 1, skin or MUTED)
+    _hb_body(d, 0, _bs_flesh())
+
+
+def _bs_system(d, name, strong=100):
+    """drawSystem(): its bones or organs, its lines with a dark edge, its glands."""
+    hue, organs, first, count, depth = BS_LOOKS[BS_NAMES.index(name)]
+    ground = _bs_flesh()
+    shade = lambda c, deep: _hb_mix(ground, c, deep * strong // 100)
+    for part in HB_SKELETON if name == "BONES" else organs:
+        _hb_art(d, part, shade(hue, depth))
+    for edge in (True, False) if strong >= 60 else (False,):
+        grow = 0.5 if edge else 0
+        for points, r0, r1, mirror, vein, whose, seen in BS_TUBES:
+            if name not in seen:
+                continue
+            c = BS_BACK if vein else BS_LOOKS[BS_NAMES.index(whose)][0]
+            deep = 60 if whose != name else depth if name == "MUSCLES" else 100
+            line = _bs_curve(points)
+            n = len(line) - 1
+            for side in (0, 1) if mirror else (0,):
+                at = [(HB_MIRROR - x if side else x, y) for x, y in line]
+                _bs_strokes(d, [(*at[i], *at[i + 1], r0 + (r1 - r0) * (i + 0.5) / n + grow) for i in range(n)],
+                            _hb_mix(ground, (0, 0, 0), 40) if edge else shade(c, deep))
+        for x, y, r, mirror in BS_DOTS[first:first + count]:
+            for px in (x, HB_MIRROR - x) if mirror else (x,):
+                _bs_disc(d, px, y, r + grow, _hb_mix(ground, (0, 0, 0), 40) if edge else shade(hue, 100))
+
+
+def _bs_traveller(d, name, x, y, back=False):
+    """drawTraveller(): a disc with a rim and the sign of what it is."""
+    core = BS_BACK if back else BS_LOOKS[BS_NAMES.index(name)][0]
+    _bs_disc(d, x, y, 4.8, on_fill(_bs_flesh()))
+    _bs_disc(d, x, y, 3.8, core)
+    ink = on_fill(core)
+    if name == "BLOOD":
+        _bs_disc(d, x, y, 1.7, _hb_mix(core, (0, 0, 0), 45))
+        return
+    signs = {"BREATHING": [(-1.3, .9, -1.3, .9, 1.1), (1.5, .5, 1.5, .5, .8), (.2, -1.6, .2, -1.6, .9)],
+             "DIGESTION": [(-.8, .6, .8, .6, 1.7), (0, -1, .9, -2.5, .4)],
+             "NERVES": [(1, -2.3, -1.1, .2, .5), (-1.1, .2, 1.1, -.1, .5), (1.1, -.1, -1, 2.4, .5)]}
+    _bs_strokes(d, [(x + a, y + b, x + c, y + e, r) for a, b, c, e, r in signs[name]], ink)
+
+
+def _bs_round(d, name, gone):
+    """What travels in a system, `gone` pixels along its way."""
+    points, turn = BS_ROUTES[BS_NAMES.index(name)]
+    x, y, piece = _bs_at(_bs_curve(points), gone)
+    _bs_traveller(d, name, x, y, piece < turn * 5)
+
+
+def _bs_scene(d, col, level, at):
+    """paintBody() of a level's opening: `at` is how far what travels has
+    gone; on level 12 each system is lit in turn, and which one is said."""
+    one = {5: "BLOOD", 7: "NERVES"}.get(level)
+    if one:
+        _bs_body(d, col)
+        _bs_system(d, one)
+        _bs_round(d, one, at)
+        return None
+    lamp = "BLOOD"
+    _bs_body(d, col)
+    for name in BS_LAYERS:
+        if name != lamp:
+            _bs_system(d, name, 42)
+    _bs_system(d, lamp)
+    for name in ("BLOOD", "NERVES", "DIGESTION", "BREATHING"):
+        _bs_round(d, name, at)
+    return lamp
+
+
+def _bs_lines(d, text, x, y, w, f, step, ink, most):
+    for i, line in enumerate(_quiz_wrap(d, text, w, f)[:most]):
+        d.text((x, y + i * step), line, font=f, fill=ink)
+
+
+def _bs_opening(tall, level, name, intro, at=60):
+    L = _bs_layout(tall)
+    im, d = blank(L["w"], L["h"])
+    topbar(d, "Body Systems", w=L["w"], clock=False)
+    with _BsFigure(L["col"]):
+        lamp = _bs_scene(d, L["col"], level, at)
+    if lamp:
+        x, y = (6, 299) if tall else (126, 178)
+        d.ellipse([x, y + 1, x + 14, y + 15], fill=TEXT)
+        d.ellipse([x + 2, y + 3, x + 12, y + 13], fill=BS_LOOKS[BS_NAMES.index(lamp)][0])
+        d.text((x + 20, y), "Heart and blood", font=F2, fill=TEXT)
+    if tall:
+        d.text((8, 36), "Level %d" % level, font=F2, fill=MUTED)
+        d.text((8, 54), name, font=F4, fill=TEXT)
+        _bs_lines(d, intro, 126, 108, 112, F2, 17, TEXT, 8)
+        button(d, (126, 260, 110, 34), "Start", ACCENT, on_fill(ACCENT))
+    else:
+        d.text((126, 38), "Level %d" % level, font=F2, fill=MUTED)
+        d.text((126, 58), name, font=F4, fill=TEXT)
+        _bs_lines(d, intro, 126, 94, 192, F2, 17, TEXT, 5)
+        button(d, (126, 200, 190, 34), "Start", ACCENT, on_fill(ACCENT))
+    return im, d
+
+
+def _bs_head(d, L, level, goal, streak):
+    x, y, w = L["head"]
+    left = "Level %d" % level
+    d.text((x, y), left, font=F2, fill=TEXT)
+    level_dots(d, x + d.textlength(left, font=F2) + 7, y + 9, goal)
+    right = "Streak %d" % streak
+    d.text((x + w - d.textlength(right, font=F2), y), right, font=F2, fill=TEXT)
+
+
+def _bs_ask(d, L, text, right=None):
+    """The question, or once it is answered the fact with its mark."""
+    x, y, w, h = L["ask"]
+    lines = _quiz_wrap(d, text, w - (24 if right is not None else 8), F2)[:3]
+    top = y + (h - len(lines) * 17) // 2
+    if right is not None:
+        c = SUCCESS if right else ERROR
+        d.rectangle([x, y + 2, x + 2, y + h - 3], fill=c)
+        mx, my = x + 11, y + h // 2
+        if right:
+            d.line([(mx - 4, my), (mx - 1, my + 4), (mx + 5, my - 4)], fill=c, width=2)
+        else:
+            d.line([(mx - 4, my - 4), (mx + 4, my + 4)], fill=c, width=2)
+            d.line([(mx - 4, my + 4), (mx + 4, my - 4)], fill=c, width=2)
+    for i, line in enumerate(lines):
+        d.text((x + (22 if right is not None else 3), top + i * 17), line, font=F2, fill=TEXT)
+
+
+def _bs_rows(d, L, rows):
+    """The four answers: (words, state), a state a number tapped, "right",
+    "wrong" or None."""
+    x, y, w, h, step = L["row"]
+    for i, (words, state) in enumerate(rows):
+        r = (x, y + i * step, w, h)
+        fill = SUCCESS if state == "right" or isinstance(state, int) else ERROR if state == "wrong" else ACCENT
+        ink = on_fill(fill)
+        room = 14 if state is not None else 0       # BodySystemsLayout::MARK_ROOM
+        lines = _quiz_wrap(d, words, w - 12 - room, F2)[:2]
+        button(d, r, "", fill, ink)
+        cx = x + (w + room) // 2
+        for k, line in enumerate(lines):
+            d.text((cx - d.textlength(line, font=F2) / 2, r[1] + h / 2 - len(lines) * 8 + k * 16), line,
+                   font=F2, fill=ink)
+        mx, my = x + 11, r[1] + h // 2
+        if state is not None:
+            d.ellipse([mx - 7, my - 7, mx + 7, my + 7], fill=TEXT)
+        if isinstance(state, int):
+            d.text((mx - 3, my - 8), str(state), font=F2, fill=BG)
+        elif state == "right":
+            d.line([(mx - 4, my), (mx - 1, my + 3), (mx + 4, my - 3)], fill=BG, width=2)
+        elif state == "wrong":
+            d.line([(mx - 3, my - 3), (mx + 3, my + 3)], fill=BG, width=2)
+            d.line([(mx - 3, my + 3), (mx + 3, my - 3)], fill=BG, width=2)
+
+
+def _bs_pins(spots):
+    """BodySystemsLayout::pins(): where the four letters stand beside the
+    body, in its pixels: down the figure, one side and then the other."""
+    order = sorted(range(4), key=lambda i: spots[i][1])
+    side = {i: k % 2 for k, i in enumerate(order)}
+    if spots[order[0]][0] > spots[order[1]][0]:
+        side = {i: 1 - s for i, s in side.items()}
+    out, last = {}, [-99, -99]
+    for i in order:
+        s = side[i]
+        y = max(spots[i][1] - 9, last[s] + 22, -4)
+        last[s] = y
+        out[i] = (-17 if s == 0 else 79, y)
+    return out
+
+
+def _bs_map(d, L, spots, arts, hue, states):
+    pins = _bs_pins(spots)
+    letters = {i: "ABCD"[k] for k, i in enumerate(sorted(range(4), key=lambda i: spots[i][1]))}
+    with _BsFigure(L["col"]) as (ox, oy):
+        _bs_body(d, L["col"])
+        _bs_system(d, "NERVES", 60)
+        for a in arts:
+            _hb_art(d, a, hue)
+        for i in range(4):
+            px, py = pins[i]
+            x0 = px + 18 if px < 0 else px
+            for wide, dot, c in ((1.0, 3.1, BG), (0.5, 2.1, TEXT)):
+                _bs_strokes(d, [(x0, py + 9, *spots[i], wide), (*spots[i], *spots[i], dot)], c)
+        _bs_traveller(d, "NERVES", *(spots[1] if states[1] else (15, 72)))
+        for i in range(4):
+            px, py = pins[i]
+            fill = {None: ACCENT, "right": SUCCESS, "wrong": ERROR}[states[i]]
+            r = (ox + px, oy + py, 18, 18)
+            button(d, r, "", fill)
+            t = letters[i]
+            d.text((r[0] + 9 - d.textlength(t, font=F2) / 2, r[1] + 1), t, font=F2, fill=on_fill(fill))
+
+
+def _bs_journey(d, L, steps, found=False):
+    x, y = L["row"][:2]
+    for i, name in enumerate(steps):
+        last = i == len(steps) - 1
+        c = SUCCESS if found or not last else ACCENT
+        d.ellipse([x + 1, y + 3 + i * 17, x + 15, y + 17 + i * 17], fill=c)
+        t = str(i + 1)
+        d.text((x + 8 - d.textlength(t, font=F1) / 2, y + 6 + i * 17), t, font=F1, fill=on_fill(c))
+        d.text((x + 20, y + 2 + i * 17), "?" if last and not found else name, font=F2, fill=TEXT)
+
+
+def _bs_foot(d, L, hint=None):
+    x, y, w, h = L["foot"]
+    if hint is None:
+        button(d, (x, y, w, h), "Next", PANEL)
+    else:
+        d.text((x + (w - d.textlength(hint, font=F2)) / 2, y + 1), hint, font=F2, fill=MUTED)
+
+
+def bodysystems_open(tall=False, level=5, at=60):
+    """Body Systems: a level opens with its system drawn over the body."""
+    name, intro = {
+        5: ("Heart and blood", "Your heart sends blood to your lungs, and then all round your body."),
+        7: ("Nerves", "A touch sends a message to your brain, and your brain sends one back."),
+        12: ("All together", "Running, eating or being ill: your systems always work as a team."),
+    }[level]
+    return _bs_opening(tall, level, name, intro, at)[0]
+
+
+def bodysystems(tall=False, stage=1):
+    """Body Systems: put the blood's way in order (level 5)."""
+    L = _bs_layout(tall)
+    im, d = blank(L["w"], L["h"])
+    topbar(d, "Body Systems", w=L["w"], clock=False)
+    _bs_head(d, L, 5, 3 if stage < 4 else 4, 2 if stage < 4 else 3)
+    with _BsFigure(L["col"]):
+        _bs_body(d, L["col"])
+        _bs_system(d, "BLOOD")
+        if stage == 4:              # never while the way is being put in order
+            _bs_round(d, "BLOOD", 300)
+    names = ["Lungs", "Heart, left side", "Blood veins", "Heart, right side"]
+    rank = [3, 4, 1, 2]
+    _bs_ask(d, L, "Blood leaves your toes. Follow it round."
+            if stage < 4 else "One trip round takes a minute or less when you rest.", None if stage < 4 else True)
+    _bs_rows(d, L, [(n, r if r <= stage else None) for n, r in zip(names, rank)])
+    _bs_foot(d, L, "Tap them in order" if stage < 4 else None)
+    return im
+
+
+def bodysystems_next(tall=False, stage=0):
+    """Body Systems: tap the body where the message goes next (level 7)."""
+    L = _bs_layout(tall)
+    im, d = blank(L["w"], L["h"])
+    topbar(d, "Body Systems", w=L["w"], clock=False)
+    _bs_head(d, L, 7, 1 + (stage > 0), 5 + (stage > 0))
+    spots = [(20, 57), (40, 42), (40, 8), (31, 128)]
+    _bs_ask(d, L, "A feather touches your fingertip." if not stage else
+            "You feel the touch when the message reaches your brain.", True if stage else None)
+    _bs_map(d, L, spots, ["spinal_cord"], BS_LOOKS[5][0],
+            [None, "right" if stage else None, None, None])
+    _bs_journey(d, L, ["Fingertip", "Arm nerve", "Spinal cord"], bool(stage))
+    _bs_foot(d, L, None if stage else "Tap where it goes next")
+    return im
+
+
+def bodysystems_message():
+    return bodysystems_next()
+
+
+def bodysystems_team(tall=False, stage=1):
+    """Body Systems: which systems do this between them (level 12)."""
+    L = _bs_layout(tall)
+    im, d = blank(L["w"], L["h"])
+    topbar(d, "Body Systems", w=L["w"], clock=False)
+    _bs_head(d, L, 12, None, 4)
+    with _BsFigure(L["col"]):
+        _bs_body(d, L["col"])
+        for name in BS_LAYERS:
+            _bs_system(d, name, 58)
+        for name in ("BLOOD", "NERVES", "DIGESTION", "BREATHING"):
+            _bs_round(d, name, 60)
+    _bs_ask(d, L, "Tap two that bring oxygen to your legs.")
+    _bs_rows(d, L, [("Digestion", "wrong" if stage > 1 else None), ("Lungs and breath", "right" if stage else None),
+                    ("Heart and blood", None), ("Bones", None)])
+    _bs_foot(d, L, "1 more to find")
+    return im
+
+
 ANIMALS_ANSWERS = ["Fish", "Mammal", "Bird", "Reptile"]
+
+
+def mixbag(kind="space", answered=None, score=7, misses=2, clock="1:24", level=1, goal=3):
+    """Mix Bag: MixBagDraw.cpp's layoutFor() on the landscape canvas, one
+    question of each kind of picture. `answered` is the button pressed,
+    `level` Mix Bag's own and `goal` its dots."""
+    import math
+    ask, icon, _, text, subject, answers, right, fact = MIXBAG_ASKED[kind]
+    im, d = blank(); topbar(d, "Mix Bag")
+    title = ask
+    d.text((10, 34), title, font=F2, fill=TEXT)
+    dots = 10 + d.textlength(title, font=F2) + 8
+    d.text((dots, 32), "Level %d" % level, font=F1, fill=MUTED)
+    level_dots(d, dots, 47, goal)
+    # Right: the score over the five misses, and in Timed the clock beside them.
+    line = "Correct %d" % score
+    d.text((310 - d.textlength(line, font=F1), 33), line, font=F1, fill=TEXT)
+    _mixbag_misses(d, 253, 43, misses)
+    if clock:
+        d.text((242 - d.textlength(clock, font=F2), 34), clock, font=F2, fill=TEXT)
+    px, py, pw, ph = 8, 54, 304, 86
+    d.rounded_rectangle([px - 1, py - 1, px + pw, py + ph], 9, fill=PANEL, outline=OUTLINE)
+    wide = kind in ("counting", "colormix")
+    beside = kind in ("flags", "time", "fractions")
+    tx, tw = (px + 6, pw - 12) if wide else (px + 98, pw - 104) if beside else (px + 64, pw - 70)
+    if beside:
+        cx, cy = px + 48, py + ph // 2
+        if kind == "flags":
+            d.rectangle([cx - 42, cy - 32, cx + 41, cy + 31], outline=OUTLINE)
+            f = art("mnf_flag_br")
+            if f: im.paste(f, (cx - 40, cy - 30), f)
+        elif kind == "time":
+            _mixbag_clock(d, cx, cy, 38, 4 * 60 + 30)
+        else:
+            _idisc(d, cx, cy, 38, WHITE)
+            d.pieslice([cx - 38, cy - 38, cx + 38, cy + 38], -90, 180, fill=ACCENT)
+            d.ellipse([cx - 38, cy - 38, cx + 38, cy + 38], outline=(0, 0, 0))
+            for k in range(4):
+                a = -math.pi / 2 + k * math.pi / 2
+                d.line([(cx, cy), (cx + 38 * math.cos(a), cy + 38 * math.sin(a))], fill=(0, 0, 0))
+    elif not wide:
+        ix, iy = px + 8, py + (ph - 48) // 2
+        d.rounded_rectangle([ix, iy, ix + 47, iy + 47], 6, fill=BLUE)
+        launcher_icon(d, icon, ix + 24, iy + 24, BLUE)
+    lines = _quiz_wrap(d, text, tw, F2)
+    sub_f = F4 if subject and d.textlength(subject, font=F4) <= tw else F2
+    sub_h = (26 if sub_f is F4 else 16) if subject else 0
+    top = py + 3 if wide else py + 3 + max(0, (64 - 16 * len(lines) - sub_h) // 2)
+    for i, line in enumerate(lines):
+        d.text((tx + (tw - d.textlength(line, font=F2)) / 2, top + i * 16 - 1), line, font=F2, fill=TEXT)
+    if subject:
+        d.text((tx + (tw - d.textlength(subject, font=sub_f)) / 2, top + 16 * len(lines)), subject,
+               font=sub_f, fill=TEXT)
+    if kind == "counting":
+        # Four full blocks of ten and three over: MixBagDraw's Blocks.
+        step, pitch = 27, 9
+        n, left = 5, 43
+        x0 = px + (pw - n * step) // 2
+        for b in range(n):
+            here = min(10, left); left -= here
+            d.rounded_rectangle([x0 + b * step + 1, py + 21, x0 + b * step + step - 4, py + 66], 4,
+                                fill=SURFACE)
+            for k in range(here):
+                _idisc(d, x0 + b * step + 8 + (k % 2) * pitch, py + 26 + (k // 2) * pitch, 3, ACCENT)
+    if kind == "colormix":
+        for x, c, name in ((px + 70, (225, 30, 30), "red"), (px + 164, (250, 220, 30), "yellow")):
+            d.rounded_rectangle([x, py + 24, x + 65, py + 53], 6, fill=c, outline=OUTLINE)
+            d.text((x + 33 - d.textlength(name, font=F1) / 2, py + 56), name, font=F1, fill=TEXT)
+        d.text((px + 146, py + 26), "+", font=F4, fill=TEXT)
+    if answered is None:
+        note, ink = ["Tap the answer"], MUTED
+    elif fact:
+        note, ink = _quiz_wrap(d, fact, tw, F1)[:2], TEXT
+    elif answered == right:
+        note, ink = ["Correct!"], TEXT
+    else:
+        note, ink = ["It was %s" % right], TEXT
+    ny = py + ph - 21 + (0 if len(note) == 2 else 8)
+    for i, line in enumerate(note):
+        d.text((tx + (tw - d.textlength(line, font=F1)) / 2, ny + i * 10 - 1), line, font=F1, fill=ink)
+    for i, a in enumerate(answers):
+        r = (8 + (i % 2) * 155, 144 + (i // 2) * 46, 149, 38)
+        fill = ACCENT
+        if answered is not None:
+            fill = SUCCESS if a == right else ERROR if a == answered else SURFACE
+        ink = on_fill(fill) if fill != SURFACE else MUTED
+        button(d, r, "", fill, ink, F2)
+        left = 11 if fill in (SUCCESS, ERROR) else 0
+        d.text((r[0] + left + (r[2] - left - d.textlength(a, font=F2)) / 2, r[1] + 10), a, font=F2, fill=ink)
+        if fill == SUCCESS:
+            _mixbag_tick(d, r[0] + 9, r[1] + 19, ink)
+        elif fill == ERROR:
+            _mixbag_cross(d, r[0] + 9, r[1] + 19, 9, ink)
+    return im
+
+
+def _mixbag_cross(d, cx, cy, size, ink):
+    """MixBagLayout::drawCross()."""
+    for dy in range(-(size // 2), size // 2 + 1):
+        for dx in (abs(dy), abs(dy) - 1 if dy else 1):
+            d.point([(cx - dx, cy + dy), (cx + dx, cy + dy)], fill=ink)
+
+
+def _mixbag_tick(d, cx, cy, ink):
+    """Ui::drawTick()."""
+    for k in range(2):
+        d.line([(cx - 3, cy + k), (cx - 1, cy + 2 + k), (cx + 3, cy - 2 + k)], fill=ink)
+
+
+def _mixbag_misses(d, x, y, used, step=12):
+    """The five wrong answers a game has: a used one is a solid square with a
+    cross cut in it, one still left an empty square."""
+    for i in range(5):
+        x0 = x + i * step
+        if i < used:
+            d.rectangle([x0, y, x0 + 8, y + 8], fill=ERROR)
+            _mixbag_cross(d, x0 + 4, y + 4, 5, on_fill(ERROR))
+        else:
+            d.rectangle([x0, y, x0 + 8, y + 8], outline=MUTED)
+
+
+def _mixbag_way(d, x, y, timed):
+    """MixBagDraw.cpp's drawWay(), 74 by 66: a question over four answers, the
+    right one ticked, and Timed's stopwatch."""
+    d.rounded_rectangle([x, y, x + 73, y + 31], 5, fill=SURFACE)
+    d.text((x + (18 if timed else 37), y + 16), "?", font=F4, fill=TEXT, anchor="mm")
+    for i in range(4):
+        x0, y0 = x + (i % 2) * 39, y + 36 + (i // 2) * 16
+        fill = SUCCESS if i == 1 else ACCENT
+        d.rounded_rectangle([x0, y0, x0 + 34, y0 + 12], 3, fill=fill)
+        if i == 1:
+            _mixbag_tick(d, x0 + 17, y0 + 6, on_fill(fill))
+    if timed:
+        wx, wy, rim = x + 53, y + 17, read_on(WARN, SURFACE)
+        d.rectangle([wx - 2, wy - 17, wx + 2, wy - 13], fill=rim)
+        _idisc(d, wx, wy, 13, rim)
+        _idisc(d, wx, wy, 10, (236, 243, 250))
+        d.rectangle([wx - 1, wy - 8, wx, wy], fill=(0, 0, 0))
+        d.rectangle([wx, wy - 1, wx + 6, wy], fill=(0, 0, 0))
+
+
+def mixbag_modes(level=4, last=0):
+    """Mix Bag opens on the two ways to play, each a Ui::ModeCard."""
+    im, d = blank(); topbar(d, "Mix Bag")
+    head = "How do you want to play?"
+    d.text((W / 2, 47), head, font=F2, fill=TEXT, anchor="mm")
+    for i, (name, line) in enumerate((("Practice", "No clock"), ("Timed", "Two minutes"))):
+        x, y, w, h = 14 + i * 150, 64, 142, 152
+        edge = ACCENT if i == last else OUTLINE
+        if i == last:
+            d.rounded_rectangle([x - 2, y - 2, x + w + 1, y + h + 1], 10, fill=edge)
+        else:
+            d.rounded_rectangle([x + 2, y + 3, x + w + 1, y + h + 2], 8, fill=shade(BG, 45))
+        d.rounded_rectangle([x, y, x + w - 1, y + h - 1], 8, fill=PANEL, outline=edge)
+        _mixbag_way(d, x + 34, y + 9, i == 1)
+        cx = x + w / 2
+        d.text((cx, 159), name, font=F4, fill=TEXT, anchor="mm")
+        d.text((cx, 183), line, font=F2, fill=on_fill_soft(PANEL), anchor="mm")
+        d.text((cx, 206), "Level %d" % level, font=F1, fill=TEXT, anchor="mm")
+    d.text((W / 2, 228), "Five wrong answers end the game", font=F1, fill=MUTED, anchor="mm")
+    return im
+
+
+MIXBAG_RESULT = (("Numbers", 4, 4), ("Fractions", 1, 3), ("Time", 3, 3), ("Words", 2, 3),
+                 ("Places", 1, 2), ("Living things", 2, 2), ("Science", 1, 2))
+
+
+def mixbag_result(rows=MIXBAG_RESULT, why="Five wrong answers", best="Best 18"):
+    """How it ended: right out of asked in each subject. A right answer is a
+    solid cell with a tick, a wrong one an empty cell with a cross."""
+    im, d = blank(); topbar(d, "Mix Bag")
+    right = sum(r for _, r, _ in rows)
+    d.text((10, 33), "%d right" % right, font=F4, fill=TEXT)
+    d.text((310 - d.textlength(why, font=F1), 36), why, font=F1, fill=MUTED)
+    d.text((310 - d.textlength(best, font=F2), 45), best, font=F2, fill=TEXT)
+    bx, bw, pitch = 106, 142, 18
+    most = max(a for _, _, a in rows)
+    unit = min(28, bw // max(1, most))
+    for i, (name, r, a) in enumerate(rows):
+        y = 66 + i * pitch
+        d.text((10, y - 1), name, font=F2, fill=TEXT if a else MUTED)
+        if not a:
+            d.text((bx, y + 3), "not asked", font=F1, fill=MUTED)
+            continue
+        for k in range(a):
+            x0, x1, y1 = bx + k * unit, bx + (k + 1) * unit - 3, y + 14
+            cx, cy = (x0 + x1) // 2, y + 7
+            if unit < 14:       # too narrow for a mark: solid or empty says it
+                d.rectangle([x0, y, x1, y1], fill=SUCCESS if k < r else None, outline=SUCCESS if k < r else ERROR)
+                continue
+            if k < r:
+                d.rectangle([x0, y, x1, y1], fill=SUCCESS)
+                for j in range(2):
+                    d.line([(cx - 4, cy + j), (cx - 1, cy + 3 + j), (cx + 4, cy - 3 + j)], fill=on_fill(SUCCESS))
+            else:
+                d.rectangle([x0, y, x1, y1], outline=ERROR)
+                _mixbag_cross(d, cx, cy, 7, ERROR)
+        s = "%d of %d" % (r, a)
+        d.text((310 - d.textlength(s, font=F2), y - 1), s, font=F2, fill=TEXT)
+    _mixbag_foot(d, "Over time")
+    return im
+
+
+def _mixbag_foot(d, middle):
+    """MixBagLayout::footRect(): three buttons in a row."""
+    for i, name in enumerate(("Play again", middle, "Home")):
+        button(d, (8 + i * 104, 199, 96, 36), name, SURFACE if i else ACCENT, TEXT if i else on_fill(ACCENT), F2)
+
+
+MIXBAG_DAYS = (40, 55, 50, 62, 60, 71, 68, 75, 72, 80, 78, 84)
+
+
+def mixbag_days():
+    """The page behind the chart: a bar a day, its height the share right."""
+    im, d = blank(); topbar(d, "Mix Bag")
+    button(d, (8, 34, 44, 28), "<", SURFACE, TEXT, F2)
+    button(d, (268, 34, 44, 28), ">", SURFACE, TEXT, F2)
+    head, line = "All subjects", "69% right, 212 questions"
+    d.text((160 - d.textlength(head, font=F4) / 2, 35), head, font=F4, fill=TEXT)
+    d.text((160 - d.textlength(line, font=F2) / 2, 66), line, font=F2, fill=TEXT)
+    x0, y0, w, h = 34, 88, 276, 93
+    for pct in (0, 50, 100):
+        y = y0 + h - h * pct // 100
+        d.line([(x0, y), (x0 + w - 1, y)], fill=OUTLINE)
+        d.text((x0 - 4 - d.textlength(str(pct), font=F1), y - 6), str(pct), font=F1, fill=MUTED)
+    slot = w // len(MIXBAG_DAYS)
+    for i, pct in enumerate(MIXBAG_DAYS):
+        d.rectangle([x0 + i * slot + 1, y0 + h - h * pct // 100, x0 + i * slot + slot - 3, y0 + h - 1], fill=ACCENT)
+    d.text((x0, y0 + h + 3), "Dec 9", font=F1, fill=MUTED)
+    last = "Dec 22"
+    d.text((x0 + slot * len(MIXBAG_DAYS) - d.textlength(last, font=F1), y0 + h + 3), last, font=F1, fill=MUTED)
+    _mixbag_foot(d, "Results")
+    return im
+
+
+def _mixbag_clock(d, cx, cy, r, minutes):
+    """MixBagDraw.cpp's clock: TimeGame's face, its proportions at this size."""
+    import math
+    _idisc(d, cx, cy, r + 3, SURFACE)
+    _idisc(d, cx, cy, r, (248, 248, 240))
+    ink = (24, 28, 32)
+    for k in range(12):
+        a = -math.pi / 2 + k * math.pi / 6
+        d.line([(cx + math.cos(a) * (r - 6), cy + math.sin(a) * (r - 6)),
+                (cx + math.cos(a) * (r - 2), cy + math.sin(a) * (r - 2))], fill=ink)
+    inset = r * 30 // 43
+    for dx, dy, s in ((0, -inset, "12"), (inset, 0, "3"), (0, inset, "6"), (-inset, 0, "9")):
+        d.text((cx + dx - d.textlength(s, font=F1) / 2, cy + dy - 6), s, font=F1, fill=ink)
+    h, m = divmod(minutes, 60)
+    for a, n, c in ((-math.pi / 2 + (h + m / 60) * math.pi / 6, r * 20 // 43, ink),
+                    (-math.pi / 2 + m * math.pi / 30, r * 32 // 43, (200, 40, 40))):
+        for k in range(2):
+            d.line([(cx + k, cy), (cx + k + math.cos(a) * n, cy + math.sin(a) * n)], fill=c)
+    _idisc(d, cx, cy, 3, ink)
+
+
+# quiz, launcher icon, level, question, large line, answers, the right one,
+# the fact said after. The questions are the courses' own.
+MIXBAG_ASKED = {
+    "space": ("Space", "Space", 2, "Where is the ozone layer?", "",
+              ["Stratosphere", "Troposphere", "Mesosphere", "Exosphere"], "Stratosphere",
+              "Ozone up there soaks up the Sun's ultraviolet light before it reaches us."),
+    "flags": ("Flags", "Flag", 1, "Which country's flag is this?", "",
+              ["Argentina", "Brazil", "Italy", "Canada"], "Brazil", ""),
+    "time": ("Time", "Time", 2, "Which time is shown?", "",
+             ["5:30", "4:30", "6:20", "4:06"], "4:30", ""),
+    "fractions": ("Fractions", "Fractions", 2, "What part is shaded?", "",
+                  ["1/4", "3/4", "3/1", "2/4"], "3/4", ""),
+    "counting": ("Counting", "Counting", 6, "How many dots?", "",
+                 ["34", "43", "53", "42"], "43", ""),
+    "colormix": ("Color Mix", "ColorMix", 1, "What do you get?", "",
+                 ["green", "orange", "purple", "pink"], "orange", ""),
+    "math": ("Math", "Math", 4, "Work it out", "8 + 7 = ?",
+             ["14", "15", "16", "5"], "15", ""),
+}
+
+
+def mixbag_answered():
+    """Mix Bag: the fact, after a right answer."""
+    return mixbag("space", answered="Stratosphere", score=8, goal=4)
+
+
+def mixbag_flag():
+    """Mix Bag: a picture question."""
+    return mixbag("flags")
 
 
 def animals(answered=False):
@@ -5106,7 +6189,7 @@ def _shape_screen(level, names, order, matched, stats):
     tight = level == 6   # Concave or convex: ShapesCourse::LEVELS
     cols = [(225, 60, 80), (42, 117, 213), (39, 157, 112), (244, 188, 48)]
     for i, (label, shape, concave) in enumerate(names):
-        r = (16, 58 + i * 43, 136, 38)
+        r = (16, 64 + i * 43, 136, 38)
         done = i in matched
         d.rounded_rectangle([r[0], r[1], r[0] + r[2], r[1] + r[3]], 6, fill=PANEL,
                             outline=(45, 154, 96) if done else OUTLINE)
@@ -5120,7 +6203,7 @@ def _shape_screen(level, names, order, matched, stats):
                        tag, font=F1, fill=MUTED)
         else:
             d.text((r[0] + (38 if tight else 42), r[1] + 12), "matched", font=F2, fill=TEXT)
-        t = (168, 58 + i * 43, 136, 38)
+        t = (168, 64 + i * 43, 136, 38)
         j = order[i]
         d.rounded_rectangle([t[0], t[1], t[0] + t[2], t[1] + t[3]], 6, fill=SURFACE,
                             outline=(214, 214, 214))
@@ -5570,8 +6653,8 @@ def money_picker():
 
 def fractions(goal=3):
     """Fractions, level 1: name the pie. Geometry from FractionGame.cpp: the
-    header, the line on y=70 in font 1, the pie at (160, 120) radius 38 with
-    its slices from twelve o'clock, buttons at (18 + col*152, 164 + row*34,
+    header, the line on y=72 in font 1, the pie at (160, 126) radius 38 with
+    its slices from twelve o'clock, buttons at (18 + col*152, 172 + row*34,
     132, 30). The wrong answers are FractionsCourse's for 3/4: the empty
     slice counted (1/4), one slice out (2/4), one slice too many cut (3/5)."""
     im, d = blank(); topbar(d, "Fractions")
@@ -5583,8 +6666,8 @@ def fractions(goal=3):
     for txt, y, f in (("Streak 3", 35, F2), ("Best 5", 51, F1)):
         d.text((W - 8 - d.textlength(txt, font=f), y), txt, font=f, fill=TEXT)
     q = "Pick the matching fraction"
-    d.text((W / 2 - d.textlength(q, font=F1) / 2, 66), q, font=F1, fill=MUTED)
-    cx, cy, r = W // 2, 120, 38
+    d.text((W / 2 - d.textlength(q, font=F1) / 2, 68), q, font=F1, fill=MUTED)
+    cx, cy, r = W // 2, 126, 38
     d.ellipse([cx - r - 3, cy - r - 3, cx + r + 3, cy + r + 3], fill=SURFACE)
     d.pieslice([cx - r, cy - r, cx + r, cy + r], -90, 180, fill=(255, 216, 0), outline=(8, 8, 24))
     d.pieslice([cx - r, cy - r, cx + r, cy + r], 180, 270, fill=(56, 60, 120), outline=(8, 8, 24))
@@ -5593,16 +6676,16 @@ def fractions(goal=3):
         d.line([(cx, cy), (cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a)))],
                fill=(8, 8, 24))
     for i, a in enumerate(["3/4", "1/4", "2/4", "3/5"]):
-        rr = (18 + (i % 2) * 152, 164 + (i // 2) * 34, 132, 30)
+        rr = (18 + (i % 2) * 152, 172 + (i // 2) * 34, 132, 30)
         button(d, rr, a, QUIZ_GREEN if a == "3/4" else QUIZ_BLUE, QUIZ_INK if a == "3/4" else WHITE)
     return im
 
 
 def fractions_pies(goal=3):
     """Fractions, level 1: find the pie. FractionGame::drawPieOptions(): the
-    fraction in its label at (96, 74, 128, 30), and four pies of radius 17,
+    fraction in its label at (96, 83, 128, 30), and four pies of radius 17,
     each in a box two pixels outside its place at (34 + col*152,
-    112 + row*48, 100, 42). The boxes are the d-pad's stops."""
+    120 + row*48, 100, 42). The boxes are the d-pad's stops."""
     im, d = blank(); topbar(d, "Fractions")
     d.text((8, 35), "Level 1", font=F2, fill=TEXT)
     level_dots(d, 8 + d.textlength("Level 1", font=F2) + 7, 43, goal)
@@ -5612,11 +6695,11 @@ def fractions_pies(goal=3):
     for txt, y, f in (("Streak 3", 35, F2), ("Best 5", 51, F1)):
         d.text((W - 8 - d.textlength(txt, font=f), y), txt, font=f, fill=TEXT)
     q = "Pick the matching pie"
-    d.text((W / 2 - d.textlength(q, font=F1) / 2, 66), q, font=F1, fill=MUTED)
-    d.rounded_rectangle([96, 74, 223, 103], radius=6, fill=PANEL, outline=OUTLINE)
-    d.text((W / 2 - d.textlength("2/4", font=F4) / 2, 89 - F4.size / 2 - 1), "2/4", font=F4, fill=TEXT)
+    d.text((W / 2 - d.textlength(q, font=F1) / 2, 68), q, font=F1, fill=MUTED)
+    d.rounded_rectangle([96, 83, 223, 112], radius=6, fill=PANEL, outline=OUTLINE)
+    d.text((W / 2 - d.textlength("2/4", font=F4) / 2, 98 - F4.size / 2 - 1), "2/4", font=F4, fill=TEXT)
     for i, (n, parts) in enumerate(((1, 4), (2, 4), (3, 4), (2, 3))):
-        x, y, r = 34 + (i % 2) * 152, 112 + (i // 2) * 48, 17
+        x, y, r = 34 + (i % 2) * 152, 120 + (i // 2) * 48, 17
         d.rounded_rectangle([x - 2, y - 2, x + 101, y + 43], radius=6, fill=PANEL, outline=OUTLINE)
         cx, cy = x + 50, y + 21
         d.ellipse([cx - r - 3, cy - r - 3, cx + r + 3, cy + r + 3], fill=SURFACE)
@@ -5696,7 +6779,7 @@ def colormix(answered=True):
 
     Geometry from ColorMixGame.cpp: the header on y=35, the line on
     (10, 52, 300, 18), swatches at (56, 78, 60, 44) and (204, 78, 60, 44)
-    with their names 12px under, buttons at (26 + col*148, 142 + row*44,
+    with their names 12px under, buttons at (26 + col*148, 148 + row*44,
     120, 34) filled with their own colour, and once answered a ring round
     the right one. Fills are ColorMixCourse's SWATCHES. The wrong buttons
     are mixes that share a colour with this one, as the course builds them.
@@ -5716,7 +6799,7 @@ def colormix(answered=True):
         d.text((x + 30 - d.textlength(name, font=F1) / 2, 130), name, font=F1, fill=TEXT)
     d.text((W / 2 - d.textlength("+", font=F4) / 2, 88), "+", font=F4, fill=TEXT)
     for i, lab in enumerate(["orange", "pink", "green", "purple"]):
-        x, y = 26 + (i % 2) * 148, 142 + (i // 2) * 44
+        x, y = 26 + (i % 2) * 148, 148 + (i // 2) * 44
         fill = sw[lab]
         ink = (0, 0, 0) if sum(fill) > 380 else (255, 255, 255)
         d.rounded_rectangle([x, y, x + 119, y + 33], 6, fill=fill, outline=OUTLINE)
@@ -6638,10 +7721,10 @@ def shapearith(answered=True):
         cx, cy = cell(rp, i)
         d.ellipse([cx - 10, cy - 10, cx + 10, cy + 10], fill=(249, 158, 158), outline=OUTLINE)
     msg = "Correct - tap for next" if answered else "How many are left?"
-    d.text((W / 2 - d.textlength(msg, font=F1) / 2, 162), msg, font=F1,
+    d.text((W / 2 - d.textlength(msg, font=F1) / 2, 165), msg, font=F1,
            fill=SUCCESS if answered else MUTED)
     for i, v in enumerate(["2", "3", "4", "5"]):
-        button(d, (15 + i * 76, 172, 62, 42), v,
+        button(d, (15 + i * 76, 178, 62, 42), v,
                SUCCESS if v == "3" else PANEL, ink_for(SUCCESS) if v == "3" else TEXT, F4)
     return im
 
@@ -7098,7 +8181,7 @@ def about_cards():
     from the shelf on the device; this one is illustrative, and as the
     administrator sees it (anybody else is told how many were given to
     players, since only those are read for them). The counter is
-    the E32R28T-1's: 53 games make eight game pages, the BOOT key a controls
+    the E32R28T-1's: 56 games make eight game pages, the BOOT key a controls
     page, and the phones page is stepped over. On a board a card game stops
     the Wi-Fi station while it is open (SleepPower::stationRestsForCardGames()),
     so the paragraph on what it cannot reach says so in its own two lines."""
@@ -7427,6 +8510,89 @@ def scores_device():
                     ("Maze", "12lvl", "Ava", MUTED, False),
                     ("Space", "31pts", "Priya", mine, False)])
     scores_buttons(d)
+    return im
+
+
+# Progress (src/games/ProgressApp.cpp), over ProgressLayout.h's rectangles at
+# 320x240. One made-up player; the words and the suggestion are ones
+# PlayInsight's rules can say.
+PROGRESS_NOTE = "Only for the administrator. This never leaves this console."
+PROGRESS_WHY = "Play it together this week. It shows Fractions as a picture."
+
+
+def _progress_lines(d, words, room):
+    lines = [""]
+    for word in words.split():
+        longer = (lines[-1] + " " + word).strip()
+        if lines[-1] and d.textlength(longer, font=F2) > room:
+            lines.append(word)
+        else:
+            lines[-1] = longer
+    return lines
+
+
+def _progress_foot(d):
+    note = _progress_lines(d, PROGRESS_NOTE, W - 16)
+    foot = H - 2 - 16 * len(note)
+    for i, line in enumerate(note):
+        d.text((8, foot + i * 16), line, font=F2, fill=MUTED)
+    return foot
+
+
+def _progress_tip(d, bottom, game):
+    """The game to play, whose name is a button, and why."""
+    d.rounded_rectangle([8, 51, W - 9, bottom], RADIUS, fill=PANEL, outline=ACCENT)
+    lines = _progress_lines(d, PROGRESS_WHY, W - 36)
+    big = 28
+    y = 51 + (bottom - 50 - big - 16 * len(lines)) // 2
+    d.rounded_rectangle([18, y, 34 + d.textlength(game, font=F4), y + big - 2], RADIUS, fill=SURFACE, outline=ACCENT)
+    d.text((26, y + big // 2), game, font=F4, fill=read_on(ACCENT, SURFACE), anchor="lm")
+    for i, line in enumerate(lines):
+        d.text((18, y + big + i * 16), line, font=F2, fill=TEXT)
+
+
+def progress_player():
+    """Progress, a player: the one thing to do, and a word for each subject."""
+    im, d = blank(); topbar(d, "Progress")
+    button(d, (8, 33, 40, 17), "<")
+    button(d, (W - 48, 33, 40, 17), ">")
+    button(d, (W - 82, 33, 28, 17), "?")
+    d.text((W // 2, 41), "Ava", font=F2, fill=TEXT, anchor="mm")
+    foot = _progress_foot(d)
+    top = foot - 2 - 5 * 17
+    for i, (name, way, word) in enumerate((("Numbers", -1, "Stuck here"), ("Words", 0, "About the same"),
+                                           ("World and science", 1, "Getting better"),
+                                           ("Puzzles", None, "Not enough yet"),
+                                           ("Board games", 1, "Getting better"))):
+        y = top + i * 17
+        d.rounded_rectangle([8, y, W - 9, y + 15], RADIUS, fill=SURFACE, outline=OUTLINE)
+        d.text((13, y + 7), name, font=F2, fill=TEXT, anchor="lm")
+        ink = read_on(ACCENT if way == -1 else SUCCESS if way == 1 else MUTED, SURFACE)
+        d.text((W - 13, y + 7), word, font=F2, fill=ink, anchor="rm")
+        x, cy = W - 28 - int(d.textlength(word, font=F2)), y + 7
+        if way:
+            d.polygon([(x, cy + 4 * way), (x + 10, cy + 4 * way), (x + 5, cy - 5 * way)], fill=ink)
+        elif way == 0:
+            d.rectangle([x, cy - 1, x + 10, cy + 1], fill=ink)
+    _progress_tip(d, top - 3, "Percent")
+    return im
+
+
+def progress_subject():
+    """Progress, a subject: what to do, what goes well and what is hard."""
+    im, d = blank(); topbar(d, "Progress")
+    button(d, (8, 33, 60, 17), "Back")
+    d.text((W // 2, 41), "Numbers", font=F2, fill=TEXT, anchor="mm")
+    _progress_foot(d)
+    top = 51 + 110 + 2                       # TIP_MOST
+    foot = H - 2 - 32
+    top = min(top, foot - 2 - 3 * 17)
+    _progress_tip(d, top - 3, "Percent")
+    for i, (label, what) in enumerate((("Goes well", "Counting, 28 of 30"),
+                                       ("Stuck here", "Fractions, Level 4 (26 of 48)"),
+                                       ("Last 4 weeks", "84 of 120"))):
+        d.text((13, top + i * 17 + 7), label, font=F2, fill=MUTED, anchor="lm")
+        d.text((W - 13, top + i * 17 + 7), what, font=F2, fill=TEXT, anchor="rm")
     return im
 
 
@@ -9859,7 +11025,7 @@ def _tour_on_launcher(w, h, what, words, first=False):
 
 
 def setup_tour_tiles(w=W, h=H):
-    """What a board says: State Flags and State Maps are dimmed there. A
+    """What a board says: the games its image leaves out are dimmed there. A
     console that plays every game says the first two sentences only."""
     return _tour_on_launcher(w, h, "tile", "Every game has a tile. Press one to play it. A dimmed one "
                                            "cannot be played here: press it to see why.")
@@ -10083,8 +11249,12 @@ SETUP_TALL_SCREENS = [(name, _setup_tall(fn), what) for name, fn, what in [
 
 
 EXTRA_SCREENS = [
+    ("settings-sound-sets", settings_sound_sets,
+     "Settings: the set of sounds, on Linux and Android"),
     ("scores-mine", scores_mine, "Scores: this player"),
     ("scores-device", scores_device, "Scores: device best"),
+    ("progress-player", progress_player, "Progress: one thing to do, and a word for each subject"),
+    ("progress-subject", progress_subject, "Progress: a subject"),
     ("profiles", profiles_pick, "Profiles: choose your profile"),
     ("profiles-admin", profiles_admin, "Profiles: the administrator's picker, with the pencils"),
     ("profiles-guest", profiles_guest, "Profiles: what playing as Guest means"),
@@ -10189,12 +11359,24 @@ EXTRA_SCREENS = [
     ("humanbody-bones", humanbody_bones, "Human Body: the skeleton, one bone lit"),
     ("humanbody-steps", humanbody_steps, "Human Body: food's journey, in order"),
 
+    ("bodysystems", bodysystems, "Body Systems: the blood's way, put in order"),
+    ("bodysystems-open", bodysystems_open, "Body Systems: a level opens with its system over the body"),
+    ("bodysystems-next", bodysystems_message, "Body Systems: tap where the message goes next"),
     ("animals", animals, "Animals: what kind of animal is it?"),
     ("animals-answered", animals_answered, "Animals: the fact after an answer"),
+    ("mixbag", mixbag, "Mix Bag: a question from the Space quiz"),
+    ("mixbag-answered", mixbag_answered, "Mix Bag: the fact after an answer"),
+    ("mixbag-flag", mixbag_flag, "Mix Bag: a question with a picture"),
+    ("mixbag-modes", mixbag_modes, "Mix Bag: Practice or Timed"),
+    ("mixbag-result", mixbag_result, "Mix Bag: right out of asked in each subject"),
+    ("mixbag-days", mixbag_days, "Mix Bag: the last thirty days"),
     ("piano", piano, "Piano: one octave"),
     ("chess", chess, "Chess: legal moves ringed, captures beside the board"),
     ("seabattle", sea_battle, "Sea Battle: hunting the fleet, your sea beside it"),
     ("cursive", cursive, "Cursive: joined-up letters and easy words"),
+    ("likho", likho, "Likho: the first letter of Hindi"),
+    ("likho-letters", likho_letters, "Likho: pick a letter to write with every matra"),
+    ("likho-row", likho_row, "Likho: ka with every matra, a whole row written"),
     ("ludo", ludo, "Ludo: a choice to make, the die beside the board"),
     ("ludo-lobby", ludo_lobby, "Ludo: who sits in each seat"),
     ("ludo-table", ludo_table, "Ludo: inviting consoles in the room"),

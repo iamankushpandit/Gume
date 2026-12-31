@@ -56,7 +56,7 @@ struct Level {
 
 /* Pools: 10 + 10 + 20 + 11 + 36 + 110. Each is the number of items make()
  * numbers below; the test checks every one of them. */
-constexpr Level LEVELS[LEVEL_COUNT] = {
+inline constexpr Level LEVELS[LEVEL_COUNT] = {
     {Lang::key("One hand"), 10},               // 1..5 in order, counted and shown
     {Lang::key("A hand and more"), 10},        // 6..10 as five and some more
     {Lang::key("Any fingers"), 20},            // 1..10 anywhere, counted and shown

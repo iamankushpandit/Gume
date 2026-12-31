@@ -9,6 +9,7 @@
 
 #include "MancalaGame.h"
 
+#include "engine/Heard.h"
 #include "engine/AppRegistry.h"
 #include "engine/PeerNames.h"
 #include "engine/Entropy.h"
@@ -321,6 +322,9 @@ void MancalaGame::afterMove(AppContext& host, const Outcome& outcome, uint8_t mo
                 host.setScore("mncDraw", ++drawn_);
             }
         }
+        Heard::finished(mode_ != Mode::Computer || w > 1 ? Heard::What::Finished
+                        : w == 0                         ? Heard::What::Won
+                                                         : Heard::What::Lost);
         if (w == 0 || (mode_ == Mode::Local && w == 1)) {
             host.pulseRgb(0, 255, 40, 450);
             host.playSound(Sound::Victory);

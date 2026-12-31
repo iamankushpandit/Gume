@@ -17,7 +17,7 @@ refuse or trip over:
 
   * it calls only what wasm/braino.h offers, and exports init and frame;
   * it is no bigger than the console will read, and its memory fits what the
-    console will give it (both limits are read from src/wasm/WasmApp.cpp);
+    console will give it (both limits are read from src/wasm/WasmBudget.h);
   * it goes no deeper than the smallest console's stack (tools/wasm_depth.py,
     src/wasm/WasmDepth.h);
 
@@ -46,6 +46,7 @@ import local
 
 ROOT = local.ROOT
 sys.path.append(str(ROOT / "tools"))
+import wasm_budget     # noqa: E402
 import wasm_depth  # noqa: E402  (tools/wasm_depth.py; path set just above)
 
 CARD = local.WORK / "card"          # .game-maker/card/apps/<id>/: copy `apps` to a card
@@ -84,11 +85,13 @@ def limits():
     listing = (ROOT / "src" / "wasm" / "CardGame.h").read_text(encoding="utf-8")
     sizes = {k: int(v) for k, v in re.findall(r"char (title|subtitle|blurb)\[(\d+)\]", listing)}
     return {
-        "file_bytes": _const("src/wasm/WasmApp.cpp", "IMAGE_CAP"),
-        "memory_bytes": _const("src/wasm/WasmApp.cpp", "MEMORY_LIMIT"),
+        "file_bytes": _const("src/wasm/WasmBudget.h", "FILE_MAX"),
+        "memory_bytes": _const("src/wasm/WasmBudget.h", "MEMORY_MAX"),
         "call_ms": _const("src/wasm/WasmGuard.h", "LIMIT_MS"),
         "format": _const("src/wasm/CardGame.h", "FORMAT"),
         "api": _const("src/wasm/CardGame.h", "API"),
+        "files_most": _const("src/wasm/CardFiles.h", "MOST"),
+        "files_bytes": _const("src/wasm/CardFiles.h", "TOTAL_MAX"),
         "id_max": _const("src/wasm/CardGame.h", "ID_MAX"),
         "listing_max": _const("src/wasm/CardGame.h", "LISTING_MAX"),
         # A field of N chars holds N-1 letters.
@@ -255,6 +258,8 @@ def inspect(path):
     heap = info["exports"].get("__heap_base")
     if heap and heap[0] == 3 and 0 <= heap[1] - imported_globals < len(globals_init):
         info["heap_base"] = globals_init[heap[1] - imported_globals]
+    info["budget"] = wasm_budget.measure(data, info["heap_base"])
+    info["too_big"] = wasm_budget.problem(data, info["heap_base"])
     return info
 
 
@@ -295,6 +300,101 @@ def problems_in(info):
     return out
 
 
+# The number of wasm/braino.h's calls that came after API 1. A listing says the
+# lowest its game needs, so a game without them still plays on 5.16.
+SINCE = {"file_read": 2}
+
+
+def api_for(info):
+    return max([1] + [SINCE.get(field, 1) for module, field in info["imports"] if module == "braino"])
+
+
+def keep_api(source, api):
+    """The listing kept beside the source, if there is one, says the API the
+    game that was just built needs: tools/pack_card_games.py holds it to that."""
+    listing = Path(source).parent / "game.txt"
+    if listing.is_file():
+        text = listing.read_text(encoding="utf-8")
+        said = re.sub(r"(?m)^api = \d+$", "api = %d" % api, text)
+        if said != text:
+            listing.write_text(said, encoding="utf-8", newline="\n")
+
+
+FILES_SECTION = b"braino.files"
+
+
+def data_files(beside):
+    """data1.bin, data2.bin ... in the folder of a game's source, in order."""
+    lim, found = limits(), sorted(Path(beside).glob("data*.bin"))
+    wanted = ["data%d.bin" % n for n in range(1, len(found) + 1)]
+    if [p.name for p in found] != wanted or len(found) > lim["files_most"]:
+        raise CardError("A game's data files are named data1.bin, data2.bin and so on, %d at the most, with "
+                        "none left out; here are %s." % (lim["files_most"], ", ".join(p.name for p in found)))
+    total = sum(p.stat().st_size for p in found)
+    if total > lim["files_bytes"]:
+        raise CardError("The game's data files are %d KB together; a console takes %d KB."
+                        % ((total + 1023) // 1024, lim["files_bytes"] // 1024))
+    return found
+
+
+def without_list(data):
+    """A .wasm less its list of files, and the SHA-256s that were in it. Every
+    other section stays as it is, byte for byte."""
+    out, listed, at = data[:8], [], 8
+    while at < len(data):
+        begins, size, shift = at, 0, 0
+        at += 1
+        while True:
+            if at >= len(data) or shift > 28:
+                raise CardError("The game.wasm is cut short; compile it again.")
+            size |= (data[at] & 0x7F) << shift
+            shift += 7
+            at += 1
+            if data[at - 1] < 0x80:
+                break
+        body = data[at:at + size]
+        at += size
+        if at > len(data):
+            raise CardError("The game.wasm is cut short; compile it again.")
+        name = bytes([len(FILES_SECTION)]) + FILES_SECTION
+        if data[begins] == 0 and body.startswith(name):
+            sums = body[len(name):]
+            listed = [sums[i:i + 32] for i in range(0, len(sums), 32)]
+        else:
+            out += data[begins:at]
+    return out, listed
+
+
+def attach_files(wasm, files):
+    """Write each file's SHA-256 into the .wasm, in the section that
+    src/wasm/CardFiles.h reads, in place of any list it has. The administrator
+    approves the .wasm, and so these files with it. Returns what is new since
+    the last list, in words."""
+    data, before = without_list(Path(wasm).read_bytes())
+    if not files:
+        return []
+    body = bytes([len(FILES_SECTION)]) + FILES_SECTION
+    sums = [hashlib.sha256(Path(f).read_bytes()).digest() for f in files]
+    body += b"".join(sums)
+    size, n = bytearray(), len(body)
+    while True:
+        size.append(n & 0x7F | (0x80 if n > 0x7F else 0))
+        n >>= 7
+        if not n:
+            break
+    Path(wasm).write_bytes(data + b"\0" + bytes(size) + body)
+    news = ["%s is %s" % (Path(f).name, "new" if n >= len(before) else "changed")
+            for n, f in enumerate(files) if n >= len(before) or before[n] != sums[n]]
+    return news + ["data%d.bin is gone" % (n + 1) for n in range(len(files), len(before))]
+
+
+def copy_files(files, dest):
+    for old in Path(dest).glob("data*.bin"):
+        old.unlink()
+    for f in files:
+        shutil.copyfile(f, Path(dest) / Path(f).name)
+
+
 def memory_kb(info):
     """What the listing asks for: the game's own data, rounded up to 1 KB, as
     WasmApp::load() rounds it."""
@@ -303,11 +403,11 @@ def memory_kb(info):
 
 # ---- the listing and the folder --------------------------------------------
 
-def listing_text(spec, memory=None, sha256=None):
+def listing_text(spec, memory=None, sha256=None, api=1):
     """game.txt, as src/wasm/CardGame.h reads it. Without `memory` and
     `sha256` it is the copy kept beside the source; with them, the card's."""
     lim = limits()
-    lines = ["format = %d" % lim["format"], "api = %d" % lim["api"],
+    lines = ["format = %d" % lim["format"], "api = %d" % api,
              "id = %s" % spec["id"], "title = %s" % spec["title"].strip(),
              "subtitle = %s" % spec["subtitle"].strip(), "blurb = %s" % spec["blurb"].strip()]
     if spec.get("needs"):
@@ -328,7 +428,7 @@ def folder(game_id, base=None):
     return Path(base or CARD) / "apps" / game_id
 
 
-def pack(spec, wasm, base=None):
+def pack(spec, wasm, base=None, files=()):
     """Write apps/<id>/ under `base` (default .game-maker/card). Returns the
     folder. A saves/ folder that is already there is left alone: it is the
     players' scores."""
@@ -340,7 +440,8 @@ def pack(spec, wasm, base=None):
     (dest / "saves").mkdir(parents=True, exist_ok=True)
     if Path(wasm).resolve() != (dest / "game.wasm").resolve():
         shutil.copyfile(wasm, dest / "game.wasm")
-    (dest / "game.txt").write_text(listing_text(spec, memory_kb(info), info["sha256"]),
+    copy_files(files, dest)
+    (dest / "game.txt").write_text(listing_text(spec, memory_kb(info), info["sha256"], api_for(info)),
                                    encoding="utf-8", newline="\n")
     return dest
 
@@ -352,10 +453,46 @@ def build(spec, source, log=lambda _l: None, base=None):
     if not ok:
         errs = compiler_errors(out, Path(source).name)
         return ["The compiler said:\n" + (errs or out[-3000:])], None
+    try:
+        files = data_files(Path(source).parent)
+        attach_files(staging, files)
+    except CardError as why:
+        return [str(why)], None
     info = inspect(staging)
     found = problems_in(info)
     if found:
         return found, None
-    dest = pack(spec, staging, base)
+    keep_api(source, api_for(info))
+    dest = pack(spec, staging, base, files)
     log("  %d bytes of game, %d KB of memory -> %s" % (info["bytes"], memory_kb(info), dest))
+    # Said, not refused: a console with more memory plays it.
+    if info["too_big"]:
+        log("  It may not start on the ESP32 boards without extra memory. " + info["too_big"])
+    else:
+        log("  It takes %d%% of the memory a small ESP32 board can give a game." % info["budget"]["percent"])
     return [], dest
+
+
+def main():
+    """`python tools/game_maker/card.py files <folder>`, for a game compiled by
+    hand: names the folder's data1.bin and on in its game.wasm."""
+    if len(sys.argv) != 3 or sys.argv[1] != "files":
+        print(main.__doc__)
+        return 2
+    where = Path(sys.argv[2])
+    try:
+        files = data_files(where)
+        if not files or not (where / "game.wasm").is_file():
+            raise CardError("%s needs a game.wasm and a data1.bin." % where)
+        news = attach_files(where / "game.wasm", files)
+    except CardError as why:
+        print(why)
+        return 1
+    print("; ".join(news) + "." if news else "No data file has changed.")
+    print("game.wasm names %d data file(s). Its game.txt says `api = %d`; a `sha256` line there has to be made "
+          "again." % (len(files), limits()["api"]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

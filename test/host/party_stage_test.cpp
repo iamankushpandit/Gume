@@ -12,7 +12,7 @@
 // HostStage.cpp), drawn in the television's own typeface.
 //
 //  - Every game's instructions are on the list of games and in its lobby to
-//    the last word, in all five languages, on a television and on a 4:3
+//    the last word, in all six languages, on a television and on a 4:3
 //    panel, and no smaller than can be read across a room. They used to stop
 //    at the fifth line of a card, wherever the sentence was.
 //  - No two lines of them touch, in any language: Hindi's marks stand above
@@ -34,7 +34,7 @@
 // Run by CI through tools/run_host_tests.py; by hand, from the repository's
 // root:
 //
-//   g++ -std=c++17 -O2 -Wall -Wextra -I test/host/stage -I host/src -I src -I src/games -I host/shim test/host/party_stage_test.cpp host/src/HostParty.cpp host/src/HostPartyMap.cpp host/src/HostPartyDraw.cpp host/src/HostPartyBluff.cpp host/src/HostPartySpell.cpp host/src/HostPartyRace.cpp host/src/HostPartyMore.cpp host/src/HostPartyNames.cpp host/src/HostPartyQuiz.cpp host/src/HostPartyJoin.cpp host/src/PartyContent.cpp host/src/PartyWorldMap.cpp host/src/PartyQuizzes.cpp host/src/HostText.cpp host/src/HostLangUtf8.cpp host/src/HostLangStrings.cpp host/src/HostLangGlyphs.cpp src/games/ElementData.cpp src/games/ElementDataTable.cpp src/games/GreWordTable.cpp src/ui/Lang.cpp src/ui/LangText.cpp -o party_stage_test && ./party_stage_test
+//   g++ -std=c++17 -O2 -Wall -Wextra -I test/host/stage -I host/src -I src -I src/games -I host/shim test/host/party_stage_test.cpp host/src/HostParty.cpp host/src/HostPartyMap.cpp host/src/HostPartyDraw.cpp host/src/HostPartyBluff.cpp host/src/HostPartySpell.cpp host/src/HostPartyRace.cpp host/src/HostPartyMore.cpp host/src/HostPartyNames.cpp host/src/HostPartyQuiz.cpp host/src/HostFlagArt.cpp host/src/HostFlagFile.cpp host/src/HostStateMapArt.cpp host/src/HostPartyJoin.cpp host/src/PartyContent.cpp host/src/PartyWorldMap.cpp host/src/PartyQuizzes.cpp host/src/HostText.cpp host/src/HostLangUtf8.cpp host/src/HostLangStrings.cpp host/src/HostLangGlyphs.cpp src/games/ElementData.cpp src/games/ElementDataTable.cpp src/games/GreWordTable.cpp src/ui/Lang.cpp src/ui/LangText.cpp -o party_stage_test && ./party_stage_test
 //
 // `./party_stage_test <folder>` also writes every one of those screens there
 // as a .ppm, to be looked at.
@@ -112,6 +112,20 @@ static const Size SIZES[] = {{1280, 720, 3, "720p"}, {1920, 1080, 4, "1080p"}, {
 static std::vector<uint32_t> shot;
 static HostQr::Code code;        // none, until joining() has one
 
+static void save(const uint32_t* px, const Size& s, const std::string& name) {
+    const std::string path = std::string(folder) + "/" + name + "-" + s.name + ".ppm";
+    if (FILE* f = std::fopen(path.c_str(), "wb")) {
+        std::fprintf(f, "P6\n%d %d\n255\n", s.w, s.h);
+        for (int i = 0; i < s.w * s.h; ++i) {
+            const uint32_t p = px[i];
+            const unsigned char rgb[3] = {static_cast<unsigned char>(p >> 16), static_cast<unsigned char>(p >> 8),
+                                          static_cast<unsigned char>(p)};
+            std::fwrite(rgb, 1, 3, f);
+        }
+        std::fclose(f);
+    }
+}
+
 static void paint(const Size& s, const std::string& name) {
     drawn.clear();
     HostParty::tick(now);
@@ -121,18 +135,7 @@ static void paint(const Size& s, const std::string& name) {
     if (!alone) ++n;
     CHECK(HostParty::overlay(out, s.w, s.h, s.unit, std::string(static_cast<size_t>(1 + n % 2), ' '), code));
     shot.assign(out.argb, out.argb + static_cast<size_t>(s.w) * s.h);
-    if (!folder || !out.argb) return;
-    const std::string path = std::string(folder) + "/" + name + "-" + s.name + ".ppm";
-    if (FILE* f = std::fopen(path.c_str(), "wb")) {
-        std::fprintf(f, "P6\n%d %d\n255\n", s.w, s.h);
-        for (int i = 0; i < s.w * s.h; ++i) {
-            const uint32_t p = out.argb[i];
-            const unsigned char rgb[3] = {static_cast<unsigned char>(p >> 16), static_cast<unsigned char>(p >> 8),
-                                          static_cast<unsigned char>(p)};
-            std::fwrite(rgb, 1, 3, f);
-        }
-        std::fclose(f);
-    }
+    if (folder && out.argb) save(out.argb, s, name);
 }
 
 /* The capital, in real pixels, `said` was drawn at, all of its words in
@@ -467,6 +470,65 @@ static void clocks() {
     Lang::setCurrent(Lang::Id::English);
 }
 
+/* Which is more?, its answer up: the dots of a full room, all on one card, lie
+ * on bare card and never on the name or the figure (issue 416). The same
+ * question is drawn with nobody's pick and with everybody's, and what the dots
+ * changed, with a rim round it, has to have been card. */
+static void dotsKeepClear() {
+    HostParty::Game& g = HostParty::moreGame();
+    int points[Party::MAX_PLAYERS] = {}, twoLines = 0;
+    const uint32_t cards[] = {0xFF000000u | HostStage::GOOD, 0xFF000000u | HostStage::CARD};
+    for (uint8_t l = 0; l < Lang::COUNT; ++l) {
+        Lang::setCurrent(static_cast<Lang::Id>(l));
+        for (const Size& s : SIZES) {
+            std::mt19937 one(7 + l), two(7 + l);
+            const float W = static_cast<float>(s.w) / s.unit, H = static_cast<float>(s.h) / s.unit;
+            const auto reveal = [&](std::mt19937& rng, int round, bool picked, HostStage::Canvas& c) {
+                HostParty::Ctx ctx{room, now, rng, points, nullptr};
+                g.start(ctx);
+                for (int r = 0; r < round; ++r) {
+                    g.skip(ctx);
+                    g.skip(ctx);
+                }
+                for (int p = 0; picked && p < Party::MAX_PLAYERS; ++p) g.message(ctx, p, "side", round % 2 ? "1" : "0");
+                g.skip(ctx);
+                CHECK(g.reveals());
+                c.resize(s.w, s.h, s.unit);
+                c.clear(HostStage::GROUND);
+                g.paint(ctx, c, W * 0.03f, H * 0.16f, W * 0.94f, H * 0.68f);
+            };
+            for (int round = 0; round < 8; ++round) {
+                HostStage::Canvas bare, dotted;
+                one.seed(7u + l);
+                two.seed(7u + l);
+                reveal(one, round, false, bare);
+                drawn.clear();
+                reveal(two, round, true, dotted);
+                twoLines += drawn.size() > 7 ? 1 : 0;
+                int dots = 0, on = 0;
+                for (int y = 2; y < s.h - 2; ++y) {
+                    for (int x = 2; x < s.w - 2; ++x) {
+                        const size_t at = static_cast<size_t>(y) * s.w + x;
+                        if (bare.pixels()[at] == dotted.pixels()[at]) continue;
+                        ++dots;
+                        for (int j = -2; j <= 2; ++j) {
+                            for (int i = -2; i <= 2; ++i) {
+                                const uint32_t was = bare.pixels()[at + j * s.w + i] | 0xFF000000u;
+                                on += was != cards[0] && was != cards[1] ? 1 : 0;
+                            }
+                        }
+                    }
+                }
+                CHECK(dots > 0 && on == 0);
+                if (on) std::printf("  ... %s at %s, question %d: a dot on the words\n", Lang::englishName(Lang::current()), s.name, round + 1);
+                if (folder) save(dotted.pixels(), s, "dots-" + std::string(Lang::englishName(Lang::current())) + "-" + std::to_string(round + 1));
+            }
+        }
+    }
+    CHECK(twoLines > 0);             // names on two lines were among them
+    Lang::setCurrent(Lang::Id::English);
+}
+
 /* From question to question, by the clock and by the leader's thumb. */
 static void turns() {
     const auto phase = [] { return field(HostParty::phoneJson(0), "phase"); };
@@ -729,6 +791,7 @@ int main(int argc, char** argv) {
     lineGaps();
     answers();
     clocks();
+    dotsKeepClear();
     turns();
     twoDraw();
     twoPlayAll();

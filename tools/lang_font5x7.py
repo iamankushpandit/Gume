@@ -114,6 +114,10 @@ LATIN = {
     "×": "...../...../#...#/.#.#./..#../.#.#./#...#",
     "ñ": ACCENTS["tilde"] + "/" + BODIES["n"],
     "Ñ": ACCENTS["tilde"] + "/" + BODIES["N"],
+    "ã": ACCENTS["tilde"] + "/" + BODIES["a"],
+    "Ã": ACCENTS["tilde"] + "/" + BODIES["A"],
+    "õ": ACCENTS["tilde"] + "/" + BODIES["o"],
+    "Õ": ACCENTS["tilde"] + "/" + BODIES["O"],
     "ÿ": ACCENTS["diaeresis"] + "/" + BODIES["y"],
     "Ÿ": ACCENTS["diaeresis"] + "/" + BODIES["Y"],
 }

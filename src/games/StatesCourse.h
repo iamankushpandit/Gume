@@ -49,7 +49,7 @@ struct Level {
     uint8_t dirs;    // bit Dir set
 };
 
-constexpr Level LEVELS[LEVEL_COUNT] = {
+inline constexpr Level LEVELS[LEVEL_COUNT] = {
     {Lang::key("Nine capitals"), 0x1, 0x1},   {Lang::key("Nine, the other way"), 0x1, 0x2},
     {Lang::key("Eighteen more"), 0x2, 0x1},   {Lang::key("Twenty-seven, both ways"), 0x3, CAPITALS},
     {Lang::key("The last 23"), 0x4, 0x1},     {Lang::key("All fifty, both ways"), 0x7, CAPITALS},

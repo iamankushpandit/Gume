@@ -13,9 +13,13 @@
 #include "BuildStamp.h"
 #include "engine/AppRegistry.h"
 #include "engine/NearbyPlay.h"
+#include "engine/PracticeLog.h"
 #include "hal/BleBeacon.h"
 #include "hal/Board.h"
 #include "hal/Clock.h"
+#include "hal/DataFiles.h"
+#include "hal/DataRoom.h"
+#include "hal/HearNearby.h"
 #include "hal/PowerMonitor.h"
 #include "hal/SystemFacts.h"
 #include "hal/Watchdog.h"
@@ -157,6 +161,9 @@ void SystemInfoApp::begin(GameHost& host) {
     scrollStartOffset_ = 0;
     bleAdvanced_ = false;
     trafficPage_ = 0;
+    /* Here and not as the rows are built: it reads the whole file system. */
+    recordsTotal_ = DataFiles::totalBytes();
+    recordsUsed_ = recordsTotal_ != 0 ? DataFiles::usedBytes() : 0;
     for (uint8_t i = 0; i < TAB_COUNT; ++i) {
         scrollOffset_[i] = 0;
     }
@@ -503,6 +510,18 @@ void SystemInfoApp::buildMemoryRows(GameHost& host) {
     }
     rows_.addRow("Watchdog", namespaceValue);
 
+    /* The practice and progress records, where they have a partition. */
+    if (recordsTotal_ != 0) {
+        const bool full = DataRoom::full(recordsUsed_, recordsTotal_, sizeof(Practice::Log));
+        const uint16_t color = full ? Ui::error() : Ui::success();
+        rows_.addSection("Players' records");
+        snprintf(namespaceValue, sizeof(namespaceValue), "%lu / %lu KB",
+                 static_cast<unsigned long>(recordsUsed_ / 1024), static_cast<unsigned long>(recordsTotal_ / 1024));
+        rows_.addRow("Used", namespaceValue, color);
+        rows_.addMeter(percentOf(recordsUsed_, recordsTotal_), color);
+        if (full) rows_.addRow("Free", tr("Full: oldest go first"), color);
+    }
+
     rows_.addSection("CPU");
     /* One buffer, reused down the block. These are the rows a reader watches
      * while chasing a slow frame, so they are also the rows most likely to be
@@ -712,7 +731,7 @@ void SystemInfoApp::buildAppStateRows(GameHost& host) {
     /* The theme on screen, by the name Settings gives it. System Info is the
      * administrator's alone, and the administrator has no look of their own,
      * so this is always the console's theme. */
-    rows_.addRow("Theme", tr(Ui::themeName(Ui::currentTheme())));
+    rows_.addRow("Theme", Ui::themeWord(Ui::currentTheme()));
     rows_.addRow("Layout", tr(Ui::orientationName(board.layoutMode() == Board::LayoutMode::Vertical,
                                                   board.screenFlipped())));
     char deviceText[16];
@@ -762,6 +781,8 @@ void SystemInfoApp::buildAppStateRows(GameHost& host) {
     rows_.addRow("Nearby play", NearbyPlay::active()         ? heard
                                 : !NearbyPlay::enabled()     ? tr("Off")
                                 : BleBeacon::unavailable()   ? tr("On, Bluetooth unavailable")
+                                : HearNearby::now() != HearNearby::Can::Hear
+                                    ? tr(HearNearby::words(HearNearby::Words::Line))
                                                              : tr("On, radio starting"));
     rows_.addRow("Temp", tr("Not shown; ESP32 reading not trusted"));
 }

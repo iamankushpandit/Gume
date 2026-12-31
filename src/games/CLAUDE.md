@@ -14,7 +14,7 @@ Keep keepsGame() const;                                   // what leaving keeps
 void resume(AppContext& host, uint32_t awayMs);           // optional
 ```
 
-System/UI screens that genuinely need privileged access still subclass `Game` directly and keep the `GameHost&` signatures. Right now that list is exactly: Launcher, Settings, Wi-Fi, Profiles, Scores, About, System Info and Nearby, Expansions in `src/wasm`, and the runtime's own `CarryOnScreen`, `SplashScreen`, `SetupScreen`, `SearchScreen` and `CompatibilityScreen` in `src/engine`. Guard protected actions with `requireCapability()`. Profiles guards one more thing of its own: a change to a player is the administrator's, with the PIN given on that visit (`PickerEdit.h`, `ProfileApp::editAllowed()`; the root CLAUDE.md says why), and a new edit on that screen asks it.
+System/UI screens that genuinely need privileged access still subclass `Game` directly and keep the `GameHost&` signatures. Right now that list is exactly: Launcher, Settings, Wi-Fi, Profiles, Scores, Progress, About, System Info and Nearby, Expansions in `src/wasm`, and the runtime's own `CarryOnScreen`, `SplashScreen`, `SetupScreen`, `SearchScreen` and `CompatibilityScreen` in `src/engine`. Guard protected actions with `requireCapability()`. Profiles guards one more thing of its own: a change to a player is the administrator's, with the PIN given on that visit (`PickerEdit.h`, `ProfileApp::editAllowed()`; the root CLAUDE.md says why), and a new edit on that screen asks it.
 
 The runtime (`BrainoApp`, `src/engine/AppRuntime.cpp`) calls `begin()` -> `render()` -> `clearDirty()` on launch, then each frame calls `update()` and re-renders only when `needsRender()` is true. On leaving, `end()` is called once via `leaveActiveGame()`, before the next screen's `begin()`.
 
@@ -77,7 +77,7 @@ Inside `render()`, guard static chrome behind `if (needsFullRender())` and draw 
   key for exactly that reason.
 - Assume a fixed 320x240 landscape canvas **unless the app sets `followsLayout`**. That is the default and it is right for almost everything: the runtime forces landscape and scales the canvas up on a bigger panel, so a game gets free upscaling and never thinks about orientation. Piano and Chess are the exceptions.
 - **`followsLayout` is both halves or neither.** An app that sets it honours the owner's orientation AND draws through the raw renderer at the panel's real size, with touch delivered unmapped. Read `tft.width()`/`tft.height()` at render time; never `SCREEN_WIDTH`, `SCREEN_HEIGHT` or `GAME_CANVAS_*`. The two are decided by the same flag on purpose -- a game with real pixels to draw on and canvas coordinates to hit-test against lays a third of itself off the edge of a portrait panel, and the serial log looks perfectly healthy while it does.
-- System/UI apps (Settings, Wi-Fi, System Info, Profiles, Scores, About, Nearby, and any future app-style screens) read `tft.width()` / `tft.height()` at render time rather than the compile-time constants `SCREEN_WIDTH` / `SCREEN_HEIGHT`. Portrait is decided per screen, not owed by every one (the maintainer withdrew the blanket rule in issue 22; see "Rendering model" in the root CLAUDE.md). Use `Ui::drawTab()` + `Ui::drawTabBaseline()` for multi-section content; the tab strip adapts naturally when you divide `tft.width()` at render time.
+- System/UI apps (Settings, Wi-Fi, System Info, Profiles, Scores, Progress, About, Nearby, and any future app-style screens) read `tft.width()` / `tft.height()` at render time rather than the compile-time constants `SCREEN_WIDTH` / `SCREEN_HEIGHT`. Portrait is decided per screen, not owed by every one (the maintainer withdrew the blanket rule in issue 22; see "Rendering model" in the root CLAUDE.md). Use `Ui::drawTab()` + `Ui::drawTabBaseline()` for multi-section content; the tab strip adapts naturally when you divide `tft.width()` at render time.
 - Never read a setting from `board` more than once per screen change in a hot path. `Preferences` is flash-backed, so every getter is an NVS lookup. The frequently-read settings have write-through RAM mirrors in `Board`; add to those rather than reaching for a fresh getter each frame. Never call anything containing a `delay()` from `render()` or `update()`.
 - Don't rebuild content that didn't change. Scrolling changes an offset, not content. Gate expensive rebuilds behind a stale flag.
 - **A full redraw is the exception, and that applies to every game here.**
@@ -151,9 +151,18 @@ the overflow on the panel. TFT_eSPI cuts an overlong string at the viewport
 edge with no mark and mid-word, and `tools/gen_screens.py` cannot reproduce
 that, so a label that overflows looks perfect in every mock-up.
 
+**What is said of an answer has a layout of its own in Hindi**
+(`TallNote.h`): in Space, Botany, Animals, Spanish and Human Body the answers stand
+lower and closer together where `Lang::tall()`, because two lines of it are 34
+rows and the strip had 18 (issue 436). A tall answer button stays 38 rows lying
+down: Hindi wraps in it. Every other language, and every board in English,
+keeps the rects above. Space, Botany and Animals take their whole layout from
+one function, `KnowledgeLayout.h`, whose `static_assert`s hold it for both
+canvases and both kinds of language: move a row there, never in one of them.
+
 ## A quiz that is a course
 
-Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Pencil Math, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, Spanish, Botany, Human Body, Animals, GRE Words, Elements, Circuits, Word Search, Crossword, Trace and Cursive keep each player's level between visits and
+Math, Multiplication, Counting, Shape Arith, Fingers, Time, Number Line, Calendar, Color Mix, Shapes, Odd One Out, Money, Fractions, Percent, Roman, Pencil Math, Sorting, Memory, Cinnamon, Flags, State Flags, State Maps, US States, Space, Spanish, Botany, Human Body, Body Systems, Animals, GRE Words, Elements, Circuits, Word Search, Crossword, Trace, Cursive and Likho keep each player's level between visits and
 deal every question of a level before any comes back. The pieces are
 `../engine/Course.h` (`Course::Ladder`, `Course::QuestionDeck`) and, for each
 game, a pure `<Game>Course.h` that knows its levels: how many questions each
@@ -231,7 +240,7 @@ What each line is guarding against:
   The words ("3 more to Level 2", `LevelGoal::words()` or `line()`) only
   where one answer is one step and the line has nothing better to say; a
   prompt that tells the player what to do stays. And fit is measured, in all
-  five languages: `words()` takes the width and answers false where they do
+  six languages: `words()` takes the width and answers false where they do
   not fit whole, and the screen then says its own short line ("Tap the
   answer"); a row of dots is not cut short either, and at the highest level
   it is full where "Top level" does not fit.
@@ -243,11 +252,21 @@ What each line is guarding against:
   digit as well).
   Noise around the answer does both of those, which is what these games had.
 
+## What Progress hears
+
+A course says nothing: `Course::Ladder::answer()` notes the answer and its
+level (`engine/Heard.h`), and the runtime puts it in the player's record. A
+game with an ending and no ladder calls `Heard::finished(What)` once, in the
+place its game ends -- `Won` or `Lost` when one person played the computer,
+`Finished` for everything else. A game that asks another game's question calls
+`Heard::answerOf(id, level, levels)` right before its own `answer()`. Nothing
+under this folder but `ProgressApp` reads the record.
+
 ## Adding a game
 
 The full checklist lives in the root `CLAUDE.md` under "Adding a game or an app": work through that, not this summary. It covers the docs, the screenshots and the verification steps, which is where things have actually been shipped broken. The code edits alone are:
 
-1. In `../catalog/GameListings.cpp`, add the game's listing: one `AppMetadata` block under a `/* <index>: <GameFile> */` line and a `...AppMetadata()` accessor, declared in `GameListings.h`. Never in the game's own `.cpp`: the catalogue is what every build lists, the game's code is what only some builds carry. Keep `id` stable; blurb must stay under ~46 chars. The listing also owns launcher icon, launcher index and default visibility, and last the game's own version: 1 for a new game, raised only when the game plays or looks so that a player would call it another version, never for a fix, with its row in `docs/GAME-VERSIONS.md` in the same commit (issue 191; `check_catalog.py` holds the two together). The splash and About show it; nothing sends it.
+1. In `../catalog/GameListings.cpp`, add the game's listing: one `AppMetadata` block under a `/* <index>: <GameFile> */` line and a `...AppMetadata()` accessor, a `LISTING()` line in `GameListings.h`. Never in the game's own `.cpp`: the catalogue is what every build lists, the game's code is what only some builds carry. Keep `id` stable; blurb must stay under ~46 chars. The listing also owns launcher icon, launcher index and default visibility, and last the game's own version: 1 for a new game, raised only when the game plays or looks so that a player would call it another version, never for a fix, with its row in `docs/GAME-VERSIONS.md` in the same commit (issue 191; `check_catalog.py` holds the two together). The splash and About show it; nothing sends it.
 2. If the game records a score, declare one `AppScoreInfo` there too and point the listing at it; the game reads it as `...AppMetadata().score`.
 2b. If it asks questions at levels, make it a course (above): the level from `courseLevel()`, never from the score.
 2c. `GameInstances.h`: add the game's class to the arena's list, and in `../engine/AppRegistry.cpp` the one-line accessor, written `Seat<NewGame, GameBuild::has("<id>")>::in(games)` like its neighbours. That form is what lets a build leave the game's code out and still list it; no file here reads `GUME_GAMES_OUT`, and `python tools/game_libs.py` shows which files it takes to be the game's. `tools/check_game_libs.py` holds all three, and that a game with a level shows how far the next one is.
@@ -1332,6 +1351,112 @@ Practice's strip.
 - **The game is on the fixed 320x240 landscape canvas** (no `followsLayout`),
   so there is no portrait layout to keep.
 
+## Mix Bag
+
+Questions from every quiz, one after another. `MixBagDeal.h` (whose turn it
+is) and `MixBagRun.h` (levels, misses, clock, score, tally) are pure and proved by
+`test/host/mix_bag_test.cpp`; `MixBagGame.cpp` is the flow, `MixBagDraw.cpp`
+the choice of mode and a question, `MixBagResult.cpp` the chart and the last
+thirty days, all over `MixBagLayout.h`.
+
+- **No ESP32 image carries it** (`[esp32_games_out]` in `platformio.ini`), and
+  it runs on a board all the same: keep its memory, its repaints and its
+  320x240 layout as if it were there, so that taking its name off that list
+  brings it back. While it is out, `BrainoApp::quizAt()` names no provider, so
+  none is linked, and `check_platforms.py --elf` fails on an image with one.
+- **Mix Bag knows no quiz.** It asks `AppContext::quizAt()` for whatever
+  provider each game has (`engine/QuizProviders.cpp`); `check_catalog.py`
+  fails a Mix Bag file that names a quiz's header or id. A quiz changes what
+  it asks here by changing its provider, never here.
+- **A provider makes the question from the quiz's own course**, whole, from
+  (track, level, seed), so the same seed is the same question: that is how a
+  missed one comes back and how a change of language says it again. Option 0
+  is the answer; Mix Bag shuffles. It must not need its game's screen, which
+  is not built while Mix Bag is up. A long table in the course's header is
+  `inline constexpr`, or the image carries one for the quiz and one for the
+  provider (`check_catalog.py`). A course question that is not four
+  written answers is refused (`make()` returns false) and another is drawn.
+- **A picture is drawn once.** The quiz's screen and its provider call the
+  same function (`CountingQuiz::drawThings()`, `PieArt`,
+  `TimeQuiz::drawClock()`, `ShapeArithQuiz::drawShape()`,
+  `NumberLineQuiz::drawLine()`, `FingersQuiz::drawHand()`). `Question::wide`
+  is a picture that wants a strip; any other gets a square.
+- **An answer never moves a quiz's level; Mix Bag has levels of its own.**
+  `MixBag::questionLevel()`: at level 1 each question comes at
+  `courseLevelOf()` that quiz, and each of the ten levels asks every quiz one
+  harder, up to that quiz's top. Mixed questions are harder than ten of a
+  kind, and a player who slips on them has not lost the quiz's level. The
+  ladder, the six dots (`LevelGoal`) and the store are every course's.
+- **How to play is two `Ui::ModeCard`s**, with the level on Practice's and
+  Timed's alike; `drawWay()` draws their pictures.
+- **An answer is whole in its button in every language.** The four are
+  `Ui::drawButtonLabel()` in the room beside the tick or the cross
+  (`MARK_ROOM`), which `answers_whole_test.cpp` and `mix_bag_test.cpp` measure
+  for every quiz that is asked here.
+- **An explanation is never cut.** It takes the rows it needs from the
+  panel's foot up (`MixBagLayout::noteGrows()`); then the panel is drawn
+  again with the question in what is left over it, the quiz's icon gives way
+  first, and where both do not fit the question does, because it has been
+  read. `mix_bag_play_test.cpp` plays this screen with every explanation of
+  every quiz, in six languages and both ways up.
+- **The best score is stored in `answer()`**, through `keepScore()`, never on
+  the last screen: Home comes before it. The worst waits for a game's end.
+- **A question Timed brought by itself takes no press for `DEAF_MS`**: the
+  press was meant for the answer that was still up.
+- **Subjects take turns, then quizzes inside one**, so five number quizzes
+  do not crowd out the one about time. A quiz hidden from the player, dimmed
+  here or left out of the image is not asked.
+- **`MixBag::RULES` is both modes**: misses allowed, the clock, and whether
+  the clock is each question's or the game's. The clock stops while an answer
+  is shown and for time away (`resume()`).
+- **The practice record's levels are subjects here** (`PracticeGames.cpp`,
+  `subjects`), stored as the subject plus one, so `Quiz::Subject` is
+  appended to and never reordered. Scores shows them by name.
+
+## Body Systems
+
+How the body's parts work as a team; Human Body, which names them one at a
+time, is another game and stays as it is. The two share one figure,
+`HumanBodyFigure.{h,cpp}`. `BodySystemsCourse.h` is the twelve levels, the
+questions, their wrong answers and the sentence said afterwards, pure and held
+by `test/host/body_systems_course_test.cpp`; `BodySystemsGame.cpp` is the
+flow, `BodySystemsDraw.cpp` the words and the answers,
+`BodySystemsScene.cpp` the body and what travels in it, and
+`BodySystemsLayout.h` every rectangle, both ways up.
+
+- **A fact here was looked up before it was written.** Add one only with a
+  page behind it, in words a young player says aloud, and write beside it the
+  letter of each page that says it: a capital for one you read, a small letter
+  for one seen only in a search's extract. Many have one page, not two.
+- **An answer that is put in order carries its number**, and right and wrong a
+  mark, so nothing is told by colour alone. The marks stand on the control's
+  edge, where the selector's ring goes: `repaintUnderRing()` puts them back.
+- **A system is lines with a width, not dots.** `TUBES` holds each vessel,
+  nerve and tube as a few points a curve goes through, in half pixels, one
+  side of the body with a flag for the other; `ROUTES` holds the way of what
+  travels in each system. `tools/gen_screens.py` reads both tables from the
+  source, so keep their shape. Move a line and look at the body at 1280x720.
+- **`paintBody()` is the only thing that paints the body, for any part of
+  it.** It paints the whole scene through a viewport and comes out the same
+  for a small box as for the whole, so a beat repaints only where the
+  traveller was and where it is. Add to the scene there, never on top of it.
+- **What travels never gives an answer away.** In a question about what comes
+  next it waits where the way has reached, and moves on once the answer is
+  found; in an order it goes only where the player has been, and where the
+  steps are no places it stays away until the last is found
+  (`BodySystemsCourse::mayGoRound()`).
+- **A question says what it is about.** A part lit on the body is named, and so
+  is the system one answer does not belong to: a dot on a grey figure can be
+  many things. A wrong system is never one the part is in too (`fits`), and the
+  test has a list of its own (`ALSO_TRUE`).
+- **A word another game uses comes with that game's translation.** "Asleep" is
+  a console's sleep in System Info, "Veins" a leaf's in Botany. Look the word up
+  in `lang/*.po` first, and say it another way here if it is meant otherwise.
+- **Each traveller has a sign on it** -- a spark, bubbles, an apple -- so that
+  not only its colour says what it is.
+- **It is for large screens**, a television, the RG40XX V and a tablet: **no
+  ESP32 image carries it** (`[esp32_games_out]`), and a board lists it dimmed.
+
 ## Elements
 
 `ElementsGame.cpp` (flow, the table, the tabs), `ElementsGroups.cpp` (the
@@ -1389,18 +1514,50 @@ size), `ElementsCard.cpp` (an element's card and its atom) and
 
 `LetterTracer` is the finger-tracing engine: waypoint resampling, hit testing,
 the pulsing next-dot, the side columns of controls, the progress bar. Trace
-(print) and Cursive are shells over it -- a glyph table, a list of alphabets,
-and a name. Add a third tracing game the same way; do not copy the engine.
-It is four files: `LetterTracer.cpp` (logic), `LetterTracerDraw.cpp`
-(painting), `LetterTracerArrows.cpp` (where the arrows go) and
-`LetterTracerWords.cpp` (printed words), sharing `LetterTracerLayout.h`.
+(print), Cursive and Likho (Hindi) are shells over it -- a glyph table, a list of alphabets,
+and a name. Add another tracing game the same way; do not copy the engine.
+It is five files: `LetterTracer.cpp` (logic), `LetterTracerDraw.cpp`
+(painting), `LetterTracerArrows.cpp` (where the arrows go),
+`LetterTracerWords.cpp` (printed words) and `LetterTracerCopy.cpp` (the copy
+of the letter, the ball and the question which hand), sharing
+`LetterTracerLayout.h` over `TracingHand.h`, which is pure.
 
 **The players are as young as five, and user testing has overruled the
 engine twice.** Arrows on the path confused them and cursive words were too
 small to follow. Before making the guide cleverer, ask whether a young player
 who has never held a pencil to joined writing would read it.
 
-- **The controls are in side columns and must stay there.** A young player tracing the
+- **The letter is shown twice, because a finger hides the first** (issue 388).
+  A medium right hand covers the guide arrow half of the time on a 4-inch
+  panel and four fifths of the time on a 2.8-inch one. So a player says once
+  which hand they use -- `TracingHand::KEY`, one key of the player's for both
+  games; Guest keeps nothing and is asked at every `begin()` -- and
+  `layoutFor()` puts a copy of the letter on the free side and every button on
+  the hand's. *Both* keeps a column on either side, and a copy takes the place
+  of each while somebody traces. Held upright there is no room beside a
+  letter, but a hand comes from below, so the copy is above the canvas and
+  Prev, Again and Next are under it. A press on the copy, or on the button of
+  two hands, asks again and keeps what was traced.
+  `test/host/tracing_hand_test.cpp` holds all six layouts. The cards lie over
+  the letter and its buttons, so the finger that answered presses nothing
+  until it is off (`TouchSwallow`, as at a change of screen);
+  `test/host/tracing_press_test.cpp` presses and draws the real screen.
+  A dot on the canvas's edge has a stop, a ring and an arrow that reach
+  further than the gap beside it: whatever the letter draws or erases is kept
+  inside `Layout::strip()`, or it shaves the buttons and the copy.
+- **The buttons sleep while somebody traces**, and for half a second after
+  (`TracingHand::Tracing`), because a hand rests on them. A tap on one dot is
+  not tracing: that is the d-pad's OK, and Next must answer straight after it.
+- **The copy shows as much as the canvas does.** With the arrows gone it shows
+  only the dot to aim at, and from memory no letter. **A word's copy shows the
+  part being written** at 0.7 of the canvas or more, and turns to the next
+  part as the finger gets there: a whole joined word in 82px has letters 12px
+  tall. Between turns only the yellow part is painted again.
+- **The ball runs the whole way once, before the first touch.** It is erased
+  from its own box by painting the letter back. A new press ends it, the press
+  that opened the letter does not, and coming back to a letter nobody has
+  touched (`resume()`) shows it again.
+- **In landscape the buttons are in side columns and must stay there.** A young player tracing the
   top of a letter runs a finger off the top edge, and buttons above or below the
   canvas sit in the natural overshoot of the gesture the game teaches.
 - **A `Set` carries its own dot spacing.** A single letter fills the canvas and
@@ -1447,6 +1604,40 @@ who has never held a pencil to joined writing would read it.
   strokes, and a screen clear between each was exactly the flashing the root
   rendering rule forbids. `tools/gen_screens.py` restates the placement
   candidate for candidate; change both or the stills lie.
+- **Where a letter begins and the order of its strokes are taught, so they come
+  from published school guides, never from what draws nicely** (issue 387).
+  Somebody who makes tracing sheets saw that A, M and N went up from the
+  bottom; players learn exactly the order the arrows show. An upright is
+  first, and from the top down. Every line of `TraceGlyphData.cpp` was
+  compared with the formation charts of **Learning Without Tears** (2018;
+  capitals, small letters and digits) and the letter formation page of the
+  **University of Utah Reading Clinic** (capitals and small letters), and
+  where those two differ or say nothing with **Zaner-Bloser**'s teacher
+  edition (a c d e f o A E F), the **Neuhaus** list of continuous strokes
+  (small letters), the New South Wales guide for the early years (T) and
+  **Oak National Academy**'s lessons (digits: which need the pencil lifted).
+  `test/host/trace_order_test.cpp` holds the whole list, and fails on a letter
+  moved. What the guides differ on, and what Trace does:
+
+  | | Guides | Here |
+  |---|---|---|
+  | T | down, then across: Learning Without Tears, New South Wales. Across first: Utah | down first, as J and small t |
+  | I | upright, top, bottom: Learning Without Tears. Top, upright, bottom: Utah | upright first |
+  | H | two uprights, then the bar: Learning Without Tears. Bar second: Utah | uprights first |
+  | 1 | a plain line: Learning Without Tears, and schools that mark a hook as wrong. A flag, often with a foot: common in Europe | flag and foot, as the console's type has them |
+  | 5 | two strokes, the hat last: Learning Without Tears. One stroke from the top right: Oak | two, the hat last |
+  | 8 | from the top centre: Learning Without Tears. From the right: others | top right, beginning like an S |
+  | G | two strokes, the bar left to right: Learning Without Tears (2008) | one stroke, the bar right to left |
+  | 4 | open at the top: Learning Without Tears (2008) | closed, in the same order |
+  | a b d h m n p q r u | small letters without lifting, back up the same line: all | the same order, but the line that would be drawn twice is a stroke of its own, because two runs of dots on one line cannot be followed |
+
+  Two joined letters were turned round: K (its arm came before its upright) and
+  I (it ran backwards). The font has them so, and `gen_cursive_glyphs.py`
+  turns both round. Its f, l, t and u begin part-way up the stroke that leads
+  into them, where Neuhaus begins on the line: that is the font's drawing and
+  is left as it is. So is its capital Q, which begins at the bottom left and
+  goes up; the chart read for this begins it at the top, and older styles
+  begin elsewhere.
 - **A course stage takes help away; it never locks anything.** Trace and
   Cursive keep a stage (`TracingCourse.h`), moved on by glyphs finished and
   never back, which says which tab opens and how much is drawn:
@@ -1469,6 +1660,71 @@ who has never held a pencil to joined writing would read it.
   Its word list is `KID_WORDS`, two and three letters, under
   `WORD_WIDTH_CAP` -- the cap is what sets how big every word is drawn, and a
   listed word over it fails the script rather than quietly vanishing.
+
+## Likho
+
+Hindi's letters, traced: a shell over `LetterTracer` like Cursive, with a
+glyph table generated from strokes this project drew. The name is a working
+one and stands in its listing alone. "First version" on the opening card is
+one flag there (`AppMetadata::firstVersion`), and the blurb beside it says it
+too: when it is no longer one, take both away.
+
+- **The strokes are data, `tools/hindi_strokes.py`, and a person who writes
+  Hindi has the last word on them.** Each letter is centre lines in the order
+  and the direction they are written, the line on top last in every letter,
+  full vowel, syllable and word (the maintainer's rule; a "+" in the table is
+  the only way past it, and the dot of Ra and Rha has it), and a curve in one
+  stroke, through the upright and on. The order
+  comes from two teachers who write by hand on video, one the letters and one
+  the matras (the maintainer's choice; order only, no drawing of theirs), named
+  at the top of that file with every letter written another way on purpose, and
+  `UNSEEN` is what neither shows. Edit it, run
+  `tools/gen_likho_glyphs.py`, and look at `tools/gen_hindi_sheet.py`'s sheet;
+  never edit `LikhoGlyphData`. No outline of a font is in it.
+- **Every matra is written after its consonant, the short i too**, which stands
+  before it: one stroke from the top of the consonant's upright, over to the
+  left and down. The line after both, in a word too.
+- **Four tabs are the four levels** (the maintainer's order): the letters, the
+  matras, the barakhadi, the words. The barakhadi is composed by the generator
+  from the same strokes (`syllable()`); a pair that needs a shape of its own is
+  in `JOINED`, a sign that has to move is in `MOVED`, what Hindi does not write
+  is in `NO_ROW` and left out of `TAKES_RI`. Look at every row after a change.
+- **A row of the barakhadi is a `Set` with `run`**: a table of its own (459
+  signs do not fit the tracer's one-byte index), and its tab, Prev at its first
+  sign and Next at its last, or at any once the row is whole, are the shell's
+  (`takeAsked()`). `LikhoRows.h` is the rules and the place kept per player
+  under `rows`, with what is written of every row;
+  `LikhoRowScreens.cpp` the letters to pick from and the row that is written,
+  over `LikhoRowLayout.h`. A place left open brings its sign back whatever the
+  stage is; taking another tab lets it go. Its stage counts rows, earlier
+  visits' with them (`Progress::already()`), never signs.
+- **A matra has `LIKHO_MATRA_STEPS` screens**: the vowel, its sign beside a
+  letter that stands there already (`Set::pale`, drawn and not traced), the
+  whole syllable, and three more letters. Each says what it is as a sum,
+  *ka + aa = kaa*.
+- **A word is its syllables and then one line over all of it**, broken only
+  where a letter stands open on top (tha, dha, bha). Words have no numbered
+  arrows (`Set::guideOnly`): eleven of them in one picture is noise. Each has a
+  scale of its own, and those with no matra come first.
+- **A reading is a string like any other**: `Lang::key("ka")`, translated as it
+  is drawn, because it is spelled for the reader of that language. A capital is
+  the curled-back sound (Ta, not ta), and no two letters are read alike in any
+  language; `likho_glyphs_test.cpp` holds it for English. Two signs may be:
+  ta with the ri sign and tra with i are both *tri*, and Hindi spells them
+  apart, so the ri signs have a key of their own (`LetterTracer::syllable()`)
+  and the generator refuses one key for two signs.
+- **Every stroke of a letter has its number** (`Set::everyNumber`): where no
+  arrow fits, the number stands alone, nearest its own stroke. A stroke that is
+  one dot has none and is still counted: the last letter of the vowels goes 1 2 3, 6.
+- **The matras are three stages** (`TracingCourse.h`), because the count is of
+  one visit and they are 78 screens. Each opens at its own first matra
+  (`Stage::from`), and `LikhoGame.cpp` does not compile when one is missed.
+- **What a word means has a key of its own**, `Lang::keyOf("a word to write",
+  "duck")`: Animals has the same words to go inside a sentence.
+- **It asks for no finger** (`GameNeeds.cpp`), unlike Trace: the next dot is a
+  stop, so the RG40XX V's buttons trace it a dot at a time.
+- No ESP32 image carries it (`[esp32_games_out]`), so its strings are in the
+  Linux and Android tables alone, all but its listing.
 
 ## Cinnamon
 
@@ -1551,7 +1807,7 @@ the next screen when it would end past the panel's foot. Four things follow:
   test a platform in `AboutApp.cpp`; ask `src/hal/`'s interface and decide
   there.
 - **`tools/about_fit_test.py` is the check**: it turns every screen in all
-  five languages at 320x240 and 480x320 on the PC build -- as a Linux
+  six languages at 320x240 and 480x320 on the PC build -- as a Linux
   console, as a board and as a tablet that takes no cards -- and fails on text
   on a control, under the outline or over other words, on a line of words
   shortened to fit (a text with no space in it, a commit or an address, is

@@ -119,7 +119,7 @@ struct PartInfo {
     const char* fact;   // why: what it does and how
 };
 
-constexpr PartInfo PARTS[PART_COUNT] = {
+inline constexpr PartInfo PARTS[PART_COUNT] = {
     {"", SENSE, 0, nullptr, ""},
     {Lang::key("Brain"), ORGAN, 15, Lang::key("Run your body"), Lang::key("Your brain thinks, feels and tells every part of you what to do.")},
     {Lang::key("Eyes"), SENSE, 20, Lang::key("See"), Lang::key("Your eyes take in light, and your brain turns it into pictures.")},
@@ -177,7 +177,7 @@ struct Row {
 constexpr const char* T = Lang::key("True");
 constexpr const char* F = Lang::key("False");
 
-constexpr Row ROWS[] = {
+inline constexpr Row ROWS[] = {
     // ---- 1. Your senses ----
     {1, EYES, Lang::key("Which sense do your eyes give you?"), {Lang::key("Sight"), Lang::key("Hearing"), Lang::key("Smell"), Lang::key("Taste")},
      Lang::key("The five main senses: sight, hearing, smell, taste and touch.")},
@@ -343,7 +343,7 @@ constexpr Row ROWS[] = {
      Lang::key("Muscles work in pairs: one pulls to bend, one to straighten.")},
     {6, BICEPS, Lang::key("Which muscle straightens your arm?"), {Lang::key("Triceps"), Lang::key("Biceps"), Lang::key("Calf muscle"), Lang::key("Tongue")},
      Lang::key("Biceps bends your arm and triceps straightens it: a team of two.")},
-    {6, ANKLE, Lang::key("What joins a muscle to a bone?"), {Lang::key("Tendon"), Lang::key("Nerve"), Lang::key("Vein"), Lang::key("Nail")},
+    {6, ANKLE, Lang::key("What joins a muscle to a bone?"), {Lang::key("Tendon"), Lang::key("Nerve"), Lang::key("Vein"), Lang::key("Nails")},
      Lang::key("Your Achilles tendon joins your calf muscle to your heel.")},
     {6, KNEE, Lang::key("What joins one bone to another at a joint?"),
      {Lang::key("Ligament"), Lang::key("Tendon"), Lang::key("Nerve"), Lang::key("Vein")},
@@ -493,7 +493,7 @@ constexpr Row ROWS[] = {
     {9, NONE, Lang::key("What makes holes in teeth?"),
      {Lang::key("Sugar and germs"), Lang::key("Water"), Lang::key("Milk"), Lang::key("Brushing")},
      Lang::key("Germs feed on sugar and make acid that wears holes in teeth.")},
-    {9, TONGUE, Lang::key("What is saliva for?"), {Lang::key("Wetting food"), Lang::key("Seeing"), Lang::key("Hearing"), Lang::key("Breathing")},
+    {9, TONGUE, Lang::key("What is saliva for?"), {Lang::key("Wetting food"), Lang::key("Seeing"), Lang::key("Hearing sounds"), Lang::key("Breathing")},
      Lang::key("Saliva makes food soft and slippery, and starts to digest it.")},
     {9, FOOD_PIPE, Lang::key("What pushes food down your food pipe?"),
      {Lang::key("Muscles"), Lang::key("Your tongue"), Lang::key("Air"), Lang::key("Your teeth")},

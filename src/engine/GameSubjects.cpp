@@ -46,6 +46,7 @@ constexpr Entry ENTRIES[] = {
     {"grewords", Subject::Words},
     {"wordsearch", Subject::Words},
     {"crossword", Subject::Words},
+    {"likho", Subject::Words},
 
     {"flags", Subject::World},
     {"states", Subject::World},
@@ -55,11 +56,13 @@ constexpr Entry ENTRIES[] = {
     {"botany", Subject::World},
     {"humanbody", Subject::World},
     {"animals", Subject::World},
+    {"bodysystems", Subject::World},
     {"elements", Subject::World},
     {"circuits", Subject::World},
     {"colormix", Subject::World},
     {"piano", Subject::World},
 
+    {"mixbag", Subject::Puzzles},
     {"memory", Subject::Puzzles},
     {"cinnamon", Subject::Puzzles},
     {"oddone", Subject::Puzzles},

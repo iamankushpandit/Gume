@@ -22,6 +22,7 @@ namespace CL = CircuitsLayout;
 using Circuit::EDGES;
 using Circuit::Part;
 using Lang::tr;
+using Lang::trc;
 
 /* Colour exemption: these are the subject, the way the primaries are Color
  * Mix's -- a lit bulb is yellow and a live wire is warm on every theme, and
@@ -305,7 +306,20 @@ void CircuitsGame::drawTrayButton(Ui::Renderer& tft, uint8_t index) const {
     drawPart(d, part, Circuit::GLOW_OFF, false, Ui::text(), fill);
     tft.setTextColor(Ui::text(), fill);
     tft.setTextDatum(ML_DATUM);
-    tft.drawString(tr(CC::partName(part)), d.cx + CL::HALF_ALONG + 3, d.cy + 1, Ui::Type::Caption);
+    const char* name = part == Part::Switch      ? Lang::trc("a part's button", "Switch")
+                       : Circuit::isCell(part) ? Lang::trc("a part's button", "Cell")
+                       : part == Part::Bulb     ? Lang::trc("a part's button", "Bulb")
+                       : part == Part::Eraser   ? Lang::trc("a part's button", "Eraser")
+                                               : tr(CC::partName(part));
+    /* Three pixels from the picture. A long word begins up to two nearer, so
+     * that it keeps off the frame, which is two pixels thick while picked. */
+    constexpr int16_t NEAREST = 2 * CL::HALF_ALONG + 2;
+    constexpr int16_t INSIDE = CL::TRAY_W - 2;
+    static_assert(INSIDE - NEAREST == CC::TRAY_NAME_ROOM, "the room the test measures names against is not the button's");
+    int16_t at = static_cast<int16_t>(INSIDE - tft.textWidth(name, Ui::Type::Caption));
+    if (at > NEAREST + 2) at = NEAREST + 2;
+    if (at < NEAREST) at = NEAREST;
+    tft.drawString(name, r.x + at, d.cy + 1, Ui::Type::Caption);
     tft.setTextDatum(TL_DATUM);
 }
 
@@ -317,7 +331,7 @@ void CircuitsGame::drawPower(Ui::Renderer& tft) const {
     tft.drawRoundRect(r.x, r.y, r.w, r.h, 6, Ui::outline());
     tft.setTextColor(Ui::onFill(fill), fill);
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(on ? tr("ON") : tr("Power"), r.x + r.w / 2, r.y + r.h / 2, Ui::Type::Text);
+    tft.drawString(on ? tr("ON") : trc("a switch", "Power"), r.x + r.w / 2, r.y + r.h / 2, Ui::Type::Text);
     tft.setTextDatum(TL_DATUM);
 }
 

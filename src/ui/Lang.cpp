@@ -28,6 +28,7 @@ constexpr Names NAMES[COUNT] = {
     {"French", "Fran\303\247ais"},
     {"Hindi", LANG_HINDI_NAME},
     {"Russian", "\320\240\321\203\321\201\321\201\320\272\320\270\320\271"},
+    {"Portuguese", "Portugu\303\252s"},
 };
 
 Id s_current = Id::English;

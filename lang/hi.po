@@ -65,7 +65,7 @@ msgstr "सिक्के और नोट।"
 msgid "Coins, notes and change in six currencies."
 msgstr "छह देशों के सिक्के, नोट और छुट्टे।"
 
-#: src/games/MoneyGame.cpp src/games/GreWordsGame.cpp src/games/MathGame.cpp src/games/MultiplicationGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp src/games/FractionGame.cpp src/games/SortGame.cpp src/games/ColorMixGame.cpp src/games/StatesGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/PercentCircleGame.cpp src/games/ElementsGame.cpp src/games/SpaceGame.cpp src/games/RomanGame.cpp src/games/CircuitsGame.cpp src/games/WordSearchGame.cpp src/games/MosaicGame.cpp src/games/SpanishGame.cpp src/games/CrosswordGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/AnimalsGame.cpp
+#: src/games/MoneyGame.cpp src/games/GreWordsGame.cpp src/games/MathGame.cpp src/games/MultiplicationGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp src/games/FractionGame.cpp src/games/SortGame.cpp src/games/ColorMixGame.cpp src/games/StatesGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/PercentCircleGame.cpp src/games/ElementsGame.cpp src/games/SpaceGame.cpp src/games/RomanGame.cpp src/games/CircuitsGame.cpp src/games/WordSearchGame.cpp src/games/MosaicGame.cpp src/games/SpanishGame.cpp src/games/CrosswordGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/AnimalsGame.cpp src/games/BodySystemsGame.cpp
 #, fuzzy
 msgid "pts"
 msgstr "अंक"
@@ -225,7 +225,7 @@ msgstr "पहाड़े सीखो।"
 msgid "Times tables, then division."
 msgstr "पहाड़े, फिर भाग।"
 
-#: src/games/TimeGame.cpp src/games/SpaceCourse.h host/src/PartyQuizzes.cpp
+#: src/games/TimeGame.cpp src/engine/QuizProviders.cpp host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Time"
 msgstr "समय"
@@ -310,7 +310,7 @@ msgstr "आकार: रेखा, भुजा, नाम और घुमा�
 msgid "taps"
 msgstr "छुअन"
 
-#: src/games/FractionGame.cpp src/games/SortCourse.h host/src/PartyQuizzes.cpp
+#: src/games/FractionGame.cpp src/engine/QuizProviders.cpp src/games/SortCourse.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Fractions"
 msgstr "भिन्न"
@@ -415,7 +415,7 @@ msgstr "अलग ढूँढो।"
 msgid "Timed runs, or Practice with no clock."
 msgstr "घड़ी के साथ, या आराम से अभ्यास।"
 
-#: src/games/OddOneOutGame.cpp
+#: src/games/OddOneOutGame.cpp src/games/MixBagGame.cpp
 #, fuzzy
 msgid "right"
 msgstr "सही"
@@ -635,7 +635,7 @@ msgstr "जुड़े अक्षर।"
 msgid "Trace joined-up letters and words."
 msgstr "जुड़े अक्षर और शब्द लिखो।"
 
-#: src/games/CursiveGame.cpp
+#: src/games/CursiveGame.cpp src/games/LikhoGame.cpp
 #, fuzzy
 msgid "traced"
 msgstr "लिखे"
@@ -690,7 +690,7 @@ msgstr "घेरो और पकड़ो। 9x9, पाँच नियम।
 msgid "wins"
 msgstr "जीत"
 
-#: src/games/SpaceGame.cpp host/src/PartyQuizzes.cpp
+#: src/games/SpaceGame.cpp host/src/HostSoundSetWords.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Space"
 msgstr "अंतरिक्ष"
@@ -940,6 +940,51 @@ msgstr "कैसे जीते हैं।"
 msgid "Groups, babies, food, homes and life cycles."
 msgstr "समूह, बच्चे, खाना, घर और जीवन।"
 
+#: src/games/MixBagGame.cpp
+#, fuzzy
+msgid "Mix Bag"
+msgstr "मिला-जुला"
+
+#: src/games/MixBagGame.cpp
+#, fuzzy
+msgid "Every quiz, mixed."
+msgstr "सारे क्विज़ एक साथ।"
+
+#: src/games/MixBagGame.cpp
+#, fuzzy
+msgid "Questions from every quiz, mixed together."
+msgstr "हर क्विज़ के सवाल, मिले-जुले।"
+
+#: src/games/BodySystemsGame.cpp
+#, fuzzy
+msgid "Body Systems"
+msgstr "शरीर के तंत्र"
+
+#: src/games/BodySystemsGame.cpp
+#, fuzzy
+msgid "How it works together."
+msgstr "सब साथ काम करते हैं।"
+
+#: src/games/BodySystemsGame.cpp
+#, fuzzy
+msgid "Heart, lungs, nerves and more, as a team."
+msgstr "दिल, फेफड़े, नसें: एक टीम।"
+
+#: src/games/LikhoGame.cpp
+#, fuzzy
+msgid "Likho"
+msgstr "लिखो"
+
+#: src/games/LikhoGame.cpp
+#, fuzzy
+msgid "Learn to write Hindi."
+msgstr "हिंदी लिखना सीखो।"
+
+#: src/games/LikhoGame.cpp
+#, fuzzy
+msgid "First version: trace the letters of Hindi."
+msgstr "पहला संस्करण: हिंदी के अक्षर लिखो।"
+
 #: src/engine/AppRegistry.cpp
 #, fuzzy
 msgid "Scores"
@@ -949,6 +994,16 @@ msgstr "स्कोर"
 #, fuzzy
 msgid "Best & worst."
 msgstr "अच्छे और बुरे।"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Progress"
+msgstr "प्रगति"
+
+#: src/engine/AppRegistry.cpp
+#, fuzzy
+msgid "Only for you."
+msgstr "सिर्फ़ आपके लिए।"
 
 #: src/engine/AppRegistry.cpp
 #, fuzzy
@@ -1035,7 +1090,7 @@ msgstr "%s खेलें?"
 msgid "Join"
 msgstr "खेलो"
 
-#: src/engine/AppRuntimeKeep.cpp
+#: src/engine/AppRuntimeKeep.cpp src/games/WifiConnect.cpp host/src/HostPhonesMove.cpp
 #, fuzzy
 msgid "Not now"
 msgstr "अभी नहीं"
@@ -1045,7 +1100,7 @@ msgstr "अभी नहीं"
 msgid "Prev"
 msgstr "पीछे"
 
-#: src/engine/AppRuntimeLauncher.cpp src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/AboutApp.cpp src/games/CircuitsDraw.cpp src/games/GreWordsGame.cpp src/games/LetterTracerDraw.cpp src/games/OddOneOutModes.cpp src/games/ProfileDraw.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/games/WordSearchNoList.cpp src/ui/Ui.cpp src/wasm/ExpansionsApp.cpp host/src/HostParty.cpp host/src/HostTft.cpp
+#: src/engine/AppRuntimeLauncher.cpp src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/AboutApp.cpp src/games/BodySystemsDraw.cpp src/games/CircuitsDraw.cpp src/games/GreWordsGame.cpp src/games/LetterTracerDraw.cpp src/games/OddOneOutModes.cpp src/games/ProfileDraw.cpp src/games/ScoresApp.cpp src/games/ScoresPractice.cpp src/games/WifiApp.cpp src/games/WordSearchNoList.cpp src/ui/Ui.cpp src/wasm/ExpansionsApp.cpp host/src/HostParty.cpp host/src/HostTft.cpp
 #, fuzzy
 msgid "Next"
 msgstr "आगे"
@@ -1132,13 +1187,13 @@ msgstr "स्टोरेज"
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
-msgid "The game is too big for this console."
-msgstr "खेल इस कंसोल के लिए बहुत बड़ा है।"
+msgid "The game stopped answering."
+msgstr "खेल ने जवाब देना बंद कर दिया।"
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
-msgid "The game stopped answering."
-msgstr "खेल ने जवाब देना बंद कर दिया।"
+msgid "The game is too big for this console."
+msgstr "खेल इस कंसोल के लिए बहुत बड़ा है।"
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
@@ -1290,12 +1345,12 @@ msgstr "इस कंसोल में है"
 msgid "You can play it on:"
 msgstr "इसे इन पर खेल सकते हो:"
 
-#: src/engine/GameSubjects.cpp src/games/ElementsCourse.h src/games/TracingCourse.h
+#: src/engine/GameSubjects.cpp src/engine/QuizProviders.cpp src/games/ElementsCourse.h src/games/TracingCourse.h
 #, fuzzy
 msgid "Numbers"
 msgstr "अंक"
 
-#: src/engine/GameSubjects.cpp src/games/CursiveGame.cpp src/games/TraceGame.cpp src/games/TracingCourse.h
+#: src/engine/GameSubjects.cpp src/engine/QuizProviders.cpp src/games/CursiveGame.cpp src/games/TraceGame.cpp src/games/TracingCourse.h
 #, fuzzy
 msgid "Words"
 msgstr "शब्द"
@@ -1450,6 +1505,26 @@ msgstr "बेडरूम"
 msgid "School"
 msgstr "स्कूल"
 
+#: src/engine/QuizProviders.cpp
+#, fuzzy
+msgid "Places"
+msgstr "जगहें"
+
+#: src/engine/QuizProviders.cpp
+#, fuzzy
+msgid "Living things"
+msgstr "जीव-जंतु"
+
+#: src/engine/QuizProviders.cpp
+#, fuzzy
+msgid "Science"
+msgstr "विज्ञान"
+
+#: src/engine/QuizProviders.cpp
+#, fuzzy
+msgid "every subject together"
+msgstr "सभी विषय एक साथ"
+
 #: src/engine/Savers.cpp
 #, fuzzy
 msgid "Pong + clock"
@@ -1505,7 +1580,7 @@ msgstr "नाम लिखो"
 msgid "No game by that name"
 msgstr "इस नाम का कोई खेल नहीं"
 
-#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ElementsCard.cpp src/games/ElementsGroups.cpp src/games/LudoLobby.cpp src/games/MicroPolyTrade.cpp src/games/MirabbleDraw.cpp src/games/PracticeFront.cpp src/games/ProfileDraw.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp host/src/HostParty.cpp
+#: src/engine/SetupDraw.cpp src/engine/SetupTour.cpp src/games/ElementsCard.cpp src/games/ElementsGroups.cpp src/games/LudoLobby.cpp src/games/MicroPolyTrade.cpp src/games/MirabbleDraw.cpp src/games/PracticeFront.cpp src/games/ProfileDraw.cpp src/games/ProfileLook.cpp src/games/ProfilePin.cpp src/games/ProgressApp.cpp src/games/ScoresPractice.cpp src/games/SettingsPin.cpp src/games/WifiApp.cpp host/src/HostParty.cpp
 #, fuzzy
 msgid "Back"
 msgstr "वापस"
@@ -1526,7 +1601,7 @@ msgctxt "button"
 msgid "Close"
 msgstr "बंद करो"
 
-#: src/engine/SetupDraw.cpp src/games/LudoLobby.cpp src/games/LudoPanel.cpp src/games/MicroPolyRules.cpp host/src/HostParty.cpp
+#: src/engine/SetupDraw.cpp src/games/BodySystemsDraw.cpp src/games/LudoLobby.cpp src/games/LudoPanel.cpp src/games/MicroPolyRules.cpp host/src/HostParty.cpp
 #, fuzzy
 msgid "Start"
 msgstr "शुरू"
@@ -1771,7 +1846,7 @@ msgstr "सारे खेल"
 msgid "Scores and other apps"
 msgstr "स्कोर और दूसरे ऐप"
 
-#: src/engine/SetupPlayers.cpp src/games/WordSearchNoList.cpp
+#: src/engine/SetupPlayers.cpp src/games/MixBagResult.cpp src/games/ProgressApp.cpp src/games/WordSearchNoList.cpp
 #, fuzzy
 msgid "%u of %u"
 msgstr "%u / %u"
@@ -2016,7 +2091,7 @@ msgstr "सुनो"
 msgid "Saver"
 msgstr "सेवर"
 
-#: src/engine/SetupSteps.cpp src/games/MicroPolyDraw.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
+#: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
 #, fuzzy
 msgid "Off"
 msgstr "बंद"
@@ -2135,6 +2210,11 @@ msgstr "खेलों के बाद:"
 #, fuzzy
 msgid "Tap to start"
 msgstr "छूकर शुरू करो"
+
+#: src/engine/SplashScreen.cpp
+#, fuzzy
+msgid "First version"
+msgstr "पहला संस्करण"
 
 #: src/engine/SplashScreen.cpp src/games/AboutApp.cpp
 #, fuzzy
@@ -2435,6 +2515,11 @@ msgstr "यह कहीं नहीं भेजा जाता। इसम�
 #, fuzzy
 msgid "An administrator can read it in\nSystem Info, on the Traffic tab."
 msgstr "एडमिन इसे सिस्टम में ट्रैफ़िक टैब पर पढ़ सकता है।"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Scores is for players. Progress, eight weeks of\nhow they get on, is only for the administrator\nand never leaves this console."
+msgstr "स्कोर खिलाड़ियों के लिए है। प्रगति, उनके खेल के\nआठ सप्ताह, सिर्फ़ एडमिन के लिए है\nऔर इस कंसोल से बाहर नहीं जाती।"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -2904,7 +2989,7 @@ msgstr "मेमना"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Joey"
-msgstr "जोई"
+msgstr "कंगारू का बच्चा"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -2984,7 +3069,7 @@ msgstr "झोल"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "A flock"
-msgstr "झुंड"
+msgstr "डार"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -3161,7 +3246,7 @@ msgstr "मछलियाँ पानी के नीचे साँस ल�
 msgid "Gills"
 msgstr "गलफड़े"
 
-#: src/games/AnimalsCourse.h src/games/HumanBodyCourse.h
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Lungs"
 msgstr "फेफड़े"
@@ -3276,7 +3361,7 @@ msgstr "पक्षी उड़ने के लिए अपने डैन�
 msgid "What does an elephant use to drink?"
 msgstr "हाथी पानी पीने के लिए किसका इस्तेमाल करता है?"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h
+#: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Its trunk"
 msgstr "उसकी सूँड"
@@ -3363,8 +3448,8 @@ msgstr "खाना"
 
 #: src/games/AnimalsCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Hearing"
-msgstr "सुनना"
+msgid "Hearing sounds"
+msgstr "आवाज़ें सुनना"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -4283,6 +4368,11 @@ msgstr "डैने फड़फड़ाकर"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "On legs"
+msgstr "पैरों पर"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "Hopping"
 msgstr "उछलकर"
 
@@ -4516,7 +4606,7 @@ msgstr "डॉल्फ़िन स्तनधारी है, इसलि�
 msgid "What do fish take from water to breathe?"
 msgstr "मछलियाँ साँस लेने के लिए पानी से क्या लेती हैं?"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/HumanBodyCourse.h src/games/SpaceCourse.h
+#: src/games/AnimalsCourse.h src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/HumanBodyCourse.h src/games/SpaceCourse.h
 #, fuzzy
 msgid "Oxygen"
 msgstr "ऑक्सीजन"
@@ -4531,10 +4621,10 @@ msgstr "नमक"
 msgid "Sand"
 msgstr "रेत"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h src/ui/Ui.cpp
+#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Light"
-msgstr "उजला"
+msgstr "प्रकाश"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -4760,11 +4850,6 @@ msgstr "केंचुआ कैसे चलता है?"
 #, fuzzy
 msgid "Stretch and squeeze"
 msgstr "खिंचकर और सिकुड़कर"
-
-#: src/games/AnimalsCourse.h
-#, fuzzy
-msgid "On legs"
-msgstr "पैरों पर"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -5169,7 +5254,7 @@ msgstr "पराबैंगनी रोशनी"
 #: src/games/AnimalsCourse.h src/games/SpaceCourse.h
 #, fuzzy
 msgid "Wind"
-msgstr "हवा"
+msgstr "पवन"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -6286,10 +6371,10 @@ msgstr "घास, ज़ेबरा, शेर: उत्पादक कौ�
 msgid "Grass"
 msgstr "घास"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/SpaceCourse.h src/games/SystemInfoApp.cpp
+#: src/games/AnimalsCourse.h
 #, fuzzy
-msgid "None"
-msgstr "कोई नहीं"
+msgid "None of these"
+msgstr "इनमें से कोई नहीं"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -6766,10 +6851,10 @@ msgstr "पिछले पैर"
 msgid "Front legs"
 msgstr "अगले पैर"
 
-#: src/games/AnimalsCourse.h src/games/SpaceCourse.h
+#: src/games/AnimalsCourse.h
 #, fuzzy
-msgid "All four"
-msgstr "चारों"
+msgid "All four legs"
+msgstr "चारों पैर"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8829,7 +8914,7 @@ msgstr "सील शिशु"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Cows, elephants, whales and giraffes all have babies called calves."
-msgstr "गाय, हाथी, व्हेल और जिराफ़, सबके बच्चों को बछड़ा कहते हैं।"
+msgstr "गाय का बच्चा बछड़ा है। हाथी और व्हेल के बच्चे भी माँ का दूध पीते हैं।"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8839,7 +8924,7 @@ msgstr "शेर, बाघ और भालू के शावक होत�
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Kangaroos and koalas have joeys, which grow in their mother's pouch."
-msgstr "कंगारू और कोआला के जोई होते हैं, जो अपनी माँ की थैली में बढ़ते हैं।"
+msgstr "कंगारू और कोआला के बच्चे अपनी माँ की थैली में बढ़ते हैं।"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8928,8 +9013,18 @@ msgstr "हाथी"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby elephant"
+msgstr "हाथी का बच्चा"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "whale"
 msgstr "व्हेल"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby whale"
+msgstr "व्हेल का बच्चा"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8938,8 +9033,18 @@ msgstr "जिराफ़"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby giraffe"
+msgstr "जिराफ़ का बच्चा"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "lion"
 msgstr "शेर"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby lion"
+msgstr "शावक"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8948,8 +9053,18 @@ msgstr "बाघ"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby tiger"
+msgstr "शावक"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "bear"
 msgstr "भालू"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby bear"
+msgstr "शावक"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8958,8 +9073,18 @@ msgstr "कंगारू"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby kangaroo"
+msgstr "कंगारू का बच्चा"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "koala"
 msgstr "कोआला"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby koala"
+msgstr "कोआला का बच्चा"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -9211,27 +9336,27 @@ msgstr "%s किस तरह का जानवर है?"
 msgid "What is a baby %s called?"
 msgstr "%s के बच्चे को क्या कहते हैं?"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MultiplicationCourse.h src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BodySystemsDraw.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MultiplicationCourse.h src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
 #, fuzzy
 msgid "Tap the answer"
 msgstr "जवाब दबाओ"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
+#: src/games/AnimalsGame.cpp src/games/BodySystemsDraw.cpp src/games/BotanyGame.cpp src/games/CircuitsDraw.cpp src/games/ColorMixGame.cpp src/games/CrosswordDraw.cpp src/games/FingerCountGame.cpp src/games/FlagGame.cpp src/games/FractionGame.cpp src/games/GreWordsGame.cpp src/games/HumanBodyGame.cpp src/games/LevelGoal.cpp src/games/MathGame.cpp src/games/MixBagDraw.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/NumberLineGame.cpp src/games/ObjectAddGame.cpp src/games/PercentCircleGame.cpp src/games/PracticeFront.cpp src/games/ProgressApp.cpp src/games/RomanGame.cpp src/games/ScoresPractice.cpp src/games/SequenceGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/StateFlagGame.cpp src/games/StateMapGame.cpp src/games/StatesGame.cpp src/games/TimeGame.cpp src/games/WordSearchDraw.cpp src/ui/ModeCards.cpp
 #, fuzzy
 msgid "Level %u"
 msgstr "स्तर %u"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/HumanBodyGame.cpp src/games/MixBagDraw.cpp src/games/RomanGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp
 #, fuzzy
 msgid "Correct %u"
 msgstr "सही %u"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/FractionGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/TimeGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BodySystemsDraw.cpp src/games/BotanyGame.cpp src/games/FractionGame.cpp src/games/HumanBodyGame.cpp src/games/MathGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/TimeGame.cpp
 #, fuzzy
 msgid "Streak %u"
 msgstr "लगातार %u"
 
-#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CinnamonGame.cpp src/games/FractionGame.cpp src/games/HumanBodyGame.cpp src/games/MemoryGame.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/SlidingPuzzleGame.cpp src/games/SortGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp
+#: src/games/AnimalsGame.cpp src/games/BotanyGame.cpp src/games/CinnamonGame.cpp src/games/FractionGame.cpp src/games/HumanBodyGame.cpp src/games/MemoryGame.cpp src/games/MixBagResult.cpp src/games/MoneyDraw.cpp src/games/MultiplicationGame.cpp src/games/SlidingPuzzleGame.cpp src/games/SortGame.cpp src/games/SpaceGame.cpp src/games/SpanishGame.cpp src/games/TimeGame.cpp src/games/WhackAMoleGame.cpp
 #, fuzzy
 msgid "Best %u"
 msgstr "सबसे अच्छा %u"
@@ -9485,6 +9610,2071 @@ msgstr "%s खेल में नहीं"
 #, fuzzy
 msgid "%s gone quiet"
 msgstr "%s चुप है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Meet the systems"
+msgstr "तंत्रों से मिलो"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your body is a team of systems. Each has a job, and they help each other."
+msgstr "तुम्हारा शरीर तंत्रों की टीम है। सबका अपना काम है, और सब मदद करते हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Bones"
+msgstr "हड्डियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bones hold you up, guard the soft parts and give muscles something to pull."
+msgstr "हड्डियाँ तुम्हें थामती हैं, नरम अंग बचाती हैं और पेशियों को सहारा देती हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Muscles"
+msgstr "मांसपेशियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your brain sends a message, a muscle pulls on a bone, and you move."
+msgstr "दिमाग संदेश भेजता है, पेशी हड्डी खींचती है, और तुम हिलते हो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lungs and breath"
+msgstr "साँस लेना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Air comes in, its oxygen goes into your blood, and used air goes out."
+msgstr "हवा अंदर आती है, ऑक्सीजन खून में जाती है, और पुरानी हवा बाहर।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Heart and blood"
+msgstr "दिल और खून"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your heart sends blood to your lungs, and then all round your body."
+msgstr "दिल खून को फेफड़ों में भेजता है, फिर पूरे शरीर में।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Digestion"
+msgstr "पाचन"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Food travels down a long tube, and your body takes what it needs."
+msgstr "खाना एक लंबी नली से जाता है, और शरीर ज़रूरत की चीज़ें लेता है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Nerves"
+msgstr "तंत्रिकाएँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A touch sends a message to your brain, and your brain sends one back."
+msgstr "छूने से दिमाग को संदेश जाता है, और दिमाग जवाब भेजता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin and senses"
+msgstr "त्वचा और इंद्रियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin, eyes, ears, nose and tongue tell your brain about the world."
+msgstr "त्वचा, आँख, कान, नाक और जीभ दिमाग को दुनिया बताते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidneys and water"
+msgstr "गुर्दे और पानी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidneys clean your blood. Waste and spare water leave as urine."
+msgstr "गुर्दे खून साफ़ करते हैं। गंदगी और फालतू पानी पेशाब बनता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Defences"
+msgstr "बचाव"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Germs try to get in. Your body blocks them, finds them and fights them."
+msgstr "कीटाणु अंदर आना चाहते हैं। शरीर उन्हें रोकता, ढूँढता और लड़ता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hormones"
+msgstr "हार्मोन"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Glands put messages into your blood, and blood carries them everywhere."
+msgstr "ग्रंथियाँ खून में संदेश डालती हैं, और खून उन्हें सब जगह ले जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "All together"
+msgstr "सब मिलकर"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Running, eating or being ill: your systems always work as a team."
+msgstr "दौड़ना, खाना या बीमार होना: तंत्र हमेशा टीम में काम करते हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Skull"
+msgstr "खोपड़ी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What guards your brain?"
+msgstr "दिमाग को कौन बचाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your skull is a helmet of bone round your brain."
+msgstr "खोपड़ी दिमाग के लिए हड्डी का हेलमेट है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Ribs"
+msgstr "पसलियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes a cage round your lungs?"
+msgstr "फेफड़ों के चारों ओर पिंजरा कौन है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your ribs move as you breathe, and guard your heart too."
+msgstr "साँस लेने पर पसलियाँ हिलती हैं, और दिल को भी बचाती हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Spine"
+msgstr "रीढ़"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What holds your back upright?"
+msgstr "पीठ को सीधा कौन रखता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your spine is a stack of small bones called vertebrae."
+msgstr "रीढ़ छोटी हड्डियों का ढेर है। इन्हें कशेरुका कहते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thigh bone"
+msgstr "जाँघ की हड्डी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which bone is your longest?"
+msgstr "सबसे लंबी हड्डी कौन सी है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your thigh bone, the femur, is your longest and strongest."
+msgstr "जाँघ की हड्डी, फीमर, सबसे लंबी और मज़बूत है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Pelvis"
+msgstr "श्रोणि"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What joins your legs to your spine?"
+msgstr "पैरों को रीढ़ से कौन जोड़ता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your pelvis is a strong ring that passes your weight to your legs."
+msgstr "श्रोणि मज़बूत घेरा है। वह वज़न पैरों को देती है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Bone marrow"
+msgstr "अस्थि मज्जा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What is soft, deep inside some bones?"
+msgstr "कुछ हड्डियों के अंदर नरम क्या है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Marrow, the soft middle of some bones, makes blood cells all day."
+msgstr "कुछ हड्डियों के अंदर की मज्जा दिन भर खून बनाती है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Biceps"
+msgstr "बाइसेप्स"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What bends your arm?"
+msgstr "बाँह को कौन मोड़ता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Muscles only pull. Your biceps pulls, and your arm bends."
+msgstr "पेशी सिर्फ़ खींचती है। बाइसेप्स खींचता है, बाँह मुड़ती है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Triceps"
+msgstr "ट्राइसेप्स"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What straightens your arm?"
+msgstr "बाँह को सीधा कौन करता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Biceps and triceps take turns: one pulls while the other rests."
+msgstr "बाइसेप्स और ट्राइसेप्स बारी लेते हैं: एक खींचे, दूसरा आराम करे।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thigh muscle"
+msgstr "जाँघ की पेशी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What straightens your knee?"
+msgstr "घुटने को सीधा कौन करता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The big muscles on the front of your thigh kick a ball."
+msgstr "जाँघ की बड़ी पेशियाँ गेंद को किक मारती हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Calf muscle"
+msgstr "पिंडली की मांसपेशी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What lifts your heel?"
+msgstr "एड़ी को कौन उठाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your calf muscle pulls your heel up at every step."
+msgstr "पिंडली की पेशी हर कदम पर एड़ी उठाती है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Tendon"
+msgstr "कंडरा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What ties a muscle to a bone?"
+msgstr "पेशी को हड्डी से कौन बाँधता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A muscle pulls its tendon, and the tendon pulls the bone."
+msgstr "पेशी कंडरा को खींचती है, और कंडरा हड्डी को।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Nose"
+msgstr "नाक"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What first warms and cleans air?"
+msgstr "हवा को सबसे पहले कौन गर्म करता है?"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Hairs and sticky mucus in your nose catch dust and germs."
+msgstr "नाक के बाल और चिपचिपा बलगम धूल और कीटाणुओं को पकड़ लेते हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Windpipe"
+msgstr "श्वास नली"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What carries air down your neck?"
+msgstr "गले से हवा नीचे कौन ले जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Rings of springy cartilage keep your windpipe open."
+msgstr "उपास्थि के छल्ले श्वास नली को खुला रखते हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Air tubes"
+msgstr "वायु नलियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What branches like a tree in your lungs?"
+msgstr "फेफड़ों में पेड़ की तरह क्या फैलता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "They get thinner and thinner, all the way to the air sacs."
+msgstr "ये पतली होती जाती हैं, वायु कोषों तक।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Air sacs"
+msgstr "वायु कोष"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Where does oxygen enter your blood?"
+msgstr "ऑक्सीजन खून में कहाँ जाती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You have millions of air sacs. Their walls are very thin."
+msgstr "तुम्हारे पास लाखों वायु थैलियाँ हैं, बहुत पतली दीवारों वाली।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Diaphragm"
+msgstr "डायाफ़्राम"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What moves down to pull air in?"
+msgstr "हवा खींचने के लिए नीचे क्या जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It is a wide, flat muscle under your lungs."
+msgstr "यह फेफड़ों के नीचे चौड़ी, चपटी पेशी है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Heart"
+msgstr "दिल"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What pumps your blood?"
+msgstr "खून को कौन पंप करता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your heart is a muscle about as big as your fist."
+msgstr "दिल एक पेशी है, तुम्हारी मुट्ठी जितनी।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Arteries"
+msgstr "धमनियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What carries blood away from your heart?"
+msgstr "दिल से खून दूर कौन ले जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Artery walls are thick, because the heart pushes hard."
+msgstr "धमनी की दीवार मोटी है, क्योंकि दिल ज़ोर से धकेलता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood veins"
+msgstr "शिराएँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What brings blood back to your heart?"
+msgstr "खून को दिल तक वापस कौन लाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Valves in many veins stop blood from slipping back."
+msgstr "कई शिराओं में वाल्व खून को वापस नहीं जाने देते।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Capillaries"
+msgstr "केशिकाएँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which blood vessels are thinnest?"
+msgstr "सबसे पतली नलियाँ कौन सी हैं?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Here oxygen and food pass from your blood to your cells."
+msgstr "यहाँ ऑक्सीजन और भोजन खून से कोशिकाओं में जाते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Red blood cells"
+msgstr "लाल रक्त कोशिकाएँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What in your blood carries oxygen?"
+msgstr "खून में ऑक्सीजन कौन ले जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Red blood cells carry oxygen, and they make blood red."
+msgstr "लाल कोशिकाएँ ऑक्सीजन ले जाती हैं और खून को लाल बनाती हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Platelets"
+msgstr "प्लेटलेट्स"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "What helps a cut stop bleeding?"
+msgstr "कटने पर खून रोकने में क्या मदद करता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Platelets stick together and plug the cut."
+msgstr "प्लेटलेट चिपककर घाव बंद करते हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Teeth"
+msgstr "दाँत"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What cuts and crushes your food?"
+msgstr "खाना कौन काटता और पीसता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Small pieces are easier to swallow and to digest."
+msgstr "छोटे टुकड़े निगलना और पचाना आसान है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Food pipe"
+msgstr "भोजन नली"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What takes food to your stomach?"
+msgstr "खाना पेट तक कौन ले जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Its muscles push the food along in waves."
+msgstr "इसकी पेशियाँ खाने को लहरों में धकेलती हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Stomach"
+msgstr "आमाशय"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What mixes food with strong acid?"
+msgstr "खाने में तेज़ अम्ल कौन मिलाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The acid breaks food up and kills many germs."
+msgstr "अम्ल खाना तोड़ता है और कई कीटाणु मारता है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Small intestine"
+msgstr "छोटी आँत"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Where does most food enter your blood?"
+msgstr "ज़्यादा खाना खून में कहाँ जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It is long and folded, so it can soak up a lot."
+msgstr "यह लंबी और मुड़ी हुई है, इसलिए बहुत सोखती है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Large intestine"
+msgstr "बड़ी आँत"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What soaks up water at the end?"
+msgstr "आखिर में पानी कौन सोखता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It takes back water. What is left becomes poo."
+msgstr "यह पानी वापस लेती है। बाकी मल बनता है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Liver"
+msgstr "जिगर"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes bile to help with fat?"
+msgstr "चर्बी के लिए पित्त कौन बनाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Food never goes through your liver. It sends its bile in."
+msgstr "खाना जिगर से नहीं गुज़रता। जिगर अपना पित्त भेजता है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Brain"
+msgstr "दिमाग"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes the plans?"
+msgstr "योजना कौन बनाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your brain takes in messages and decides what to do."
+msgstr "दिमाग संदेश लेता है और तय करता है क्या करना है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Spinal cord"
+msgstr "मेरुरज्जु"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What runs down inside your spine?"
+msgstr "रीढ़ के अंदर क्या जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Messages go up and down it, between brain and body."
+msgstr "इसमें दिमाग और शरीर के बीच संदेश आते-जाते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Leg nerve"
+msgstr "पैर की नस"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What runs from your back down to your toes?"
+msgstr "पीठ से पैर की उँगलियों तक क्या जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerves branch out from your spinal cord to every part."
+msgstr "मेरुरज्जु से नसें हर अंग तक जाती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Reflex"
+msgstr "प्रतिवर्त"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What moves you before you think?"
+msgstr "सोचने से पहले कौन हिलाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A reflex can turn round in your spinal cord, to be quick."
+msgstr "प्रतिवर्त मेरुरज्जु से ही लौट सकता है, ताकि जल्दी हो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerve cell"
+msgstr "नस की कोशिका"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What is too small to see, but passes messages on?"
+msgstr "क्या इतना छोटा है कि दिखता नहीं, पर संदेश आगे देता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerve cells, called neurons, pass a message one to the next."
+msgstr "नस की कोशिकाएँ, न्यूरॉन, एक-दूसरे को संदेश देती हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Skin"
+msgstr "त्वचा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What feels touch all over you?"
+msgstr "पूरे शरीर पर छूना कौन महसूस करता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin is your biggest organ, and it keeps germs out."
+msgstr "त्वचा सबसे बड़ा अंग है, और कीटाणु रोकती है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Eyes"
+msgstr "आँखें"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What turns light into messages?"
+msgstr "रोशनी को संदेश कौन बनाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your brain turns the messages from your eyes into a picture."
+msgstr "दिमाग आँखों के संदेशों से चित्र बनाता है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Ears"
+msgstr "कान"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What turns sound into messages?"
+msgstr "आवाज़ को संदेश कौन बनाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your ears also help you to balance."
+msgstr "कान तुम्हें संतुलन रखने में भी मदद करते हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Tongue"
+msgstr "जीभ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What tells sweet from salty?"
+msgstr "मीठा या नमकीन, कौन बताता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Taste buds on your tongue taste. Your nose adds the flavour."
+msgstr "जीभ स्वाद लेती है। नाक उसमें खुशबू जोड़ती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sweat glands"
+msgstr "पसीने की ग्रंथियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What in your skin cools you down?"
+msgstr "त्वचा में तुम्हें ठंडा कौन करता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "As sweat dries, it takes heat away from your skin."
+msgstr "पसीना सूखते समय त्वचा की गर्मी ले जाता है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Kidneys"
+msgstr "गुर्दे"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which two organs clean your blood?"
+msgstr "कौन से दो अंग खून साफ़ करते हैं?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your kidneys clean all your blood many times a day."
+msgstr "गुर्दे दिन में कई बार सारा खून साफ़ करते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Ureters"
+msgstr "मूत्र नलियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What takes urine to your bladder?"
+msgstr "पेशाब को मूत्राशय तक कौन ले जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A thin tube runs down from each kidney."
+msgstr "हर गुर्दे से एक पतली नली नीचे जाती है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Bladder"
+msgstr "मूत्राशय"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What stores your urine?"
+msgstr "पेशाब कौन जमा रखता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It stretches as it fills, and tells your brain it is time."
+msgstr "यह भरने पर फैलता है और दिमाग को बताता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidney filters"
+msgstr "गुर्दे की छलनियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which tiny parts sieve your blood?"
+msgstr "कौन से छोटे हिस्से खून छानते हैं?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Each kidney has about a million tiny filters."
+msgstr "हर गुर्दे में करीब दस लाख छोटी छलनियाँ हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "White blood cells"
+msgstr "सफ़ेद रक्त कोशिकाएँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What hunts germs inside you?"
+msgstr "शरीर में कीटाणु कौन पकड़ता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Some white blood cells swallow germs whole."
+msgstr "कुछ सफ़ेद कोशिकाएँ कीटाणु को पूरा निगल जाती हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Tears"
+msgstr "आँसू"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What washes dust from your eyes?"
+msgstr "आँखों की धूल किससे धुलती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tears have something in them that harms germs."
+msgstr "आँसुओं में कुछ होता है जो कीटाणुओं को नुकसान पहुँचाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Mucus"
+msgstr "बलगम"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What traps germs in your nose?"
+msgstr "नाक में कीटाणु कौन पकड़ता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Mucus is sticky. You blow it out or swallow it, germs and all."
+msgstr "बलगम चिपचिपा है। कीटाणु उसी के साथ निकल जाते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lymph nodes"
+msgstr "लसीका गाँठें"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What swells when germs are caught?"
+msgstr "कीटाणु पकड़ने पर क्या सूजता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lumps in your neck can be lymph nodes busy with a cold."
+msgstr "गले की गाँठें ज़ुकाम से लड़ती लसीका गाँठें हो सकती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Antibodies"
+msgstr "एंटीबॉडी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What sticks to one kind of germ?"
+msgstr "एक ही तरह के कीटाणु से क्या चिपकता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Each antibody fits one germ, as a key fits a lock."
+msgstr "हर एंटीबॉडी एक कीटाणु पर बैठती है, जैसे ताले में चाबी।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Pituitary"
+msgstr "पीयूष ग्रंथि"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which gland tells other glands what to do?"
+msgstr "बाकी ग्रंथियों को कौन बताती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It is as small as a pea, and it helps you grow."
+msgstr "यह मटर जितनी छोटी है, और बढ़ने में मदद करती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thyroid"
+msgstr "थायरॉइड"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which gland sets how fast you use energy?"
+msgstr "ऊर्जा खर्च की रफ़्तार कौन तय करती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your thyroid is at the front of your neck, like a butterfly."
+msgstr "थायरॉइड गले में आगे है, तितली जैसी।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Adrenal glands"
+msgstr "अधिवृक्क ग्रंथियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes adrenaline in a fright?"
+msgstr "डर में एड्रेनालिन कौन बनाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Adrenaline makes your heart beat faster, ready to run."
+msgstr "एड्रेनालिन से दिल तेज़ धड़कता है, दौड़ने को तैयार।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Pancreas"
+msgstr "अग्न्याशय"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What makes insulin?"
+msgstr "इंसुलिन कौन बनाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Insulin lets sugar go from your blood into your cells."
+msgstr "इंसुलिन चीनी को खून से कोशिकाओं में जाने देता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Pineal gland"
+msgstr "पीनियल ग्रंथि"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which gland helps you feel sleepy?"
+msgstr "नींद लाने में कौन मदद करती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It makes melatonin when it gets dark."
+msgstr "अँधेरा होने पर यह मेलाटोनिन बनाती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You stand up. Your weight goes down to the ground."
+msgstr "तुम खड़े होते हो। वज़न ज़मीन तक जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Each bone hands your weight to the next one down."
+msgstr "हर हड्डी वज़न नीचे वाली हड्डी को देती है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Shin bone"
+msgstr "पिंडली की हड्डी"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Foot bones"
+msgstr "पैर की हड्डियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A broken bone mends itself."
+msgstr "टूटी हड्डी खुद जुड़ती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A cast only holds the bone still. The bone does the mending."
+msgstr "प्लास्टर हड्डी को बस थामता है। हड्डी खुद जुड़ती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood clot forms"
+msgstr "खून जमता है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Soft bridge grows"
+msgstr "नरम पुल बनता है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hard bone grows"
+msgstr "सख्त हड्डी बनती है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bone gets its shape"
+msgstr "हड्डी आकार लेती है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You decide to bend your arm."
+msgstr "तुम बाँह मोड़ना तय करते हो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The message takes far less than a second."
+msgstr "संदेश को एक सेकंड से बहुत कम लगता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Arm nerve"
+msgstr "बाँह की नस"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Forearm bone"
+msgstr "बाँह की हड्डी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You breathe in. Follow the air."
+msgstr "तुम साँस लेते हो। हवा के पीछे चलो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Used air goes back out the same way."
+msgstr "पुरानी हवा उसी रास्ते बाहर जाती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Throat"
+msgstr "गला"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood to the heart"
+msgstr "दिल को खून"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "How does a breath begin?"
+msgstr "साँस कैसे शुरू होती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lungs cannot pull air in alone. The diaphragm does most of it."
+msgstr "फेफड़े अकेले हवा नहीं खींचते। ज़्यादा काम डायाफ्राम करता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Diaphragm pulls down"
+msgstr "डायाफ्राम नीचे"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Chest gets bigger"
+msgstr "छाती फैलती है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Air rushes in"
+msgstr "हवा अंदर आती है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Oxygen enters blood"
+msgstr "खून में ऑक्सीजन"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood leaves your toes. Follow it round."
+msgstr "खून पैर की उँगलियों से चला। पीछे चलो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "One trip round takes a minute or less when you rest."
+msgstr "आराम में एक चक्कर एक मिनट या कम लेता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Heart, right side"
+msgstr "दिल, दायाँ हिस्सा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Heart, left side"
+msgstr "दिल, बायाँ हिस्सा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood takes oxygen from your lungs to your toes."
+msgstr "खून फेफड़ों से ऑक्सीजन पैर की उँगलियों तक ले जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Then veins bring the blood all the way back up."
+msgstr "फिर शिराएँ खून को वापस ऊपर लाती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Belly artery"
+msgstr "पेट की धमनी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thigh artery"
+msgstr "जाँघ की धमनी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Toes"
+msgstr "पैर की उँगलियाँ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You eat an apple. Follow it down."
+msgstr "तुमने सेब खाया। उसके पीछे चलो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The whole trip can take a day or more."
+msgstr "पूरे सफ़र में एक दिन या ज़्यादा लग सकता है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Mouth"
+msgstr "मुँह"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What happens to one bite?"
+msgstr "एक कौर का क्या होता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Digestion starts in your mouth, before you swallow."
+msgstr "पाचन मुँह में ही शुरू होता है, निगलने से पहले।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Teeth crush it"
+msgstr "दाँत पीसते हैं"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You swallow it"
+msgstr "तुम निगलते हो"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Acid breaks it up"
+msgstr "अम्ल तोड़ता है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It goes into blood"
+msgstr "खून में जाता है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A feather touches your fingertip."
+msgstr "एक पंख उँगली को छूता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You feel the touch when the message reaches your brain."
+msgstr "संदेश दिमाग तक पहुँचे, तब छूना महसूस होता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Fingertip"
+msgstr "उँगली का सिरा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hot! A reflex in your spinal cord saves your hand."
+msgstr "गर्म! मेरुरज्जु का प्रतिवर्त हाथ बचाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your hand is already moving when your brain feels it."
+msgstr "दिमाग को पता चले, तब तक हाथ हिल चुका होता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin feels heat"
+msgstr "त्वचा को गर्मी लगी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerve tells the cord"
+msgstr "नस ने रज्जु को बताया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Cord tells a muscle"
+msgstr "रज्जु ने पेशी को बताया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hand jumps back"
+msgstr "हाथ पीछे हटा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Brain feels pain"
+msgstr "दिमाग को दर्द हुआ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You look at a star. Follow the light."
+msgstr "तुम तारा देखते हो। रोशनी के पीछे चलो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your eyes catch the light, but your brain does the seeing."
+msgstr "आँखें रोशनी पकड़ती हैं, पर देखता दिमाग है।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Pupil"
+msgstr "पुतली"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Lens"
+msgstr "लेंस"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Retina"
+msgstr "रेटिना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eye nerve"
+msgstr "आँख की नस"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A bell rings. Follow the sound."
+msgstr "घंटी बजी। आवाज़ के पीछे चलो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The three ear bones are the smallest in your body."
+msgstr "कान की तीन हड्डियाँ शरीर में सबसे छोटी हैं।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Ear canal"
+msgstr "कान की नली"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Eardrum"
+msgstr "कान का पर्दा"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Ear bones"
+msgstr "कान की हड्डियाँ"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Cochlea"
+msgstr "कॉक्लिया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hearing nerve"
+msgstr "कान की नस"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Follow the waste out of your blood."
+msgstr "खून से निकली गंदगी के पीछे चलो।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Most of the water your kidneys filter goes back to your blood."
+msgstr "गुर्दे का छाना ज़्यादातर पानी खून में लौटता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidney"
+msgstr "गुर्दा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Ureter"
+msgstr "मूत्र नली"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Out as urine"
+msgstr "पेशाब बाहर"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Why do you get thirsty?"
+msgstr "प्यास क्यों लगती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thirst is your brain asking for water."
+msgstr "प्यास यानी दिमाग पानी माँग रहा है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You sweat a lot"
+msgstr "बहुत पसीना आया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood gets saltier"
+msgstr "खून नमकीन हुआ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Brain notices"
+msgstr "दिमाग ने जाना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You feel thirsty"
+msgstr "प्यास लगी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You drink"
+msgstr "तुमने पानी पिया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A germ gets into a cut."
+msgstr "कीटाणु घाव में घुसा।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Red and warm round a cut means blood is bringing help."
+msgstr "घाव के पास लाल और गर्म: खून मदद ला रहा है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Germ gets in"
+msgstr "कीटाणु अंदर आया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood brings help"
+msgstr "खून मदद लाया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "White cells eat it"
+msgstr "कोशिकाएँ उसे खाती हैं"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "New skin grows"
+msgstr "नई त्वचा बनी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your body meets a germ for the first time."
+msgstr "शरीर एक कीटाणु से पहली बार मिला।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Next time, your body is ready much sooner."
+msgstr "अगली बार शरीर बहुत जल्दी तैयार होगा।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "New germ comes"
+msgstr "नया कीटाणु आया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "White cells learn it"
+msgstr "सफ़ेद ने उसे सीखा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Antibodies made"
+msgstr "एंटीबॉडी बनीं"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Germ is beaten"
+msgstr "कीटाणु हारा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lymph washes a germ away from a cut finger."
+msgstr "लसीका कटी उँगली से कीटाणु बहाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lymph is a clear liquid. Its nodes filter germs out."
+msgstr "लसीका साफ़ द्रव है। गाँठें कीटाणु छानती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Finger"
+msgstr "उँगली"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lymph tube"
+msgstr "लसीका नली"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Armpit node"
+msgstr "बगल की गाँठ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Back to the blood"
+msgstr "वापस खून में"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A loud bang gives you a fright."
+msgstr "ज़ोर की आवाज़ से तुम डरे।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "When the fright is over, your heart slows down again."
+msgstr "डर जाने पर दिल फिर धीमा हो जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Heart beats fast"
+msgstr "दिल तेज़ धड़का"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It is getting late."
+msgstr "देर हो रही है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bright light in the evening can keep you awake."
+msgstr "शाम की तेज़ रोशनी नींद भगा सकती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It gets dark"
+msgstr "अँधेरा हुआ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eyes tell the brain"
+msgstr "आँखों ने बताया"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Melatonin is made"
+msgstr "मेलाटोनिन बना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You feel sleepy"
+msgstr "नींद आई"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You have eaten a sweet pear."
+msgstr "तुमने मीठी नाशपाती खाई।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your cells burn the sugar for energy."
+msgstr "कोशिकाएँ ऊर्जा के लिए चीनी जलाती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sugar enters blood"
+msgstr "खून में चीनी आई"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Pancreas notices"
+msgstr "अग्न्याशय ने जाना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Insulin goes out"
+msgstr "इंसुलिन निकला"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Cells take sugar in"
+msgstr "कोशिकाओं ने चीनी ली"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You run. Oxygen goes to your leg."
+msgstr "तुम दौड़ते हो। ऑक्सीजन पैर तक जाती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Breathing brings it in, and blood takes it there."
+msgstr "साँस उसे लाती है, और खून पैर तक ले जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Leg artery"
+msgstr "पैर की धमनी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lunch gives your calf its energy."
+msgstr "खाना पिंडली को ऊर्जा देता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Digestion takes the sugar out, and blood carries it."
+msgstr "पाचन चीनी निकालता है, और खून ले जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "You catch a ball."
+msgstr "तुमने गेंद पकड़ी।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Senses, nerves, muscles and bones, all in under a second."
+msgstr "इंद्रियाँ, नसें, पेशियाँ और हड्डियाँ, एक सेकंड से कम में।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eyes see it"
+msgstr "आँखों ने देखा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Brain makes a plan"
+msgstr "दिमाग ने सोचा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerves carry it"
+msgstr "नसें ले गईं"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Muscles pull"
+msgstr "पेशियों ने खींचा"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bones move"
+msgstr "हड्डियाँ हिलीं"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system holds you up?"
+msgstr "तुम्हें कौन सा तंत्र थामता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Without bones you would be as floppy as a jellyfish."
+msgstr "हड्डियों के बिना तुम जेलीफ़िश जैसे ढीले होते।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system pulls on your bones?"
+msgstr "हड्डियों को कौन सा तंत्र खींचता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Muscles pull, bones move. Each needs the other."
+msgstr "पेशी खींचती है, हड्डी हिलती है। दोनों ज़रूरी हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system brings in oxygen?"
+msgstr "ऑक्सीजन कौन सा तंत्र लाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Every part of you needs oxygen, every minute."
+msgstr "हर अंग को हर मिनट ऑक्सीजन चाहिए।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system carries things everywhere?"
+msgstr "सब कुछ कौन सा तंत्र ले जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood carries oxygen, food, waste and messages."
+msgstr "खून ऑक्सीजन, भोजन, गंदगी और संदेश ले जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system breaks up your lunch?"
+msgstr "खाने को कौन सा तंत्र तोड़ता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Food must be very small before blood can carry it."
+msgstr "खून में जाने से पहले खाना बहुत छोटा होना चाहिए।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system sends the fastest messages?"
+msgstr "सबसे तेज़ संदेश कौन सा तंत्र भेजता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Some nerve messages go faster than any animal can run."
+msgstr "कुछ संदेश किसी भी जानवर की दौड़ से तेज़ हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system tells you that soup is hot?"
+msgstr "सूप गर्म है, कौन सा तंत्र बताता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Skin and tongue feel the heat and warn your brain."
+msgstr "त्वचा और जीभ गर्मी जानकर दिमाग को बताती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system makes urine?"
+msgstr "पेशाब कौन सा तंत्र बनाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Urine is waste and spare water from your blood."
+msgstr "पेशाब खून की गंदगी और फालतू पानी है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system fights a cold?"
+msgstr "ज़ुकाम से कौन सा तंत्र लड़ता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your defences can learn a germ and remember it."
+msgstr "शरीर का बचाव कीटाणु को सीखकर याद रख सकता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which system uses glands to help you grow?"
+msgstr "ग्रंथियों से कौन सा तंत्र तुम्हें बढ़ाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hormones are messages that travel in your blood."
+msgstr "हार्मोन खून में चलने वाले संदेश हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two jobs your bones do."
+msgstr "हड्डियों के दो काम छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Guard soft parts"
+msgstr "नरम अंग बचाना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Make blood cells"
+msgstr "खून बनाना"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Pump blood"
+msgstr "खून पंप करना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Taste food"
+msgstr "स्वाद लेना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bones are alive. They grow, they mend and they make blood."
+msgstr "हड्डियाँ जीवित हैं: बढ़ती, जुड़ती और खून बनाती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "How does a muscle move a bone?"
+msgstr "पेशी हड्डी को कैसे हिलाती है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It pulls"
+msgstr "खींचती है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It pushes"
+msgstr "धकेलती है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It twists off"
+msgstr "घुमाकर खोलती है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "It melts away"
+msgstr "पिघल जाती है"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Muscles can only pull, so many of them work in pairs."
+msgstr "पेशी सिर्फ़ खींचती है, इसलिए कई जोड़ी में हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two muscles that take turns."
+msgstr "बारी लेने वाली दो पेशियाँ छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Biceps bends your arm, triceps straightens it again."
+msgstr "बाइसेप्स बाँह मोड़ता है, ट्राइसेप्स सीधी करता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Which gas does your body need to get rid of?"
+msgstr "शरीर को कौन सी गैस निकालनी है?"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h src/games/SpaceCourse.h
+#, fuzzy
+msgid "Carbon dioxide"
+msgstr "कार्बन डाइऑक्साइड"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/SpaceCourse.h
+#, fuzzy
+msgid "Nitrogen"
+msgstr "नाइट्रोजन"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Helium"
+msgstr "हीलियम"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your cells make carbon dioxide, and you breathe it out."
+msgstr "कोशिकाएँ कार्बन डाइऑक्साइड बनाती हैं, साँस उसे निकालती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two things your blood carries."
+msgstr "खून जो ले जाता है, ऐसी दो चीज़ें छुओ।"
+
+#: src/games/BodySystemsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Sugar"
+msgstr "चीनी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sounds"
+msgstr "आवाज़ें"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thoughts"
+msgstr "विचार"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Blood brings oxygen and sugar, and takes waste away."
+msgstr "खून ऑक्सीजन और चीनी लाता है, गंदगी ले जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that help, but food never goes through."
+msgstr "ऐसे दो छुओ जो मदद करें, पर खाना न गुज़रे।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "They send their juices into the small intestine."
+msgstr "वे अपना रस छोटी आंत में भेजते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two parts that bones wrap round."
+msgstr "हड्डी से घिरे दो अंग छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The skull guards your brain, the spine your spinal cord."
+msgstr "खोपड़ी दिमाग को बचाती है, रीढ़ मेरुरज्जु को।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Where does seeing happen in the end?"
+msgstr "असल में देखना कहाँ होता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eyelid"
+msgstr "पलक"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "The picture in your eye is upside down. Your brain understands it."
+msgstr "आँख में चित्र उल्टा बनता है। दिमाग उसे समझ लेता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two more ways water leaves you."
+msgstr "पानी निकलने के दो और रास्ते छुओ।"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Sweat"
+msgstr "पसीना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Breath"
+msgstr "साँस"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Thinking"
+msgstr "सोचना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Guessing"
+msgstr "अंदाज़ा लगाना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Breathe on a cold window: the fog is water from your lungs."
+msgstr "ठंडे काँच पर साँस छोड़ो: वह फेफड़ों का पानी है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Dark yellow urine often means you should..."
+msgstr "गहरा पीला पेशाब अक्सर बताता है कि तुम..."
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Drink more"
+msgstr "ज़्यादा पियो"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eat more"
+msgstr "ज़्यादा खाओ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Run more"
+msgstr "ज़्यादा दौड़ो"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Sleep less"
+msgstr "कम सोओ"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "When you are short of water, your kidneys save it."
+msgstr "पानी कम हो तो गुर्दे उसे बचाते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What safely teaches your body to know a germ?"
+msgstr "शरीर को कीटाणु की पहचान सुरक्षित ढंग से कौन सिखाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Vaccine"
+msgstr "टीका"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Plaster"
+msgstr "पट्टी"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Warm bath"
+msgstr "गर्म पानी से नहाना"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Cough sweet"
+msgstr "खाँसी की गोली"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A vaccine shows your body a germ without the illness."
+msgstr "टीका बिना बीमारी के शरीर को कीटाणु दिखाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that keep germs out."
+msgstr "कीटाणु रोकने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Washing your hands with soap helps your skin do its job."
+msgstr "साबुन से हाथ धोने से त्वचा को मदद मिलती है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "What carries hormones round your body?"
+msgstr "हार्मोन को कौन ले जाता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your blood"
+msgstr "तुम्हारा खून"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your nerves"
+msgstr "तुम्हारी नसें"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your breath"
+msgstr "तुम्हारी साँस"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your skeleton"
+msgstr "तुम्हारा कंकाल"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Hormones are slower than nerves, but they reach everywhere."
+msgstr "हार्मोन नसों से धीमे हैं, पर सब जगह पहुँचते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "When do you make most growth hormone?"
+msgstr "बढ़ने का हार्मोन सबसे ज़्यादा कब बनता है?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "As you sleep"
+msgstr "सोते समय"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "As you eat"
+msgstr "खाते समय"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "As you read"
+msgstr "पढ़ते समय"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "As you sneeze"
+msgstr "छींकते समय"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Deep sleep is when most growth hormone is made."
+msgstr "यह सबसे ज़्यादा गहरी नींद में बनता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that bring oxygen to your legs."
+msgstr "पैरों तक ऑक्सीजन लाने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Lungs take oxygen in, and blood carries it down."
+msgstr "फेफड़े ऑक्सीजन लेते हैं, खून नीचे ले जाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that send messages."
+msgstr "संदेश भेजने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerves are quick. Hormones are slower: they go by blood."
+msgstr "नसें तेज़ हैं। हार्मोन धीमे हैं, वे खून से जाते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that take away waste."
+msgstr "गंदगी निकालने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Kidneys make urine, and lungs breathe out carbon dioxide."
+msgstr "गुर्दे पेशाब बनाते हैं, फेफड़े कार्बन डाइऑक्साइड निकालते हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that turn an apple into energy for you."
+msgstr "सेब से ऊर्जा बनाने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Digestion takes the sugar out. Blood delivers it."
+msgstr "पाचन चीनी निकालता है। खून पहुँचाता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that close and clean a cut."
+msgstr "घाव बंद और साफ़ करने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Platelets close it, and white blood cells clean it."
+msgstr "प्लेटलेट घाव बंद करते हैं, सफ़ेद कोशिकाएँ साफ़ करती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that keep you standing."
+msgstr "तुम्हें खड़ा रखने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Bones hold you up, and muscles keep them in place."
+msgstr "हड्डियाँ तुम्हें थामती हैं, पेशियाँ हड्डियों को।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap three that help you catch a ball."
+msgstr "गेंद पकड़ने में मदद करने वाले तीन छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Eyes see it, nerves carry the plan, muscles do it."
+msgstr "आँखें देखती हैं, नसें योजना ले जाती हैं, पेशियाँ करती हैं।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that cool you after a run."
+msgstr "दौड़ने के बाद ठंडा करने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Your skin sweats, and warm blood comes up to it."
+msgstr "त्वचा से पसीना आता है, और गर्म खून उस तक आता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that make your heart race in a fright."
+msgstr "डर में दिल दौड़ाने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Nerves call the adrenal glands, and adrenaline goes out."
+msgstr "नसें अधिवृक्क ग्रंथियों को बुलाती हैं, और एड्रेनालिन निकलता है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "Tap two that keep the water in you right."
+msgstr "शरीर का पानी सही रखने वाले दो छुओ।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "A hormone tells your kidneys how much water to keep."
+msgstr "एक हार्मोन गुर्दों को बताता है कितना पानी रखना है।"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "%s: part of which system?"
+msgstr "%s: किस तंत्र का भाग?"
+
+#: src/games/BodySystemsCourse.h
+#, fuzzy
+msgid "%s: which one is not in this system?"
+msgstr "%s: कौन इस तंत्र का नहीं है?"
+
+#: src/games/BodySystemsCourse.h src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Knee"
+msgstr "घुटना"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "Not yet"
+msgstr "अभी नहीं"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "Not that one"
+msgstr "यह नहीं"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "Tap them in order"
+msgstr "क्रम से छुओ"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "Tap where it goes next"
+msgstr "आगे कहाँ जाएगा, छुओ"
+
+#: src/games/BodySystemsDraw.cpp
+#, fuzzy
+msgid "%u more to find"
+msgstr "%u और ढूँढो"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -9831,10 +12021,10 @@ msgstr "पर्णवृंत पत्ती को तने से बा�
 msgid "What are the lines you can see on a leaf?"
 msgstr "पत्ती पर दिखने वाली रेखाएँ क्या हैं?"
 
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
+#: src/games/BotanyCourse.h
 #, fuzzy
-msgid "Veins"
-msgstr "नसें"
+msgid "Leaf veins"
+msgstr "शिराएँ"
 
 #: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
@@ -9948,6 +12138,11 @@ msgstr "उसका डंठल"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
+msgid "Its seeds"
+msgstr "उसके बीज"
+
+#: src/games/BotanyCourse.h
+#, fuzzy
 msgid "Its bark"
 msgstr "उसकी छाल"
 
@@ -9990,11 +12185,6 @@ msgstr "पंखुड़ियाँ फूल का भाग हैं, इ
 #, fuzzy
 msgid "What do roots soak up from the soil?"
 msgstr "जड़ें मिट्टी से क्या सोखती हैं?"
-
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Sugar"
-msgstr "चीनी"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -10616,16 +12806,6 @@ msgstr "पानी के बिना पौधा ढीला पड़ ज
 msgid "Which gas do plants take in to make food?"
 msgstr "भोजन बनाने के लिए पौधे कौन-सी गैस लेते हैं?"
 
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h src/games/SpaceCourse.h
-#, fuzzy
-msgid "Carbon dioxide"
-msgstr "कार्बन डाइऑक्साइड"
-
-#: src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Helium"
-msgstr "हीलियम"
-
 #: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Smoke"
@@ -11171,11 +13351,6 @@ msgstr "ज़्यादा पानी बह जाता है, ताक
 msgid "Which mineral helps plants grow green leaves?"
 msgstr "कौन-सा खनिज पौधों को हरी पत्तियाँ उगाने में मदद करता है?"
 
-#: src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/SpaceCourse.h
-#, fuzzy
-msgid "Nitrogen"
-msgstr "नाइट्रोजन"
-
 #: src/games/BotanyCourse.h src/games/ElementDataTable.cpp src/games/MicroPolyGame.cpp
 #, fuzzy
 msgid "Gold"
@@ -11301,15 +13476,15 @@ msgstr "हर विशाल बलूत का पेड़ एक छोट
 msgid "Which way do roots grow, however a seed is planted?"
 msgstr "बीज कैसे भी बोया जाए, जड़ें किस ओर बढ़ती हैं?"
 
-#: src/games/BotanyCourse.h src/hal/PowerProbeEsp32.cpp
+#: src/games/BotanyCourse.h
 #, fuzzy
 msgid "Down"
-msgstr "बंद"
+msgstr "नीचे"
 
-#: src/games/BotanyCourse.h src/hal/PowerProbeEsp32.cpp
+#: src/games/BotanyCourse.h
 #, fuzzy
 msgid "Up"
-msgstr "चालू"
+msgstr "ऊपर"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -12300,11 +14475,6 @@ msgstr "मुलायम हरे तने को सीधा कौन र
 #, fuzzy
 msgid "Water inside it"
 msgstr "उसके अंदर का पानी"
-
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Bones"
-msgstr "हड्डियाँ"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -14056,6 +16226,11 @@ msgstr "चेरी में कितने बीज होते हैं?
 msgid "Hundreds"
 msgstr "सैकड़ों"
 
+#: src/games/BotanyCourse.h src/games/SpaceCourse.h src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "None"
+msgstr "कोई नहीं"
+
 #: src/games/BotanyCourse.h
 #, fuzzy
 msgid "A cherry has one seed, inside its hard stone."
@@ -14265,11 +16440,6 @@ msgstr "गाजर जैसे द्विवर्षी पौधे प�
 #, fuzzy
 msgid "An annual plant dies in winter. What carries on?"
 msgstr "एकवर्षी पौधा सर्दी में मर जाता है। आगे क्या चलता है?"
-
-#: src/games/BotanyCourse.h
-#, fuzzy
-msgid "Its seeds"
-msgstr "उसके बीज"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -18096,10 +20266,10 @@ msgstr "काले की जीत"
 msgid "White wins"
 msgstr "सफ़ेद की जीत"
 
-#: src/games/ChessDraw.cpp src/games/SystemInfoPower.cpp
+#: src/games/ChessDraw.cpp
 #, fuzzy
 msgid "Draw"
-msgstr "खपत"
+msgstr "बराबरी"
 
 #: src/games/ChessDraw.cpp
 #, fuzzy
@@ -18611,7 +20781,7 @@ msgstr "सिक्का धातु का है।"
 msgid "Metal conducts: current gets through."
 msgstr "धातु चालक है: करंट जाता है।"
 
-#: src/games/CircuitsCourse.h src/games/HumanBodyCourse.h
+#: src/games/CircuitsCourse.h
 #, fuzzy
 msgid "Nail"
 msgstr "कील"
@@ -18893,20 +21063,45 @@ msgstr "%s बहुत कम है। लक्ष्य %s है।"
 
 #: src/games/CircuitsDraw.cpp
 #, fuzzy
+msgctxt "a part's button"
+msgid "Switch"
+msgstr "स्विच"
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
+msgctxt "a part's button"
+msgid "Cell"
+msgstr "सेल"
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
+msgctxt "a part's button"
+msgid "Bulb"
+msgstr "बल्ब"
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
+msgctxt "a part's button"
+msgid "Eraser"
+msgstr "रबड़"
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
 msgid "ON"
 msgstr "चालू"
 
-#: src/games/CircuitsDraw.cpp src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp
+#: src/games/CircuitsDraw.cpp
 #, fuzzy
+msgctxt "a switch"
 msgid "Power"
-msgstr "पावर"
+msgstr "चालू करो"
 
 #: src/games/CircuitsDraw.cpp
 #, fuzzy
 msgid "Meet the parts  %u/%u"
 msgstr "भागों से मिलो  %u/%u"
 
-#: src/games/CircuitsDraw.cpp src/games/MicroPolyDraw.cpp
+#: src/games/CircuitsDraw.cpp
 #, fuzzy
 msgid "Build"
 msgstr "बनाओ"
@@ -19018,186 +21213,12 @@ msgstr "रोशनी मिलाना: क्या बनेगा?"
 msgid "What do you get?"
 msgstr "क्या बनेगा?"
 
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "red"
-msgstr "लाल"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "blue"
-msgstr "नीला"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "yellow"
-msgstr "पीला"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "white"
-msgstr "सफ़ेद"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "black"
-msgstr "काला"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "purple"
-msgstr "बैंगनी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "green"
-msgstr "हरा"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "orange"
-msgstr "नारंगी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "pink"
-msgstr "गुलाबी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "light blue"
-msgstr "आसमानी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "gray"
-msgstr "स्लेटी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "brown"
-msgstr "भूरा"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "light green"
-msgstr "हल्का हरा"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "lilac"
-msgstr "हल्का बैंगनी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "peach"
-msgstr "आड़ू रंग"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "cream"
-msgstr "क्रीम"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "tan"
-msgstr "बादामी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "maroon"
-msgstr "मैरून"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "navy"
-msgstr "गहरा नीला"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "dark green"
-msgstr "गहरा हरा"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "olive"
-msgstr "जैतूनी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "red-orange"
-msgstr "लाल-नारंगी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "yellow-orange"
-msgstr "पीला-नारंगी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "yellow-green"
-msgstr "पीला-हरा"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "blue-green"
-msgstr "नीला-हरा"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "blue-purple"
-msgstr "नीला-बैंगनी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "red-purple"
-msgstr "लाल-बैंगनी"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "cyan"
-msgstr "सियान"
-
-#: src/games/ColorMixGame.cpp
-#, fuzzy
-msgctxt "a colour"
-msgid "magenta"
-msgstr "मैजेंटा"
-
-#: src/games/ColorMixGame.cpp src/games/NumberLineGame.cpp src/games/PercentCircleGame.cpp
+#: src/games/ColorMixGame.cpp src/games/MixBagDraw.cpp src/games/NumberLineGame.cpp src/games/PercentCircleGame.cpp
 #, fuzzy
 msgid "Correct!"
 msgstr "सही!"
 
-#: src/games/ColorMixGame.cpp host/src/HostPartyDraw.cpp
+#: src/games/ColorMixGame.cpp src/games/MixBagDraw.cpp host/src/HostPartyDraw.cpp
 #, fuzzy
 msgid "It was %s"
 msgstr "यह %s था"
@@ -19206,6 +21227,180 @@ msgstr "यह %s था"
 #, fuzzy
 msgid "It makes %s"
 msgstr "इससे %s बनता है"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "red"
+msgstr "लाल"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "blue"
+msgstr "नीला"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "yellow"
+msgstr "पीला"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "white"
+msgstr "सफ़ेद"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "black"
+msgstr "काला"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "purple"
+msgstr "बैंगनी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "green"
+msgstr "हरा"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "orange"
+msgstr "नारंगी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "pink"
+msgstr "गुलाबी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "light blue"
+msgstr "आसमानी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "gray"
+msgstr "स्लेटी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "brown"
+msgstr "भूरा"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "light green"
+msgstr "हल्का हरा"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "lilac"
+msgstr "हल्का बैंगनी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "peach"
+msgstr "आड़ू रंग"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "cream"
+msgstr "क्रीम"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "tan"
+msgstr "बादामी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "maroon"
+msgstr "मैरून"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "navy"
+msgstr "गहरा नीला"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "dark green"
+msgstr "गहरा हरा"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "olive"
+msgstr "जैतूनी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "red-orange"
+msgstr "लाल-नारंगी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "yellow-orange"
+msgstr "पीला-नारंगी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "yellow-green"
+msgstr "पीला-हरा"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "blue-green"
+msgstr "नीला-हरा"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "blue-purple"
+msgstr "नीला-बैंगनी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "red-purple"
+msgstr "लाल-बैंगनी"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "cyan"
+msgstr "सियान"
+
+#: src/games/ColourNames.h
+#, fuzzy
+msgctxt "a colour"
+msgid "magenta"
+msgstr "मैजेंटा"
 
 #: src/games/CountingCourse.h
 #, fuzzy
@@ -21257,7 +23452,7 @@ msgstr "बड़ी पहेली"
 msgid "Erase"
 msgstr "मिटाओ"
 
-#: src/games/CrosswordDraw.cpp src/games/LevelGoal.cpp src/games/WordSearchDraw.cpp
+#: src/games/CrosswordDraw.cpp src/games/LevelGoal.cpp src/games/MixBagDraw.cpp src/games/WordSearchDraw.cpp
 #, fuzzy
 msgid "Level up!"
 msgstr "अगला स्तर!"
@@ -22894,18 +25089,6 @@ msgstr "%u तत्व"
 
 #: src/games/FingerCountGame.cpp
 #, fuzzy
-msgctxt "a hand"
-msgid "Left"
-msgstr "बायाँ"
-
-#: src/games/FingerCountGame.cpp
-#, fuzzy
-msgctxt "a hand"
-msgid "Right"
-msgstr "दायाँ"
-
-#: src/games/FingerCountGame.cpp
-#, fuzzy
 msgid "Show me 1 finger"
 msgstr "मुझे 1 उंगली दिखाओ"
 
@@ -22914,12 +25097,12 @@ msgstr "मुझे 1 उंगली दिखाओ"
 msgid "Show me %u fingers"
 msgstr "मुझे %u उंगलियाँ दिखाओ"
 
-#: src/games/FingerCountGame.cpp
+#: src/games/FingerCountGame.cpp src/games/FingersQuiz.h
 #, fuzzy
 msgid "How many are down?"
 msgstr "कितनी नीचे हैं?"
 
-#: src/games/FingerCountGame.cpp src/games/ObjectAddGame.cpp
+#: src/games/FingerCountGame.cpp src/games/FingersQuiz.h src/games/ObjectAddGame.cpp src/games/ShapeArithQuiz.h
 #, fuzzy
 msgid "How many in all?"
 msgstr "कुल कितने?"
@@ -22929,7 +25112,7 @@ msgstr "कुल कितने?"
 msgid "Make it %u"
 msgstr "%u बनाओ"
 
-#: src/games/FingerCountGame.cpp
+#: src/games/FingerCountGame.cpp src/games/FingersQuiz.h
 #, fuzzy
 msgid "How many fingers?"
 msgstr "कितनी उंगलियाँ?"
@@ -23014,6 +25197,18 @@ msgstr "दोनों हाथ"
 msgid "Change it"
 msgstr "बदलो"
 
+#: src/games/FingersQuiz.cpp
+#, fuzzy
+msgctxt "a hand"
+msgid "Left"
+msgstr "बायाँ"
+
+#: src/games/FingersQuiz.cpp
+#, fuzzy
+msgctxt "a hand"
+msgid "Right"
+msgstr "दायाँ"
+
 #: src/games/FlagCourse.h
 #, fuzzy
 msgid "Famous flags"
@@ -23073,6 +25268,11 @@ msgstr "बोनस! %s की राजधानी?"
 #, fuzzy
 msgid "Which country?"
 msgstr "कौन-सा देश?"
+
+#: src/games/FlagQuiz.h host/src/PartyQuizMaps.cpp
+#, fuzzy
+msgid "Which country's flag is this?"
+msgstr "यह किस देश का झंडा है?"
 
 #: src/games/FractionGame.cpp src/games/MoneyDraw.cpp
 #, fuzzy
@@ -23191,7 +25391,7 @@ msgstr "मिलता गोला चुनो"
 msgid "Which fraction is bigger?"
 msgstr "कौन-सा भिन्न बड़ा है?"
 
-#: src/games/FractionsCourse.h host/src/PartyQuizzes.cpp
+#: src/games/FractionsCourse.h src/games/MathQuiz.h src/games/PercentQuiz.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Work it out"
 msgstr "हल करो"
@@ -23251,7 +25451,7 @@ msgstr "कुल"
 msgid "Lobby"
 msgstr "लॉबी"
 
-#: src/games/GoDraw.cpp src/games/MosaicScreens.cpp src/games/OddOneOutModes.cpp src/games/WordSearchTwoDraw.cpp host/src/HostParty.cpp
+#: src/games/GoDraw.cpp src/games/MixBagResult.cpp src/games/MosaicScreens.cpp src/games/OddOneOutModes.cpp src/games/WordSearchTwoDraw.cpp host/src/HostParty.cpp
 #, fuzzy
 msgid "Play again"
 msgstr "फिर खेलो"
@@ -23336,8 +25536,9 @@ msgstr "%s: ये नियम इस कंसोल में नहीं"
 msgid "Rules"
 msgstr "नियम"
 
-#: src/games/GoLobby.cpp src/games/SystemInfoApp.cpp
+#: src/games/GoLobby.cpp
 #, fuzzy
+msgctxt "a game's board"
 msgid "Board"
 msgstr "बोर्ड"
 
@@ -23496,7 +25697,7 @@ msgstr "याद करो"
 msgid "In a sentence"
 msgstr "वाक्य में"
 
-#: src/games/GreCourse.h src/games/SortCourse.h
+#: src/games/GreCourse.h
 #, fuzzy
 msgid "Look-alikes"
 msgstr "मिलते-जुलते"
@@ -23525,6 +25726,21 @@ msgstr "नहीं पता"
 #, fuzzy
 msgid "Study"
 msgstr "पढ़ो"
+
+#: src/games/GreWordsQuiz.h host/src/PartyQuizzes.cpp
+#, fuzzy
+msgid "What does this word mean?"
+msgstr "इस शब्द का मतलब क्या है?"
+
+#: src/games/GreWordsQuiz.h host/src/PartyQuizzes.cpp
+#, fuzzy
+msgid "Which word means: %s?"
+msgstr "किस शब्द का मतलब है: %s?"
+
+#: src/games/GreWordsQuiz.h host/src/PartyQuizzes.cpp
+#, fuzzy
+msgid "Fill the gap: %s"
+msgstr "खाली जगह भरो: %s"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23558,11 +25774,6 @@ msgstr "मांसपेशियाँ, हिलना"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Heart and blood"
-msgstr "दिल और खून"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Food and teeth"
 msgstr "भोजन और दाँत"
 
@@ -23583,11 +25794,6 @@ msgstr "स्वस्थ रहना"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Brain"
-msgstr "दिमाग"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Run your body"
 msgstr "शरीर चलाना"
 
@@ -23595,11 +25801,6 @@ msgstr "शरीर चलाना"
 #, fuzzy
 msgid "Your brain thinks, feels and tells every part of you what to do."
 msgstr "तुम्हारा दिमाग सोचता है, महसूस करता है और तुम्हारे हर हिस्से को बताता है कि क्या करना है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Eyes"
-msgstr "आँखें"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23613,11 +25814,6 @@ msgstr "तुम्हारी आँखें रोशनी लेती �
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Ears"
-msgstr "कान"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Hear"
 msgstr "सुनना"
 
@@ -23628,28 +25824,13 @@ msgstr "तुम्हारे कान आवाज़ें पकड़त
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Nose"
-msgstr "नाक"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Your nose smells, and it warms and cleans the air you breathe."
 msgstr "तुम्हारी नाक सूँघती है, और साँस की हवा को गर्म और साफ़ करती है।"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Tongue"
-msgstr "जीभ"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Your tongue tastes sweet, salty, sour and bitter things."
 msgstr "तुम्हारी जीभ मीठी, नमकीन, खट्टी और कड़वी चीज़ों का स्वाद लेती है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Skin"
-msgstr "त्वचा"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23660,16 +25841,6 @@ msgstr "छूना महसूस करना"
 #, fuzzy
 msgid "Skin is your biggest organ. It feels touch and keeps germs out."
 msgstr "त्वचा तुम्हारा सबसे बड़ा अंग है। वह छूना महसूस करती है और कीटाणुओं को बाहर रखती है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Heart"
-msgstr "दिल"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Pump blood"
-msgstr "खून पंप करना"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23688,11 +25859,6 @@ msgstr "तुम्हारे फेफड़े हवा लेते ह�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Windpipe"
-msgstr "श्वास नली"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Carry air"
 msgstr "हवा ले जाना"
 
@@ -23700,11 +25866,6 @@ msgstr "हवा ले जाना"
 #, fuzzy
 msgid "Your windpipe carries air from your nose and mouth to your lungs."
 msgstr "तुम्हारी श्वास नली हवा को नाक और मुँह से फेफड़ों तक ले जाती है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Food pipe"
-msgstr "भोजन नली"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23718,11 +25879,6 @@ msgstr "तुम्हारी भोजन नली हर कौर को 
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Stomach"
-msgstr "आमाशय"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Mash food"
 msgstr "खाना मथना"
 
@@ -23733,11 +25889,6 @@ msgstr "तुम्हारा आमाशय तेज़ रसों स�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Liver"
-msgstr "जिगर"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Make bile"
 msgstr "पित्त बनाना"
 
@@ -23745,11 +25896,6 @@ msgstr "पित्त बनाना"
 #, fuzzy
 msgid "Your liver makes bile for digesting fat, and cleans your blood."
 msgstr "तुम्हारा जिगर वसा पचाने के लिए पित्त बनाता है, और तुम्हारा खून साफ़ करता है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Kidneys"
-msgstr "गुर्दे"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23778,11 +25924,6 @@ msgstr "तुम्हारी आँतें गुज़रते भोज
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Bladder"
-msgstr "मूत्राशय"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Hold urine"
 msgstr "मूत्र रखना"
 
@@ -23793,11 +25934,6 @@ msgstr "तुम्हारा मूत्राशय मूत्र को
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Spinal cord"
-msgstr "मेरुरज्जु"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Carry messages"
 msgstr "संदेश ले जाना"
 
@@ -23805,11 +25941,6 @@ msgstr "संदेश ले जाना"
 #, fuzzy
 msgid "Your spinal cord carries messages between brain and body."
 msgstr "तुम्हारी मेरुरज्जु दिमाग और शरीर के बीच संदेश ले जाती है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Skull"
-msgstr "खोपड़ी"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23878,11 +26009,6 @@ msgstr "तुम्हारी उरोस्थि, स्टर्नम, �
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Ribs"
-msgstr "पसलियाँ"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Guard your lungs"
 msgstr "फेफड़ों की रक्षा करना"
 
@@ -23890,11 +26016,6 @@ msgstr "फेफड़ों की रक्षा करना"
 #, fuzzy
 msgid "Your ribs make a cage that guards your heart and lungs."
 msgstr "तुम्हारी पसलियाँ एक पिंजरा बनाती हैं जो दिल और फेफड़ों की रक्षा करता है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Spine"
-msgstr "रीढ़"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23925,11 +26046,6 @@ msgstr "अग्रबाहु की हड्डियाँ"
 #, fuzzy
 msgid "Your forearm has two bones side by side: the radius and ulna."
 msgstr "तुम्हारी अग्रबाहु में दो हड्डियाँ साथ-साथ होती हैं: रेडियस और अल्ना।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Pelvis"
-msgstr "श्रोणि"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -23988,11 +26104,6 @@ msgstr "तुम्हारे घुटने की चपनी, पटे�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Shin bone"
-msgstr "पिंडली की हड्डी"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Your shin bone, the tibia, carries your weight down to your foot."
 msgstr "तुम्हारी पिंडली की हड्डी, टिबिया, तुम्हारा वज़न नीचे पैर तक ले जाती है।"
 
@@ -24008,11 +26119,6 @@ msgstr "तुम्हारी अनुजंघिका, फ़िबुल
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Foot bones"
-msgstr "पैर की हड्डियाँ"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Help you walk"
 msgstr "चलने में मदद करना"
 
@@ -24023,11 +26129,6 @@ msgstr "हर पैर में 26 हड्डियाँ होती ह�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Biceps"
-msgstr "बाइसेप्स"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Bend your arm"
 msgstr "बाँह मोड़ना"
 
@@ -24035,11 +26136,6 @@ msgstr "बाँह मोड़ना"
 #, fuzzy
 msgid "Your biceps muscle pulls on a bone to bend your arm."
 msgstr "तुम्हारी बाइसेप्स मांसपेशी बाँह मोड़ने के लिए एक हड्डी को खींचती है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Diaphragm"
-msgstr "डायाफ़्राम"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24065,11 +26161,6 @@ msgstr "पैर सीधा करना"
 #, fuzzy
 msgid "Your quadriceps, on the front of your thigh, straighten your knee."
 msgstr "तुम्हारी जाँघ के आगे की क्वाड्रिसेप्स तुम्हारे घुटने को सीधा करती है।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Calf muscle"
-msgstr "पिंडली की मांसपेशी"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24113,11 +26204,6 @@ msgstr "तुम्हारा कूल्हा गेंद-और-खा�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Knee"
-msgstr "घुटना"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Your knee is a hinge joint, and the biggest joint you have."
 msgstr "तुम्हारा घुटना कब्ज़े वाला जोड़ है, और तुम्हारा सबसे बड़ा जोड़ है।"
 
@@ -24145,6 +26231,11 @@ msgstr "ग़लत"
 #, fuzzy
 msgid "Which sense do your eyes give you?"
 msgstr "तुम्हारी आँखें तुम्हें कौन-सी इंद्रिय देती हैं?"
+
+#: src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Hearing"
+msgstr "सुनना"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24288,18 +26379,8 @@ msgstr "इंद्रियों से दिमाग तक संदे�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Nerves"
-msgstr "तंत्रिकाएँ"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Hair"
 msgstr "बाल"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Muscles"
-msgstr "मांसपेशियाँ"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24315,11 +26396,6 @@ msgstr "तुम्हारी आँखों से धूल कौन ह�
 #, fuzzy
 msgid "Eyelashes"
 msgstr "बरौनियाँ"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Teeth"
-msgstr "दाँत"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -24575,11 +26651,6 @@ msgstr "कौन-सी नली खाने को मुँह से आ�
 #, fuzzy
 msgid "Vein"
 msgstr "शिरा"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Tendon"
-msgstr "कंडरा"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -25218,11 +27289,6 @@ msgstr "कौन-सी मांसपेशी तुम्हारी ब�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Triceps"
-msgstr "ट्राइसेप्स"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Biceps bends your arm and triceps straightens it: a team of two."
 msgstr "बाइसेप्स बाँह मोड़ती है और ट्राइसेप्स उसे सीधा करती है: दो की एक टीम।"
 
@@ -25488,16 +27554,6 @@ msgstr "फेफड़ों की छोटी-छोटी हवा की 
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Air sacs"
-msgstr "वायु कोष"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Air tubes"
-msgstr "वायु नलियाँ"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Blood cells"
 msgstr "रक्त कोशिकाएँ"
 
@@ -25585,11 +27641,6 @@ msgstr "पैर के नाखून"
 #, fuzzy
 msgid "Eyebrows"
 msgstr "भौंहें"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Hairs and sticky mucus in your nose catch dust and germs."
-msgstr "नाक के बाल और चिपचिपा बलगम धूल और कीटाणुओं को पकड़ लेते हैं।"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -25708,8 +27759,8 @@ msgstr "कौन-सी नलियाँ खून को दिल से �
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Arteries"
-msgstr "धमनियाँ"
+msgid "Veins"
+msgstr "नसें"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -25775,21 +27826,6 @@ msgstr "देखने में मदद"
 #, fuzzy
 msgid "When germs get in, your white blood cells hunt them down."
 msgstr "जब कीटाणु अंदर आते हैं, तो तुम्हारी सफ़ेद रक्त कोशिकाएँ उन्हें ढूँढ निकालती हैं।"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "What helps a cut stop bleeding?"
-msgstr "कटने पर खून रोकने में क्या मदद करता है?"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Platelets"
-msgstr "प्लेटलेट्स"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Tears"
-msgstr "आँसू"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -25918,11 +27954,6 @@ msgstr "सबसे छोटी रक्त नलियों को क्�
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Capillaries"
-msgstr "केशिकाएँ"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Capillaries are thinner than a hair, and reach every part of you."
 msgstr "केशिकाएँ बाल से भी पतली होती हैं, और तुम्हारे हर हिस्से तक पहुँचती हैं।"
 
@@ -25955,11 +27986,6 @@ msgstr "प्लाज़्मा ज़्यादातर पानी ह
 #, fuzzy
 msgid "Where are new blood cells made?"
 msgstr "नई रक्त कोशिकाएँ कहाँ बनती हैं?"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Bone marrow"
-msgstr "अस्थि मज्जा"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -26048,11 +28074,6 @@ msgstr "पाचन कहाँ से शुरू होता है?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Mouth"
-msgstr "मुँह"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Chewing and saliva start breaking food down in your mouth."
 msgstr "चबाना और लार मुँह में ही खाने को तोड़ना शुरू कर देते हैं।"
 
@@ -26120,16 +28141,6 @@ msgstr "आमाशय का रस इतना तेज़ होता ह
 #, fuzzy
 msgid "Where is most food taken into your blood?"
 msgstr "ज़्यादातर भोजन खून में कहाँ जाता है?"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Small intestine"
-msgstr "छोटी आँत"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Large intestine"
-msgstr "बड़ी आँत"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -26438,11 +28449,6 @@ msgstr "अनुमस्तिष्क"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Eardrum"
-msgstr "कान का पर्दा"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "The cerebellum, at the back of your brain, keeps your moves smooth."
 msgstr "अनुमस्तिष्क, दिमाग के पीछे, तुम्हारी हरकतों को सधा हुआ रखता है।"
 
@@ -26476,7 +28482,7 @@ msgstr "दिमाग का हर हिस्सा शरीर के द
 msgid "What helps you remember what you learn?"
 msgstr "सीखी हुई बातें याद रखने में क्या मदद करता है?"
 
-#: src/games/HumanBodyCourse.h src/games/OddOneOutGame.cpp src/games/OddOneOutModes.cpp src/games/PracticeFront.cpp src/games/ScoresApp.cpp src/games/SignDraw.cpp
+#: src/games/HumanBodyCourse.h src/games/MixBagDraw.cpp src/games/OddOneOutGame.cpp src/games/OddOneOutModes.cpp src/games/PracticeFront.cpp src/games/ScoresApp.cpp src/games/SignDraw.cpp
 #, fuzzy
 msgid "Practice"
 msgstr "अभ्यास"
@@ -26600,11 +28606,6 @@ msgstr "छोटी मांसपेशियाँ"
 #, fuzzy
 msgid "Cold blood"
 msgstr "ठंडा खून"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Sweat"
-msgstr "पसीना"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -26966,7 +28967,7 @@ msgstr "तुम्हारा शरीर आधे से ज़्या�
 msgid "How long should you brush your teeth?"
 msgstr "दाँत कितनी देर ब्रश करने चाहिए?"
 
-#: src/games/HumanBodyCourse.h
+#: src/games/HumanBodyCourse.h src/games/MixBagDraw.cpp
 #, fuzzy
 msgid "Two minutes"
 msgstr "दो मिनट"
@@ -27533,21 +29534,6 @@ msgstr "आँख में रोशनी जाते समय"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Pupil"
-msgstr "पुतली"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Lens"
-msgstr "लेंस"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Retina"
-msgstr "रेटिना"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
 msgid "Optic nerve"
 msgstr "दृष्टि तंत्रिका"
 
@@ -27585,21 +29571,6 @@ msgstr "कान में आवाज़ जाते समय"
 #, fuzzy
 msgid "Ear flap"
 msgstr "बाहरी कान"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Ear canal"
-msgstr "कान की नली"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Ear bones"
-msgstr "कान की हड्डियाँ"
-
-#: src/games/HumanBodyCourse.h
-#, fuzzy
-msgid "Cochlea"
-msgstr "कॉक्लिया"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -27691,7 +29662,27 @@ msgstr "%s, %s के बाद क्या आता है?"
 msgid "%s, what comes just before the %s?"
 msgstr "%s, %s से ठीक पहले क्या आता है?"
 
-#: src/games/LetterTracerDraw.cpp
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Which hand do you use?"
+msgstr "तुम किस हाथ से लिखते हो?"
+
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Left hand"
+msgstr "बायाँ हाथ"
+
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Right hand"
+msgstr "दायाँ हाथ"
+
+#: src/games/LetterTracerCopy.cpp
+#, fuzzy
+msgid "Both sides"
+msgstr "दोनों ओर"
+
+#: src/games/LetterTracerDraw.cpp src/games/LikhoRowScreens.cpp
 #, fuzzy
 msgid "Again"
 msgstr "फिर से"
@@ -27710,6 +29701,3489 @@ msgstr "%u और, फिर स्तर %u"
 #, fuzzy
 msgid "Top level"
 msgstr "सबसे ऊँचा स्तर"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka"
+msgstr "क"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kaa"
+msgstr "का"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ki"
+msgstr "कि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kee"
+msgstr "की"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ku"
+msgstr "कु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "koo"
+msgstr "कू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "kri"
+msgstr "कृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ke"
+msgstr "के"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kai"
+msgstr "कै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ko"
+msgstr "को"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kau"
+msgstr "कौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kam"
+msgstr "कं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kah"
+msgstr "कः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kha"
+msgstr "ख"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khaa"
+msgstr "खा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khi"
+msgstr "खि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khee"
+msgstr "खी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khu"
+msgstr "खु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khoo"
+msgstr "खू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khe"
+msgstr "खे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khai"
+msgstr "खै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kho"
+msgstr "खो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khau"
+msgstr "खौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kham"
+msgstr "खं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "khah"
+msgstr "खः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ga"
+msgstr "ग"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gaa"
+msgstr "गा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gi"
+msgstr "गि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gee"
+msgstr "गी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gu"
+msgstr "गु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "goo"
+msgstr "गू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "gri"
+msgstr "गृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ge"
+msgstr "गे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gai"
+msgstr "गै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "go"
+msgstr "गो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gau"
+msgstr "गौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gam"
+msgstr "गं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gah"
+msgstr "गः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "gha"
+msgstr "घ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghaa"
+msgstr "घा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghi"
+msgstr "घि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghee"
+msgstr "घी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghu"
+msgstr "घु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghoo"
+msgstr "घू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "ghri"
+msgstr "घृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghe"
+msgstr "घे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghai"
+msgstr "घै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gho"
+msgstr "घो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghau"
+msgstr "घौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gham"
+msgstr "घं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ghah"
+msgstr "घः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "cha"
+msgstr "च"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chaa"
+msgstr "चा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chi"
+msgstr "चि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chee"
+msgstr "ची"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chu"
+msgstr "चु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "choo"
+msgstr "चू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "che"
+msgstr "चे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chai"
+msgstr "चै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "cho"
+msgstr "चो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chau"
+msgstr "चौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "cham"
+msgstr "चं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chah"
+msgstr "चः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "chha"
+msgstr "छ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhaa"
+msgstr "छा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhi"
+msgstr "छि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhee"
+msgstr "छी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhu"
+msgstr "छु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhoo"
+msgstr "छू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhe"
+msgstr "छे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhai"
+msgstr "छै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chho"
+msgstr "छो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhau"
+msgstr "छौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chham"
+msgstr "छं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "chhah"
+msgstr "छः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ja"
+msgstr "ज"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jaa"
+msgstr "जा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ji"
+msgstr "जि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jee"
+msgstr "जी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ju"
+msgstr "जु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "joo"
+msgstr "जू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "je"
+msgstr "जे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jai"
+msgstr "जै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jo"
+msgstr "जो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jau"
+msgstr "जौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jam"
+msgstr "जं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jah"
+msgstr "जः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "jha"
+msgstr "झ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhaa"
+msgstr "झा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhi"
+msgstr "झि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhee"
+msgstr "झी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhu"
+msgstr "झु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhoo"
+msgstr "झू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhe"
+msgstr "झे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhai"
+msgstr "झै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jho"
+msgstr "झो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhau"
+msgstr "झौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jham"
+msgstr "झं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "jhah"
+msgstr "झः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Ta"
+msgstr "ट"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Taa"
+msgstr "टा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ti"
+msgstr "टि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tee"
+msgstr "टी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tu"
+msgstr "टु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Too"
+msgstr "टू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Te"
+msgstr "टे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tai"
+msgstr "टै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "To"
+msgstr "टो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tau"
+msgstr "टौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tam"
+msgstr "टं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tah"
+msgstr "टः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Tha"
+msgstr "ठ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thaa"
+msgstr "ठा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thi"
+msgstr "ठि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thee"
+msgstr "ठी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thu"
+msgstr "ठु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thoo"
+msgstr "ठू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "The"
+msgstr "ठे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thai"
+msgstr "ठै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tho"
+msgstr "ठो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thau"
+msgstr "ठौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Tham"
+msgstr "ठं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Thah"
+msgstr "ठः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Da"
+msgstr "ड"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Daa"
+msgstr "डा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Di"
+msgstr "डि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dee"
+msgstr "डी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Du"
+msgstr "डु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Doo"
+msgstr "डू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "De"
+msgstr "डे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dai"
+msgstr "डै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Do"
+msgstr "डो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dau"
+msgstr "डौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dam"
+msgstr "डं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dah"
+msgstr "डः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Dha"
+msgstr "ढ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhaa"
+msgstr "ढा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhi"
+msgstr "ढि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhee"
+msgstr "ढी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhu"
+msgstr "ढु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhoo"
+msgstr "ढू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhe"
+msgstr "ढे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhai"
+msgstr "ढै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dho"
+msgstr "ढो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhau"
+msgstr "ढौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dham"
+msgstr "ढं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Dhah"
+msgstr "ढः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Na"
+msgstr "ण"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Naa"
+msgstr "णा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ni"
+msgstr "णि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nee"
+msgstr "णी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nu"
+msgstr "णु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Noo"
+msgstr "णू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ne"
+msgstr "णे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nai"
+msgstr "णै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "No"
+msgstr "णो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nau"
+msgstr "णौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nam"
+msgstr "णं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Nah"
+msgstr "णः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Ra"
+msgstr "ड़"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Raa"
+msgstr "ड़ा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ri"
+msgstr "ड़ि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ree"
+msgstr "ड़ी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ru"
+msgstr "ड़ु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Roo"
+msgstr "ड़ू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Re"
+msgstr "ड़े"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rai"
+msgstr "ड़ै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ro"
+msgstr "ड़ो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rau"
+msgstr "ड़ौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Ram"
+msgstr "ड़ं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rah"
+msgstr "ड़ः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Rha"
+msgstr "ढ़"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhaa"
+msgstr "ढ़ा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhi"
+msgstr "ढ़ि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhee"
+msgstr "ढ़ी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhu"
+msgstr "ढ़ु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhoo"
+msgstr "ढ़ू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhe"
+msgstr "ढ़े"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhai"
+msgstr "ढ़ै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rho"
+msgstr "ढ़ो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhau"
+msgstr "ढ़ौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rham"
+msgstr "ढ़ं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Rhah"
+msgstr "ढ़ः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ta"
+msgstr "त"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "taa"
+msgstr "ता"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ti"
+msgstr "ति"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tee"
+msgstr "ती"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tu"
+msgstr "तु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "too"
+msgstr "तू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "tri"
+msgstr "तृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "te"
+msgstr "ते"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tai"
+msgstr "तै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "to"
+msgstr "तो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tau"
+msgstr "तौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tam"
+msgstr "तं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tah"
+msgstr "तः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "tha"
+msgstr "थ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thaa"
+msgstr "था"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thi"
+msgstr "थि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thee"
+msgstr "थी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thu"
+msgstr "थु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thoo"
+msgstr "थू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "the"
+msgstr "थे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thai"
+msgstr "थै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tho"
+msgstr "थो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thau"
+msgstr "थौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tham"
+msgstr "थं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "thah"
+msgstr "थः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "da"
+msgstr "द"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "daa"
+msgstr "दा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "di"
+msgstr "दि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dee"
+msgstr "दी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "du"
+msgstr "दु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "doo"
+msgstr "दू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "dri"
+msgstr "दृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "de"
+msgstr "दे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dai"
+msgstr "दै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "do"
+msgstr "दो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dau"
+msgstr "दौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dam"
+msgstr "दं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dah"
+msgstr "दः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "dha"
+msgstr "ध"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhaa"
+msgstr "धा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhi"
+msgstr "धि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhee"
+msgstr "धी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhu"
+msgstr "धु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhoo"
+msgstr "धू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "dhri"
+msgstr "धृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhe"
+msgstr "धे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhai"
+msgstr "धै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dho"
+msgstr "धो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhau"
+msgstr "धौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dham"
+msgstr "धं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "dhah"
+msgstr "धः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "na"
+msgstr "न"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "naa"
+msgstr "ना"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ni"
+msgstr "नि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nee"
+msgstr "नी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nu"
+msgstr "नु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "noo"
+msgstr "नू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "nri"
+msgstr "नृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ne"
+msgstr "ने"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nai"
+msgstr "नै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "no"
+msgstr "नो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nau"
+msgstr "नौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nam"
+msgstr "नं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "nah"
+msgstr "नः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pa"
+msgstr "प"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "paa"
+msgstr "पा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pi"
+msgstr "पि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pee"
+msgstr "पी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pu"
+msgstr "पु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "poo"
+msgstr "पू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "pri"
+msgstr "पृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pe"
+msgstr "पे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pai"
+msgstr "पै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "po"
+msgstr "पो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pau"
+msgstr "पौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pam"
+msgstr "पं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pah"
+msgstr "पः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pha"
+msgstr "फ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phaa"
+msgstr "फा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phi"
+msgstr "फि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phee"
+msgstr "फी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phu"
+msgstr "फु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phoo"
+msgstr "फू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phe"
+msgstr "फे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phai"
+msgstr "फै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pho"
+msgstr "फो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phau"
+msgstr "फौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "pham"
+msgstr "फं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "phah"
+msgstr "फः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ba"
+msgstr "ब"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "baa"
+msgstr "बा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bi"
+msgstr "बि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bee"
+msgstr "बी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bu"
+msgstr "बु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "boo"
+msgstr "बू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "bri"
+msgstr "बृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "be"
+msgstr "बे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bai"
+msgstr "बै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bo"
+msgstr "बो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bau"
+msgstr "बौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bam"
+msgstr "बं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bah"
+msgstr "बः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bha"
+msgstr "भ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhaa"
+msgstr "भा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhi"
+msgstr "भि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhee"
+msgstr "भी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhu"
+msgstr "भु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhoo"
+msgstr "भू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "bhri"
+msgstr "भृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhe"
+msgstr "भे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhai"
+msgstr "भै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bho"
+msgstr "भो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhau"
+msgstr "भौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bham"
+msgstr "भं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "bhah"
+msgstr "भः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ma"
+msgstr "म"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "maa"
+msgstr "मा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mi"
+msgstr "मि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mee"
+msgstr "मी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mu"
+msgstr "मु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "moo"
+msgstr "मू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "mri"
+msgstr "मृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "me"
+msgstr "मे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mai"
+msgstr "मै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mo"
+msgstr "मो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mau"
+msgstr "मौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mam"
+msgstr "मं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "mah"
+msgstr "मः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ya"
+msgstr "य"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yaa"
+msgstr "या"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yi"
+msgstr "यि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yee"
+msgstr "यी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yu"
+msgstr "यु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yoo"
+msgstr "यू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ye"
+msgstr "ये"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yai"
+msgstr "यै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yo"
+msgstr "यो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yau"
+msgstr "यौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yam"
+msgstr "यं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "yah"
+msgstr "यः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ra"
+msgstr "र"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "raa"
+msgstr "रा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ri"
+msgstr "रि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ree"
+msgstr "री"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ru"
+msgstr "रु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "roo"
+msgstr "रू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "re"
+msgstr "रे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "rai"
+msgstr "रै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ro"
+msgstr "रो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "rau"
+msgstr "रौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ram"
+msgstr "रं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "rah"
+msgstr "रः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "la"
+msgstr "ल"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "laa"
+msgstr "ला"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "li"
+msgstr "लि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lee"
+msgstr "ली"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lu"
+msgstr "लु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "loo"
+msgstr "लू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "le"
+msgstr "ले"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lai"
+msgstr "लै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lo"
+msgstr "लो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lau"
+msgstr "लौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lam"
+msgstr "लं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "lah"
+msgstr "लः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "va"
+msgstr "व"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vaa"
+msgstr "वा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vi"
+msgstr "वि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vee"
+msgstr "वी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vu"
+msgstr "वु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "voo"
+msgstr "वू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "vri"
+msgstr "वृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ve"
+msgstr "वे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vai"
+msgstr "वै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vo"
+msgstr "वो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vau"
+msgstr "वौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vam"
+msgstr "वं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "vah"
+msgstr "वः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "sha"
+msgstr "श"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shaa"
+msgstr "शा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shi"
+msgstr "शि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shee"
+msgstr "शी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shu"
+msgstr "शु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shoo"
+msgstr "शू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "shri"
+msgstr "शृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "she"
+msgstr "शे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shai"
+msgstr "शै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sho"
+msgstr "शो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shau"
+msgstr "शौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sham"
+msgstr "शं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shah"
+msgstr "शः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "Sha"
+msgstr "ष"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shaa"
+msgstr "षा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shi"
+msgstr "षि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shee"
+msgstr "षी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shu"
+msgstr "षु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shoo"
+msgstr "षू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "She"
+msgstr "षे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shai"
+msgstr "षै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Sho"
+msgstr "षो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shau"
+msgstr "षौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Sham"
+msgstr "षं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "Shah"
+msgstr "षः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "sa"
+msgstr "स"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "saa"
+msgstr "सा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "si"
+msgstr "सि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "see"
+msgstr "सी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "su"
+msgstr "सु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "soo"
+msgstr "सू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "sri"
+msgstr "सृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "se"
+msgstr "से"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sai"
+msgstr "सै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "so"
+msgstr "सो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sau"
+msgstr "सौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sam"
+msgstr "सं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "sah"
+msgstr "सः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ha"
+msgstr "ह"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "haa"
+msgstr "हा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hi"
+msgstr "हि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hee"
+msgstr "ही"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hu"
+msgstr "हु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hoo"
+msgstr "हू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable with ri"
+msgid "hri"
+msgstr "हृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "he"
+msgstr "हे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hai"
+msgstr "है"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ho"
+msgstr "हो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hau"
+msgstr "हौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ham"
+msgstr "हं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "hah"
+msgstr "हः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ksha"
+msgstr "क्ष"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshaa"
+msgstr "क्षा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshi"
+msgstr "क्षि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshee"
+msgstr "क्षी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshu"
+msgstr "क्षु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshoo"
+msgstr "क्षू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshe"
+msgstr "क्षे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshai"
+msgstr "क्षै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ksho"
+msgstr "क्षो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshau"
+msgstr "क्षौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "ksham"
+msgstr "क्षं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "kshah"
+msgstr "क्षः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "tra"
+msgstr "त्र"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "traa"
+msgstr "त्रा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tri"
+msgstr "त्रि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tree"
+msgstr "त्री"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tru"
+msgstr "त्रु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "troo"
+msgstr "त्रू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tre"
+msgstr "त्रे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "trai"
+msgstr "त्रै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tro"
+msgstr "त्रो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "trau"
+msgstr "त्रौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "tram"
+msgstr "त्रं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "trah"
+msgstr "त्रः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "gya"
+msgstr "ज्ञ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyaa"
+msgstr "ज्ञा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyi"
+msgstr "ज्ञि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyee"
+msgstr "ज्ञी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyu"
+msgstr "ज्ञु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyoo"
+msgstr "ज्ञू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gye"
+msgstr "ज्ञे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyai"
+msgstr "ज्ञै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyo"
+msgstr "ज्ञो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyau"
+msgstr "ज्ञौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyam"
+msgstr "ज्ञं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "gyah"
+msgstr "ज्ञः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "shra"
+msgstr "श्र"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shraa"
+msgstr "श्रा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shri"
+msgstr "श्रि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shree"
+msgstr "श्री"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shru"
+msgstr "श्रु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shroo"
+msgstr "श्रू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shre"
+msgstr "श्रे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shrai"
+msgstr "श्रै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shro"
+msgstr "श्रो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shrau"
+msgstr "श्रौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shram"
+msgstr "श्रं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a Hindi syllable"
+msgid "shrah"
+msgstr "श्रः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "aa"
+msgstr "आ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "i"
+msgstr "इ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ee"
+msgstr "ई"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "u"
+msgstr "उ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "oo"
+msgstr "ऊ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ri"
+msgstr "ऋ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "e"
+msgstr "ए"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ai"
+msgstr "ऐ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "o"
+msgstr "ओ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "au"
+msgstr "औ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "am"
+msgstr "अं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ah"
+msgstr "अः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "a"
+msgstr "अ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nga"
+msgstr "ङ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nya"
+msgstr "ञ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + aa = kaa"
+msgstr "क + आ = का"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kaa"
+msgstr "का"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "maa"
+msgstr "मा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "laa"
+msgstr "ला"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "naa"
+msgstr "ना"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + ee = kee"
+msgstr "क + ई = की"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kee"
+msgstr "की"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nee"
+msgstr "नी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "dee"
+msgstr "दी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "lee"
+msgstr "ली"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + o = ko"
+msgstr "क + ओ = को"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ko"
+msgstr "को"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mo"
+msgstr "मो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "to"
+msgstr "तो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "lo"
+msgstr "लो"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + au = kau"
+msgstr "क + औ = कौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kau"
+msgstr "कौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pau"
+msgstr "पौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mau"
+msgstr "मौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nau"
+msgstr "नौ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + ah = kah"
+msgstr "क + अः = कः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kah"
+msgstr "कः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "tah"
+msgstr "तः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nah"
+msgstr "नः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "chhah"
+msgstr "छः"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + i = ki"
+msgstr "क + इ = कि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ki"
+msgstr "कि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "chi"
+msgstr "चि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "di"
+msgstr "दि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mi"
+msgstr "मि"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + u = ku"
+msgstr "क + उ = कु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ku"
+msgstr "कु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "gu"
+msgstr "गु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "su"
+msgstr "सु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bu"
+msgstr "बु"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + oo = koo"
+msgstr "क + ऊ = कू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "koo"
+msgstr "कू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "phoo"
+msgstr "फू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "doo"
+msgstr "दू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bhoo"
+msgstr "भू"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + ri = kri"
+msgstr "क + ऋ = कृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kri"
+msgstr "कृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "gri"
+msgstr "गृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mri"
+msgstr "मृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "vri"
+msgstr "वृ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + e = ke"
+msgstr "क + ए = के"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ke"
+msgstr "के"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "se"
+msgstr "से"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "me"
+msgstr "मे"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "le"
+msgstr "ले"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + ai = kai"
+msgstr "क + ऐ = कै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kai"
+msgstr "कै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pai"
+msgstr "पै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mai"
+msgstr "मै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bai"
+msgstr "बै"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + am = kam"
+msgstr "क + अं = कं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kam"
+msgstr "कं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ram"
+msgstr "रं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pam"
+msgstr "पं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bam"
+msgstr "बं"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ka + an = kan"
+msgstr "क + अँ = कँ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kan"
+msgstr "कँ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "han"
+msgstr "हँ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "man"
+msgstr "मँ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ban"
+msgstr "बँ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "ghar"
+msgstr "घर"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "jal"
+msgstr "जल"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "phal"
+msgstr "फल"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nal"
+msgstr "नल"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "bas"
+msgstr "बस"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "van"
+msgstr "वन"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "rath"
+msgstr "रथ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kamal"
+msgstr "कमल"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "namak"
+msgstr "नमक"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "maTar"
+msgstr "मटर"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "saRak"
+msgstr "सड़क"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kalam"
+msgstr "कलम"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "shahad"
+msgstr "शहद"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "batakh"
+msgstr "बतख"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "maala"
+msgstr "माला"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "naav"
+msgstr "नाव"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "nadee"
+msgstr "नदी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "paanee"
+msgstr "पानी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "haathee"
+msgstr "हाथी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kitaab"
+msgstr "किताब"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "chiRiya"
+msgstr "चिड़िया"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "gulaab"
+msgstr "गुलाब"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "phool"
+msgstr "फूल"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "doodh"
+msgstr "दूध"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "seb"
+msgstr "सेब"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "kela"
+msgstr "केला"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "pair"
+msgstr "पैर"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "mor"
+msgstr "मोर"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "tota"
+msgstr "तोता"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "paudha"
+msgstr "पौधा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "patang"
+msgstr "पतंग"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgid "chaand"
+msgstr "चाँद"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "house"
+msgstr "घर"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "water"
+msgstr "पानी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "fruit"
+msgstr "फल"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "tap"
+msgstr "नल"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "bus"
+msgstr "बस"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "forest"
+msgstr "जंगल"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "chariot"
+msgstr "रथ"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "lotus"
+msgstr "कमल"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "salt"
+msgstr "नमक"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "peas"
+msgstr "मटर"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "road"
+msgstr "सड़क"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "pen"
+msgstr "कलम"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "honey"
+msgstr "शहद"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "duck"
+msgstr "बतख"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "necklace"
+msgstr "माला"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "boat"
+msgstr "नाव"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "river"
+msgstr "नदी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "elephant"
+msgstr "हाथी"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "book"
+msgstr "किताब"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "bird"
+msgstr "चिड़िया"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "rose"
+msgstr "गुलाब"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "flower"
+msgstr "फूल"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "milk"
+msgstr "दूध"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "apple"
+msgstr "सेब"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "banana"
+msgstr "केला"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "foot"
+msgstr "पैर"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "peacock"
+msgstr "मोर"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "parrot"
+msgstr "तोता"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "plant"
+msgstr "पौधा"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "kite"
+msgstr "पतंग"
+
+#: src/games/LikhoGlyphData.cpp
+#, fuzzy
+msgctxt "a word to write"
+msgid "moon"
+msgstr "चाँद"
+
+#: src/games/LikhoRowScreens.cpp
+#, fuzzy
+msgid "Pick a letter"
+msgstr "एक अक्षर चुनो"
+
+#: src/games/LikhoRowScreens.cpp
+#, fuzzy
+msgid "The whole row!"
+msgstr "पूरी पंक्ति!"
+
+#: src/games/LikhoRowScreens.cpp
+#, fuzzy
+msgid "Next letter"
+msgstr "अगला अक्षर"
+
+#: src/games/LikhoRowScreens.cpp
+#, fuzzy
+msgid "Letters"
+msgstr "अक्षर"
 
 #: src/games/LudoGame.cpp
 #, fuzzy
@@ -28578,6 +34052,12 @@ msgstr "बाहर"
 
 #: src/games/MicroPolyDraw.cpp
 #, fuzzy
+msgctxt "a house on a street"
+msgid "Build"
+msgstr "बनाओ"
+
+#: src/games/MicroPolyDraw.cpp
+#, fuzzy
 msgid "Buy $%u"
 msgstr "खरीदो $%u"
 
@@ -28615,6 +34095,12 @@ msgstr "सौदा"
 #, fuzzy
 msgid "Pay $%u"
 msgstr "दो $%u"
+
+#: src/games/MicroPolyDraw.cpp
+#, fuzzy
+msgctxt "a seat nobody plays"
+msgid "Off"
+msgstr "बंद"
 
 #: src/games/MicroPolyDraw.cpp src/games/MosaicScreens.cpp
 #, fuzzy
@@ -28835,6 +34321,18 @@ msgstr "%s पर कर्ज़ है। $%s चुकाओ।"
 #, fuzzy
 msgid "Loan on %s: get $%s, repay $%s."
 msgstr "%s पर कर्ज़: $%s लो, $%s चुकाओ।"
+
+#: src/games/MicroPolyGame.h
+#, fuzzy
+msgctxt "the first square of a board"
+msgid "Start"
+msgstr "शुरू"
+
+#: src/games/MicroPolyGame.h
+#, fuzzy
+msgctxt "a player's colour"
+msgid "Gold"
+msgstr "सुनहरा"
 
 #: src/games/MicroPolyNet.cpp
 #, fuzzy
@@ -29766,6 +35264,91 @@ msgstr "थैले में कम हैं"
 msgid "Play it anyway?"
 msgstr "फिर भी खेलें?"
 
+#: src/games/MixBagDraw.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "How do you want to play?"
+msgstr "कैसे खेलना है?"
+
+#: src/games/MixBagDraw.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "No clock"
+msgstr "बिना घड़ी"
+
+#: src/games/MixBagDraw.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "Timed"
+msgstr "घड़ी के साथ"
+
+#: src/games/MixBagDraw.cpp
+#, fuzzy
+msgid "Five wrong answers end the game"
+msgstr "पाँच गलत जवाब और खेल ख़त्म"
+
+#: src/games/MixBagDraw.cpp
+#, fuzzy
+msgid "There are no quizzes here to ask from."
+msgstr "यहाँ पूछने के लिए कोई क्विज़ नहीं है।"
+
+#: src/games/MixBagDraw.cpp src/games/MixBagResult.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "Home"
+msgstr "होम"
+
+#: src/games/MixBagResult.cpp src/games/OddOneOutModes.cpp
+#, fuzzy
+msgid "%u right"
+msgstr "%u सही"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "Time is up"
+msgstr "समय ख़त्म"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "Five wrong answers"
+msgstr "पाँच गलत जवाब"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "New best!"
+msgstr "नया रिकॉर्ड!"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "not asked"
+msgstr "नहीं पूछा"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "Over time"
+msgstr "दिनों में"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "All subjects"
+msgstr "सभी विषय"
+
+#: src/games/MixBagResult.cpp src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Not practised yet"
+msgstr "अभी अभ्यास नहीं किया"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "%u%% right, %u questions"
+msgstr "%u%% सही, %u सवाल"
+
+#: src/games/MixBagResult.cpp src/games/ScoresPractice.cpp
+#, fuzzy
+msgid "Guests' practice is not kept"
+msgstr "मेहमान का अभ्यास नहीं रखा जाता"
+
+#: src/games/MixBagResult.cpp
+#, fuzzy
+msgid "Results"
+msgstr "नतीजा"
+
 #: src/games/MoneyCourse.h
 #, fuzzy
 msgid "US Dollar"
@@ -30521,7 +36104,7 @@ msgstr "उनका सबसे अच्छा"
 msgid "Your best"
 msgstr "तुम्हारा सबसे अच्छा"
 
-#: src/games/NearbyApp.cpp
+#: src/games/NearbyApp.cpp src/games/ProgressApp.cpp
 #, fuzzy
 msgid "Not played yet"
 msgstr "अभी नहीं खेला"
@@ -30681,17 +36264,17 @@ msgstr "देखो, मेंढक दाएँ कूदता है!"
 msgid "Watch the frog hop left!"
 msgstr "देखो, मेंढक बाएँ कूदता है!"
 
-#: src/games/NumberLineGame.cpp
+#: src/games/NumberLineGame.cpp src/games/NumberLineQuiz.h
 #, fuzzy
 msgid "Where did the frog land?"
 msgstr "मेंढक कहाँ पहुँचा?"
 
-#: src/games/NumberLineGame.cpp
+#: src/games/NumberLineGame.cpp src/games/NumberLineQuiz.h
 #, fuzzy
 msgid "How many hops to the ring?"
 msgstr "घेरे तक कितनी छलाँगें?"
 
-#: src/games/NumberLineGame.cpp
+#: src/games/NumberLineGame.cpp src/games/NumberLineQuiz.h
 #, fuzzy
 msgid "Which ten is it nearest?"
 msgstr "यह किस दहाई के सबसे पास है?"
@@ -30701,7 +36284,7 @@ msgstr "यह किस दहाई के सबसे पास है?"
 msgid "Hop to 10 first, then the rest"
 msgstr "पहले 10 तक कूदो, फिर बाकी"
 
-#: src/games/NumberLineGame.cpp
+#: src/games/NumberLineGame.cpp src/games/NumberLineQuiz.h
 #, fuzzy
 msgid "Where will the frog land?"
 msgstr "मेंढक कहाँ पहुँचेगा?"
@@ -30817,12 +36400,12 @@ msgstr "स्तर %u  %u/%u"
 msgid "Green is the answer - tap for next"
 msgstr "हरा वाला सही है - अगले के लिए छुओ"
 
-#: src/games/ObjectAddGame.cpp
+#: src/games/ObjectAddGame.cpp src/games/ShapeArithQuiz.h
 #, fuzzy
 msgid "How many are left?"
 msgstr "कितने बचे?"
 
-#: src/games/ObjectAddGame.cpp
+#: src/games/ObjectAddGame.cpp src/games/ShapeArithQuiz.h
 #, fuzzy
 msgid "How many more make %u?"
 msgstr "%u बनाने को कितने और चाहिए?"
@@ -30954,11 +36537,6 @@ msgstr "तुम्हारा स्थान %u, %u में से"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy
-msgid "Timed"
-msgstr "घड़ी के साथ"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
 msgid "Race the clock"
 msgstr "घड़ी से दौड़"
 
@@ -30969,18 +36547,8 @@ msgstr "अपना रिकॉर्ड तोड़ो"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy
-msgid "No clock"
-msgstr "बिना घड़ी"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
 msgid "Next when ready"
 msgstr "तैयार हो तो आगे"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
-msgid "How do you want to play?"
-msgstr "कैसे खेलना है?"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy
@@ -31024,18 +36592,8 @@ msgstr "खेल खत्म"
 
 #: src/games/OddOneOutModes.cpp
 #, fuzzy
-msgid "%u right"
-msgstr "%u सही"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
 msgid "%lu us"
 msgstr "%lu us"
-
-#: src/games/OddOneOutModes.cpp
-#, fuzzy
-msgid "Home"
-msgstr "होम"
 
 #: src/games/OddOneTimes.h
 #, fuzzy
@@ -31567,6 +37125,11 @@ msgstr "%u%% बढ़ाओ, %u में"
 msgid "Take %u%% off %u"
 msgstr "%u%% घटाओ, %u से"
 
+#: src/games/PercentQuiz.h host/src/PartyQuizzes.cpp
+#, fuzzy
+msgid "What percent is shaded?"
+msgstr "कितना प्रतिशत रंगा हुआ है?"
+
 #: src/games/PianoGame.cpp
 #, fuzzy
 msgid "Tap the keys"
@@ -31677,6 +37240,156 @@ msgstr "स्क्रीन सेवर"
 msgid "Screen saver: the console's"
 msgstr "स्क्रीन सेवर: कंसोल वाला"
 
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Only for the administrator. This never leaves this console."
+msgstr "सिर्फ़ एडमिन के लिए। यह इस कंसोल से बाहर नहीं जाता।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Scores is for players, if you give it to them. Progress is only for you."
+msgstr "स्कोर खिलाड़ियों के लिए है, अगर आप दें। प्रगति सिर्फ़ आपके लिए।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Not enough yet"
+msgstr "अभी कम खेला"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Stuck here"
+msgstr "यहाँ अटके"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Finding it hard just now"
+msgstr "अभी कठिन लग रहा"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "About the same"
+msgstr "लगभग वैसा ही"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Getting better"
+msgstr "सुधर रहा है"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Not for %u weeks"
+msgstr "%u सप्ताह से नहीं"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "won %u of %u"
+msgstr "%u जीते / %u"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "%u finished"
+msgstr "%u पूरे"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Nothing to do"
+msgstr "कुछ नहीं करना"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Going well."
+msgstr "अच्छा चल रहा है।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "A few more visits first."
+msgstr "पहले कुछ बार और खेलें।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "In Profiles, the pencil of %s."
+msgstr "प्रोफ़ाइल में %s की पेंसिल।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "On the home screen, from A to Z."
+msgstr "होम स्क्रीन पर, A से Z तक।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Give it to %s in Profiles."
+msgstr "प्रोफ़ाइल में %s को दें।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Try it next."
+msgstr "अब इसे आज़माएँ।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Play it together this week."
+msgstr "इस सप्ताह साथ खेलें।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Ten minutes in Practice, level %u."
+msgstr "दस मिनट अभ्यास, स्तर %u।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "A short way back to %s."
+msgstr "%s में लौटने का आसान रास्ता।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It comes after %s."
+msgstr "यह %s के बाद आता है।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It is hard just now."
+msgstr "यह अभी कठिन है।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Level %u is hard just now."
+msgstr "स्तर %u अभी कठिन है।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It shows %s as a picture."
+msgstr "%s को चित्र में दिखाता है।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "It shows %s another way."
+msgstr "%s को दूसरी तरह दिखाता है।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Smaller steps towards %s."
+msgstr "%s की ओर छोटे कदम।"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Goes well"
+msgstr "अच्छा चल रहा"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Hard just now"
+msgstr "अभी कठिन"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Last 4 weeks"
+msgstr "पिछले 4 सप्ताह"
+
+#: src/games/ProgressApp.cpp
+#, fuzzy
+msgid "Lately"
+msgstr "हाल में"
+
 #: src/games/RomanCourse.h
 #, fuzzy
 msgid "I, V and X"
@@ -31732,12 +37445,12 @@ msgstr "बड़ा पहले; एक चिह्न कभी लगात
 msgid "I before V, X; X before L, C; C before D, M."
 msgstr "I आता है V, X से पहले; X आता है L, C से पहले; C आता है D, M से पहले।"
 
-#: src/games/RomanGame.cpp host/src/PartyQuizzes.cpp
+#: src/games/RomanGame.cpp src/games/RomanQuiz.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "What number is this?"
 msgstr "यह कौन-सी संख्या है?"
 
-#: src/games/RomanGame.cpp host/src/PartyQuizzes.cpp
+#: src/games/RomanGame.cpp src/games/RomanQuiz.h host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Write this in Roman numerals"
 msgstr "इसे रोमन अंकों में लिखो"
@@ -31789,11 +37502,6 @@ msgstr "%u.%u से"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
-msgid "Guests' practice is not kept"
-msgstr "मेहमान का अभ्यास नहीं रखा जाता"
-
-#: src/games/ScoresPractice.cpp
-#, fuzzy
 msgid "Switch to a player to keep it"
 msgstr "रखने के लिए खिलाड़ी चुनो"
 
@@ -31821,11 +37529,6 @@ msgstr "सारे स्तर साथ में"
 #, fuzzy
 msgid "bars: % right  dots: time each"
 msgstr "पट्टी: % सही  बिंदु: समय"
-
-#: src/games/ScoresPractice.cpp
-#, fuzzy
-msgid "Not practised yet"
-msgstr "अभी अभ्यास नहीं किया"
 
 #: src/games/ScoresPractice.cpp
 #, fuzzy
@@ -32011,6 +37714,11 @@ msgstr "नया PIN"
 #, fuzzy
 msgid "Re-enter new PIN"
 msgstr "नया PIN फिर से"
+
+#: src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Power"
+msgstr "पावर"
 
 #: src/games/SettingsApp.cpp
 #, fuzzy
@@ -32791,6 +38499,11 @@ msgstr "दोनों तरफ़"
 
 #: src/games/SortCourse.h
 #, fuzzy
+msgid "Look-alike numbers"
+msgstr "मिलती-जुलती संख्याएँ"
+
+#: src/games/SortCourse.h
+#, fuzzy
 msgid "Decimals"
 msgstr "दशमलव"
 
@@ -33478,6 +39191,11 @@ msgstr "उनकी हवा की मीथेन लाल रोशनी 
 #, fuzzy
 msgid "Which giant planets have rings?"
 msgstr "किन विशाल ग्रहों के छल्ले हैं?"
+
+#: src/games/SpaceCourse.h
+#, fuzzy
+msgid "All four"
+msgstr "चारों"
 
 #: src/games/SpaceCourse.h
 #, fuzzy
@@ -34876,6 +40594,11 @@ msgstr "प्रकाश वर्ष क्या नापता है?"
 
 #: src/games/SpaceCourse.h
 #, fuzzy
+msgid "A length of time"
+msgstr "समय"
+
+#: src/games/SpaceCourse.h
+#, fuzzy
 msgid "Weight"
 msgstr "वज़न"
 
@@ -35469,6 +41192,16 @@ msgstr "सभी पचास"
 msgid "Fifty and capitals"
 msgstr "पचास और राजधानियाँ"
 
+#: src/games/StateImageQuiz.h host/src/PartyQuizMaps.cpp
+#, fuzzy
+msgid "Which state is this?"
+msgstr "यह कौन-सा राज्य है?"
+
+#: src/games/StateImageQuiz.h host/src/PartyQuizMaps.cpp
+#, fuzzy
+msgid "Which state's flag is this?"
+msgstr "यह किस राज्य का झंडा है?"
+
 #: src/games/StatesCourse.h
 #, fuzzy
 msgid "Nine capitals"
@@ -35531,6 +41264,11 @@ msgstr "%s पहले"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
+msgid "Board"
+msgstr "बोर्ड"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
 msgid "BLE"
 msgstr "BLE"
 
@@ -35564,7 +41302,7 @@ msgstr "नेट"
 msgid "Firmware"
 msgstr "प्रोग्राम"
 
-#: src/games/SystemInfoApp.cpp src/games/TicTacToeGame.cpp
+#: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Reset"
 msgstr "रीसेट"
@@ -35718,6 +41456,16 @@ msgstr "ऐप का डेटा"
 #, fuzzy
 msgid "Watchdog"
 msgstr "पहरेदार"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Players' records"
+msgstr "खिलाड़ियों के रिकॉर्ड"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Full: oldest go first"
+msgstr "भरा: पुराने पहले हटेंगे"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
@@ -36351,6 +42099,11 @@ msgstr "चार्ज हो रही"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
+msgid "Drain"
+msgstr "खपत"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
 msgid "No current sensor"
 msgstr "करंट सेंसर नहीं"
 
@@ -36601,6 +42354,12 @@ msgstr "O की बारी"
 
 #: src/games/TicTacToeGame.cpp
 #, fuzzy
+msgctxt "a button"
+msgid "Reset"
+msgstr "रीसेट"
+
+#: src/games/TicTacToeGame.cpp
+#, fuzzy
 msgid "X %u  O %u  D %u"
 msgstr "X %u  O %u  बराबर %u"
 
@@ -36751,6 +42510,36 @@ msgstr "जुड़े शब्द"
 
 #: src/games/TracingCourse.h
 #, fuzzy
+msgid "Vowels"
+msgstr "स्वर"
+
+#: src/games/TracingCourse.h
+#, fuzzy
+msgid "Consonants"
+msgstr "व्यंजन"
+
+#: src/games/TracingCourse.h
+#, fuzzy
+msgid "Matras"
+msgstr "मात्राएँ"
+
+#: src/games/TracingCourse.h
+#, fuzzy
+msgid "More matras"
+msgstr "और मात्राएँ"
+
+#: src/games/TracingCourse.h
+#, fuzzy
+msgid "The last matras"
+msgstr "बाकी मात्राएँ"
+
+#: src/games/TracingCourse.h
+#, fuzzy
+msgid "Barakhadi"
+msgstr "बारहखड़ी"
+
+#: src/games/TracingCourse.h
+#, fuzzy
 msgid "Next: %s"
 msgstr "अगला: %s"
 
@@ -36784,7 +42573,7 @@ msgstr "कोई नेटवर्क नहीं रखा"
 msgid "Scan Wi-Fi"
 msgstr "नेटवर्क खोजो"
 
-#: src/games/WifiApp.cpp
+#: src/games/WifiApp.cpp src/games/WifiConnect.cpp host/src/HostPhonesMove.cpp
 #, fuzzy
 msgid "Forget"
 msgstr "भूल जाओ"
@@ -36891,6 +42680,16 @@ msgstr "नहीं रखा: नाम खाली है"
 
 #: src/games/WifiApp.cpp
 #, fuzzy
+msgid "That network was not found."
+msgstr "वह नेटवर्क नहीं मिला।"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
+msgid "Check the password, then try again."
+msgstr "पासवर्ड जाँचो, फिर दोबारा कोशिश करो।"
+
+#: src/games/WifiApp.cpp
+#, fuzzy
 msgid "Saved: %s"
 msgstr "रखा: %s"
 
@@ -36903,6 +42702,11 @@ msgstr "घड़ी मिला रहे हैं"
 #, fuzzy
 msgid "Tap to return"
 msgstr "लौटने के लिए छुओ"
+
+#: src/games/WifiConnect.cpp src/games/WifiPassword.cpp host/src/HostPhonesMove.cpp host/src/HostPhonesType.cpp
+#, fuzzy
+msgid "JOIN"
+msgstr "जुड़ो"
 
 #: src/games/WifiPassword.cpp
 #, fuzzy
@@ -36918,11 +42722,6 @@ msgstr "पासवर्ड"
 #, fuzzy
 msgid "Show"
 msgstr "दिखाओ"
-
-#: src/games/WifiPassword.cpp host/src/HostPhonesType.cpp
-#, fuzzy
-msgid "JOIN"
-msgstr "जुड़ो"
 
 #: src/games/WifiPassword.cpp host/src/HostPhonesType.cpp
 #, fuzzy
@@ -37239,6 +43038,16 @@ msgstr "चालू, बचत में"
 msgid "BT control"
 msgstr "BT कंट्रोल"
 
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Working"
+msgstr "चालू"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Stopped"
+msgstr "बंद"
+
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy
 msgid "Chip"
@@ -37399,6 +43208,12 @@ msgstr "माना हुआ"
 #, fuzzy
 msgid "Type on the keyboard"
 msgstr "कीबोर्ड पर लिखो"
+
+#: src/ui/Ui.cpp
+#, fuzzy
+msgctxt "a theme"
+msgid "Light"
+msgstr "उजला"
 
 #: src/ui/Ui.cpp
 #, fuzzy
@@ -37620,6 +43435,66 @@ msgstr "समूह खेल"
 msgid "Play with phones."
 msgstr "फ़ोन से खेलो।"
 
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android wants location on before an app may listen. Braino never reads where you are."
+msgstr "ऐप के सुनने से पहले Android लोकेशन चालू चाहता है। Braino कभी नहीं पढ़ता कि आप कहाँ हैं।"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "No, not allowed yet"
+msgstr "नहीं, अभी अनुमति नहीं"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "No, location is off"
+msgstr "नहीं, लोकेशन बंद है"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Not listening: not allowed yet."
+msgstr "नहीं सुन रहा: अनुमति नहीं है।"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Not listening: location is off."
+msgstr "नहीं सुन रहा: लोकेशन बंद है।"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android needs you to allow location before an app may listen for other consoles."
+msgstr "दूसरे कंसोल सुनने के लिए Android को चाहिए कि आप लोकेशन की अनुमति दें।"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android's location is set to a kind this device does not have. An app may listen for other consoles once location is on."
+msgstr "Android की लोकेशन ऐसे प्रकार पर है जो इस डिवाइस में नहीं है। लोकेशन चालू होने पर ऐप दूसरे कंसोल सुन सकेगा।"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Android needs its location switched on before an app may listen for other consoles."
+msgstr "दूसरे कंसोल सुनने के लिए Android को अपनी लोकेशन चालू चाहिए।"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Braino never reads where you are."
+msgstr "Braino कभी नहीं पढ़ता कि आप कहाँ हैं।"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "The administrator can put this right in Settings."
+msgstr "प्रशासक इसे सेटिंग में ठीक कर सकता है।"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Allow listening"
+msgstr "सुनने की अनुमति दें"
+
+#: host/src/HostHearWords.h
+#, fuzzy
+msgid "Location settings"
+msgstr "लोकेशन सेटिंग"
+
 #: host/src/HostKioskWords.h
 #, fuzzy
 msgid "Keep on Braino"
@@ -37720,7 +43595,7 @@ msgstr "दूसरा खेल"
 msgid "Waiting for players to join"
 msgstr "खिलाड़ियों के जुड़ने का इंतज़ार"
 
-#: host/src/HostParty.cpp
+#: host/src/HostParty.cpp host/src/HostPartyDraw.cpp
 #, fuzzy
 msgid "Waiting for 1 more player"
 msgstr "1 और खिलाड़ी का इंतज़ार"
@@ -37978,7 +43853,7 @@ msgstr "%d km"
 #: host/src/HostPartyMap.cpp
 #, fuzzy
 msgid "Where is %s?"
-msgstr "%s कहाँ है?"
+msgstr "नक्शे पर ढूँढो: %s"
 
 #: host/src/HostPartyMore.cpp
 #, fuzzy
@@ -38400,6 +44275,11 @@ msgstr "मधुमक्खियों ने सही वर्तनी �
 msgid "The Wasps spelt it!"
 msgstr "ततैयों ने सही वर्तनी बताई!"
 
+#: host/src/HostPhones.cpp host/src/HostPhonesMove.cpp host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Join this phone to %s."
+msgstr "इस फ़ोन को %s से जोड़ो।"
+
 #: host/src/HostPhones.cpp host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Wi-Fi %s, password %s"
@@ -38465,6 +44345,56 @@ msgstr "1. वाई-फ़ाई से जुड़ो"
 msgid "2. Open Braino"
 msgstr "2. Braino खोलो"
 
+#: host/src/HostPhonesMessages.cpp host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "The console is changing its Wi-Fi"
+msgstr "कंसोल अपना वाई-फ़ाई बदल रहा है"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Phones will disconnect"
+msgstr "फ़ोन कट जाएँगे"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Phones connected now: %u."
+msgstr "अभी जुड़े फ़ोन: %u।"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "They are on the console's own Wi-Fi, which stops when the console joins another."
+msgstr "वे कंसोल के अपने वाई-फ़ाई पर हैं, जो कंसोल के दूसरे से जुड़ने पर बंद हो जाता है।"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "They are on the network that the console is about to leave."
+msgstr "वे उसी नेटवर्क पर हैं जिसे कंसोल छोड़ने वाला है।"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "The console then makes a Wi-Fi of its own. Each phone comes back by scanning the code on this screen."
+msgstr "फिर कंसोल अपना वाई-फ़ाई बनाता है। हर फ़ोन इस स्क्रीन का कोड स्कैन करके वापस आता है।"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Each phone comes back by joining %s too and then scanning the new code on this screen."
+msgstr "वापस आने के लिए हर फ़ोन को भी %s से जोड़ो और इस स्क्रीन का नया कोड स्कैन करो।"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "Scan the new code on the TV."
+msgstr "टीवी पर नया कोड स्कैन करो।"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "If the TV shows another Wi-Fi by then, join that one."
+msgstr "अगर तब टीवी पर कोई दूसरा वाई-फ़ाई दिखे, तो उससे जुड़ो।"
+
+#: host/src/HostPhonesMove.cpp
+#, fuzzy
+msgid "The phones can come back in a moment."
+msgstr "फ़ोन थोड़ी देर में वापस आ सकेंगे।"
+
 #: host/src/HostPhonesOverlay.cpp
 #, fuzzy
 msgid "Join the group games"
@@ -38494,6 +44424,16 @@ msgstr "कैमरे से स्कैन करो, या वाई-फ�
 #, fuzzy
 msgid "Password %s, then open %s"
 msgstr "पासवर्ड %s, फिर %s खोलो"
+
+#: host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Bring the phones back"
+msgstr "फ़ोन वापस लाओ"
+
+#: host/src/HostPhonesOverlay.cpp
+#, fuzzy
+msgid "Scan this code, or open %s"
+msgstr "यह कोड स्कैन करो, या %s खोलो"
 
 #: host/src/HostPhonesOverlay.cpp
 #, fuzzy
@@ -38569,6 +44509,51 @@ msgstr "BT रेडियो"
 #, fuzzy
 msgid "Blocked"
 msgstr "बंद है"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Sound set: %s"
+msgstr "आवाज़ें: %s"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "As the theme"
+msgstr "थीम जैसा"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Smooth"
+msgstr "कोमल"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Wooden"
+msgstr "लकड़ी"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Arcade"
+msgstr "आर्केड"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Bells"
+msgstr "घंटियाँ"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Bubbles"
+msgstr "बुलबुले"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Strings"
+msgstr "तार"
+
+#: host/src/HostSoundSetWords.h
+#, fuzzy
+msgid "Drums"
+msgstr "ढोल"
 
 #: host/src/HostSuspend.cpp
 #, fuzzy
@@ -39065,42 +45050,7 @@ msgstr "%s से शुरू होने वाला देश"
 msgid "A job beginning with %s"
 msgstr "%s से शुरू होने वाला पेशा"
 
-#: host/src/PartyQuizMaps.cpp
-#, fuzzy
-msgid "Which country's flag is this?"
-msgstr "यह किस देश का झंडा है?"
-
-#: host/src/PartyQuizMaps.cpp
-#, fuzzy
-msgid "Which state is this?"
-msgstr "यह कौन-सा राज्य है?"
-
-#: host/src/PartyQuizMaps.cpp
-#, fuzzy
-msgid "Which state's flag is this?"
-msgstr "यह किस राज्य का झंडा है?"
-
-#: host/src/PartyQuizzes.cpp
-#, fuzzy
-msgid "What does this word mean?"
-msgstr "इस शब्द का मतलब क्या है?"
-
-#: host/src/PartyQuizzes.cpp
-#, fuzzy
-msgid "Which word means: %s?"
-msgstr "किस शब्द का मतलब है: %s?"
-
-#: host/src/PartyQuizzes.cpp
-#, fuzzy
-msgid "Fill the gap: %s"
-msgstr "खाली जगह भरो: %s"
-
 #: host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "%s  or  %s"
 msgstr "%s  या  %s"
-
-#: host/src/PartyQuizzes.cpp
-#, fuzzy
-msgid "What percent is shaded?"
-msgstr "कितना प्रतिशत रंगा हुआ है?"

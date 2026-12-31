@@ -68,7 +68,7 @@ import tempfile
 import threading
 import time
 
-LANGUAGES = ["English", "Spanish", "French", "Hindi", "Russian"]
+LANGUAGES = ["English", "Spanish", "French", "Hindi", "Russian", "Portuguese"]
 PANELS = ["320x240", "480x320"]
 FAILING = {"edge", "box", "over", "under", "outline"}
 MAX_SCREENS = 60   # About's pages, each on up to eight screens, are far fewer
@@ -88,13 +88,14 @@ class Program:
     """One run of braino, its standard input a console and the host's `@`
     commands, its output read on a thread."""
 
-    def __init__(self, binary, panel, data, console):
+    def __init__(self, binary, panel, data, console, **more):
         env = {k: v for k, v in os.environ.items() if not k.startswith("BRAINO_")}
         env.update(SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy",
                    BRAINO_DATA_DIR=data, BRAINO_PANEL=panel, BRAINO_TEXT="board",
                    BRAINO_FIT_LOG="1", BRAINO_HOST_COMMANDS="1", BRAINO_SEED="7",
                    ASAN_OPTIONS=env.get("ASAN_OPTIONS", "detect_leaks=0"))
         env.update(CONSOLES[console])
+        env.update(more)
         self.proc = subprocess.Popen([binary], env=env, stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                      text=True, errors="replace")

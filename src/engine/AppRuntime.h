@@ -10,6 +10,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include "GameBuild.h"
 #include "engine/AppRegistry.h"
 #include "engine/CarryOnScreen.h"
 #include "engine/CompatibilityScreen.h"
@@ -162,6 +163,7 @@ public:
     void goHome() override;
     void relaunchActiveGame() override;
     uint8_t courseLevel(uint8_t track = 0) override;
+    bool quizAt(uint8_t index, Quiz::Source& out) override;
     void setCourseLevel(uint8_t level, uint8_t track = 0) override;
     uint8_t consolePlayerCount() override;
     uint8_t consolePlayerActive() override;
@@ -172,7 +174,12 @@ public:
     void practiceAnswer(uint8_t level, bool right, uint32_t ms) override;
     void practiceEnd() override;
     Practice::Summary practiceSummary(uint8_t level) override;
+    uint8_t practiceDays(uint8_t level, uint16_t keys[Practice::DAYS],
+                         Practice::Summary sums[Practice::DAYS]) override;
     bool practiceLogOf(const char* gameId, uint8_t levelCount, Practice::Log& out) override;
+    /* The record of ordinary play: AppRuntimeProgress.cpp. */
+    bool playRecordOf(uint8_t player, uint8_t subject, PlayRecord::File& out) override;
+    uint16_t today() override;
 
     /* Two-player games on nearby consoles. Thin: every one of these forwards
      * to NearbyPlay, which owns the policy, which in turn asks BleScan and
@@ -238,12 +245,6 @@ public:
     static uint32_t lockHoldMs();
     /* Resistive contact drops out mid-hold. Forgive gaps up to this long. */
     static constexpr uint32_t LOCK_CONTACT_GRACE_MS = 150;
-    /* How soon a contact that dropped out is still the same finger, after a
-     * change of screen (TouchSwallow.h). A read or two on a resistive panel,
-     * and shorter than anyone lifts a finger and puts it back; none on a
-     * capacitive one. */
-    static constexpr uint32_t TOUCH_DROPOUT_MS =
-        BOARD.touch.kind == TouchKind::ResistiveXpt2046 ? 60 : 0;
     /* Nobody unlocked: go back where we came from rather than sitting lit. */
     static constexpr uint32_t LOCK_TIMEOUT_MS = 12000;
 
@@ -338,7 +339,7 @@ private:
      * past COURSE_TRACKS or when every entry is taken, and then the level is
      * not held anywhere. */
     static uint16_t courseKey(const char* id, uint8_t track);
-    uint8_t courseLevelOf(const char* id, uint8_t track);
+    uint8_t courseLevelOf(const char* id, uint8_t track) override;
     bool storeCourseLevel(const char* id, uint8_t track, uint8_t level);
     static constexpr uint8_t COURSE_SLOTS = 80;
     static constexpr uint8_t COURSE_ENTRY = 3;      // key low, key high, level
@@ -680,6 +681,10 @@ private:
         frameTyped_ = 0;
 #endif
     }
+#if GUME_SAYS_CONTROLS
+    /* The screen in words, for a test in an emulator: AppRuntimeControlsLog.cpp. */
+    void sayControls();
+#endif
     /* What the d-pad's selector asks the routing to do this frame; on a
      * board without keys it asks nothing. */
     static constexpr uint8_t SELECTOR_HOME = 1;
@@ -773,12 +778,31 @@ private:
     /* The practice record open for the active game (AppRuntimePractice.cpp):
      * one at a time, static like every screen, written now and then and when
      * the visit ends. */
-    Practice::Log practiceLog_{};
-    char practiceFile_[32] = {0};   // "" while Guest: nothing is written
+    union {
+        Practice::Log practiceLog_{};
+        PlayRecord::File playFile_;   // while one is read and written: AppRuntimeProgress.cpp
+    };
+    char practiceFile_[16] = {0};   // "" while Guest: nothing is written
     uint16_t practiceKey_ = 0;      // today's key, or this session's
     uint8_t practiceUnwritten_ = 0; // answers since the last write
     bool practiceOn_ = false;
-    void practiceWrite();
+    bool practiceWrite();
+    bool practiceRead(uint8_t levels);
+    /* The record of ordinary play (AppRuntimeProgress.cpp): what the open
+     * game has answered and is not written yet. A few games at once only
+     * where Mix Bag is, which asks every quiz's questions; an image with
+     * games left out for want of room has four: a level that moves, and
+     * Practice beside it. */
+    static constexpr uint8_t PROGRESS_GAMES =
+        GameBuild::has("mixbag") && GameBuild::has("stateflags") ? 20 : 4;
+    PlayRecord::Tally progress_[PROGRESS_GAMES] = {};
+    uint8_t progressCount_ = 0;
+    PlayRecord::Pause progressPause_; // when it is written
+    uint8_t progressPlayer_ = 0;
+    uint8_t progressEpoch_ = 0;
+    void tickProgress(bool touched);
+    void noteProgress();
+    void writeProgress();
     /* Auto-rotate (AppRuntimePose.cpp): the layout and half-turn the device's
      * pose last gave, so a change of pose turns the screen once. 0xFF until a
      * pose has been seen. */

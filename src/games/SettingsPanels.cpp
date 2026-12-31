@@ -14,8 +14,10 @@
 #include "hal/BleBeacon.h"
 #include "hal/Board.h"
 #include "hal/DevicePose.h"
+#include "hal/HearNearby.h"
 #include "hal/LevelReach.h"
 #include "hal/ScreenTurns.h"
+#include "hal/SoundSets.h"
 #include "hal/SystemSuspend.h"
 #include "ui/Lang.h"
 
@@ -69,6 +71,7 @@ constexpr int16_t SOUND_GAP = 4;
 constexpr int16_t SOUND_CAPTION_H = 12;   // the "Volume" / "70%" line
 constexpr int16_t SOUND_TRACK_H = 32;     // the slider itself
 constexpr int16_t SOUND_FOOT_GAP = 8;
+constexpr int16_t SOUND_STEP_W = 44;      // the set before, and the one after
 }  // namespace
 
 int16_t SettingsApp::gridRowPitch() const {
@@ -137,8 +140,11 @@ Rect SettingsApp::nearbyRect()    const { return gridCell(0, 1); }
 Rect SettingsApp::newsRect()      const { return gridWide(1); }
 Rect SettingsApp::findAlertRect() const { return gridCell(2, 0); }
 Rect SettingsApp::whoIsHereRect() const { return gridCell(2, 1); }
+Rect SettingsApp::hearRect() const {
+    return shownHear_ == HearNearby::Can::Hear ? Rect{0, 0, 0, 0} : gridWide(3);
+}
 Rect SettingsApp::nearbyNotesRect() const {
-    const Rect above = whoIsHereRect();
+    const Rect above = shownHear_ == HearNearby::Can::Hear ? whoIsHereRect() : hearRect();
     const int16_t y = static_cast<int16_t>(above.y + above.h + 8);
     return Rect{SETTINGS_MARGIN, y, static_cast<int16_t>(panelW_ - SETTINGS_MARGIN * 2),
                 static_cast<int16_t>(panelH_ - y)};
@@ -177,10 +183,36 @@ Rect SettingsApp::brightRect() const {
  * Do not restate those numbers anywhere else. Derive them, as gen_screens.py
  * now does, or the next reader inherits the same lie. */
 Rect SettingsApp::muteRect() const {
-    return Rect{SETTINGS_MARGIN, SETTINGS_TOP,
-                static_cast<int16_t>(panelW_ - SETTINGS_MARGIN * 2),
-                gridRowHeight()};
+    /* Half of its row where there is a choice of sets: that takes the test
+     * buttons' row, and "Say hello" comes up beside this one. */
+    const int16_t w = SoundSets::offered()
+        ? static_cast<int16_t>((panelW_ - SETTINGS_MARGIN - SETTINGS_GAP - SETTINGS_GAP) / 2)
+        : static_cast<int16_t>(panelW_ - SETTINGS_MARGIN * 2);
+    return Rect{SETTINGS_MARGIN, SETTINGS_TOP, w, gridRowHeight()};
 }
+
+#if GUME_SOUND_SETS
+/* Which set of sounds plays: the row under the volume, in a build that
+ * carries more than one. The name in the middle is the test button. */
+Rect SettingsApp::soundSetRow() const {
+    const Rect v = volumeRect();
+    return Rect{SETTINGS_MARGIN, static_cast<int16_t>(v.y + v.h + SOUND_GAP),
+                static_cast<int16_t>(panelW_ - SETTINGS_MARGIN * 2), gridRowHeight()};
+}
+Rect SettingsApp::soundSetBackRect() const {
+    const Rect r = soundSetRow();
+    return Rect{r.x, r.y, SOUND_STEP_W, r.h};
+}
+Rect SettingsApp::soundSetOnRect() const {
+    const Rect r = soundSetRow();
+    return Rect{static_cast<int16_t>(r.x + r.w - SOUND_STEP_W), r.y, SOUND_STEP_W, r.h};
+}
+Rect SettingsApp::soundSetRect() const {
+    const Rect r = soundSetRow();
+    return Rect{static_cast<int16_t>(r.x + SOUND_STEP_W + SETTINGS_GAP), r.y,
+                static_cast<int16_t>(r.w - 2 * (SOUND_STEP_W + SETTINGS_GAP)), r.h};
+}
+#endif
 
 /* The slider TRACK, with its caption in the SOUND_CAPTION_H above it.
  *
@@ -198,16 +230,20 @@ Rect SettingsApp::volumeRect() const {
 }
 
 Rect SettingsApp::testCueRect() const {
+#if GUME_SOUND_SETS
+    return soundSetRect();
+#else
     const Rect v = volumeRect();
     const int16_t colW = static_cast<int16_t>(
         (panelW_ - SETTINGS_MARGIN - SETTINGS_GAP - SETTINGS_GAP) / 2);
     return Rect{SETTINGS_MARGIN,
                 static_cast<int16_t>(v.y + v.h + SOUND_GAP), colW,
                 gridRowHeight()};
+#endif
 }
 
 Rect SettingsApp::testVoiceRect() const {
-    const Rect a = testCueRect();
+    const Rect a = SoundSets::offered() ? muteRect() : testCueRect();
     return Rect{static_cast<int16_t>(SETTINGS_MARGIN + a.w + SETTINGS_GAP),
                 a.y, a.w, a.h};
 }
@@ -316,7 +352,7 @@ void SettingsApp::renderDeviceTab(GameHost& host) {
      * forward. One way round, undoing a tap would mean going through every
      * other theme. */
     snprintf(label, sizeof(label), "< %s >",
-             tr(Ui::themeName(static_cast<Ui::Theme>(board.themeMode()))));
+             Ui::themeWord(static_cast<Ui::Theme>(board.themeMode())));
     Ui::drawButton(tft, themeRect(), label,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
     /* LANDSCAPE and PORTRAIT on screen, Horizontal and Vertical in the code.
@@ -425,6 +461,19 @@ void SettingsApp::renderNearbyTab(GameHost& host) {
     tft.setTextDatum(TL_DATUM);
     if (!admin) {
         tft.drawString(tr("Settings locked. Only Admin can change."), notes.x, notes.y, Ui::Type::Caption);
+        return;
+    }
+    if (shownHear_ != HearNearby::Can::Hear) {
+        /* On, and deaf: what is in the way says more than what the beacon
+         * does, and takes its place (issue 437). */
+        Ui::drawButton(tft, hearRect(), tr(HearNearby::words(HearNearby::Words::Button)), Ui::warning(),
+                       Ui::outline(), Ui::onFill(Ui::warning()), false, Ui::Type::Text);
+        tft.setTextColor(Ui::text(), Ui::bg());
+        tft.setTextDatum(TL_DATUM);
+        const int16_t y = Ui::drawLines(tft, tr(HearNearby::words(HearNearby::Words::Why)), notes.x, notes.y,
+                                        notes.w, 12, Ui::Type::Caption);
+        Ui::drawLines(tft, tr(HearNearby::words(HearNearby::Words::Never)), notes.x, y, notes.w, 12,
+                      Ui::Type::Caption);
         return;
     }
     tft.drawString(tr("Beacon lets consoles in the room see this one."), notes.x, notes.y,
@@ -640,8 +689,18 @@ void SettingsApp::renderSoundTab(GameHost& host) {
 
     const uint16_t testFill = live ? Ui::accent() : Ui::shade(Ui::panel(), 80);
     const uint16_t testInk = live ? Ui::onFill(testFill) : Ui::muted();
+#if GUME_SOUND_SETS
+    /* Live while muted, but for the sample: a set can be chosen in silence. */
+    const uint16_t stepFill = (admin && present) ? Ui::panel() : Ui::surface();
+    const uint16_t stepInk = (admin && present) ? Ui::text() : Ui::muted();
+    Ui::drawButton(tft, soundSetBackRect(), "<", stepFill, Ui::outline(), stepInk, false, Ui::Type::Text);
+    Ui::drawButton(tft, soundSetOnRect(), ">", stepFill, Ui::outline(), stepInk, false, Ui::Type::Text);
+    snprintf(label, sizeof(label), tr(SoundSets::controlText()), tr(SoundSets::name(board.soundSet())));
+    Ui::drawButton(tft, soundSetRect(), label, testFill, Ui::outline(), testInk, false, Ui::Type::Text);
+#else
     Ui::drawButton(tft, testCueRect(), tr("Test sound"), testFill,
                    Ui::outline(), testInk, false, Ui::Type::Text);
+#endif
     Ui::drawButton(tft, testVoiceRect(), tr("Say hello"), testFill,
                    Ui::outline(), testInk, false, Ui::Type::Text);
 

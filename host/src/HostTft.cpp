@@ -251,6 +251,45 @@ void TFT_eSPI::blendReal(int32_t px, int32_t py, uint16_t color, uint8_t a) {
     edgeShape_[i] = shape_;
 }
 
+/* What blendReal() does to each pixel at full coverage, with what is the same
+ * along the row worked out once: a flag on a television is a quarter of a
+ * million pixels, and the Raspberry Pi Zero W has no divide instruction. */
+void TFT_eSPI::solidRow(int32_t px, int32_t py, const uint16_t* colours, int32_t count) {
+    const int32_t d = scale_;
+    int32_t left = vpX_, top = vpY_, right = vpX_ + vpW_, bottom = vpY_ + vpH_;
+    if (vpDatum_) {
+        px += vpX_ * d;
+        py += vpY_ * d;
+    }
+    if (clipOn_) {
+        left = std::max<int32_t>(left, clipX_);
+        top = std::max<int32_t>(top, clipY_);
+        right = std::min<int32_t>(right, clipX_ + clipW_);
+        bottom = std::min<int32_t>(bottom, clipY_ + clipH_);
+    }
+    const int32_t pw = static_cast<int32_t>(frameW_) * d, ph = static_cast<int32_t>(frameH_) * d;
+    const bool turned = rotation_ != 1 && rotation_ != 3;
+    left = std::max<int32_t>(left, 0);
+    top = std::max<int32_t>(top, 0);
+    right = std::min(right * d, turned ? ph : pw);
+    bottom = std::min(bottom * d, turned ? pw : ph);
+    if (py < top * d || py >= bottom) return;
+    const int32_t from = std::max(px, left * d), to = std::min(px + count, right);
+    if (from >= to) return;
+    int32_t at = 0, step = 0;
+    switch (rotation_) {   // toFrame()'s transforms, at the real resolution
+        case 1: at = py * pw + from; step = 1; break;
+        case 3: at = (ph - 1 - py) * pw + pw - 1 - from; step = -1; break;
+        case 2: at = from * pw + pw - 1 - py; step = pw; break;
+        default: at = (ph - 1 - from) * pw + py; step = -pw; break;
+    }
+    ++frameGen_;
+    for (int32_t i = from; i < to; ++i, at += step) {
+        frame_[static_cast<size_t>(at)] = colours[i - px];
+        edgeAlpha_[static_cast<size_t>(at)] = 0;
+    }
+}
+
 void TFT_eSPI::beginShape(uint32_t a, int32_t b, int32_t c, int32_t d, int32_t e, int32_t f,
                           int32_t g) {
     uint32_t h = 2166136261u;   // FNV-1a over the shape's words

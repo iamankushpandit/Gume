@@ -15,6 +15,7 @@
 #include "BoardConfig.h"
 #include "engine/AppRegistry.h"
 #include "ui/Lang.h"
+#include "ui/LangText.h"
 #include "ui/Stops.h"
 #include "ui/LauncherIcons.h"
 #include "ui/ScaledRenderer.h"
@@ -98,7 +99,7 @@ void drawCentred(Ui::Renderer& tft, const char* text, int16_t cx, int16_t y, int
  * version has the hint alone. Where the two do not fit side by side, the
  * hint gives way first. */
 constexpr int16_t VERSION_GAP = 12;   // the dot and the air either side of it
-void drawHintRow(Ui::Renderer& tft, uint8_t version, int16_t cx, int16_t y, int16_t w) {
+void drawHintRow(Ui::Renderer& tft, uint8_t version, bool firstVersion, int16_t cx, int16_t y, int16_t w) {
     const char* hint = Lang::tr("Tap to start");
     const uint16_t ink = Ui::muted();
     tft.setTextColor(ink, Ui::bg());
@@ -111,7 +112,11 @@ void drawHintRow(Ui::Renderer& tft, uint8_t version, int16_t cx, int16_t y, int1
     char number[4];
     snprintf(number, sizeof(number), "%u", static_cast<unsigned>(version));
     char said[32];
-    snprintf(said, sizeof(said), Lang::tr("Version %s"), number);
+    if (firstVersion) {
+        LangText::copy(said, sizeof(said), Lang::tr("First version"));
+    } else {
+        snprintf(said, sizeof(said), Lang::tr("Version %s"), number);
+    }
     const int16_t vw = static_cast<int16_t>(tft.textWidth(said, Ui::Type::Caption));
     const int16_t room = static_cast<int16_t>(w - vw - VERSION_GAP);
     char shown[64];
@@ -211,7 +216,7 @@ void SplashScreen::renderStatic(GameHost& host) {
     const int16_t textW = static_cast<int16_t>(w - 16);
     drawCentred(tft, Lang::tr(app_->title()), l.cx, l.titleY, textW, 4, 2, Ui::text());
     drawCentred(tft, Lang::tr(app_->subtitle()), l.cx, l.subY, textW, 2, 1, Ui::muted());
-    drawHintRow(tft, app_->version(), l.cx, l.hintY, textW);
+    drawHintRow(tft, app_->version(), app_->firstVersion(), l.cx, l.hintY, textW);
     drawFooter(tft, l.cx, l.footY);
 
     tft.fillRoundRect(l.barX, l.barY, l.barW, BAR_H, BAR_H / 2, Ui::surface());

@@ -4,11 +4,11 @@
 [![Pages](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml/badge.svg)](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml)
 [![Flash in browser](https://img.shields.io/badge/flash%20in%20browser-Web%20Serial-6f42c1)](https://iamankushpandit.github.io/Gume/)
 [![Version](https://img.shields.io/badge/version-5.17.0--SNAPSHOT-9a6700)](CHANGELOG.md)
-[![Games](https://img.shields.io/badge/games-53-2d7d9a)](#the-games)
+[![Games](https://img.shields.io/badge/games-56-2d7d9a)](#the-games)
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-97.9%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-99.5%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -36,7 +36,7 @@ questions, ideas and feedback, in public, where the next person finds them.
 
 - **Thirteen new games since 5.14** -- Pencil Math, Sign ABC, Circuits, Word
   Search, Mancala, Mosaic, Mirabble, Vepoly, Spanish, Crossword, Botany, Human Body and Animals -- and the
-  launcher lists all 53 from A to Z, with a rail of letters to jump to and
+  launcher lists every game from A to Z, with a rail of letters to jump to and
   a search at the top of it: type a few letters, open the game from what is
   found.
 - **Braino on a television.** A Raspberry Pi Zero W, WH or Zero 2 W becomes
@@ -46,8 +46,8 @@ questions, ideas and feedback, in public, where the next person finds them.
 - **Games from a card.** Most consoles play games somebody else made, from
   a microSD card, with no restart. The administrator sees them first and
   decides who else may play. See [Games from a card](#games-from-a-card).
-- **Five languages.** The screens come in English, Spanish, French, Hindi
-  and Russian, and on the Raspberry Pi, the RG40XX V and Android the games
+- **Six languages.** The screens come in English, Spanish, French, Hindi,
+  Russian and Brazilian Portuguese, and on the Raspberry Pi, the RG40XX V and Android the games
   do too.
 - **The Attaky Cyber Deck Plus is a full product**, installed like any other
   board, and Braino also runs, experimentally, on the Meta Portal+ and a
@@ -66,7 +66,7 @@ questions, ideas and feedback, in public, where the next person finds them.
 What else is new, what was fixed and what to know before updating is in
 [CHANGELOG.md](CHANGELOG.md).
 
-A 53-game learning console for young players. Hand it over and it boots into
+A 56-game learning console for young players. Hand it over and it boots into
 learning games and nothing else. One console, on multiple platforms:
 
 ## Pick your device
@@ -100,9 +100,9 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 
 | | |
 |---|---|
-| Games | 53 |
-| Flash | 3,593,973 / 3,670,016 bytes of the app partition (**97.9%**) |
-| RAM | 103,612 / 327,680 bytes (**31.6%**) |
+| Games | 56 |
+| Flash | 3,651,653 / 3,670,016 bytes of the app partition (**99.5%**) |
+| RAM | 101,964 / 327,680 bytes (**31.1%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -589,10 +589,13 @@ No, and under it the kinds of console that do play it.
 | **Whack** | quick taps anywhere on the screen | the RG40XX V, the Raspberry Pi on a TV |
 | **Crossword** | typing | the RG40XX V |
 | **State Flags**, **State Maps** | room for their flags and outlines | the ESP32 boards and the Attaky deck, which leave them out |
+| **Mix Bag** | room for its questions | the ESP32 boards and the Attaky deck, which leave it out |
+| **Body Systems** | room for its questions and drawings | the ESP32 boards and the Attaky deck, which leave it out |
+| **Likho** | room for its letters | the ESP32 boards and the Attaky deck, which leave it out |
 
 A game also says whether it needs a colour screen (Color Mix, Shapes, Flags,
-State Flags, Mosaic, Ludo, Cinnamon) or a fast one (Trace, Cursive, Maze,
-Whack, Cinnamon, Piano). Every console today has both. Odd One does not need
+State Flags, Mosaic, Ludo, Cinnamon) or a fast one (Trace, Cursive, Likho,
+Maze, Whack, Cinnamon, Piano). Every console today has both. Odd One does not need
 colour: where its odd card differs only by colour, it has a hole in its middle
 as well, drawn on a screen without colour and in the Colour-safe theme.
 
@@ -600,22 +603,27 @@ On a Raspberry Pi the phone is the controller, and its touch pad draws and
 its keyboard types, so Trace, Cursive and Crossword stay. Tablets and the
 PC build have a touchscreen or a mouse and play every game. The ESP32
 boards, the Attaky Core among them, have a touchscreen too and dim none, but
-their image leaves two games out.
+their image leaves five games out.
 
-**Why the ESP32 boards come without State Flags and State Maps.** An ESP32
-board has 4 MB of flash, and Braino's part of it is 3.5 MB. The 53 games,
+**Why the ESP32 boards come without five of the games.** An ESP32
+board has 4 MB of flash, and Braino's part of it is 3.5 MB. The 53 games of 5.16,
 their maps, flags and word lists, five languages and the two radios filled
 99.6% of that, so nothing new fitted beside them. Running games from a card
 needs a small program of its own on the board, about 81 KB, and the only way
 to find that room is for the board's image to carry fewer built-in games. So
-the ESP32 images leave out two: **State Flags** and **State Maps**, whose
+the ESP32 images leave out **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
-and the card-game program in, the image is 97.9% of its space. Both are still listed on those boards:
+and the card-game program in, the image is 99.5% of its space. All five games are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
 says the game is not on this console, that it was removed to optimize it, and
-which consoles it is now available on. Neither game is gone. Both are in the image of every console
-with the room for them: the Raspberry Pi, the RG40XX V, the Android tablets
-and the PC build. US States, the third of the set, stays on every board.
+which consoles it is now available on. US States, the third of the set, stays
+on every board.
+
+**Mix Bag**, **Body Systems** and **Likho** are the other three. They came after them, and a
+new game is made for the consoles where memory is not an issue, so the room that
+is left on a board stays for what every player there uses. None of the five is
+gone: they are in the image of the Raspberry Pi, the RG40XX V, the Android tablets
+and the PC build.
 
 ### Numbers and early maths
 
@@ -648,13 +656,14 @@ and the PC build. US States, the third of the set, stays on every board.
 | **Spanish** | First words of Spanish, both ways round: the Spanish word, pick what it means; the English, pick the Spanish. Ten levels, one topic each: hello and goodbye, the numbers to ten, colors, animals, family, food, the body, school and home, the days of the week, and all of them mixed. Every answer, right or wrong, is followed by the pair (*el perro = the dog*) and one line of grammar for the topic, such as a color coming after the thing it describes | An elementary-school vocabulary, 91 words with their accents, and the nouns with their article, because *el* or *la* is part of the word in Spanish. The wrong answers are the other words of the same topic, which are the ones a beginner mixes up. Each player's level is kept between visits and moves up or down with their answers, and every word comes up both ways before any repeats |
 | **Botany** | A whole course about plants: 390 questions over sixteen levels, each building on the last -- the parts of a plant (with a drawn plant and an arrow at its flower, leaf, stem or root) and what each part does; what plants need and why; seeds and growing; water's journey from root hairs to the leaves; making food from light; using food, day and night; flowers and pollen; fruits and seeds on the move; life cycles; plant groups, from flowering plants and conifers to ferns and mosses; plants and their habitats; food chains; the parts we eat (*Which part of a potato do we eat?*); plants in our lives; and amazing plants. Every answer, right or wrong, is followed by a line or two saying why | How a plant works as one living thing, and why: from naming its parts up through photosynthesis and respiration in simple words, water rising through a stem, pollination, seed dispersal and adaptations to desert, rainforest, pond and mountain. The wrong answers are the mistakes people make -- a potato is always offered as a root, and Spanish moss as a moss. Each player's level is kept between visits and moves up or down with their answers, and every question of a level comes up before any repeats |
 | **Human Body** | A whole course in how the body works, 325 questions over twelve levels that each build on the last: the five senses; what each organ does; where the organs are; the skeleton's sixteen main bones by name, the longest and the smallest, and how many there are; what bones do and the four kinds of bone; muscles, tendons, ligaments and joints, and how a move goes from brain to nerve to muscle to bone; breathing, step by step down to the air sacs; the heart, its chambers and valves, and what blood is made of; food's journey and the kinds of teeth; the brain, nerves, reflexes, and how seeing, hearing and touch reach the brain; skin, hair, healing and growing; and staying healthy, with true-or-false facts. A body outline stands beside every question, with its skeleton inside on the bones levels and for any bone or joint: where-is-it questions light a part to name, and every other question lights its part once answered. Every answer, right or wrong, is followed by a line saying why | The body as parts that each have a job and a place, the journeys of air, blood, food, light, sound and a touch put in order step by step, both ways round, and the habits that keep it well. The wrong answers are the real mix-ups: the parts nearest the lit one, the jobs of its neighbours, the other steps of the same journey. Each player's level is kept between visits and moves up or down with their answers, and every question of a level comes up before any repeats |
+| **Body Systems** | How the body's systems work as a team, 238 questions over twelve levels: meet the systems; bones; muscles; breathing; heart and blood; digestion; nerves; skin and senses; kidneys and water; defences; hormones; and all of them together. Each level opens with its system over the body in its own colour, with something travelling through it -- air, blood, food, a message. Then most questions are done with the hands: follow the blood, the food or a germ by tapping where it goes next on the body; put the steps of a journey in order; find the system for a job; find the part that does not belong. A wrong tap is marked and the question goes on, nothing is timed, and every answer is followed by a line saying why. Lying down and upright | The body as a team, where Human Body is its parts: which system does a job, what comes next in a journey, and what three systems do together to run, eat or fight a cold. The wrong answers are the real mix-ups: the neighbour on the way, the system that helps but does not do the job, the next step taken too early. Each player's level is kept between visits and moves up or down with their first try, and every question of a level comes up before any repeats |
 | **Animals** | A whole course on how animals live: 366 questions over fourteen levels, each building on the last. The six groups (*What kind of animal is a whale?*); babies and how parents care for them; body parts and their jobs; what makes a group a group, and the tricky ones -- whale, bat, penguin, platypus; how animals move and breathe; what they eat; their senses; homes and habitats; fitting in -- camouflage, hibernation, migration, keeping warm and cool; food chains and webs; life cycles of the frog, the butterfly and the chicken; how animals talk to each other; keeping animals safe -- endangered, extinct and how to help; and amazing animals. Every answer, right or wrong, is followed by one plain sentence saying why | How animals are sorted and why, and how each one's body, food and home fit together. The wrong answers are the mistakes players make -- a whale offered as a fish, a bat as a bird, a frog as a reptile -- and never a second right answer. Each player's level is kept between visits and moves up or down with their answers, and every question of a level comes up before any repeats |
 | **Elements** | **Explore** the real 118-cell periodic table, every square coloured by its family, with a key in the chart's empty corner that says in plain words what the colour means; tap the key to light up one group -- the gases, the liquids, the solids, or a family -- and dim the rest. A line goes round each family's whole area, as on a printed chart, a gas has a folded corner and a liquid waves along its foot, all with nothing picked, and a line under the chart says so. On a bigger screen each square also shows its atomic number, and on a television its name. Tap any square to read what it is and where you have met it, and to watch its atom: the nucleus with its protons and neutrons, and every electron going round on its own shell (silver's 2, 8, 18, 18 and 1); **Quiz** is a course of nine levels: the 26 famous elements' names, then their symbols and states, then where they sit and their protons; the 63 common elements the same ways, with families and which element comes next; then all 118, names and then places -- row, column and family; then all of it. **Level** follows the player, or pins the easy, common or whole table | The periodic table as a place rather than a list — a player who has never taken chemistry can find Oxygen on the chart, learn that Helium is what makes balloons float, and never be asked about an element they have not seen |
 | **Circuits** | A half-built circuit, a tray of parts and a Power button: fill the sockets, switch on, and see what the circuit does — bulbs glow bright or dim, live wires light up, a short circuit shows red. Twelve levels, from the first idea to the last: close the loop; find the gap that matters; what conducts (a coin, a nail) and what does not (an eraser, a stick); add a switch; add the bulb, and find out that wire alone is a short circuit; two bulbs on one path, then a path each; cells in a row, the right way round; a switch for one path only; resistors that protect a bulb from 6, 9 and 12 V; Ohm's law, read on an ammeter; and resistors side by side. A circuit that does not work is told why (*"Too dim: the bulbs share one path"*), and after three tries the course shows one way | What a circuit is, and then how to design one: closed loops, conductors and insulators, series and parallel, voltage, current and resistance, as far as *amps = volts / ohms*. The answer is built rather than picked from four, and it is judged by working the circuit out, so any design that does the job is right. Each player's level is kept |
 | **Piano** | One octave, C to C, with the note name on every key; tap or hold a key and it sounds for as long as you hold it | The first thing here with no right answer — a young player can make something rather than be tested on it, and the note names are on the keys so the naming comes for free |
 | **Chess** | The full rules, against a friend or against the console — on one device, on two in the same room over Bluetooth, or on your own at Easy or Medium. Tap a piece and every square it may legally move to is ringed, including castling and en passant. Check and checkmate are called out, and so are the draws, each with its reason: stalemate, too few pieces to mate with, and fifty moves without a capture. Captured pieces are shown for both sides, the game is remembered if you put the device down, and either player can end one nobody can finish | Learning chess by seeing what is legal rather than being told when you are wrong — and the one game here two people play against each other — or, on your own, an opponent that is beatable on purpose |
 | **Sea Battle** | Battleships on an 8x8 sea, for two players — passing one console, or against another in the room over Bluetooth. Your fleet is shuffled for you; hunt theirs a square at a time, watching your own sea take damage beside the board | Deduction with a memory: every miss narrows the search, and a young player works out that hits come in lines long before anyone explains it |
-| **Cursive** | Joined-up handwriting, traced with a finger: capitals, lowercase, and forty-nine short words a young player knows, covering every letter but q. A word is one unbroken stroke, not a letter at a time, with the stroke order a hand actually uses, drawn a third larger than the first version because young players found it too small to follow. A numbered arrow beside each stroke shows where it starts and which way it goes, the way a handwriting workbook marks it. Five stages: small letters, capitals and joined words, each finished by tracing it through; then less help, with no arrows; then from memory, with only the start ring and the next dot. Every tab is open at every stage, and each player's stage is kept between visits. The score counts how much has been practised and never stops going up | Cursive is a different skill from printing, not a decoration on it — the joins are the skill, and there is nothing here to win or lose, only practice |
+| **Cursive** | Joined-up handwriting, traced with a finger: capitals, lowercase, and forty-nine short words a young player knows, covering every letter but q. A word is one unbroken stroke, not a letter at a time, with the stroke order a hand actually uses, drawn a third larger than the first version because young players found it too small to follow. A numbered arrow beside each stroke shows where it starts and which way it goes, the way a handwriting workbook marks it, and as in Trace a ball shows the way once and a copy stands where the hand does not cover it -- of a word, the part being written. Five stages: small letters, capitals and joined words, each finished by tracing it through; then less help, with no arrows; then from memory, with only the start ring and the next dot. Every tab is open at every stage, and each player's stage is kept between visits. The score counts how much has been practised and never stops going up | Cursive is a different skill from printing, not a decoration on it — the joins are the skill, and there is nothing here to win or lose, only practice |
 | **Ludo** | The classic race round the cross-shaped board for two to four — on one console, where each seat is a player or the computer at Easy or Normal, or across up to four consoles in the same room over Bluetooth, with computers filling any empty seats. A 6 brings a token out and rolls again, three 6s in a row lose the turn, landing on a lone token sends it home, and two tokens together make a block nobody can pass. The tokens that can move light up and a tap picks the nearest one; when there is only one move it plays itself. Every colour has its own shape as well, so the game works for a young player who cannot tell red from green, and it is remembered if you put the device down | Counting on from where you stand, and the first real decisions about risk — whether to run a token home or wait on a safe square — against a computer that plays fair: it cannot choose its dice any more than you can |
 | **Backgammon** | The race for two, with the full rules — on one console, against the computer, or against another console in the room over Bluetooth. Roll, tap a checker and the points it can reach light up; take a move back with Undo until you press Done. Every forced-move rule is enforced — as many dice as possible, the higher die when only one can be played — and a game ends as a single, a gammon or a backgammon. The pip count shows how far each side has to go, and the game is remembered if you put the device down | Counting and adding on every turn, then the first real strategy: when to run, when to hold a point, and when a blot is worth the risk |
 | **Mirabble** | A crossword game with letter tiles, for two — on one console, against the computer, or against another console in the room over Bluetooth. Tap a tile on your rack, tap a square; Play shows what the word will score before you press it. An 11×11 board of Braino's own design with bonus squares for a letter or a whole word counted twice or three times, and all seven tiles in one turn is a *Mirabble*, worth 30 more. The console knows 80,368 words -- every word of two to eight letters in the public-domain ENABLE list -- and a word it does not know is still allowed, after it names the word and asks "Play it anyway?". The computer plays only words it knows and misses some on purpose. Swap tiles or pass when nothing fits, and the game is remembered if you put the device down | Spelling and vocabulary, with arithmetic on every turn: which letters are worth most, and where a short word scores more than a long one |
@@ -674,6 +683,7 @@ letter, so what a player misses comes back: see
 | **Cinnamon** | Repeat the colour sequence, over six levels: one step at a time, then quicker, then a new sequence every round so it cannot be learned by heart, then the same at speed, then backwards, last pad first, and backwards with a new sequence every round | Working memory and sustained attention, then holding a sequence well enough to turn it round. Each player's level is kept between visits and moves on rounds of four steps or more repeated correctly; the pace never reaches three flashes a second |
 | **Memory** | Match pairs face-down, over eight levels: six cards, eight, twelve, sixteen, twenty, the full board of 24, look-alike faces (*O* and *Q*, *6* and *9*), and pairs that belong together rather than match (*G* with *g*, *7* with *3+4*) | Visual working memory. The faces change every board, each player's level is kept between visits, and a board cleared in no more than two moves a pair moves the player on |
 | **Odd One** | "Tap the one that is different", over eight levels: a different colour, then a different shape, size and turn, each on its own; any of them without saying which; a colour only a shade away; one difference hidden among cards that differ in a way that does not matter; and the smallest steps | Categorisation — spotting the attribute that doesn't fit, then holding on to the one that matters while others vary. Each player's level is kept between visits and moves up or down with their answers, and the odd card can be bigger or smaller, upside down or the right way up, so no rule but looking finds it. Two modes: *Timed* races the clock and shows each right answer's time beside the player's fastest at that level as two bars, and how far behind or ahead of it they were; *Practice* has no clock and a Next button. In the Colour-safe theme, and on a screen without colour, a card that differs only by its colour has a hole in its middle as well, so every level can be answered |
+| **Mix Bag** | Questions from all the quizzes, one after another: a sum, then a clock, then a planet. Each says which quiz it is from and has four answers. It has ten levels of its own: at the first, every question comes at the player's own level in its quiz, and each level up asks all of them one harder. The subjects take turns, no quiz comes twice running, and a question missed comes back later. **Practice** has no clock and waits for a press; **Timed** is as many as you can get in two minutes. The fifth wrong answer ends either; the score is how many were right, on a chart of right out of asked in each subject, with a page of the last thirty days behind it. Quizzes hidden from a player are not asked | Remembering something once the lesson is over: mixed questions are harder than ten of a kind, because each one has to be recognised before it can be answered. Played on the Raspberry Pi, the RG40XX V, Android and the PC build; left out of the ESP32 boards and the Attaky deck for room. |
 | **Shapes** | Match four shapes to four targets, over seven levels that each ask something new about a shape: its outline, in any colour (*"purple star"*); the **lookalikes** a young player calls circle and square (oval, rectangle, diamond, trapezium, parallelogram, kite); how many **sides** it has; its **name**, with none on the picture; its outline **turned**; **concave or convex**, with the word on the row; and the sides of any shape, stars and the cross included | Holding two attributes in mind at once, then shape vocabulary a young player can use: that a hexagon is a hexagon because it has six sides, that an oval is not a circle, that a triangle is still a triangle upside down, and that concave and convex are the names for bending in and bulging out. Each player's level is kept between visits and moves on a round with no wrong match, every shape of a level comes up before any repeats, and a shape matched wrongly comes back a few shapes later |
 | **Color Mix** | Mixing paint, over six levels: the first mixes (*red + yellow*), lighter and darker with white or black, the same mixes backwards (*red + ? = pink*), the colours between a primary and its neighbour, opposite colours that make brown, and last mixing light, where red and green make yellow | Colour theory, and that mixing is predictable — then that it can be run backwards, and that light does not mix like paint. Each player's level is kept between visits and moves up or down with their answers, every question of a level comes up before any repeats, and the wrong buttons are the colours a mix is mistaken for — another mix sharing one of its colours, darker for lighter, and for light, what the same two make as paint |
 | **Microku** | 2×2 up to 6×6 grids | Constraint reasoning, scaled to a player's level |
@@ -681,7 +691,8 @@ letter, so what a player misses comes back: see
 | **Maze** | Drag a dot to the exit | Fine motor control and route planning |
 | **Whack** | Tap the smiles before they vanish | Reaction time and visual scanning |
 | **Tic-Tac-Toe** | Two players | Turn-taking and blocking |
-| **Trace** | Trace uppercase, lowercase, digits and fifty-four short printed words following dots. A numbered arrow beside each stroke, outside the letter, shows where it starts and which way it goes, with an extra arrow at a sharp turn like the top of an A. Words are spelled out of the same lowercase letters, so a young player writes 'cat' with the strokes they practised on c, a and t. Six stages: capitals, small letters, numbers and words, each finished by tracing it through; then less help, with no arrows; then from memory, with only the start ring and the next dot. Every tab is open at every stage, and each player's stage is kept between visits | Letter formation and stroke order, with Again and Next controls so a player can repeat any character, then putting letters together into words |
+| **Trace** | Trace uppercase, lowercase, digits and fifty-four short printed words following dots. A numbered arrow beside each stroke, outside the letter, shows where it starts and which way it goes, with an extra arrow at a sharp turn like the points of an M. Letters and digits begin where they begin in school, at the top, with the strokes in the order published handwriting guides give. The first time, each player says which hand they use, from pictures: a small copy of the letter then stands where that hand is not, green for what is done and yellow for where to go next, and all the buttons stand on the hand's side, where they sleep while somebody traces and for half a second after. Before the first touch a ball runs the whole way once. A press on the copy asks again; Cursive uses the same answer, and Guest is asked each time. Words are spelled out of the same lowercase letters, so a young player writes 'cat' with the strokes they practised on c, a and t. Six stages: capitals, small letters, numbers and words, each finished by tracing it through; then less help, with no arrows; then from memory, with only the start ring and the next dot. Every tab is open at every stage, and each player's stage is kept between visits | Letter formation and stroke order, with Again and Next controls so a player can repeat any character, then putting letters together into words |
+| **Likho** | Learn to write Hindi by tracing it. It is a first version. Four parts, each behind a picture of what is in it: the letters, thirteen vowels and then thirty-nine consonants; the matras, which are the signs a vowel becomes beside a consonant; the barakhadi, where a player picks a letter and writes it with every matra; and thirty-two everyday words. Every letter is written stroke by stroke, with a numbered arrow beside each stroke; the line on top always comes last, but for the dot below ड़ and ढ़, and a curve is one stroke. The order of the strokes follows two teachers who write them by hand on video, one the letters and one the matras: their order and direction alone, none of their drawings. Neither shows the sign ँ, whose order is this project's own, and `tools/hindi_strokes.py` lists the few letters written another way on purpose. A matra comes in steps: the vowel, its sign beside a letter already there, the whole syllable, then the sign with other letters. The barakhadi has a row for thirty-seven letters, 459 signs in all, *ka kaa ki kee* and so on to *kah*, a row at a time: a row written is marked with a bar, one left in the middle opens again at the same sign, and the next letter follows. It leaves out ङ and ञ, which stand alone in no word of Hindi today, and the sign ृ on the letters Hindi does not write it with. Every matra is written after its letter, the short i too, although it stands before it. A word is written a syllable at a time, then one line over all of it, and its meaning stands beside how it is read: *ghar: house*. How a letter is read is spelled the way the console's language spells. It asks which hand a player uses, as Trace does, and keeps the same answer. Nine stages: vowels, consonants, matras in three parts, four rows of the barakhadi, words, then less help, then from memory. Played on the Raspberry Pi, the RG40XX V and Android; left out of the ESP32 boards and the Attaky deck for room. | Writing Hindi by hand: the shape of each letter and the order of its strokes, how a vowel changes its form beside a consonant, and putting syllables together into words. Each player's stage is kept between visits |
 | **GRE Words** | **Study** flips a card to its meaning and an example; **Quiz** asks over six levels: pick the meaning, with the wrong ones another part of speech; pick it from four of the same part of speech; pick the word from its meaning; pick the word that fills the gap in its own sentence; tell a word from its look-alikes, the words beside it in the alphabet; and all of them mixed | 250 GRE-level words: uncommon ones, such as *laconic* and *ephemeral*, met more in books than in talk. Each player's level is kept between visits and moves up or down with their quiz answers, every word comes up before any repeats, and a word missed or marked *Didn't* comes back a few words later |
 | **Crossword** | A small crossword made fresh each time from everyday words, each asked by a clue a parent would give ("A pet that barks."). Press a word's squares, or the clue to go to the next word; a row of letter tiles under the grid holds that word's letters, shuffled, and pressing one puts it in the next square. A right word turns green and stays, a wrong one shows red and its letters go back. Eight levels: two crossing words, then three and four; extra tiles that are not in the word; five words; longer words; six; and a grid of seven. **Hint** fills a square. A puzzle finished with no more than one slip counts towards the level | Reading a short clue and spelling the answer: choosing the right letters among a few and putting them in order, with the crossing letters as a check. Each player's level is kept |
 | **Word Search** | Every word in the list is hidden in a grid of letters: drag from its first letter to its last, or tap one end and then the other. Eight levels, each a bigger grid or a new way for a word to run: across only in a 5×6 grid; down as well; longer words; the downward slant; both slants; backwards and upwards; every one of the eight ways; and an 8×10 grid of eight words. A line that is not a word flashes red, and **Hint** lights a word's first letter. A word found shows what it names: box after box along it the letter is scratched away, as on a scratch card, and a picture comes out from under it, so LEG is three legs. All 159 words have their own; a press brings the letters back at once, and one on another letter goes straight on with the next word. A puzzle cleared with no more than one slip counts towards the level, and six dots and a number say how many more the next level takes. **No list** deals the same grids and says how many words are hidden, an empty line for each, but not which: any real word of three letters or more counts, hidden there or not, and Done lights the ones that were missed; it has a level of its own. Two players can pass one console and take turns instead, over four words, each with a colour and a shape of their own: a word marked exactly is a point, one marked with extra letters goes to the other player, and two each is a draw. It plays upright as well as on its side, with the words under the grid | Visual scanning and spelling: holding a word in mind while the eye sweeps rows, columns and diagonals for it, and reading a word backwards. Each player's level is kept |
@@ -713,7 +724,7 @@ comes up, just rarely.
 **Number Line**, **Calendar**, **Color Mix**, **Shapes**, **Odd One**,
 **Money**, **Fractions**, **Percent**, **Roman**, **Pencil Math**, **Sorting**, **Memory**,
 **Cinnamon**, **Flags**, **State Flags**, **State Maps**, **US States**,
-**Space**, **Spanish**, **Botany**, **Human Body**, **Animals**, **GRE Words**, **Elements**, **Circuits**, **Word Search**, **Crossword**, **Trace** and **Cursive** are courses:
+**Space**, **Spanish**, **Botany**, **Human Body**, **Body Systems**, **Animals**, **GRE Words**, **Elements**, **Circuits**, **Word Search**, **Crossword**, **Mix Bag**, **Trace**, **Cursive** and **Likho** are courses:
 twelve levels of adding and taking away, twelve of times tables and division,
 seven of counting, eight of adding and taking away with shapes, six of numbers
 to ten on the hands, ten of reading a clock, nine on the number line, four of
@@ -724,8 +735,8 @@ of putting numbers in order, eight of
 remembering where cards are, six of repeating a sequence, nine of flags and
 capitals, five of state flags, five of state outlines, eight of states,
 capitals and postal codes, eight of the solar system and the sky, ten of
-first words in Spanish, sixteen of plants, twelve of the human body, fourteen of how animals live, six of vocabulary, nine of the periodic table, twelve of electric circuits, eight of word searches, eight of crosswords, six stages of tracing letters, numbers
-and words, five stages of joined-up writing. Each
+first words in Spanish, sixteen of plants, twelve of the human body, twelve of how the body works together, fourteen of how animals live, six of vocabulary, nine of the periodic table, twelve of electric circuits, eight of word searches, eight of crosswords, ten of questions from every quiz, six stages of tracing letters, numbers
+and words, five stages of joined-up writing, nine stages of writing Hindi. Each
 player's level in each of them is kept between visits, so a player starts
 where they left off, not at the first level.
 
@@ -743,8 +754,8 @@ some games a dot is more than one answer, and there the dots stand alone: a
 board cleared in few moves in Memory, a round sorted without a slip in
 Sorting, a row of four or more repeated in Cinnamon, a sum with every box
 right first time in Pencil Math, a round matched in Shapes, a whole puzzle in
-Crossword. At the highest level it says "Top level". Trace and Cursive go up
-by finishing letters and have no dots.
+Crossword. At the highest level it says "Top level". Trace, Cursive and Likho
+go up by finishing letters and have no dots.
 
 Within a level, every question comes up once before any comes back, in a new
 order each time round, and a question answered wrong comes back after three
@@ -774,6 +785,17 @@ Each player's practice is kept on the console: for every level, the last
 thirty days it was practised, with how many questions, how many right and how
 long they took. The **Practice** tab in Scores charts it, a game or a level at
 a time. Guest's practice is not kept.
+
+On the ESP32 boards these records, and those *Progress* reads, have a storage
+of their own, 448 KB. Five players with every record they can have take up
+about four fifths of it, and a record is replaced by its next, never added to,
+so a year of play fills it no further. Should something else fill it, the
+record written longest ago is given up for the new one, whichever player's it
+is. *System Info -> Memory* shows the administrator how full it is.
+
+**Mix Bag** keeps a level of its own and moves nobody else's: an answer there
+never changes the player's level in the quiz the question came from. Its
+rounds are kept by subject, so its chart says which subjects are going well.
 
 ### Every game opens on its own card
 
@@ -830,7 +852,7 @@ them:
   that one keeps the console awake as well, for up to half an hour.
 - **The phone is a remote.** It has the arrows, OK, Back and Home, a number
   pad when the screen asks for a PIN, the phone's own keyboard when the
-  screen asks for a name, and a touch pad that draws for Trace and Cursive.
+  screen asks for a name, and a touch pad that draws for Trace, Cursive and Likho.
   In a group game the arrows, OK and Back are under the answers, on the same
   page; a tap folds them into one line, and they fold by themselves where the
   game needs the whole phone.
@@ -912,8 +934,17 @@ The console joins the network you already have. With none saved, or the
 saved one out of reach for a minute and a half, it makes a Wi-Fi network of
 its own for the phones and gives it up once it is on Wi-Fi again: WPA2, with
 a name and a password drawn afresh each time it starts, shown on the join
-card and in its code, and kept nowhere else. It does the same when the
-network goes while it is on -- a router switched off -- and the card comes
+card and in its code, and kept nowhere else. If phones are on that network
+when the administrator picks another one, or forgets the one they share, the
+console asks first: how many phones will disconnect, how they come back, and
+**Join** or **Not now**, on the screen and on the phone that is the remote.
+The phones are told what to do before the network goes, and the card
+afterwards has the two steps: join this phone to the network, by its name,
+then scan the code. It never shows that network's password. While a group game
+is up nothing asks this: Settings is not reachable from inside one, and the
+serial console's `wifi` is refused; at any other time that asks nobody, tells
+the phones and changes the network at once. The console also makes its own network when the
+one it is on goes while it is on -- a router switched off -- and the card comes
 back with the new code if a phone was in use. That network reaches nothing:
 the console routes nothing through it and its DNS answers every name with
 the console's own address. On a network that gives its devices public
@@ -957,7 +988,10 @@ else made, from a microSD card, with nothing installed and no restart:
   over another with the same name -- the game is new again: the players it
   was given to lose it, and the administrator sees it as *Waiting* in
   Expansions and gives it again. A listing that names its file's SHA-256
-  must name this file, or the game is not played at all.
+  must name this file, or the game is not played at all. A game that keeps
+  pictures or questions in files of its own, `data1.bin` and on, names them in
+  its `game.wasm`, so the same approval covers them: with one of them changed
+  or missing the game does not start.
 - **A console remembers 32 games given from cards.** One more is refused as
   the administrator ticks it, and a notice says why, until one of them is
   taken back from the players who have it, with its card in the console. A
@@ -976,7 +1010,11 @@ else made, from a microSD card, with nothing installed and no restart:
   written into the game's own folder on the card, never into the console --
   not even a log of how it ran. Each console, and each player on it, has files
   of its own there: on another console the game starts afresh, and when the
-  card comes back its scores are there again. Scores lists a card game's best
+  card comes back its scores are there again. A small ESP32 board has too
+  little memory to open the card under most games, so it holds the best score
+  and writes it as the game closes; switched off before that, it is lost. What
+  else a game saves -- a level, a half-played board -- is not kept on such a
+  board while its Wi-Fi is set up. Scores lists a card game's best
   while its card is in. An Android tablet keeps a game's saves in another
   place on the same card, because Android lets an app write on a card only
   inside its own folder:
@@ -1012,7 +1050,8 @@ files in its own folder and, with Nearby on, play another console the way
 the built-in games do. It cannot reach the internet, another game's files, a
 player's name or the console's settings, it is given a fixed amount of
 memory, and a game that stops answering, or goes
-too deep for the console, is stopped. The
+too deep for the console, is stopped. One that needs more memory than the
+console has free is not started, and the console says so. The
 [Privacy](#privacy) section says the same in full; how a game is written is
 in [docs/WASM_SPIKE.md](docs/WASM_SPIKE.md).
 
@@ -1043,8 +1082,8 @@ update check waits until the card game is closed.
 
 #### Putting a game on a card
 
-A game comes as a folder named after it, holding `game.txt` and
-`game.wasm`.
+A game comes as a folder named after it, holding `game.txt`, `game.wasm`
+and, where the game has any, its data files, `data1.bin` and on.
 
 **From 5.16.0, every release carries one ready to copy**:
 `braino-<version>-card-games.zip`, on the release's page beside the
@@ -1191,6 +1230,21 @@ Attaky Core — plus two buttons to hear the
 level while you set it, because setting a volume you cannot hear while you set
 it is guesswork.
 
+**On a Raspberry Pi, the RG40XX V, a PC and an Android tablet there are eight
+sets of sounds**, chosen on the same tab: **Smooth**, the console's own;
+**Wooden**, a warm marimba; **Arcade**, a small handheld game of long ago;
+**Bells**, a music box; **Bubbles**, drops falling into water; **Strings**, a
+small harp; **Space**, slow glides far away at night; and **Drums**, little
+hand drums. `<` and `>` step through them and play a few notes of each, and a
+press on the name plays a longer sample. A sound means the same in every set,
+and is about as long and as loud.
+
+After them comes **As the theme**, which plays the set that fits the theme that
+is on: Bubbles with Ocean, Wooden with Forest, Space with Midnight. A player
+with a theme of their own hears that theme's. A console starts with Smooth, and
+an update changes nothing. The ESP32 boards have Smooth alone, because their
+memory for programs is nearly full.
+
 Sound is in addition to the case LED, not instead of it: on a board with an
 RGB LED, right still flashes green and wrong still flashes red, muted or not.
 
@@ -1268,12 +1322,15 @@ One screen per game, in launcher order.
   <img src="docs/screens/spanish-say.png" width="300" alt="Spanish: say it in Spanish">
   <img src="docs/screens/botany.png" width="300" alt="Botany: what is the arrow pointing at?">
   <img src="docs/screens/botany-eat.png" width="300" alt="Botany: which part of a potato do we eat?">
+  <img src="docs/screens/bodysystems.png" width="300" alt="Body Systems: the blood's way, put in order">
+  <img src="docs/screens/bodysystems-next.png" width="300" alt="Body Systems: tap where the message goes next">
   <img src="docs/screens/piano.png" width="300" alt="Piano: one octave">
 </p>
 <p align="center">
   <img src="docs/screens/chess.png" width="300" alt="Chess: legal moves ringed, captures beside the board">
   <img src="docs/screens/seabattle.png" width="300" alt="Sea Battle: hunting the fleet, your sea beside it">
   <img src="docs/screens/cursive.png" width="300" alt="Cursive: tracing the word dog">
+  <img src="docs/screens/likho.png" width="300" alt="Likho: tracing ka, the first letter of Hindi">
 </p>
 <p align="center">
   <img src="docs/screens/signs.png" width="300" alt="Sign ABC: seven lessons, each opened by passing the last">
@@ -1335,6 +1392,10 @@ One screen per game, in launcher order.
   <img src="docs/screens/trace.png" width="300" alt="Trace: uppercase and digits">
   <img src="docs/screens/trace-lower.png" width="300" alt="Trace: lowercase letters">
   <img src="docs/screens/trace-words.png" width="300" alt="Trace: printed words">
+  <img src="docs/screens/trace-hand.png" width="300" alt="Trace: which hand do you use?">
+  <img src="docs/screens/trace-both.png" width="300" alt="Trace, both sides: a copy beside either hand">
+  <img src="docs/screens/trace-tall.png" width="225" alt="Trace held upright">
+  <img src="docs/screens/trace-hand-tall.png" width="225" alt="Trace held upright: which hand do you use?">
   <img src="docs/screens/grewords.png" width="300" alt="GRE Words: pick the meaning">
   <img src="docs/screens/grewords-study.png" width="300" alt="GRE Words: study card">
   <img src="docs/screens/dice.png" width="300" alt="Dice: three dice thrown">
@@ -1349,6 +1410,8 @@ One screen per game, in launcher order.
   <img src="docs/screens/wordsearch-two-miss.png" width="300" alt="Word Search, two players: a letter too many gives the word away">
   <img src="docs/screens/wordsearch-two-result.png" width="300" alt="Word Search, two players: the result">
   <img src="docs/screens/crossword.png" width="300" alt="Crossword: one word in, the next being spelled">
+  <img src="docs/screens/mixbag.png" width="300" alt="Mix Bag: a question from the Space quiz">
+  <img src="docs/screens/mixbag-result.png" width="300" alt="Mix Bag: right out of asked in each subject">
 </p>
 <p align="center">
   <img src="docs/screens/mosaic.png" width="300" alt="Mosaic: tiles picked up, the rows that can take them lit">
@@ -1438,6 +1501,7 @@ medium with them.
   <img src="docs/screens/settings-nearby.png" width="360" alt="Settings: other consoles nearby">
   <img src="docs/screens/settings-power.png" width="360" alt="Settings: power and sleep">
   <img src="docs/screens/settings-sound.png" width="360" alt="Settings: sound and volume">
+  <img src="docs/screens/settings-sound-sets.png" width="360" alt="Settings: the set of sounds, on Linux and Android">
   <img src="docs/screens/settings-admin.png" width="360" alt="Settings: the admin PIN">
 </p>
 
@@ -1494,7 +1558,8 @@ by ear on the 2.8-inch boards, above which the speaker distorts without
 getting meaningfully louder. Two test buttons sit under it, because setting a
 volume you cannot hear while you set it is guesswork: one plays a cue, the
 other says "Let's play Braino!". Each press of the minus or the plus beside it
-plays a note at the new level. On a board with no audio path at all the tab says so plainly
+plays a note at the new level. Under the volume, on every console but the
+ESP32 boards, *Sound set* chooses what all of it sounds like. On a board with no audio path at all the tab says so plainly
 rather than offering controls that do nothing — "this board cannot" and "you
 have muted it" are different things to tell an owner — though every supported
 board has one today. See [Sound](#sound).
@@ -1584,8 +1649,8 @@ the exception: anyone can silence the console.
 ### Languages
 
 The launcher, Settings and every other system screen come in **English,
-Spanish, French, Hindi and Russian**. *Settings -> Device* has a button with
-the language's own name on it -- *Español*, *Français*, *हिन्दी*, *Русский* -- and
+Spanish, French, Hindi, Russian and Brazilian Portuguese**. *Settings -> Device* has a button with
+the language's own name on it -- *Español*, *Français*, *हिन्दी*, *Русский*, *Português* -- and
 pressing it changes every screen at once, with no restart. It is the console's
 setting, like the theme, not a player's. The launcher sorts the games by their
 names in that language, and its rail of letters follows.
@@ -2024,7 +2089,7 @@ of the screen does not blink.
 
 ### Scores, Profiles, About and System Info
 
-Four more screens, all of them ordinary `Game` subclasses like everything else:
+Five more screens, all of them ordinary `Game` subclasses like everything else:
 
 - **Profiles** -- shown at boot; picks whose scores are being written. Carries
   the Braino! product mark at the top, the copyright line centred at its foot
@@ -2038,6 +2103,30 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
     — a small recognition for being on top.
   - **Practice** shows how the active player's
     [practice](#practice-at-one-level) is going, day by day.
+- **Progress** -- how each player is getting on, and what to do about it, for
+  the administrator alone. Scores is for players, if you give it to them;
+  Progress is only for you: it cannot be given to a player by any screen or over
+  the cable, no search finds it for one, and it closes when the administrator's
+  session ends.
+  - The first page is one player. At the top is **the one thing to do**: a game,
+    what to do with it, and why. Under it is a word for each of numbers, words,
+    the world, puzzles and board games.
+  - Press a subject for its own suggestion, the game that goes well, the one
+    that is hard, and the last four weeks in numbers. Press the game's name to
+    be told where to find it.
+  - *Getting better* and *finding it hard* compare the last two weeks with the
+    six before, each game with itself, and a right answer on a harder level
+    counts for more, so a player who has moved up a level is not told it went
+    worse. With fewer than twenty answers on either side it does not compare.
+    Practice at a level that is not the player's own is in the last four weeks'
+    numbers and in nothing else: easy answers there are not getting better.
+  - The suggestions are a short list of rules in `src/engine/PlayInsight.h`, over
+    a table of what each level teaches, what comes before it and what shows it
+    differently, in `src/engine/PlayTable.h`; both are tested. They name only
+    games this console plays, and say so when the player has not been given one.
+  - There are no marks and no comparing of players. The record holds counts,
+    never a question or an answer, fills in from ordinary play and from
+    Practice, and never leaves the console.
 - **About** -- what each game is for, in a parent's words, plus a **What the
   radios do** page. Every fact on that page is read from the running system
   rather than typed in: the playable app list comes from `AppRegistry`, the
@@ -2070,6 +2159,7 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
 - **System Info** -- seven tabs: board, memory, network, BLE, battery, app
   state and traffic. This is a diagnostics screen, not a toy: chip and reset
   reason, heap with a fragmentation meter, NVS usage and namespace counts,
+  how full the storage of the players' records is,
   Wi-Fi throughput, watchdog stalls, and the branch, commit and build time
   this firmware was built from. **Traffic** lists every request the console
   made to the internet in the last 31 days -- each NTP time query, time-zone
@@ -2080,6 +2170,11 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
 <p align="center">
   <img src="docs/screens/scores-mine.png" width="360" alt="Scores: this player">
   <img src="docs/screens/scores-device.png" width="360" alt="Scores: device best">
+</p>
+
+<p align="center">
+  <img src="docs/screens/progress-player.png" width="360" alt="Progress, for the administrator: one thing to do, and a word for each subject">
+  <img src="docs/screens/progress-subject.png" width="360" alt="Progress: a subject's suggestion, what goes well and what is hard">
 </p>
 
 <p align="center">
@@ -2208,8 +2303,9 @@ researchers who would like to run one are invited to
 
 No accounts, analytics, telemetry, or personal-data collection. The optional
 Wi-Fi and Bluetooth LE features make only the limited exchanges described
-below, and each one is listed. Scores and mastery data live in the console's own
-storage and never leave it.
+below, and each one is listed. Scores, mastery data and the eight-week record
+behind [Progress](#scores-profiles-about-and-system-info), which only the
+administrator can open, live in the console's own storage and never leave it.
 
 Wi-Fi connects only to reach an NTP server, to ask `ip-api.com`
 to guess the time zone at each start-up until one is picked (the picker overrides it), and to make
@@ -2407,8 +2503,10 @@ things differ: it advertises from a private address Android makes and rotates,
 never the radio's own, and the beacon's `Braino-<id>` name is sent as the
 tablet's Bluetooth name, which Braino sets while the beacon is on and puts back
 when it stops. Listening for other consoles needs Android's location
-permission, which Android puts in front of Bluetooth and Wi-Fi scans; Braino
-never reads a location.
+permission and the device's location switched on, which Android puts in front
+of Bluetooth and Wi-Fi scans. Where one is missing Nearby, Settings and the
+first-time setup say so, with a button to Android's question or page. Braino
+looks whether location is on and never reads where the device is.
 
 Two settings are the device's own rather than copies of them, and nothing
 about either leaves the device: Braino's volume slider sets Android's media
@@ -2607,6 +2705,7 @@ the list does not have:
 | [`map-n-flag`](https://github.com/iamankushpandit/map-n-flag) | Flag, outline and ASL hand artwork | Every build |
 | [`wasm3`](https://github.com/wasm3/wasm3) | Games from a card: the WebAssembly interpreter that runs them | Every ESP32 product image, the Linux card images, the Android build, and a PC build that asks for it |
 | `stb_truetype` | Draws the font on the PC, handheld and Android builds | Linux and Android builds |
+| `flag-icons` | The country flags, drawn large | Linux and Android builds |
 | `curl` | Wi-Fi requests on Android, which ships no HTTP library | The Android build |
 | `CPython` | The Python the game maker runs on, as python-build-standalone builds it | The game maker's Windows installer; its FydeOS installer downloads the same build |
 | `Inno Setup` | Makes the game maker's Windows installer and its uninstaller | The game maker's Windows installer |
@@ -2659,7 +2758,7 @@ cmake --build build/host -j
 ./build/host/braino
 ```
 
-On the test bench, all 53 games, the launcher and every system screen run
+On the test bench, all 56 games, the launcher and every system screen run
 from the same code as on a board. The mouse is a finger on the glass, and a
 quick swipe left or right with it turns the page wherever there are Prev and
 Next buttons, as on an Android tablet, but never inside a game. With a gamepad or the arrow
@@ -2787,7 +2886,7 @@ PIN: after `unlock <PIN>`,
 
 | What | Commands |
 |---|---|
-| Settings | `set <key> <value>` for every setting the Settings and Wi-Fi screens offer: theme, language, brightness, layout, flip, sound, volume, saver, saver_style, sleep, idle, wakelock, deep_sleep (only where the device can suspend), kiosk (only on Android), light, beacon, nearby, ntp, ntp_hours, timezone |
+| Settings | `set <key> <value>` for every setting the Settings and Wi-Fi screens offer: theme, language, brightness, layout, flip, sound, volume, sound_set (not on the ESP32 boards), saver, saver_style, sleep, idle, wakelock, deep_sleep (only where the device can suspend), kiosk (only on Android), light, beacon, nearby, ntp, ntp_hours, timezone |
 | Wi-Fi | `wifi "<network>" "<password>"`, `wifi clear` |
 | Players | `profiles` (list), `profile-add "<name>"`, `profile-rename <slot> "<name>"`, `profile-remove <slot>`. `err limit`: the storage did not take the change, and the players are who they were |
 | Games per player | `games` (every game id), `games <slot>` (which are switched off), `game <slot\|all> <game-id> on\|off`. A game from a card is given only as Profiles gives one. `err refused`: the console refuses the game, cannot tell its id from another's, or finds it new while the administrator is not the player using the console. `err limit`: 32 games from cards are given already, or the storage has no room to keep its approval, and nothing is ticked; or, for the profile it names, the storage did not take the change |
@@ -2853,7 +2952,7 @@ flowchart TB
     boards ~~~ host ~~~ games ~~~ pi
     pc ~~~ android ~~~ update ~~~ rg
   end
-  verify["<b>verify</b>: did it all pass?<br/>The dashed boxes run on<br/>their own, and it does<br/>not wait for them"]
+  verify["<b>verify</b>: did it all pass?<br/>The dashed boxes run on<br/>their own, for a change<br/>to the platform, and it<br/>does not wait for them"]
   dev(["<b>dev</b>: checked again,<br/>with every board"])
   hand["By hand, on real devices:<br/>touch, sound, radios,<br/>the RG40XX V's start"]
   prmain(["A pull request into <b>main</b>:<br/>the same checks"])
@@ -2921,7 +3020,13 @@ request that changes only documents builds no board.
   are kept with the run. The chip's own watchdogs are switched off there,
   because on a busy machine the emulator's clock runs late and they reset a
   console that is well; a hang is found by Braino's stall line and by the
-  check's time limits instead. **What still needs a board:**
+  check's time limits instead. Last, Word Search is played there by the very
+  test that plays it on the PC, once by keys and once by touch; the setup is
+  gone through first, and whatever that chip lacks -- phones, radios, a
+  speaker -- is listed as left out, with the reason. And the storage the
+  players' records are in is filled to the last block, and one more record is
+  written: the console must stay up and keep it. **What still needs a
+  board:**
   the real panel's controller and its SPI timing, resistive touch and its
   calibration, sound, the radios, the SD card and the battery, none of which the emulator has (`tools/esp32_qemu.py`).
 - **Every host test.** The rules of the games, the courses, the audio
@@ -2939,26 +3044,53 @@ request that changes only documents builds no board.
   keys, and it waits for the program rather than for the clock. The tests
   themselves say only "press this, expect that": what starts Braino and
   presses is a driver, one for each kind of machine, so a test is written
-  once ([docs/TESTING-A-PLATFORM.md](docs/TESTING-A-PLATFORM.md)). Today the
-  PC build has one.
+  once ([docs/TESTING-A-PLATFORM.md](docs/TESTING-A-PLATFORM.md)). The PC build
+  has one and the emulated ESP32 has one.
 - **Every screen walked again, with card games on.** Every Linux card image
   runs games from a card, which the desktop program leaves out, so a second
   walk builds it the way the card images do and puts a card game in its
   apps folder: Tap Square, the game maker's starting game, compiled from
   `wasm/tapsquare/`. It fails unless the administrator's launcher offers
   the game and it opens and is left like any other, and unless Guest's and
-  a player's launcher do not offer it. Both walks run when a change reaches
-  the PC build or the walk itself.
+  a player's launcher do not offer it.
+- **Only what the change can reach.** Both walks run when a change reaches
+  the PC build or the walk itself. A change to shared code, or to a file the
+  checks do not know, walks every screen. A change to one game walks that
+  game, the screens every game shares and any other test that plays it. A
+  change to documents walks nothing. Only a pull request into `dev` is
+  measured this way: one into another branch, and a bundle of several
+  (`integration/...`), is tested whole, because its result stays with it when
+  it is pointed at `dev`. The top of each run says in plain words what runs, what is left
+  out and why (`tools/choose_tests.py`), and a push to `dev` does not walk
+  again what its pull request has just passed with. **Everything runs
+  together every night** on `dev`, if it has changed, and always before a
+  release. A night that finds a fault ends red. GitHub starts a nightly run
+  from `main` alone, so there is none until the release that brings
+  `nightly.yml` to `main`; until then `ci.yml`, started by hand on `dev`, walks
+  everything.
+- **Side by side.** The tests of the PC build share one runner, four at a
+  time (`tools/pc_tests.py`), because most of their time is waiting for the
+  console. Once a week each runs three times on a computer kept busier than
+  usual, and any that does not pass every time is named, so that it is
+  mended rather than run again.
 - **Started as the consoles that lack something.** After each walk
   `tools/walk_consoles_test.py` starts the same program as a Raspberry Pi,
-  whose only screen is a television, and with card games on as a Meta
-  Portal+, which takes no cards. It fails if the first is asked or offered
+  whose only screen is a television, as an Anbernic RG40XX V on a panel of
+  its size, and with card games on as a Meta Portal+, which takes no cards.
+  No emulator has the RG40XX V, so this start is its test. It fails if the first is asked or offered
   which way up its screen is, or if the second shows Expansions, a card's
   game or About's page about them.
 - **The Android build.** The same `src/` is compiled for both Android
   processors with the NDK, and the Java beside it against the SDK. Its
-  compiler refuses things the others let through. Nothing is packed or
-  published from it: the APK is built by hand.
+  compiler refuses things the others let through. Then it is compiled once
+  more for the processor of Google's Android emulator, and Word Search is
+  played there by the test that plays it on the PC, with a finger's touch
+  going through Android itself. That app is thrown away with the machine it
+  ran on. At night and before a release the rest of the walk is played there
+  too, in five parts side by side: every game as Guest, the administrator's
+  screens, the group games, the opening cards and the ring. The longest takes
+  about half an hour, so a change does not wait for them.
+  Nothing is published: the APK for a tablet is built by hand.
 - **Every game from a card.** Each game under `wasm/` is compiled from its C
   source, and the ones a release ships are packed as they go on a card
   (`tools/pack_card_games.py`). One that no longer builds fails the pull
@@ -2988,12 +3120,18 @@ request that changes only documents builds no board.
 **The card images**
 
 - The Raspberry Pi's two images, 32- and 64-bit, are built from source with
-  Buildroot on every pull request that reaches what they are made of --
-  `src/`, `include/` or the Pi's trees under `host/` -- and on a push to
-  `dev` or `main`. That adds about an hour to such a pull request, the two
-  images side by side, though nothing waits on it: it is not part of
-  `verify`. A compiler cache kept from `dev` and `main` should shorten it;
-  by how much has not been measured on GitHub yet.
+  Buildroot on every push to `dev` or `main` that reaches what they are made
+  of. **A pull request builds them only when it changes the platform**: the
+  images' own trees, Braino's code for Linux, `src/hal/`, `include/`, a
+  library's version or the scripts that build them (`tools/card_inputs.py`).
+  A game, a screen or a translation is the same program on every console, and
+  the walk above has tried it. If an image then fails on `dev`, the run opens
+  an issue saying so, and closes it once the image is built again. Usually
+  only Braino is built, on a system an earlier run on `dev` or `main` stored,
+  which takes three to five minutes; when the system
+  itself changed, and every Monday, everything is, in 70 to 100 minutes.
+  The two run side by side, and nothing waits on them: they are not part of
+  `verify`.
 - Each Raspberry Pi image is then **booted in QEMU until Braino answers**:
   the kernel starts, the read-only system mounts, the image's own scripts
   run, Braino starts with no screen, and it replies to `identify` on its
@@ -3001,7 +3139,7 @@ request that changes only documents builds no board.
   answer is not kept. The update that keeps the players is then taken out
   of that same image (`tools/pack_pi_update.py`): its boot and system
   partitions, byte for byte, with their checksums.
-- The RG40XX V's image is built when what it is made of changes, and in
+- The RG40XX V's image is built by the same rule, and in
   full once a week, so an upstream download that has vanished is found on a
   Monday. QEMU has no model of the RG40XX V, so its card is built and not
   booted; the Braino program on it is the one the Zero 2 W's image boots.
@@ -3042,8 +3180,10 @@ request that changes only documents builds no board.
 virtual screen that takes taps, and nothing else a player sees, touches or
 hears: not the board's own panel or touch, no sound, no Wi-Fi or
 Bluetooth, no battery, no SD card. The RG40XX V's card is built and not
-started. Android is compiled and never published: the APK is built by
-hand. All of them are checked on the devices before a release.
+started. A Raspberry Pi card is started, and its console tried over the
+serial port, but the emulator has no television, Wi-Fi or sound for it.
+Android's emulator is not the Portal+ or the Tab A: no Bluetooth, no sound,
+no turning. All of them are checked on the devices before a release.
 
 ## Layout of the code
 
@@ -3076,10 +3216,13 @@ src/
     AppRuntimeLauncherTiles.cpp  one tile's icon and labels
     AppRuntimeLauncherRail.cpp  the A-Z rail, and the one text size
     AppRuntimeSelector.cpp  the d-pad's selector, on a board with keys
+    AppRuntimeControlsLog.cpp  the screen in words, for a test in the
+                        emulator alone; in no image for a board
     AppRuntimeScreenSaver.cpp  screen saver and panel sleep/wake
     AppRuntimeLock.cpp  hold-to-unlock guard on the way back
     AppRuntimePose.cpp  auto-rotate: the screen turns when the device does
     AppRuntimeKeep.cpp  the game a player left, kept until another opens
+    AppRuntimeProgress.cpp  what was played, into a player's weekly record
     AppRuntimePractice.cpp  each player's practice record, kept per game
     CarryOnScreen.cpp  the Carry on? / New game question on the way back in
     SplashScreen.cpp  the card every game opens with: icon, title, subtitle
@@ -3137,6 +3280,12 @@ src/
     TouchSwallow.h      keeps the press that opened a screen from pressing it
     Course.h            a quiz as a course: the kept level, and a deck that
                         deals all of a level before anything repeats
+    QuizQuestion.h      one question of any quiz, in one form (pure, host-tested)
+    QuizProviders.cpp   which games give Mix Bag questions, or why not
+    Heard.h             the note a game leaves: an answer, or a game finished
+    PlayInsight.cpp     what Progress says of a record, and its rules (pure)
+    PlayTable.h         what each level teaches, and what goes with it (pure)
+    PlayRecord.cpp      eight weeks of play per game: how many, how right (pure)
     PracticeLog.cpp     thirty days of practice per level: right, wrong, time
     ContentLoader.cpp   optional SD-card config (everything has defaults)
   wasm/                 games from a card: WebAssembly games run by wasm3
@@ -3156,7 +3305,13 @@ src/
     WasmFiles*.cpp      where the games are: the card's /apps, else the data partition's
     WasmStack*.cpp      the interpreter's own native stack
     WasmDepth.h         how deep an app may go before it is ended (pure, host-tested)
-  games/                one .cpp/.h pair per game and per system app
+    CardSaves.h         the best score, held until there is room to write it (pure, host-tested)
+    CardFiles.h         a game's data files, named in its game.wasm (pure, host-tested)
+    WasmBudget.h        how much memory an app takes, and must leave (pure, host-tested)
+  games/                one .cpp/.h pair per game and per system app; a quiz's
+                        ...Quiz.h is how it is asked outside its own screen
+    MixBagDeal.h        whose question comes next (pure, host-tested)
+    MixBagRun.h         the misses, the clock, the score (pure, host-tested)
     SettingsApp.cpp    Settings: lifecycle, the five tabs, touch routing
     SettingsPanels.cpp  the Device, Nearby, Power and Sound tab bodies
     SettingsPin.cpp     the admin PIN pad and the Admin tab
@@ -3168,9 +3323,14 @@ src/
     MazeData.cpp        maze layouts kept out of the redraw logic
     StateData.cpp       50 US states: code, name, capital, tier
     TraceGlyphData.cpp  letter/number stroke guides
-    LetterTracer.cpp    finger-tracing engine shared by Trace and Cursive
+    LetterTracer.cpp    finger-tracing engine shared by Trace, Cursive and Likho
+    LikhoGlyphData.cpp  generated -- see tools/gen_likho_glyphs.py
+    LikhoRowScreens.cpp the barakhadi: the letters to pick from, a row written
+    LikhoRows.h         which rows are written and the sign left at (pure)
     LetterTracerArrows.cpp  where the numbered direction arrows go
     LetterTracerWords.cpp   printed words spelled out of the alphabet
+    LetterTracerCopy.cpp    the copy beside the letter, the ball, which hand
+    TracingHand.h           which hand, and when the buttons sleep (pure)
     CircuitSim.h        Circuits' arithmetic: nodal analysis of a small lattice
     CircuitsCourse.h    its twelve levels, every puzzle, and the verdicts
     MathCourse.h, MultiplicationCourse.h, CountingCourse.h
@@ -3214,15 +3374,20 @@ src/
     PanelLamp.h         whether the light behind the screen is ours to set (a television's is not)
     PanelLampEsp32.cpp  a board's: yes, with a backlight pin in its profile
     LevelReach.h        whether Settings' brightness and volume reach the whole device
+    SoundSets.h         the sets of sounds beside the console's own, on Linux and Android
     LevelReachEsp32.cpp a board's: they do
     StartLevels.h       the sound and brightness a new console starts with (pure)
     SecretStore.h       how the Wi-Fi password is kept, for About's page on it
     SecretStoreEsp32.cpp  a board's: readable, in plain flash
     ScreenPin.h         keeping the screen on Braino, where a platform can pin it
     ScreenPinEsp32.cpp  a board's: nothing to pin
+    HearNearby.h        whether the platform lets this console hear the
+                        others, and the words where Android does not
+    HearNearbyEsp32.cpp  a board's: nothing is in the way
     BoardKiosk.cpp      the administrator's answer to keeping it on Braino
     ScreenOrientation.h which way up the screen is read and turned, from all of those (pure)
     DataFilesEsp32.cpp  a small file store on the spare flash partition
+    DataRoom.h          is there room on it, and which record goes if not (pure)
     SystemFactsEsp32.cpp  what System Info says about the machine: a board's answer
     AppImage.h          how long the running app is, read from its headers (pure)
     SystemSuspendEsp32.cpp  Deep sleep: a board cannot be woken from it, so no
@@ -3267,7 +3432,9 @@ src/
     HeaderLayout.h      the home screen's header as one rule (pure, host-tested)
     GreyRenderer.h      a dimmed tile in black, white and grey (host-tested)
     ButtonText.h        the size and lines a button's label takes so it is whole
+    WrapLines.cpp       words wrapped to a width, into the caller's own lines
     LetterRail.h        the A-Z rail's arithmetic (pure, host-tested)
+    ListChips.h         where a list's chips take a press (pure, host-tested)
     FocusRecorder.cpp   the controls on the panel, as drawn, for the selector
     FocusMath.h         where the selector goes next (shared with host/)
     Ui.cpp              theme, widgets, badges, map-n-flag blitting
@@ -3336,7 +3503,7 @@ tools/
                         every shape of console in the PC build, packed as
                         apps/<id>/ for a card (see its README)
 lang/
-  es.po fr.po hi.po ru.po  the translations, one file a language; any .po
+  es.po fr.po hi.po ru.po pt.po  the translations, one file a language; any .po
                         editor opens them
 site/
   index.template.html   the landing page, with {{PLACEHOLDERS}} gen_site fills
@@ -3427,6 +3594,7 @@ them; it licenses *this* work. The libraries, and who holds each:
 | [NimBLE-Arduino](https://github.com/h2zero/NimBLE-Arduino) | 1.4.3 | h2zero; the NimBLE stack it carries, the Apache Software Foundation | Apache-2.0, which is GPLv3-compatible |
 | [wasm3](https://github.com/wasm3/wasm3) | 0.5.0 | Steven Massey, Volodymyr Shymanskyy | MIT |
 | [stb_truetype](https://github.com/nothings/stb) (Linux and Android) | 1.26 | Sean Barrett | Public domain or MIT, at your choice |
+| [flag-icons](https://github.com/lipis/flag-icons) (its flags, Linux and Android) | 293bf30c | Panayiotis Lipiridis | MIT |
 | [curl](https://curl.se) (Android) | 8.11.1 | Daniel Stenberg, and the curl contributors | curl, an MIT-style licence |
 | [CPython](https://github.com/astral-sh/python-build-standalone) (the game maker's Windows installer, and the one its FydeOS installer downloads) | 3.12.16 | the Python Software Foundation; the parts its Windows build carries (OpenSSL, libffi, SQLite, zlib, xz, mpdecimal, Expat, bzip2), their own authors | PSF License Version 2, with its parts' own licences |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) (the game maker's Windows installer) | 6 | Jordan Russell, Martijn Laan | the Inno Setup licence, a permissive one |
@@ -3487,9 +3655,10 @@ the Python it downloads at install brings its own licence, in
 
 | Asset | Source | Licence |
 |---|---|---|
-| Country flags | [lipis/flag-icons](https://github.com/lipis/flag-icons) | MIT |
-| US state flags | [fonttools/region-flags](https://github.com/fonttools/region-flags) | Public domain |
-| US state outlines | [Natural Earth](https://www.naturalearthdata.com/) | Public domain (ODC PDDL) |
+| Country flags | [lipis/flag-icons](https://github.com/lipis/flag-icons), in map-n-flag on every build and large, at commit `293bf30c`, on Linux and Android (`tools/gen_sharp_art.py`) | MIT, copyright Panayiotis Lipiridis |
+| US state flags | [fonttools/region-flags](https://github.com/fonttools/region-flags), the same two ways, at commit `c7f54514` | Public domain |
+| Minnesota's and Utah's flags since 2024 (Linux and Android) | Wikimedia Commons: [Flag of Minnesota](https://commons.wikimedia.org/wiki/File:Flag_of_Minnesota.svg), by its State Emblems Redesign Commission, and [Flag of Utah](https://commons.wikimedia.org/wiki/File:Flag_of_Utah.svg), by the State of Utah | Public domain |
+| US state outlines | [Natural Earth](https://www.naturalearthdata.com/), the same two ways, from its 1:10m states and provinces, version 5.1.2 | Public domain (ODC PDDL) |
 | Group games' world map (Linux and Android builds only) | [Natural Earth](https://www.naturalearthdata.com/) 1:110m countries, via `tools/gen_party_world.py` | Public domain |
 | Capitals / regions | [mledoze/countries](https://github.com/mledoze/countries) | ODbL |
 | Human Body's organs and skeleton | DBCLS (Database Center for Life Science), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:202403_human_anatomy_skeleton.svg), traced by `tools/gen_body_art.py` | CC BY 4.0 |

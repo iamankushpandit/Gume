@@ -25,6 +25,7 @@
  * admin alive. A theme being tried on for a player goes with the session,
  * before the saver or the lock screen is drawn in it. */
 void BrainoApp::endAdminSessionForIdle() {
+    writeProgress();   // whoever played: a console put down is often switched off next
     if (!board_.isAdminProfile(board_.activeProfile())) return;
     board_.setActiveProfile(Board::GUEST_INDEX);
     adminEndedByIdle_ = true;
@@ -61,6 +62,12 @@ void BrainoApp::endAdminSessionUnderPlay(uint32_t nowMs) {
 }
 
 void BrainoApp::enterScreenSaver() {
+    /* First, before the panel is turned or drawn on: the Linux host's d-pad
+     * selector also runs in the middle of a frame. Told only as the next loop
+     * began, it took the saver's own shapes for the game's controls, went to
+     * one, and kept that as the place to come back to -- so after the lock
+     * screen the ring was on whichever answer lay nearest. */
+    Ui::setScreenAway(true);
     board_.settleLevels();
     noticeOffPanel();
     endAdminSessionForIdle();
@@ -80,6 +87,7 @@ void BrainoApp::enterScreenSaver() {
 }
 
 void BrainoApp::enterSleep() {
+    Ui::setScreenAway(true);   // first: see enterScreenSaver()
     board_.settleLevels();
     noticeOffPanel();
     endAdminSessionForIdle();

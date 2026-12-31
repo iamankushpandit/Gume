@@ -23,6 +23,10 @@
  * being a stand-in. */
 
 #include "hal/BoardAudioInternal.h"
+#include "hal/SoundSets.h"
+#if GUME_SOUND_SETS
+#include "ui/Ui.h"
+#endif
 
 #include <driver/i2s.h>
 
@@ -34,11 +38,20 @@
  * board has them before anything is loaded. */
 Board::Board() {}
 
+#if GUME_SOUND_SETS
+/* The theme on the panel, for the choice that follows it (hal/SoundSets.h); a
+ * test sets it. */
+uint8_t soundStubTheme = 0;
+Ui::Theme Ui::currentTheme() { return static_cast<Theme>(soundStubTheme); }
+#endif
+
 void Board::pulseRgb(uint8_t, uint8_t, uint8_t, uint16_t) {}
 
 /* Never muted, and nothing is stored: every setting reads as its default. */
 bool Preferences::getBool(const char*, bool fallback) { return fallback; }
 size_t Preferences::putBool(const char*, bool) { return 1; }
+uint8_t Preferences::getUChar(const char*, uint8_t fallback) { return fallback; }
+size_t Preferences::putUChar(const char*, uint8_t) { return 1; }
 
 /* Serial goes to stderr, so the boot log lines the synthesiser prints cannot
  * end up inside a table on stdout. */

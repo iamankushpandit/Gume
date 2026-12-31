@@ -53,7 +53,7 @@ file(GLOB FIRMWARE_SOURCES CONFIGURE_DEPENDS
   "${REPO_ROOT}/src/hal/*.cpp"
   "${REPO_ROOT}/src/wasm/*.cpp")
 list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX
-  "/src/hal/(Watchdog|BoardAudioBackend|PowerProbeEsp32|SystemSuspendEsp32|PanelSizeEsp32|SleepPowerEsp32|RadioDutyEsp32|DevicePoseEsp32|LauncherTextEsp32|PhoneLinkEsp32|PlayAbilitiesEsp32|DataFilesEsp32|SystemFactsEsp32|ScreenTurnsEsp32|PanelLampEsp32|LevelReachEsp32|SecretStoreEsp32|ScreenPinEsp32)\.cpp$")
+  "/src/hal/(Watchdog|BoardAudioBackend|PowerProbeEsp32|SystemSuspendEsp32|PanelSizeEsp32|SleepPowerEsp32|RadioDutyEsp32|DevicePoseEsp32|LauncherTextEsp32|PhoneLinkEsp32|PlayAbilitiesEsp32|DataFilesEsp32|SystemFactsEsp32|ScreenTurnsEsp32|PanelLampEsp32|LevelReachEsp32|SecretStoreEsp32|ScreenPinEsp32|HearNearbyEsp32)\.cpp$")
 list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX "/src/ui/(PanelArtEsp32|TypeZoomEsp32)\\.cpp$")
 list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX "/src/engine/GroupGamesEsp32\\.cpp$")
 list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX "/src/wasm/WasmFilesEsp32\\.cpp$")
@@ -66,6 +66,10 @@ list(APPEND FIRMWARE_SOURCES
   "${REPO_ROOT}/src/BuildStamp.cpp")
 
 file(GLOB HOST_SOURCES CONFIGURE_DEPENDS "${BRAINO_HOST_DIR}/src/*.cpp")
+# The large flags, copied into the program by the assembler (HostFlagFile.cpp).
+set_source_files_properties("${BRAINO_HOST_DIR}/src/HostFlagFile.cpp" PROPERTIES
+  COMPILE_DEFINITIONS "BRAINO_FLAGS_BIN=\"${BRAINO_HOST_DIR}/art/flags.bin\""
+  OBJECT_DEPENDS "${BRAINO_HOST_DIR}/art/flags.bin")
 file(GLOB_RECURSE MAP_N_FLAG_SOURCES CONFIGURE_DEPENDS
   "${map_n_flag_SOURCE_DIR}/src/*.cpp" "${map_n_flag_SOURCE_DIR}/src/*.c")
 list(FILTER MAP_N_FLAG_SOURCES EXCLUDE REGEX "[Ll]vgl")
@@ -119,6 +123,7 @@ function(braino_firmware_target target board_name)
     "${map_n_flag_SOURCE_DIR}/src")
   target_compile_definitions(${target} PRIVATE
     GUME_BOARD_HEADER="boards/host.h"
+    GUME_SOUND_SETS=1
     BOARD_NAME="${board_name}"
     LOAD_GLCD=1
     LOAD_FONT2=1

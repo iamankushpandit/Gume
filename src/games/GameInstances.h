@@ -34,6 +34,7 @@
 #include "games/ChessGame.h"
 #include "games/SeaBattleGame.h"
 #include "games/CursiveGame.h"
+#include "games/LikhoGame.h"
 #include "games/LudoGame.h"
 #include "games/MancalaGame.h"
 #include "games/BackgammonGame.h"
@@ -45,6 +46,7 @@
 #include "games/MirabbleGame.h"
 #include "games/MicroPolyGame.h"
 #include "games/ProfileApp.h"
+#include "games/ProgressApp.h"
 #include "games/ScoresApp.h"
 #include "games/SequenceGame.h"
 #include "games/SettingsApp.h"
@@ -60,6 +62,8 @@
 #include "games/CrosswordGame.h"
 #include "games/HumanBodyGame.h"
 #include "games/AnimalsGame.h"
+#include "games/MixBagGame.h"
+#include "games/BodySystemsGame.h"
 #include "games/StateFlagGame.h"
 #include "games/StateMapGame.h"
 #include "games/StatesGame.h"
@@ -76,7 +80,7 @@
  * and the lock screen stay resident. */
 namespace SystemScreens {
 template <class T> constexpr size_t biggest() { return sizeof(T); }
-/* The rest is worked out once and kept: asked for twice a level, 53 games
+/* The rest is worked out once and kept: asked for twice a level, 55 games
  * are 2^53 calls, which GCC remembers its way out of and Clang -- the
  * Android build -- gives up on. */
 template <class T, class U, class... R> constexpr size_t biggest() {
@@ -88,7 +92,7 @@ template <class T, class U, class... R> constexpr size_t strictest() {
     const size_t rest = strictest<U, R...>();
     return alignof(T) > rest ? alignof(T) : rest;
 }
-#define BRAINO_SYSTEM_SCREENS SettingsApp, WifiApp, ScoresApp, AboutApp, SystemInfoApp, NearbyApp
+#define BRAINO_SYSTEM_SCREENS SettingsApp, WifiApp, ScoresApp, ProgressApp, AboutApp, SystemInfoApp, NearbyApp
 constexpr size_t SIZE = biggest<BRAINO_SYSTEM_SCREENS>();
 constexpr size_t ALIGN = strictest<BRAINO_SYSTEM_SCREENS>();
 #undef BRAINO_SYSTEM_SCREENS
@@ -112,7 +116,8 @@ namespace PlayableGames {
     PencilMathGame, SignGame, CircuitsGame, WordSearchGame, \
     MancalaGame, MosaicGame, MirabbleGame, MicroPolyGame, \
     SpanishGame, CrosswordGame, BotanyGame, HumanBodyGame, \
-    AnimalsGame
+    AnimalsGame, \
+    MixBagGame, BodySystemsGame, LikhoGame
 constexpr size_t SIZE = SystemScreens::biggest<BRAINO_PLAYABLE_GAMES>();
 constexpr size_t ALIGN = SystemScreens::strictest<BRAINO_PLAYABLE_GAMES>();
 #undef BRAINO_PLAYABLE_GAMES
@@ -123,7 +128,7 @@ struct GameInstances {
     /* The game open, or the last one left; see AppRuntimeKeep.cpp. */
     PlayableGames::Arena playable;
     ProfileApp profile;
-    /* Settings, Wi-Fi, Scores, About, System Info or Nearby -- whichever is
+    /* Settings, Wi-Fi, Scores, Progress, About, System Info or Nearby -- whichever is
      * open, or nothing. */
     SystemScreens::Arena systemScreens;
 };

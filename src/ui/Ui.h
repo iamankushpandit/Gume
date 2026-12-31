@@ -354,6 +354,9 @@ void drawChip(Ui::Renderer& tft, const Rect& r, const char* label, const char* v
 void drawPagerButton(Ui::Renderer& tft, const Rect& r, const String& label, bool enabled);
 
 void drawButton(Ui::Renderer& tft, const Rect& r, const String& label, uint16_t fill, uint16_t outline, uint16_t text, bool pressed = false, uint8_t font = 2);
+/** A button's label alone, by drawButton()'s own rule, in part of a button
+ *  whose other part has a mark: `fill` is what it stands on. */
+void drawButtonLabel(Ui::Renderer& tft, const Rect& r, const char* label, uint16_t fill, uint16_t text, uint8_t font = 2);
 /* Truncate `text` to fit `maxW` at `font`, ending in '.' when it was cut.
  * Header and row values both need this; System Info had its own copy. */
 String fitted(Ui::Renderer& tft, const String& text, int16_t maxW, uint8_t font);
@@ -569,6 +572,8 @@ void setTheme(Theme t);
 Theme currentTheme();
 /** Display name for the Settings label. Never null. */
 const char* themeName(Theme t);
+/** themeName() in the current language. "Light" is also what a lamp gives. */
+const char* themeWord(Theme t);
 /** The four positions a panel can be read in, named once. Settings puts this
  *  on its control and System Info on its row, so the two cannot disagree
  *  about what the third one is called. Never null. */

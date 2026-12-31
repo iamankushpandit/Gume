@@ -15,6 +15,7 @@
 #include "engine/PeerNames.h"
 #include "hal/BleBeacon.h"
 #include "hal/Board.h"
+#include "hal/HearNearby.h"
 #include "ui/Lang.h"
 #include "ui/Stops.h"
 
@@ -139,6 +140,24 @@ void NearbyApp::rebuildRows(GameHost& host) {
         rows_.addRow("Listening", tr("Yes"), Ui::success());
     } else if (BleBeacon::unavailable()) {
         rows_.addRow("Listening", tr("Bluetooth unavailable"), Ui::error());
+    } else if (HearNearby::now() != HearNearby::Can::Hear) {
+        /* Android stands in front of the radio: what it wants, that Braino
+         * reads no place for it, and the way to give it (issue 437). That
+         * way leads on to all of Android's settings, so it is the
+         * administrator's; a player reads who can put it right. */
+        rows_.addRow("Listening", tr(HearNearby::words(HearNearby::Words::Short)), Ui::warning());
+        Ui::Renderer& tft = host.display();
+        const Rect list = contentRect(static_cast<int16_t>(tft.width()), static_cast<int16_t>(tft.height()));
+        const int16_t room = static_cast<int16_t>(list.w - 2 * RowList::PAD_X - RowList::SCROLLBAR_W - 4);
+        char lines[4][Ui::WRAP_LINE_MAX];
+        constexpr uint8_t MOST = sizeof(lines) / sizeof(lines[0]);
+        for (const HearNearby::Words w : {HearNearby::Words::Why, HearNearby::Words::Never,
+                                          HearNearby::Words::Admin}) {
+            if (isAdmin && w == HearNearby::Words::Admin) continue;
+            const uint8_t n = Ui::wrapLines(tft, tr(HearNearby::words(w)), room, Ui::Type::Caption, lines, MOST);
+            for (uint8_t i = 0; i < n && i < MOST; ++i) rows_.addLine(lines[i], Ui::muted());
+        }
+        if (isAdmin) rows_.addAction(tr(HearNearby::words(HearNearby::Words::Button)), HEAR_ACTION);
     } else {
         rows_.addRow("Listening", tr("Radio starting"), Ui::warning());
     }
@@ -325,6 +344,10 @@ void NearbyApp::update(GameHost& host, const TouchPoint& touch) {
                 return;
             }
             NearbyPlay::setEnabled(board, !NearbyPlay::enabled());
+            /* Android's question about the permission is the administrator's. */
+            if (NearbyPlay::enabled() && board.isAdminProfile(board.activeProfile())) {
+                HearNearby::switchedOn();
+            }
             board.beepOk();
             scrollOffset_ = 0;
             rowsStale_ = true;
@@ -337,6 +360,13 @@ void NearbyApp::update(GameHost& host, const TouchPoint& touch) {
 
         if (content.contains(touch.x, touch.y)) {
             const int8_t action = rows_.actionAt(touch.x, touch.y);
+            if (action == HEAR_ACTION) {
+                /* Asked here as well: a row left out enforces nothing. */
+                if (!board.isAdminProfile(board.activeProfile())) return;
+                board.playSound(Sound::Tap);
+                HearNearby::fix();
+                return;
+            }
             if (action >= NAME_ACTION_BASE &&
                 action < static_cast<int8_t>(NAME_ACTION_BASE + pokeTargetCount_)) {
                 /* Gated HERE, not merely by withholding the chip: a chip is a

@@ -6,49 +6,96 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+- **On Android, Nearby says why it hears nobody.**
+- **A new game, Mix Bag: questions from every quiz, one after another** (issue
+  288). A sum, then a clock, then a flag, each at the level the player has
+  reached in that quiz. The fifth wrong answer ends the game. *Practice* has no
+  clock; *Timed* is two minutes; a chart at the end shows each subject. It is
+  played on the Raspberry Pi, the RG40XX V, Android and the PC build; the ESP32
+  boards have no room for it, and its dimmed tile there says so.
+
+- **A new game, Body Systems: how the body's parts work together** (issue 286).
+  Follow blood, food or a germ through the body, put a journey in order, find
+  the system that does a job. Twelve levels. It is played where Mix Bag is.
+
+- **A new game, Likho: learn to write Hindi** (issue 419). Trace each letter,
+  then its matras, whole rows of the barakhadi and everyday words, stroke by
+  stroke. A first version, played where Mix Bag is.
+
+  ![Likho: tracing ka, the first letter of Hindi](docs/gameplay/likho.gif)
+
+- **Progress shows the administrator how each player is getting on.** It opens
+  on the one thing to do this week, such as "Percent. Play it together this
+  week. It shows Fractions as a picture.", with a word for each subject under
+  it. It starts empty and fills in as they play; there are no marks, and players
+  are never compared. Scores is for players, if you give it to them; Progress is
+  only for you, and it never leaves the console.
+
+- **Braino speaks Brazilian Portuguese**, its sixth language (issue 284).
+  All five translations are first drafts: if one is your first language, [tell us
+  what sounds wrong](docs/LANGUAGES.md).
+
+- **An ESP32 board whose storage is full no longer restarts.** The oldest
+  practice record makes room; System Info shows how full it is.
+- **State Maps, Guess the Flag and State Flags show their Level button
+  whole.** The picture's frame covered it.
+- **No words are cut on a tablet in Fractions, Color Mix, Shape & Color,
+  Shape Arith and Circuits**, nor in the time zones and Progress on a board,
+  nor in Hindi in Space, Botany, Human Body, Animals, Spanish, Pencil Math or
+  Word Search. Shape Arith leaves no red lines behind.
 - **Fractions' pies can be chosen with a remote.** The arrows had nothing to stop
-  on when the answers were pictures, so a player on a television was stuck.
+  on when the answers were pictures.
   Every game a remote can play was checked for the same mistake: Mirabble's
   *Show tiles* between two players and its *Level*, and the lit pad in Cinnamon,
   can be reached now too.
 - **Naming a console nearby takes a few presses, not forty.** Pick one of twelve
   ready-made names, or type one on a keyboard laid out for a remote: the arrows
-  go round its edges, and Delete and OK are always near. The digits are behind
-  a key that says 123.
+  go round its edges, and Delete and OK are always near.
 - **On a phone the website shows its whole menu.** The links wrap onto as many
-  lines as they need instead of standing in one row that had to be swiped.
+  lines as they need.
 - **Pin drop shows its map on the phones again.** The map was sent damaged, so a
-  player's phone had nothing to tap while the television's map looked right.
+  player's phone had nothing to tap.
 - **Draw and guess goes on until you end it.** The players draw in turn, again and
-  again, and no word comes twice while there are others. With two players it used
-  to be over after two drawings. Left with one player, it waits for another.
-  Ending any group game now shows the scores first, by End or by Back; it used
-  to close without them.
+  again, and no word comes twice while there are others. Left with one player, it
+  waits for another. Ending any group game now shows the scores first, by End or
+  by Back.
 - **The website's visit counter says which version was installed.** Every
-  install click after 5.16.0 was still counted as 5.14.0, because the counter
-  keeps the first label it sees; the version is now part of each click's name.
+  install click after 5.16.0 was still counted as 5.14.0.
 - **The 4-inch E32R40T and the Freenove FNK0104B take games from a card.**
-  Both have a microSD slot that Braino did not read. Expansions, the card in
-  the header and the tour's page about card games are there on them now.
+  Both have a microSD slot that Braino did not read.
+- **A game from a card can keep pictures and questions in files of its own.**
+  The administrator's approval covers them: with one changed, it does not start.
+- **A game from a card that needs more memory than the console has free is not
+  started.** The console says it is too big, where a small board could restart.
+  Whoever makes a game is told beforehand.
 - **The 4-inch E32R40T's status light is on the pins its maker gives.** A wrong
   answer lit it green.
 - **The status light no longer comes on because there is no card.** An ESP32
   board with an empty card slot lit it red at every start and left it on,
   whatever the Light setting said.
-- **A release now ends with a look at the live website**, which asks whether
-  every install button and download is there and is the new version.
-- **Release notes keep their pictures.** They are written in this file with the
-  words, and each release shows them as they were on its day.
-- **The checks no longer lean on a part GitHub is retiring.** Every action the
-  workflows use runs on Node.js 24, and a check refuses an older one.
-- **GitHub no longer builds the bench probes.** Twelve images nobody downloaded
-  were built whenever `platformio.ini` changed. The README lists each one and
-  how to build it yourself.
+- **A release now ends with a look at the live website**, to see that
+  every install button and download gives the new version.
+- **Release notes keep their pictures.** They are written here with the
+  words, and each release shows them as on its day.
+- **A change is tested sooner.** The screen tests run side by side and a change
+  to one game plays that game; everything runs nightly and before a release.
 - **Drawing a line in Trace no longer turns the page.** On tablets and on a PC,
   a quick stroke to the side, such as the bar of an A, was taken for a swipe
   and opened another letter. Swipes turn pages outside the games only.
 - **A low battery reads "7!" and no longer "!7".** The exclamation mark stands
   behind the number.
+- **A button half under the edge of a list can be pressed.** With a remote the
+  selector stood on it and OK did nothing; it was *Rename* in Nearby, as soon as
+  a console had a name.
+- **Which is more? keeps its dots off the figures.** The dots that say who
+  picked what stand at the foot of the card, below the words.
+- **Joining a Wi-Fi network no longer throws the phones out unasked.** With
+  phones on the console's own network, picking another one or pressing Forget
+  asks first, on the television and on the phone that is the remote. The
+  phones are told how to come back, and the code on the television afterwards
+  has the two steps. The serial console's `wifi` tells the phones too, joins at
+  once, and is refused while a group game is up. On Linux a network that was
+  not found is no longer called a wrong password.
 - **The remote is under the answers in a group game.** Nobody goes from one page
   of the phone to the other and back for an arrow or OK: a small remote stands
   below the game, folds with a tap, and makes room by itself for drawing, the
@@ -92,9 +139,39 @@ In development on `dev`. Nothing here has shipped; the version carries the
   start.
 - **A game from a card that goes too deep is closed, and the console carries
   on.** It used to restart an ESP32 board. The console goes home and says the
-  game is too big for it. A game may use as much as before, and more on a board
-  with memory to spare; Tap Square needs a fifth less.
+  game is too big for it.
+- **Eight sets of sounds to choose from**, on the Raspberry Pi, the RG40XX V, a
+  PC and an Android tablet: Smooth, the one there has always been and still the
+  one a console starts with, and Wooden, Arcade, Bells, Bubbles, Strings, Space
+  and Drums. Choose one on Settings' Sound tab, or *As the theme*: bubbles with
+  Ocean, wood with Forest. The ESP32 boards keep Smooth alone.
 
+  ![The Sound tab with Bubbles chosen](docs/screens/settings-sound-sets.png)
+
+- **Trace's letters begin where they begin in school.** A, B, D, M, N, P, R, m, n,
+  r and 4 went up from the bottom, 8 was two rings and 9 began in the middle.
+  Every letter and digit now begins and goes on as published school handwriting
+  guides have it, also inside the words; b and d stand on the line. In Cursive the
+  capital K begins with its upright, and the capital I is no longer drawn
+  backwards.
+- **Trace and Cursive show the way where the hand does not cover it.** A small copy
+  of the letter stands beside it, green for what is done and yellow for where to
+  go next. The first time, each player says which hand they use, or both; all the
+  buttons then stand on that side and sleep while somebody traces, so a resting
+  hand turns no page. A ball runs the whole way once before the first touch, and
+  "Great job" no longer covers the line just written. A press on the copy asks
+  again. The console held upright has all of it too.
+
+- **Flags and maps are sharp on a large screen.** On a television, the RG40XX V
+  and a tablet, every flag and every state's outline in Flags, State Flags, State
+  Maps and the group games' quizzes is drawn from the original drawing, down to
+  the eagle on Mexico's flag and the seals of the states. They were small
+  pictures made larger. Hawaii's islands now fill their place too, without the
+  reefs far to the west that left them in a corner.
+- **Minnesota and Utah have their new flags.** Both changed them in 2024, and
+  State Flags and Quiz time still showed the old ones.
+- **A flag is whole in Guess the Flag and State Flags.** With the console on its
+  side, the question under the flag covered its last rows.
 - **Settings has a page for other consoles.** Beacon, Nearby play and Find
   alert stand together on a tab named Nearby, with a button that opens the list
   of who is here, what the beacon does in two lines, and the four characters

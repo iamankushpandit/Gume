@@ -61,8 +61,12 @@ void drawModeCard(Renderer& tft, const Rect& card, const ModeCard& mode, const R
     const Rect r = wordsRect(card, picture);
     const uint8_t nameRole = large ? Type::Display : Type::Text;
     const uint8_t lineRole = large ? Type::Text : Type::Caption;
-    const int16_t nameH = Type::height(nameRole);
-    const int16_t step = static_cast<int16_t>(Type::height(lineRole) + 2);
+    /* A tall language's lines carry their own air, and are twice as tall as a
+     * Caption's cell: Hindi's two stood on each other at 10 rows apart. */
+    const int16_t gap = Lang::tall() ? 0 : 2;
+    const int16_t nameH = static_cast<int16_t>(Lang::lineHeight(nameRole) + gap);
+    const int16_t step = static_cast<int16_t>(Lang::lineHeight(lineRole) + gap);
+    const int16_t small = Lang::lineHeight(Type::Caption);
     char lines[LINES][WRAP_LINE_MAX];
     uint8_t n = wrapLines(tft, Lang::tr(mode.line), r.w, lineRole, lines, LINES);
     if (n > LINES) n = LINES;
@@ -71,11 +75,11 @@ void drawModeCard(Renderer& tft, const Rect& card, const ModeCard& mode, const R
      * note comes after room for two lines, so that they stand level and the
      * room left over is at the foot. Beside one they are in the middle, and
      * the note is at the foot. */
-    const int16_t noteH = static_cast<int16_t>(Type::height(Type::Caption) + 5);
-    const int16_t tall = static_cast<int16_t>(nameH + 2 + n * step + noteH);
-    int16_t y = static_cast<int16_t>(centred ? r.y + 3 : r.y + (r.h > tall ? (r.h - tall) / 2 : 0));
-    const int16_t foot = static_cast<int16_t>(r.y + r.h - Type::height(Type::Caption) / 2 - 2);
-    const int16_t after = static_cast<int16_t>(y + nameH + 2 + LINES * step + noteH / 2);
+    const int16_t noteH = static_cast<int16_t>(small + (Lang::tall() ? 0 : 5));
+    const int16_t tall = static_cast<int16_t>(nameH + n * step + noteH);
+    int16_t y = static_cast<int16_t>(centred ? r.y + (Lang::tall() ? 0 : 3) : r.y + (r.h > tall ? (r.h - tall) / 2 : 0));
+    const int16_t foot = static_cast<int16_t>(r.y + r.h - small / 2 - 2);
+    const int16_t after = static_cast<int16_t>(y + nameH + LINES * step + noteH / 2);
     const int16_t noteY = centred && after < foot ? after : foot;
     const int16_t x = centred ? static_cast<int16_t>(r.x + r.w / 2) : r.x;
 
@@ -83,8 +87,8 @@ void drawModeCard(Renderer& tft, const Rect& card, const ModeCard& mode, const R
     tft.setTextDatum(centred ? MC_DATUM : ML_DATUM);
     tft.setTextColor(Ui::text(), fill);
     fitInto(tft, Lang::tr(mode.name), text, sizeof(text), r.w, nameRole);
-    tft.drawString(text, x, y + nameH / 2, nameRole);
-    y = static_cast<int16_t>(y + nameH + 2);
+    tft.drawString(text, x, y + (nameH - gap) / 2, nameRole);
+    y = static_cast<int16_t>(y + nameH);
     tft.setTextColor(onFillSoft(fill), fill);
     for (uint8_t i = 0; i < n; ++i) {
         fitInto(tft, lines[i], text, sizeof(text), r.w, lineRole);

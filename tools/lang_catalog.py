@@ -35,17 +35,19 @@ import os
 import re
 
 import app_registry_parser as registry
+import envs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANG_DIR = os.path.join(ROOT, "lang")
 
 # Lang::Id order without English: the order LANG_STRINGS is emitted in.
-LANGUAGES = [("es", "Spanish"), ("fr", "French"), ("hi", "Hindi"), ("ru", "Russian")]
+LANGUAGES = [("es", "Spanish"), ("fr", "French"), ("hi", "Hindi"), ("ru", "Russian"),
+             ("pt", "Portuguese")]
 
 TOKEN = re.compile(
     r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
 LITERAL = r'"(?:\\.|[^"\\\n])*"'
-CALL = re.compile(r'(?<![\w:])(?:Lang::)?(trc|tr)\s*\(|\bLang::(key)\s*\('
+CALL = re.compile(r'(?<![\w:])(?:Lang::)?(trc|tr)\s*\(|\bLang::(keyOf|key)\s*\('
                   r'|\.(addRow|addSection)\s*\(')
 
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t", '"': '"', "\\": "\\", "'": "'", "0": "\0"}
@@ -149,7 +151,7 @@ def titles():
 def wanted():
     """{(context, english): [files]} for every string the source translates.
     The context is "" for plain tr()."""
-    keys = {}
+    keys, later = {}, {}
 
     def add(context, text, where):
         if text and re.search(r"[^\W\d_]", text):
@@ -165,7 +167,10 @@ def wanted():
         for m in CALL.finditer(text):
             inside = text[m.end():balanced(text, m.end())]
             found = literals(first_argument(inside) if m.group(3) else inside)
-            if m.group(1) == "trc":
+            if m.group(1) == "trc" or m.group(2) == "keyOf":
+                if m.group(1) and len(found) == 1:   # a table's string, marked there by keyOf()
+                    later.setdefault(found[0], rel)
+                    continue
                 if len(found) < 2:
                     raise ValueError("%s: trc() wants a literal context and string" % rel)
                 for s in found[1:]:
@@ -173,6 +178,9 @@ def wanted():
             else:
                 for s in found:
                     add("", s, rel)
+    for context, rel in later.items():
+        if not any(key[0] == context for key in keys):
+            raise ValueError("%s: no keyOf() has the context %r" % (rel, context))
     return keys
 
 
@@ -184,16 +192,45 @@ def wanted():
 # (host/src/HostParty*, Party*, HostPhones*), and so is their tile
 # (HostGroupGames.cpp): no board draws them. Nor
 # does a board say what Android's sliders cannot reach (HostLevelNotes.h),
-# or ask to keep a tablet on Braino (HostKioskWords.h).
-GAME_FILE = re.compile(r"^src/games/(?!(About|Nearby|Profile|Scores|Settings|SystemInfo|Wifi))"
-                       r"|^host/src/(HostParty|HostGroupGames|Party|HostPhones|HostStage|HostLevelNotes|HostKioskWords)")
+# or ask to keep a tablet on Braino (HostKioskWords.h), or say that Android
+# will not let it hear other consoles (HostHearWords.h), or name a set of
+# sounds, since it carries one (HostSoundSetWords.h).
+GAME_FILE = re.compile(r"^src/games/(?!(About|Nearby|Profile|Progress|Scores|Settings|SystemInfo|Wifi))"
+                       r"|^host/src/(HostParty|HostGroupGames|Party|HostPhones|HostStage|HostLevelNotes|HostKioskWords|HostSoundSetWords|HostHearWords)")
+
+
+# What a file outside the games draws for one game alone: with the game out of
+# the boards' images, so are its words.
+FOR_ONE_GAME = {"src/engine/QuizProviders.cpp": "mixbag"}
 
 
 def device_keys(keys):
-    """The part of wanted() the boards carry: not only games draw it."""
-    metadata = {("", text) for text, _ in metadata_strings()}
+    """The part of wanted() the boards carry: not only games draw it.
+
+    A game no ESP32 image carries the code of ([esp32_games_out] in
+    platformio.ini) is still a tile there, so its title and subtitle stay; its
+    blurb and its score are About's and Scores', which do not list it."""
+    out = envs.games_out_everywhere(envs.read_ini())
+    metadata = set()
+    for app in registry.playable_apps():
+        texts = [app.title, app.screen_title, app.subtitle, app.label]
+        if app.id not in out:
+            texts.append(app.blurb)
+            if app.score:
+                texts += [app.score.label, app.score.unit]
+        metadata |= {("", text) for text in texts}
+    for app in registry.system_apps():
+        metadata |= {("", app.title), ("", app.subtitle)}
+    listed = {}
+    for text, where in metadata_strings():
+        listed.setdefault(("", text), set()).add(where)
+
+    def games_alone(key, files):
+        return all(GAME_FILE.match(f) or FOR_ONE_GAME.get(f) in out
+                   or f in listed.get(key, ()) for f in files)
+
     return {key: files for key, files in keys.items()
-            if key in metadata or not all(GAME_FILE.match(f) for f in files)}
+            if key in metadata or not games_alone(key, files)}
 
 
 # ---- placeholders --------------------------------------------------------

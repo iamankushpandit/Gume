@@ -1511,14 +1511,17 @@ COURSE_LEVELS = (
     ("spanish", "SpanishCourse.h", "LEVEL_COUNT", "of first words in Spanish"),
     ("botany", "BotanyCourse.h", "LEVEL_COUNT", "of plants"),
     ("humanbody", "HumanBodyCourse.h", "LEVEL_COUNT", "of the human body"),
+    ("bodysystems", "BodySystemsCourse.h", "LEVEL_COUNT", "of how the body works together"),
     ("animals", "AnimalsCourse.h", "LEVEL_COUNT", "of how animals live"),
     ("grewords", "GreCourse.h", "LEVEL_COUNT", "of vocabulary"),
     ("elements", "ElementsCourse.h", "LEVEL_COUNT", "of the periodic table"),
     ("circuits", "CircuitsCourse.h", "LEVEL_COUNT", "of electric circuits"),
     ("wordsearch", "WordSearchCourse.h", "LEVEL_COUNT", "of word searches"),
     ("crossword", "CrosswordCourse.h", "LEVEL_COUNT", "of crosswords"),
+    ("mixbag", "MixBagRun.h", "LEVEL_COUNT", "of questions from every quiz"),
     ("trace", "TracingCourse.h", "TRACE_STAGE_COUNT", "stages of tracing letters"),
     ("cursive", "TracingCourse.h", "CURSIVE_STAGE_COUNT", "stages of joined-up writing"),
+    ("likho", "TracingCourse.h", "LIKHO_STAGE_COUNT", "stages of writing Hindi"),
 )
 
 

@@ -191,8 +191,7 @@ class Console(Driver):
         for attempt in range(1 if port else 5):
             self.port = port or free_port()
             env["BRAINO_PHONES_PORT"] = str(self.port)
-            self.proc = subprocess.Popen([binary], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                         stderr=subprocess.STDOUT, text=True, errors="replace")
+            self.proc = self.launch(binary, env)
             # The port this try says it serves, -1 for none, or None once its
             # output has ended. A queue a try, so the end of one that was
             # killed is never read as the end of the next.
@@ -235,6 +234,12 @@ class Console(Driver):
         self.remote = phone(self.port)
         self.remote.sync()
         self.remote.pair()
+
+    def launch(self, binary: str, env: dict) -> subprocess.Popen:
+        """Start the program with these variables: its console on the
+        process's standard input and output, its page on self.port here."""
+        return subprocess.Popen([binary], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, errors="replace")
 
     def _read(self, proc: subprocess.Popen, says: "queue.Queue[int | None]"):
         self._lines(proc, says)

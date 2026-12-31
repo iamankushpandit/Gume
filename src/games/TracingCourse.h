@@ -45,6 +45,7 @@ struct Stage {
     uint8_t set;      // the tab it opens on and counts, or ANY_SET
     uint8_t aids;
     uint8_t need;     // finished in that tab to move on; 0 for the last stage
+    uint8_t from = 0; // which entry of the tab it opens at
 };
 
 /* Trace's tabs: 0 ABC, 1 abc, 2 123, 3 Words. */
@@ -64,7 +65,26 @@ constexpr Stage CURSIVE_STAGES[] = {
 };
 constexpr uint8_t CURSIVE_STAGE_COUNT = sizeof(CURSIVE_STAGES) / sizeof(CURSIVE_STAGES[0]);
 
-/* A player's stage in one of the two games. The count is of this visit only;
+/* Likho's tabs are its four levels: 0 the letters, vowels and then consonants,
+ * 1 the matras, 2 the barakhadi, a letter with every matra, 3 the words.
+ *
+ * A matra is six screens, so all of them are 78, and the count is of one visit:
+ * whoever left after 77 began again. They are three stages, by where a matra
+ * stands: after the letter (five), before it or below (four), above (four).
+ * Each opens at its own first matra. LikhoGame.cpp holds that none is missed.
+ * The barakhadi is 37 rows, far more than anybody writes before a first word:
+ * its stage counts rows, those of earlier visits with them
+ * (Progress::already()). Four are the first line of the varnamala. */
+constexpr Stage LIKHO_STAGES[] = {
+    {Lang::key("Vowels"), 0, ALL_AIDS, 13},           {Lang::key("Consonants"), 0, ALL_AIDS, 39, 13},
+    {Lang::key("Matras"), 1, ALL_AIDS, 30},           {Lang::key("More matras"), 1, ALL_AIDS, 24, 30},
+    {Lang::key("The last matras"), 1, ALL_AIDS, 24, 54}, {Lang::key("Barakhadi"), 2, ALL_AIDS, 4},
+    {Lang::key("Words"), 3, ALL_AIDS, 32},
+    {Lang::key("Less help"), ANY_SET, NO_ARROWS, 30}, {Lang::key("From memory"), ANY_SET, FROM_MEMORY, 0},
+};
+constexpr uint8_t LIKHO_STAGE_COUNT = sizeof(LIKHO_STAGES) / sizeof(LIKHO_STAGES[0]);
+
+/* A player's stage in one of these games. The count is of this visit only;
  * the stage is what is kept. */
 class Progress {
 public:
@@ -92,6 +112,13 @@ public:
     }
 
     uint8_t done() const { return done_; }
+
+    /* What was finished of this stage on earlier visits, where that is kept.
+     * One is always left to do: finishing something is what moves a stage on. */
+    void already(uint8_t n) {
+        const uint8_t need = current().need;
+        if (need != 0) done_ = n < need ? n : static_cast<uint8_t>(need - 1);
+    }
 
 private:
     const Stage* stages_ = nullptr;

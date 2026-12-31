@@ -75,11 +75,13 @@ of truth, and a game added there needs a row added here.
 | Elements | Science | Find elements on the periodic table; names, symbols, states, groups | `5-PS1-1` (matter is made of particles), `MS-PS1-1` (loose fit; the game teaches the table, not molecular models) |
 | Botany | Science | Parts of a plant and what each does; what plants need; seeds, pollen and life cycles; making food from light; food chains | `K-LS1-1`, `2-LS2-1`, `2-LS2-2`, `3-LS1-1`, `4-LS1-1`, `5-LS1-1`, `5-LS2-1`, `MS-LS1-4`, `MS-LS1-6` (a loose fit: the game explains photosynthesis in simple words and does not ask a player to model it). Its levels on plant groups and on plants in our lives match no NGSS performance expectation |
 | Human Body | Science | The senses; where the organs and the main bones are and what they do; muscles, joints, breathing, the heart and digestion; how the brain and nerves carry a message; staying healthy | `K-LS1-1`, `4-LS1-1`, `4-LS1-2`, `MS-LS1-3`, `MS-LS1-8`. Naming organs and bones matches no NGSS performance expectation, and staying healthy is health education, outside CCSS, NGSS and C3 |
+| Body Systems | Science | What each system of the body does; the ways air, blood, food, water and a message go, step by step; which systems work together to run, eat, keep cool or fight a germ | `4-LS1-1`, `4-LS1-2`, `MS-LS1-3`, `MS-LS1-8`. Hormones match no NGSS performance expectation by name |
 | Animals | Science | The animal groups; babies and parents; body parts and their jobs; what animals eat and where they live; camouflage, migration and hibernation; food chains, life cycles; endangered animals | `K-LS1-1`, `K-ESS3-1`, `1-LS1-2`, `1-LS3-1`, `2-LS4-1`, `3-LS1-1`, `3-LS2-1`, `3-LS4-3`, `4-LS1-1`, `4-LS1-2`, `5-LS2-1`, `5-ESS3-1` (loose fit, for keeping animals safe). Sorting animals into groups matches no NGSS performance expectation |
 | Circuits | Science | Closed loops, conductors and insulators, series and parallel, Ohm's law | `4-PS3-2`, `4-PS3-4`, `2-PS1-1` (conductors as a property of materials). No NGSS expectation covers series and parallel circuits or Ohm's law |
 | Piano | Music | Name the notes of one octave and play freely | Outside CCSS, NGSS and C3 |
 | Chess | Logic | Plan, reason about legal moves, think ahead | `MP1`, `MP7` |
 | Sea Battle | Logic | Deduce a hidden position from hits and misses | `MP1`, `MP2` |
+| Likho | Handwriting, world language | Form the letters, vowel signs and first words of Hindi, stroke by stroke | Common Core does not include writing Hindi |
 | Cursive | Handwriting | Form joined-up letters and words with correct stroke order | Common Core does not include cursive handwriting |
 | Ludo | Maths / logic | Count on; weigh risk in moves | `K.CC.A.2`, `MP1` |
 | Backgammon | Maths / logic | Add dice; choose between moves under the rules | `1.OA.C.6`, `MP1` |
@@ -96,6 +98,7 @@ of truth, and a game added there needs a row added here.
 | Cinnamon | Attention | Hold and repeat a sequence, forwards and backwards | No content standard; a general cognitive skill |
 | Memory | Attention | Visual working memory; match related pairs | No content standard |
 | Odd One | Reasoning | Find the attribute that does not fit while others vary | `1.G.A.1` (defining against non-defining attributes, for its shape levels), `MP7` |
+| Mix Bag | Reasoning | The quizzes' own questions, mixed, each at the player's level in its quiz | Those of the quiz each question comes from |
 | Shapes | Maths | Name shapes in any orientation; count sides; concave and convex | `K.G.A.2`, `K.G.B.4`, `1.G.A.1`, `2.G.A.1` |
 | Color Mix | Art / science | Predict colour mixes, in paint and in light | Outside CCSS; no NGSS expectation on colour mixing |
 | Microku | Logic | Constraint reasoning on small grids | `MP1`, `MP7` |

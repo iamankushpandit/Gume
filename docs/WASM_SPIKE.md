@@ -84,9 +84,9 @@ Every line is behind `GUME_CARD_GAMES`.
 
 ### The host API
 
-Forty imports from module `braino`, all `i32`. The app exports `init()`
+Forty-one imports from module `braino`, all `i32`. The app exports `init()`
 and `frame(now_ms)` and is called once per console frame (20 ms pacing).
-These fourteen draw, read input and keep time; the other twenty-six are in
+These fourteen draw, read input and keep time; the other twenty-seven are in
 [What the built-in games do](#what-the-built-in-games-do-and-whether-an-app-can).
 
 | Import | What |
@@ -791,11 +791,90 @@ go too deep to `env:qemu_cards`, the firmware's own ESP32 code in QEMU, and
 looks that each is ended and the console carries on. The games of past
 releases, in `wasm/stuck/released/`, have to play there.
 
-What a small board has room for altogether is another question: it has about 39
+**A game that needs too much memory** (issue 335). A small board has about 39
 to 47 KB free as a game opens (41 to 49 measured on the 4-inch board, less that
-growth), while the runtime reads a file of up to 64 KB and
-gives up to 48 KB of memory. A game near either is refused as it loads, which
-is safe, but nobody is told before the card is made (issue 335).
+growth). That is `ESP.getFreeHeap()`, and 6,788 bytes of it are no use to a
+game: the rest of the chip's instruction memory, which only takes whole words.
+Every figure above this one has them in; from here on free memory is what an
+allocation can be given, so 32 KB at the least. The runtime reads a file of up to 64 KB and gives up to 48 KB of
+memory. What a game takes is worked out from its `.wasm`, by one set of numbers
+in `src/wasm/WasmBudget.h`:
+
+| Part | Bytes | From |
+|---|---|---|
+| The interpreter's stack | 11,264 | `WasmDepth.h` |
+| wasm3 itself, open | 2,360 | the same for every game measured |
+| Each function, the console's calls included | 88, and 600 once | 8 to 67 functions took 1,268 to 6,460 |
+| The game's memory | its `__heap_base` in whole KB, and 1,080 | |
+| Its code, made ready to run | 3.1 for each byte in the file, in pages of 1,040 | 2.5 to 3.1 measured |
+| The file | its size, only while it loads | |
+| The card, open | 15 KB, only while the file is read | one block of 14,520 bytes (6,248, and 4,136 for each of two open files, from the core's `libfatfs.a`) and small ones; worked out, **not measured** |
+| Left for the radio and the console | 2 KB; 1 KB while it loads | with 7 KB left by `getFreeHeap()`, so next to nothing, the 4-inch board's radio restarted it; 8.7 KB, so 2 KB, was enough |
+
+The costs were measured in QEMU on 29 December 2026 with five games, and the
+duel took the same on a 2.8-inch board. **What a small board has free with this
+version is not measured on a board**: the budget takes the least of that range.
+It leaves about 19 KB for a game's code and data together, and a file of 5 KB
+at the most, which is read with the card open.
+
+- **A game that fits is never refused.** The sum rounds up, by an eighth at the
+  most, so the console does not refuse by it. It asks for the least a game can
+  take three times as it opens one -- with the file's size, before it is read;
+  with its functions and code, before wasm3 is given it; and with its memory --
+  and stops only at one that cannot fit. Then it looks at what is really left
+  after the game's memory is made, after each function is made ready, and once
+  the file is given back. A game
+  that would leave too little is ended there: the console goes home and says
+  "The game is too big for this console.", as it does when an allocation fails.
+  What it had taken goes back before anything else, the Wi-Fi's start included.
+  The card's 15 KB refuses nothing on the console, not being measured.
+- **wasm3 itself crashed when it ran out of memory in the wrong place**: it
+  lost a list there was no room to make longer, then walked it by the new
+  count. `tools/wasm3_patch.py` has it keep the list and say so.
+  `wasm/stuck/no_memory.py` fails every allocation in turn, on a PC, under the
+  sanitizers.
+- `tools/wasm_budget.py` does the sum for the smallest board, so what it allows
+  does fit. Tap Square takes 94% of one, the keeper 47%, the duel 151% and the
+  stress app 161%: those two are the bench's. `tools/pack_card_games.py` refuses a game over 100%, because
+  what a release ships is for every console; the game maker says how full a
+  small board is, and that a game over it will not start there, and still packs
+  it, because a console with more memory plays it.
+- `wasm/stuck/on_chip.py` fails when a game takes more than was worked out,
+  when it takes less than the console would refuse it by, when the console and
+  the tool come to different sums, when more than 7 KB of `getFreeHeap()` are no
+  use to a game, or when a game too big to start leaves anything behind.
+
+**What is too much to hold** (issue 335). `file_read(file, at, dst, len)`
+reads up to 4 KB of `data1.bin` to `data8.bin` in the game's own folder, 1 MB
+of them together at the most: a flag, a question, a level. It is API 2, and a
+game that does not call it still says 1 and plays on 5.16.
+
+- A file is a number, so nothing a game says is ever a path.
+- The packing tool writes the SHA-256 of each into the `game.wasm`, in a section
+  nothing runs (`src/wasm/CardFiles.h`). The administrator approves the
+  `game.wasm` by its own SHA-256, so the approval covers the files with nothing
+  more to keep: change one and the game does not start.
+- Each is read through and checked once, as the game opens. A piece read later
+  is not checked again: a card changed for another under an open game can give it
+  wrong data, which can spoil a picture and nothing else.
+- **On a board each piece mounts the card, which takes about 15 KB, not
+  measured on a board.** Before it is touched the console asks for that and the
+  radio's 2 KB, and for the mount's one block of 14,520 bytes
+  (`WasmBudget::cardFits()`); with less the piece is -1 and the card is left
+  alone. A game's saves ask the same: they used to mount it whatever was left.
+  The smallest boards have 21 KB for a game with a Wi-Fi network set up, so
+  there every piece is -1, and a game of more than 4 KB keeps nothing in its
+  own slots. Two ways out are to be tried on a board: room for one open file
+  instead of two, which is 4 KB less, and reading the card without mounting it.
+- **The best score is kept there all the same** (`src/wasm/CardSaves.h`). It is
+  read before the game takes its memory, held while the game is open, and
+  written as it closes, unless the card then says a better one. A console
+  switched off before that loses it. The slots would need 2.5 KB held the same
+  way, and read as early: a game that is told its slot is empty and saves as it
+  closes would write over what the player had.
+- What could not be read is never written over, a score or a slot.
+- Every one of a game's files is read and written with `open()`. The core's
+  `File` takes another 4 KB for each, and an allocation that throws.
 
 **A game that will not give the turn back.** Loading a game -- reading the
 module, the values its memory and tables start with, its start function --
@@ -840,7 +919,7 @@ runtime.
 
 Not built yet: a game that held the console being refused the next time,
 and a signature being checked. The runtime is in every ESP32 product image:
-the images leave State Flags and State Maps out to make room for it
+the images leave games out, State Flags and State Maps first, to make room for it
 (`[esp32_games_out]` in `platformio.ini`). The card images are built with it
 on in CI, and the Raspberry Pi images are started in QEMU there.
 

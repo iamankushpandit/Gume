@@ -8,6 +8,7 @@
 // offered. See LICENSE and NOTICE.md.
 
 #include "BackgammonGame.h"
+#include "engine/Heard.h"
 #include "engine/AppRegistry.h"
 #include "engine/PeerNames.h"
 #include "engine/Entropy.h"
@@ -362,6 +363,9 @@ void BackgammonGame::finishGame(AppContext& host) {
     winner_ = toMove_;
     result_ = Bg::result(pos_, winner_);
     phase_ = Phase::Over;
+    Heard::finished(mode_ != Mode::Computer ? Heard::What::Finished
+                    : humanTurn()           ? Heard::What::Won
+                                            : Heard::What::Lost);
     confirmUntilMs_ = 0;   // an End half-pressed is not a New game half-pressed
     if (mode_ == Mode::Remote && humanTurn()) {
         /* The winning moves still have to reach the other console: no Done is

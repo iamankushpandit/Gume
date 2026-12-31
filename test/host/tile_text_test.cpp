@@ -189,7 +189,7 @@ static const int SUB_FONTS[] = {2, 1};
 
 int main() {
     const Numbers n;
-    const Language latin{"English, Spanish, French and Russian", {0, 0, 0}, {0, 0, 0}};
+    const Language latin{"English, Spanish, French, Russian and Portuguese", {0, 0, 0}, {0, 0, 0}};
     const Language languages[] = {
         latin,
         tables("Hindi on a board", "src/ui/LangGlyphs.cpp"),

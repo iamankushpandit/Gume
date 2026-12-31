@@ -71,7 +71,7 @@ struct Level {
     const char* name;
 };
 
-constexpr Level LEVELS[LEVEL_COUNT] = {
+inline constexpr Level LEVELS[LEVEL_COUNT] = {
     {Lang::key("Animal groups")},       {Lang::key("Babies and parents")},   {Lang::key("Body parts")},
     {Lang::key("What makes a group")},  {Lang::key("Moving and breathing")}, {Lang::key("What animals eat")},
     {Lang::key("Senses")},              {Lang::key("Homes and habitats")},   {Lang::key("Fitting in")},
@@ -108,7 +108,7 @@ struct Row {
     const char* fact;
 };
 
-constexpr Row ROWS[] = {
+inline constexpr Row ROWS[] = {
     // ---- 1. Animal groups (and one question per animal in GROUP_ANIMALS) ----
     {1, Lang::key("Which of these is a mammal?"), {Lang::key("Whale"), Lang::key("Shark"), Lang::key("Salmon"), Lang::key("Octopus")},
      Lang::key("A whale breathes air and feeds its baby milk, so it is a mammal, not a fish.")},
@@ -165,7 +165,7 @@ constexpr Row ROWS[] = {
      Lang::key("A turtle's shell is part of its skeleton, so it can never climb out of it.")},
     {3, Lang::key("What does a bird use to pick up food?"), {Lang::key("Its beak"), Lang::key("Its wings"), Lang::key("Its tail"), Lang::key("Its feathers")},
      Lang::key("Beaks come in many shapes: a hooked beak tears meat, a long thin one sips.")},
-    {3, Lang::key("What does a cat use its whiskers for?"), {Lang::key("Feeling its way"), Lang::key("Eating"), Lang::key("Hearing"), Lang::key("Swimming")},
+    {3, Lang::key("What does a cat use its whiskers for?"), {Lang::key("Feeling its way"), Lang::key("Eating"), Lang::key("Hearing sounds"), Lang::key("Swimming")},
      Lang::key("Whiskers feel tiny movements in the air, so a cat can sense what is near.")},
     {3, Lang::key("What does an insect use its feelers for?"), {Lang::key("Touch and smell"), Lang::key("Flying"), Lang::key("Eating"), Lang::key("Walking")},
      Lang::key("Feelers, or antennae, help an insect touch, smell and find its way.")},
@@ -180,7 +180,7 @@ constexpr Row ROWS[] = {
     {3, Lang::key("What does a hedgehog have on its back?"), {Lang::key("Spines"), Lang::key("Feathers"), Lang::key("Scales"), Lang::key("A shell")},
      Lang::key("A hedgehog's spines are stiff hairs. Rolled in a ball, they point every way.")},
 
-    {3, Lang::key("What does a rhino use its horn for?"), {Lang::key("Defending itself"), Lang::key("Hearing"), Lang::key("Breathing"), Lang::key("Swimming")},
+    {3, Lang::key("What does a rhino use its horn for?"), {Lang::key("Defending itself"), Lang::key("Hearing sounds"), Lang::key("Breathing"), Lang::key("Swimming")},
      Lang::key("A rhino's horn is made of keratin, like your fingernails, and keeps danger away.")},
     {3, Lang::key("What are an elephant's tusks?"), {Lang::key("Long teeth"), Lang::key("Horns"), Lang::key("Bones of the nose"), Lang::key("Claws")},
      Lang::key("Tusks are giant front teeth that keep growing. Elephants use them to dig and lift.")},
@@ -190,7 +190,7 @@ constexpr Row ROWS[] = {
      Lang::key("A frog's sticky tongue flicks out and snaps an insect back in the blink of an eye.")},
     {3, Lang::key("What does a kangaroo use its big tail for?"), {Lang::key("Balance"), Lang::key("Swimming"), Lang::key("Flying"), Lang::key("Digging")},
      Lang::key("A kangaroo leans on its strong tail to balance, and can even stand on it.")},
-    {3, Lang::key("What does a spider monkey use its tail for?"), {Lang::key("Holding branches"), Lang::key("Swimming"), Lang::key("Digging"), Lang::key("Hearing")},
+    {3, Lang::key("What does a spider monkey use its tail for?"), {Lang::key("Holding branches"), Lang::key("Swimming"), Lang::key("Digging"), Lang::key("Hearing sounds")},
      Lang::key("A spider monkey's tail can grip a branch like an extra hand.")},
     {3, Lang::key("What does a crab use its claws for?"), {Lang::key("Grabbing food"), Lang::key("Breathing"), Lang::key("Swimming"), Lang::key("Seeing")},
      Lang::key("A crab's claws pinch, crush and carry food, and scare off enemies.")},
@@ -198,7 +198,7 @@ constexpr Row ROWS[] = {
      Lang::key("A beaver's front teeth never stop growing, so gnawing wood keeps them short.")},
     {3, Lang::key("What does a pelican's pouch hold?"), {Lang::key("Fish and water"), Lang::key("Eggs"), Lang::key("Babies"), Lang::key("Air")},
      Lang::key("A pelican scoops up fish in the pouch under its beak, then lets the water drain out.")},
-    {3, Lang::key("What are a fish's scales for?"), {Lang::key("Protection"), Lang::key("Flying"), Lang::key("Hearing"), Lang::key("Making milk")},
+    {3, Lang::key("What are a fish's scales for?"), {Lang::key("Protection"), Lang::key("Flying"), Lang::key("Hearing sounds"), Lang::key("Making milk")},
      Lang::key("Scales overlap like the tiles on a roof and protect the fish's body.")},
 
     // ---- 4. What makes a group ----
@@ -259,13 +259,13 @@ constexpr Row ROWS[] = {
      Lang::key("A snake pushes its belly scales against the ground and wriggles along in waves.")},
     {5, Lang::key("How does a kangaroo get about?"), {Lang::key("By hopping"), Lang::key("By crawling"), Lang::key("By swimming"), Lang::key("By flying")},
      Lang::key("A kangaroo hops on its big back legs, using its tail to balance.")},
-    {5, Lang::key("How does a fish push through water?"), {Lang::key("Swinging its tail"), Lang::key("Flapping wings"), Lang::key("Walking"), Lang::key("Hopping")},
+    {5, Lang::key("How does a fish push through water?"), {Lang::key("Swinging its tail"), Lang::key("Flapping wings"), Lang::key("On legs"), Lang::key("Hopping")},
      Lang::key("A fish swings its tail from side to side to push itself through the water.")},
     {5, Lang::key("What makes a bird's wings flap?"), {Lang::key("Chest muscles"), Lang::key("Its beak"), Lang::key("Its feet"), Lang::key("The wind")},
      Lang::key("Strong chest muscles flap a bird's wings, and light bones help it lift off.")},
     {5, Lang::key("Why are a bird's bones so light?"), {Lang::key("They are hollow"), Lang::key("They are small"), Lang::key("They are soft"), Lang::key("They are wet")},
      Lang::key("Many bird bones are hollow inside, with thin struts that keep them strong.")},
-    {5, Lang::key("How does an octopus move fast?"), {Lang::key("Squirting water"), Lang::key("Running"), Lang::key("Flying"), Lang::key("Rolling")},
+    {5, Lang::key("How does an octopus move fast?"), {Lang::key("Squirting water"), Lang::key("Running"), Lang::key("Flapping wings"), Lang::key("Rolling")},
      Lang::key("An octopus shoots water out of a tube, which pushes it the other way like a jet.")},
     {5, Lang::key("Which animal swings through trees by its arms?"), {Lang::key("Gibbon"), Lang::key("Cow"), Lang::key("Penguin"), Lang::key("Snail")},
      Lang::key("A gibbon swings from branch to branch on its long arms.")},
@@ -273,7 +273,7 @@ constexpr Row ROWS[] = {
      Lang::key("A snail glides along on one big, muscly foot, over a trail of slime.")},
     {5, Lang::key("Which animal glides but cannot truly fly?"), {Lang::key("Flying squirrel"), Lang::key("Bat"), Lang::key("Eagle"), Lang::key("Bee")},
      Lang::key("A flying squirrel spreads flaps of skin between its legs to glide from tree to tree.")},
-    {5, Lang::key("How does a penguin swim?"), {Lang::key("Flapping flippers"), Lang::key("Kicking only"), Lang::key("Wriggling"), Lang::key("Walking")},
+    {5, Lang::key("How does a penguin swim?"), {Lang::key("Flapping flippers"), Lang::key("Kicking only"), Lang::key("Wriggling"), Lang::key("On legs")},
      Lang::key("A penguin's wings are stiff flippers, so it flies through the water instead of the air.")},
     {5, Lang::key("What keeps a duck afloat and dry?"), {Lang::key("Oily feathers"), Lang::key("Heavy bones"), Lang::key("Big ears"), Lang::key("A long tail")},
      Lang::key("A duck's oily feathers keep water out and trap air, so it floats.")},
@@ -299,7 +299,7 @@ constexpr Row ROWS[] = {
      Lang::key("A peregrine falcon dives at over 300 km an hour, faster than any other animal.")},
     {5, Lang::key("What helps a shark stay up in the water?"), {Lang::key("An oily liver"), Lang::key("Air bubbles"), Lang::key("Light feathers"), Lang::key("Big ears")},
      Lang::key("A shark's big, oily liver is lighter than water, and swimming keeps it up too.")},
-    {5, Lang::key("How does an earthworm move?"), {Lang::key("Stretch and squeeze"), Lang::key("Hopping"), Lang::key("Flying"), Lang::key("On legs")},
+    {5, Lang::key("How does an earthworm move?"), {Lang::key("Stretch and squeeze"), Lang::key("Hopping"), Lang::key("Flapping wings"), Lang::key("On legs")},
      Lang::key("An earthworm stretches its front forward, then pulls its back end up behind it.")},
     {5, Lang::key("How does a frog jump so far?"), {Lang::key("Long back legs"), Lang::key("Big ears"), Lang::key("A long tail"), Lang::key("Strong wings")},
      Lang::key("A frog's long, strong back legs push it many times its own length.")},
@@ -444,9 +444,9 @@ constexpr Row ROWS[] = {
      Lang::key("Prey animals are hunted for food. A mouse is prey for an owl.")},
     {10, Lang::key("Why are plants called producers?"), {Lang::key("They make food"), Lang::key("They eat animals"), Lang::key("They hunt"), Lang::key("They sleep")},
      Lang::key("Plants produce their own food from sunlight, air and water.")},
-    {10, Lang::key("Grass, zebra, lion: which is the producer?"), {Lang::key("Grass"), Lang::key("Zebra"), Lang::key("Lion"), Lang::key("None")},
+    {10, Lang::key("Grass, zebra, lion: which is the producer?"), {Lang::key("Grass"), Lang::key("Zebra"), Lang::key("Lion"), Lang::key("None of these")},
      Lang::key("The grass makes food from sunlight. The zebra and the lion are consumers.")},
-    {10, Lang::key("Leaf, caterpillar, bird: which is the prey?"), {Lang::key("Caterpillar"), Lang::key("Leaf"), Lang::key("Bird"), Lang::key("None")},
+    {10, Lang::key("Leaf, caterpillar, bird: which is the prey?"), {Lang::key("Caterpillar"), Lang::key("Leaf"), Lang::key("Bird"), Lang::key("None of these")},
      Lang::key("The bird hunts the caterpillar, so the caterpillar is its prey.")},
     {10, Lang::key("What do decomposers do?"), {Lang::key("Break down the dead"), Lang::key("Hunt at night"), Lang::key("Make sunlight"), Lang::key("Lay eggs")},
      Lang::key("Worms, fungi and tiny bacteria break dead plants and animals down into soil.")},
@@ -489,7 +489,7 @@ constexpr Row ROWS[] = {
      Lang::key("A frog lays jelly-covered eggs, called frogspawn, in water.")},
     {11, Lang::key("What hatches from a frog's egg?"), {Lang::key("A tadpole"), Lang::key("A froglet"), Lang::key("A fish"), Lang::key("A caterpillar")},
      Lang::key("A tadpole hatches from the egg. It lives in water and breathes with gills.")},
-    {11, Lang::key("Which legs does a tadpole grow first?"), {Lang::key("Back legs"), Lang::key("Front legs"), Lang::key("All four"), Lang::key("None")},
+    {11, Lang::key("Which legs does a tadpole grow first?"), {Lang::key("Back legs"), Lang::key("Front legs"), Lang::key("All four legs"), Lang::key("None of these")},
      Lang::key("A tadpole grows its back legs first, then its front legs.")},
     {11, Lang::key("What happens to a tadpole's tail?"), {Lang::key("It shrinks away"), Lang::key("It grows longer"), Lang::key("It falls off"), Lang::key("It turns to a leg")},
      Lang::key("As the froglet grows, its body takes the tail back in until it is gone.")},
@@ -524,7 +524,7 @@ constexpr Row ROWS[] = {
      Lang::key("Salmon swim back up the river where they hatched to lay their own eggs.")},
     {11, Lang::key("Which baby looks most like its parent?"), {Lang::key("Kitten"), Lang::key("Caterpillar"), Lang::key("Tadpole"), Lang::key("Grub")},
      Lang::key("A kitten looks like a small cat, but a caterpillar looks nothing like a butterfly.")},
-    {11, Lang::key("What is a set of eggs laid together called?"), {Lang::key("A clutch"), Lang::key("A litter"), Lang::key("A flock"), Lang::key("A herd")},
+    {11, Lang::key("What is a set of eggs laid together called?"), {Lang::key("A clutch"), Lang::key("A school"), Lang::key("A flock"), Lang::key("A herd")},
      Lang::key("A clutch is a set of eggs laid together, like the eggs in one nest.")},
     {11, Lang::key("What does every baby mammal feed on first?"), {Lang::key("Milk"), Lang::key("Seeds"), Lang::key("Insects"), Lang::key("Leaves")},
      Lang::key("Every baby mammal starts life drinking its mother's milk.")},
@@ -742,21 +742,87 @@ static_assert(BABY_KIND[FAWN] == 0 && BABY_KIND[DUCKLING] == 1 && BABY_KIND[OWLE
                   BABY_KIND[TADPOLE] == 2 && BABY_KIND[PUP] == 0 && BABY_KIND[CHICK] == 1,
               "BABY_KIND has drifted from the Baby enum");
 
+/* `own` is for the languages where this animal's baby has another name than
+ * the English one shares out: in most of them only a cow's baby is a calf
+ * (Russian has a word for the elephant's, Portuguese has none). It is a key
+ * and never a word on the screen: untranslated, the answer is BABY_NAMES'. */
 struct BabyAnimal {
     const char* name;   // as the question says it: "cow"
     uint8_t baby;
+    const char* own;
 };
 
 constexpr BabyAnimal BABY_ANIMALS[] = {
-    {Lang::key("cow"), CALF},        {Lang::key("elephant"), CALF},  {Lang::key("whale"), CALF},      {Lang::key("giraffe"), CALF},
-    {Lang::key("lion"), CUB},        {Lang::key("tiger"), CUB},      {Lang::key("bear"), CUB},        {Lang::key("kangaroo"), JOEY},
-    {Lang::key("koala"), JOEY},      {Lang::key("cat"), KITTEN},     {Lang::key("dog"), PUPPY},       {Lang::key("horse"), FOAL},
-    {Lang::key("sheep"), LAMB},      {Lang::key("pig"), PIGLET},      {Lang::key("deer"), FAWN},
-    {Lang::key("duck"), DUCKLING},   {Lang::key("goose"), GOSLING},  {Lang::key("swan"), CYGNET},     {Lang::key("eagle"), EAGLET},
-    {Lang::key("owl"), OWLET},       {Lang::key("frog"), TADPOLE},   {Lang::key("butterfly"), CATERPILLAR},
-    {Lang::key("seal"), PUP},        {Lang::key("chicken"), CHICK},
+    {Lang::key("cow"), CALF, nullptr},
+    {Lang::key("elephant"), CALF, Lang::key("the name of a baby elephant")},
+    {Lang::key("whale"), CALF, Lang::key("the name of a baby whale")},
+    {Lang::key("giraffe"), CALF, Lang::key("the name of a baby giraffe")},
+    {Lang::key("lion"), CUB, Lang::key("the name of a baby lion")},
+    {Lang::key("tiger"), CUB, Lang::key("the name of a baby tiger")},
+    {Lang::key("bear"), CUB, Lang::key("the name of a baby bear")},
+    {Lang::key("kangaroo"), JOEY, Lang::key("the name of a baby kangaroo")},
+    {Lang::key("koala"), JOEY, Lang::key("the name of a baby koala")},
+    {Lang::key("cat"), KITTEN, nullptr},
+    {Lang::key("dog"), PUPPY, nullptr},
+    {Lang::key("horse"), FOAL, nullptr},
+    {Lang::key("sheep"), LAMB, nullptr},
+    {Lang::key("pig"), PIGLET, nullptr},
+    {Lang::key("deer"), FAWN, nullptr},
+    {Lang::key("duck"), DUCKLING, nullptr},
+    {Lang::key("goose"), GOSLING, nullptr},
+    {Lang::key("swan"), CYGNET, nullptr},
+    {Lang::key("eagle"), EAGLET, nullptr},
+    {Lang::key("owl"), OWLET, nullptr},
+    {Lang::key("frog"), TADPOLE, nullptr},
+    {Lang::key("butterfly"), CATERPILLAR, nullptr},
+    {Lang::key("seal"), PUP, nullptr},
+    {Lang::key("chicken"), CHICK, nullptr},
 };
 constexpr uint8_t BABY_ANIMAL_COUNT = sizeof(BABY_ANIMALS) / sizeof(BABY_ANIMALS[0]);
+
+/* What this animal's baby is called, in `tr`'s language. */
+inline const char* babyName(const BabyAnimal& a, Lang::Words tr) {
+    if (a.own != nullptr) {
+        const char* said = tr(a.own);
+        if (strcmp(said, a.own) != 0) return said;
+    }
+    return tr(BABY_NAMES[a.baby]);
+}
+
+/* Whether a language has a name for this baby at all. Portuguese calls a baby
+ * swan "filhote de cisne", so "What is a baby swan called?" would say its own
+ * answer: the animal's name (its last word, past "de la" or "du") stands in
+ * the answer as a word. Such an animal is not asked about in that language. */
+inline bool babyHasName(const BabyAnimal& a, Lang::Words tr) {
+    const char* animal = tr(a.name);
+    for (const char* p = animal; *p != '\0'; ++p) {
+        if (*p == ' ' || *p == '\'') animal = p + 1;
+    }
+    const size_t n = strlen(animal);
+    const char* said = babyName(a, tr);
+    if (n == 0) return true;
+    for (const char* p = strstr(said, animal); p != nullptr; p = strstr(p + 1, animal)) {
+        if ((p == said || p[-1] == ' ' || p[-1] == '\'') && (p[n] == '\0' || p[n] == ' ')) return false;
+    }
+    return true;
+}
+
+/* The animal question `g` asks about: itself, or in a language with no name
+ * for its baby one that has a name, the turns shared out among those. */
+inline uint8_t babyAsked(uint8_t g, Lang::Words tr) {
+    if (babyHasName(BABY_ANIMALS[g], tr)) return g;
+    uint8_t named = 0, before = 0;
+    for (uint8_t i = 0; i < BABY_ANIMAL_COUNT; ++i) {
+        if (babyHasName(BABY_ANIMALS[i], tr)) ++named;
+        else if (i < g) ++before;
+    }
+    if (named == 0) return g;
+    uint8_t want = static_cast<uint8_t>(before % named);
+    for (uint8_t i = 0; i < BABY_ANIMAL_COUNT; ++i) {
+        if (babyHasName(BABY_ANIMALS[i], tr) && want-- == 0) return i;
+    }
+    return g;
+}
 
 /* Whether `name` may be offered as a WRONG baby name for an animal whose
  * baby is `answer`: never the answer, never "Chick" for a bird (a baby duck
@@ -967,12 +1033,17 @@ inline void make(uint8_t level, uint16_t item, uint32_t seed, Question& q, Lang:
                           [](uint8_t) { return true; }, [](uint8_t) { return true; });
         snprintf(q.fact, FACT_MAX, "%s", GROUP_FACTS[a.group]);
     } else if (level == BABIES_LEVEL) {
-        const BabyAnimal& a = BABY_ANIMALS[g];
+        const BabyAnimal& a = BABY_ANIMALS[babyAsked(g, tr)];
         snprintf(q.text, TEXT_ROOM, tr("What is a baby %s called?"), tr(a.name));
-        snprintf(q.options[0], OPTION_MAX, "%s", BABY_NAMES[a.baby]);
+        /* In the language already where it is `own`; tr() leaves that as it is. */
+        const char* said = babyName(a, tr);
+        const bool shared = strcmp(said, tr(BABY_NAMES[a.baby])) == 0;
+        snprintf(q.options[0], OPTION_MAX, "%s", shared ? BABY_NAMES[a.baby] : said);
         const uint8_t ans = a.baby;
         detail::fillWrong(q, [](uint8_t c) { return BABY_NAMES[c]; }, BABY_COUNT, ans, NONE, s,
-                          [ans](uint8_t c) { return babyWrongOk(ans, c); },
+                          [ans, said, tr](uint8_t c) {
+                              return babyWrongOk(ans, c) && strcmp(tr(BABY_NAMES[c]), said) != 0;
+                          },
                           [ans](uint8_t c) { return BABY_KIND[c] == BABY_KIND[ans]; });
         snprintf(q.fact, FACT_MAX, "%s", BABY_NOTES[ans]);
     } else if (level == DIET_LEVEL) {

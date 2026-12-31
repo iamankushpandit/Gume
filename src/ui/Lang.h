@@ -25,7 +25,7 @@
 namespace Lang {
 
 /* Stored in NVS as a number, so the order is fixed: append, never insert. */
-enum class Id : uint8_t { English = 0, Spanish, French, Hindi, Russian, Count };
+enum class Id : uint8_t { English = 0, Spanish, French, Hindi, Russian, Portuguese, Count };
 
 constexpr uint8_t COUNT = static_cast<uint8_t>(Id::Count);
 
@@ -57,6 +57,8 @@ const char* trc(const char* context, const char* english);
 /** Marks a string a table holds and tr() is given later, so that the
  *  translations have it. Does nothing: `{Lang::key("Sound"), ...}`. */
 constexpr const char* key(const char* english) { return english; }
+/** The same for a string trc() is given later, with that context. */
+constexpr const char* keyOf(const char*, const char* english) { return english; }
 
 /** What a pure header -- one the host tests build without the tables --
  *  is handed to translate the text it composes: the game passes Lang::tr,

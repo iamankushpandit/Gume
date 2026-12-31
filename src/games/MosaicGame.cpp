@@ -9,6 +9,7 @@
 
 #include "MosaicGame.h"
 
+#include "engine/Heard.h"
 #include <stdio.h>
 
 #include "engine/AppRegistry.h"
@@ -433,6 +434,9 @@ void MosaicGame::finish(AppContext& host) {
     phase_ = Phase::Result;
     selSource_ = selColour_ = Mo::NONE;
     const uint8_t w = Mo::winner(state_);
+    Heard::finished(mode_ != Mode::Computer || w >= Mo::PLAYERS ? Heard::What::Finished
+                    : w == ourSeat_                             ? Heard::What::Won
+                                                                : Heard::What::Lost);
     newBest_ = false;
     if (mode_ != Mode::Local) {
         const uint32_t mine = static_cast<uint32_t>(state_.p[ourSeat_].score);

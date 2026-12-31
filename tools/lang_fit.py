@@ -189,6 +189,7 @@ class Limit:
 # (SettingsPanels.cpp, gridThird(), gridCell() and gridWide()); and a line
 # centred on a panel held upright.
 THIRD, HALF, WIDE, UPRIGHT = 86, 132, 292, 240
+SOUND_SET = 304 - 2 * (44 + 12) - 12       # SettingsApp::soundSetRect()
 
 NAMED = {}
 
@@ -203,6 +204,9 @@ def named(where, font, room, *strings, lines=1):
 named("a Prev or Next button", 1, 64, "Prev", "Next")
 named("a PIN pad key", 1, 50, "DEL", "OK")
 named("a Back button", 1, 58, "Back")
+# ProfileDraw.cpp: centred on a panel 240 wide, beside NoticePlace::pinBack()
+# and its shadow, 60 across. It is not cut there: it would go over the button.
+named("the PIN pad's heading held upright", 2, UPRIGHT - 2 * 62, "Enter Admin PIN")
 named("the Cancel under the keyboard", 1, 38, "Cancel")
 # ui/NamePad.h: three to a row on a panel 240 wide, and the button under them.
 named("a ready-made name for a console nearby", 1, 68, "Fox", "Owl", "Bear", "Panda", "Tiger", "Otter",
@@ -242,6 +246,10 @@ named("touch calibration", 2, 312, "Tap and hold the top-left target",
       "Tap and hold the right target", "Tap and hold the bottom target")
 named("a Carry on? button", 1, 124, "Carry on", "New game", "Join", "Not now")
 named("the Carry on? screen", 2, 300, "Carry on?")
+# LetterTracerCopy.cpp: three cards 96 wide, and a line over them on a panel
+# held upright.
+named("a card of the question which hand", 2, 88, "Left hand", "Right hand", "Both sides")
+named("the question which hand", 2, UPRIGHT, "Which hand do you use?")
 named("the lock screen's button", 2, 190, "Hold to unlock", "Press OK to unlock")
 # The first-time setup's first page and its last, where Next reads Start or
 # Finish and has Skip's empty place to grow over (SetupFooter.h's grown()). The
@@ -288,7 +296,9 @@ COMPOSED = [
     ("a Settings button", 1, HALF, "Sleep: %s", ("at idle", "never")),
     ("a Settings button", 1, HALF, "Hold unlock: %s", ("On", "Off")),
     ("a Settings button", 1, HALF, "Deep sleep: %s", ("On", "Off")),
-    ("a Settings button", 1, WIDE, "Sound: %s", ("On", "Muted")),
+    ("a Settings button", 1, HALF, "Sound: %s", ("On", "Muted")),   # shares its row with the next
+    ("the set of sounds on the Sound tab", 1, SOUND_SET, "Sound set: %s",
+     ("Smooth", "Wooden", "Arcade", "Bells", "Bubbles", "Strings", "Space", "Drums", "As the theme")),
     ("a Settings button", 1, HALF, "Find alert: %s", ("Ring", "Quiet")),
 ]
 

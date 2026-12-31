@@ -12,7 +12,7 @@
 
 QEMU models the chip, its flash, its UARTs and a virtual RGB panel, and
 nothing else on the board: no SPI display, no touch controller, no battery
-sense, no SD card, no sound, no Wi-Fi and no Bluetooth. So this checks three
+sense, no SD card, no sound, no Wi-Fi and no Bluetooth. So this checks four
 things, and claims nothing about the rest:
 
     python3 tools/esp32_qemu.py version
@@ -20,6 +20,7 @@ things, and claims nothing about the rest:
     python3 tools/esp32_qemu.py load --env app dist/
     python3 tools/esp32_qemu.py load dist/braino-...-app-merged.bin
     python3 tools/esp32_qemu.py console --build .pio/build/qemu --expect-commit 1a2b3c4
+    python3 tools/esp32_qemu.py storage --build .pio/build/qemu
     python3 tools/esp32_qemu.py walk --build .pio/build/qemu --shots walk/
 
 `load` -- does the image start? A merged image, exactly the file a release
@@ -58,6 +59,18 @@ include/emulator/esp32-qemu.h, which takes away what QEMU cannot answer. It
 must boot with no crash and no reset, answer `identify` with this commit and
 a +qemu version, answer `get`, `help` and `power`, and refuse `set` and
 `profiles` until it is unlocked. Nothing is changed on it.
+
+`storage` -- does Braino outlive its own data storage being full (issue 442)?
+The players' records are files in 448 KB of a board's flash, and the ESP32's
+file system divides by zero as it reports that there is no room. The same
+env:qemu image is told on its second UART (QemuFiles.cpp) to write records as
+the firmware does and to fill what is left. A record that has no room takes
+the place of the one written longest ago; one that is kept already is written
+again without costing another; and with the storage full to the last block,
+the file system having said so, a record is refused, nothing kept before is
+lost for it, and Braino answers. What was in the way gone, it is kept. It
+says how long a write takes with 80 records there, and last the flash refuses
+the end of a record: the one kept before must still be there, whole.
 
 `walk` -- does every screen of Braino draw, and answer a press? The same
 env:qemu image, started with no window, QEMU's machine protocol (QMP) on one
@@ -346,9 +359,11 @@ class Qemu:
 
     With screen=True it also has the panel and the second UART: no window,
     QEMU's machine protocol on a port of its own (for screendump), and UART1
-    on another, where env:qemu's touch takes its taps (QemuTouch.cpp)."""
+    on another, where env:qemu's touch takes its taps (QemuTouch.cpp).
+    With reboots=True the chip starts again after a reset, as a board does,
+    instead of QEMU ending there."""
 
-    def __init__(self, binary, image, work, screen=False):
+    def __init__(self, binary, image, work, screen=False, reboots=False):
         with open(image, "rb") as handle:
             data = handle.read()
         self.chip, size_mb = image_facts(data)
@@ -378,6 +393,8 @@ class Qemu:
                             % self.qmp_port]
         self.command += ["-global", "driver=%s,property=wdt_disable,value=true"
                          % WATCHDOG_TIMERS[self.chip]]
+        if reboots:
+            self.command.remove("-no-reboot")
         say("%s, %d MB of flash: %s" % (self.chip, size_mb, " ".join(self.command)))
         self.started = time.time()
         self.proc = subprocess.Popen(self.command, stdin=subprocess.PIPE,
@@ -595,7 +612,10 @@ class Finger:
                 self.run.drain()
                 continue
             if not got:
-                fail("QEMU closed the second serial port")
+                # What the console said last is why: a panic, most often.
+                while time.time() < deadline and self.run.next_line(deadline) is not None:
+                    pass
+                fail("QEMU closed the second serial port: the console restarted")
             self.pending += got
         line, self.pending = self.pending.split(b"\n", 1)
         return line.decode("ascii", "replace").strip()
@@ -621,6 +641,14 @@ class Finger:
         self.sock.sendall((command + "\n").encode("ascii"))
         self.expect("ok", 10, command)
         self.expect("done", 30 + (hold_ms or 0) / 1000.0, command)
+
+    def files(self, command, seconds=60):
+        """One command of QemuFiles.cpp's; what it answered after its name."""
+        self.run.note("files", command)
+        self.sock.sendall((command + "\n").encode("ascii"))
+        said = self.expect("ok " + command.split()[0], seconds, command)
+        self.run.note("files", said)
+        return said.split()[2:]
 
     def close(self):
         self.sock.close()
@@ -779,6 +807,101 @@ def check_console(binary, image, expect_commit):
                 trouble(run, line, "%r after the commands" % line)
         say("PASS: Braino booted in QEMU and answered identify, %s"
             % ", ".join(command for command, _ in READS))
+        return True
+    except Failed as why:
+        say("FAIL: %s" % why)
+        return False
+    finally:
+        if run is not None:
+            run.stop()
+        shutil.rmtree(work, ignore_errors=True)
+
+
+# ---- the storage --------------------------------------------------------
+
+# src/hal/DataRoom.h's: the blocks a new record leaves free.
+STORAGE_RESERVE = 8
+# Every record a board keeps of five players: test/host/data_room_test.cpp.
+STORAGE_RECORDS = 80
+
+
+def check_storage(binary, image):
+    """Fill the data storage of the console, and write once more."""
+    work = tempfile.mkdtemp(prefix="esp32-qemu-")
+    run = None
+    try:
+        run = Qemu(binary, image, work, screen=True)
+        # Not WALK_TROUBLE: QEMU reads its flash many times slower than a board,
+        # so one record on a busy machine can take longer than the 3 s the
+        # watchdog complains after. A reset, a panic or its 12 s still fail.
+        run.judge = TROUBLE
+        wait_for(run, re.compile(r"^\[boot\] build="), CONSOLE_BOOT_SECONDS,
+                 "Braino's boot banner")
+        port = Finger(run.taps_port, run)
+        port.expect("ready", CONSOLE_BOOT_SECONDS, "the touch's first read")
+
+        def record(name, wanted):
+            said = port.files("record " + name)
+            if said[1] != wanted:
+                fail("the record %s was %s, not %s" % (name, said[1], wanted))
+            return int(said[2].split("=")[1])
+
+        def there(**names):
+            for name, wanted in names.items():
+                name = name.replace("_", "-")
+                if port.files("has " + name)[1] != str(int(wanted)):
+                    fail("the record %s is %s" % (name, "gone" if wanted else "still there"))
+
+        def fill(left):
+            for _ in range(64):
+                said = port.files("fill %d" % left)[0]
+                if said == "full" or (left and int(said) <= left):
+                    return said
+            fail("the storage did not fill")
+
+        for name in ("p0-first", "p0-second", "p1-third"):
+            record(name, "kept")
+        record("p0-first", "kept")           # so p0-second is the one untouched for longest
+
+        # First what issue 442 is: the file system says that it is full, and
+        # the console used to restart there.
+        if fill(0) != "full":
+            fail("the file system never said that it is full, so nothing was tried")
+        record("p0-first", "refused")
+        record("p2-new", "refused")
+        there(p0_first=True, p0_second=True, p1_third=True, p2_new=False)
+        ask(run, "identify", IDENTIFY, "identify")
+        say("The storage was full to the last block, a record was refused with "
+            "nothing lost, and Braino went on")
+
+        port.files("empty")
+        fill(STORAGE_RESERVE)
+        record("p2-new", "kept")
+        there(p0_second=False, p0_first=True, p1_third=True, p2_new=True)
+        record("p2-new", "kept")
+        there(p0_first=True, p1_third=True, p2_new=True)
+        ask(run, "identify", IDENTIFY, "identify")
+        say("A new record took the place of the one written longest ago, and "
+            "no other's")
+
+        # Five players with every record a board keeps of them.
+        port.files("empty")
+        names = ["p%d-r%02d" % (n % 5, n // 5) for n in range(STORAGE_RECORDS - 3)]
+        for name in names:
+            record(name, "kept")
+        there(p0_first=True, p1_third=True, p2_new=True)
+        took = sorted(record(name, "kept") for name in names[:9])
+        say("With %d records kept, writing one again took %d ms, %d at the most, in "
+            "QEMU: its flash is not a board's" % (STORAGE_RECORDS, took[4], took[-1]))
+
+        # Last, because without the mend it is a record that is lost.
+        said = port.files("cut p0-first")[1]
+        if said != "refused":
+            fail("a record whose end was not written was said to be %s" % said)
+        there(p0_first=True)
+        record("p0-first", "kept")
+        ask(run, "identify", IDENTIFY, "identify")
+        say("PASS: the record whose successor was cut short is whole still")
         return True
     except Failed as why:
         say("FAIL: %s" % why)
@@ -1135,7 +1258,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="what", required=True)
     sub.add_parser("version", help="print the Espressif QEMU release used")
-    for name in ("fetch", "load", "console", "walk"):
+    for name in ("fetch", "load", "console", "storage", "walk"):
         each = sub.add_parser(name)
         each.add_argument("--dir", default=os.path.expanduser("~/esp-qemu"),
                           help="where the emulator is kept (dl/ and x/)")
@@ -1146,11 +1269,12 @@ def main():
             each.add_argument("--env", help="the environment, when PATH is a "
                                             "directory of packed images")
             each.add_argument("path", help="a merged image, or a directory")
-        if name in ("console", "walk"):
+        if name in ("console", "storage", "walk"):
             source = each.add_mutually_exclusive_group(required=True)
             source.add_argument("--build", help="a `pio run -e qemu` build "
                                                 "directory")
             source.add_argument("--image", help="a merged image of env:qemu")
+        if name in ("console", "walk"):
             each.add_argument("--expect-commit",
                               help="the short commit identify must report")
         if name == "walk":
@@ -1182,6 +1306,8 @@ def main():
             if args.shots:
                 os.makedirs(args.shots, exist_ok=True)
             return 0 if check_walk(binary, image, args.expect_commit, args.shots) else 1
+        if args.what == "storage":
+            return 0 if check_storage(binary, image) else 1
         return 0 if check_console(binary, image, args.expect_commit) else 1
     finally:
         if work:

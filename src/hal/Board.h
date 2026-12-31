@@ -22,6 +22,7 @@
 #include "hal/PlayerLook.h"
 #include "hal/ScreenPin.h"
 #include "hal/Sound.h"
+#include "hal/SoundSets.h"
 #include "hal/StartLevels.h"
 #include "hal/TouchTypes.h"
 #include "hal/TrafficLog.h"
@@ -185,6 +186,9 @@ public:
      * and they are safe from the loop and from a task at once. A card put in
      * or taken out is therefore seen at the next hold, with no reboot. */
     static bool sdHold();
+    /* Where it is while it is held, for open() and stat(): a file opened as
+     * the core's File takes 4 KB more, for a buffer of its own. */
+    static constexpr const char* SD_ROOT = "/sd";
     static void sdLetGo();
 
     bool hasTouchCalibration() const;
@@ -295,6 +299,15 @@ public:
      * number a control shows is the number the backend is set to. */
     bool soundEnabled();
     void setSoundEnabled(bool on);
+#if GUME_SOUND_SETS
+    /* Which set of sounds was chosen (hal/SoundSets.h), or that it follows
+     * the theme, in a build that carries more than one; and the set that
+     * plays, which is the one to ask for a sound. The console's, never a
+     * player's: only a theme of the player's own changes what they hear. */
+    uint8_t soundSet();
+    void setSoundSet(uint8_t choice);
+    uint8_t soundSetPlaying();
+#endif
     uint8_t volume();
     void setVolume(uint8_t percent);
     /* A press of the minus or the plus beside the volume or the brightness,
@@ -673,6 +686,10 @@ public:
      * left that could bring it back there. For a network that is not to be
      * come back to: Forget, Reset device, and a join that was given up on. */
     void leaveWifi();
+    /* Onto the network just saved, at once, whatever the console is on: the
+     * serial console's `wifi`. A station that rests because the panel sleeps
+     * or a card game is open joins it as it wakes. */
+    void joinChosenNetwork();
     /* A join the Wi-Fi screen was left in the middle of. It goes on, and the
      * network is saved once the console is on it, as the screen would have;
      * refused, or not made by `untilMs`, it is given up on and the console
@@ -1093,6 +1110,10 @@ private:
     void loadPeerNames();
     bool soundCached_ = false;
     bool cachedSound_ = true;
+#if GUME_SOUND_SETS
+    bool soundSetCached_ = false;
+    uint8_t cachedSoundSet_ = SoundSets::DEFAULT_SET;
+#endif
     /* The volume and the brightness, as applied, with what a step of their
      * minus and plus still owes storage. The brightness was an NVS read on
      * every call. */

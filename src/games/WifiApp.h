@@ -27,7 +27,7 @@ public:
     void end(GameHost& host) override;
 
 private:
-    enum class Phase : uint8_t { Idle, Scanning, List, Keyboard, Connecting, Done, TimeZone };
+    enum class Phase : uint8_t { Idle, Scanning, List, Keyboard, Connecting, Done, TimeZone, Ask };
 
     static const char KEYS_LOWER[4][11];
     static const char KEYS_UPPER[4][11];
@@ -48,6 +48,8 @@ private:
     uint8_t listPage_ = 0;
     String password_;
     bool connectOk_ = false;
+    bool notFound_ = false;    // the last join failed because the network is not there
+    bool askForget_ = false;   // what Phase::Ask asks about: forgetting, or joining
     bool capsLock_ = false;
     bool symbols_ = false;   // symbol layer: WPA keys are full of these
     /* The password shows as '*' unless this is ticked. Hidden by default and
@@ -89,6 +91,14 @@ private:
     void checkScan();
     void runScan();
     void startConnect(GameHost& host);
+    /* Phones on the network the console has would lose it (issue 413,
+     * PhoneLink::question()): asked before a join or a Forget, with Not now. */
+    bool askFirst(const char* network);
+    void updateAsk(GameHost& host, const TouchPoint& touch);
+    void renderAsk(GameHost& host);
+    void forget(GameHost& host);
+    void connect(GameHost& host);
+    const char* askedNetwork() const { return askForget_ ? "" : selectedSsid_.c_str(); }
     void typePassword(GameHost& host, char typed);
     /* The password phase, in WifiPassword.cpp. */
     void updatePassword(GameHost& host, const TouchPoint& touch);

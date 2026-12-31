@@ -70,6 +70,9 @@ struct Target {
     bool header = false;    // a header control (Home, padlock, speaker, gear)
     bool tab = false;
     Ring ring = Ring::Inside;
+#if GUME_SAYS_CONTROLS
+    const char* said = "";  // the words on it, in the recorder's own storage
+#endif
 };
 
 /* A list with a scroll bar: where a drag scrolls it, and which ways it can. */
@@ -89,6 +92,11 @@ void noteOutline(int32_t x, int32_t y, int32_t w, int32_t h, int32_t radius, uin
 void noteScreenClear();
 void noteViewport(int32_t x, int32_t y, int32_t w, int32_t h, bool datum);
 void noteViewportReset();
+
+#if GUME_SAYS_CONTROLS
+/* Words drawn with their middle at (cx, cy): what the control under them says. */
+void noteText(const char* text, int32_t cx, int32_t cy);
+#endif
 
 /* From the helpers that know what drawing cannot say. */
 void noteTab(const Rect& r, bool active, uint16_t fill);

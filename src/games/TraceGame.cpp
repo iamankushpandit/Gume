@@ -9,6 +9,7 @@
 
 #include "TraceGame.h"
 
+#include "engine/Heard.h"
 #include "TraceGlyphData.h"
 #include "engine/AppRegistry.h"
 
@@ -53,7 +54,7 @@ constexpr uint8_t TRACE_LOWER_FIRST = 26;
  * wrong letter, and a count that is wrong is obviously wrong.
  *
  * Printed letters get an arrow at every sharp reversal as well as the numbered
- * one at each stroke's start: the apex of an A is where a young player lifts off in
+ * one at each stroke's start: the point of an M is where a young player sets off in
  * the wrong direction. Words do not -- a word is up to eight strokes, and the
  * numbered arrows are already a lot to read. */
 constexpr LetterTracer::Set TRACE_SETS[] = {
@@ -79,13 +80,12 @@ void TraceGame::begin(AppContext& host) {
     course_.start(TracingCourse::TRACE_STAGES, TracingCourse::TRACE_STAGE_COUNT,
                   host.courseLevel());
     const uint8_t set = course_.current().set;
-    tracer_.begin(host.display().width(), host.display().height(),
-                  set == TracingCourse::ANY_SET ? 0 : set);
-    tracer_.setAids(course_.current().aids);
+    tracer_.begin(host, set == TracingCourse::ANY_SET ? 0 : set, course_.current().aids);
     markFullDirty();
 }
 
 void TraceGame::countFinished(AppContext& host) {
+    Heard::finished();
     if (!course_.finished(tracer_.setIndex())) return;
     host.setCourseLevel(course_.stage());
     tracer_.setNote(&course_.current());
@@ -96,10 +96,16 @@ void TraceGame::countFinished(AppContext& host) {
 
 /* Straight back to the letter and the dots already traced, with no question:
  * this is practice, and Again, Prev, Next and the tabs are its own ways to
- * start a letter over or move on. Nothing in the tracer runs on a clock that
- * the time away could spoil, so there is nothing to resume. */
+ * start a letter over or move on. resume() is for what does run on a clock:
+ * the ball that shows the way, and the buttons that sleep. */
 Game::Keep TraceGame::keepsGame() const {
     return Keep::Quietly;
+}
+
+void TraceGame::resume(AppContext& host, uint32_t awayMs) {
+    (void)host;
+    (void)awayMs;
+    tracer_.resume();
 }
 
 void TraceGame::update(AppContext& host, const TouchPoint& touch) {

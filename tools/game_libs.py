@@ -29,7 +29,7 @@ there:
     class is written across several files (ChessDraw.cpp, ChessNet.cpp);
   - any other file in src/games/ belongs to whoever includes its header,
     followed through includes -- one game, or several (LetterTracer is
-    Trace's and Cursive's), and a file several games share is left out only
+    Trace's, Cursive's and Likho's), and a file several games share is left out only
     when every one of them is;
   - a file that something outside the games includes -- a system screen, the
     engine, the catalogue -- is in every build.

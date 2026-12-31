@@ -30,6 +30,7 @@
 #include <stdio.h>
 #include <time.h>
 
+#include "Heard.h"
 #include "hal/Clock.h"
 #include "hal/DataFiles.h"
 
@@ -45,10 +46,7 @@ void BrainoApp::practiceBegin(uint8_t levelCount) {
         snprintf(practiceFile_, sizeof(practiceFile_), "p%u-%s",
                  static_cast<unsigned>(board_.activeProfile()), activeApp_->id());
     }
-    if (practiceFile_[0] == 0 || !DataFiles::read(practiceFile_, &practiceLog_, sizeof(practiceLog_)) ||
-        !Practice::valid(practiceLog_, levels)) {
-        Practice::reset(practiceLog_, levels);
-    }
+    practiceRead(levels);
 
     if (Clock::synced()) {
         const time_t now = time(nullptr);
@@ -66,8 +64,29 @@ void BrainoApp::practiceBegin(uint8_t levelCount) {
                   static_cast<unsigned>(practiceKey_ & ~Practice::SESSION_BIT));
 }
 
+/* practiceFile_ into memory, or an empty record where there is none. */
+bool BrainoApp::practiceRead(uint8_t levels) {
+    if (practiceFile_[0] != 0 && DataFiles::read(practiceFile_, &practiceLog_, sizeof(practiceLog_)) &&
+        Practice::valid(practiceLog_, levels)) {
+        return true;
+    }
+    Practice::reset(practiceLog_, levels);
+    return false;
+}
+
 void BrainoApp::practiceAnswer(uint8_t level, bool right, uint32_t ms) {
     if (!practiceOn_) return;
+    /* It is in the record of ordinary play too, at the level practised, which
+     * is not the player's own. A ladder's answer in the same frame, or a
+     * question said to be another game's, takes this note's place, so
+     * nothing is counted twice. */
+    Heard::Note& heard = Heard::note();
+    if (heard.what == Heard::What::Nothing && heard.id == nullptr) {
+        heard.what = right ? Heard::What::Right : Heard::What::Wrong;
+        heard.level = level;
+        heard.levels = practiceLog_.levels;
+        heard.course = false;
+    }
     const uint32_t tenths = (ms + 50) / 100;
     Practice::add(practiceLog_, level, practiceKey_, right,
                   static_cast<uint16_t>(tenths > 65535u ? 65535u : tenths));
@@ -80,15 +99,16 @@ void BrainoApp::practiceEnd() {
     practiceOn_ = false;
 }
 
-void BrainoApp::practiceWrite() {
+bool BrainoApp::practiceWrite() {
     /* A session number taken by a visit that answered nothing is written too,
      * so the next visit does not reuse it. */
+    bool written = true;
     if (practiceFile_[0] != 0) {
-        if (!DataFiles::write(practiceFile_, &practiceLog_, sizeof(practiceLog_))) {
-            Serial.printf("[practice] could not write %s\n", practiceFile_);
-        }
+        written = DataFiles::write(practiceFile_, &practiceLog_, sizeof(practiceLog_));
+        if (!written) Serial.printf("[practice] could not write %s\n", practiceFile_);
     }
     practiceUnwritten_ = 0;
+    return written;
 }
 
 Practice::Summary BrainoApp::practiceSummary(uint8_t level) {
@@ -107,4 +127,19 @@ bool BrainoApp::practiceLogOf(const char* gameId, uint8_t levelCount, Practice::
         return false;
     }
     return true;
+}
+
+uint8_t BrainoApp::practiceDays(uint8_t level, uint16_t keys[Practice::DAYS],
+                                Practice::Summary sums[Practice::DAYS]) {
+    if (!practiceOn_ || level > practiceLog_.levels) return 0;
+    if (level == 0) return Practice::overall(practiceLog_, keys, sums);
+    const Practice::LevelLog& days = practiceLog_.level[level - 1];
+    for (uint8_t i = 0; i < days.count; ++i) {
+        const Practice::Day& d = Practice::at(days, i);
+        keys[i] = d.key;
+        sums[i].right = d.right;
+        sums[i].tried = d.tried;
+        sums[i].tenths = d.tenths;
+    }
+    return days.count;
 }

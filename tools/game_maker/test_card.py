@@ -8,6 +8,7 @@ flags are held to wasm/duel/build.sh, where the firmware states them.
 """
 
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -16,6 +17,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import agent     # noqa: E402
 import card      # noqa: E402
+import host      # noqa: E402
+import wasm_budget  # noqa: E402
 import wasm_depth  # noqa: E402  (tools/wasm_depth.py; card.py puts tools/ on the path)
 import scaffold  # noqa: E402
 
@@ -85,6 +88,23 @@ def _module(imports=(), exports=("init", "frame"), pages=1, heap=1200, init=b"")
     bodies = [b"\x00" + (init if e == "init" else b"") + b"\x0b" for e in exports]
     code = _section(10, _leb(len(exports)) + b"".join(_leb(len(b)) + b for b in bodies))
     return b"\0asm\x01\0\0\0" + types + imp + funcs + mem + glob + exp + code
+
+
+def test_what_a_game_takes_of_a_small_board():
+    """The same game and the same answer as test/host/wasm_budget_test.cpp, so
+    the console's sum and this one cannot come apart; and a game too big for a
+    small board is said to be, though a larger console plays it."""
+    released = ROOT / "wasm" / "stuck" / "released" / "tapsquare-5.16.0.wasm"
+    info = card.inspect(released)
+    assert info["budget"]["needs"] == 16096 and info["budget"]["fits"] and not info["too_big"], info["budget"]
+    big = _inspect(_module(heap=16 * 1024))
+    assert not card.problems_in(big) and big["budget"]["percent"] > 100
+    assert "%d%%" % big["budget"]["percent"] in big["too_big"], big["too_big"]
+    # A file too large to read beside the open card is not told it needs 40%.
+    padded = _module(heap=1024) + b"\0" + _leb(7003) + b"\x02xx" + b"\0" * 7000
+    long_file = _inspect(padded)
+    assert not long_file["budget"]["fits"] and "a small ESP32 board can read" in long_file["too_big"], long_file
+    assert wasm_budget.memory_for(None) == wasm_budget.N["MEMORY_MAX"] == wasm_budget.memory_for(60000)
 
 
 def _sleb(n):
@@ -207,6 +227,78 @@ def test_parse_source():
     got = agent.parse_source(answer)
     assert got and got.startswith('#include "../braino.h"') and "FILE:" not in got
     assert agent.parse_source("```c\nint x;\n```") is None
+
+
+def test_data_files_go_with_the_game():
+    """Named in the .wasm, in order, so approving it approves them; and a
+    game that reads them says the API that has the call."""
+    import hashlib
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        for n, text in ((1, b"one"), (2, b"two")):
+            (d / ("data%d.bin" % n)).write_bytes(text)
+        wasm = d / "game.wasm"
+        plain = (ROOT / "wasm" / "stuck" / "released" / "tapsquare-5.16.0.wasm").read_bytes()
+        wasm.write_bytes(plain)
+        card.attach_files(wasm, card.data_files(d))
+        want = b"\x0cbraino.files" + hashlib.sha256(b"one").digest() + hashlib.sha256(b"two").digest()
+        assert wasm.read_bytes() == plain + b"\0" + bytes([len(want)]) + want
+        assert not card.problems_in(card.inspect(wasm))
+        dest = card.pack({"id": "t", "title": "T", "subtitle": "T.", "blurb": "T."}, wasm, d / "sd",
+                         card.data_files(d))
+        assert (dest / "data2.bin").read_bytes() == b"two" and "\napi = 1\n" in (dest / "game.txt").read_text()
+        assert card.api_for({"imports": [("braino", "file_read")]}) == 2 == card.limits()["api"]
+        # What the console is tried with has them too.
+        was, host.card.folder, host.RUNS = (host.card.folder, host.RUNS), lambda _id: dest, d / "runs"
+        try:
+            tried = host._fresh("one", "t") / "apps" / "t"
+        finally:
+            host.card.folder, host.RUNS = was
+        assert (tried / "data1.bin").read_bytes() == b"one" and (tried / "data2.bin").read_bytes() == b"two"
+        # The listing beside the source follows the game, up and down.
+        (d / "game.txt").write_text("# api = 7\nformat = 1\napi = 1\nid = t\n", encoding="utf-8")
+        for api in (2, 1):
+            card.keep_api(d / "t.c", api)
+            assert (d / "game.txt").read_text() == "# api = 7\nformat = 1\napi = %d\nid = t\n" % api
+        # A game compiled by hand gets the same list.
+        wasm.write_bytes(plain)
+        tool = [sys.executable, str(HERE / "card.py"), "files", str(d)]
+        assert subprocess.run(tool, capture_output=True).returncode == 0
+        assert wasm.read_bytes() == plain + b"\0" + bytes([len(want)]) + want
+        # And run again after a change, the list is made anew: one list, and
+        # the game before it as it was.
+        first = wasm.read_bytes()
+        for one, two, said in ((b"one", b"two", "No data file has changed."), (b"ONE", b"two", "data1.bin is changed."),
+                               (b"ONE", None, "data2.bin is gone."), (b"ONE", b"2", "data2.bin is new.")):
+            (d / "data1.bin").write_bytes(one)
+            (d / "data2.bin").write_bytes(two) if two else (d / "data2.bin").unlink()
+            ran = subprocess.run(tool, capture_output=True, text=True)
+            assert ran.returncode == 0 and said in ran.stdout, ran
+            sums = b"".join(hashlib.sha256(t).digest() for t in (one, two) if t)
+            body = b"\x0cbraino.files" + sums
+            assert wasm.read_bytes() == plain + b"\0" + bytes([len(body)]) + body
+            assert said[0] != "N" or wasm.read_bytes() == first
+        # A cut file is refused and left as it is.
+        wasm.write_bytes(first[:-1])
+        assert subprocess.run(tool, capture_output=True).returncode == 1 and wasm.read_bytes() == first[:-1]
+
+        def refused(why):
+            try:
+                card.data_files(d)
+            except card.CardError:
+                return
+            raise AssertionError(why)
+
+        (d / "data1.bin").unlink()
+        refused("a gap in the numbers was taken")
+        for n in range(1, 9):
+            (d / ("data%d.bin" % n)).write_bytes(bytes(128 * 1024))
+        assert len(card.data_files(d)) == 8          # eight, and 1 MB to the byte
+        (d / "data8.bin").write_bytes(bytes(128 * 1024 + 1))
+        refused("a byte over 1 MB was taken")
+        (d / "data8.bin").write_bytes(b"8")
+        (d / "data9.bin").write_bytes(b"9")
+        refused("nine files were taken")
 
 
 def test_the_brief_names_only_real_calls():

@@ -88,6 +88,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import card_inputs  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 PRODUCT = "product"
@@ -133,19 +136,25 @@ NOT_FIRMWARE = re.compile(r"^(docs/|cases/|site/|tools/|host/|test/|\.github/|LI
 # Not the card image's Buildroot tree, not the muOS packer, not Markdown.
 HOST_BUILD = ("src/", "include/", "lib/", "host/", "tools/braino-badge.svg",
               "tools/wasm3_patch.py", "platformio.ini")
-NOT_HOST_BUILD = ("host/rg40xxv/", "host/muos/", "host/card-update/")
+NOT_HOST_BUILD = ("host/rg40xxv/", "host/muos/", "host/rpizero2w/", "host/rpizerow/",
+                  "host/buildroot/", "host/web/", "host/card-update/")
+# What is known to be no part of the PC build, beside those and what only an
+# ESP32 compiles. A path nobody has said anything about reaches it.
+NOT_PC = re.compile(r"^(docs|site|cases|data|test|lang|tools|wasm|\.github|\.vscode|\.claude)/"
+                    r"|^partitions\w*\.csv$|^\.git(attributes|ignore)$|^LICENSE$")
 # What the walks (walk.yml) run with besides the PC build itself: the two
-# that walk, the three that turn About's pages, try what a phone may do and
+# that walk, those that turn About's pages, play the quizzes, try what a phone may do and
 # set every variable a test sets, the workflow that runs them, and the card
 # game the card-games walk opens,
 # wasm/tapsquare/ against wasm/braino.h, and the checks run after it on games
 # made for them, wasm/sandbox/, which try the bench tool and the mask it puts
 # over its logs as well. A change to any of them walks again: otherwise a
 # broken walk is first seen on a release tag.
-WALK_INPUTS = ("tools/walk_test.py", "tools/walk_consoles_test.py",
+WALK_INPUTS = ("tools/pc_tests.py", "tools/walk_test.py", "tools/walk_consoles_test.py",
                "tools/driver.py", "tools/driver_pc.py", "tools/walk_parts.py",
-               "tools/about_fit_test.py",
+               "tools/about_fit_test.py", "tools/quiz_fit_test.py",
                "tools/phone_guard_test.py", "tools/test_switches_test.py",
+               "tools/pi_crash_test.py", "tools/driver_pi.py",
                ".github/workflows/walk.yml",
                "wasm/braino.h", "wasm/tapsquare/", "wasm/sandbox/",
                "tools/wasm_bench.py", "tools/check_identifiers.py")
@@ -153,6 +162,9 @@ WALK_INPUTS = ("tools/walk_test.py", "tools/walk_consoles_test.py",
 # What the walks' scripts use in turn, and the two other workflows whose own
 # steps compile the PC build: ci.yml's `host` job, and Android's.
 HOST_JOBS = ("tools/app_registry_parser.py", "wasm/stuck/",
+             # Android's emulator, and the shared tests' driver for it
+             "tools/android_emulator.sh", "tools/driver_android.py",
+             "tools/android_crash_test.py",
              ".github/workflows/ci.yml", ".github/workflows/android.yml")
 
 # What the jobs that build a board and start its image in the emulator run
@@ -162,11 +174,17 @@ HOST_JOBS = ("tools/app_registry_parser.py", "wasm/stuck/",
 # .github/, so a change to one of these builds REFERENCE_ENV by name, and the
 # emulator starts on what was built.
 BOARD_JOBS = ("tools/build_stamp.py", "tools/games_out.py", "tools/game_libs.py",
+              "tools/board_signature.py",
               "tools/app_registry_parser.py", "tools/wasm3_patch.py",
               "tools/check_platforms.py", "tools/check_credits.py",
               "tools/pack_release.py", "tools/third_party.py",
-              "tools/envs.py", "tools/esp32_qemu.py",
-              "tools/wasm_depth.py", "wasm/stuck/", "wasm/stress/stress.wasm",
+              "tools/envs.py", "tools/card_inputs.py", "tools/esp32_qemu.py",
+              "tools/wasm_depth.py", "tools/wasm_budget.py", "wasm/stuck/", "wasm/stress/stress.wasm",
+              # and the shared tests, played there through its driver
+              "tools/walk_test.py", "tools/walk_parts.py", "tools/driver.py",
+              "tools/driver_pc.py", "tools/driver_esp32.py",
+              "tools/console_games.py", "tools/repo_files.py", "tools/game_maker/needs.py",
+              "host/src/PartyContent.cpp", "wasm/sandbox/make.py",
               ".github/workflows/esp32-qemu.yml", ".github/workflows/ci.yml")
 
 # A bringup environment builds the whole tree with -D CYD_BRINGUP_ONLY, so its
@@ -262,6 +280,33 @@ def published(env, ini=None):
     """Whether an environment's image is offered publicly: in a release, on
     the web installer and in the update manifest. Only `product` is."""
     return classify(ini).get(env) == PRODUCT
+
+
+def games_out(env, ini):
+    """The game ids an environment's image leaves out: its `custom_games_out`,
+    through the section it refers to (`${esp32_games_out.custom_games_out}`)
+    or the environment it extends."""
+    def value(name):
+        body = re.search(r"^\[%s\](.*?)(?=^\[|\Z)" % re.escape(name), ini, re.M | re.S)
+        if not body:
+            return ""
+        line = re.search(r"^custom_games_out[ \t]*=[ \t]*(.*)$", body.group(1), re.M)
+        if line:
+            return line.group(1).strip()
+        above = re.search(r"^extends[ \t]*=[ \t]*(\S+)$", body.group(1), re.M)
+        return value(above.group(1)) if above else ""
+
+    raw = value("env:" + env)
+    ref = re.fullmatch(r"\$\{(\w+)\.custom_games_out\}", raw)
+    if ref:
+        raw = value(ref.group(1))
+    return tuple(i for i in re.split(r"[,\s]+", raw) if i)
+
+
+def games_out_everywhere(ini):
+    """The game ids every product image leaves out: the ones no board has."""
+    sets = [set(games_out(env, ini)) for env in of_kind(PRODUCT, ini)]
+    return set.intersection(*sets) if sets else set()
 
 
 def of_kind(kind, ini=None):
@@ -364,7 +409,8 @@ def board_header_envs(ini=None):
 
 def reaches_host(paths, with_product=False):
     """Whether these changed paths reach the PC build of host/, or what the
-    jobs that build and walk it run it with (WALK_INPUTS, HOST_JOBS).
+    jobs that build and walk it run it with (WALK_INPUTS, HOST_JOBS). What
+    only an ESP32 compiles (card_inputs.ESP32_ONLY) does not.
 
     `with_product` says yes regardless, as a push to main or dev does for the
     boards. The host TESTS are not decided here: they run on every pull
@@ -373,9 +419,10 @@ def reaches_host(paths, with_product=False):
     if with_product:
         return True
     for path in (path.replace("\\", "/") for path in paths):
-        if path.endswith(".md") or path.startswith(NOT_HOST_BUILD):
+        if (path.endswith(".md") or path.startswith(NOT_HOST_BUILD)
+                or card_inputs.esp32_only(path)):
             continue
-        if path == "platformio.ini" or path.startswith(HOST_BUILD + WALK_INPUTS + HOST_JOBS):
+        if path.startswith(HOST_BUILD + WALK_INPUTS + HOST_JOBS) or not NOT_PC.match(path):
             return True
     return False
 
@@ -388,7 +435,8 @@ def reaches_host(paths, with_product=False):
 GAME_MAKER = ("tools/game_maker/", "tools/repo_files.py", "tools/check_licenses.py",
               "tools/check_identifiers.py", "include/AppVersion.h", "tools/braino-badge.svg",
               "tools/third_party.py", "tools/third_party/licences/", "tools/wasm_depth.py",
-              "tools/app_registry_parser.py", "tools/envs.py", "tools/gen_board_docs.py",
+              "tools/wasm_budget.py", "src/wasm/WasmBudget.h", "src/wasm/CardFiles.h",
+              "tools/app_registry_parser.py", "tools/envs.py", "tools/card_inputs.py", "tools/gen_board_docs.py",
               "src/hal/PlayAbilities.h", "src/engine/Compatibility.h", "src/wasm/CardGame.h",
               "src/wasm/WasmApp.cpp", "src/wasm/WasmGuard.h", "src/wasm/WasmDepth.h", "wasm/braino.h",
               "host/consoles/", "host/src/HostPlatform.cpp", "include/boards/", "platformio.ini",
