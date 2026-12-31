@@ -39,6 +39,7 @@ context of 4096 tokens cuts the brief short.
 
 import json
 import os
+import socket
 import subprocess
 import threading
 import time
@@ -130,6 +131,11 @@ def running():
         return False
 
 
+def local_port_is_free():
+    with socket.socket() as s:
+        return s.connect_ex(("127.0.0.1", PORT)) != 0
+
+
 _server = None
 
 
@@ -157,7 +163,8 @@ def start(key, log):
         if running():
             return True
         if _server.poll() is not None:
-            log("The model stopped as it started (exit %s)." % _server.returncode)
+            log("The model stopped as it started (exit %s)%s." % (_server.returncode,
+                "" if local_port_is_free() else ": another program has port %d, and BRAINO_MODEL_PORT names another" % PORT))
             return False
         time.sleep(1)
     return False
