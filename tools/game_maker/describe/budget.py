@@ -22,26 +22,22 @@ sys.path[:0] = [str(HERE.parent), str(HERE.parent.parent)]
 import card            # noqa: E402
 import wasm_budget     # noqa: E402
 
-from . import needs_of
+from . import needs_of, weld
 from .weld import heap_base
 
 SMALL = "A small ESP32 board"
-QUIET = "A small ESP32 board with no Wi-Fi network set up"
-# What such a board has free with no network set up: 97 KB on a 2.8-inch one
-# (src/wasm/WasmBudget.h), less the 2 KB this version's own data grew by and
-# the 7 KB no game can use. Measured on one board with an older version.
-QUIET_FREE = 97 * 1024 - 2 * 1024 - wasm_budget.N["NOT_USABLE"]
+NO_ROOM = "not enough memory while Wi-Fi is set up"
 
 
 def measure(wasm):
-    """{"small", "quiet", "any": does it fit the small boards, those with no
-    network set up, the larger consoles; "percent": of what a small board has}."""
-    base, most, n = heap_base(wasm), card.limits(), wasm_budget.N
+    """{"small", "any": does it fit the small boards with a network set up, the
+    larger consoles; "percent": of what a small board has}. What a small board
+    gives with no network set up is not said: nobody has tried a game on one."""
+    base, most = heap_base(wasm), card.limits()
     got = wasm_budget.measure(wasm, base)
-    free = QUIET_FREE - (n["START_FREE"] - n["SMALLEST_FREE"])
     any_ = len(wasm) <= most["file_bytes"] and base <= most["memory_bytes"]
-    return {"small": got["fits"], "any": any_, "quiet": any_ and got["needs"] <= free - n["KEEP_FREE"] and
-            got["needs"] + got["file"] <= free - n["KEEP_LOADING"], "percent": got["percent"], "file": len(wasm), "memory": base}
+    return {"small": any_ and (got["fits"] or weld.SMALL_BOARDS_PLAY_CARTRIDGES), "any": any_,
+            "percent": got["percent"], "file": len(wasm), "memory": base}
 
 
 def words(game, wasm):
@@ -51,16 +47,15 @@ def words(game, wasm):
     fit, who = measure(wasm), needs_of.who_plays(game)
     touch = who["kinds"][0]               # the ESP32 boards are touchscreen consoles, with less memory
     rows = []
-    for name, kind, fits in [(SMALL, touch, fit["small"]), (QUIET, touch, fit["quiet"])] + \
-            [(k["name"], k, fit["any"]) for k in who["kinds"]]:
-        why = "no " + ", ".join(kind["lacks"]).lower() if kind["lacks"] else "" if fits else "less memory than this game needs"
+    less = "less memory than this game needs"
+    for name, kind, fits, short in [(SMALL, touch, fit["small"], NO_ROOM if fit["any"] else less)] + \
+            [(k["name"], k, fit["any"], less) for k in who["kinds"]]:
+        why = "no " + ", ".join(kind["lacks"]).lower() if kind["lacks"] else "" if fits else short
         rows.append((name, not why, why))
     if fit["small"]:
         said = "This game has room on every console."
-    elif fit["quiet"]:
-        said = "This game plays on the larger consoles, and on a small ESP32 board that has no Wi-Fi network set up."
     elif fit["any"]:
-        said = "This game plays on the larger consoles."
+        said = "This game plays on the larger consoles. A small ESP32 board with Wi-Fi set up does not have enough memory for it."
     else:
         said = "This game has more in it than a console can hold. With less in it, it will play."
     return said, rows
