@@ -37,7 +37,8 @@ administrator with the stack a small board gives, and:
     tools/wasm_budget.py says, and what the console worked out is the same.
 
   * a game reads a piece of its own data file, and is not started once that
-    file is another.
+    file is another;
+  * one game opened and closed fifty times leaves the memory it found.
 
 QEMU's time is not a board's, so nothing here is about speed.
 """
@@ -77,6 +78,9 @@ RAN = re.compile(r"native stack: deepest use (\d+) of (\d+) B")
 TOOK = re.compile(r"app uses (\d+) to __heap_base.* runtime_heap=(\d+) B of (\d+) free, (\d+) worked out, "
                   r"largest_block (\d+) ->")
 HEAP = re.compile(r"heap after \w[\w ]*: free=(\d+) usable=(\d+)")
+TIMES, SETTLED = 50, 10    # openings of one game, and after how many its memory has settled
+KEPT = 256                 # bytes: a lost opening is more, and there are forty
+FREED = re.compile(r"heap after unload: free=(\d+) .*largest=(\d+)")
 UNLOADED = re.compile(r"heap after unload: free=(\d+)")
 
 
@@ -355,6 +359,32 @@ def reads(run, lost):
     emu.say("PASS: a game read a piece of its own file, and did not start with that file changed")
 
 
+def fifty(run, name):
+    """The same game opened and closed fifty times leaves the memory it found:
+    as much, and in as large a piece. The console restarts nowhere on the way
+    (emu.TROUBLE), and answers after it."""
+    freed = []
+    for n in range(1, TIMES + 1):
+        must(run, "unlock 0000")
+        since = len(run.seen)
+        said = command(run, "wasm %s %d" % (name, STACK_KB))
+        if not said.startswith("ok running"):
+            emu.fail("%s did not open the %d. time: %r" % (name, n, said))
+        must(run, "wasm stop")
+        got = [FREED.search(line) for line in run.seen[since:] if FREED.search(line)]
+        if not got:
+            emu.fail("%s: the console did not say what it had free after the %d. time" % (name, n))
+        freed.append(tuple(int(v) for v in got[-1].groups()))
+    free, largest = (a - b for a, b in zip(freed[SETTLED - 1], freed[-1]))
+    emu.say("%s opened %d times: free %d B then %d, largest piece %d then %d"
+            % (name, TIMES, freed[SETTLED - 1][0], freed[-1][0], freed[SETTLED - 1][1], freed[-1][1]))
+    if free > KEPT:
+        emu.fail("%s: %d bytes are gone after %d openings" % (name, free, TIMES - SETTLED))
+    if largest > KEPT:
+        emu.fail("%s: the largest piece is %d bytes smaller after %d openings" % (name, largest, TIMES - SETTLED))
+    must(run, "get theme")
+
+
 def usable(run):
     """What ESP.getFreeHeap() counts and no game can use is no more than the
     budget takes off the figures measured on boards."""
@@ -406,6 +436,7 @@ def main():
             send(run, name, data, lost)
             plays(run, name, data)
         reads(run, lost)
+        fifty(run, "keeper")
         usable(run)
         emu.say("PASS: %d games ended for their depth, %d not started for their size, %d played; "
                 "%d pieces were sent again, %d needed an empty line"

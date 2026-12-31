@@ -122,6 +122,22 @@ class Console:
         return ""
 
 
+class Opened:
+    """The console as on_chip.fifty() sees it: a game that opens and closes,
+    and `lost` bytes gone each time, off what is free or off its largest
+    piece."""
+
+    def __init__(self, lost=0, smaller=0):
+        self.lost, self.smaller, self.times, self.seen = lost, smaller, 0, []
+
+    def say(self, line):
+        if line == "wasm stop":
+            self.times += 1
+            self.seen.append("[wasm] heap after unload: free=%d min=9 largest=%d stack_left=9"
+                             % (120000 - self.times * self.lost, 60000 - self.times * self.smaller))
+        return "ok running=\"keeper\"" if line.startswith("wasm keeper") else "ok"
+
+
 def memory_of(data):
     """The __heap_base of one of make.py's games: its last global."""
     at = 8
@@ -194,6 +210,25 @@ def main():
     arrives("every newline lost", {n: "newline" for n in range(pieces)}, 0)
     arrives("%d pieces lost" % most, {2 * i: "line" for i in range(most)}, most)
     fails("%d pieces lost" % (most + 1), {2 * i: "line" for i in range(most + 1)})
+
+    # Fifty openings: what leaks a little each time fails the run.
+    def opened(**faults):
+        usual = on_chip.command, on_chip.must
+        on_chip.command = on_chip.must = lambda console, line, *rest: console.say(line)
+        console = Opened(**faults)
+        try:
+            on_chip.fifty(console, "keeper")
+        except on_chip.emu.Failed as why:
+            return str(why)
+        finally:
+            on_chip.command, on_chip.must = usual
+        return None if console.times == 50 else "opened %d times" % console.times
+
+    if opened():
+        wrong.append("a game that leaves its memory as it was failed the run: %s" % opened())
+    for faults in ({"lost": 16}, {"smaller": 16}):
+        if opened(**faults) is None:
+            wrong.append("a console with %s an opening did not fail the run" % faults)
 
     # The games too big to start, on a console with more or less free than
     # today's and in one piece or two: each still does what it is for, with
