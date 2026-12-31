@@ -69,7 +69,7 @@ jobs:
     # windows-2022 comes with an Inno Setup of its own, which is not used: the
     # step below installs the one whose licence is kept here.
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 50
     defaults:
       run:
         shell: pwsh
@@ -143,7 +143,7 @@ jobs:
           $py = "$dir\.game-maker\runtime\python\python.exe"
           & $py "$dir\tools\game_maker\setup.py" --status
           if ($LASTEXITCODE -ne 0) { throw "The installed game maker's setup --status failed" }
-          foreach ($t in "test_needs.py", "test_patch.py", "test_setup.py") {
+          foreach ($t in "test_needs.py", "test_patch.py", "test_setup.py", "test_making.py") {
             & $py "$dir\tools\game_maker\$t"
             if ($LASTEXITCODE -ne 0) { throw "$t failed in the installed copy" }
           }
@@ -157,17 +157,18 @@ jobs:
           if ((Get-FileHash licences.txt).Hash -ne (Get-FileHash "$dir\THIRD-PARTY-LICENSES.txt").Hash) {
             throw "The installed THIRD-PARTY-LICENSES.txt is not the one tools/third_party.py writes"
           }
-          $page = Start-Process $py -ArgumentList "`"$dir\tools\game_maker\maker.py`"", "--no-browser" -WorkingDirectory $dir -PassThru
-          try {
-            $state = $null
-            foreach ($i in 1..30) {
-              Start-Sleep -Seconds 2
-              try { $state = Invoke-RestMethod http://127.0.0.1:8765/api/state; break } catch {}
-            }
-            if (-not $state) { throw "The installed game maker's page did not answer" }
-            if ($state.setup.ready -or -not $state.installed) { throw "The page does not offer the first start" }
-            "First start offers $($state.setup.total_size) in $($state.setup.todo.Count) downloads"
-          } finally { Stop-Process -Id $page.Id -Force }
+          # Started as its Start menu entry starts it, and left running: the
+          # uninstaller has to stop it, its window included, or part of its
+          # Python is still there afterwards.
+          Start-Process "$dir\tools\game_maker\start-windows.cmd" -ArgumentList "--no-browser" -WorkingDirectory $dir
+          $state = $null
+          foreach ($i in 1..30) {
+            Start-Sleep -Seconds 2
+            try { $state = Invoke-RestMethod http://127.0.0.1:8765/api/state; break } catch {}
+          }
+          if (-not $state) { throw "The installed game maker's page did not answer" }
+          if ($state.setup.ready -or -not $state.installed) { throw "The page does not offer the first start" }
+          "First start offers $($state.setup.total_size) in $($state.setup.todo.Count) downloads"
           Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
           # -Wait covers the copy of itself the uninstaller finishes in. A busy
           # runner gets a minute more; what is there after that was left behind.
@@ -182,6 +183,20 @@ jobs:
             throw "$dir is still there after the uninstall"
           }
           "Installed, started and uninstalled; nothing left in $dir"
+
+      # With the compiler a person's own first start fetches, by the same code
+      # and checksums (about 780 MB, not kept between runs). Every other job has
+      # Ubuntu's clang, which hid that no game built with this one. The starting
+      # game and the examples are built, opened and pressed, and the walls round
+      # a source are tried against it.
+      - name: Build games with the compiler the maker installs
+        run: |
+          python tools/game_maker/setup.py --compiler
+          if ($LASTEXITCODE -ne 0) { throw "setup.py --compiler failed" }
+          $env:CLANG = "$PWD\.game-maker\toolchain\emsdk\upstream\bin\clang.exe"
+          if (-not (Test-Path $env:CLANG)) { throw "Setup left no $env:CLANG" }
+          python tools/game_maker/run_tests.py --all test_walls.py test_player.py
+          if ($LASTEXITCODE -ne 0) { throw "The tests failed with the compiler the maker installs" }
 
       - name: Say what was built
         run: |

@@ -34,6 +34,7 @@ Nothing here reads a number or a word from a list of its own where the
 firmware states it: test_card.py holds the flags to wasm/duel/build.sh.
 """
 
+import functools
 import hashlib
 import os
 import re
@@ -48,6 +49,8 @@ ROOT = local.ROOT
 sys.path.append(str(ROOT / "tools"))
 import wasm_budget     # noqa: E402
 import wasm_depth  # noqa: E402  (tools/wasm_depth.py; path set just above)
+
+import walls       # noqa: E402
 
 CARD = local.WORK / "card"          # .game-maker/card/apps/<id>/: copy `apps` to a card
 
@@ -118,18 +121,37 @@ def _targets_wasm(clang):
     return "wasm32" in out.stdout
 
 
+_clang = {}                         # what $CLANG was -> the compiler found with it
+
+
 def find_clang():
     """A clang that can make wasm32, or None: $CLANG, the one the maker's
-    setup fetched with Emscripten (its LLVM), then the system's."""
+    setup fetched with Emscripten (its LLVM), then the system's. One that was
+    found is not looked for again; one that was not is, since setup may have
+    fetched it meanwhile."""
+    named = os.environ.get("CLANG")
+    if named not in _clang or not _clang[named].exists():
+        found = _look_for_clang()
+        if found is None:
+            return None
+        _clang[named] = Path(shutil.which(str(found)) or found)
+    return _clang[named]
+
+
+@functools.lru_cache(maxsize=1)
+def _on_path():
+    """The system's own, looked for once: a long PATH takes seconds to walk."""
+    names = ("clang", "clang-19", "clang-18", "clang-17", "clang-16", "clang-15")
+    return [Path(p) for p in map(shutil.which, names) if p]
+
+
+def _look_for_clang():
     exe = "clang.exe" if local.IS_WINDOWS else "clang"
     tried = []
     if os.environ.get("CLANG"):
         tried.append(Path(os.environ["CLANG"]))
     tried.append(local.EMSDK / "upstream" / "bin" / exe)
-    for name in ("clang", "clang-19", "clang-18", "clang-17", "clang-16", "clang-15"):
-        found = shutil.which(name)
-        if found:
-            tried.append(Path(found))
+    tried += _on_path()
     for c in tried:
         if (c.exists() or shutil.which(str(c))) and _targets_wasm(c):
             return c
@@ -137,7 +159,8 @@ def find_clang():
 
 
 def compile_game(source, out, log=lambda _l: None):
-    """source (a .c beside ../braino.h) -> out (.wasm). (ok, compiler output)."""
+    """source (a .c beside ../braino.h) -> out (.wasm). (ok, compiler output).
+    The compiler sees the source and braino.h and no other file (walls.py)."""
     clang = find_clang()
     if not clang:
         return False, ("No clang that can make WebAssembly was found. Run the game maker's "
@@ -145,16 +168,12 @@ def compile_game(source, out, log=lambda _l: None):
                        "or name one in CLANG.")
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    argv = [str(clang)] + FLAGS + WARNINGS + ["-o", str(out), str(source)]
-    log("$ " + " ".join(argv))
+    log("$ %s %s -o %s %s" % (clang.name, " ".join(FLAGS + WARNINGS), out.name, Path(source).name))
+    out.unlink(missing_ok=True)
     try:
-        done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8",
-                              errors="replace", timeout=300, cwd=str(Path(source).parent),
-                              **local.no_window())
+        return walls.compile(clang, source, out, FLAGS, WARNINGS)
     except (OSError, subprocess.SubprocessError) as e:
         return False, "The compiler could not be run: %s" % e
-    text = (done.stdout + done.stderr).strip()
-    return done.returncode == 0 and out.exists(), text
 
 
 def compiler_errors(output, name):
@@ -176,6 +195,8 @@ def _leb(data, at, signed=False):
         at += 1
         result |= (byte & 0x7F) << shift
         shift += 7
+        if shift > 70:
+            raise ValueError("a number that never ends")
         if not byte & 0x80:
             if signed and byte & 0x40:
                 result -= 1 << shift
@@ -199,10 +220,46 @@ def _limits(data, at):
 def inspect(path):
     """What a .wasm asks of a console: its imports, its exports, the pages of
     memory it declares, where its own data ends (__heap_base), and how much of
-    the console's stack its longest way through takes."""
+    the console's stack its longest way through takes. The file may be
+    somebody else's, so one that is damaged is said to be, whatever is wrong
+    with it."""
     data = Path(path).read_bytes()
+    try:
+        return _inspect(path, data)
+    except (IndexError, ValueError, KeyError, RecursionError, MemoryError, OverflowError) as e:
+        raise CardError("%s is damaged, or no console could run it" % Path(path).name) from e
+
+
+# The order a file's parts come in, each once at the most; 0, a part with a
+# name of its own, may be anywhere.
+IN_ORDER = (1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 10, 11)
+
+
+def _laid_out(data):
+    """Refuses a file whose parts are repeated, out of order or longer than
+    the file: read as they stand, a small one could take hours."""
+    at, last = 8, -1
+    while at < len(data):
+        kind = data[at]
+        size, at = _leb(data, at + 1)
+        at += size
+        if at > len(data):
+            raise ValueError("a part longer than the file")
+        if kind:
+            place = IN_ORDER.index(kind)        # ValueError: no such part
+            if place <= last:
+                raise ValueError("a part twice, or out of order")
+            last = place
+
+
+def _inspect(path, data):
     if data[:8] != b"\0asm\x01\0\0\0":
-        raise CardError("%s is not a WebAssembly file" % path)
+        raise CardError("%s is not a WebAssembly file" % Path(path).name)
+    if len(data) > limits()["file_bytes"]:      # no console reads it, so nor does this
+        return {"bytes": len(data), "imports": [], "exports": {}, "pages": 0, "heap_base": None,
+                "sha256": hashlib.sha256(data).hexdigest(), "depth": None, "too_deep": None,
+                "budget": None, "too_big": None}
+    _laid_out(data)
     info = {"bytes": len(data), "imports": [], "exports": {}, "pages": 0, "heap_base": None,
             "sha256": hashlib.sha256(data).hexdigest(), "depth": None,
             "too_deep": wasm_depth.problem(data)}
@@ -246,6 +303,8 @@ def inspect(path):
                 while data[p] != 0x0B:
                     p += 1
                 p += 1
+                if p > end:
+                    raise ValueError("a part that reads past its end")
                 globals_init.append(value)
         elif section == 7:                                 # exports
             count, p = _leb(data, at)
@@ -267,6 +326,9 @@ def problems_in(info):
     """What a console would refuse or trip over, each as a sentence that says
     what to change. Empty when the file is fit to pack."""
     lim, offered, out = limits(), set(host_calls()), []
+    if info["bytes"] > lim["file_bytes"]:
+        return ["The game is %d bytes; a console reads at most %d. Make it smaller: fewer "
+                "or smaller tables and pictures." % (info["bytes"], lim["file_bytes"])]
     for module, field in info["imports"]:
         if module == "braino" and field in offered:
             continue
@@ -284,9 +346,6 @@ def problems_in(info):
         if info["exports"].get(name, (None,))[0] != 0:
             out.append('The game must define `BRAINO_EXPORT("%s") void %s(%s)`.'
                        % (name, name, "int32_t now" if name == "frame" else "void"))
-    if info["bytes"] > lim["file_bytes"]:
-        out.append("The game is %d bytes; a console reads at most %d. Make it smaller: fewer "
-                   "or smaller tables and pictures." % (info["bytes"], lim["file_bytes"]))
     if info["pages"] != 1:
         out.append("The game must declare exactly one 64 KB page of memory (the build flags do).")
     if info["heap_base"] is None:

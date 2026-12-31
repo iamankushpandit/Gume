@@ -207,6 +207,7 @@ HELD_STEPS = (
     ("android.yml", "play", "tools/android_emulator.sh boot", None),
     ("android.yml", "play", "tools/walk_test.py", None),
     ("android.yml", "play", "tools/android_crash_test.py", None),
+    ("card-games.yml", "build", "tools/game_maker/run_tests.py --all", None),
     ("card-games.yml", "build", "tools/pack_card_games.py", None),
     ("card-games.yml", "build", "sha256sum -c", None),
     ("esp32-qemu.yml", "load", "tools/esp32_qemu.py version", None),
@@ -234,6 +235,7 @@ HELD_STEPS = (
     ("game-maker-installer.yml", "build", "tools/game_maker/installer/build.py", None),
     ("game-maker-installer.yml", "build", "Get-FileHash $line[-1]", None),
     ("game-maker-installer.yml", "build", "unins000.exe", None),
+    ("game-maker-installer.yml", "build", "tools/game_maker/run_tests.py --all test_walls.py", None),
     ("game-maker-installer.yml", "fydeos", "tools/game_maker/installer/build_fydeos.py", None),
     ("game-maker-installer.yml", "fydeos", "sha256sum -c", None),
     ("game-maker-installer.yml", "fydeos", "docker run", None),
@@ -724,6 +726,7 @@ HELD_TESTS = (
     ("cards", "wasm/sandbox/wake.py", "{apps}/tapsquare"),
     ("cards", "wasm/stuck/check.py", ""),
     ("cards", "wasm/stuck/no_memory.py", ""),
+    ("cards", "tools/game_maker/cli.py", "test tapsquare --program {braino}"),
 )
 
 

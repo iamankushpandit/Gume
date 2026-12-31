@@ -40,6 +40,7 @@ sys.path.insert(0, str(HERE))
 
 import app_registry_parser  # noqa: E402
 import card                 # noqa: E402
+import local                # noqa: E402
 import needs as needs_mod   # noqa: E402
 
 TEMPLATES = HERE / "templates"
@@ -76,6 +77,17 @@ def source_path(game_id):
     return source_dir(game_id) / ("%s.c" % game_id)
 
 
+# What Windows, and a card read there, has for something else.
+NOT_FOLDERS = {"con", "prn", "aux", "nul"} | {w + str(n) for w in ("com", "lpt") for n in range(1, 10)}
+
+
+def versions_left(game_id):
+    """True while this computer keeps versions of a game of that name, though
+    its folder has gone: git put it away with its branch, say. They are
+    somebody's work, so the name is not free."""
+    return any((state_dir(game_id) / "versions").glob("*"))
+
+
 def _plain(text):
     return all(32 <= ord(c) < 127 for c in text)
 
@@ -99,6 +111,9 @@ def validate(spec, new=True):
             problems.append("The %s may use plain letters, digits and punctuation only "
                             "(no accents, '=' or '#'): a game's own words are drawn in the "
                             "console's small fonts." % label)
+    if any(c in title for c in "\"$`\\%"):
+        problems.append("The title may not hold \", $, `, \\ or %: it is written into the command "
+                        "that sends a game.")
     if not spec.get("idea", "").strip():
         problems.append("Say what the game is, in a sentence or two.")
     try:
@@ -112,8 +127,13 @@ def validate(spec, new=True):
         elif gid in taken_ids():
             problems.append("Braino! already has a game called '%s', and a console refuses a "
                             "card game with the same name. Pick another title." % gid)
+        elif gid in NOT_FOLDERS:
+            problems.append("Windows keeps the name '%s' for itself. Pick another title." % gid)
         elif new and source_dir(gid).exists():
             problems.append("wasm/%s/ already exists. Pick another title." % gid)
+        elif new and versions_left(gid):
+            problems.append("The versions of an earlier game called '%s' are still kept here. "
+                            "Pick another title." % gid)
     return problems
 
 
@@ -174,20 +194,75 @@ def _flag_lines():
     return [" ".join(plain)] + [" ".join(linker[i:i + 2]) for i in range(0, len(linker), 2)]
 
 
-def create(spec, log=print):
-    """Scaffold a new game. Returns (the completed spec, the files written)."""
+def free_title(title):
+    """The title, with a number after it when the game would clash with one
+    that is here or in the firmware."""
+    most, n, tried = card.limits()["title_max"], 1, title
+    while title and (game_id_of(tried) in taken_ids() or source_dir(game_id_of(tried)).exists()
+                     or versions_left(game_id_of(tried))):
+        n += 1
+        tail = " %d" % n
+        # The number has to reach the id, which is cut to its own length.
+        keep = min(most - len(tail), len(title))
+        while keep > 1 and not game_id_of(title[:keep] + tail).endswith(str(n)):
+            keep -= 1
+        tried = title[:keep].rstrip() + tail
+    return tried
+
+
+EXAMPLES = HERE / "examples"
+
+
+def examples():
+    """The games that work and are there to be changed: [{id, title, ...}]."""
+    out = []
+    for path in sorted(EXAMPLES.glob("*/example.json")):
+        out.append(dict(json.loads(path.read_text(encoding="utf-8")), id=path.parent.name))
+    return sorted(out, key=lambda e: e["place"])
+
+
+def from_example(example_id, log=print):
+    """A new game that starts as one of the examples."""
+    e = next((e for e in examples() if e["id"] == example_id), None)
+    if e is None:
+        raise ScaffoldError("There is no example called '%s'." % example_id)
+    spec = {k: e[k] for k in ("title", "subtitle", "blurb", "idea", "needs")}
+    spec["title"] = free_title(e["title"])
+    source = TEMPLATES / "game.c.tmpl" if e.get("template") else EXAMPLES / example_id / "game.c"
+    text = fill(without_notice(source.read_text(encoding="utf-8")),
+                {"TITLE": c_string(spec["title"]), "BLURB": spec["blurb"]})
+    return create(spec, log, source=text)
+
+
+def create(spec, log=print, source=None):
+    """Scaffold a new game, with the starting game as its source or the one
+    given. Returns (the completed spec, the files written)."""
     problems = validate(spec)
     if problems:
         raise ScaffoldError("\n".join(problems))
     spec = complete(spec)
     gid = spec["id"]
+    ours = [source_dir(gid)] + ([] if state_dir(gid).exists() else [state_dir(gid)])
     source_dir(gid).mkdir(parents=True)
+    try:
+        return _create(spec, log, source)
+    except BaseException:       # Stop, a full disk: half a game is not left behind
+        for path in ours:       # and nothing that was here before it is taken away
+            shutil.rmtree(path, ignore_errors=True)
+        raise
+
+
+def _create(spec, log, source):
+    gid = spec["id"]
     values = {"ID": gid, "TITLE": c_string(spec["title"]), "BLURB": spec["blurb"],
               "FLAGS": " \\\n  ".join(_flag_lines())}
     written = []
-    for rel, template, lead in (("wasm/%s/%s.c" % (gid, gid), "game.c.tmpl", ""),
-                                ("wasm/%s/build.sh" % gid, "build.sh.tmpl", "#!/bin/sh\n")):
-        body = lead + fill((TEMPLATES / template).read_text(encoding="utf-8"), values)
+    for rel, template in (("wasm/%s/%s.c" % (gid, gid), "game.c.tmpl"),
+                          # No #! line: it is run as `sh build.sh`, and a file sent
+                          # from GitHub's own page cannot be made executable, which
+                          # check_scripts.py asks of every file that has one.
+                          ("wasm/%s/build.sh" % gid, "build.sh.tmpl")):
+        body = source if source and rel.endswith(".c") else fill((TEMPLATES / template).read_text(encoding="utf-8"), values)
         (ROOT / rel).write_text(with_notice(rel, body), encoding="utf-8", newline="\n")
         written.append(rel)
         log("  wrote %s" % rel)
@@ -203,6 +278,7 @@ def remove(game_id, log=print):
     here (it has a spec) is ever removed."""
     if not (state_dir(game_id) / "spec.json").exists():
         raise ScaffoldError("'%s' was not made here, so it is not the maker's to remove." % game_id)
+    (state_dir(game_id) / "spec.json").unlink()     # so that half a game is never listed
     for path in (source_dir(game_id), card.folder(game_id), state_dir(game_id)):
         if path.exists():
             shutil.rmtree(path)
@@ -214,9 +290,7 @@ def state_dir(game_id):
 
 
 def save_spec(spec):
-    folder = state_dir(spec["id"])
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "spec.json").write_text(json.dumps(spec, indent=1), encoding="utf-8")
+    local.write_text(state_dir(spec["id"]) / "spec.json", json.dumps(spec, indent=1))
 
 
 def spec_from_listing(game_id):
@@ -238,9 +312,12 @@ def spec_from_listing(game_id):
 
 def load_spec(game_id):
     """The maker's notes for a game it made here; else the game's own listing."""
-    path = state_dir(game_id) / "spec.json"
-    if path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        spec = json.loads((state_dir(game_id) / "spec.json").read_text(encoding="utf-8"))
+        if spec["id"] == game_id and all(isinstance(spec[k], str) for k in ("title", "subtitle", "blurb")):
+            return spec
+    except (OSError, ValueError, KeyError, TypeError):
+        pass                    # no notes, or damaged ones: the listing says what matters
     return spec_from_listing(game_id)
 
 
@@ -248,7 +325,10 @@ def made_games():
     """Games this tree has scaffolded and not removed: [(id, spec)]."""
     out = []
     for path in sorted((WORK / "games").glob("*/spec.json")):
-        spec = json.loads(path.read_text(encoding="utf-8"))
-        if "id" in spec and source_path(spec["id"]).exists():
-            out.append((spec["id"], spec))
+        gid = path.parent.name
+        try:
+            if source_path(gid).exists():
+                out.append((gid, load_spec(gid)))
+        except (OSError, ValueError):
+            continue            # one game that cannot be read keeps nobody from the others
     return out

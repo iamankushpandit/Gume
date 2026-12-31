@@ -833,7 +833,10 @@ What follows from the classification:
   `.claude/` and `.vscode/`, plus the CPython `setup.ps1` pins -- then
   installs the result for one
   user, starts the maker, asks its page what the first start would
-  download, uninstalls it and checks the folder is gone. `ci.yml`'s
+  download, uninstalls it and checks the folder is gone; and it fetches the
+  Emscripten the first start fetches and builds the starting game and the
+  examples with that (`setup.py --compiler`), because every other job has
+  Ubuntu's clang, which hid that no game built with the maker's own. `ci.yml`'s
   `gamemaker` calls it when the diff reaches the game maker
   (`envs.py --reaches-game-maker`) and `verify` judges it; `release.yml`'s
   `gamemaker` calls it on the tag, and `publish` attaches the installer and
@@ -3273,7 +3276,13 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           model through llama.cpp writes the one C file
                           against wasm/braino.h; card.py compiles it,
                           reads the .wasm against the runtime's limits and
-                          packs apps/<id>/; host.py opens it in the PC
+                          packs apps/<id>/; player.py opens it on every
+                          shape in the maker's own player (web/console.js,
+                          braino.h read again in JavaScript, for the page
+                          and Node), so it needs no PC build; versions,
+                          checks a person keeps and one file to share;
+                          run_tests.py runs its tests, in card-games.yml;
+                          host.py opens it in the PC
                           build with card games on every shape of console;
                           a page on 127.0.0.1 only; adds nothing to the
                           firmware; never pushes; installer/ builds its

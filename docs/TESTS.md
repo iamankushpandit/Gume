@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**230 promises: 191 proved by a test, 19 only by hand, 20 open.**
+**237 promises: 197 proved by a test, 20 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -23,11 +23,11 @@ words, and the count below is the count of the rows.
 | plan | `ci.yml` | every `tools/check_*.py`, on every pull request |
 | host | `ci.yml` | `run_host_tests.py`: every `test/host/*_test.cpp`, built with the line it states; `test_switches_test.py` on the PC build |
 | walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then short starts as a Raspberry Pi, as an Anbernic RG40XX V, as a console in use, as a computer already on Wi-Fi and as a tablet whose location is off with `walk_consoles_test.py`, `phone_guard_test.py` and `test_switches_test.py`, side by side (`pc_tests.py`), as much of it as the change reaches (`choose_tests.py`) |
-| walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, `about_fit_test.py`, `quiz_fit_test.py`, `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
+| walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, `about_fit_test.py`, `quiz_fit_test.py`, `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py`, and a card game opened on every shape of console by the game maker (`tools/game_maker/cli.py test`) |
 | build | `ci.yml` | every ESP32 image, and `check_platforms.py --elf` and `check_credits.py --map` on each |
 | esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py`; its data storage filled and one more record written, by `esp32_qemu.py storage`; then the setup and Word Search played by `walk_test.py --on esp32`, the PC's own test; card games that go too deep sent to `env:qemu_cards`, by `wasm/stuck/on_chip.py` |
 | android | `android.yml` | the Android build, compiled for both processors; then the setup and Word Search played in Google's emulator by `walk_test.py --on android`, the PC's own test; at night and before a release its sections `guest`, `admin`, `splash`, `small` and `party` as well, a job for each; and `android_crash_test.py`, which kills Braino there and fails unless the tests notice |
-| cardgames | `card-games.yml` | the card games built from source and packed |
+| cardgames | `card-games.yml` | `tools/game_maker/run_tests.py`: every test of the game maker; then the card games built from source and packed |
 | card-update | `card-update.yml` | `pi_update_test.py`: the card updater, started as a double-click starts it, run on made-up card images, on Windows |
 | pi-image | `pi-image.yml` | on every push to `dev` or `main`, and on a pull request that changes the platform (`card_inputs.py`): both Raspberry Pi card images, each booted in QEMU by `pi_qemu_smoke.sh`, which then tries players, settings and the PIN over its console with `walk_test.py --on pi`, and fails if the card had to start Braino again |
 | card-image | `card-image.yml` | the RG40XX V card image, when the Pi's are built. No emulator has that machine, so its program is tested as the PC build started with its profile, in walk above |
@@ -512,6 +512,18 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 230 | No quiz offers the same word on two of its four answers in any language, and a baby animal is asked about only in a language that has a name for it | source | `answers_whole_test.cpp`: every question of Animals, Botany, Space and Human Body in six languages, its four answers compared; `mix_bag_test.cpp`: questions of every other quiz at every level, compared the same way | source | host | test |
+
+## The game maker
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 231 | A game made with the game maker is opened and pressed on every shape of console before it is called ready, on a computer with no console program too: an empty screen, a dead button, one past the edge or out of the arrows' reach, a loop and a crash are each said in words | `tools/game_maker/README.md` | `tools/game_maker/test_player.py`: a game with each fault, and the four examples with none | PC | cardgames | test |
+| 232 | The game maker opens and plays a game in the console's own program as a player it was given to, on every shape | `tools/game_maker/README.md` | `tools/game_maker/test_host.py` on a stand-in; `tools/game_maker/cli.py` with Tap Square on the real one | PC | cardgames, walk-cards | test |
+| 233 | Every version of a game made there is kept, one press goes back to any of them, and a change that fails, a Stop or a full disk leaves the game as it was: on the page, on a card and in a shared file; no new game takes over or deletes the versions of an earlier one | `tools/game_maker/README.md` | `tools/game_maker/test_making.py`: every file of the game before and after each of them, and what is saved while a change is being made; a change that fails, one that is kept and a going back, each ended before every single write and started again, and with a file open in another program; a second game of a name whose versions are kept, refused, and stopped half way with the question left out | PC | cardgames, gamemaker | test |
+| 234 | A check kept with a game is pressed again after every change, and says in words when it no longer holds | `tools/game_maker/README.md` | `tools/game_maker/test_player.py`: the same presses on the game before and after a change | PC | cardgames | test |
+| 235 | A game goes to somebody else as one file that what was typed to have it made is not put into, and a file from somebody else can do no more than a game from a card: opening it compiles nothing, and when its source is compiled, for the checks, an offer or a change, it can show the compiler no other file, tell nothing of this computer and use up no more than a build may | `tools/game_maker/README.md`, site | `tools/game_maker/test_making.py`: every member unpacked and searched, of a game whose words nobody wrote too, and files that are damaged, too big or name another file refused with nothing left behind; `tools/game_maker/test_card.py`: small files made to be slow to read, each answered within two seconds; `tools/game_maker/test_walls.py`: each way to another file that was tried, against each wall by itself; the worst text; builds that grow; with Ubuntu's clang, and with the one the maker installs | PC | cardgames, gamemaker | test |
+| 236 | The game maker's page asks nothing of any other place and answers only this computer's browser, and it writes a card's one game folder and nothing else | `tools/game_maker/README.md` | `tools/game_maker/test_making.py`: every file it serves and its policy; a made-up card with other files and saves on it | PC | cardgames, gamemaker | test |
+| 237 | The game maker's page works from the keyboard alone and with a screen reader, light and dark, and at 200% zoom | `tools/game_maker/README.md` | By hand: with no mouse, open an example, change it, go back a version, keep a check and get to the card's page; then the same with Narrator reading | PC | - | hand |
 
 ## Checks and tests that guard how it works
 

@@ -85,6 +85,14 @@ def host_default():
     return (int(w.group(1)), int(h.group(1))) if w and h else (640, 480)
 
 
+def canvas():
+    """(width, height) of the canvas every game is drawn for, which is also
+    what the PC build's UI scale is counted in."""
+    text = (ROOT / "include" / "BoardConfig.h").read_text(encoding="utf-8")
+    return tuple(int(re.search(r"\bGAME_CANVAS_%s = (\d+);" % side, text).group(1))
+                 for side in ("WIDTH", "HEIGHT"))
+
+
 def board_screens():
     """One entry per distinct panel size the boards have, each naming every
     board that has it."""
@@ -100,19 +108,7 @@ def board_screens():
             for size, names in sorted(by_size.items())]
 
 
-def screens():
-    """board_screens(), and the PC window's own size where no board has it."""
-    out = board_screens()
-    w, h = host_default()
-    for s in out:
-        if (s["width"], s["height"]) == (w, h):
-            s["devices"].insert(0, "Anbernic RG40XX V and the PC window")
-            return out
-    out.append({"size": "%dx%d" % (w, h), "width": w, "height": h,
-                "devices": ["Anbernic RG40XX V and the PC window"], "keys": []})
-    return sorted(out, key=lambda s: (s["width"], s["height"]))
-
-
 if __name__ == "__main__":
-    for s in screens():
+    for s in board_screens():
         print(s["size"], "-", ", ".join(s["devices"]))
+    print("%dx%d - the PC window, and a Linux console with a panel of its own" % host_default())

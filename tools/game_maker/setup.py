@@ -362,13 +362,13 @@ def first_build():
         return
     if not host.can_build():
         say("This computer has no C++ compiler and SDL2 to make the PC build with, so games "
-            "will be compiled and checked but not opened here.")
+            "will be opened in the game maker's own player alone.")
         return
     say("Building Braino! for this PC, with card games (several minutes the first time)...")
     ok, _ = host.build(say)
     if not ok:
-        say("The PC build did not finish; the lines above say why. Games will be compiled "
-            "and checked but not opened here until it does.")
+        say("The PC build did not finish; the lines above say why. Games will be opened "
+            "in the game maker's own player alone until it does.")
 
 
 def plan(key):
@@ -454,9 +454,17 @@ def main():
     ap = argparse.ArgumentParser(description="Set up the Braino! game maker.")
     ap.add_argument("--model", choices=sorted(model.MODELS), help="which model to use")
     ap.add_argument("--yes", action="store_true", help="do not wait for Enter before downloading")
+    ap.add_argument("--compiler", action="store_true",
+                    help="fetch Emscripten alone, the compiler games are built with (CI's tests)")
     ap.add_argument("--status", action="store_true",
                     help="say what is still to download, download nothing")
     opts = ap.parse_args()
+    if opts.compiler:
+        try:
+            emsdk()
+        except Stopped as e:
+            sys.exit("SETUP STOPPED: %s" % e)
+        return
 
     mach = local.machine()
     key = opts.model or model.choose(mach["ram_gb"])

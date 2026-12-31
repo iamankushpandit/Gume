@@ -22,11 +22,16 @@ rather than rewriting what already works. After each answer the tool:
      the console's own calls, init and frame, inside the console's limits;
   4. packs the card folder, and -- where this computer has a PC build with
      card games -- opens the game in it and presses across its area, so a
-     trap, a call that never returns or an empty screen is caught here.
+     trap, a call that never returns or an empty screen is caught here. What
+     goes wrong with that test rather than with the game (host.py, a fault) is
+     told to the person and never to the model, which could only spoil a game
+     that has nothing wrong with it.
 
 The first round that passes wins. A round that fails puts its problems into
-the next; after MAX_ROUNDS (four) the last file that built is put back, so
-the game in the tree always builds. Nothing is sent anywhere but 127.0.0.1.
+the next; after MAX_ROUNDS (four), or a Stop, or anything else that ends it
+early, the game is put back whole as it was before the first (versions.trying),
+so what is in the tree is always a game that passed. Nothing is sent anywhere
+but 127.0.0.1.
 
 The console itself is never rebuilt: a game is a file on a card, so a round
 costs the model's writing and about a second of compiling.
@@ -35,7 +40,6 @@ costs the model's writing and about a second of compiling.
 import json
 import os
 import re
-import shutil
 import sys
 import time
 from pathlib import Path
@@ -49,12 +53,27 @@ import local     # noqa: E402
 import model     # noqa: E402
 import needs as needs_mod  # noqa: E402
 import patch     # noqa: E402
+import player    # noqa: E402
 import scaffold  # noqa: E402
+import versions  # noqa: E402
+import walls     # noqa: E402
 
 ROOT = local.ROOT
 MAX_ROUNDS = 4
 # What each answer usually comes to, for the time estimate.
 EXPECT_TOKENS = {"source": 2800, "repair": 450}
+
+
+# Signs a model writes as a typesetter would, mostly in comments, and what a
+# game's source, which is plain letters alone, has for them.
+TYPESET = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-",
+                         "\u2014": "-", "\u2212": "-", "\u2026": "...", "\u00d7": "x", "\u2192": "->",
+                         "\u2190": "<-", "\u2264": "<=", "\u2265": ">=", "\u2022": "*", "\u00a0": " ",
+                         "\u00b0": " degrees"})
+
+
+def plain_letters(answer):
+    return answer.translate(TYPESET)
 
 
 def parse_source(answer):
@@ -71,15 +90,10 @@ def parse_source(answer):
 def source_problems(text):
     """What a card game's source may not do, found before the compiler is
     asked: each is a sentence that says what to change."""
-    out = []
-    plain = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-    plain = re.sub(r"//[^\n]*", "", plain)
-    for inc in re.findall(r'^\s*#\s*include\s*([<"][^>"]+[>"])', plain, re.M):
-        if inc != '"../braino.h"':
-            out.append('`#include %s`: the only header there is on the console is '
-                       '"../braino.h". There is no C library.' % inc)
+    text = walls.cleaned(text)
+    out = walls.problems(text)
     for name in ("init", "frame"):
-        if 'BRAINO_EXPORT("%s")' % name not in plain:
+        if 'BRAINO_EXPORT("%s")' % name not in text:
             out.append('The game must define `BRAINO_EXPORT("%s") void %s(%s)`.'
                        % (name, name, "int32_t now" if name == "frame" else "void"))
     return out
@@ -130,46 +144,113 @@ def _repair_message(problems, name, text):
         % ("\n\n".join(problems), shown, name))
 
 
-def check(spec, log):
-    """Everything the tool does to an answer once it is on disk. Returns the
-    problems, and whether the game at least compiled into a card folder."""
+def check(spec, log, tell=lambda *_a: None):
+    """Everything the tool does to an answer once it is on disk. Returns
+    (problems, built, untried): what the model has to mend; whether the game
+    at least compiled into a card folder; and, where the game was not tried
+    in a console through no fault of its own, why."""
     path = scaffold.source_path(spec["id"])
-    problems = source_problems(path.read_text(encoding="utf-8"))
+    problems = source_problems(path.read_bytes())
     if problems:
-        return problems, False
+        return problems, False, None
+    tell("build")
     log("Compiling it to WebAssembly...")
     problems, dest = card.build(spec, path, lambda _l: None)
     if problems:
         log("  " + problems[0].splitlines()[0])
-        return problems, False
-    if not host.program():
-        log("  built. (No PC build with card games on this computer, so it was not opened.)")
-        return [], True
-    log("  built. Opening it on a console and pressing across it...")
-    problems = host.smoke(spec["id"], lambda _l: None)
+        return problems, False, None
+    tell("try")
+    log("  built. Opening it on every shape of console and pressing it...")
+    tried = player.test(spec, log, pictures=pictures(spec["id"]))
+    # The checks a person kept are not in this list: a change may be meant to
+    # end one, and only they can say so. make() hands them on.
+    problems = list(dict.fromkeys(p for r in tried["runs"] for p in r["problems"]))
     for p in problems:
+        log("  " + p)
+    if problems:
+        return problems, True, None
+    if not host.program():
+        return [], True, tried["fault"]
+    log("  Opening it in the PC build...")
+    run = host.smoke(spec["id"], lambda _l: None)
+    for p in run["problems"]:
         log("  " + p.splitlines()[0])
-    return problems, True
+    if run["faults"]:
+        log("  " + host.NOT_THE_GAME)
+        for f in run["faults"]:
+            log("  " + f.splitlines()[0])
+    return run["problems"], True, " ".join(run["faults"]) or None
 
 
-def make(game_id, log, request=None, model_name=None, max_rounds=MAX_ROUNDS):
+def pictures(game_id):
+    """Where the last try left its pictures, one a shape."""
+    return scaffold.state_dir(game_id) / "pictures"
+
+
+def plain(problems):
+    """What went wrong, for somebody who does not read C."""
+    out = []
+    for p in problems:
+        first = p.splitlines()[0]
+        if p.startswith("The compiler said"):
+            out.append("What it wrote could not be built into a game.")
+        elif p.startswith(("Your answer", "Some edits")):
+            out.append("It answered with something that is not a game.")
+        elif re.search(r"braino_|BRAINO_|`|__heap_base|C library|_Pragma", first):
+            out.append("What it wrote asks for something no console has.")
+        else:
+            out.append(first)
+    return list(dict.fromkeys(out))
+
+
+def usual_seconds():
+    """How long a change took on this computer lately; None before the first."""
+    took = []
+    for path in (local.WORK / "games").glob("*/rounds.json"):
+        try:
+            took += [(r["when"], r["seconds"]) for r in json.loads(path.read_text(encoding="utf-8"))
+                     if r.get("ok")]
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+    took = sorted(s for _w, s in sorted(took)[-7:])
+    if took:
+        return took[len(took) // 2]
+    return model.estimate(4000, EXPECT_TOKENS["source"])
+
+
+def make(game_id, log, request=None, model_name=None, max_rounds=MAX_ROUNDS, tell=lambda *_a: None):
     """Have the model write (or change) a scaffolded game until it passes.
 
-    Returns a dict: ok, rounds, seconds, model, and a record per round.
+    Returns a dict: ok, rounds, seconds, model, opened (the last answer was
+    opened in a console) or untried (why it was not), a record per round, and,
+    when it did not pass, plain: why, for somebody who does not read C.
+    tell(stage, done) hears "read", "write", "build" and "try" as they start.
+    Stopped by the person, it puts the game back as it was and says stopped.
     """
     spec = scaffold.load_spec(game_id)
-    path = scaffold.source_path(game_id)
+    try:
+        with versions.trying(game_id) as attempt:
+            record = _make(spec, scaffold.source_path(game_id), log, request, model_name, max_rounds, tell)
+            if record["ok"]:
+                attempt.keep()
+            else:
+                log("Putting the game back as it was.")
+        return record
+    except local.Cancelled:
+        return {"ok": False, "stopped": True}
+
+
+def _make(spec, path, log, request, model_name, max_rounds, tell):
+    game_id = spec["id"]
     name = path.name
     if not model_name:
         model_name = model.choose(local.machine()["ram_gb"])
     brief = (HERE / "brief.md").read_text(encoding="utf-8").split("\n<!-- SPDX", 1)[0]
     state = scaffold.state_dir(game_id)
-    good = state / "last-good.c"
-    shutil.copy2(path, good)                # what the tree had: it built
 
     started = time.time()
     record = {"model": os.environ.get("BRAINO_MODEL") or model.MODELS[model_name]["title"],
-              "rounds": [], "ok": False, "opened": bool(host.program())}
+              "rounds": [], "ok": False, "opened": False, "untried": None}
     problems = []
     first = model.estimate(4000, EXPECT_TOKENS["source"])
     if first:
@@ -177,14 +258,15 @@ def make(game_id, log, request=None, model_name=None, max_rounds=MAX_ROUNDS):
             "%s, and each repair about %s." % (model._minutes(first),
                                                model._minutes(model.estimate(1500, 450))))
     for rnd in range(1, max_rounds + 1):
-        on_disk = path.read_text(encoding="utf-8")
+        on_disk = walls.cleaned(path.read_bytes())
         msg = (_first_message(spec, request, name, scaffold.without_notice(on_disk)) if rnd == 1
                else _repair_message(problems, name, on_disk))
         log("Round %d of %d: asking %s..." % (rnd, max_rounds, model.MODELS[model_name]["title"]))
         convo = [{"role": "system", "content": brief}, {"role": "user", "content": msg}]
         entry = {"round": rnd, "tokens": 0, "seconds": 0.0}
+        tell("read")
         try:
-            answer, stats = model.chat(model_name, convo, log,
+            answer, stats = model.chat(model_name, convo, log, tell=lambda done: tell("write", done),
                                        expect_tokens=EXPECT_TOKENS["repair" if rnd > 1 else "source"])
         except Exception as e:  # noqa: BLE001 -- shown to the maker, in words
             log("The model could not be reached: %s" % e)
@@ -196,7 +278,7 @@ def make(game_id, log, request=None, model_name=None, max_rounds=MAX_ROUNDS):
             stats["tokens"], stats["seconds"], stats["tokens_per_second"]))
 
         (state / ("answer-%d.md" % rnd)).write_text(answer, encoding="utf-8")
-        edits = patch.parse(answer) if rnd > 1 else []
+        edits = patch.parse(plain_letters(answer)) if rnd > 1 else []
         if edits:
             fixed, failed = patch.apply({name: on_disk}, edits)
             log("  %d edit%s, %d placed" % (len(edits), "" if len(edits) == 1 else "s",
@@ -210,7 +292,7 @@ def make(game_id, log, request=None, model_name=None, max_rounds=MAX_ROUNDS):
                 continue
             source = fixed[name]
         else:
-            source = parse_source(answer)
+            source = parse_source(plain_letters(answer))
         if not source:
             problems = ["Your answer did not contain the game. Send the whole %s in one ```c "
                         "block starting // FILE: %s." % (name, name)] if rnd == 1 else \
@@ -222,9 +304,8 @@ def make(game_id, log, request=None, model_name=None, max_rounds=MAX_ROUNDS):
             continue
         path.write_text(scaffold.with_notice(str(path), source), encoding="utf-8", newline="\n")
 
-        problems, built = check(spec, log)
-        if built:
-            shutil.copy2(path, good)
+        problems, built, untried = check(spec, log, tell)
+        record.update(opened=built and not untried, untried=untried)
         entry["result"] = "passed" if not problems else problems[0].splitlines()[0][:200]
         record["rounds"].append(entry)
         if not problems:
@@ -233,13 +314,21 @@ def make(game_id, log, request=None, model_name=None, max_rounds=MAX_ROUNDS):
             break
 
     if not record["ok"]:
-        log("Putting back the last version that built.")
-        shutil.copy2(good, path)
-        card.build(spec, path, lambda _l: None)
         record["problems"] = problems
+        record["plain"] = plain(problems)
     record["seconds"] = round(time.time() - started, 1)
-    history = state / "rounds.json"
-    past = json.loads(history.read_text(encoding="utf-8")) if history.exists() else []
-    past.append(dict(record, when=time.strftime("%Y-%m-%d %H:%M"), request=request))
-    history.write_text(json.dumps(past, indent=1), encoding="utf-8")
+    _remember(state / "rounds.json", dict(record, when=time.strftime("%Y-%m-%d %H:%M"), request=request))
     return record
+
+
+def _remember(path, entry):
+    """Add to the notes of what was asked for. They are only notes: damaged
+    ones start again, and a disk with no room for them ends nothing."""
+    try:
+        past = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        past = []
+    try:
+        local.write_text(path, json.dumps((past if isinstance(past, list) else []) + [entry], indent=1))
+    except OSError:
+        pass

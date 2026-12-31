@@ -47,6 +47,7 @@ import os
 import socket
 import struct
 import threading
+import time
 
 ARROWS = ("up", "down", "left", "right")    # the order of a walk box's "to"
 
@@ -199,11 +200,6 @@ def ring_masks(boxes, scale, inside=5, outside=3):
     return out
 
 
-def point_mask(x, y, scale, half=12):
-    """Round a point in logical pixels: the crosshair a phone's pad shows."""
-    return ((x - half) * scale, (y - half) * scale, (x + half + 1) * scale, (y + half + 1) * scale)
-
-
 def differs(a, b, top, masks=()):
     """Whether two frames (host._bmp()'s tuples, one size) differ below row
     `top` anywhere outside `masks` ((x0, y0, x1, y1), end exclusive, in frame
@@ -290,11 +286,17 @@ class Phone:
         with self.sending:
             self.sock.sendall(head + mask + body)
 
-    def pair(self, code):
+    def pair(self, code, timeout=15):
         """Type the TV's code, so the console takes this phone's remote keys.
-        The program handles a phone's messages in order, so every key sent
-        after this is read as a paired phone's."""
+        Returns whether it does: the console says so in the state it sends
+        back, and drops every key of a phone it has not paired."""
         self.send("pair %s" % code)
+        end = time.time() + timeout
+        while time.time() < end:
+            if self.states and self.states[-1].get("paired"):
+                return True
+            time.sleep(0.05)
+        return False
 
     def close(self):
         try:

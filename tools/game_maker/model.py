@@ -185,10 +185,12 @@ def estimate(prompt_tokens, answer_tokens):
     return prompt_tokens / s["read"] + answer_tokens / s["write"]
 
 
-def chat(key, messages, log, max_tokens=6000, temperature=0.2, expect_tokens=None):
+def chat(key, messages, log, max_tokens=6000, temperature=0.2, expect_tokens=None,
+         tell=None):
     """Ask the model; stream its answer, with a progress line every 10 s.
 
-    Returns (text, stats): tokens read and written, seconds, and both speeds.
+    tell(done), where given, hears how far the answer is, from 0 to 1, about
+    once a second while it is written. Returns (text, stats): tokens read and written, seconds, and both speeds.
     """
     name = os.environ.get("BRAINO_MODEL", MODELS[key]["file"])
     body = {"model": name, "messages": messages, "stream": True,
@@ -204,13 +206,16 @@ def chat(key, messages, log, max_tokens=6000, temperature=0.2, expect_tokens=Non
         % (prompt_guess, "; this should take about %s in all" % _minutes(eta) if eta else
            "; the first time, nothing says how long that takes"))
     started = time.time()
-    first, parts, chunks, usage, last = None, [], 0, None, started
+    first, parts, chunks, usage, last, told = None, [], 0, None, started, started
     # Nothing streams while the model reads, so say it is still at it.
     reading = threading.Event()
 
     def heartbeat():
         while not reading.wait(15):
-            log("  ... still reading, %s so far" % _minutes(time.time() - started))
+            try:
+                log("  ... still reading, %s so far" % _minutes(time.time() - started))
+            except local.Cancelled:
+                return
     threading.Thread(target=heartbeat, daemon=True).start()
     with urllib.request.urlopen(req, timeout=7200) as r:
         for raw in r:
@@ -233,6 +238,9 @@ def chat(key, messages, log, max_tokens=6000, temperature=0.2, expect_tokens=Non
                             % _minutes(first - started))
                     parts.append(piece)
                     chunks += 1
+            if tell and time.time() - told > 1:
+                told = time.time()
+                tell(min(1.0, chunks / (expect_tokens or 1500)))
             if time.time() - last > 10:
                 last = time.time()
                 written = time.time() - (first or time.time())

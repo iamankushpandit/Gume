@@ -101,6 +101,8 @@ class _Reader:
             shift += 7
             if not b & 0x80:
                 return out
+            if shift > 70:              # 64 bits take ten bytes at the most
+                raise ValueError("a number that never ends")
 
     def skip(self, n):
         self.at += n
@@ -136,6 +138,7 @@ class Game:
         self.types, self.imports, self.funcs = [], [], []
         self.exports, self.bodies, self.names = {}, [], {}
         self.start, self.table = None, []
+        self.by_shape, self.deepest = None, {}      # both filled as they are first asked for
         if data[:8] != b"\0asm\x01\0\0\0":
             raise ValueError("not a WebAssembly file")
         at = 8
@@ -197,6 +200,15 @@ class Game:
                 n = r.leb()
                 self.bodies.append((r.d, r.at, r.at + n))
                 r.skip(n)
+
+    def in_table(self, kind):
+        """The functions of that shape a call through the table may reach."""
+        if self.by_shape is None:
+            self.by_shape = {}
+            for index in set(self.table):
+                if index >= len(self.imports):
+                    self.by_shape.setdefault(self.types[self.type_of(index)], []).append(index)
+        return self.by_shape.get(self.types[kind], ())
 
     def type_of(self, index):
         if index < len(self.imports):
@@ -291,10 +303,13 @@ def _walk(game, index, depth_of):
             r.leb()
             best = (0, ())
             if now is not None:
-                for callee in set(game.table):
-                    if callee >= len(game.imports) and game.types[game.type_of(callee)] == game.types[kind]:
+                shape = game.types[kind]
+                if shape not in game.deepest:           # worked out once, however many calls there are
+                    for callee in game.in_table(kind):
                         deep, way = depth_of(callee)
                         best = max(best, (CALL * FRAME + deep, (callee,) + way))
+                    game.deepest[shape] = best
+                best = game.deepest[shape]
             calls(best[0], best[1], game.types[kind][0] + 1, WIDER)
         elif op in (0x01, 0x1A):                        # nop, drop
             pass
