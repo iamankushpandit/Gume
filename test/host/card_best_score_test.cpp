@@ -173,7 +173,8 @@ int main() {
     const size_t player = app.find("run.player = ", start);
     CHECK(player != std::string::npos && player < reads);
     const size_t frees = app.find("giveBack();", end), writes = app.find("writeBest();", end),
-                 station = app.find("wakeWifi(host);", end), leaves = app.find("WasmFiles::opening(nullptr)", end);
+                 station = app.find("wakeWifi(WifiAway::CardGame);", end), leaves = app.find("WasmFiles::opening(nullptr)", end);
+    CHECK(station != std::string::npos);
     CHECK(writes != std::string::npos && frees < writes && writes < station && writes < leaves);
     // And a game started over writes before anything of it is asked again.
     const size_t again = app.find("writeBest();", start);

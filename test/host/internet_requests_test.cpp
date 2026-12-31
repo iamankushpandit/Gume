@@ -673,6 +673,30 @@ void awayAndBack() {
         board.wakeWifi(WifiAway::Any);
         check(radio.up, late ? "and up again a minute later" : "and up again at once");
     }
+    /* The Wi-Fi screen looks for networks: the time client went with the
+     * station, and is set up again on the next answer. */
+    {
+        console(true, true, Picked);
+        radio.board = true;
+        timeAnswers = true;
+        Board board;
+        wait(board, 5);
+        check(sntpRunning && board.timeSynced(), "synced, and the time client runs");
+        board.freshStation();
+        check(!sntpRunning && radio.stops == 1, "a scan starts the station afresh");
+        board.beginTimeSync();
+        wait(board, 5);
+        check(radio.on == "a" && sntpRunning, "the Wi-Fi screen left: the time client runs again");
+        timeAnswers = false;
+    }
+    /* On a Raspberry Pi the same scan leaves the link as it is. */
+    {
+        console(true, true, Picked);
+        Board board;
+        wait(board, 5);
+        board.freshStation();
+        check(radio.stops == 0 && radio.on == "a", "an operating system's station is not stopped for a scan");
+    }
     /* No network saved: nothing is started that was not there. */
     {
         console(false, true, Picked);

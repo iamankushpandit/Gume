@@ -124,7 +124,7 @@ void WifiApp::update(GameHost& host, const TouchPoint& touch) {
             markFullDirty();
             return;
         }
-        checkScan();
+        checkScan(host.board());
         return;
     }
     if (phase_ == Phase::Connecting) { checkConnect(host); return; }

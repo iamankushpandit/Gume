@@ -689,6 +689,7 @@ public:
      * left that could bring it back there. For a network that is not to be
      * come back to: Forget, Reset device, and a join that was given up on. */
     void leaveWifi();
+    void freshStation();   // stopped and started again, for a scan
     /* Onto the network just saved, at once, whatever the console is on: the
      * serial console's `wifi`. A station that rests because the panel sleeps
      * or a card game is open joins it as it wakes. */
@@ -923,6 +924,7 @@ private:
      * station rest. */
     void joinSavedNetwork(uint32_t now);
     void takeWifiRoomEarly();
+    bool startStationAgain(WifiAway::Why why);   // wakeWifi() without the join
     void tickPendingJoin(uint32_t now);
     void dropPendingJoin();
 

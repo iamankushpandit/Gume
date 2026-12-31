@@ -63,8 +63,9 @@ constexpr uint32_t WHOLE_ABOVE = 38 * 1024;
  * be left some.
  *
  * With the Wi-Fi station stopped the 4-inch board was measured with 41 to
- * 49 KB here; by the growth above that is 39 to 47 KB now, not yet measured
- * again. It gets GAME_DEPTH and what is kept back, and at WHOLE_ABOVE about
+ * 49 KB here; by the growth above that is 39 to 47 KB. With the driver really
+ * away, as it is now, a board has some 30 KB more and most get 16 KB of stack.
+ * With 39 to 47 it gets GAME_DEPTH and what is kept back, and at WHOLE_ABOVE about
  * 3 KB are left after loading. It was 10 KB in all, and Tap
  * Square used 10,012 bytes of it on its first screen; nothing was kept back,
  * and a game that went past it restarted the console. A board with more to

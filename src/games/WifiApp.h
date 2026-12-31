@@ -88,8 +88,8 @@ private:
     int8_t connectedNet_ = -1;
 
     void startScan(GameHost& host);
-    void checkScan();
-    void runScan();
+    void checkScan(Board& board);
+    void runScan(Board& board);
     void startConnect(GameHost& host);
     /* Phones on the network the console has would lose it (issue 413,
      * PhoneLink::question()): asked before a join or a Forget, with Not now. */
