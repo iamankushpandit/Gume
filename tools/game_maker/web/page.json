@@ -24,7 +24,7 @@
   "slots": "The words in [ ] turn into numbers while somebody plays.",
   "saved": "Saved as version {n}: {label}. Nothing else changed.",
   "versions": "Every change is kept", "version_now": "now",
-  "pictures": "Pick a picture", "draw": "Draw one", "draw_help": "Press a square to colour it. With keys: the arrows move, Space colours.", "rub": "Rub out", "use": "Use this picture", "no_picture": "No picture",
+  "find": "Look for one: cat, moon, car", "no_such": "There is no picture of that. You can draw it.", "pictures": "Pick a picture", "draw": "Draw one", "draw_help": "Press a square to colour it. With keys: the arrows move, Space colours.", "rub": "Rub out", "use": "Use this picture", "no_picture": "No picture",
   "lost_touch": "The page lost touch with the game maker on this computer. It tries again by itself. If this stays, start the game maker again.",
   "failed": "That did not work. Nothing was changed."
  },
@@ -68,12 +68,12 @@
   "of": [["none", "no sound"], ["tap", "a tap"], ["select", "a click"], ["correct", "a bright note"], ["wrong", "a low note"], ["coin", "a coin"], ["level up", "a rising tune"], ["victory", "a tune for winning"], ["game over", "a tune for losing"]]
  },
  "numbers": [
-  {"path": "/numbers/goal", "label": "Points to win", "min": 0, "max": 50, "zero": "no goal", "not": ["trace"]},
-  {"path": "/numbers/lives", "label": "Hearts", "min": 0, "max": 9, "zero": "no hearts", "not": ["trace"]},
-  {"path": "/numbers/speed", "label": "Speed", "min": 1, "max": 5, "only": ["move", "beat"]},
-  {"path": "/numbers/harder", "label": "While you play it gets", "of": [["none", "no harder"], ["faster", "faster"], ["more", "fuller"], ["both", "faster and fuller"]], "only": ["move"]},
-  {"path": "/numbers/seconds", "label": "Clock", "min": 0, "max": 300, "step": 5, "zero": "no clock", "unit": " seconds"},
-  {"path": "/numbers/stages", "label": "Stages", "min": 1, "max": 9}
+  {"path": "/numbers/goal", "label": "Points to win", "min": 0, "max": 50, "zero": "no goal", "only": ["choose", "move", "beat", "sort"]},
+  {"path": "/numbers/lives", "label": "Hearts", "min": 0, "max": 9, "zero": "no hearts", "only": ["choose", "move", "board", "cards", "beat", "sort"]},
+  {"path": "/numbers/speed", "label": "Speed", "min": 1, "max": 5, "only": ["move", "board", "beat"]},
+  {"path": "/numbers/harder", "label": "While you play it gets", "of": [["none", "no harder"], ["faster", "faster"], ["more", "fuller"], ["both", "faster and fuller"]], "only": ["move", "beat"]},
+  {"path": "/numbers/seconds", "label": "Clock", "min": 0, "max": 300, "step": 5, "zero": "no clock", "unit": " seconds", "only": ["choose", "trace", "move", "board", "cards", "beat", "sort"]},
+  {"path": "/numbers/stages", "label": "Stages", "min": 1, "max": 9, "only": ["move", "beat"]}
  ],
  "parts": {
   "trace": {
@@ -131,7 +131,7 @@
   "title": "For the adult",
   "lead": "You are the editor of everything a young player will read.",
   "order": ["words", "plays", "kept", "console"],
-  "words": {"title": "Every word a player will read", "none": "The model wrote none of it.", "count": "{n} written by the model on this computer and not read by an adult yet.", "tick": "I have read it", "read": "Read by an adult", "later": "A card can be written before that. The card page then says how many lines nobody has read.", "groups": {"names": "On the console's home screen", "pages": "On the screens", "parts": "In the game"}},
+  "words": {"title": "Every word a player will read", "none": "The model wrote none of it.", "count": ["1 line was written by the model on this computer and is not read by an adult yet.", "{n} lines were written by the model on this computer and are not read by an adult yet."], "tick": "I have read it", "read": "Read by an adult", "later": "A card can be written before that. The card page then says how many lines nobody has read.", "groups": {"names": "On the console's home screen", "pages": "On the screens", "parts": "In the game"}},
   "plays": {"title": "Where it plays, and the room it takes", "room": "Room on the smallest board"},
   "kept": {"title": "What this computer kept, and what it did not", "rows": [["Kept", "the game and each of its versions, on this computer only."], ["Not kept", "any sound; anything that was said or typed in the talk; any name, age, school or place."], ["Sent anywhere", "nothing. The page answers on this computer alone."]]},
   "console": {"title": "The card and the console", "text": "The game goes onto a microSD card as one small folder. On the console, the administrator gives a card's game to a player in that player's games list, behind the PIN. Guest is given none."}
@@ -141,9 +141,10 @@
   "look": "Put a microSD card in this computer. It is found by itself.",
   "found": "Card found: {name}", "write": "Write", "writing": "Writing, then reading it back…",
   "written": "Written and read back: {at}. Nothing else on the card was touched.",
+  "goes": "It goes into {at}. Nothing else on the card is touched.",
   "put": "Take the card out and put it in the console.",
   "console": "On the console: open Profiles, press Edit, enter the administrator's PIN, and tick {title} in the player's games list. Guest is not given games from a card.",
-  "unread": "{n} lines written by the model have not been read by an adult.",
+  "unread": ["1 line written by the model has not been read by an adult.", "{n} lines written by the model have not been read by an adult."],
   "room": "Room on the smallest board"
  },
  "replay": {"moments": "Other moments", "about": "Replay"}

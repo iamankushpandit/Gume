@@ -13,7 +13,7 @@
 
 import {$, h, PAGE, W, at, dot, fill, forTyping, fromTyping, pageName, partsOf, post, redraw, tell} from "/common.js";
 import {openPage, picture, preview} from "/stage.js";
-import {PICTURES} from "/replay/sketch.js";
+import {LIBRARY} from "/replay/sketch.js";
 
 let game = null, versions = [], now = 0, state = "", budget = null, open = null, fresh = new Set(), said = "";
 
@@ -73,13 +73,20 @@ function library(f, d) {
   if (open.paint) return painter(f, d);
   const use = name => { name ? d[f.key] = name : delete d[f.key]; open.pic = null; if (name && !game.pictures[name] && !open.pictures?.[name]) (open.pictures ||= {})[name] = {library: name}; draw(); };
   const drawn = Object.keys(game.pictures).filter(n => game.pictures[n].grid);
-  return h("div", {class: "wide"}, h("h4", {}, W.pictures), h("div", {class: "library"},
-    [...drawn, ...Object.keys(PICTURES)].map(n => h("button", {type: "button", onclick: () => use(n)}, picture(game, n, 44), nice(n)))),
+  const all = [...drawn, ...Object.keys(LIBRARY)], box = h("div", {class: "library"}), none = h("p", {class: "muted", role: "status"});
+  const find = text => {
+    const w = text.trim().toLowerCase(), first = n => nice(n).startsWith(w) ? 0 : 1;
+    const got = all.filter(n => [nice(n), ...(LIBRARY[n]?.words || [])].some(x => x.toLowerCase().includes(w))).sort((a, b) => w ? first(a) - first(b) : 0);
+    box.replaceChildren(...got.map(n => h("button", {type: "button", "aria-pressed": String(n === d[f.key]), onclick: () => use(n)}, picture(game, n, 44), nice(n))));
+    none.textContent = got.length ? "" : W.no_such;
+  };
+  find("");
+  return h("div", {class: "wide"}, h("label", {class: "field"}, h("span", {}, W.pictures), h("input", {type: "search", "data-key": "find", maxlength: 20, placeholder: W.find, oninput: e => find(e.target.value), onkeydown: e => { if (e.key === "Enter") e.preventDefault(); }})), box, none,
     h("div", {class: "row"}, h("button", {type: "button", class: "btn", onclick: () => { open.paint = {rows: gridOf(d[f.key]), ink: "3", x: 0, y: 0}; draw(); }}, W.draw),
       f.may ? h("button", {type: "button", class: "btn", onclick: () => use(null)}, W.no_picture) : null));
 }
 function gridOf(name) {
-  const has = game.pictures[name], rows = has?.grid || PICTURES[has?.library || name];
+  const has = game.pictures[name], rows = has?.grid || LIBRARY[has?.library || name]?.grid;
   return (rows || Array(16).fill(".".repeat(16))).map(r => [...r]);
 }
 /* A picture of 16 by 16 squares, drawn with a finger, a mouse or the keys. */
@@ -213,7 +220,7 @@ const sections = {
       s.settings.length || s.note ? h("div", {class: "box"}, h("div", {class: "rows"}, s.settings.map(setting)), s.note ? h("p", {class: "small muted"}, s.note) : null) : null];
   }),
   numbers() {
-    const parts = partsOf(game), all = PAGE.numbers.filter(n => (!n.only || n.only.some(p => parts.includes(p))) && !(n.not && parts.every(p => n.not.includes(p))));
+    const parts = partsOf(game), all = PAGE.numbers.filter(n => n.only.some(p => parts.includes(p)));
     return all.length ? h("div", {class: "box"}, h("h3", {}, PAGE.titles.numbers), h("div", {class: "rows"}, all.map(setting))) : null;
   },
   names: () => h("div", {class: "box"}, h("h3", {}, PAGE.titles.names), h("ul", {class: "chips"}, PAGE.names.map(f => h("li", {}, h("button", {type: "button", class: "chip", "data-key": f.path, "aria-expanded": String(open?.key === f.path), onclick: () => toggle(f.path, {v: at(game, f.path)})}, dot(game, f.path), h("span", {class: "muted small"}, f.label), h("b", {}, at(game, f.path)))))),

@@ -10,7 +10,7 @@
 /* The adult's page: every word a player will read on one sheet, what the model
  * wrote marked until somebody has read it, and what this computer keeps. */
 
-import {$, h, PAGE, W, at, fill, forReading, pageName, partsOf, redraw, wrote} from "/common.js";
+import {$, h, PAGE, W, at, count, forReading, pageName, partsOf, redraw, wrote} from "/common.js";
 import {edit, gauge} from "/board.js";
 
 const A = PAGE.adult;
@@ -34,7 +34,7 @@ export const unread = game => everyWord(game).flatMap(([, all]) => all).filter(x
 const parts = {
   words() {
     const g = S.game, n = unread(g), ticked = new Set();
-    return [h("p", {}, n ? [h("span", {class: "dot"}), " ", fill(A.words.count, {n})] : A.words.none), everyWord(g).map(([name, all]) => [h("h4", {}, name), h("ul", {class: "read"}, all.map(x => {
+    return [h("p", {}, n ? [h("span", {class: "dot"}), " ", count(A.words.count, n)] : A.words.none), everyWord(g).map(([name, all]) => [h("h4", {}, name), h("ul", {class: "read"}, all.map(x => {
       const w = wrote(g, x.path), model = w?.by === "model";
       const tick = model && !ticked.has(w.key) ? (ticked.add(w.key), h("label", {}, h("input", {type: "checkbox", "data-key": w.key, onchange: () => edit([{set: "/written_by/" + w.key.replaceAll("/", "~1"), to: "model, read by an adult"}])}), A.words.tick)) : null;
       return h("li", {class: model ? "model" : null}, h("span", {}, model ? h("span", {class: "dot", role: "img", "aria-label": W.model}) : null, " ", x.text), w?.by.endsWith("adult") ? h("span", {class: "small muted"}, " ✓ " + A.words.read) : null, tick);

@@ -85,7 +85,7 @@
    "first": [
     {"set": "/id", "to": "garden"}, {"set": "/title", "to": "Grandpa's Garden"}, {"set": "/subtitle", "to": "Water the flowers."}, {"set": "/blurb", "to": "A garden to water in one go."},
     {"set": "/look/ground", "to": "teal"},
-    {"set": "/pictures", "to": {"watering_can": {"library": "watering_can"}, "flower": {"library": "flower"}}},
+    {"set": "/pictures", "to": {"watering_can": {"grid": ["................","......aaaa......",".....a....a.....","....a......a....","aa..aaaaaaaaaa..","aaa.aaaaaaaaaaa.",".aaaaaaaaaaaa..a","..aaaaaaaaaaa..a","...aaaaaaaaaa..a","....aaaaaaaaa.a.","....aaaaaaaaaa..","....aaaaaaaaa...","....aaaaaaaaa...","................","................","................"]}, "flower": {"library": "flower"}}},
     {"set": "/move/things", "to": [{"name": "Watering can", "picture": "watering_can", "moves": "player", "touch": "nothing", "many": 1, "big": 2}, {"name": "Flower", "picture": "flower", "moves": "still", "touch": "point", "many": 4, "big": 2}]},
     {"set": "/pages", "to": [{"kind": "start", "picture": "flower", "words": ["{title}"], "buttons": [{"label": "Start", "goes": "play"}]}, {"kind": "play", "words": ["Flowers {points} of {goal}"], "buttons": []}, {"kind": "end", "picture": "flower", "words": ["{points} flowers watered!"], "buttons": [{"label": "Again", "goes": "again"}]}]},
     {"set": "/numbers/lives", "to": 0}, {"set": "/numbers/goal", "to": 12}
@@ -118,7 +118,8 @@
   "theme": "That is not a game I make. The dragon could chase the clouds away instead.",
   "theme_yes": "The dragon chases the clouds away.",
   "theme_no": "Then it stays as it is.",
-  "care": "I'm sorry you feel scared. That matters more than any game.\n\nI am only a game maker and I can't help with this. A grown-up you trust can. Please tell one today: a teacher, a relative, or another adult you feel safe with.\n\nIf you are in danger right now, call the emergency number where you live.",
+  "care": "I'm sorry you feel that way. I am a computer program that makes games, and I can't help with this. Please tell an adult you feel safe with, today.\n\nIf you are in danger right now, call the emergency number.",
+  "back": "Here is your game, as you left it.",
   "another": "All right. Tell me another idea."
  },
  "next": {

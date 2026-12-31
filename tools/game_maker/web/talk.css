@@ -187,6 +187,7 @@ dialog>header{display:flex;gap:12px;align-items:flex-start;justify-content:space
   .dev{padding:5px;border-radius:10px} .under{margin-top:5px}
   .m:last-child{font-size:18px} main[data-state=welcome] .m:last-child{font-size:21px}
   #replay{padding:6px 12px} #mic svg{width:58px;height:58px;padding:13px}
+  .sbar .gap{display:none}
   .strip{grid-template-columns:repeat(2,1fr)} #told{bottom:8px}
 }
 @media (max-width:480px){ .pick{font-size:14px;padding:5px} .pick.word{font-size:16px} header.top .name{font-size:15px} .mark{padding:3px 6px;margin-right:1px} header.top .btn{padding:4px 8px;font-size:13px;line-height:1.1;white-space:normal;max-width:76px}

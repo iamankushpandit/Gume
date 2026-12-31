@@ -436,7 +436,7 @@ class Replay(Talk):
                 return True
         if re.fullmatch(r"(ok,? )?make it\W*", low):
             self._hear(text)
-            self.make()
+            self.make(spoken=True)
             return True
         way = re.search(r"\b(faster|slower)\b", low)
         if way and things:
@@ -498,10 +498,12 @@ class Replay(Talk):
     def redo(self, spoken=False):
         return self._back(1, "no_redo", "redone", spoken)
 
-    def make(self):
+    def make(self, spoken=False):
         with self.lock:
             if not self.versions or self.state == "making":
                 return None
+            if not spoken:
+                self._hear("")
             steps, what = [lambda: self._ask(None), lambda: self._state("making")], self.data["making"]
             for i, line in enumerate(what):
                 steps += [lambda i=i, line=line: self.emit("busy", what=line, done=i, of=len(what)), .5]
@@ -514,6 +516,8 @@ class Replay(Talk):
                 self.state, self.n, self.heard, self.says = self.before, 0, None, []
                 if self.asked or not self.talk:
                     self._line(self.asked["text"] if self.asked else self.data["hello"])
+                else:
+                    self._line(self.data["lines"]["back"])
                 self.emit("now", **self.now())
             elif what == "card" and self.state == "playing":
                 self._hear("")

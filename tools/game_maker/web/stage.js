@@ -95,6 +95,8 @@ function fit() {
   Object.assign(screen.style, {width: shape.w * k + "px", height: shape.h * k + "px"});
   Object.assign(bar.style, {height: shape.bar * k + "px", fontSize: shape.bar * k * .5 + "px"});
   playing?.fit();
+  // What is scrolled to must not land under the game, which stays at the top on a phone.
+  document.documentElement.style.scrollPaddingTop = wide ? "" : $("stage").offsetHeight + 60 + "px";
 }
 function open(page) {
   playing?.close();

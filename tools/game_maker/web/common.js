@@ -24,14 +24,17 @@ export function h(tag, props, ...kids) {
     else if (k === "value" || k === "checked") el[k] = v;
     else el.setAttribute(k, v === true ? "" : v);
   }
-  el.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== false));
+  el.append(...kids.flat(Infinity).filter(k => k !== null && k !== undefined && k !== false));
   return el;
 }
+
+/* "1 line", "5 lines": the words for one and for more than one. */
+export const count = (text, n) => fill(n === 1 ? text[0] : text[1], {n});
 
 /* Draws a part of the page again and leaves the keyboard where it was. */
 export function redraw(el, ...kids) {
   const key = el.contains(document.activeElement) ? document.activeElement.dataset.key : null;
-  el.replaceChildren(...kids.flat().filter(Boolean));
+  el.replaceChildren(...kids.flat(Infinity).filter(Boolean));
   if (key) el.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus();
 }
 

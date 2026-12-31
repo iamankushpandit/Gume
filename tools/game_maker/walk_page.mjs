@@ -41,6 +41,8 @@ const LOOK = () => {
     const r = (el.matches("input[type=checkbox]") ? el.closest("label") : el).getBoundingClientRect();
     if (r.height < 24 || r.width < 24) bad.push(`${Math.round(r.width)}x${Math.round(r.height)} is small for a finger: ${name}`);
   }
+  const said = top.innerText.match(/\[object|undefined|NaN|\{\w+\}|\bnull\b/);
+  if (said) bad.push("a slip of the page is on the screen: " + said[0]);
   const ids = [...document.querySelectorAll("[id]")].map(e => e.id);
   ids.filter((id, i) => ids.indexOf(id) !== i).forEach(id => bad.push("two of id " + id));
   const rgb = s => { const v = s.match(/[\d.]+/g).map(Number); return s.startsWith("color(") ? [...v.slice(0, 3).map(x => x * 255), v[3] ?? 1] : [...v.slice(0, 3), v[3] ?? 1]; };
@@ -159,8 +161,8 @@ const WALKS = {
     await press("A word and a picture", "#picks"); await said("How many letters in one go?"); await screen("round");
     await press("5", "#picks"); await state("storyboard"); await screen("storyboard");
     await js(`document.querySelector('#board [data-key="/trace/items/10"]').click()`); await until(`document.querySelector("#board .edit")`); await screen("letter");
-    await js(`{ const w = [...document.querySelectorAll("#board .edit input")][1]; w.value = "koala"; w.dispatchEvent(new Event("input")); document.querySelector("#board .edit").requestSubmit(); }`);
-    await until(`document.getElementById("told").innerText.includes("koala")`, "the change, said"); await screen("letter-saved");
+    await js(`{ const w = [...document.querySelectorAll("#board .edit input")][1]; w.value = "kiwi"; w.dispatchEvent(new Event("input")); document.querySelector("#board .edit").requestSubmit(); }`);
+    await until(`document.getElementById("told").innerText.includes("kiwi")`, "the change, said"); await screen("letter-saved");
     check(await js(`document.activeElement.dataset.key === "/trace/items/10"`), "the keyboard is not on the letter that was changed");
     await js(`document.querySelector('#board [data-key="/pages/0"]').click()`); await until(`document.querySelector("#board .edit")`); await screen("page");
     await press("Make it", "#actions"); await state("playing"); await press("card", "#actions"); await state("card"); await screen("card");

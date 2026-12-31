@@ -9,7 +9,7 @@
 
 /* Putting the game on a card, and what to do at the console after that. */
 
-import {$, h, PAGE, fill, post, redraw} from "/common.js";
+import {$, h, PAGE, count, fill, post, redraw} from "/common.js";
 import {gauge} from "/board.js";
 import {unread} from "/adult.js";
 
@@ -32,9 +32,9 @@ function draw() {
   const n = unread(S.game);
   redraw($("card"), h("h2", {}, C.title), h("ol", {},
     h("li", {}, cards.length && !done ? cards.map(c => h("div", {class: "row"}, fill(C.found, {name: c.name}), h("button", {type: "button", class: "btn main", "data-key": "write", disabled: writing, onclick: () => write(c.at)}, C.write))) : C.look),
-    h("li", {role: "status"}, writing ? C.writing : done ? h("b", {}, fill(C.written, {at: done})) : fill(C.written, {at: "apps/" + S.game.id}).split(".")[0] + ".", why ? h("p", {class: "why"}, why) : null),
+    h("li", {role: "status"}, writing ? C.writing : done ? h("b", {}, fill(C.written, {at: done})) : fill(C.goes, {at: "apps/" + S.game.id}), why ? h("p", {class: "why"}, why) : null),
     h("li", {}, C.put), h("li", {}, fill(C.console, {title: S.game.title}))),
-    n ? h("p", {}, h("span", {class: "dot"}), " ", fill(C.unread, {n})) : null, gauge());
+    n ? h("p", {}, h("span", {class: "dot"}), " ", count(C.unread, n)) : null, gauge());
 }
 export function update(s) {
   const on = s.state === "card" && s.game;

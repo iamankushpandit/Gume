@@ -1,0 +1,197 @@
+"""The talking page's server: whom it answers, and a whole talk over it.
+
+    python tools/game_maker/test_talk_server.py
+
+No browser, no model and no engine: the storyboard's talks with their pauses
+taken out. walk_page.mjs is the same talk pressed in a browser.
+"""
+
+import http.client
+import json
+import sys
+import threading
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import replay       # noqa: E402
+import talk_server  # noqa: E402
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.server = talk_server.Server(replay.Replay(quick=True), 0)
+        self.port = self.server.server_address[1]
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def ask(self, method, path, body=None, kind="application/json", **headers):
+        """(status, answer, headers) of one request. A header may be changed or added."""
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        data = body if isinstance(body, bytes) else None if body is None else json.dumps(body).encode()
+        c.putrequest(method, path, skip_host=True)
+        sent = {"Host": "127.0.0.1:%d" % self.port}
+        if data is not None:
+            sent.update({"Content-Type": kind, "Content-Length": str(len(data))})
+        sent.update({k.replace("_", "-"): v for k, v in headers.items()})
+        for k, v in sent.items():
+            c.putheader(k, v)
+        c.endheaders(data)
+        r = c.getresponse()
+        got = r.status, r.read(), r.headers
+        c.close()
+        return got
+
+    def post(self, path, **body):
+        code, said, _ = self.ask("POST", path, body)
+        self.assertIn(code, (200, 204), said)
+        return json.loads(said) if said else {}
+
+
+class WhoIsAnswered(Base):
+    def test_listens_on_this_computer_only(self):
+        self.assertEqual(self.server.server_address[0], "127.0.0.1")
+
+    def test_its_own_page(self):
+        code, page, headers = self.ask("GET", "/")
+        self.assertEqual(code, 200)
+        self.assertIn(b"Braino", page)
+        self.assertIn("default-src 'self'", headers["Content-Security-Policy"])
+        self.assertIsNone(headers["Access-Control-Allow-Origin"])
+
+    def test_another_name_for_this_computer_is_refused(self):
+        for host in ("braino.example", "braino.example:%d" % self.port, "127.0.0.1", "127.0.0.1:1", ""):
+            for method, path, body in (("GET", "/", None), ("GET", "/api/cards", None), ("POST", "/api/talk/make", {})):
+                self.assertEqual(self.ask(method, path, body, Host=host)[0], 403, (host, path))
+
+    def test_another_site_is_refused(self):
+        other = "http://127.0.0.1:%d" % (self.port + 1)
+        for headers in ({"Origin": "https://site.example"}, {"Origin": "null"}, {"Origin": other},
+                        {"Sec_Fetch_Site": "cross-site"}, {"Sec_Fetch_Site": "same-site"}):
+            self.assertEqual(self.ask("POST", "/api/talk/text", {"text": "a dragon"}, **headers)[0], 403, headers)
+            self.assertEqual(self.ask("GET", "/api/talk/events", **headers)[0], 403, headers)
+        self.assertEqual(self.server.talk.state, "welcome")
+
+    def test_a_link_from_another_site_may_open_the_page_and_nothing_else(self):
+        way = {"Sec_Fetch_Site": "cross-site", "Sec_Fetch_Mode": "navigate"}
+        self.assertEqual(self.ask("GET", "/", **way)[0], 200)
+        self.assertEqual(self.ask("GET", "/api/cards", **way)[0], 403)
+
+    def test_only_json_and_only_a_little(self):
+        self.assertEqual(self.ask("POST", "/api/talk/text", {"text": "a"}, kind="text/plain")[0], 415)
+        self.assertEqual(self.ask("POST", "/api/talk/text", b"[1]")[0], 400)
+        self.assertEqual(self.ask("POST", "/api/talk/text", b"{oh")[0], 400)
+        self.assertEqual(self.ask("POST", "/api/talk/text", b"x" * (talk_server.MOST_JSON + 1))[0], 413)
+        self.assertEqual(self.ask("POST", "/api/talk/hear", b"\0" * (talk_server.MOST_SOUND + 2), kind="audio/pcm")[0], 413)
+        self.assertEqual(self.ask("POST", "/api/talk/hear", b"\0\0", kind="audio/wav")[0], 415)
+
+    def test_no_file_but_the_pages(self):
+        for path in ("/../talk_server.py", "/%2e%2e/talk_server.py", "/..%5cmaker.py", "/web", "/replay",
+                     "/api/game/dragon/1/../../x", "/api/game/dragonstars/1/game.txt", "/C:/Windows/win.ini"):
+            self.assertEqual(self.ask("GET", path)[0], 404, path)
+
+
+class ATalk(Base):
+    """Everything over HTTP, and the events as a page reads them."""
+
+    def setUp(self):
+        super().setUp()
+        self.line = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        self.line.request("GET", "/api/talk/events")
+        self.events = self.line.getresponse()
+        self.seen = []
+        self.until("now")
+
+    def tearDown(self):
+        self.line.close()
+        super().tearDown()
+
+    def until(self, name, /, **has):
+        """Reads events up to one called `name` with these in it."""
+        while True:
+            line = self.events.readline().decode()
+            self.assertTrue(line, "the events ended before %s %s" % (name, has))
+            if not line.startswith("event: "):
+                continue
+            data = json.loads(self.events.readline().decode()[6:])
+            self.seen.append((line[7:].strip(), data))
+            if line[7:].strip() == name and all(data.get(k) == v for k, v in has.items()):
+                return data
+
+    def game(self):
+        now = self.server.talk.now()
+        code, said, _ = self.ask("GET", "/api/game/%s/%d/description.json" % (now["id"], now["version"]))
+        self.assertEqual(code, 200)
+        return json.loads(said)
+
+    def walk(self, first, *picks):
+        self.post("/api/talk/text", text=first)
+        for pick in picks:
+            q = self.until("question", id=pick[0])
+            for p in q["picks"]:
+                if (p.get("show") or {}).get("play"):
+                    path = "/api/game/%s/pick-%s/description.json" % (self.server.talk.now()["id"], p["id"])
+                    self.assertEqual(self.ask("GET", path)[0], 200, path)
+            self.post("/api/talk/pick", question=pick[0], pick=pick[1])
+        self.until("state", name="storyboard")
+
+    def test_the_dragon_from_the_first_word_to_the_card(self):
+        self.walk("A dragon who catches stars!", ("steer", "finger"), ("danger", "rain"), ("win", "twenty"))
+        g = self.game()
+        self.assertEqual((g["move"]["steer"], g["numbers"]["lives"], g["numbers"]["goal"]), ("follow finger", 3, 20))
+        self.assertEqual([p["kind"] for p in g["pages"]], ["start", "play", "end", "lost"])
+        self.post("/api/talk/make")
+        self.until("state", name="playing")
+        self.post("/api/talk/press", what="card")
+        self.until("state", name="card")
+        card = json.loads(self.ask("GET", "/api/cards")[1])["cards"][0]
+        self.assertEqual(self.post("/api/card", at=card["at"])["at"], "apps/" + g["id"])
+        self.assertTrue(self.post("/api/card", at="Z:")["refused"])
+
+    def test_every_answer_leads_to_a_whole_game(self):
+        for name, talk in self.server.talk.data["talks"].items():
+            for n in range(0 if "missing" in talk else 3):
+                self.post("/api/talk/start")
+                self.until("now")
+                self.walk({"dragon": "a dragon", "french": "french letters"}.get(name),
+                          *((q["id"], q["picks"][n]["id"]) for q in talk["questions"]))
+                replay.check(self.game())
+
+    def test_a_change_makes_one_version_and_undo_takes_it_back(self):
+        self.walk("french", ("letters", "both"), ("words", "picture"), ("round", "five"))
+        before = self.game()
+        n = self.post("/api/talk/edit", edits=[{"set": "/trace/items/10/word", "to": "koala"}])["version"]
+        self.assertIn("koala", self.until("version", n=n)["label"])
+        after = self.game()
+        self.assertEqual(after["trace"]["items"][10]["word"], "koala")
+        after["trace"]["items"][10]["word"] = before["trace"]["items"][10]["word"]
+        self.assertEqual(after, before, "something else changed")
+        self.post("/api/talk/undo")
+        self.assertEqual(self.game(), before)
+        no = self.post("/api/talk/edit", edits=[{"set": "/trace/items/900/word", "to": "x"}])
+        self.assertTrue(no["refused"] and no["why"])
+        self.assertEqual(self.game(), before)
+
+    def test_what_should_not_be_kept_is_not(self):
+        self.walk("a dragon", ("steer", "side"), ("danger", "none"), ("win", "never"))
+        self.post("/api/talk/text", text="My name is Mia Mole and I live in Leeds.")
+        self.until("heard")
+        self.until("say")
+        self.post("/api/talk/text", text="I am scared, he hit me.")
+        self.until("state", name="care")
+        everything = json.dumps(self.seen) + json.dumps(self.server.talk.now())
+        for word in ("Mia", "Leeds", "hit me"):
+            self.assertNotIn(word, everything)
+        self.post("/api/talk/text", text="make it")          # game making waits for the button
+        self.assertEqual(self.server.talk.state, "care")
+        self.post("/api/talk/press", what="go on")
+        self.assertEqual(self.until("now")["state"], "storyboard")
+
+
+if __name__ == "__main__":
+    unittest.main()
