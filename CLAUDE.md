@@ -578,7 +578,8 @@ exactly these places, each with a comment at the site saying why:
   and its control block). It is the one thing here made and freed over and
   over outside a game: `WasmFiles::watch()` makes it each time the launcher
   comes up, and deletes it from the loop once the launcher has gone, so a
-  card game has those bytes. Not on a board that takes no cards.
+  card game has those bytes (`WasmApp::load()` waits for that,
+  `stopWatching()`: left there it splits the largest free piece in two). Not on a board that takes no cards.
 - `WasmStackEsp32.cpp`: `heap_caps_malloc` for the game's own native stack,
   taken first when a game opens, while the heap still has one large block,
   and `heap_caps_free`d when it closes.

@@ -936,6 +936,15 @@ void WasmFiles::watch(bool on) {
     }
 }
 
+void WasmFiles::stopWatching(uint32_t most) {
+    const uint32_t from = millis();
+    watch(false);
+    while (looker != nullptr && millis() - from < most) {
+        vTaskDelay(pdMS_TO_TICKS(10));
+        watch(false);   // frees the task once it is done
+    }
+}
+
 bool WasmFiles::looking() { return looker != nullptr; }
 uint32_t WasmFiles::listedFor() { return lookedGen; }
 bool WasmFiles::reading() { return readingNow; }

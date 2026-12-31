@@ -638,6 +638,7 @@ void look() {
 }  // namespace
 
 void WasmFiles::watch(bool on) { watching = on; }
+void WasmFiles::stopWatching(uint32_t) { watching = false; }
 bool WasmFiles::looking() { return false; }   // looked for on the loop, in changes()
 uint32_t WasmFiles::listedFor() { return lookedGen; }
 bool WasmFiles::reading() { return false; }
