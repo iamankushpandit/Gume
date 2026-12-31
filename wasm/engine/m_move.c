@@ -17,7 +17,6 @@
 
 #define MOST 24
 #define FINE 8                 /* places are kept in eighths of a pixel */
-#define PADS 40                /* the row of arrows under the field */
 #define SAFE_MS 1200           /* after a life is lost, nothing takes another */
 #define SHOTS 5                /* thrown at once, a power's two among them */
 #define SHOT 6                 /* the kind of what is thrown: after the six things */
@@ -35,6 +34,7 @@ static body shots[SHOTS];
 static bge_thing shot;
 static int32_t count, unit, field_w, field_h, safe_until, power_until, power_shown, had_more;
 static int32_t want_x, want_y, rising;
+static int32_t pads_h;         /* the row of arrows under the field: 40, and more on a large panel */
 
 static const bge_thing* thing_of(const body* b) { return b->kind >= SHOT ? &shot : &move->thing[b->kind]; }
 static int32_t scale_of(const body* b) { return unit * thing_of(b)->big; }
@@ -79,7 +79,7 @@ static int32_t pads(void) {
 }
 
 static void pad_at(bge_box* out, int32_t i) {
-    bge_box row = {8, bge.field.y + bge.field.h - PADS + 2, bge.w - 16, PADS - 6};
+    bge_box row = {8, bge.field.y + bge.field.h - pads_h + 2, bge.w - 16, pads_h - 6};
     bge_cell(out, &row, i, pads(), pads(), 8);
 }
 
@@ -194,7 +194,9 @@ static void enter(void) {
     int32_t i, player = 0;
     move = bge_find(BGE_S_PART + BGE_P_MOVE);
     field_w = bge.field.w * FINE;
-    field_h = (bge.field.h - (pads() ? PADS : 0)) * FINE;
+    pads_h = bge.field.h / 7;
+    if (pads_h < 40) pads_h = 40;
+    field_h = (bge.field.h - (pads() ? pads_h : 0)) * FINE;
     unit = (field_w < field_h ? field_w : field_h) / (150 * FINE);
     if (unit < 1) unit = 1;
     while (move->thing[player].moves != BGE_PLAYER) ++player;
@@ -363,7 +365,7 @@ static void throw_all(void) {
     const body* me = &bodies[0];
     int32_t i, many = move->throws + (power_of(BGE_THROW_MORE) ? 2 : 0), side = unit * 16 * FINE;
     for (i = 0; i < SHOTS; ++i) {
-        if (shots[i].kind == SHOT) return;
+        if (shots[i].kind != NO_SHOT) return;      /* one that has hit is still to be rubbed out */
     }
     if (!throw_asked()) return;
     braino_sound(BRAINO_TAP);

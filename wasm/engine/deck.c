@@ -30,8 +30,9 @@ int32_t bge_deck_item(void) { return deck[place]; }
 
 int32_t bge_deck_go(int32_t again) {
     if (again && length < MOST) deck[length++] = deck[place];
+    if (++place >= length) return 0;
     if (!again) ++bge.n;
-    return ++place < length;
+    return 1;
 }
 
 /* The answers take the foot of the field, all in one row where the widest goes

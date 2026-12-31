@@ -179,11 +179,18 @@ static void place_field(void) {
 
 static void find_part(int32_t turn);
 
+/* Both faster and more: with every stage both, and inside one stage, where the
+ * steps come every few points, the one and then the other. */
 static void harder(int32_t by) {
+    int32_t faster = by, more = by;
+    if (numbers->stages == 1 && numbers->harder == (BGE_FASTER | BGE_MORE)) {
+        faster = (by + 1) / 2;
+        more = by / 2;
+    }
     bge.stage = by + 1;
-    bge.speed = numbers->speed + (numbers->harder & BGE_FASTER ? by : 0);
+    bge.speed = numbers->speed + (numbers->harder & BGE_FASTER ? faster : 0);
     if (bge.speed > 9) bge.speed = 9;
-    bge.more = numbers->harder & BGE_MORE ? by : 0;
+    bge.more = numbers->harder & BGE_MORE ? more : 0;
 }
 
 static void start_round(void) {

@@ -47,7 +47,11 @@ void braino_fill_rect(int32_t x, int32_t y, int32_t w, int32_t h, int32_t colour
     int32_t i, j;
     ++rig_calls;
     if (w <= 0 || h <= 0) return;
-    if (x < 0 || y < 0 || x + w > rig_w || y + h > rig_h) ++rig_outside;
+    if (w == rig_w && h == rig_h) rig_button_count = rig_text_count = 0;
+    /* What comes in from a side hangs over it, and the console cuts it there. Over
+     * the top and the foot are other things of the game's, so there it is its own
+     * to cut. */
+    if (x < -rig_w || y < 0 || x + w > 2 * rig_w || y + h > rig_h) ++rig_outside;
     for (j = y < 0 ? 0 : y; j < y + h && j < rig_h; ++j)
         for (i = x < 0 ? 0 : x; i < x + w && i < rig_w; ++i) rig_pixels[j * rig_w + i] = (uint16_t)colour;
 }
@@ -60,7 +64,10 @@ void braino_button(int32_t x, int32_t y, int32_t w, int32_t h, int32_t fill, int
     rig_button b = {x, y, w, h, fill};
     braino_fill_rect(x, y, w, h, edge);
     braino_fill_rect(x + 1, y + 1, w - 2, h - 2, fill);
-    if (rig_button_count < 256) rig_buttons[rig_button_count++] = b;
+    int32_t i = 0;
+    while (i < rig_button_count && (rig_buttons[i].x != x || rig_buttons[i].y != y)) ++i;
+    if (i < 256) rig_buttons[i] = b;
+    if (i == rig_button_count && i < 256) ++rig_button_count;
 }
 
 void braino_line(int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t colour) {
@@ -80,15 +87,23 @@ void braino_fill_circle(int32_t x, int32_t y, int32_t r, int32_t colour) {
                 rig_pixels[(y + j) * rig_w + x + i] = (uint16_t)colour;
 }
 
-/* A letter is a bar: what is tested is where words are, not how they look. */
+/* Words are kept and not drawn: what is tested is what they say, and where. The
+ * two lists are what is on the screen now: a full clear empties them. */
 void braino_text(int32_t x, int32_t y, const char* s, int32_t len, int32_t font, int32_t fg, int32_t bg) {
     (void)font;
     (void)fg;
     (void)bg;
+    if (s[0] < 0x20 || s[0] > 0x7E) ++rig_outside;
     ++rig_calls;
     if (x < 0 || y < 0 || y + 16 > rig_h) ++rig_outside;
-    if (len > 63 || rig_text_count >= 512) return;
-    rig_text* t = &rig_texts[rig_text_count++];
+    int32_t i = 0;
+    while (i < rig_text_count && (rig_texts[i].x != x || rig_texts[i].y != y)) ++i;
+    if (len > 63 || i >= 512) {
+        ++rig_outside;
+        return;
+    }
+    if (i == rig_text_count) ++rig_text_count;
+    rig_text* t = &rig_texts[i];
     t->x = x;
     t->y = y;
     t->len = len;

@@ -8,7 +8,8 @@
 // offered. See LICENSE and NOTICE.md.
 
 /* A beat: a row of steps with a light going along it, and a pad to press when
- * the light is on a full one. The first time round is only to be listened to.
+ * the light is on a full one. The first time round is only to be listened to,
+ * and no beat counts as missed before the first press.
  * A press is judged against the nearest step, half a step either way. */
 #include "engine.h"
 
@@ -16,7 +17,7 @@ static const bge_beat* beat;
 static bge_box row, pad;
 static int32_t step, into, long_ms;    /* the light, how far into its step, and how long one is */
 static int32_t listening, answered;    /* answered: this step has had its press */
-static int32_t rounds;
+static int32_t rounds, begun;
 static int32_t early;                  /* the press for the next step came before it */
 
 static int32_t full(int32_t i) { return beat->hit[i >> 3] >> (i & 7) & 1; }
@@ -55,7 +56,7 @@ static void enter(void) {
     row.h = bge.field.h / 3 - 10;
     pad.y += bge.field.h / 3 + 6;
     pad.h = bge.field.h * 2 / 3 - 14;
-    step = into = early = rounds = 0;
+    step = into = early = rounds = begun = 0;
     answered = 1;
     listening = !bge.preview;
     set_pace();
@@ -63,7 +64,7 @@ static void enter(void) {
 
 /* The step is over: a full one with no press was missed. */
 static void next_step(void) {
-    if (!listening && full(step) && !answered) bge_bad(BGE_GO_ON);
+    if (begun && full(step) && !answered) bge_bad(BGE_GO_ON);
     draw_step(step, 0);
     into -= long_ms;
     answered = early;
@@ -86,6 +87,7 @@ static void judge(void) {
     if (late ? answered : early) return;       /* one press a step */
     if (late) answered = 1;
     else early = 1;
+    begun = 1;
     if (full(at)) bge_good(BGE_GO_ON);
     else bge_bad(BGE_GO_ON);
 }

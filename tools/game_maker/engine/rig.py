@@ -95,40 +95,44 @@ class Rig:
         ctypes.c_int32.in_dll(self.lib, name).value = value
 
     def frame(self, at=None, ms=20):
-        """One frame, with the finger at `at` or away. Says what was drawn in it."""
-        for name in ("rig_button_count", "rig_text_count", "rig_sound_count", "rig_calls"):
-            self.set(name, 0)
+        """One frame, with the finger at `at` or away."""
+        self.set("rig_sound_count", 0)
         self.down, self.at = at is not None, at or self.at
         self.lib.rig_finger(int(self.down), *map(int, self.at))
         self.now += ms
         self.lib.frame(self.now)
-        said = [t.s.decode("latin-1") for t in self.texts()]
-        return said
 
     def frames(self, n, at=None):
-        out = []
         for _ in range(n):
-            out += self.frame(at)
-        return out
+            self.frame(at)
 
     def press(self, at):
-        """A finger down and up again; what was drawn meanwhile."""
-        return self.frame(at) + self.frame() + self.frame()
+        """A finger down and up again."""
+        self.frame(at)
+        self.frames(2)
 
     def buttons(self):
+        """What can be pressed now, as it was drawn."""
         return list((Button * 256).in_dll(self.lib, "rig_buttons")[:self.get("rig_button_count")])
 
     def texts(self):
         return list((Text * 512).in_dll(self.lib, "rig_texts")[:self.get("rig_text_count")])
 
+    def lines(self):
+        """The words on the screen, a line each, from the top."""
+        rows = {}
+        for t in sorted(self.texts(), key=lambda t: t.x):
+            rows.setdefault(t.y, []).append(t.s.decode())
+        return ["".join(rows[y]) for y in sorted(rows)]
+
+    def words_on(self, button):
+        """What a button says."""
+        inside = [t for t in self.texts() if button.x <= t.x < button.x + button.w
+                  and button.y <= t.y < button.y + button.h]
+        return " ".join(t.s.decode() for t in sorted(inside, key=lambda t: (t.y, t.x)))
+
     def sounds(self):
         return list((ctypes.c_int32 * 256).in_dll(self.lib, "rig_sounds")[:self.get("rig_sound_count")])
-
-    def drawn_again(self):
-        """Everything drawn afresh, as after a wake: (words, buttons)."""
-        self.lib.redraw()
-        said = self.frame()
-        return said, self.buttons()
 
     def pixels(self):
         return (ctypes.c_uint16 * (self.w * self.h)).in_dll(self.lib, "rig_pixels")
