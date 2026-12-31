@@ -27,7 +27,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from describe import ROOT, check, draw, edit, history, letters, parts, pictures, ready, shape, start, strokes  # noqa: E402
+from describe import ROOT, check, colours, draw, edit, history, letters, parts, pictures, ready, shape, start, strokes  # noqa: E402
 
 FIXTURES = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((HERE / "describe/fixtures").glob("*.json"))}
 DRAGON, FRENCH, DIVER, FROG = (FIXTURES[n] for n in ("dragon_stars", "french_writing", "sea_diver", "frog_puddles"))
@@ -485,6 +485,19 @@ class Kept(unittest.TestCase):
             self.assertEqual(h.now(), (1, DRAGON))
             self.assertEqual(h.keep(FRENCH, "Another"), 2)
             self.assertEqual(h.now(), (2, FRENCH))
+
+
+class Colours(unittest.TestCase):
+    def test_a_colour_is_one_colour_everywhere(self):
+        """The console draws them, the page shows them to be chosen, and the
+        checks measure them: three lists of sixteen, and one set of colours."""
+        source = (ROOT / "wasm/engine/pack.h").read_text(encoding="utf-8").split("#define BGE_COLOURS", 1)[1].split("}", 1)[0]
+        drawn = [(name, int(value, 16)) for value, name in re.findall(r"0x([0-9A-F]{4}) /\* (\w+)", source)]
+        drawn = [(name, ((c >> 11) * 255 // 31, (c >> 5 & 63) * 255 // 63, (c & 31) * 255 // 31)) for name, c in drawn]
+        page = json.loads((ROOT / "tools/game_maker/web/page.json").read_text(encoding="utf-8"))["colours"]
+        self.assertEqual(len(drawn), 16)
+        self.assertEqual(drawn, list(colours.RGB.items()))
+        self.assertEqual(drawn, [(c["name"], tuple(bytes.fromhex(c["hex"][1:]))) for c in page])
 
 
 if __name__ == "__main__":

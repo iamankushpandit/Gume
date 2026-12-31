@@ -184,7 +184,7 @@ export class Player {
     const t = this.now() / 1000, steer = this.game.move?.steer, all = this.stops;
     if (steer === "side to side") { const b = all[Math.sin(t * 1.9) < 0 ? 0 : all.length - 1]; if (b) this.down(b.x + b.w / 2, b.y + b.h / 2); }
     else if (steer === "follow finger") this.down(this.w * (.5 + .34 * Math.sin(t * 1.7)), this.h * (.52 + .2 * Math.sin(t * 2.6)));
-    else if (steer === "tap to rise") Math.sin(t * 5) > .4 ? this.down(this.w / 2, this.h / 2) : this.up();
+    else if (steer === "tap to rise" || steer === "tap to jump") Math.sin(t * 5) > .4 ? this.down(this.w / 2, this.h / 2) : this.up();
   }
 
   /* What stands on the screen, line by line, for somebody who cannot see it. */

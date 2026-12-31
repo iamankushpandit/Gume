@@ -165,7 +165,7 @@ def _ground(game, block):
         return [Fault("/move/ground", "There is ground only for a player who jumps from it.", [{"remove": "/move/ground"}])]
     if not jumps or ground and colours.contrast(ground, behind) >= TOLD:
         return []
-    fix = [{"set": "/move/ground", "to": next(c for c in ("leaf", "tan", "night") if colours.contrast(c, behind) >= TOLD)}]
+    fix = [{"set": "/move/ground", "to": next(c for c in ("leaf", "sand", "night") if colours.contrast(c, behind) >= TOLD)}]
     return [Fault("/move/ground", "%s cannot be told from the %s behind it." % (up(ground), behind) if ground else
                   "A player who jumps needs ground to stand on, and no colour is said for it.", fix)]
 

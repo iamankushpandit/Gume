@@ -409,7 +409,7 @@ const LIVE_WALKS = {
   /* A new name and Make it, both while the console is still starting: it plays
      the game under its new name, and that is the file for the card. */
   async quick() {
-    await type("a frog jumps over puddles"); await state("storyboard"); await until(`document.querySelector('#board [data-key="/title"]')`);
+    await type("a frog jumps over puddles"); await press("whole game now"); await state("storyboard"); await until(`document.querySelector('#board [data-key="/title"]')`);
     if (WHOLE) await js(`new Promise(done => { const at = setInterval(() => { if (document.querySelector("#stage .console")) { clearInterval(at); done(); } }, 1); })`);
     await js(`document.querySelector('#board [data-key="/title"]').click()`); await until(`document.querySelector("#board .edit input")`);
     await js(`{ const i = document.querySelector("#board .edit input"); i.value = "Puddle Day"; i.dispatchEvent(new Event("input")); document.querySelector("#board .edit").requestSubmit(); }`);
@@ -419,7 +419,13 @@ const LIVE_WALKS = {
   async frog() {
     await type("a frog jumps over puddles"); await said("jumps over puddles"); await byEngine(); await wait(700); await screen("frog");
     check(await js(`document.querySelector("#stage .screen canvas").dataset.part`) === "move", "a jumping frog is no moving game");
-    await state("storyboard"); await until(`document.getElementById("stage").innerText.includes("Tap the game to go up")`, "how it is played");
+    await press("whole game now"); await state("storyboard"); await until(`document.getElementById("stage").innerText.includes("Tap the game to jump")`, "how it is played"); await screen("frog-whole");
+    const steer = `[...document.querySelectorAll("#board select")].find(s => [...s.options].some(o => o.text === "a jump when you tap"))`, ground = `/The ground/.test(document.getElementById("board").innerText)`;
+    check(await js(ground), "no colour of the ground to choose");
+    for (const [to, has] of [["side to side", "!"], ["a jump when you tap", ""]]) {
+      await js(`{ const s = ${steer}; s.value = [...s.options].find(o => o.text === ${JSON.stringify(to)}).value; s.dispatchEvent(new Event("change")); }`);
+      await until(has + ground, "the game, moved " + to);
+    }
     await toCard();
     await press("Back to the game", "#actions"); await press("Change something", "#actions"); await state("storyboard"); await press("Make it", "#actions"); await state("playing"); await screen("made-again");
   },
