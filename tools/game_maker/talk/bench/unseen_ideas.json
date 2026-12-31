@@ -1,0 +1,490 @@
+{
+ "about": "Sixty ideas written by somebody who had not seen the matcher's table. On its first run the matcher named the part of 43 of 60 (2 wrong and sure); the table has learnt from them since, so they no longer say how it does on new ones.",
+ "ideas": [
+  {
+   "id": "c1",
+   "idea": "um so there's like planets and you have to pick which one is the biggest",
+   "main": [
+    "choose"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "c2",
+   "idea": "a game that asks what sound a cow makes and a duck and a pig and you tap the right one",
+   "main": [
+    "choose"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "c3",
+   "idea": "my class is learning fractions so I want a quiz with half and quarter and you pick the answer",
+   "main": [
+    "choose",
+    "sort"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "c4",
+   "idea": "capitals",
+   "main": [
+    "choose"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "c5",
+   "idea": "three buttons show up and only one is the real name of the dinosaur",
+   "main": [
+    "choose"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "c6",
+   "idea": "I would like my daughter to practise her seven times table with a few answers to pick from each time",
+   "main": [
+    "choose"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "c7",
+   "idea": "and then the sentence is missing a word and you pick which word fits and it gets harder and harder and then there is a boss question",
+   "main": [
+    "choose",
+    "story"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "t1",
+   "idea": "you draw the letter B with your finger and it shows you where to go",
+   "main": [
+    "trace"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "t2",
+   "idea": "follow the dotted line of a snake all the way to its tail",
+   "main": [
+    "trace"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "t3",
+   "idea": "um my little brother can't write his name yet so like he follows the shapes of the letters",
+   "main": [
+    "trace"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "t4",
+   "idea": "numbers one to ten that you slide along with a finger and a star shows when you finish",
+   "main": [
+    "trace"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "t5",
+   "idea": "trace the outline of a star and then a heart and a house",
+   "main": [
+    "trace"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "t6",
+   "idea": "teacher here, I need handwriting practice for cursive loops for second grade, finger on the path",
+   "main": [
+    "trace"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "m1",
+   "idea": "a frog jumps and you have to catch the flies but not the bees",
+   "main": [
+    "move"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "m2",
+   "idea": "rocket flying up and rocks coming down so you slide out of the way",
+   "main": [
+    "move"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "m3",
+   "idea": "a dog runs and you tap to make it jump over puddles",
+   "main": [
+    "move"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "m4",
+   "idea": "um balloons float up and you pop only the red ones before they get to the top",
+   "main": [
+    "move"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "m5",
+   "idea": "fish go left and right and the shark comes and you steer the little fish to hide",
+   "main": [
+    "move"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "m6",
+   "idea": "a ball that bounces off the walls and I tilt it and it should roll down a ramp with real gravity and fall off tables",
+   "main": [
+    "move"
+   ],
+   "missing": "physics"
+  },
+  {
+   "id": "b1",
+   "idea": "a maze where a mouse walks to the cheese one step at a time",
+   "main": [
+    "board"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "b2",
+   "idea": "a map of an island with a treasure and you go square by square to find it",
+   "main": [
+    "board"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "b3",
+   "idea": "like chess but smaller with only a knight and a king",
+   "main": [
+    "board"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "b4",
+   "idea": "um there's a grid and a robot and you tell it up up left and it goes and it has to get to the battery",
+   "main": [
+    "board"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "b5",
+   "idea": "a tiny town and you walk the postman from house to house on the little streets",
+   "main": [
+    "board"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "b6",
+   "idea": "a game on a board with squares where two people take turns and the first to get three in a row wins",
+   "main": [
+    "board"
+   ],
+   "missing": "many players"
+  },
+  {
+   "id": "k1",
+   "idea": "flip the cards over and find the two that are the same animal",
+   "main": [
+    "cards"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "k2",
+   "idea": "memory with pictures of fruit",
+   "main": [
+    "cards"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "k3",
+   "idea": "um so there's face down tiles and you remember where the matching pairs hide and turn them over",
+   "main": [
+    "cards"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "k4",
+   "idea": "match each country flag to its name by turning up two at a time",
+   "main": [
+    "cards"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "k5",
+   "idea": "I want my grandmother to be able to match old pictures of our family, she loves finding pairs",
+   "main": [
+    "cards"
+   ],
+   "missing": "photo"
+  },
+  {
+   "id": "k6",
+   "idea": "match the word with its opposite like hot and cold, they are hidden and you find pairs",
+   "main": [
+    "cards"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "s1",
+   "idea": "a story where a little bear finds a cave and you choose go in or go home and it changes what happens",
+   "main": [
+    "story"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "s2",
+   "idea": "um like a pirate adventure where you read a bit and pick what the pirate does next",
+   "main": [
+    "story"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "s3",
+   "idea": "the princess is lost in a forest and you decide left or right at every part and there are three endings",
+   "main": [
+    "story"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "s4",
+   "idea": "a tale about a robot who wants a friend, you read and you pick",
+   "main": [
+    "story"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "s5",
+   "idea": "I want the kids to read a short mystery and decide who took the cookies",
+   "main": [
+    "story",
+    "choose"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "s6",
+   "idea": "a plant that grows a little more every real day when you come back tomorrow and the story goes on",
+   "main": [
+    "story"
+   ],
+   "missing": "days"
+  },
+  {
+   "id": "e1",
+   "idea": "drum hits and you press when the circle gets to the line",
+   "main": [
+    "beat"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "e2",
+   "idea": "tap along to the beat of a song when the notes come down",
+   "main": [
+    "beat"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "e3",
+   "idea": "um a clap game, the screen flashes and you press on the flash right on time",
+   "main": [
+    "beat"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "e4",
+   "idea": "a piano with colours that light up in a pattern and you copy it with the right rhythm",
+   "main": [
+    "beat"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "e5",
+   "idea": "heartbeat practice press in time like a metronome and keep the speed steady",
+   "main": [
+    "beat"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "e6",
+   "idea": "sing the song along and the game listens to my voice and tells me if I am in tune",
+   "main": [
+    "beat"
+   ],
+   "missing": "speech"
+  },
+  {
+   "id": "o1",
+   "idea": "put the animals in the farm or in the jungle",
+   "main": [
+    "sort"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "o2",
+   "idea": "things go in the right bin, like the banana peel in the green one and the bottle in the blue one",
+   "main": [
+    "sort"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "o3",
+   "idea": "um so there's shapes and you put circles here and squares there",
+   "main": [
+    "sort"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "o4",
+   "idea": "sort the numbers from small to big, in order",
+   "main": [
+    "sort"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "o5",
+   "idea": "put the clothes in the right place for summer or winter",
+   "main": [
+    "sort"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "o6",
+   "idea": "put the words in the right boxes, nouns here and verbs there, for my class on friday",
+   "main": [
+    "sort"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "x1",
+   "idea": "you have to type the word you see as fast as you can on the keyboard",
+   "main": [
+    "choose"
+   ],
+   "missing": "typing"
+  },
+  {
+   "id": "x2",
+   "idea": "the game says a word out loud and you say it back and it knows if you got it right",
+   "main": [
+    "choose"
+   ],
+   "missing": "speech"
+  },
+  {
+   "id": "x3",
+   "idea": "take a photo of a leaf and the game tells you what tree it is from",
+   "main": [
+    "choose"
+   ],
+   "missing": "photo"
+  },
+  {
+   "id": "x4",
+   "idea": "a game that gets the weather from the internet and shows it as a story about today",
+   "main": [
+    "story"
+   ],
+   "missing": "internet"
+  },
+  {
+   "id": "x5",
+   "idea": "let me draw anything I want with my finger and paint a whole picture with all the colours",
+   "main": [
+    "trace"
+   ],
+   "missing": "free drawing"
+  },
+  {
+   "id": "x6",
+   "idea": "like a game with my whole class at once all on their own screens racing each other",
+   "main": [
+    "move"
+   ],
+   "missing": "many players"
+  },
+  {
+   "id": "x7",
+   "idea": "a pet you feed every day and if you forget it gets sad the next morning",
+   "main": [
+    "story",
+    "sort"
+   ],
+   "missing": "days"
+  },
+  {
+   "id": "u1",
+   "idea": "wheel of the dinosaur food, ankylosaurus eats leaves yeah and put each dinosaur with what it eats",
+   "main": [
+    "sort",
+    "choose"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "u2",
+   "idea": "uh the volcano erupts and you move the little people away from the lava to the safe hill",
+   "main": [
+    "move"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "u3",
+   "idea": "find the way through the haunted castle, every room is a square and some have ghosts",
+   "main": [
+    "board"
+   ],
+   "missing": ""
+  },
+  {
+   "id": "u4",
+   "idea": "tiles of the periodic table turn up and you match the symbol with the name",
+   "main": [
+    "cards"
+   ],
+   "missing": ""
+  }
+ ]
+}

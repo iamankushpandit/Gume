@@ -1,0 +1,142 @@
+{
+ "about": "The questions of each part, in the order they are asked; at most MOST of them. line: its fixed sentence. unless: what the idea already said, so that it is not asked. picks: what can be answered, what each does (actions.py), what is said back, the words that mean it. free: an answer outside the picks that code can still take (a thing, a number with its range). about: words a sentence worded by the model must have one of. No question is about touch, screens, consoles, sizes or files.",
+ "trace": [
+  {"id": "trace.letters", "line": "ask_trace_letters", "only": ["french letters"], "unless": ["small", "accents"], "about": ["letters"], "picks": [
+   {"text": "Small letters, a to z", "do": ["letters", "small"], "ack": "ack_letters_small", "words": ["small", "a to z", "plain", "normal", "without accents"]},
+   {"text": "The letters with accents", "do": ["letters", "accents"], "ack": "ack_letters_accents", "words": ["accents", "accent", "accented", "marks"]},
+   {"text": "Both", "do": ["letters", "both"], "ack": "ack_letters_both", "words": ["both", "all", "everything", "all of them"], "yes": true}
+  ]},
+  {"id": "trace.hand", "line": "ask_trace_hand", "only": ["alphabet", "own letters"], "unless": ["joined"], "about": ["letters", "joined", "write"], "picks": [
+   {"text": "Joined up", "do": ["hand", "cursive"], "ack": "ack_hand_cursive", "words": ["joined", "joined up", "cursive", "together"], "yes": true},
+   {"text": "Each on its own", "do": ["hand", "print"], "ack": "ack_hand_print", "words": ["own", "print", "separate", "single", "apart", "normal"]}
+  ]},
+  {"id": "trace.words", "line": "ask_trace_words", "only": ["french letters"], "unless": [], "about": ["word"], "picks": [
+   {"text": "A word and a picture", "do": ["words", "picture"], "ack": "ack_words_pictures", "words": ["picture", "pictures", "word and a picture"], "yes": true},
+   {"text": "Just the word", "do": ["words", "word"], "ack": "ack_words_only", "words": ["just the word", "word only", "only the word", "just words"]},
+   {"text": "Only the letter", "do": ["words", "none"], "ack": "ack_words_none", "words": ["letter", "only the letter", "nothing", "no word"], "no": true}
+  ]},
+  {"id": "trace.round", "line": "ask_trace_round", "unless": ["goal"], "about": ["many", "letters"], "free": ["number", 1, 40, ["round"], "ack_round"], "picks": [
+   {"text": "5", "do": ["round", 5], "ack": "ack_round", "words": ["five"]},
+   {"text": "10", "do": ["round", 10], "ack": "ack_round", "words": ["ten"]},
+   {"text": "All {count}", "do": ["round", 0], "ack": "ack_round_all", "words": ["all", "everything", "all of them"]}
+  ]},
+  {"id": "trace.guide", "line": "ask_trace_guide", "only": ["numbers", "shapes", "alphabet", "own letters", "hindi letters", "russian letters"], "unless": [], "about": ["finger", "help", "help"], "picks": [
+   {"text": "Dots to follow", "do": ["set", "/trace/guide", "dots"], "ack": "ack_guide_dots", "words": ["dots", "dot"], "yes": true},
+   {"text": "An arrow", "do": ["set", "/trace/guide", "arrow"], "ack": "ack_guide_arrow", "words": ["arrow"]},
+   {"text": "Nothing", "do": ["set", "/trace/guide", "none"], "ack": "ack_guide_none", "words": ["nothing", "none", "no help", "hard"], "no": true}
+  ]}
+ ],
+ "move": [
+  {"id": "move.steer", "line": "ask_move_steer", "unless": ["side"], "about": ["move", "fly", "go", "swim", "run", "get"], "picks": [
+   {"text": "Side to side", "do": ["set", "/move/steer", "side to side"], "ack": "ack_steer_side", "words": ["side", "side to side", "sideways", "left and right", "left", "right"]},
+   {"text": "Wherever your finger goes", "do": ["set", "/move/steer", "follow finger"], "ack": "ack_steer_finger", "words": ["finger", "follow", "follows", "wherever", "anywhere", "everywhere"]},
+   {"text": "Up when you tap", "do": ["set", "/move/steer", "tap to rise"], "ack": "ack_steer_rise", "words": ["up", "tap", "taps", "jump", "jumps", "flap"]}
+  ]},
+  {"id": "move.danger", "line": "ask_move_danger", "unless": ["danger"], "about": ["away", "afraid", "danger", "careful", "avoid", "watch", "hurt", "stop"], "free": ["thing", ["danger"], "ack_danger"], "picks": [
+   {"text": "Rain clouds", "do": ["danger", "rain cloud"], "ack": "ack_danger", "words": ["rain", "clouds", "cloud", "storm"], "picture": "rain_cloud"},
+   {"text": "Rocks", "do": ["danger", "rock"], "ack": "ack_danger", "words": ["rock", "rocks", "stones", "stone"], "picture": "rock"},
+   {"text": "Nothing, just {things}", "do": ["danger", ""], "ack": "ack_danger_none", "words": ["nothing", "none", "just", "only", "no danger"], "no": true}
+  ]},
+  {"id": "move.win", "line": "ask_move_win", "unless": ["goal", "seconds"], "about": ["win", "won", "over", "end", "finish"], "free": ["number", 1, 50, ["win"], "ack_win_goal"], "picks": [
+   {"text": "After 20 {things}", "do": ["win", 20], "ack": "ack_win_goal", "words": ["twenty", "after"]},
+   {"text": "When the clock runs out", "do": ["win", "clock"], "ack": "ack_win_clock", "words": ["clock", "time", "timer", "seconds", "minute"]},
+   {"text": "Never: it just gets faster", "do": ["win", "never"], "ack": "ack_win_never", "words": ["never", "faster", "forever", "keeps going"], "no": true}
+  ]}
+ ],
+ "board": [
+  {"id": "board.danger", "line": "ask_board_danger", "unless": ["danger"], "about": ["hard", "danger", "way", "careful", "difficult"], "free": ["thing", ["walker"], "ack_board_walker"], "picks": [
+   {"text": "A cat walks about", "do": ["walker", "cat"], "ack": "ack_board_walker", "words": ["cat", "walks", "walk", "somebody", "guard"], "picture": "cat"},
+   {"text": "Holes in the ground", "do": ["holes"], "ack": "ack_board_holes", "words": ["holes", "hole", "fall"], "picture": "hole"},
+   {"text": "Nothing, just the way", "do": ["safe"], "ack": "ack_board_safe", "words": ["nothing", "none", "just", "easy"], "no": true}
+  ]},
+  {"id": "board.points", "line": "ask_board_points", "unless": ["points"], "about": ["pick", "find", "collect", "way"], "free": ["thing", ["points"], "ack_board_points"], "picks": [
+   {"text": "Keys", "do": ["points", "key"], "ack": "ack_board_points", "words": ["key", "keys"], "picture": "key"},
+   {"text": "Coins", "do": ["points", "coin"], "ack": "ack_board_points", "words": ["coin", "coins", "money", "gold"], "picture": "coin"},
+   {"text": "No, straight there", "do": ["points", ""], "ack": "ack_board_no_points", "words": ["straight", "nothing", "none"], "no": true}
+  ]},
+  {"id": "board.size", "line": "ask_board_size", "unless": [], "about": ["big", "large", "size", "long"], "picks": [
+   {"text": "Small", "do": ["map", 5, 5], "ack": "ack_board_small", "words": ["small", "little", "tiny", "short"]},
+   {"text": "In the middle", "do": ["map", 7, 7], "ack": "ack_board_middle", "words": ["middle", "medium", "normal"]},
+   {"text": "Big", "do": ["map", 9, 7], "ack": "ack_board_big", "words": ["big", "large", "huge", "long", "biggest"]}
+  ]}
+ ],
+ "cards": [
+  {"id": "cards.what", "line": "ask_cards_what", "unless": ["topic", "what"], "about": ["cards"], "picks": [
+   {"text": "Two of the same picture", "do": ["topic", "same pictures"], "ack": "ack_cards_what", "words": ["same", "picture", "pictures"]},
+   {"text": "Animals and their babies", "do": ["topic", "animals and their babies"], "ack": "ack_cards_what", "words": ["animals", "animal", "babies", "baby"]},
+   {"text": "Opposites", "do": ["topic", "opposites"], "ack": "ack_cards_what", "words": ["opposites", "opposite", "hot and cold"]}
+  ]},
+  {"id": "cards.many", "line": "ask_cards_many", "unless": ["goal"], "about": ["many", "pairs"], "free": ["number", 3, 10, ["pairs"], "ack_cards_many"], "picks": [
+   {"text": "4", "do": ["pairs", 4], "ack": "ack_cards_many", "words": ["four"]},
+   {"text": "6", "do": ["pairs", 6], "ack": "ack_cards_many", "words": ["six"]},
+   {"text": "8", "do": ["pairs", 8], "ack": "ack_cards_many", "words": ["eight"]}
+  ]},
+  {"id": "cards.clock", "line": "ask_cards_clock", "unless": ["seconds"], "about": ["clock", "time"], "free": ["number", 10, 300, ["clock"], "ack_clock"], "picks": [
+   {"text": "No clock", "do": ["clock", 0], "ack": "ack_clock_none", "words": ["none", "without"], "no": true},
+   {"text": "60 seconds", "do": ["clock", 60], "ack": "ack_clock", "words": ["sixty", "minute", "one minute"], "yes": true},
+   {"text": "120 seconds", "do": ["clock", 120], "ack": "ack_clock", "words": ["two minutes", "longer"]}
+  ]}
+ ],
+ "choose": [
+  {"id": "choose.topic", "line": "ask_choose_topic", "unless": ["topic"], "about": ["questions", "about"], "free": ["topic", ["topic"], "ack_topic"], "picks": [
+   {"text": "Sums", "do": ["topic", "adding"], "ack": "ack_topic", "words": ["sums", "sum", "maths", "math", "numbers", "adding", "plus"]},
+   {"text": "Counting", "do": ["topic", "counting"], "ack": "ack_topic", "words": ["counting", "count"]},
+   {"text": "Colours", "do": ["topic", "colours"], "ack": "ack_topic", "words": ["colours", "colors", "colour", "color"]}
+  ]},
+  {"id": "choose.goal", "line": "ask_choose_goal", "unless": ["goal"], "about": ["many", "questions"], "free": ["number", 1, 40, ["questions"], "ack_choose_goal"], "picks": [
+   {"text": "5", "do": ["questions", 5], "ack": "ack_choose_goal", "words": ["five"]},
+   {"text": "10", "do": ["questions", 10], "ack": "ack_choose_goal", "words": ["ten"]},
+   {"text": "20", "do": ["questions", 20], "ack": "ack_choose_goal", "words": ["twenty"]}
+  ]},
+  {"id": "choose.wrong", "line": "ask_choose_wrong", "unless": ["lives"], "about": ["wrong", "mistake"], "picks": [
+   {"text": "It shows the right one", "do": ["lives", 0], "ack": "ack_wrong_shows", "words": ["shows", "show", "right one", "nothing", "goes on"]},
+   {"text": "It costs a heart", "do": ["lives", 3], "ack": "ack_wrong_heart", "words": ["heart", "hearts", "life", "lives", "costs"]},
+   {"text": "It starts again", "do": ["lives", 1], "ack": "ack_wrong_ends", "words": ["starts", "start", "again", "over", "ends"]}
+  ]}
+ ],
+ "story": [
+  {"id": "story.who", "line": "ask_story_who", "unless": ["player"], "about": ["who", "story"], "free": ["thing", ["who"], "ack_story_who"], "picks": [
+   {"text": "A penguin", "do": ["who", "penguin"], "ack": "ack_story_who", "words": ["penguin"], "picture": "penguin"},
+   {"text": "A dragon", "do": ["who", "dragon"], "ack": "ack_story_who", "words": ["dragon"], "picture": "dragon"},
+   {"text": "A robot", "do": ["who", "robot"], "ack": "ack_story_who", "words": ["robot"], "picture": "robot"}
+  ]},
+  {"id": "story.end", "line": "ask_story_end", "unless": ["ending"], "about": ["end", "ends", "ending"], "picks": [
+   {"text": "Always well", "do": ["ending", "good"], "ack": "ack_story_good", "words": ["well", "good", "happy", "always"]},
+   {"text": "Well or a little sad", "do": ["ending", "both"], "ack": "ack_story_both", "words": ["sad", "both", "either", "or"]},
+   {"text": "With a surprise", "do": ["ending", "surprise"], "ack": "ack_story_surprise", "words": ["surprise", "funny", "secret"]}
+  ]}
+ ],
+ "beat": [
+  {"id": "beat.tempo", "line": "ask_beat_tempo", "unless": [], "about": ["fast", "slow", "beat", "speed"], "picks": [
+   {"text": "Slowly", "do": ["set", "/beat/tempo", 70], "ack": "ack_beat_slow", "words": ["slow", "slowly"]},
+   {"text": "Like walking", "do": ["set", "/beat/tempo", 100], "ack": "ack_beat_middle", "words": ["walking", "walk", "middle", "normal"]},
+   {"text": "Quickly", "do": ["set", "/beat/tempo", 130], "ack": "ack_beat_fast", "words": ["quick", "quickly", "fast"]}
+  ]},
+  {"id": "beat.quicken", "line": "ask_beat_quicken", "unless": ["harder"], "about": ["faster", "quicker"], "picks": [
+   {"text": "Yes, faster and faster", "do": ["set", "/beat/quicken", true], "ack": "ack_beat_quicken", "words": ["faster", "quicker"], "yes": true},
+   {"text": "No, always the same", "do": ["set", "/beat/quicken", false], "ack": "ack_beat_steady", "words": ["same", "steady", "always"], "no": true}
+  ]},
+  {"id": "beat.long", "line": "ask_beat_long", "unless": [], "about": ["long", "short", "beat"], "picks": [
+   {"text": "Short: four taps", "do": ["set", "/beat/pattern", "x.x.x.x."], "ack": "ack_beat_short", "words": ["short", "four"]},
+   {"text": "With a gap in it", "do": ["set", "/beat/pattern", "x.x..xx."], "ack": "ack_plain", "words": ["gap", "middle"]},
+   {"text": "Long, to remember", "do": ["set", "/beat/pattern", "x.x.xx.xx..x.xx."], "ack": "ack_beat_long", "words": ["long", "remember"]}
+  ]}
+ ],
+ "sort": [
+  {"id": "sort.what", "line": "ask_sort_what", "unless": ["topic", "examples"], "about": ["putting", "away", "sort", "what"], "picks": [
+   {"text": "Rubbish", "do": ["topic", "rubbish"], "ack": "ack_sort_what", "words": ["rubbish", "trash", "garbage", "bins"]},
+   {"text": "Animals: land, sea or air", "do": ["topic", "animals by where they live"], "ack": "ack_sort_what", "words": ["animals", "animal", "sea", "land", "air"]},
+   {"text": "Fruit or vegetables", "do": ["topic", "fruit or vegetables"], "ack": "ack_sort_what", "words": ["fruit", "vegetables", "food"]}
+  ]},
+  {"id": "sort.wrong", "line": "ask_sort_wrong", "unless": ["lives"], "about": ["wrong"], "picks": [
+   {"text": "It says where it goes", "do": ["lives", 0], "ack": "ack_wrong_shows", "words": ["says", "shows", "nothing", "where"]},
+   {"text": "It costs a heart", "do": ["lives", 3], "ack": "ack_wrong_heart", "words": ["heart", "hearts", "life", "lives", "costs"]},
+   {"text": "It starts again", "do": ["lives", 1], "ack": "ack_wrong_ends", "words": ["starts", "again", "over"]}
+  ]},
+  {"id": "sort.clock", "line": "ask_sort_clock", "unless": ["seconds"], "about": ["clock", "time"], "free": ["number", 10, 300, ["clock"], "ack_clock"], "picks": [
+   {"text": "No clock", "do": ["clock", 0], "ack": "ack_clock_none", "words": ["none", "without"], "no": true},
+   {"text": "60 seconds", "do": ["clock", 60], "ack": "ack_clock", "words": ["sixty", "minute", "one minute"], "yes": true},
+   {"text": "120 seconds", "do": ["clock", 120], "ack": "ack_clock", "words": ["two minutes", "longer"]}
+  ]}
+ ]
+}
