@@ -120,7 +120,10 @@ constexpr int8_t NO_ARROW = 2;
  * before that. `cutAt` is where the words may end if all of them do not fit. */
 void drawRow(Ui::Renderer& tft, const Rect& r, const char* label, char* words, size_t cutAt, uint16_t labelInk,
              uint16_t ink, uint16_t ground, int8_t way) {
-    const int16_t cy = static_cast<int16_t>(r.y + r.h / 2);
+    /* A letter's tail is the last of its 16 rows. On a small panel the row is
+     * no taller, so in its middle the tails of "played" lay on its outline.
+     * Hindi fills the row from its top, and stays in the middle. */
+    const int16_t cy = static_cast<int16_t>(r.y + r.h / 2 - (r.h <= LINE && !Lang::tall() ? 1 : 0));
     const int16_t right = static_cast<int16_t>(r.x + r.w - 5);
     /* No ground of their own: it is as tall as the row on a small panel, and
      * would take the row's outline with it. */

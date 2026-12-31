@@ -65,6 +65,11 @@ namespace {
 /* The size this screen's geometry was authored against. */
 constexpr int16_t WIFI_BASE_W = 320;
 constexpr int16_t WIFI_BASE_H = 240;
+/* The time zones: a heading, whose letters are 16 rows and 18 down to their
+ * foot in Hindi, five rows of zones, and the buttons at 208. */
+constexpr int16_t ZONE_HEAD_Y = 34, ZONE_Y = 54, ZONE_PITCH = 28, ZONE_H = 26;
+static_assert(ZONE_HEAD_Y + 18 <= ZONE_Y && ZONE_Y + 4 * ZONE_PITCH + ZONE_H + 8 <= 208,
+              "the zones stand on their heading or on the buttons");
 }  // namespace
 
 void WifiApp::syncPanel(GameHost& host) {
@@ -94,7 +99,7 @@ Rect WifiApp::netRect(uint8_t slot) const {
 }
 
 Rect WifiApp::zoneRect(uint8_t slot) const {
-    return baseRect(8, static_cast<int16_t>(46 + slot * 28), 304, 26);
+    return baseRect(8, static_cast<int16_t>(ZONE_Y + slot * ZONE_PITCH), 304, ZONE_H);
 }
 
 void WifiApp::update(GameHost& host, const TouchPoint& touch) {
@@ -380,7 +385,7 @@ void WifiApp::renderDynamic(GameHost& host) {
     } else if (phase_ == Phase::TimeZone) {
         tft.setTextColor(Ui::text(), Ui::bg());
         tft.setTextDatum(TL_DATUM);
-        tft.drawString(tr("Choose your time zone"), baseX(8), baseY(34), Ui::Type::Text);
+        tft.drawString(tr("Choose your time zone"), baseX(8), baseY(ZONE_HEAD_Y), Ui::Type::Text);
 
         const uint8_t n = Board::tzZoneCount();
         const uint8_t current = board.tzZoneChosen() ? board.tzZoneIndex() : 0xFF;

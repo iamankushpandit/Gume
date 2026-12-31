@@ -37,10 +37,10 @@ constexpr Layout layoutFor(int16_t w, int16_t h) {
     return h > w
         ? Layout{Rect{static_cast<int16_t>((w - 204) / 2), 104, 204, 204},
                  Rect{10, 68, static_cast<int16_t>(w - 20), 28}, 4,
-                 130}
+                 138}
         : Layout{Rect{76, 68, 168, 168},
-                 Rect{94, 36, 72, 24}, 2,
-                 150};
+                 Rect{87, 36, 84, 24}, 2,
+                 138};
 }
 
 constexpr Layout LAND = layoutFor(GAME_CANVAS_WIDTH, GAME_CANVAS_HEIGHT);
@@ -54,11 +54,16 @@ static_assert(PORT.board.x >= 4 && PORT.board.x + PORT.board.w + 4 <= GAME_CANVA
 static_assert(PORT.message.y >= RESET_BUTTON.y + RESET_BUTTON.h + Ui::BUTTON_SHADOW_DY &&
                   PORT.board.y - 4 >= PORT.message.y + PORT.message.h,
               "the portrait turn line would meet Reset or the board");
-/* "Draw game", the longest message, is 128px at font 4 and 64px at font 2;
- * the tally at its widest ("X 999  O 999  D 999") 114px at font 1. Its box
- * must clear Reset. */
-static_assert(LAND.message.w >= 64 && PORT.message.w >= 128, "the turn line is narrower than its text");
-static_assert(LAND.tallyW >= 114 && PORT.tallyW >= 114, "the tally's box is narrower than the tally");
+/* The longest message in any language is French's "Au tour de X", 137px at
+ * font 4 and 81px at font 2; the tally at its widest, three numbers of three
+ * digits in Hindi, 135px at font 1. The message stands between Reset and the
+ * tally's box, or the box, cleared after it, takes its end away: the mark of
+ * the player whose turn it is. */
+static_assert(LAND.message.w >= 81 && PORT.message.w >= 137, "the turn line is narrower than its text");
+static_assert(LAND.tallyW >= 135 && PORT.tallyW >= 135, "the tally's box is narrower than the tally");
+static_assert(LAND.message.x >= RESET_BUTTON.x + RESET_BUTTON.w + 4 &&
+                  LAND.message.x + LAND.message.w <= GAME_CANVAS_WIDTH - 8 - LAND.tallyW,
+              "the turn line meets Reset or the tally");
 static_assert(GAME_CANVAS_HEIGHT - 8 - PORT.tallyW >= RESET_BUTTON.x + RESET_BUTTON.w + 4,
               "the portrait tally would reach Reset");
 static_assert(LAND.board.w % 3 == 0 && PORT.board.w % 3 == 0, "the board is not three equal squares");

@@ -4028,7 +4028,7 @@ def timezone_picker():
     d.text((8, 34), "Choose your time zone", font=F2, fill=TEXT)
     zones = ["UTC", "US Eastern", "US Central", "US Mountain", "US Arizona"]
     for i, z in enumerate(zones):
-        y = 46 + i * 28
+        y = 54 + i * 28
         sel = (z == "US Central")
         d.rounded_rectangle([8, y, 311, y + 25], 4, fill=ACCENT if sel else SURFACE, outline=OUTLINE)
         d.text((18, y + 6), z, font=F2, fill=WHITE if sel else TEXT)
@@ -8566,10 +8566,10 @@ def progress_player():
                                            ("Board games", 1, "Getting better"))):
         y = top + i * 17
         d.rounded_rectangle([8, y, W - 9, y + 15], RADIUS, fill=SURFACE, outline=OUTLINE)
-        d.text((13, y + 8), name, font=F2, fill=TEXT, anchor="lm")
+        d.text((13, y + 7), name, font=F2, fill=TEXT, anchor="lm")
         ink = read_on(ACCENT if way == -1 else SUCCESS if way == 1 else MUTED, SURFACE)
-        d.text((W - 13, y + 8), word, font=F2, fill=ink, anchor="rm")
-        x, cy = W - 28 - int(d.textlength(word, font=F2)), y + 8
+        d.text((W - 13, y + 7), word, font=F2, fill=ink, anchor="rm")
+        x, cy = W - 28 - int(d.textlength(word, font=F2)), y + 7
         if way:
             d.polygon([(x, cy + 4 * way), (x + 10, cy + 4 * way), (x + 5, cy - 5 * way)], fill=ink)
         elif way == 0:
@@ -8591,8 +8591,8 @@ def progress_subject():
     for i, (label, what) in enumerate((("Goes well", "Counting, 28 of 30"),
                                        ("Stuck here", "Fractions, Level 4 (26 of 48)"),
                                        ("Last 4 weeks", "84 of 120"))):
-        d.text((13, top + i * 17 + 8), label, font=F2, fill=MUTED, anchor="lm")
-        d.text((W - 13, top + i * 17 + 8), what, font=F2, fill=TEXT, anchor="rm")
+        d.text((13, top + i * 17 + 7), label, font=F2, fill=MUTED, anchor="lm")
+        d.text((W - 13, top + i * 17 + 7), what, font=F2, fill=TEXT, anchor="rm")
     return im
 
 
