@@ -47,6 +47,7 @@ export async function post(path, body) {
   } catch { return {refused: true, why: W.lost_touch}; }
 }
 
+export const untell = () => $("told").replaceChildren();
 /* A line at the foot of the page, for a while. */
 let gone;
 export function tell(text, button) {

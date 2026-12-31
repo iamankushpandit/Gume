@@ -10,7 +10,7 @@
 /* The talk: what was heard, what the maker says, the picture buttons, and the
  * one stream of events everything on the page comes from. */
 
-import {$, h, PAGE, W, post, put, redraw} from "/common.js";
+import {$, h, PAGE, W, post, put, redraw, untell} from "/common.js";
 import * as stage from "/stage.js";
 import * as board from "/board.js";
 import * as adult from "/adult.js";
@@ -122,7 +122,7 @@ function draw() {
   $("talk").hidden = care; $("care").hidden = !care;
   if (care) redraw($("care"), h("p", {}, S.says.at(-1)?.text || ""), button(W.go_on, press("go on")));
   stage.pause(care);
-  if (care) { $("stage").hidden = true; }
+  if (care) { $("stage").hidden = true; untell(); }
   turn(); picks();
   redraw($("actions"), (ACTIONS[S.state] || (() => []))());
   $("adult-open").hidden = $("new").hidden = !S.game || care;
@@ -153,7 +153,7 @@ const on = {
   },
   heard(d) { S.heard = d.text ? d : null; S.says = []; voice.hush(); },
   say(d) { if (d.n <= last) return; last = d.n; S.says = [...S.says, d]; voice.say(d.n); },
-  state(d) { S.state = d.name; S.n = d.n || 0; steps = []; if (d.name === "playing") stage.start(); if (d.name === "care") setTimeout(() => $("care").focus(), 50); },
+  state(d) { S.state = d.name; S.n = d.n || 0; steps = []; if (["making", "card"].includes(d.name)) scrollTo(0, 0); if (d.name === "playing") stage.start(); if (d.name === "care") setTimeout(() => $("care").focus(), 50); },
   guess(d) { S.guess = d; },
   question(d) { S.question = d.picks.length ? d : null; S.away = 0; },
   ready() {},
@@ -197,6 +197,7 @@ $("new").onclick = () => { voice.hush(); post("/api/talk/start"); $("typed").foc
 $("adult-open").onclick = () => adult.open();
 const voiceWords = () => { $("voice").textContent = voice.speaking() ? W.voice_on : W.voice_off; $("voice").setAttribute("aria-pressed", String(voice.speaking())); };
 $("voice").onclick = () => { voice.setSpeaking(!voice.speaking()); voiceWords(); };
+$("voice").setAttribute("aria-label", W.voice);
 voiceWords();
 voice.setup();
 stage.setup({onUndo: () => post("/api/talk/undo"), onRedo: () => post("/api/talk/redo")});

@@ -4,7 +4,7 @@
   "name": "Braino Game Maker",
   "tagline": "Say an idea. Play it. Put it on a card.",
   "skip": "Skip to the talk",
-  "new": "New game", "adult": "For the adult", "voice_on": "Voice on", "voice_off": "Voice off", "voice_play": "Hear it",
+  "new": "New game", "adult": "For the adult", "voice": "Voice", "voice_on": "Voice on", "voice_off": "Voice off", "voice_play": "Hear it",
   "hold": "Hold to talk", "listening": "Listening. Let go when you are done.", "latched": "Listening. Press again when you are done.", "hearing": "One moment.",
   "mic_no": "This computer cannot hear just now. Type it or tap a picture.",
   "mic_rest": "The talk button rests for this one question. It is back for the next.",

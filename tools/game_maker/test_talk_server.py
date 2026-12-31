@@ -1,9 +1,18 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
 """The talking page's server: whom it answers, and a whole talk over it.
 
     python tools/game_maker/test_talk_server.py
 
 No browser, no model and no engine: the storyboard's talks with their pauses
-taken out. walk_page.mjs is the same talk pressed in a browser.
+taken out. walk_page.js is the same talk pressed in a browser.
 """
 
 import http.client

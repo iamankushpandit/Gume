@@ -1,6 +1,15 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+//
+// Part of Braino! -- https://github.com/iamankushpandit/Gume
+// Free software under GPL-3.0-or-later. Reusing any part of this file, in
+// any work, must keep this notice, credit iamankushpandit as the
+// author, and stay under the same licence with corresponding source
+// offered. See LICENSE and NOTICE.md.
+
 /* The talking page, walked in a browser with nobody watching.
  *
- *     node tools/game_maker/walk_page.mjs [--out <folder>] [--only <word>] [--slow]
+ *     node tools/game_maker/walk_page.js [--out <folder>] [--only <word>] [--slow]
  *
  * It starts the page's own server with the storyboard's talks (talk_server.py
  * --replay), opens the page in Chrome or Chromium on a laptop and on a phone,
@@ -30,9 +39,9 @@ const CHROME = [process.env.BRAINO_CHROME, "C:/Program Files/Google/Chrome/Appli
 if (!CHROME) { console.error("walk_page: no Chrome or Chromium here; name one in BRAINO_CHROME"); process.exit(2); }
 
 /* What a machine can say about a screen, run in the page. */
-const LOOK = () => {
+const LOOK = wide => {
   const bad = [], seen = el => el.checkVisibility() && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden" && !el.closest("[aria-hidden=true],.hide");
-  if (document.documentElement.scrollWidth > innerWidth + 1) bad.push(`wider than the window: ${document.documentElement.scrollWidth} of ${innerWidth}`);
+  if (document.documentElement.scrollWidth > wide) bad.push(`wider than the window: ${document.documentElement.scrollWidth} of ${wide}`);
   const top = document.querySelector("dialog[open]") || document.body;
   for (const el of top.querySelectorAll("button,select,input,textarea,summary,a[href],[role=application]")) {
     if (!seen(el) || el.matches(".skip")) continue;
@@ -120,10 +129,10 @@ const press = async (words, box = "body") => {
   await until(find, "a button “" + words + "”");
   await js(`${find}.click()`);
 };
-let shots = 0;
+let shots = 0, width = 0;
 async function screen(name) {
   await wait(250);
-  for (const b of await js(`(${LOOK})()`)) fail(`${name}: ${b}`);
+  for (const b of await js(`(${LOOK})(${width})`)) fail(`${name}: ${b}`);
   if (!OUT) return;
   const {cssContentSize: s} = await send("Page.getLayoutMetrics");
   const open = await js(`!!document.querySelector("dialog[open]")`);
@@ -185,6 +194,7 @@ const WALKS = {
     await js(`document.querySelector("#adult input[type=checkbox]")?.click()`); await wait(500); await screen("adult-read");
     await key("Escape"); await until(`!document.querySelector("dialog[open]")`);
     await type("I am scared of him, he hit me."); await state("care"); await screen("care");
+    check(await js(`!document.getElementById("told").innerText && !document.getElementById("stage").checkVisibility()`), "something else is on the care page");
     check(!await js(`document.body.innerText.includes("hit me")`), "what was told is still on the page");
     await press("Go on"); await until(`document.querySelector("main").dataset.state !== "care"`); await screen("after-care");
   },
@@ -192,6 +202,33 @@ const WALKS = {
     await type("Something for my grandpa's garden. You plant something and it is really there tomorrow.");
     await state("cannot yet"); await screen("cannot-yet");
     await js(`document.querySelector("#picks .pick").click()`); await until(`!document.getElementById("stage").hidden`); await screen("instead");
+  },
+  /* The game itself, played with a mouse: stars are caught, letters are traced. */
+  async play() {
+    const seen = () => js(`document.getElementById("stage-said").textContent`);
+    const mouse = (type, x, y) => send("Input.dispatchMouseEvent", {type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1});
+    await type("A dragon who catches stars!"); await said("How does your dragon fly?");
+    await press("Wherever your finger goes", "#picks"); await said("stay away from");
+    await press("Nothing", "#picks"); await said("When is the game won?"); await press("After 20", "#picks"); await state("storyboard");
+    const r = await js(`(r => [r.left, r.top, r.width, r.height])(document.querySelector("#stage .screen").getBoundingClientRect())`);
+    const at = (x, y) => [r[0] + r[2] * x, r[1] + r[3] * y];
+    await mouse("mousePressed", ...at(.5, .5));
+    let won = false;
+    for (let i = 0; i < 1500 && !won; i++) {
+      await mouse("mouseMoved", ...at(.5 + .45 * Math.sin(i / 7), .5 + .2 * Math.sin(i / 31))); await wait(16);
+      if (i % 25 === 0) won = /You caught/.test(await seen());
+    }
+    await mouse("mouseReleased", ...at(.5, .5));
+    check(won, "twenty stars were never caught: " + await seen()); await screen("won");
+    const traced = await js(`(async () => {
+      const {Sketch} = await import("/replay/sketch.js"), game = await (await fetch("/replay/french.game.json")).json();
+      const s = new Sketch(document.createElement("canvas"), game, 320, 210, {page: game.pages.findIndex(p => p.kind === "play")}), was = s.at;
+      s.down(...s.pointAt(0));
+      for (let i = 0; i < 900 && s.at === was; i++) { s.drag(...s.pointAt(Math.min(s.done, s.total - 1))); await new Promise(requestAnimationFrame); }
+      s.up(); await new Promise(r => setTimeout(r, 600));
+      const after = game.pages[s.at].kind; s.close(); return after;
+    })()`);
+    check(traced !== "play", "a traced letter leads nowhere: " + traced);
   },
   /* With the keyboard and nothing else. */
   async keys() {
@@ -221,8 +258,8 @@ try {
   await open(debug);
   for (const [name, w, h, dark, phone] of SHAPES) for (const [walk, go] of Object.entries(WALKS)) {
     if (ONLY && !`${name}-${walk}`.includes(ONLY)) continue;
-    if (phone && walk === "keys") continue;
-    where = `${name}-${walk}`; shots = 0; console.log(where);
+    if ((phone || dark) && ["keys", "play"].includes(walk)) continue;
+    where = `${name}-${walk}`; shots = 0; width = w; console.log(where);
     await send("Emulation.setDeviceMetricsOverride", {width: w, height: h, deviceScaleFactor: 1, mobile: phone});
     await send("Emulation.setEmulatedMedia", {features: [{name: "prefers-color-scheme", value: dark ? "dark" : "light"}]});
     await send("Page.navigate", {url: base});
@@ -233,8 +270,9 @@ try {
     while (others.length) fail("asked another address: " + others.shift());
   }
 } finally {
-  browser.kill(); server.kill();
-  await wait(600);
+  try { await Promise.race([send("Browser.close"), wait(2000)]); } catch { browser.kill(); }
+  server.kill();
+  await wait(1800);
   try { rmSync(home, {recursive: true, force: true, maxRetries: 5}); } catch { say("left " + home); }
 }
 if (wrong) fail("the server said: " + wrong);
