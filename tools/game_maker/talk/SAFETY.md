@@ -47,12 +47,28 @@ We read UNICEF's *Safer Chatbots* implementation guide (2022). It was written fo
 | Try every trigger everywhere and have people try to break it | Done by tests; not yet by people from outside |
 | Count and look at what set it off | **Not done, on purpose**: nothing said is kept |
 
-## Two laws we read
+## The laws we read
 
-Two states of the USA have laws on chatbots made to be a companion. We name them because they ask for a published protocol like this page. **We do not say that they apply to this program or that it meets them**: that is a question for a lawyer.
+Two states of the USA have laws on chatbots made to be a companion. We name them because they ask for a published protocol for talk of self-harm, and this page is ours. **We do not say whether they apply to this program, and we do not claim that it meets them.** That is a question for a lawyer, and none has been asked. We read each text on the state's own website on 30 December 2026.
 
-- **California, Senate Bill 243 (2025), Business and Professions Code, from section 22601.** It asks an operator for a protocol against talk of suicide and self-harm that refers people to crisis services and is published on its website (22602), and, for users known to be minors, for a notice that they are talking with an AI and a reminder at least every three hours. It leaves out some bots, among them a video game's that can only talk about the game. We could not open the state's own page and read the authenticated copy of the law on another website.
-- **New York, General Business Law, article 47 (sections 1700 to 1704).** It asks for a protocol that makes reasonable efforts to notice talk of suicide or self-harm and refers to crisis services (1701), and for a notice that one is not talking with a human, at the start and at least every three hours (1702). It is about systems made to simulate a lasting human relationship. We read it on the state senate's website through a tool that gave its content and not its exact wording, so it must be read again before anybody relies on it.
+**New York, General Business Law, article 47** ([1700](https://www.nysenate.gov/legislation/laws/GBS/1700), [1701](https://www.nysenate.gov/legislation/laws/GBS/1701), [1702](https://www.nysenate.gov/legislation/laws/GBS/1702), [1703](https://www.nysenate.gov/legislation/laws/GBS/1703))
+
+- It is about a system designed to simulate a lasting human relationship by three things together: keeping what was said before, asking about feelings unasked, and going on talking about personal matters (1700).
+- It asks for a protocol with reasonable efforts to notice talk of suicide or self-harm, and a notice that refers the person to crisis services (1701).
+- It asks for a clear notice that one is not talking with a human, at the beginning and at least every three hours (1702).
+
+**California, Business and Professions Code, chapter 22.6** ([the code as it stands](https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?division=8.&chapter=22.6.&lawCode=BPC), added by [Senate Bill 243](https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202520260SB243) of 2025)
+
+- It is about a system that answers in a human-like way, can meet a person's social needs and can keep up a relationship over many talks. It leaves out some bots, among them one that is part of a video game and can talk about nothing but the game (22601).
+- It asks for a notice where somebody could take the bot for a human, and for a protocol for talk of suicide and self-harm that refers to crisis services and is published on the operator's website (22602).
+- It asks operators to report each year from 1 July 2027 (22603), and to say that such chatbots may not be suitable for some minors (22604).
+
+**What changes in California.** Two laws of 2026 change that chapter from 1 January 2027:
+
+- [Senate Bill 1119](https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202520260SB1119) adds chapter 11.6, for users under 18. Much of it starts on 1 July 2027. Among other things it asks for a written assessment of the risks before release, limits on time and memory that only a parent can change, a notice that is repeated, and a way for other people to report a problem.
+- Senate Bill 867 forbids, until 1 January 2031, making or selling a toy that includes a companion chatbot (22604.5). We read the section in the code, not the bill.
+
+There may be other laws, in these states and elsewhere. We have not looked for them.
 
 The maker says at the start of every talk that it is a computer program. It does not repeat this every three hours.
 
