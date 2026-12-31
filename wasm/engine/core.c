@@ -16,7 +16,7 @@
  * goal. */
 #include "engine.h"
 
-#define TOP 22              /* the line of words over a round */
+#define TOP BGE_TOP
 #define FOOT 40             /* a row of buttons */
 #define PAUSE 700           /* how long an answer stands before what follows */
 #define PAGE_STANDS 1600    /* a page with no button goes on by itself */
@@ -24,8 +24,8 @@
 /* What follows the pause. */
 enum { NOTHING, GO_ON, SHOW_RIGHT, SHOW_WRONG, ROUND_OVER, LOST };
 
-extern uint8_t __heap_base;
-#define PACK ((const bge_pack*)&__heap_base)
+extern uint8_t __heap_base[];
+#define PACK ((const bge_pack*)__heap_base)
 
 bge_state bge;
 
@@ -34,7 +34,7 @@ static const bge_numbers* numbers;
 static const bge_page* pages;
 static const bge_page* page;    /* on the screen; 0 while a round is played */
 static const bge_page* play;    /* the play page of this round */
-static int32_t page_count, round_no, total, won, seed;
+static int32_t page_count, round_no, total, seed;
 static int32_t drawn, line_shown, next, wait, clock_ms, last_ms;
 
 /* What a frame does is a list of these, one after another from the same place
@@ -56,6 +56,11 @@ typedef void (*job)(void);
 #define PART_DRAW "\14"
 #define STILL "\15"
 static const char* todo;
+#define LATER 6
+static job later[LATER];
+static int32_t laters, latest;
+
+void bge_next(job what) { later[laters++] = what; }
 
 /* ---- small things everybody uses --------------------------------------- */
 
@@ -174,14 +179,19 @@ static void place_field(void) {
 
 static void find_part(int32_t turn);
 
+static void harder(int32_t by) {
+    bge.stage = by + 1;
+    bge.speed = numbers->speed + (numbers->harder & BGE_FASTER ? by : 0);
+    if (bge.speed > 9) bge.speed = 9;
+    bge.more = numbers->harder & BGE_MORE ? by : 0;
+}
+
 static void start_round(void) {
     int32_t turn = round_no % meta->parts, later = round_no / meta->parts;
     page = 0;
     drawn = next = bge.score = 0;
     play = find_page(BGE_PLAY, turn);
-    bge.stage = later + 1;
-    bge.speed = numbers->speed + (numbers->harder & BGE_FASTER ? later : 0);
-    bge.more = numbers->harder & BGE_MORE ? later : 0;
+    harder(later);
     bge.left = numbers->seconds;
     clock_ms = bge.left * 1000;
     find_part(turn);
@@ -195,19 +205,19 @@ static void start_game(void) {
     todo = START_ROUND PART_ENTER;
 }
 
-static void end_game(int32_t with) {
+static void end_game(int32_t kind) {
     const bge_sounds* sounds = bge_find(BGE_S_SOUNDS);
-    won = with;
+    const bge_page* p = find_page(kind, 0);
     bge.score = total;
     if (braino_score_best(total, 0)) bge.best = total;
-    bge_cue(won ? sounds->win : sounds->lose);
-    show(find_page(BGE_END, 0));
+    bge_cue(p && kind == BGE_LOST ? sounds->lose : sounds->win);
+    show(p ? p : find_page(BGE_END, 0));
 }
 
 static void round_over(void) {
     const bge_page* between = find_page(BGE_BETWEEN, 0);
     if (++round_no >= numbers->stages * meta->parts) {
-        end_game(1);
+        end_game(BGE_END);
     } else if (between) {
         braino_sound(BRAINO_LEVEL_UP);
         ++bge.stage;
@@ -219,21 +229,27 @@ static void round_over(void) {
 
 static int32_t settle(int32_t what, bge_ref words, int32_t ends) {
     if (words == BGE_GO_ON && !ends) return 0;
-    bge.said = words;
+    bge.it = words == BGE_GO_ON ? 0 : words;
     next = what;
-    wait = PAUSE;
+    wait = what == SHOW_WRONG ? PAUSE * 2 : PAUSE;
     return ends;
 }
 
 int32_t bge_good(bge_ref words) {
+    if (next) return 1;
     const bge_sounds* sounds = bge_find(BGE_S_SOUNDS);
     int32_t ends = ++bge.score == bge.goal;
     ++total;
     bge_cue(sounds->good);
+    if (numbers->stages == 1 && numbers->harder && bge.score % 5 == 0 && bge.score <= 40) {
+        harder(bge.score / 5);
+        braino_sound(BRAINO_LEVEL_UP);
+    }
     return settle(ends ? ROUND_OVER : SHOW_RIGHT, words, ends);
 }
 
 int32_t bge_bad(bge_ref words) {
+    if (next) return 1;
     const bge_sounds* sounds = bge_find(BGE_S_SOUNDS);
     int32_t ends = numbers->lives && --bge.lives <= 0;
     bge_cue(sounds->bad);
@@ -246,13 +262,6 @@ void bge_done(void) {
 }
 
 /* ---- drawing ------------------------------------------------------------ */
-
-static int32_t words_shown(int32_t i) {
-    int32_t kind = page->kind;
-    if (i < 0) return bge.said != 0 && (kind == BGE_RIGHT || kind == BGE_WRONG);
-    int32_t when = page->when[i];
-    return page->words[i] && (when == BGE_ALWAYS || (when == BGE_IF_WON) == won);
-}
 
 /* A picture beside the words, or over them where the screen is upright. */
 static bge_box words_box;
@@ -274,15 +283,13 @@ static void draw_page_picture(void) {
     bge_pic_in(&b, page->pic, -1);
 }
 
-/* The answer first on the page that follows one, then the page's own. */
 static void draw_page_words(void) {
-    int32_t i, n = 0, row = 0;
+    int32_t i = 0, n = 0;
     bge_box b;
-    for (i = -1; i < 3; ++i) n += words_shown(i);
-    for (i = -1; i < 3; ++i) {
-        if (!words_shown(i)) continue;
-        bge_cell(&b, &words_box, row++, n, 1, 0);
-        bge_words(&b, i < 0 ? bge.said : page->words[i], bge.ink, bge.ground);
+    while (n < 3 && page->words[n]) ++n;
+    for (; i < n; ++i) {
+        bge_cell(&b, &words_box, i, n, 1, 0);
+        bge_words(&b, page->words[i], bge.ink, bge.ground);
     }
 }
 
@@ -293,14 +300,15 @@ static void draw_heart(int32_t x) {
     braino_fill_rect(x + 6, 6, 4, 2, 0xE1C7);
 }
 
-/* The line over a round: drawn again when a number in it has changed. */
+/* The line over a round: drawn again when a number in it has changed. Its last
+ * three rows are the part's, for a bar that runs down (m_move.c). */
 static void draw_line(void) {
     int32_t i, w = bge_width(play->words[0]);
-    int32_t shows = bge.score * 4096 + bge.lives * 512 + bge.left + 1;
+    int32_t shows = ((bge.score * 64 + bge.n) * 16 + bge.lives) * 512 + bge.left + 1;
     if (shows == line_shown) return;
     line_shown = shows;
     bge_text(6, 3, play->words[0], bge.ink, bge.soft);
-    braino_fill_rect(6 + w, 0, bge.w - 6 - w, TOP, bge.soft);
+    braino_fill_rect(6 + w, 0, bge.w - 6 - w, TOP - 3, bge.soft);
     for (i = 0; i < bge.lives; ++i) draw_heart(bge.w - 15 - 14 * i);
 }
 
@@ -325,7 +333,7 @@ static void go(int32_t where) {
         braino_go_home();
     } else if (where == BGE_GO_START) {
         show(find_page(BGE_START, 0));
-    } else if (where == BGE_GO_AGAIN || !page || page->kind == BGE_START || page->kind == BGE_END) {
+    } else if (where == BGE_GO_AGAIN || !page || page->kind == BGE_START || page->kind >= BGE_END) {
         start_game();
     } else if (page->kind == BGE_BETWEEN) {
         todo = START_ROUND PART_ENTER;
@@ -339,7 +347,7 @@ static void page_frame(void) {
     int32_t where = button_pressed(page);
     if (where < 0 && !page->button[0].label) {
         wait -= bge.dt;
-        if (bge.tap || (wait < 0 && page->kind != BGE_START && page->kind != BGE_END)) where = BGE_GO_PLAY;
+        if (bge.tap || (wait < 0 && page->kind != BGE_START && page->kind < BGE_END)) where = BGE_GO_PLAY;
     }
     if (where < 0) return;
     braino_sound(BRAINO_SELECT);
@@ -350,7 +358,7 @@ static void page_frame(void) {
 static void what_next(void) {
     int32_t what = next;
     next = NOTHING;
-    if (what == LOST) end_game(0);
+    if (what == LOST) end_game(BGE_LOST);
     else if (what == ROUND_OVER) round_over();
     else show(find_page(what == SHOW_RIGHT ? BGE_RIGHT : BGE_WRONG, 0));
 }
@@ -368,7 +376,7 @@ static void tick_clock(void) {
  * nothing for the part to do. */
 static void round_frame(void) {
     if (next) {
-        todo = "";
+        todo = LINE;
         wait -= bge.dt;
         if (wait <= 0) what_next();
         return;
@@ -382,7 +390,7 @@ static void round_frame(void) {
     }
     bge.now += bge.dt;
     tick_clock();
-    if (next) todo = "";
+    if (next) todo = LINE;
 }
 
 static const bge_page* still;       /* what a preview shows */
@@ -422,14 +430,21 @@ static void look_what_to_do(void) {
     if (todo) return;
     if (!drawn) todo = page ? CLEAR PAGE_PICTURE PAGE_WORDS BUTTONS : CLEAR LINE HINT BUTTONS PART_DRAW;
     else if (bge.preview) todo = "";
-    else todo = page ? PAGE_FRAME : ROUND_FRAME PART_FRAME LINE;
+    else todo = page ? PAGE_FRAME : ROUND_FRAME LINE PART_FRAME;
+}
+
+static job next_job(void) {
+    if (latest < laters) return later[latest++];
+    latest = laters = 0;
+    return *todo ? jobs[(int32_t)*todo++] : 0;
 }
 
 BRAINO_EXPORT("frame") void frame(int32_t now) {
+    job what;
     tell_time(now);
     read_touch();
     look_what_to_do();
-    while (*todo) jobs[(int32_t)*todo++]();
+    while ((what = next_job()) != 0) what();
     todo = 0;
 }
 
@@ -441,7 +456,7 @@ static int32_t mixed(int32_t a, int32_t b) { return ((a & 0xF7DE) >> 1) + ((b & 
 static void open_preview(void) {
     const bge_page* p = pages;
     still = pages + PACK->page;
-    bge.preview = won = 1;
+    bge.preview = 1;
     bge.item = PACK->item;
     start_game();
     while (p < still) round_no += p++->kind == BGE_PLAY && still->kind == BGE_PLAY;

@@ -15,10 +15,17 @@ description first. This is a second writer, made from wasm/engine/pack.h alone,
 so that the engine can be built and tried without them, and so that two
 writers that disagree about a byte are found out (test_engine.py). It believes
 what it is given.
+
+    python3 tools/game_maker/engine/packs.py <images> <apps> <description.json> ...
+
+puts each game in the folder of card games, as apps/<id>/game.txt and
+game.wasm, from the images build.py made.
 """
 
+import json
 import re
 import struct
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -26,14 +33,16 @@ ROOT = HERE.parent.parent.parent
 
 COLOURS = "night ink white sun orange red pink violet indigo blue sky teal green leaf sand grey".split()
 PARTS = "choose trace move board cards story beat sort".split()
-KINDS = "start play right wrong between end".split()
+KINDS = "start play right wrong between end lost".split()
 GOES = "play start again home".split()
 CUES = {"none": 0xFF, "tap": 0, "select": 1, "correct": 2, "wrong": 3, "coin": 5, "level up": 6, "victory": 7,
         "game over": 8}
-SLOTS = {"score": 1, "goal": 2, "lives": 3, "stage": 4, "best": 5, "time": 6}
+SLOTS = {"score": 1, "goal": 2, "lives": 3, "stage": 4, "best": 5, "time": 6, "n": 7, "of": 8, "it": 9}
 STEERS = ["side to side", "follow finger", "tap to rise"]
 MOVES = ["player", "still", "falls", "rises", "across", "chases"]
-TOUCHES = ["nothing", "point", "life", "win", "wall"]
+TOUCHES = ["nothing", "point", "life", "win", "wall", "power"]
+WAYS = ["up", "down", "right"]
+POWERS = ["none", "throw more", "slow", "safe"]
 IS = ["player", "goal", "point", "danger", "walker"]
 NO_PIC = 0xFF
 MARKS = {"\u0301": 0x80, "\u0300": 0x81, "\u0302": 0x82, "\u0308": 0x83, "\u0303": 0x84, "\u0327": 0x85,
@@ -156,7 +165,7 @@ def glyphs_section(items, width=200, height=190):
     for it in items:
         strokes = [thinned(s) for s in glyph(it["glyph"], letters)]
         xs, ys = [x for s in strokes for x, _ in s], [y for s in strokes for _, y in s]
-        size = min(1.7, (width - 20) / max(1, max(xs) - min(xs)), (height - 20) / max(1, max(ys) - min(ys)))
+        size = min(2.2, (width - 20) / max(1, max(xs) - min(xs)), (height - 20) / max(1, max(ys) - min(ys)))
         ox = width / 2 - size * (min(xs) + max(xs)) / 2
         oy = height / 2 - size * (min(ys) + max(ys)) / 2
         body = bytes([len(strokes)])
@@ -182,10 +191,14 @@ def part_section(part, d, ref, pic):
         for n, i in enumerate(v["items"]):
             out += pack("<HHBB", ref(i["glyph"]), ref(i.get("word")), n, pic(i.get("picture")))
     elif part == "move":
-        out = pack("<BB", len(v["things"]), STEERS.index(v["steer"]))
+        throw, power = v.get("throw") or {}, v.get("power") or {}
+        out = pack("<BBBBBBBB", len(v["things"]), STEERS.index(v["steer"]), pic(throw.get("picture")),
+                   WAYS.index(throw.get("way", "up")), throw.get("many", 1), POWERS.index(power.get("does", "none")),
+                   power.get("seconds", 0), 0)
         for t in v["things"]:
-            out += pack("<BBBBBB", pic(t["picture"]), MOVES.index(t["moves"]), TOUCHES.index(t["touch"]), t["many"],
-                        t.get("big", 2), 0)
+            out += pack("<BBBBBBBB", pic(t["picture"]), MOVES.index(t["moves"]), TOUCHES.index(t["touch"]), t["many"],
+                        t.get("big", 2), TOUCHES.index(t.get("hit", "nothing")), TOUCHES.index(t.get("away", "nothing")),
+                        t.get("rare", False))
     elif part == "board":
         names = sorted(v["legend"])
         out = pack("<BB", len(v["rows"]), len(v["rows"][0]))
@@ -219,14 +232,11 @@ def part_section(part, d, ref, pic):
 
 
 def pages_section(d, ref, pic):
-    n = d["numbers"]
-    can_lose = n["lives"] > 0 or (n["seconds"] > 0 and n["goal"] > 0)
     out = struct.pack("<H", len(d["pages"]))
     for p in d["pages"]:
-        words = p["words"]
-        when = [1, 2, 0] if p["kind"] == "end" and can_lose and len(words) > 1 else [0, 0, 0]
+        words = [w.replace("{title}", d["title"]) for w in p["words"]]
         out += struct.pack("<BB", KINDS.index(p["kind"]), pic(p.get("picture")))
-        out += struct.pack("<HHH", *map(ref, (words + ["", "", ""])[:3])) + bytes(when) + b"\0"
+        out += struct.pack("<HHH", *map(ref, (words + ["", "", ""])[:3]))
         for b in (p["buttons"] + [None, None])[:2]:
             out += struct.pack("<HBB", ref(b["label"]) if b else 0, GOES.index(b["goes"]) if b else 0, 0)
     return out
@@ -360,3 +370,27 @@ def listing(d, wasm, api=1):
     return "".join("%s = %s\n" % kv for kv in (
         ("format", 1), ("api", api), ("id", d["id"]), ("title", d["title"]), ("subtitle", d["subtitle"]),
         ("blurb", d["blurb"]), ("sha256", hashlib.sha256(wasm).hexdigest())))
+
+
+def image_for(d, images):
+    used = [d["parts"]["main"]] + d["parts"]["also"]
+    return Path(images) / ("bge-%s.wasm" % "+".join(p for p in PARTS if p in used))
+
+
+def game_wasm(d, images, preview=None):
+    return weld(image_for(d, images).read_bytes(), pack(d, preview))
+
+
+def main():
+    images, apps, *descriptions = sys.argv[1:]
+    for path in descriptions:
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
+        wasm, folder = game_wasm(d, images), Path(apps) / d["id"]
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "game.wasm").write_bytes(wasm)
+        (folder / "game.txt").write_text(listing(d, wasm), encoding="utf-8", newline="\n")
+        print("%s: %d bytes" % (folder, len(wasm)))
+
+
+if __name__ == "__main__":
+    main()

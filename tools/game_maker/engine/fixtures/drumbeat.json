@@ -1,0 +1,77 @@
+{
+ "braino_game": 1,
+ "letters": "plain",
+ "id": "drumbeat",
+ "title": "Drum Beat",
+ "subtitle": "Play the beat you hear.",
+ "blurb": "Listen once, then press on the drum's beats.",
+ "look": {"ground": "night", "ink": "white", "accent": "pink"},
+ "parts": {"main": "beat", "also": []},
+ "pages": [
+  {
+   "kind": "start",
+   "picture": "drum",
+   "words": ["{title}", "Listen, then play"],
+   "buttons": [{"label": "Start", "goes": "play"}]
+  },
+  {"kind": "play", "words": ["Beats {score} of {goal}"], "buttons": []},
+  {
+   "kind": "end",
+   "picture": "star",
+   "words": ["You kept the beat!"],
+   "buttons": [{"label": "Again", "goes": "again"}]
+  },
+  {
+   "kind": "lost",
+   "picture": "drum",
+   "words": ["{score} beats played"],
+   "buttons": [{"label": "Again", "goes": "again"}]
+  }
+ ],
+ "numbers": {"lives": 5, "seconds": 0, "goal": 24, "stages": 1, "speed": 2, "harder": "none"},
+ "sounds": {"good": "correct", "bad": "wrong", "win": "victory", "lose": "game over"},
+ "pictures": {
+  "drum": {
+   "grid": [
+    "11............11",
+    "141..........141",
+    ".141........141.",
+    "...44......44...",
+    "...1141221411...",
+    "..1221e11e1221..",
+    ".12222122122221.",
+    ".12222222222221.",
+    ".15122222222151.",
+    ".13555355355531.",
+    ".13555355355531.",
+    ".15353333335351.",
+    ".15353533535351.",
+    ".15535533553551.",
+    "..153553355351..",
+    "....11111111...."
+   ]
+  },
+  "star": {
+   "grid": [
+    "................",
+    ".......11.......",
+    ".......33.......",
+    "......1331......",
+    "......1331......",
+    "......3333......",
+    "1333333333333331",
+    ".13333133133331.",
+    "...3331331333...",
+    "....34111143....",
+    "....13333333....",
+    "....33333333....",
+    "....33311333....",
+    "...1331..1331...",
+    "...13......31...",
+    "...1........1..."
+   ]
+  }
+ },
+ "beat": {"pattern": "x.x.xxx.", "tempo": 90, "quicken": true},
+ "written_by": {"/title": "person"}
+}

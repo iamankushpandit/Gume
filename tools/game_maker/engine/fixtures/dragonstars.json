@@ -5,65 +5,31 @@
  "title": "Dragon Stars",
  "subtitle": "Catch the falling stars.",
  "blurb": "Fly the dragon to the stars and away from the rain.",
- "look": {
-  "ground": "night",
-  "ink": "white",
-  "accent": "sun"
- },
- "parts": {
-  "main": "move",
-  "also": []
- },
+ "look": {"ground": "night", "ink": "white", "accent": "sun"},
+ "parts": {"main": "move", "also": []},
  "pages": [
   {
    "kind": "start",
    "picture": "dragon",
-   "words": [
-    "Dragon Stars"
-   ],
-   "buttons": [
-    {
-     "label": "Start",
-     "goes": "play"
-    }
-   ]
+   "words": ["Dragon Stars"],
+   "buttons": [{"label": "Start", "goes": "play"}]
   },
-  {
-   "kind": "play",
-   "words": [
-    "Stars {score} of {goal}"
-   ],
-   "buttons": []
-  },
+  {"kind": "play", "words": ["Stars {score} of {goal}"], "buttons": []},
   {
    "kind": "end",
    "picture": "star",
-   "words": [
-    "You caught {score} stars!",
-    "The rain won. You caught {score} stars."
-   ],
-   "buttons": [
-    {
-     "label": "Again",
-     "goes": "again"
-    }
-   ]
+   "words": ["You caught {score} stars!"],
+   "buttons": [{"label": "Again", "goes": "again"}]
+  },
+  {
+   "kind": "lost",
+   "picture": "rain",
+   "words": ["The rain won.", "You caught {score} stars."],
+   "buttons": [{"label": "Again", "goes": "again"}]
   }
  ],
- "numbers": {
-  "lives": 3,
-  "seconds": 0,
-  "goal": 20,
-  "stages": 1,
-  "speed": 2,
-  "harder": "none"
- },
- "sounds": {
-  "good": "coin",
-  "bad": "wrong",
-  "win": "victory",
-  "lose": "game over"
- },
+ "numbers": {"lives": 3, "seconds": 0, "goal": 20, "stages": 1, "speed": 2, "harder": "none"},
+ "sounds": {"good": "coin", "bad": "wrong", "win": "victory", "lose": "game over"},
  "pictures": {
   "dragon": {
    "grid": [
@@ -129,33 +95,10 @@
  "move": {
   "steer": "follow finger",
   "things": [
-   {
-    "name": "dragon",
-    "picture": "dragon",
-    "moves": "player",
-    "touch": "nothing",
-    "many": 1,
-    "big": 2
-   },
-   {
-    "name": "star",
-    "picture": "star",
-    "moves": "falls",
-    "touch": "point",
-    "many": 3,
-    "big": 1
-   },
-   {
-    "name": "rain cloud",
-    "picture": "rain",
-    "moves": "falls",
-    "touch": "life",
-    "many": 2,
-    "big": 2
-   }
+   {"name": "dragon", "picture": "dragon", "moves": "player", "touch": "nothing", "many": 1, "big": 2},
+   {"name": "star", "picture": "star", "moves": "falls", "touch": "point", "many": 3, "big": 1},
+   {"name": "rain cloud", "picture": "rain", "moves": "falls", "touch": "life", "many": 2, "big": 2}
   ]
  },
- "written_by": {
-  "/title": "model"
- }
+ "written_by": {"/title": "model"}
 }

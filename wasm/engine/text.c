@@ -11,8 +11,9 @@
  *
  * A string of the pack is first written out in `out`, its numbers put in; what
  * is measured, cut into lines and drawn is that. Plain letters go to the
- * console in runs. A letter with a mark is drawn by itself and the mark over
- * it, five columns by three rows. Where the drawing has come to is kept here
+ * console in runs, or, where a letter of the string has a mark, one by one: a
+ * computer's letters are not as wide as a board's, and a mark has to know where
+ * its letter is. A mark is five columns by three rows. Where the drawing has come to is kept here
  * and not handed from function to function: see engine.h about stack. */
 #include "engine.h"
 
@@ -37,6 +38,7 @@ static const uint16_t marks[7] = {
 
 static char out[BGE_STRING_MOST + 25];
 static int32_t len;
+static int32_t singly;             /* there is a mark in it */
 
 static void put_number(int32_t v) {
     int32_t unit = 1000;
@@ -51,11 +53,17 @@ static void put_number(int32_t v) {
 static void write_out(bge_ref s) {
     const uint8_t* p = (const uint8_t*)bge_find(BGE_S_STRINGS) + s;
     int32_t left = *p;
-    len = 0;
+    len = singly = 0;
     while (left-- > 0 && len < BGE_STRING_MOST + 20) {
         int32_t c = *++p;
-        if (c < 0x20) put_number(bge.slot[c - 1]);
-        else out[len++] = (char)c;
+        if (c == BGE_SLOT_IT) {        /* the last thing in its line */
+            p = (const uint8_t*)bge_find(BGE_S_STRINGS) + bge.it;
+            left = *p;
+        } else if (c < 0x20) put_number(bge.slot[c - 1]);
+        else {
+            singly |= c & 0x80;
+            out[len++] = (char)c;
+        }
     }
 }
 
@@ -84,7 +92,7 @@ static void find_piece(void) {
         mark = (uint8_t)out[at++];
         n = 1;
     }
-    while (!mark && n < 60 && at + n < end && (uint8_t)out[at + n] < 0x80) ++n;
+    while (!mark && n < (singly ? 1 : 60) && at + n < end && (uint8_t)out[at + n] < 0x80) ++n;
     letters = n;
 }
 

@@ -166,7 +166,9 @@ static void enter(void) {
     else if (!started) at = bge_random(trace->count / trace->round) * trace->round;
     started = 1;
     done = answered = 0;
-    if (bge.preview) bge.said = trace->item[at].label;
+    bge.n = 1;
+    bge.of = trace->round;
+    if (bge.preview) bge.it = trace->item[at].label;
     place();
     radius = paper.h / 40 + 2;
     step = radius;
@@ -177,6 +179,7 @@ static void next_item(void) {
     answered = 0;
     if (++at >= trace->count) at = 0;
     if (++done >= trace->round) bge_done();
+    else ++bge.n;
 }
 
 static void draw(void) {

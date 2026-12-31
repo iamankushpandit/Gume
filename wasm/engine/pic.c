@@ -45,3 +45,11 @@ void bge_pic_in(const bge_box* b, int32_t pic, int32_t under) {
     if (scale < 1) scale = 1;
     bge_pic(pic, b->x + b->w / 2 - 8 * scale, b->y + b->h / 2 - 8 * scale, scale, under);
 }
+
+void bge_arrow(const bge_box* pad, int32_t way) {
+    int32_t i, x = pad->x + pad->w / 2, y = pad->y + pad->h / 2;
+    for (i = 0; i < 12; ++i) {
+        if (way) braino_fill_rect(x + way * (6 - i), y - i, 1, 2 * i + 1, bge_on(bge.accent));
+        else braino_fill_rect(x - i, y - 6 + i, 2 * i + 1, 1, bge_on(bge.accent));
+    }
+}

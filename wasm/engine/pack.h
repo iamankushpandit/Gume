@@ -72,8 +72,9 @@ enum {
  *
  * A byte is one of
  *   0x20..0x7E  itself
- *   0x01..0x06  a number put in as it is drawn: the slots below. Each is one
+ *   0x01..0x08  a number put in as it is drawn: the slots below. Each is one
  *               to four digits wide.
+ *   0x09        {it}: the letter, the answer or the thing just done
  *   0x80..0x86  a mark for the letter after it, which is plain ASCII. An e
  *               with an acute accent is 0x80 'e', a capital one 0x80 'E'.
  *   0x87        the two letters after it are one: 0x87 'o' 'e'.
@@ -88,7 +89,10 @@ enum {
     BGE_SLOT_LIVES = 3,   /* {lives} */
     BGE_SLOT_STAGE = 4,   /* {stage}  from 1 */
     BGE_SLOT_BEST = 5,    /* {best}   the player's best so far */
-    BGE_SLOT_TIME = 6     /* {time}   seconds left */
+    BGE_SLOT_TIME = 6,    /* {time}   seconds left */
+    BGE_SLOT_N = 7,       /* {n}      which question, letter or thing this is, from 1 */
+    BGE_SLOT_OF = 8,      /* {of}     how many there are in this round */
+    BGE_SLOT_IT = 9       /* {it}     words, not a number */
 };
 enum {
     BGE_MARK_ACUTE = 0x80, BGE_MARK_GRAVE = 0x81, BGE_MARK_CIRCUMFLEX = 0x82,
@@ -116,9 +120,8 @@ typedef struct {
 } bge_meta;                        /* 10 bytes */
 
 /* ---- PAGES: u16 count, then the pages in the order of the description --- */
-enum { BGE_START = 0, BGE_PLAY = 1, BGE_RIGHT = 2, BGE_WRONG = 3, BGE_BETWEEN = 4, BGE_END = 5 };
+enum { BGE_START = 0, BGE_PLAY = 1, BGE_RIGHT = 2, BGE_WRONG = 3, BGE_BETWEEN = 4, BGE_END = 5, BGE_LOST = 6 };
 enum { BGE_GO_PLAY = 0, BGE_GO_START = 1, BGE_GO_AGAIN = 2, BGE_GO_HOME = 3 };
-enum { BGE_ALWAYS = 0, BGE_IF_WON = 1, BGE_IF_LOST = 2 };
 #define BGE_NO_PIC 0xFF
 
 typedef struct {
@@ -128,25 +131,24 @@ typedef struct {
 } bge_button_of;
 
 /* What the words of each kind of page are:
- *   start, right, wrong, between   lines in the middle, under the picture
+ *   all but play   lines in the middle, under the picture or beside it
  *   play     words[0] is the line at the top while it is played
  *            ("Stars {score} of {goal}"); words[1] a line under it that says
  *            what to do. A button that goes to play is "leave this one out".
- *   end      a line is shown always, or only when the game was won or lost:
- *            when[]. With two or three lines in the description, the first is
- *            for won, the second for lost and the third for both, unless the
- *            game cannot be lost.
- * Two or three play pages are for two or three parts, in the parts' order. */
+ * A game that is lost shows its lost page, or its end page if it has none:
+ * where nothing can be won, running out of hearts or time is only the end.
+ * After an answer the right or the wrong page is shown if there is one. Two or
+ * three play pages are for two or three parts, in the parts' order. */
 typedef struct {
     uint8_t kind;            /* BGE_START ... */
     uint8_t pic;             /* a picture, or BGE_NO_PIC */
     bge_ref words[3];
-    uint8_t when[3];         /* BGE_ALWAYS ... */
-    uint8_t zero;
     bge_button_of button[2];
-} bge_page;                  /* 20 bytes */
+} bge_page;                  /* 16 bytes */
 
-/* ---- NUMBERS, 8 bytes --------------------------------------------------- */
+/* ---- NUMBERS, 8 bytes ---------------------------------------------------
+ * `harder` is what each stage after the first adds. A game of one stage gets
+ * harder too: a step every five points, eight steps at the most. */
 #define BGE_FASTER 1
 #define BGE_MORE 2
 typedef struct {
@@ -200,14 +202,28 @@ typedef struct {
 
 enum { BGE_STEER_SIDES = 0, BGE_STEER_FINGER = 1, BGE_STEER_RISE = 2 };
 enum { BGE_PLAYER = 0, BGE_STILL = 1, BGE_FALLS = 2, BGE_RISES = 3, BGE_ACROSS = 4, BGE_CHASES = 5 };
-enum { BGE_NOTHING = 0, BGE_POINT = 1, BGE_LIFE = 2, BGE_WIN = 3, BGE_WALL = 4 };
+/* What happens when the player touches a thing, when something thrown hits it
+ * (BGE_NOTHING, BGE_POINT or BGE_POWERS), and when it leaves the field by
+ * itself (BGE_NOTHING, or BGE_LIFE for a heart). */
+enum { BGE_NOTHING = 0, BGE_POINT = 1, BGE_LIFE = 2, BGE_WIN = 3, BGE_WALL = 4, BGE_POWERS = 5 };
+enum { BGE_UP = 0, BGE_DOWN = 1, BGE_RIGHTWARD = 2 };
+enum { BGE_NO_POWER = 0, BGE_THROW_MORE = 1, BGE_SLOW = 2, BGE_SAFE = 3 };
 typedef struct {
-    uint8_t pic, moves, touch, many, big, zero;
-} bge_thing;                         /* 6 bytes */
+    uint8_t pic, moves, touch, many, big;
+    uint8_t hit, away;
+    uint8_t rare;                    /* 1: comes now and then, not all the time */
+} bge_thing;                         /* 8 bytes */
+/* The player throws when there is a picture for it: `throws` at a time side by
+ * side, and again once none of them is left on the screen. A power lasts
+ * `lasts` seconds: two more at a throw, everything at half its speed, or
+ * nothing that takes a heart. */
 typedef struct {
     uint8_t count, steer;
+    uint8_t throw_pic;               /* BGE_NO_PIC: nothing is thrown */
+    uint8_t throw_way, throws;       /* BGE_UP ...; 1 to 3 */
+    uint8_t power, lasts, zero;
     bge_thing thing[];
-} bge_move;
+} bge_move;                          /* 8 bytes, then the things */
 
 enum { BGE_IS_PLAYER = 0, BGE_IS_GOAL = 1, BGE_IS_POINT = 2, BGE_IS_DANGER = 3, BGE_IS_WALKER = 4 };
 typedef struct { uint8_t pic, is; } bge_legend;
@@ -250,11 +266,11 @@ typedef struct {
 /* The packer is Python: what a C compiler makes of these is what it must
  * write, so no compiler may put anything between the fields. */
 _Static_assert(sizeof(bge_section) == 6 && sizeof(bge_pack) == 16, "the header");
-_Static_assert(sizeof(bge_meta) == 10 && sizeof(bge_page) == 20, "META and PAGES");
+_Static_assert(sizeof(bge_meta) == 10 && sizeof(bge_page) == 16, "META and PAGES");
 _Static_assert(sizeof(bge_numbers) == 8 && sizeof(bge_sounds) == 4, "NUMBERS and SOUNDS");
 _Static_assert(sizeof(bge_choose_item) == 12 && sizeof(bge_choose) == 2, "CHOOSE");
 _Static_assert(sizeof(bge_trace_item) == 6 && sizeof(bge_trace) == 4, "TRACE");
-_Static_assert(sizeof(bge_thing) == 6 && sizeof(bge_move) == 2, "MOVE");
+_Static_assert(sizeof(bge_thing) == 8 && sizeof(bge_move) == 8, "MOVE");
 _Static_assert(sizeof(bge_board) == 14 && sizeof(bge_pair) == 6, "BOARD and CARDS");
 _Static_assert(sizeof(bge_scene) == 12 && sizeof(bge_beat) == 8, "STORY and BEAT");
 _Static_assert(sizeof(bge_sorted) == 4 && sizeof(bge_sort) == 2, "SORT");

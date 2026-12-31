@@ -42,7 +42,7 @@ import wasm_depth      # noqa: E402
 
 SOURCE = ROOT / "wasm" / "engine"
 PARTS = ("choose", "trace", "move", "board", "cards", "story", "beat", "sort")   # pack.h, BGE_P_*
-SHARED = ("core", "text", "pic")
+SHARED = ("core", "text", "pic", "deck")
 MOST = 3
 
 

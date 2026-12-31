@@ -63,7 +63,7 @@ typedef struct {
     int32_t tap;            /* 1 in the frame a finger comes down */
     int32_t down, x, y;     /* x and y keep the last place after it has left */
     union {
-        int32_t slot[6];    /* by BGE_SLOT_* - 1: what words may show */
+        int32_t slot[9];    /* by BGE_SLOT_* - 1: what words may show */
         struct {
             int32_t score;  /* points in this round of this part */
             int32_t goal;   /* what is needed, or 0 */
@@ -71,6 +71,9 @@ typedef struct {
             int32_t stage;  /* from 1 */
             int32_t best;
             int32_t left;   /* seconds on the clock, or 0 */
+            int32_t n, of;  /* the part's: which of how many this is */
+            int32_t it;     /* the words of the last answer; a part sets it in enter() for
+                             * a preview of the page that follows one */
         };
     };
     int32_t speed;          /* 1 to 9: the game's, and more with each stage if it says so */
@@ -78,8 +81,6 @@ typedef struct {
     int32_t item;           /* where a preview opens */
     int32_t preview;        /* 1: draw it once, as if in the middle of play */
     int32_t left_out;       /* 1 in the frame "leave this one out" is pressed */
-    int32_t said;           /* the words of the last answer; a part sets it in enter() for a
-                             * preview of the page that follows one */
     uint16_t ground, ink, accent, soft;   /* soft: between ground and ink, for guides and edges */
 } bge_state;
 
@@ -97,6 +98,11 @@ void bge_done(void);
 /* Everything is to be drawn again before the next frame: for a new item. (It
  * is also what the console calls after a wake.) */
 void redraw(void);
+
+/* A part's frame() or redraw() that has more to do than the stack is deep for
+ * leaves some of it here: each is called when what is running has returned,
+ * in this order, six at the most. */
+void bge_next(void (*what)(void));
 
 /* A part's section of the pack, and any other's; 0 when it is not there. */
 const void* bge_find(int32_t kind);
@@ -117,6 +123,7 @@ int32_t bge_on(int32_t colour);
 /* ---- text.c ------------------------------------------------------------- */
 
 #define BGE_LINE 18         /* from one line of words to the next */
+#define BGE_TOP 22          /* the line of words over a round */
 /* How wide a string is on one line. */
 int32_t bge_width(bge_ref s);
 /* One line, its left end at x. */
@@ -141,3 +148,17 @@ void bge_rect(int32_t x, int32_t y, int32_t w, int32_t h, int32_t colour);
 void bge_pic(int32_t pic, int32_t x, int32_t y, int32_t scale, int32_t under);
 /* As large as goes in the box, in its middle. */
 void bge_pic_in(const bge_box* b, int32_t pic, int32_t under);
+/* On an accent button: to the left (-1), to the right (1) or up (0). */
+void bge_arrow(const bge_box* pad, int32_t way);
+
+/* ---- deck.c: things asked one after another ----------------------------- */
+
+#define BGE_RIGHT_ONE 0x24A8           /* leaf and red: which answer was which */
+#define BGE_WRONG_ONE 0xE1C7
+void bge_deck(int32_t count, int32_t mixed);   /* sets bge.n and bge.of too */
+int32_t bge_deck_item(void);
+/* On to the next, this one `again` later if it was missed; 0 when there is none. */
+int32_t bge_deck_go(int32_t again);
+/* The field in two: what is asked, and its answers, 6 apart. Says how many go
+ * in a row, when the widest of them is so many pixels. */
+int32_t bge_ask_boxes(bge_box* over, bge_box* under, int32_t answers, int32_t widest);
