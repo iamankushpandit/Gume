@@ -6,6 +6,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
 `-SNAPSHOT` suffix so a board on a desk cannot be mistaken for a release, and
 `release.yml` refuses to publish a tag whose version carries it.
 
+- **Make a game for Braino by talking about it.** The game maker runs on your
+  own computer, for an adult and a young player together: say what the game is
+  about, answer with a picture, then play it, change it and put it on a card. It
+  hears and speaks without the internet.
 - **On Android, Nearby says why it hears nobody.**
 - **A new game, Mix Bag: questions from every quiz, one after another** (issue
   288). A sum, then a clock, then a flag, each at the level the player has
@@ -110,9 +114,7 @@ In development on `dev`. Nothing here has shipped; the version carries the
   socket. It shows a code to scan and how to join, and goes on to the games once
   somebody has. Searching for one of them, "Pin drop" for example, finds it.
 - **The check mark beside the clock means what it says.** It is there once the
-  time has been checked with a time server since the console was started. It
-  used to come up on a new console with no Wi-Fi, because the clock already had
-  a time from before.
+  time has been checked with a time server since the console was started.
 - **An arrow pressed the moment a screen comes up is kept.** With a remote or a
   gamepad, the selector could jump back to the button the screen starts on.
 - **Updating a card on Windows is a double-click.** One file,
@@ -163,9 +165,8 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **Flags and maps are sharp on a large screen.** On a television, the RG40XX V
   and a tablet, every flag and every state's outline in Flags, State Flags, State
   Maps and the group games' quizzes is drawn from the original drawing, down to
-  the eagle on Mexico's flag and the seals of the states. They were small
-  pictures made larger. Hawaii's islands now fill their place too, without the
-  reefs far to the west that left them in a corner.
+  the eagle on Mexico's flag and the seals of the states. Hawaii's islands now
+  fill their place too, without the reefs far to the west.
 - **Minnesota and Utah have their new flags.** Both changed them in 2024, and
   State Flags and Quiz time still showed the old ones.
 - **A flag is whole in Guess the Flag and State Flags.** With the console on its

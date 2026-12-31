@@ -18,6 +18,10 @@
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
+# Started by a program that PowerShell 7 started (npx, a .cmd), this one is
+# told to look for its modules among PowerShell 7's, and has no Get-FileHash.
+if ($PSVersionTable.PSVersion.Major -lt 6) { $env:PSModulePath = Join-Path $PSHOME "Modules" }
+
 # python-build-standalone: CPython built to run from any folder.
 # Pinned, with the checksums its release publishes.
 $Release = "20261215"

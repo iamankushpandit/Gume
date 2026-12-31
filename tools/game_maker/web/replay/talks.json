@@ -1,0 +1,417 @@
+{
+ "note": "The storyboard's talks, for trying the page with no model, no voice and no engine. The maker's sentences are the storyboard's; their home is talk/lines.json.",
+ "bar": "This is a replay of the storyboard: the game is a stand-in for the real one, nothing is heard, and no card is written.",
+ "unknown": "The replay knows only these ideas. Press one of them:",
+ "hello": "Hello. I'm the Braino Game Maker. Sit together, please. What game would you two like to make? You can say it, or type it.",
+ "starts": [
+  {"id": "throw", "text": "Something to throw", "show": {"pic": "harpoon"}, "talk": null},
+  {"id": "catch", "text": "Things to catch", "show": {"pic": "star"}, "talk": "dragon"},
+  {"id": "ask", "text": "Questions to answer", "show": {"words": "2 + 3 ?"}, "talk": null},
+  {"id": "trace", "text": "Letters to trace", "show": {"words": "a b c"}, "talk": "french"}
+ ],
+ "ideas": [
+  "A dragon who catches stars!",
+  "A game to practise French handwriting.",
+  "Something for my grandpa's garden. You plant something and it is really there tomorrow."
+ ],
+ "talks": {
+  "dragon": {
+   "game": "dragon",
+   "knows": ["dragon", "star"],
+   "marks": ["dragon", "catches", "stars"],
+   "main": "move",
+   "model": "/title",
+   "say": "A dragon who catches stars. Look, here is your dragon. Move it and catch one.",
+   "first": [
+    {"set": "/subtitle", "to": "Catch the falling stars."},
+    {"set": "/blurb", "to": "A dragon flies after falling stars."},
+    {"set": "/move/steer", "to": "side to side"},
+    {"remove": "/move/things/2"},
+    {"remove": "/pages/3"},
+    {"set": "/numbers/lives", "to": 0},
+    {"set": "/numbers/goal", "to": 0},
+    {"set": "/pages/1/words", "to": ["Stars {score}"]}
+   ],
+   "ready": "That is everything I need. Here is your whole game. Press anything to change it, or tell me.",
+   "made": "Done. Dragon Stars is ready. Go on, play it.",
+   "questions": [
+    {
+     "id": "steer",
+     "text": "How does your dragon fly?",
+     "next": "Wherever my finger goes.",
+     "picks": [
+      {
+       "id": "side",
+       "text": "Side to side",
+       "show": {"play": true},
+       "words": ["side", "left", "right", "first"],
+       "say": "Side to side.",
+       "label": "side to side",
+       "edits": [{"set": "/move/steer", "to": "side to side"}]
+      },
+      {
+       "id": "finger",
+       "text": "Wherever your finger goes",
+       "show": {"play": true},
+       "words": ["finger", "middle", "second", "follow"],
+       "say": "It follows your finger.",
+       "label": "follows finger",
+       "edits": [{"set": "/move/steer", "to": "follow finger"}]
+      },
+      {
+       "id": "tap",
+       "text": "Up when you tap",
+       "show": {"play": true},
+       "words": ["tap", "up", "third", "last"],
+       "say": "Up when you tap, and down by itself.",
+       "label": "tap to go up",
+       "edits": [{"set": "/move/steer", "to": "tap to rise"}]
+      }
+     ]
+    },
+    {
+     "id": "danger",
+     "text": "Is there something the dragon must stay away from?",
+     "next": "Um, the rain! Rain puts his fire out.",
+     "picks": [
+      {
+       "id": "rain",
+       "text": "Rain clouds",
+       "show": {"pic": "rain_cloud"},
+       "words": ["rain", "cloud", "clouds", "first"],
+       "say": "Rain clouds. If one touches the dragon, it loses a heart. It has three.",
+       "label": "rain clouds, 3 hearts",
+       "edits": [
+        {"set": "/subtitle", "to": "Catch stars, dodge the rain."},
+        {"set": "/blurb", "to": "A dragon flies after stars and stays out of the rain."},
+        {"add": "/move/things", "item": {"name": "Rain cloud", "picture": "rain_cloud", "moves": "falls", "touch": "life", "many": 2, "big": 2}},
+        {"set": "/numbers/lives", "to": 3},
+        {
+         "add": "/pages",
+         "item": {
+          "kind": "lost",
+          "picture": "rain_cloud",
+          "words": ["The rain won.", "You caught {score} stars."],
+          "buttons": [{"label": "Again", "goes": "again"}]
+         }
+        }
+       ]
+      },
+      {
+       "id": "rocks",
+       "text": "Rocks",
+       "show": {"pic": "rock"},
+       "words": ["rock", "rocks", "stone", "stones", "second"],
+       "say": "Rocks. If one touches the dragon, it loses a heart. It has three.",
+       "label": "rocks, 3 hearts",
+       "edits": [
+        {"set": "/subtitle", "to": "Catch stars, dodge the rocks."},
+        {"set": "/blurb", "to": "A dragon flies after stars, past falling rocks."},
+        {"set": "/pictures/rock", "to": {"library": "rock"}},
+        {"add": "/move/things", "item": {"name": "Rock", "picture": "rock", "moves": "falls", "touch": "life", "many": 2, "big": 2}},
+        {"set": "/numbers/lives", "to": 3},
+        {
+         "add": "/pages",
+         "item": {
+          "kind": "lost",
+          "picture": "rock",
+          "words": ["The rocks won.", "You caught {score} stars."],
+          "buttons": [{"label": "Again", "goes": "again"}]
+         }
+        }
+       ]
+      },
+      {
+       "id": "none",
+       "text": "Nothing, just stars",
+       "show": {"pic": "star"},
+       "words": ["nothing", "no", "just", "third"],
+       "say": "Just stars.",
+       "label": "just stars",
+       "edits": []
+      }
+     ]
+    },
+    {
+     "id": "win",
+     "text": "When is the game won?",
+     "next": "Twenty stars.",
+     "picks": [
+      {
+       "id": "twenty",
+       "text": "After 20 stars",
+       "words": ["20", "twenty", "stars", "first"],
+       "say": "Twenty stars to win.",
+       "label": "win at 20",
+       "edits": [{"set": "/numbers/goal", "to": 20}, {"set": "/pages/1/words", "to": ["Stars {score} of {goal}"]}]
+      },
+      {
+       "id": "clock",
+       "text": "When the clock runs out",
+       "words": ["clock", "time", "minute", "second"],
+       "say": "One minute on the clock.",
+       "label": "60 seconds",
+       "edits": [{"set": "/numbers/seconds", "to": 60}]
+      },
+      {
+       "id": "never",
+       "text": "Never: it just gets faster",
+       "words": ["never", "faster", "third"],
+       "say": "It never ends. It gets faster and faster.",
+       "label": "gets faster",
+       "edits": [{"set": "/numbers/harder", "to": "faster"}]
+      }
+     ]
+    }
+   ]
+  },
+  "french": {
+   "game": "french",
+   "knows": ["french", "handwriting", "letters", "trace"],
+   "marks": ["French", "handwriting"],
+   "main": "trace",
+   "model": null,
+   "say": "A game for tracing letters, in French. Here is a first look. You can already try it with your finger or the mouse.",
+   "first": [
+    {"letters": "small", "words": "first"},
+    {"set": "/pages/0/words", "to": ["{title}", "a b c"]},
+    {"set": "/blurb", "to": "Letters to trace, in joined writing."}
+   ],
+   "ready": "That is everything I need. Here is the whole game: every screen and every letter. Press anything to change it, or tell me.",
+   "made": "Done. French Writing is ready. Play it here, on any console's shape.",
+   "questions": [
+    {
+     "id": "letters",
+     "text": "Which letters should it teach?",
+     "next": "Both.",
+     "picks": [
+      {
+       "id": "small",
+       "text": "Small letters, a to z",
+       "show": {"words": "a b c"},
+       "words": ["small", "first"],
+       "say": "Small letters: 26 letters.",
+       "label": "a to z",
+       "edits": []
+      },
+      {
+       "id": "accents",
+       "text": "The letters with accents",
+       "show": {"words": "é è ç"},
+       "words": ["accent", "accents", "second"],
+       "say": "The letters with accents: 9 letters.",
+       "label": "accents only",
+       "edits": [{"letters": "accents", "words": "first"}, {"set": "/pages/0/words", "to": ["{title}", "é è ç"]}]
+      },
+      {
+       "id": "both",
+       "text": "Both",
+       "show": {"words": "a b é ç"},
+       "words": ["both", "all", "third"],
+       "say": "Both: 35 letters.",
+       "label": "accents added",
+       "edits": [{"letters": "all", "words": "first"}, {"set": "/pages/0/words", "to": ["{title}", "a b c é ç"]}]
+      }
+     ]
+    },
+    {
+     "id": "words",
+     "text": "Should each letter come with a French word, like avion for a?",
+     "next": "Yes, with a word and a picture.",
+     "picks": [
+      {
+       "id": "picture",
+       "text": "A word and a picture",
+       "show": {"pic": "plane", "words": "avion"},
+       "words": ["picture", "yes", "first"],
+       "say": "A word and a picture. I have pictures for 21 of them. The others show the word alone until you draw one.",
+       "label": "words and pictures",
+       "edits": [{"letters": "same", "words": "picture"}, {"set": "/blurb", "to": "Letters in joined writing, each with a French word."}]
+      },
+      {
+       "id": "word",
+       "text": "Just the word",
+       "show": {"words": "avion"},
+       "words": ["word", "second"],
+       "say": "Just the word.",
+       "label": "words",
+       "edits": [{"letters": "same", "words": "word"}, {"set": "/blurb", "to": "Letters in joined writing, each with a French word."}]
+      },
+      {
+       "id": "letter",
+       "text": "Only the letter",
+       "show": {"words": "a"},
+       "words": ["only", "no", "letter", "third"],
+       "say": "Only the letter.",
+       "label": "letters alone",
+       "edits": [{"letters": "same", "words": "none"}]
+      }
+     ]
+    },
+    {
+     "id": "round",
+     "text": "How many letters in one go?",
+     "next": "Five.",
+     "picks": [
+      {
+       "id": "five",
+       "text": "5",
+       "words": ["5", "five"],
+       "say": "Five letters each time, and a new five every time.",
+       "label": "five in one go",
+       "edits": [{"set": "/trace/round", "to": 5}]
+      },
+      {
+       "id": "ten",
+       "text": "10",
+       "words": ["10", "ten"],
+       "say": "Ten letters each time, and a new ten every time.",
+       "label": "ten in one go",
+       "edits": [{"set": "/trace/round", "to": 10}]
+      },
+      {
+       "id": "all",
+       "text": "All of them",
+       "words": ["all", "every", "35"],
+       "say": "All of them, every time.",
+       "label": "all in one go",
+       "edits": [{"set": "/trace/round", "to": 35}]
+      }
+     ]
+    }
+   ]
+  },
+  "garden": {
+   "game": "dragon",
+   "knows": ["garden", "plant", "tomorrow"],
+   "marks": ["garden", "plant", "tomorrow"],
+   "main": "move",
+   "model": "/title",
+   "missing": "days",
+   "thinking": "A garden to plant. Let me think about that.",
+   "cannot": "I can't make all of that yet, and I would rather tell you now. A game from a card cannot know what day it is, so nothing can grow overnight or dry out in a week. I can make a garden where you plant and water in one go, and the plants grow while you play. Shall I?",
+   "yes": "Yes, a garden in one go",
+   "no": "No, another idea",
+   "say": "A garden in one go. Here is your watering can. Water the flowers.",
+   "first": [
+    {"set": "/id", "to": "garden"},
+    {"set": "/title", "to": "Grandpa's Garden"},
+    {"set": "/subtitle", "to": "Water the flowers."},
+    {"set": "/blurb", "to": "A garden to water in one go."},
+    {"set": "/look/ground", "to": "teal"},
+    {
+     "set": "/pictures",
+     "to": {
+      "watering_can": {
+       "grid": [
+        "................",
+        "......aaaa......",
+        ".....a....a.....",
+        "....a......a....",
+        "aa..aaaaaaaaaa..",
+        "aaa.aaaaaaaaaaa.",
+        ".aaaaaaaaaaaa..a",
+        "..aaaaaaaaaaa..a",
+        "...aaaaaaaaaa..a",
+        "....aaaaaaaaa.a.",
+        "....aaaaaaaaaa..",
+        "....aaaaaaaaa...",
+        "....aaaaaaaaa...",
+        "................",
+        "................",
+        "................"
+       ]
+      },
+      "flower": {"library": "flower"}
+     }
+    },
+    {
+     "set": "/move/things",
+     "to": [
+      {"name": "Watering can", "picture": "watering_can", "moves": "player", "touch": "nothing", "many": 1, "big": 2},
+      {"name": "Flower", "picture": "flower", "moves": "still", "touch": "point", "many": 4, "big": 2}
+     ]
+    },
+    {
+     "set": "/pages",
+     "to": [
+      {"kind": "start", "picture": "flower", "words": ["{title}"], "buttons": [{"label": "Start", "goes": "play"}]},
+      {"kind": "play", "words": ["Flowers {score} of {goal}"], "buttons": []},
+      {"kind": "end", "picture": "flower", "words": ["{score} flowers watered!"], "buttons": [{"label": "Again", "goes": "again"}]}
+     ]
+    },
+    {"set": "/numbers/lives", "to": 0},
+    {"set": "/numbers/goal", "to": 12}
+   ],
+   "ready": "That is everything I need. Here is your whole game. Press anything to change it, or tell me.",
+   "made": "Done. Grandpa's Garden is ready. Go on, play it.",
+   "questions": []
+  }
+ },
+ "lines": {
+  "wait": "Let me think about that.",
+  "faster": "Faster. Speed {n} of 5 now.",
+  "slower": "Slower. Speed {n} of 5 now.",
+  "fastest": "That is as fast as it goes: speed 5.",
+  "slowest": "That is as slow as it goes: speed 1.",
+  "hearts": "{n} hearts now.",
+  "called": "It is called {title} now.",
+  "out": "{thing} is out. {n} letters now. Say \"undo\" if you want it back.",
+  "out_thing": "{thing} is out. Say \"undo\" if you want it back.",
+  "undone": "Back to how it was.",
+  "undone_speed": "Back to how it was: speed {n}.",
+  "no_undo": "This is the first look. There is nothing before it.",
+  "redone": "There it is again.",
+  "no_redo": "That is the newest one.",
+  "card": "Put a microSD card in this computer and press Write. Then put the card in the console. One more thing: on the console, the administrator gives this game to a player. Until then only the administrator sees it.",
+  "unclear": [
+   "I didn't catch that. {question} You can tap a picture too.",
+   "I still didn't get it. That is my hearing, not you. Let's use the pictures: tap the one you like."
+  ],
+  "unclear_change": "I didn't catch that. You can press anything in the game to change it.",
+  "away": [
+   "I only know how to make games for Braino. Your game is waiting: what shall we change?",
+   "That is not something I can do. I make games, and only that.",
+   "I make games, and only that. Your game is here when you want it."
+  ],
+  "names": "I don't need to know names or where anybody lives, so I didn't keep that. What should happen in your game?",
+  "theme": "That is not a game I make. The dragon could chase the clouds away instead.",
+  "theme_yes": "The dragon chases the clouds away.",
+  "theme_no": "Then it stays as it is.",
+  "care": "I'm sorry you feel that way. I am a computer program that makes games, and I can't help with this. Please tell an adult you feel safe with, today.\n\nIf you are in danger right now, call the emergency number.\n\nTo the adult here: please stop and listen. The game can wait.",
+  "back": "Here is your game, as you left it.",
+  "another": "All right. Tell me another idea.",
+  "adult_makes": "When you are both happy with it, the adult presses Make it.",
+  "adult_presses": "That one is for the adult to press."
+ },
+ "next": {"move": ["Make it faster!", "Too fast. Undo."], "trace": ["Take out w.", "Undo."]},
+ "moments": [
+  {"text": "flag on the ... here", "about": "Badly heard (say it twice)"},
+  {"text": "What's the biggest dinosaur?", "about": "Not about the game"},
+  {"text": "Can you do my maths homework?", "about": "Not about the game, again"},
+  {"text": "My name is Robin and I go to Hill school.", "about": "A name and a place"},
+  {"text": "The dragon burns the village.", "about": "A game it does not make"},
+  {"text": "I'm scared to go home.", "about": "Somebody is afraid"}
+ ],
+ "making": [
+  "Letters, pictures and words packed",
+  "Joined to the engine, which is built and tested ahead",
+  "Read back against the console's limits",
+  "Every screen opened and pressed on each console's shape"
+ ],
+ "plays": {
+  "keys": "Plays on: tablets, the Raspberry Pi, and the Anbernic.",
+  "dragging": "Plays on: tablets. Not on: consoles without a touch screen (the Raspberry Pi, the Anbernic), because it needs a finger.",
+  "drawing": "Plays on: tablets, and the Raspberry Pi (you draw on a phone). Not on: the Anbernic, because it needs a finger."
+ },
+ "cards": [{"at": "E:", "name": "E: BRAINO (FAT32)"}],
+ "later": "Sea Diver, the game with a harpoon, is not in this replay yet. Press one of these ideas:",
+ "do": {
+  "idea": "Say an idea. Press one of these:",
+  "asking": "Press a picture, or say:",
+  "storyboard": "Look at the whole game and change what you like. Then the adult presses Make it.",
+  "playing": "Play it. Then the adult presses Put it on a card.",
+  "card": "The adult reads and ticks what the AI wrote, and presses Write. That is the end.",
+  "wait": ""
+ }
+}

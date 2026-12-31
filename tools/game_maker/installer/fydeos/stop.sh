@@ -27,7 +27,8 @@ ours() {
     [ "$pid" = "$$" ] && continue
     cmd=$(tr '\0' ' ' 2>/dev/null < "$p/cmdline") || continue
     case "$cmd" in
-      *"$DIR/tools/game_maker/maker.py"*|*"$WORK/runtime/llama/"*) echo "$pid" ;;
+      *"$DIR/tools/game_maker/talk_server.py"*|*"$WORK/runtime/llama/"*|*"$WORK/voice/"*) echo "$pid" ;;
+      *"$DIR/tools/game_maker/maker.py"*) echo "$pid" ;;     # an earlier version's page
     esac
   done
 }

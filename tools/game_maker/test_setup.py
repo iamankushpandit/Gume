@@ -86,6 +86,47 @@ def test_a_wrong_file_stops_setup_and_is_deleted():
             server.shutdown()
 
 
+def test_a_busy_site_is_waited_for_and_then_said():
+    asked, waited, answers = [], [], []
+
+    class Busy(Quiet):
+        def do_GET(self):
+            asked.append(self.path)
+            code, headers = answers.pop(0) if answers else (200, {})
+            self.send_response(code)
+            for k, v in headers.items():
+                self.send_header(k, v)
+            self.send_header("Content-Length", str(len(DATA) if code == 200 else 0))
+            self.end_headers()
+            if code == 200:
+                self.wfile.write(DATA)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Busy)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url, real = "http://127.0.0.1:%d/thing.bin" % server.server_address[1], setup.time.sleep
+    setup.time.sleep = waited.append
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            dest, told = Path(tmp) / "thing.bin", []
+            answers[:] = [(429, {"Retry-After": "7"}), (429, {"RateLimit": '"resolvers";r=0;t=42'}), (503, {})]
+            quietly(lambda: setup.fetch(url, dest, len(DATA), SHA, told.append))
+            assert dest.read_bytes() == DATA and len(asked) == 4
+            assert waited == [7, 42, 180], waited
+            assert len(told) == 3 and "asked again in 7 seconds" in told[0], told
+            for given, times in (([(429, {})] * 9, 4), ([(429, {"Retry-After": "4000"})], 1), ([(404, {})], 1)):
+                asked.clear()
+                answers[:] = given
+                try:
+                    quietly(lambda: setup.fetch(url, Path(tmp) / "other.bin", len(DATA), SHA))
+                    raise AssertionError("it went on")
+                except setup.Stopped as e:
+                    assert ("turned this download away" in str(e)) == (given[0][0] == 429), e
+                assert len(asked) == times, (given[0], len(asked))
+    finally:
+        setup.time.sleep = real
+        server.shutdown()
+
+
 def test_run_reports_each_step_and_says_why_it_stopped():
     calls = []
     real_steps, real_status = setup._steps, setup.status

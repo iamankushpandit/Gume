@@ -156,8 +156,11 @@ BRAINO_IMPORT("mark")       void braino_mark(const char* s, int32_t len);
  * tens of milliseconds on a board: once a question, never every frame. API 2. */
 BRAINO_IMPORT("file_read")    int32_t braino_file_read(int32_t file, int32_t at, void* dst, int32_t len);
 
-/* Four slots of at most 512 bytes. A load fills `len` bytes only if that
- * many were saved: give it the same size the save did. A save can be dropped,
+/* Four slots of at most 512 bytes. A load returns `len` whether anything was
+ * saved or not, and fills what was not saved with zeroes, all of it unless
+ * just as many bytes were saved: give it the same size the save did, and to
+ * tell a first time, save a mark that is not 0 with the rest and look for it.
+ * A save can be dropped,
  * and a load find nothing though something was saved: an ESP32 board opens
  * its card only with 17 KB of memory free, 14,520 bytes of them in one block,
  * and the smallest boards have 21 KB for a game when their Wi-Fi is set up. So

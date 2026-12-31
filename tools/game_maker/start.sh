@@ -10,4 +10,4 @@
 
 # Start the game maker on macOS or Linux, after setup.sh.
 HERE=$(cd "$(dirname "$0")" && pwd)
-exec "$HERE/../../.game-maker/runtime/python/bin/python3" "$HERE/maker.py" "$@"
+exec "$HERE/../../.game-maker/runtime/python/bin/python3" "$HERE/talk_server.py" "$@"

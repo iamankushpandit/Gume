@@ -84,6 +84,10 @@ class Recursive(Exception):
     pass
 
 
+class Unreadable(Exception):
+    """Good WebAssembly that wasm3 does not read."""
+
+
 class _Reader:
     def __init__(self, data, at, end):
         self.d, self.at, self.end = data, at, end
@@ -101,6 +105,8 @@ class _Reader:
             shift += 7
             if not b & 0x80:
                 return out
+            if shift > 70:              # 64 bits take ten bytes at the most
+                raise ValueError("a number that never ends")
 
     def skip(self, n):
         self.at += n
@@ -136,6 +142,7 @@ class Game:
         self.types, self.imports, self.funcs = [], [], []
         self.exports, self.bodies, self.names = {}, [], {}
         self.start, self.table = None, []
+        self.by_shape, self.deepest = None, {}      # both filled as they are first asked for
         if data[:8] != b"\0asm\x01\0\0\0":
             raise ValueError("not a WebAssembly file")
         at = 8
@@ -197,6 +204,15 @@ class Game:
                 n = r.leb()
                 self.bodies.append((r.d, r.at, r.at + n))
                 r.skip(n)
+
+    def in_table(self, kind):
+        """The functions of that shape a call through the table may reach."""
+        if self.by_shape is None:
+            self.by_shape = {}
+            for index in set(self.table):
+                if index >= len(self.imports):
+                    self.by_shape.setdefault(self.types[self.type_of(index)], []).append(index)
+        return self.by_shape.get(self.types[kind], ())
 
     def type_of(self, index):
         if index < len(self.imports):
@@ -288,13 +304,17 @@ def _walk(game, index, depth_of):
                 calls(CALL * FRAME + deep, (callee,) + way, nargs)
         elif op == 0x11:                                # call_indirect
             kind = r.leb()
-            r.leb()
+            if r.byte() > 1:        # wasm3 takes a table's number in one byte
+                raise Unreadable("call_indirect")
             best = (0, ())
             if now is not None:
-                for callee in set(game.table):
-                    if callee >= len(game.imports) and game.types[game.type_of(callee)] == game.types[kind]:
+                shape = game.types[kind]
+                if shape not in game.deepest:           # worked out once, however many calls there are
+                    for callee in game.in_table(kind):
                         deep, way = depth_of(callee)
                         best = max(best, (CALL * FRAME + deep, (callee,) + way))
+                    game.deepest[shape] = best
+                best = game.deepest[shape]
             calls(best[0], best[1], game.types[kind][0] + 1, WIDER)
         elif op in (0x01, 0x1A):                        # nop, drop
             pass
@@ -372,6 +392,9 @@ def problem(data):
     except Recursive as why:
         return ("A function of the game calls itself (%s). The console's stack is too small for that: "
                 "use a loop." % why)
+    except Unreadable:
+        return ("No console can read this file: its compiler wrote a call through a pointer to a function "
+                "in a newer way. Compile it with -mcpu=mvp -msign-ext -mmutable-globals.")
     if got["bytes"] <= GAME_DEPTH:
         return None
     return ("The game goes too deep: %s() needs %d bytes of the console's stack and a game may use %d. "
@@ -395,7 +418,7 @@ def main():
             got = measure(data)
             print("%s: %d of %d bytes of stack, in %s%s" % (path, got["bytes"], GAME_DEPTH, got["entry"] or "nothing",
                                                             "".join(" > " + w for w in got["way"])))
-        except Recursive:
+        except (Recursive, Unreadable):
             pass
         if said:
             print("  " + said)

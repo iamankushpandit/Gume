@@ -77,7 +77,7 @@ snapshot() {
 exec_line() { sed -n 's/^Exec="\(.*\)"$/\1/p' "$1"; }
 running() {
   for p in /proc/[0-9]*; do
-    tr '\0' ' ' 2>/dev/null < "$p/cmdline" | grep -q "$DIR/tools/game_maker/maker.py" && return 0
+    tr '\0' ' ' 2>/dev/null < "$p/cmdline" | grep -q "$DIR/tools/game_maker/talk_server.py" && return 0
   done
   return 1
 }
@@ -101,7 +101,7 @@ for e in "$OPEN_ENTRY" "$STOP_ENTRY"; do
   [ -x "$x" ] || fail "$e runs $x, which is not an executable file"
 done
 [ -f "$DATA/icons/hicolor/scalable/apps/braino-game-maker.svg" ] || fail "no launcher icon"
-for f in tools/game_maker/maker.py tools/game_maker/setup.sh wasm/braino.h; do
+for f in tools/game_maker/talk_server.py tools/game_maker/setup.sh wasm/braino.h; do
   [ -f "$DIR/$f" ] || fail "no $f in the installed copy"
 done
 [ -x "$DIR/tools/game_maker/setup.sh" ] || fail "setup.sh lost its executable mode"
@@ -114,7 +114,7 @@ if [ -z "${BRAINO_PYTHON_ARCHIVE:-}" ]; then
 fi
 
 step "2. The installed copy's own tests and checks"
-for t in test_needs.py test_patch.py test_setup.py; do
+for t in test_needs.py test_patch.py test_setup.py test_making.py; do
   "$PY" "$DIR/tools/game_maker/$t" || fail "$t failed in the installed copy"
 done
 for c in check_licenses.py check_identifiers.py; do
@@ -123,38 +123,22 @@ done
 
 step "3. Start it from the launcher's entry, and ask its page"
 sh -c "$(exec_line "$OPEN_ENTRY")"
-state=
-n=0
-while [ $n -lt 30 ]; do
-  sleep 2
-  n=$((n + 1))
-  state=$("$PY" -c 'import sys, urllib.request; print(urllib.request.urlopen(sys.argv[1] + "api/state", timeout=5).read().decode())' "$URL" 2>/dev/null) && break
-  state=
-done
-[ -n "$state" ] || { cat "$WORK/maker.log" 2>/dev/null; fail "the installed game maker's page did not answer"; }
-printf '%s' "$state" | "$PY" -c '
-import json, sys
-s = json.load(sys.stdin)
-if not s.get("installed"):
-    sys.exit("::error::the page does not know it is an installed copy")
-setup = s.get("setup") or {}
-if setup.get("ready") or not setup.get("todo"):
-    sys.exit("::error::the page does not offer the first start")
-for t in setup["todo"]:
-    print("  %-58s %9s  from %s" % (t["what"], t["size"], t["from"]))
-print("First start offers %s in %d downloads; needs %s, %s free"
-      % (setup["total_size"], len(setup["todo"]), setup["needs_size"], setup["free_size"]))
-if not any(t["from"] == "huggingface.co" for t in setup["todo"]):
-    sys.exit("::error::the first start does not list the coding model")
-'
+"$PY" "$DIR/tools/game_maker/installer/ask_page.py" "$URL" \
+  || { cat "$WORK/maker.log" 2>/dev/null; fail "the installed game maker's page is not as it has to be"; }
+[ ! -e "$WORK/voice" ] || fail "opening the page downloaded a voice"
+"$PY" "$DIR/tools/game_maker/maker.py" --no-browser && fail "the older page, which asks for no adult, opens in an installed copy"
 [ ! -e "$WORK/models" ] || fail "asking the page downloaded a model"
 sh -c "$(exec_line "$OPEN_ENTRY")"
 sleep 3
 count=0
 for p in /proc/[0-9]*; do
-  tr '\0' ' ' 2>/dev/null < "$p/cmdline" | grep -q "$DIR/tools/game_maker/maker.py" && count=$((count + 1))
+  tr '\0' ' ' 2>/dev/null < "$p/cmdline" | grep -q "$DIR/tools/game_maker/talk_server.py" && count=$((count + 1))
 done
 [ "$count" = 1 ] || fail "opening it again left $count game makers running, not 1"
+
+for f in engine/bge-choose.wasm console/braino-web.js console/braino-web.wasm console/THIRD-PARTY-LICENSES.txt; do
+  [ -s "$WORK/$f" ] || fail "the installer brought no $f"
+done
 
 step "4. Stop it from the launcher's Stop entry"
 sh -c "$(exec_line "$STOP_ENTRY")"
@@ -162,13 +146,14 @@ if running; then fail "the game maker is still running after Stop"; fi
 grep -q "Ctrl+C to stop" "$WORK/maker.log" || fail "the maker's log is not in $WORK/maker.log"
 
 step "5. Uninstall, keeping the model and the games"
-mkdir -p "$WORK/models" "$WORK/games/apple-count" "$WORK/card/apps/apple-count" "$DIR/wasm/apple-count"
+mkdir -p "$WORK/models" "$WORK/made/20270101-100000/0001" "$WORK/games/apple-count" "$WORK/card/apps/apple-count" "$DIR/wasm/apple-count"
 echo model > "$WORK/models/test.gguf"
+echo '{}' > "$WORK/made/20270101-100000/0001/description.json"
 echo '{}' > "$WORK/games/apple-count/spec.json"
 echo card > "$WORK/card/apps/apple-count/game.wasm"
 echo 'int main(void) { return 0; }' > "$DIR/wasm/apple-count/game.c"
 printf 'n\nn\n' | sh "$DIR/tools/game_maker/installer/fydeos/uninstall.sh"
-want=".game-maker/card/apps/apple-count/game.wasm .game-maker/games/apple-count/spec.json .game-maker/models/test.gguf wasm/apple-count/game.c "
+want=".game-maker/card/apps/apple-count/game.wasm .game-maker/games/apple-count/spec.json .game-maker/made/20270101-100000/0001/description.json .game-maker/models/test.gguf wasm/apple-count/game.c "
 [ "$(remains)" = "$want" ] || fail "kept: $(remains); expected only: $want"
 [ ! -e "$OPEN_ENTRY" ] && [ ! -e "$STOP_ENTRY" ] || fail "the launcher entries are still there"
 

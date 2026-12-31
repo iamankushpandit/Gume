@@ -660,6 +660,14 @@ jobs:
     needs: plan
     uses: ./.github/workflows/card-games.yml
 
+  # The game maker's engine (wasm/engine/): every image built, the example
+  # games played to their ends, then played in Braino (game-engine.yml). It
+  # looks for itself whether the change reaches the engine and leaves the rest
+  # out if not, so it is called on every pull request.
+  game-engine:
+    needs: plan
+    uses: ./.github/workflows/game-engine.yml
+
   # The game maker's two installers, built, installed, started and
   # uninstalled -- for Windows on a Windows runner, for FydeOS and ChromeOS
   # in Debian 12 and 13 containers (game-maker-installer.yml) -- when the
@@ -691,7 +699,7 @@ jobs:
   # check: their names carry the environment, so the set of names changes
   # with the diff, and a ruleset can only wait for names it knows.
   verify:
-    needs: [plan, build, esp32-qemu, host, walk, walk-cards, android, cardgames, gamemaker, card-update]
+    needs: [plan, build, esp32-qemu, host, walk, walk-cards, android, cardgames, game-engine, gamemaker, card-update]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -705,19 +713,20 @@ jobs:
           echo "walk-cards: ${{ needs.walk-cards.result }}"
           echo "android: ${{ needs.android.result }}"
           echo "cardgames: ${{ needs.cardgames.result }}"
+          echo "game-engine: ${{ needs.game-engine.result }}"
           echo "gamemaker: ${{ needs.gamemaker.result }}"
           echo "card-update: ${{ needs.card-update.result }}"
           # plan must succeed. build may be skipped (nothing needed
           # building), and esp32-qemu with it; host runs on every pull request, and is skipped only
           # if plan failed; android is skipped when the diff does not reach
           # the PC build. walk and walk-cards may be skipped only when plan
-          # said that there is nothing to walk. cardgames and
-          # card-update run on every pull request. gamemaker is skipped when the change does
+          # said that there is nothing to walk. cardgames,
+          # game-engine and card-update run on every pull request. gamemaker is skipped when the change does
           # not reach the game maker. None may fail or be cancelled.
           [ "${{ needs.plan.result }}" = "success" ] || exit 1
           [ "${{ needs.walk.result }}" = "success" ] || [ "${{ needs.plan.outputs.walk }}" = "none" ] || exit 1
           [ "${{ needs.walk-cards.result }}" = "success" ] || [ "${{ needs.plan.outputs.walk }}" = "none" ] || exit 1
-          for result in "${{ needs.build.result }}" "${{ needs.esp32-qemu.result }}" "${{ needs.host.result }}" "${{ needs.walk.result }}" "${{ needs.walk-cards.result }}" "${{ needs.android.result }}" "${{ needs.cardgames.result }}" "${{ needs.gamemaker.result }}" "${{ needs.card-update.result }}"; do
+          for result in "${{ needs.build.result }}" "${{ needs.esp32-qemu.result }}" "${{ needs.host.result }}" "${{ needs.walk.result }}" "${{ needs.walk-cards.result }}" "${{ needs.android.result }}" "${{ needs.cardgames.result }}" "${{ needs.game-engine.result }}" "${{ needs.gamemaker.result }}" "${{ needs.card-update.result }}"; do
             case "$result" in
               success|skipped) ;;
               *) exit 1 ;;

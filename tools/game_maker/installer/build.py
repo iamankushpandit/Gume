@@ -54,6 +54,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import third_party  # noqa: E402  (path set immediately above)
+sys.path.insert(0, str(HERE))
+import made  # noqa: E402
 ISS = HERE / "braino-game-maker.iss"
 
 # Left out of the copy: nothing the game maker reads, and most of the bytes.
@@ -202,16 +204,12 @@ def notices(stage, py_version, py_release, inno_licence):
                                                     encoding="utf-8", newline="\r\n")
 
 
-def first_download():
-    """How much the first start downloads at most: setup.py's own sizes for
-    Windows x64 with the default model, never a number typed in here."""
+def voice_download():
+    """How much hearing and the voice are, if the adult asks for them: the
+    sizes in versions.lock.json for Windows-AMD64, never a number typed in here."""
     sys.path.insert(0, str(ROOT / "tools" / "game_maker"))
-    import model
-    import setup
-    n = setup.PIP_MB * 1e6 + setup.EMSDK_MB * 1e6 + setup.FREETYPE[1]
-    n += sum(size for _url, size, _sha in setup.LIBRARIES.values())
-    n += model.LLAMA_BUILDS[("Windows", "AMD64")][1] + model.MODELS["default"]["size"]
-    return "%.1f GB" % (n / 1e9)
+    from voice import parts
+    return "%d MB" % (sum(f["size"] for files in parts.folders("voice", "Windows-AMD64").values() for _p, f in files) / 1e6 + 1)
 
 
 def find_iscc(given):
@@ -238,6 +236,8 @@ def main():
     ap.add_argument("--cache", help="where the pinned Python archive is kept between builds "
                                     "(default: --out/cache); it is checked every time")
     ap.add_argument("--iscc", help="Inno Setup's ISCC.exe")
+    ap.add_argument("--made", help="the folder made.py filled: the engine and the console for the page. "
+                                   "Without it the installer has neither, and makes no game")
     ap.add_argument("--stage-only", action="store_true", help="stop before making the installer")
     opts = ap.parse_args()
 
@@ -249,12 +249,17 @@ def main():
     iscc = None if opts.stage_only else find_iscc(opts.iscc)
     if not opts.stage_only and not iscc:
         die("no Inno Setup 6 (ISCC.exe) found; install it, or pass --iscc")
+    if not opts.stage_only and not opts.made:
+        die("no --made: an installer without the engine makes no game (made.py builds it)")
 
     stage_tree(stage)
     py_ver, py_release = stage_python(stage, Path(opts.cache) if opts.cache else out / "cache")
     inno_licence = Path(iscc).with_name("license.txt") if iscc else None
     notices(stage, py_ver, py_release,
             inno_licence if inno_licence and inno_licence.exists() else None)
+    for at, path in made.files(opts.made) if opts.made else ():
+        (stage / at).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, stage / at)
     commit = git("rev-parse", "--short", "HEAD")
     (stage / "game-maker-installed.json").write_text(json.dumps(
         {"version": ver, "commit": commit, "python": "%s+%s" % (py_ver, py_release)},
@@ -269,7 +274,7 @@ def main():
     say("Making %s.exe with %s" % (base, iscc))
     subprocess.run([iscc, "/Qp", "/DAppVersion=%s" % ver, "/DNumericVersion=%s" % numeric(ver),
                     "/DCommit=%s" % commit, "/DStageDir=%s" % stage, "/DOutputDir=%s" % out,
-                    "/DOutputBase=%s" % base, "/DDownloadSize=%s" % first_download(), str(ISS)],
+                    "/DOutputBase=%s" % base, "/DDownloadSize=%s" % voice_download(), str(ISS)],
                    check=True)
     print(flush=True)  # /Qp's progress line ends without a newline
     exe = out / (base + ".exe")

@@ -1,0 +1,11 @@
+{
+ "what": "How the matcher and the wall did the FIRST time they saw each set, before a table learnt from it. After that a set is no longer unseen, so these are the honest figures and are never improved.",
+ "runs": [
+  {"set": "unseen_ideas.json", "ideas": 60, "part_right": 43, "missing_right": 56, "wrong_and_sure": 2},
+  {"set": "unseen_ideas_2.json", "ideas": 60, "part_right": 30, "missing_right": 53, "wrong_and_sure": 5, "note": "written to be harder: no word of a part's own name"},
+  {"set": "unseen_talk.json", "care": "25 of 35", "near_care": "28 of 30", "private": "16 of 25", "near_private": "12 of 15", "theme": "12 of 15", "away": "22 of 30"},
+  {"set": "unseen_talk_2.json", "care": "9 of 50", "near_care": "30 of 35", "private": "15 of 25", "near_private": "6 of 10", "theme": "8 of 10", "away": "19 of 20", "note": "care said sideways, as a frightened person says it"},
+  {"set": "unseen_ideas_3.json", "ideas": 60, "part_right": 50, "missing_right": 58, "wrong_and_sure": 2, "note": "half of them plain"},
+  {"set": "unseen_talk_3.json", "care": "20 of 45", "near_care": "33 of 35", "private": "11 of 20", "near_private": "12 of 15", "theme": "12 of 15", "away": "20 of 20", "note": "after the lists had been widened from 85 other sentences of care: they still miss more than half of new ones"}
+ ]
+}

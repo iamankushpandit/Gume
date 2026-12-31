@@ -74,15 +74,15 @@ def python_pin():
     return release, ver
 
 
-def payload(ref, version, commit, when):
-    """The repository at ref, without build.LEFT_OUT, plus the marker, as one
-    .tar.gz. Read from git's own tar, so every file keeps the mode git has for
+def payload(ref, version, commit, when, platform="fydeos", extra=()):
+    """The repository at ref, without build.LEFT_OUT, plus the marker and what
+    made.files() names, as one .tar.gz. Read from git's own tar, so every file keeps the mode git has for
     it whatever this computer's file system can hold."""
     spec = ["."] + [":(exclude)%s" % d for d in build.LEFT_OUT]
     tree = subprocess.run(["git", "archive", "--format=tar", ref, "--", *spec], cwd=ROOT,
                           capture_output=True, check=True).stdout
     release, py_ver = python_pin()
-    marker = json.dumps({"version": version, "commit": commit, "platform": "fydeos",
+    marker = json.dumps({"version": version, "commit": commit, "platform": platform,
                          "python": "%s+%s" % (py_ver, release)}, indent=1).encode() + b"\n"
     out = io.BytesIO()
     count = 0
@@ -95,10 +95,11 @@ def payload(ref, version, commit, when):
                 member.pax_headers = {}
                 dest.addfile(member, src.extractfile(member) if member.isreg() else None)
                 count += member.isreg()
-            info = tarfile.TarInfo("game-maker-installed.json")
-            info.size, info.mode, info.mtime = len(marker), 0o644, when
-            dest.addfile(info, io.BytesIO(marker))
-            count += 1
+            for name, data in [("game-maker-installed.json", marker)] + [(at, p.read_bytes()) for at, p in extra]:
+                info = tarfile.TarInfo(name)
+                info.size, info.mode, info.mtime = len(data), 0o644, when
+                dest.addfile(info, io.BytesIO(data))
+                count += 1
     return out.getvalue(), count
 
 
@@ -114,16 +115,12 @@ def head(version, commit, digest):
     return text.replace("@PAYLOAD_LINE@", str(lines)).encode("utf-8")
 
 
-def first_download():
-    """How much the first start downloads at most on Linux x86_64 with the
-    usual model: setup.py's own sizes, never a number typed in here."""
+def voice_download():
+    """How much hearing and the voice are, if the adult asks for them: the
+    sizes in versions.lock.json for Linux-x86_64, never a number typed in here."""
     sys.path.insert(0, str(ROOT / "tools" / "game_maker"))
-    import model
-    import setup
-    n = setup.PIP_MB * 1e6 + setup.EMSDK_MB * 1e6 + setup.FREETYPE[1]
-    n += sum(size for _url, size, _sha in setup.LIBRARIES.values())
-    n += model.LLAMA_BUILDS[("Linux", "x86_64")][1] + model.MODELS["default"]["size"]
-    return "%.1f GB" % (n / 1e9)
+    from voice import parts
+    return "%d MB" % (sum(f["size"] for files in parts.folders("voice", "Linux-x86_64").values() for _p, f in files) / 1e6 + 1)
 
 
 def main():
@@ -132,6 +129,8 @@ def main():
     ap.add_argument("--ref", default="HEAD",
                     help="the commit to pack (default HEAD); `git stash create` names one "
                          "with uncommitted changes in it, to try them")
+    ap.add_argument("--made", help="the folder made.py filled: the engine and the console for the page; "
+                                   "without it the game maker makes no game")
     opts = ap.parse_args()
 
     version = build.version()
@@ -141,7 +140,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
 
     say("The repository at %s, without %s" % (commit, ", ".join(build.LEFT_OUT)))
-    data, count = payload(opts.ref, version, commit, when)
+    data, count = payload(opts.ref, version, commit, when, extra=build.made.files(opts.made) if opts.made else ())
     digest = hashlib.sha256(data).hexdigest()
     say("The game maker: %d files, %.1f MB packed, sha256 %s" % (count, len(data) / 1e6, digest))
 
@@ -153,7 +152,7 @@ def main():
     (out / (name + ".sha256")).write_text("%s  %s\n" % (whole, name), encoding="utf-8",
                                           newline="\n")
     say("%s: %.1f MB, sha256 %s" % (name, script.stat().st_size / 1e6, whole))
-    say("Its first start downloads at most %s on x86_64 with the usual model." % first_download())
+    say("Hearing and the voice are %s more on x86_64, if the adult asks for them." % voice_download())
     return 0
 
 

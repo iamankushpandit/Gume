@@ -86,6 +86,40 @@ def which(name):
     return shutil.which(name, path=tool_env()["PATH"])
 
 
+def patiently(do):
+    """do(), tried again for a second while Windows says no: it lets nobody
+    open or replace a file at the moment another program is replacing it."""
+    until = time.monotonic() + 1
+    while True:
+        try:
+            return do()
+        except PermissionError:
+            if not IS_WINDOWS or time.monotonic() > until:
+                raise
+            time.sleep(.01)
+
+
+def write_text(path, text):
+    write_bytes(path, text.encode("utf-8"))
+
+
+def write_bytes(path, data):
+    """A small file written whole or not at all: beside itself first, then in
+    its place. A full disk or a power cut leaves the one that was there."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(path.name + ".part")
+    try:
+        with open(part, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        patiently(lambda: part.replace(path))
+    except OSError:
+        part.unlink(missing_ok=True)
+        raise
+
+
 def no_window():
     if IS_WINDOWS:
         return {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
@@ -118,17 +152,12 @@ def console_never_pauses():
 _jobs = []      # held open for the life of this process, never closed by hand
 
 
-def ends_with_this_process(proc):
-    """On Windows, end proc when this process ends, however it ends.
-
-    Closing start-windows.cmd's window ends the maker without a Ctrl+C, so
-    nothing it would run on the way out runs, and a model server started
-    with no window of its own would go on holding its 5 GB of memory with
-    nothing left to stop it. A job object that kills what is in it when its
-    last handle closes does it: Windows closes the handle as this process
-    ends. Elsewhere the maker's own stop() is the answer it always was."""
+def _job(proc, memory=0, seconds=0):
+    """A Windows job object with proc in it, which ends everything in it when
+    its last handle closes, and past so much memory or processor time. None
+    where there is no such thing."""
     if not IS_WINDOWS:
-        return
+        return None
     import ctypes
     from ctypes import wintypes
 
@@ -149,13 +178,72 @@ def ends_with_this_process(proc):
     kernel32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p,
                                                  wintypes.DWORD]
     kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
     job = kernel32.CreateJobObjectW(None, None)
     info = Extended()
     info.BasicLimitInformation.LimitFlags = 0x2000          # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-    if not (job and kernel32.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info))
-            and kernel32.AssignProcessToJobObject(job, int(proc._handle))):
-        return                                              # no worse than before
-    _jobs.append(job)
+    if memory:
+        info.BasicLimitInformation.LimitFlags |= 0x200      # JOB_OBJECT_LIMIT_JOB_MEMORY
+        info.JobMemoryLimit = memory
+    if seconds:
+        info.BasicLimitInformation.LimitFlags |= 0x4        # JOB_OBJECT_LIMIT_JOB_TIME
+        info.BasicLimitInformation.PerJobUserTimeLimit = int(seconds * 1e7)
+    if job and kernel32.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info)) \
+            and kernel32.AssignProcessToJobObject(job, int(proc._handle)):
+        return job
+    if job:
+        kernel32.CloseHandle(job)
+    return None
+
+
+def ends_with_this_process(proc):
+    """On Windows, end proc when this process ends, however it ends.
+
+    Closing start-windows.cmd's window ends the maker without a Ctrl+C, so
+    nothing it would run on the way out runs, and a model server started
+    with no window of its own would go on holding its 5 GB of memory with
+    nothing left to stop it. Windows closes the job's handle as this process
+    ends, and that ends the server. Elsewhere the maker's own stop() is the
+    answer it always was."""
+    job = _job(proc)
+    if job:
+        _jobs.append(job)
+
+
+def limited(proc, memory, seconds):
+    """Hold proc, and what it starts, to so much memory and processor time on
+    Windows; elsewhere the shell that starts it does (walls.run). What it
+    returns goes to end_all()."""
+    job = _job(proc, memory, seconds)
+    if IS_WINDOWS and not job and proc.poll() is None:
+        proc.kill()
+        proc.wait()
+        raise OSError("a limit could not be set on a program")
+    return job
+
+
+def end_all(proc, job):
+    """End proc and everything it started, if anything of it still runs."""
+    if job:
+        import ctypes
+        from ctypes import wintypes
+        close = ctypes.WinDLL("kernel32").CloseHandle
+        close.argtypes = [wintypes.HANDLE]
+        close(job)
+    elif not IS_WINDOWS:
+        import signal
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+    if proc.poll() is None:
+        proc.kill()
+    proc.wait()
+
+
+class Cancelled(BaseException):
+    """The person pressed Stop. It is raised by whatever the work reports to,
+    and is no Exception, so nothing on the way takes it for a fault."""
 
 
 def run(argv, log, timeout=None, cwd=None, env=None, quiet=False):
@@ -175,15 +263,20 @@ def run(argv, log, timeout=None, cwd=None, env=None, quiet=False):
         return 127, ""
     lines = []
     start = time.time()
-    for line in proc.stdout:
-        line = line.rstrip("\r\n")
-        lines.append(line)
-        if not quiet:
-            log(line)
-        if timeout and time.time() - start > timeout:
-            proc.kill()
-            lines.append("(stopped after %d s)" % timeout)
-            break
+    try:
+        for line in proc.stdout:
+            line = line.rstrip("\r\n")
+            lines.append(line)
+            if not quiet:
+                log(line)
+            if timeout and time.time() - start > timeout:
+                proc.kill()
+                lines.append("(stopped after %d s)" % timeout)
+                break
+    except Cancelled:
+        proc.kill()
+        proc.wait()
+        raise
     return proc.wait(), "\n".join(lines)
 
 

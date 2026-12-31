@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -21,6 +22,7 @@ import host      # noqa: E402
 import wasm_budget  # noqa: E402
 import wasm_depth  # noqa: E402  (tools/wasm_depth.py; card.py puts tools/ on the path)
 import scaffold  # noqa: E402
+import walls     # noqa: E402
 
 ROOT = card.ROOT
 SPEC = {"title": "Zz Test Game", "subtitle": "Press the thing.", "blurb": "Press the thing to score.",
@@ -140,6 +142,31 @@ def test_what_a_console_would_refuse_is_said():
     assert any("memory" in p.lower() for p in big)
 
 
+def test_a_small_file_cannot_keep_the_maker_busy():
+    """Each of these took from seconds to hours; none may take two."""
+    def soon(data, says):
+        t = time.monotonic()
+        try:
+            got = " ".join(card.problems_in(_inspect(data)))
+        except card.CardError as e:
+            got = str(e)
+        assert time.monotonic() - t < 2 and says in got, (says, got, time.monotonic() - t)
+    head = b"\0asm\x01\0\0\0"
+    soon(head + b"\x06\x02\xff\x07" * 14000 + b"\x0b" * 8000, "damaged")      # one part, again and again
+    soon(head + b"\x06\x02\xff\x07" * 260000, "a console reads at most")     # more than any console reads
+    soon(_module() + _section(1, _leb(0)), "damaged")                       # out of order
+    soon(head + b"\x01\x7f\x00", "damaged")                                 # longer than the file
+    # Four thousand calls through a table of a thousand functions.
+    n, calls = 1000, 4000
+    call = b"\x41\x00\x11\x00\x00"
+    bodies = [b"\x00\x0b"] * n + [b"\x00" + call * calls + b"\x0b"]
+    soon(head + _section(1, _leb(1) + b"\x60\x00\x00") + _section(3, _leb(n + 1) + b"\x00" * (n + 1))
+         + _section(4, _leb(1) + b"\x70\x00" + _leb(n)) + _section(5, b"\x01\x01\x01\x01")
+         + _section(7, _leb(1) + _name("init") + b"\x00" + _leb(n))
+         + _section(9, _leb(1) + b"\x00\x41\x00\x0b" + _leb(n) + b"".join(_leb(i) for i in range(n)))
+         + _section(10, _leb(n + 1) + b"".join(_leb(len(b)) + b for b in bodies)), "too deep")
+
+
 def test_too_deep_a_game_is_not_packed():
     """The limit src/wasm/WasmDepth.h states, from both sides, and what costs
     nothing: a way not taken together with another, and a loop's turns."""
@@ -201,6 +228,12 @@ def test_validate():
     assert scaffold.validate(dict(SPEC, blurb="a = b"))
 
 
+def test_a_name_windows_keeps_is_not_a_game():
+    for title in ("Con", "aux", "Nul", "COM1", "Lpt 9"):
+        got = scaffold.validate({"title": title, "subtitle": "A game.", "blurb": "A game.", "idea": "x"})
+        assert any("Windows keeps" in p for p in got), (title, got)
+
+
 def test_the_notice_survives_the_model():
     body = '#include "../braino.h"\nstatic int a;\n'
     with_it = scaffold.with_notice("wasm/zz/zz.c", body)
@@ -218,6 +251,38 @@ def test_source_rules():
     bad = '#include <string.h>\n#include "../braino.h"\nBRAINO_EXPORT("init") void init(void) {}\n'
     found = agent.source_problems(bad)
     assert any("string.h" in p for p in found) and any("frame" in p for p in found)
+
+
+def test_a_number_that_never_ends_is_damage():
+    """At once: 200 KB of it took twelve seconds to be read as one number. (A
+    file of more than 64 KB is refused by its size, before it is read.)"""
+    started = time.process_time()
+    for data in (b"\0asm\x01\0\0\0\x02" + b"\xff" * 60000, _module() + b"\0" + b"\xff" * 60000):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "g.wasm"
+            path.write_bytes(data)
+            try:
+                card.inspect(path)
+            except card.CardError as e:
+                assert "damaged" in str(e)
+            else:
+                raise AssertionError("it was read")
+    # Each of the two readers by itself, because the first hides the other's loss.
+    for read in (lambda: card._leb(b"\xff" * 1000000, 0), lambda: wasm_depth._Reader(b"\xff" * 1000000, 0, 1000000).leb()):
+        try:
+            read()
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("it was read")
+    assert time.process_time() - started < 2
+
+
+def test_a_typesetters_signs_are_made_plain():
+    """A model writes them in comments; a source may hold none."""
+    answer = "```c\n// Tap \u2014 it\u2019s \u201cfun\u201d\u2026\nBRAINO_EXPORT(\"frame\")\n```"
+    assert walls.problems(agent.parse_source(answer))
+    assert walls.problems(agent.parse_source(agent.plain_letters(answer))) == []
 
 
 def test_parse_source():
@@ -308,6 +373,22 @@ def test_the_brief_names_only_real_calls():
         assert re.search(r"\b%s\b" % call, header), "%s is not in wasm/braino.h" % call
     for cue in set(re.findall(r"\bBRAINO_[A-Z_]+\b", brief)) - {"BRAINO_EXPORT"}:
         assert cue in header, "%s is not in wasm/braino.h" % cue
+
+
+
+def test_a_call_no_console_can_read_is_refused():
+    """The table's number of call_indirect in five bytes, as a newer clang
+    writes it: wasm3 says "LEB encoded value overflow" and plays nothing."""
+    def section(kind, body):
+        return bytes([kind, len(body)]) + body
+
+    def module(table):
+        code = b"\x00\x41\x00\x11\x00" + table + b"\x0b"
+        return b"\0asm\1\0\0\0" + section(1, b"\1\x60\0\0") + section(3, b"\2\0\0") + section(4, b"\1\x70\0\1") \
+            + section(7, b"\1\5frame\0\0") + section(9, b"\1\0\x41\0\x0b\1\1") \
+            + section(10, b"\2" + bytes([len(code)]) + code + b"\2\0\x0b")
+    assert wasm_depth.problem(module(b"\0")) is None
+    assert "No console can read this file" in wasm_depth.problem(module(b"\x80\x80\x80\x80\0"))
 
 
 if __name__ == "__main__":

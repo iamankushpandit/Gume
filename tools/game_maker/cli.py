@@ -17,7 +17,9 @@
     python tools/game_maker/cli.py build <id>
         compile it, read the file, pack .game-maker/card/apps/<id>/
     python tools/game_maker/cli.py test <id>
-        open it in the PC build on every shape of console (host.py)
+        open it in the PC build on every shape of console (host.py); passes
+        only where every shape did what the listing asks, and tells a game's
+        problem apart from a test that could not be made
     python tools/game_maker/cli.py card <id> --to <folder>
         pack apps/<id>/ under <folder>: a card's top folder, say
     python tools/game_maker/cli.py remove <id>
@@ -27,6 +29,7 @@ steps one at a time. The page (maker.py) calls the same functions.
 """
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -35,6 +38,7 @@ sys.path.insert(0, str(HERE))
 
 import card      # noqa: E402
 import host      # noqa: E402
+import local     # noqa: E402
 import needs as needs_mod  # noqa: E402
 import scaffold  # noqa: E402
 
@@ -77,20 +81,20 @@ def cmd_build(args):
 
 
 def cmd_test(args):
+    if args.program:
+        os.environ["BRAINO_HOST_BIN"] = os.path.abspath(args.program)
+    if args.out:            # everything this run makes, so that two can run at once
+        local.WORK = Path(args.out).resolve()
+        card.CARD = local.WORK / "card"
+        host.RUNS, host.SHOTS = local.WORK / "runs", local.WORK / "preview"
     spec = scaffold.load_spec(args.id)
     problems, _dest = card.build(spec, scaffold.source_path(args.id))
     if problems:
         print("\n".join(problems))
         return 1
     result = host.test(spec, print)
-    played = sum(1 for r in result["runs"] if r["result"] == "played")
-    dimmed = sum(1 for r in result["runs"] if r["result"] == "dimmed")
-    failed = sum(1 for r in result["runs"] if r["result"] == "failed")
-    print("%d shapes: %d played, %d shown dimmed as the listing asks, %d failed"
-          % (len(result["runs"]), played, dimmed, failed))
-    for p in result["problems"]:
-        print(p)
-    return 1 if result["problems"] else 0
+    print("\n".join(host.report(result)))
+    return 1 if result["problems"] or result["faults"] else 0
 
 
 def cmd_card(args):
@@ -122,6 +126,9 @@ def main(argv=None):
     for name, fn in (("build", cmd_build), ("test", cmd_test), ("remove", cmd_remove)):
         p = sub.add_parser(name)
         p.add_argument("id")
+        if name == "test":
+            p.add_argument("--program", help="the PC build to open it in, instead of the maker's own")
+            p.add_argument("--out", help="a folder for everything the test makes, instead of .game-maker")
         p.set_defaults(fn=fn)
     p = sub.add_parser("card")
     p.add_argument("id")

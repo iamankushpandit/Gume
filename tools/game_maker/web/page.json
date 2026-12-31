@@ -1,0 +1,181 @@
+{
+ "note": "The page's own words, and the order of what is on it. What the maker says is not here: those sentences come from the talk.",
+ "words": {
+  "name": "Braino Game Maker",
+  "tagline": "Say an idea. Play it. Put it on a card.",
+  "skip": "Skip to the talk",
+  "new": "New game", "voice_on": "Voice on", "voice_off": "Voice off", "voice_play": "Hear it",
+  "hold": "Hold to talk", "listening": "Listening. Let go when you are done.", "latched": "Listening. Press again when you are done.", "hearing": "One moment.",
+  "mic_no": "This computer cannot hear just now. Type it or tap a picture.",
+  "mic_rest": "The talk button rests for this one question. It is back for the next.",
+  "type": "Or type it here", "send": "Send",
+  "kept": "The sound of your voice is not kept, and nothing leaves this computer.",
+  "kept_ours": "What you say now goes into the game. Nothing leaves this computer.",
+  "heard": "I heard", "fix": "Not what you said? Change it", "cut": "left out",
+  "says": "The maker says",
+  "not_sure": "Not sure? Tap a picture.",
+  "understood": "Understood",
+  "make": "Make it", "card": "Put it on a card", "show_me": "Show me the whole game now", "go_on": "Go on with the game", "instead": "Do that", "country": "Where you are", "country_none": "Choose a country", "emergency": "The emergency number", "emergency_none": "Call the emergency number of your country.", "fetch_no": "That did not work. The game can still be made: type, or tap a picture.", "not_kept": "This version could not be kept on this computer. Is its disk full?", "back": "Back to the game", "change": "Change something",
+  "undo": "Undo", "redo": "Redo",
+  "stage": "Your game", "stage_on": "Shown on", "stage_keys": "The game. Arrow keys move, Enter presses, Tab leaves.", "stage_says": "On the screen",
+  "looking": "You are looking at one screen.", "play_again": "Play from the start",
+  "whole": "The whole game", "so_far": "Your game so far", "press": "Press anything to change it.",
+  "save": "Save", "close": "Close", "out": "Take it out", "earlier": "Move earlier", "later": "Move later", "add": "Add", "none": "None",
+  "model": "written by the AI, not read yet",
+  "ask_player": "Ask your player:",
+  "slots": "The words in [ ] turn into numbers while somebody plays.",
+  "saved": "Saved as version {n}: {label}. Nothing else changed.",
+  "saved_with": "Saved as version {n}: {label}. What comes at you was changed to suit it.",
+  "versions": "Every change is kept", "version_now": "now",
+  "find": "Look for one: cat, moon, car", "no_such": "There is no picture of that. You can draw it.", "pictures": "Pick a picture", "draw": "Draw one", "draw_help": "Press a square to colour it. With keys: the arrows move, Space colours.", "rub": "Rub out", "use": "Use this picture", "no_picture": "No picture",
+  "lost_touch": "The page lost touch with the game maker on this computer. It tries again by itself. If this stays, start the game maker again.",
+  "failed": "That did not work. Nothing was changed."
+ },
+ "colours": [
+  {"name": "night", "hex": "#101839"}, {"name": "ink", "hex": "#181829"}, {"name": "white", "hex": "#ffffff"}, {"name": "sun", "hex": "#ffd600"},
+  {"name": "orange", "hex": "#ff9518"}, {"name": "red", "hex": "#e63839"}, {"name": "pink", "hex": "#ff8dbd"}, {"name": "violet", "hex": "#9c55cd"},
+  {"name": "indigo", "hex": "#4a50a4"}, {"name": "blue", "hex": "#2975de"}, {"name": "sky", "hex": "#7bd2f6"}, {"name": "teal", "hex": "#18a59c"},
+  {"name": "green", "hex": "#39b25a"}, {"name": "leaf", "hex": "#209541"}, {"name": "sand", "hex": "#eedeb4"}, {"name": "grey", "hex": "#9c9da4"}
+ ],
+ "shapes": [
+  {"key": "small", "name": "2.8-inch board", "w": 320, "h": 210, "bar": 30, "how": "touch"},
+  {"key": "large", "name": "4-inch board", "w": 480, "h": 280, "bar": 40, "how": "touch"},
+  {"key": "upright", "name": "Held upright", "w": 240, "h": 290, "bar": 30, "how": "touch"},
+  {"key": "tablet", "name": "Tablet", "w": 512, "h": 336, "bar": 48, "how": "touch"},
+  {"key": "hand", "name": "Handheld with keys", "w": 320, "h": 210, "bar": 30, "how": "keys", "lacks": ["drawing", "dragging"]},
+  {"key": "tv", "name": "Television", "w": 426, "h": 210, "bar": 30, "how": "keys", "lacks": ["dragging"]}
+ ],
+ "keys_only": "This console has keys and no touch, so it shows this game dimmed.",
+ "hints": {
+  "trace": "Follow the dots with your finger, or hold the mouse button and draw.",
+  "side to side": "Slide your finger, or hold the mouse button and move.",
+  "follow finger": "Put your finger on the game and move it, or hold the mouse button and move.",
+  "tap to rise": "Tap the game to go up.",
+  "tap to jump": "Tap the game to jump."
+ },
+ "pages": {"start": "Start", "play": "Play", "right": "After a right one", "wrong": "After a wrong one", "between": "Between stages", "end": "Won", "lost": "Lost"},
+ "pages_trace": {"play": "Trace", "right": "After each letter", "end": "End"},
+ "page_button": "Button",
+ "slots": {"title": "name", "score": "count", "goal": "goal", "lives": "hearts", "stage": "stage", "best": "best", "time": "clock", "n": "number", "of": "how many", "it": "letter"},
+ "early": ["screens", "names", "parts", "versions"],
+ "whole": ["screens", "parts", "numbers", "names", "look", "sounds", "versions", "plays"],
+ "titles": {"screens": "Every screen", "numbers": "Numbers", "names": "Name and words", "look": "Colours", "sounds": "Sounds", "plays": "Where it plays"},
+ "part_names": {"choose": "questions to answer", "trace": "tracing", "move": "things that move", "board": "a board to walk on", "cards": "pairs to find", "story": "a story with choices", "beat": "a beat to follow", "sort": "sorting"},
+ "names": [
+  {"path": "/title", "label": "Name", "max": 23},
+  {"path": "/subtitle", "label": "Under the name", "max": 39},
+  {"path": "/blurb", "label": "What it is, in one line", "max": 55}
+ ],
+ "look": [{"path": "/look/ground", "label": "Background"}, {"path": "/look/accent", "label": "Title and buttons"}, {"path": "/look/ink", "label": "Words"}, {"path": "/move/ground", "label": "The ground"}],
+ "sounds": {
+  "rows": [{"path": "/sounds/good", "label": "Something good"}, {"path": "/sounds/bad", "label": "Something bad"}, {"path": "/sounds/win", "label": "Won"}, {"path": "/sounds/lose", "label": "Lost"}],
+  "of": [["none", "no sound"], ["tap", "a tap"], ["select", "a click"], ["correct", "a bright note"], ["wrong", "a low note"], ["coin", "a coin"], ["level up", "a rising tune"], ["victory", "a tune for winning"], ["game over", "a tune for losing"]]
+ },
+ "numbers": [
+  {"path": "/numbers/goal", "label": "Points to win", "min": 0, "max": 50, "zero": "no goal", "only": ["choose", "move", "beat", "sort"]},
+  {"path": "/numbers/lives", "label": "Hearts", "min": 0, "max": 9, "zero": "no hearts", "only": ["choose", "move", "board", "cards", "beat", "sort"]},
+  {"path": "/numbers/speed", "label": "Speed", "min": 1, "max": 5, "only": ["move", "board", "beat"]},
+  {"path": "/numbers/harder", "label": "While you play it gets", "of": [["none", "no harder"], ["faster", "faster"], ["more", "fuller"], ["both", "faster and fuller"]], "only": ["move", "beat"]},
+  {"path": "/numbers/seconds", "label": "Clock", "min": 0, "max": 300, "step": 5, "zero": "no clock", "unit": " seconds", "only": ["choose", "trace", "move", "board", "cards", "beat", "sort"]},
+  {"path": "/numbers/stages", "label": "Stages", "min": 1, "max": 9, "only": ["move", "beat"]}
+ ],
+ "parts": {
+  "trace": {
+   "settings": [
+    {"path": "/trace/round", "label": "Letters in one go", "min": 1, "max": 40},
+    {"path": "/trace/care", "label": "How exact the tracing must be", "of": [[1, "gentle"], [2, "careful"], [3, "exact"]]},
+    {"path": "/trace/guide", "label": "Help on the letter", "of": [["dots", "dots to follow"], ["arrow", "an arrow"], ["none", "none"]]}
+   ],
+   "lists": [{"path": "/trace/items", "title": "Letters and words", "letter": "glyph", "chip": ["word"], "new": {"glyph": "a"}, "fields": [
+    {"key": "glyph", "label": "Letter", "max": 4}, {"key": "word", "label": "Word", "max": 24, "may": true}, {"key": "picture", "label": "Picture", "kind": "picture", "may": true}]}],
+   "note": "The letter shapes are Braino's own joined writing. Some French schools write a few letters differently, and no teacher has checked them yet."
+  },
+  "move": {
+   "singles": [{"path": "/move/throw", "title": "What you throw", "fields": [{"key": "name", "label": "Name", "max": 16}, {"key": "picture", "label": "Picture", "kind": "picture"}, {"key": "way", "label": "It flies", "of": [["up", "up"], ["down", "down"], ["right", "to the right"]]}, {"key": "many", "label": "How many at once", "min": 1, "max": 3}]}, {"path": "/move/power", "title": "The power", "fields": [{"key": "does", "label": "It", "of": [["throw more", "throws two more at once"], ["slow", "makes everything slow"], ["safe", "keeps you safe"]]}, {"key": "seconds", "label": "How long it lasts", "min": 3, "max": 20, "unit": " seconds"}]}],
+ "settings": [{"path": "/move/steer", "label": "How you move", "of": [["side to side", "side to side"], ["follow finger", "wherever your finger goes"], ["tap to rise", "up when you tap"], ["tap to jump", "a jump when you tap"]]}],
+   "lists": [{"path": "/move/things", "title": "Who and what is in it", "chip": ["name"], "says": true, "new": {"name": "Star", "picture": "star", "moves": "falls", "touch": "point", "many": 2, "big": 1}, "fields": [
+    {"key": "name", "label": "Name", "max": 16}, {"key": "picture", "label": "Picture", "kind": "picture"},
+    {"key": "moves", "label": "It", "of": [["player", "is you"], ["still", "stays still"], ["falls", "falls"], ["rises", "rises"], ["across", "goes across"], ["along", "comes along the ground"], ["chases", "chases you"]]},
+    {"key": "touch", "label": "Touching it", "of": [["nothing", "does nothing"], ["point", "gives a point"], ["life", "takes a heart"], ["win", "wins the game"], ["wall", "stops you"], ["power", "gives the power"]], "unless": "player"},
+    {"key": "hit", "label": "Hitting it", "of": [["nothing", "does nothing"], ["point", "gives a point"], ["power", "gives the power"]], "unless": "player", "with": "/move/throw"}, {"key": "away", "label": "If it gets away", "of": [["nothing", "nothing happens"], ["life", "that takes a heart"], ["point", "that gives a point"]], "unless": "player"}, {"key": "rare", "label": "It comes", "of": [[false, "all the time"], [true, "only now and then"]], "unless": "player"}, {"key": "many", "label": "How many at a time", "min": 1, "max": 6, "unless": "player"}, {"key": "big", "label": "Size", "of": [[1, "small"], [2, "middle"], [3, "big"]]}]}]
+  },
+  "choose": {
+   "settings": [{"path": "/choose/order", "label": "Order", "of": [["mixed", "mixed"], ["as written", "as written here"]]}],
+   "lists": [{"path": "/choose/items", "title": "Questions and answers", "chip": ["ask", "answer"], "new": {"ask": "2 + 2 = ?", "answer": "4", "wrong": ["3", "5"]}, "fields": [
+    {"key": "ask", "label": "Question", "max": 40}, {"key": "answer", "label": "Right answer", "max": 24}, {"key": "wrong", "label": "Wrong answers", "kind": "list", "max": 24, "most": 3},
+    {"key": "picture", "label": "Picture", "kind": "picture", "may": true}, {"key": "count", "label": "How many of the picture", "min": 1, "max": 12, "may": true}]}]
+  },
+  "cards": {
+   "settings": [],
+   "lists": [{"path": "/cards/pairs", "title": "Pairs", "chip": ["a", "b"], "new": {"a": "sun", "b": "moon"}, "fields": [
+    {"key": "a", "label": "One card", "max": 16}, {"key": "a_picture", "label": "Its picture", "kind": "picture", "may": true}, {"key": "b", "label": "The other card", "max": 16}, {"key": "b_picture", "label": "Its picture", "kind": "picture", "may": true}]}]
+  },
+  "story": {
+   "settings": [],
+   "lists": [{"path": "/story/scenes", "title": "Scenes", "chip": ["n", "text"], "new": {"n": 1, "text": "What happens next?", "choices": []}, "number": "n", "fields": [
+    {"key": "text", "label": "What is told", "max": 110, "long": true}, {"key": "picture", "label": "Picture", "kind": "picture", "may": true}, {"key": "choices", "label": "Choices", "kind": "choices", "max": 24, "most": 2}]}]
+  },
+  "sort": {
+   "settings": [],
+   "lists": [
+    {"path": "/sort/bins", "title": "Where things go", "chip": ["name"], "new": {"name": "Here"}, "fields": [{"key": "name", "label": "Name", "max": 16}, {"key": "picture", "label": "Picture", "kind": "picture", "may": true}]},
+    {"path": "/sort/items", "title": "Things to sort", "chip": ["thing"], "new": {"thing": "apple", "bin": 0}, "fields": [{"key": "thing", "label": "Thing", "max": 16}, {"key": "picture", "label": "Picture", "kind": "picture", "may": true}, {"key": "bin", "label": "Goes to", "kind": "place", "from": "/sort/bins", "name": "name"}]}]
+  },
+  "board": {
+   "settings": [],
+   "squares": {"path": "/board/rows", "title": "The board", "legend": "/board/legend", "help": "Press a square to change what is on it.", "empty": "empty", "wall": "a wall"},
+   "lists": []
+  },
+  "beat": {
+   "settings": [{"path": "/beat/tempo", "label": "Beats in a minute", "min": 60, "max": 160, "step": 5}, {"path": "/beat/quicken", "label": "Gets quicker", "of": [[false, "no"], [true, "yes"]]}],
+   "pattern": {"path": "/beat/pattern", "title": "The beat", "help": "Press a square: full is a beat, empty is a rest."},
+   "lists": []
+  }
+ },
+ "gate": {
+  "title": "First, a word to the adult",
+  "lead": "Here you two make a game for Braino. The young player has the ideas, and you run it.",
+  "facts": [
+   "This is a computer program. Where it has a small AI, the AI writes parts of the game. It can be wrong, and it does not replace you.", "The adult who is here keeps the young player safe. This program cannot be relied on to notice when somebody is hurt or afraid.",
+   "You read every word the AI writes before the game goes on a card.",
+   "Nothing you two say or type leaves this computer."
+  ],
+  "adult": "I am an adult, 18 or older.",
+  "staying": "I am here, and I stay with the young player the whole time.",
+  "start": "Start", "again": "Go on", "both": "Tick both to start.",
+  "honest": "This page cannot check anybody's age. It asks for no name and no date, and keeps none.",
+  "nobody": "No adult is here", "fetch": "Then please fetch an adult first. I'll wait.", "came": "An adult is here now",
+  "rested": "Is the adult still here?", "rested_lead": "The game waits just as it was. Please say it once more."
+ },
+ "strip": {
+  "title": "For the adult", "here": "An adult is here", "leave": "I am leaving", "fetch": "Get {what} ({mb} MB)",
+  "more": "Every word in the game", "worry": "The maker did not understand this. It may be about somebody, and not about the game:",
+  "waiting": ["The AI wrote 1 line. Please read it.", "The AI wrote {n} lines. Please read them."], "rest": "and {n} more, after these",
+  "tick": "I have read it", "change": "Change it", "left": ["1 line left to read.", "{n} lines left to read."], "all": "Every word is read.", "most": 3
+ },
+ "adult": {
+  "title": "For the adult",
+  "lead": "You are the editor of everything a young player will read.",
+  "order": ["words", "plays", "kept", "console"],
+  "words": {"title": "Every word a player will read", "none": "The AI wrote none of it.", "count": ["The AI wrote 1 line that no adult has read yet.", "The AI wrote {n} lines that no adult has read yet."], "read": "Read by an adult", "groups": {"names": "On the console's home screen", "pages": "On the screens", "parts": "In the game"}},
+  "plays": {"title": "Where it plays", "room": "Room on the smallest board"},
+  "kept": {"title": "What this computer kept, and what it did not", "rows": [["Kept", "the game and each of its versions, on this computer only."], ["Not kept", "any sound; the talk itself, but for the words you put into the game; any name, age, school or place."], ["Sent anywhere", "nothing. The page answers on this computer alone."]]},
+  "console": {"title": "The card and the console", "text": "The game goes onto a microSD card as one small folder. On the console, the administrator gives a card's game to a player in that player's games list, behind the PIN. Guest is given none."}
+ },
+ "games": {"title": "Games made here", "every": "Show all {n}", "most": 6, "kept": "“{title}” is kept. It is on this page, under “Games made here”."},
+ "card": {
+  "title": "Put it on a card",
+  "look": "Put a microSD card in this computer. It is found by itself.",
+  "share": "Is the card in, and not found? In the Files app, press the card with the right mouse button and choose “Share with Linux”.",
+  "there": "“{title}” is on this card already, from an earlier time. Replace the one on the card? The scores and saved games of its players stay.", "replace": "Replace it", "not_now": "Leave it as it is",
+  "beside": "Another game on the card has that name for its folder. It was not touched, and this one has a folder of its own.",
+  "found": "Card found: {name}", "write": "Write", "writing": "Writing, then reading it back…",
+  "written": "Written and read back: {at}. Nothing else on the card was touched.",
+  "goes": "It goes into {at}. Nothing else on the card is touched.",
+  "put": "Take the card out and put it in the console.",
+  "console": "On the console: choose the administrator and enter the PIN. Then open Profiles, press the pencil beside the player, enter the PIN again, press Games and tick {title}. Guest is not given games from a card.",
+  "first": "First the adult reads and ticks this. Then Write can be pressed.",
+  "room": "Room on the smallest board"
+ },
+ "replay": {"step": "Step {step} of {of}", "one": "Step 1", "moments": "Other moments", "about": "Replay"}
+}

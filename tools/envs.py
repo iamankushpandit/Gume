@@ -157,7 +157,9 @@ WALK_INPUTS = ("tools/pc_tests.py", "tools/walk_test.py", "tools/walk_consoles_t
                "tools/pi_crash_test.py", "tools/driver_pi.py",
                ".github/workflows/walk.yml",
                "wasm/braino.h", "wasm/tapsquare/", "wasm/sandbox/",
-               "tools/wasm_bench.py", "tools/check_identifiers.py")
+               "tools/wasm_bench.py", "tools/check_identifiers.py",
+               "tools/game_maker/", "tools/wasm_depth.py", "tools/wasm_budget.py", "tools/envs.py",
+               "tools/gen_board_docs.py", "tools/card_inputs.py")
 
 # What the walks' scripts use in turn, and the two other workflows whose own
 # steps compile the PC build: ci.yml's `host` job, and Android's.
@@ -432,15 +434,21 @@ def reaches_host(paths, with_product=False):
 # their own files, the tools they import, the licence texts they carry, and
 # what the installed copy's tests and its page read of the firmware -- a
 # card game's limits and calls, and every console's screen and controls.
-GAME_MAKER = ("tools/game_maker/", "tools/repo_files.py", "tools/check_licenses.py",
+# What braino-web.wasm is compiled from beyond host/web/ -- all of src/ and
+# host/src/ -- is not here: the installers' jobs would run on every pull
+# request. A push to dev or main builds it whatever changed.
+GAME_MAKER = ("tools/game_maker/", "host/web/", "host/cmake/", "wasm/engine/", "tools/repo_files.py", "tools/check_licenses.py",
               "tools/check_identifiers.py", "include/AppVersion.h", "tools/braino-badge.svg",
               "tools/third_party.py", "tools/third_party/licences/", "tools/wasm_depth.py",
               "tools/wasm_budget.py", "src/wasm/WasmBudget.h", "src/wasm/CardFiles.h",
               "tools/app_registry_parser.py", "tools/envs.py", "tools/card_inputs.py", "tools/gen_board_docs.py",
               "src/hal/PlayAbilities.h", "src/engine/Compatibility.h", "src/wasm/CardGame.h",
-              "src/wasm/WasmApp.cpp", "src/wasm/WasmGuard.h", "src/wasm/WasmDepth.h", "wasm/braino.h",
-              "host/consoles/", "host/src/HostPlatform.cpp", "include/boards/", "platformio.ini",
-              ".github/workflows/game-maker-installer.yml")
+              "src/wasm/WasmApp.cpp", "src/wasm/WasmGuard.h", "src/wasm/WasmDepth.h", "src/wasm/WasmPlay.cpp", "wasm/braino.h",
+              "wasm/duel/build.sh", "wasm/stuck/released/",
+              "host/consoles/", "host/src/HostPlatform.cpp", "include/boards/", "include/BoardConfig.h",
+              "platformio.ini",
+              "LICENSE", ".github/workflows/game-maker-installer.yml",
+              ".github/workflows/game-maker-parts.yml")
 
 
 def reaches_game_maker(paths, with_product=False):

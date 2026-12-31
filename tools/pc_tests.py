@@ -119,6 +119,11 @@ TESTS = [test for build, extra in ((PLAIN, POSE), (CARDS, APPS)) for test in (
     # A game that runs out of memory at any point of loading: the PC build has
     # memory for every game, so wasm3 is built again with one that can fail.
     ("no-memory", CARDS, 1, "wasm/stuck/no_memory.py", "{braino} {out}"),
+    # The game maker opening a game in this very program: Tap Square on every
+    # shape of console, by a player it was given to, pressed the way each is
+    # held (issue 362). test_host.py proves the steps on a stand-in; this is
+    # the one place they meet the console.
+    ("game-maker", CARDS, 8, "tools/game_maker/cli.py", "test tapsquare --program {braino} --out {out}"),
 ]
 
 # What runs in their place when a change is to some games and nothing else

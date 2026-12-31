@@ -64,12 +64,45 @@ jobs:
             echo "Both installers are built, tried and kept with this run."
           fi
 
+  # What every installer carries and the repository does not: the engine's
+  # images, and Braino for a browser, which the page plays a game in. Built
+  # once, with the Emscripten a person's own first start fetches, and handed
+  # to the three jobs below. The checksums and the licence file are read back
+  # by installer/made.py, there and in each builder.
+  made:
+    if: ${{ !inputs.held-back }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Build the engine and the console for the page
+        run: |
+          python tools/game_maker/setup.py --compiler
+          python tools/game_maker/installer/made.py --out dist-made
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: game-maker-made
+          path: |
+            dist-made/engine/bge-*
+            dist-made/console/
+          if-no-files-found: error
+          retention-days: 1
+
   build:
     if: ${{ !inputs.held-back }}
+    needs: made
     # windows-2022 comes with an Inno Setup of its own, which is not used: the
     # step below installs the one whose licence is kept here.
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 50
     defaults:
       run:
         shell: pwsh
@@ -81,6 +114,11 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: game-maker-made
+          path: dist-made
 
       # The Python the installer carries, as setup.ps1 pins it, kept between
       # runs; build.py checks its sha256 whatever the cache returns.
@@ -120,7 +158,7 @@ jobs:
 
       - name: Build the installer
         run: |
-          python tools/game_maker/installer/build.py --out dist-maker --cache maker-cache --iscc $env:ISCC
+          python tools/game_maker/installer/build.py --out dist-maker --cache maker-cache --iscc $env:ISCC --made dist-made
           if ($LASTEXITCODE -ne 0) { throw "build.py failed" }
 
       - name: Verify the checksum
@@ -143,7 +181,7 @@ jobs:
           $py = "$dir\.game-maker\runtime\python\python.exe"
           & $py "$dir\tools\game_maker\setup.py" --status
           if ($LASTEXITCODE -ne 0) { throw "The installed game maker's setup --status failed" }
-          foreach ($t in "test_needs.py", "test_patch.py", "test_setup.py") {
+          foreach ($t in "test_needs.py", "test_patch.py", "test_setup.py", "test_making.py") {
             & $py "$dir\tools\game_maker\$t"
             if ($LASTEXITCODE -ne 0) { throw "$t failed in the installed copy" }
           }
@@ -151,23 +189,25 @@ jobs:
             & $py "$dir\tools\$c"
             if ($LASTEXITCODE -ne 0) { throw "$c failed in the installed copy" }
           }
+          foreach ($f in (Get-ChildItem dist-made -Recurse -File)) {
+            $at = Join-Path "$dir\.game-maker" $f.FullName.Substring((Resolve-Path dist-made).Path.Length)
+            if (-not (Test-Path $at) -or (Get-FileHash $at).Hash -ne (Get-FileHash $f).Hash) { throw "Not installed as it was built: $at" }
+          }
           # Its licence file is there, and is the one check_credits.py reads.
           python tools/third_party.py installer-notices --out licences.txt
           if ($LASTEXITCODE -ne 0) { throw "third_party.py did not write the licence file" }
           if ((Get-FileHash licences.txt).Hash -ne (Get-FileHash "$dir\THIRD-PARTY-LICENSES.txt").Hash) {
             throw "The installed THIRD-PARTY-LICENSES.txt is not the one tools/third_party.py writes"
           }
-          $page = Start-Process $py -ArgumentList "`"$dir\tools\game_maker\maker.py`"", "--no-browser" -WorkingDirectory $dir -PassThru
-          try {
-            $state = $null
-            foreach ($i in 1..30) {
-              Start-Sleep -Seconds 2
-              try { $state = Invoke-RestMethod http://127.0.0.1:8765/api/state; break } catch {}
-            }
-            if (-not $state) { throw "The installed game maker's page did not answer" }
-            if ($state.setup.ready -or -not $state.installed) { throw "The page does not offer the first start" }
-            "First start offers $($state.setup.total_size) in $($state.setup.todo.Count) downloads"
-          } finally { Stop-Process -Id $page.Id -Force }
+          # Started as its Start menu entry starts it, and left running: the
+          # uninstaller has to stop it, its window included, or part of its
+          # Python is still there afterwards.
+          Start-Process "$dir\tools\game_maker\start-windows.cmd" -ArgumentList "--no-browser" -WorkingDirectory $dir
+          & $py "$dir\tools\game_maker\installer\ask_page.py" http://127.0.0.1:8765/
+          if ($LASTEXITCODE -ne 0) { throw "The installed game maker's page is not as it has to be" }
+          if (Test-Path "$dir\.game-maker\voice") { throw "Opening the page downloaded a voice" }
+          & $py "$dir\tools\game_maker\maker.py" --no-browser
+          if ($LASTEXITCODE -ne 1) { throw "The older page, which asks for no adult, opens in an installed copy" }
           Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
           # -Wait covers the copy of itself the uninstaller finishes in. A busy
           # runner gets a minute more; what is there after that was left behind.
@@ -182,6 +222,23 @@ jobs:
             throw "$dir is still there after the uninstall"
           }
           "Installed, started and uninstalled; nothing left in $dir"
+          # GitHub ends a step with the exit code of the last program it ran.
+          # Here that is the older page's refusal, a 1 that was asked for above.
+          exit 0
+
+      # With the compiler a person's own first start fetches, by the same code
+      # and checksums (about 780 MB, not kept between runs). Every other job has
+      # Ubuntu's clang, which hid that no game built with this one. The starting
+      # game and the examples are built, opened and pressed, and the walls round
+      # a source are tried against it.
+      - name: Build games with the compiler the maker installs
+        run: |
+          python tools/game_maker/setup.py --compiler
+          if ($LASTEXITCODE -ne 0) { throw "setup.py --compiler failed" }
+          $env:CLANG = "$PWD\.game-maker\toolchain\emsdk\upstream\bin\clang.exe"
+          if (-not (Test-Path $env:CLANG)) { throw "Setup left no $env:CLANG" }
+          python tools/game_maker/run_tests.py --all test_walls.py test_player.py
+          if ($LASTEXITCODE -ne 0) { throw "The tests failed with the compiler the maker installs" }
 
       - name: Say what was built
         run: |
@@ -212,6 +269,7 @@ jobs:
   # what those systems' container has run; 13 is the one after.
   fydeos:
     if: ${{ !inputs.held-back }}
+    needs: made
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -227,8 +285,13 @@ jobs:
         with:
           python-version: "3.12"
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: game-maker-made
+          path: dist-made
+
       - name: Build the installer
-        run: python tools/game_maker/installer/build_fydeos.py --out dist-fydeos
+        run: python tools/game_maker/installer/build_fydeos.py --out dist-fydeos --made dist-made
 
       - name: Verify the checksum
         working-directory: dist-fydeos
@@ -261,3 +324,87 @@ jobs:
             dist-fydeos/*-fydeos.sh.sha256
           if-no-files-found: error
           retention-days: 7
+
+  # The package for people who have Node: built, then installed, started,
+  # updated and uninstalled with npx, npm offline and the pinned Python
+  # fetched. It is published nowhere, and package.json says "private".
+  npm:
+    if: ${{ !inputs.held-back }}
+    needs: made
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, windows-2022]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: game-maker-made
+          path: dist-made
+
+      - name: Use the package with npx
+        run: python -B tools/game_maker/test_npm.py --fetch --made dist-made
+
+  # The talking page, pressed in Chrome as a person presses it, on the size of
+  # a laptop and of a phone, light and dark: the storyboard's talks; the real
+  # talk with no AI at all; and the real talk with a stand-in for the AI, the
+  # engine's own images and Braino itself in the page, to a card. Every screen
+  # is checked for what a machine can see, and for a request to any other place.
+  page:
+    if: ${{ !inputs.held-back }}
+    needs: made
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: game-maker-made
+          path: dist-made
+
+      # The page and its walk need Node 22 or newer, which speaks to Chrome's
+      # own socket without a package. The runner carries several.
+      - name: Which Node and which Chrome
+        run: |
+          node=$(ls -d "$RUNNER_TOOL_CACHE"/node/2[2-9].*/x64/bin | sort -V | tail -1)
+          echo "$node" >> "$GITHUB_PATH"
+          "$node/node" --version
+          google-chrome --version
+
+      - name: Walk the storyboard's talks
+        run: node tools/game_maker/walk_page.js --out page-walked/story
+
+      - name: Walk the real talk with no AI
+        if: ${{ !cancelled() }}
+        run: node tools/game_maker/walk_page.js --live --no-ai --engine dist-made/engine --out page-walked/no-ai
+
+      - name: Walk the real talk to a card, with Braino in the page
+        if: ${{ !cancelled() }}
+        run: node tools/game_maker/walk_page.js --live --engine dist-made/engine --console dist-made/console --out page-walked/console
+
+      - name: Keep the pictures
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: game-maker-page-walked
+          path: page-walked/
+          retention-days: 7
+
+  # What either installer's first start fetches, run where a player would.
+  parts:
+    if: ${{ !inputs.held-back }}
+    uses: ./.github/workflows/game-maker-parts.yml
+    with:
+      ref: ${{ inputs.ref }}

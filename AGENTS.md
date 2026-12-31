@@ -41,9 +41,11 @@ rest from the source -- the calls from `wasm/braino.h`, the limits from
 `src/wasm/WasmApp.cpp` and `CardGame.h`, the needs and consoles from
 `PlayAbilities.h`, `Compatibility.h` and `host/consoles/`. Change a guest
 call, a limit, the listing's keys or what a game can need, and run
-`python tools/game_maker/test_needs.py` and `test_card.py`, then update
+`python tools/game_maker/run_tests.py`, then update
 those two files in the same commit -- otherwise the tool keeps teaching the
-old rule. It opens a game in the PC build with card games through
+old rule. **A guest call is read a second time, in JavaScript, by
+`web/console.js`**: the maker's own player, which opens a game where there is
+no PC build. A new call, or one that behaves differently, is written there too. It opens a game in the PC build with card games through
 `BRAINO_HOST_COMMANDS` (a test build's alone), so a change to those commands changes the tool.
 Its Windows and FydeOS installers (`tools/game_maker/installer/`) are
 built, installed, started and uninstalled in Actions by
@@ -53,6 +55,8 @@ built, installed, started and uninstalled in Actions by
 start is `setup.status()` / `setup.run()` behind the maker's own page, so a
 change to what setup downloads is a change to both, and the site's
 `gamemaker.html` (its pictures are of the maker's page) changes with them.
+The page asks nothing of any other place: `maker.py` sends a policy that
+forbids it, and `test_making.py` reads every file it serves.
 
 ## One console, multiple platforms
 

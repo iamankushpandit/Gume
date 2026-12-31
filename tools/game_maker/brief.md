@@ -14,6 +14,11 @@ game described. Keep what you do not need to change.
   no `printf`, `malloc`, `memcpy`, `memset`, `strlen`, `rand`, `sin`. Use the
   helpers in the file you are given (`labelled`, `text_width`, `inside`), and
   `braino_strlen`, `braino_random` from the header.
+- Use plain keyboard letters only, in comments too: no curly quotes, long
+  dashes, arrows or emoji. Of lines that begin with `#`, only `#define`,
+  `#undef` and `#if` and its like are allowed besides that include. Never write
+  `##`, a line that ends in a backslash, assembler, or a name that begins with
+  two underscores.
 - Everything is `static` except the two functions the console calls:
 
   ```c
@@ -108,13 +113,16 @@ frame makes the screen flicker.
 - `braino_sound(BRAINO_TAP)` for a press, `BRAINO_CORRECT`, `BRAINO_WRONG`,
   `BRAINO_COIN` for a point, `BRAINO_LEVEL_UP`, `BRAINO_VICTORY`,
   `BRAINO_GAME_OVER`. One sound per event, never every frame.
-- `braino_score_best(score, 0)` offers a score and returns the best so far
-  (pass 1 instead of 0 when a lower score is better). `braino_score_get()`
+- `braino_score_best(score, 0)` offers a score and returns 1 when it is a new
+  best (pass 1 instead of 0 when a lower score is better). `braino_score_get()`
   reads the best. The console keeps it with the game, on the card.
 - To keep more than a score: `braino_store_save(slot, &thing, sizeof thing)`
-  and `braino_store_load(slot, &thing, sizeof thing)` (returns the bytes
-  read, 0 the first time). `slot` is 0 to 3; at most 512 bytes each. Save
-  when something is decided (a level cleared), never every frame.
+  and `braino_store_load(slot, &thing, sizeof thing)`. `slot` is 0 to 3; at
+  most 512 bytes each. The first time, before anything was saved, the load
+  fills `thing` with zeroes, and what it returns is the same either way. So
+  keep a mark in it: `thing.saved = 1` before every save, and after the load
+  `if (!thing.saved)` set what a new player starts with. Save when something
+  is decided (a level cleared), never every frame.
 - `braino_random(n)` gives a number from 0 to n - 1.
 - A game cannot reach the internet, files outside its own folder, or another
   game. There is no call for any of it; do not invent one.

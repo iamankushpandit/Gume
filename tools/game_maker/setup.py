@@ -36,6 +36,7 @@ FydeOS one (installer/fydeos/) start the page, and get the same first start.
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import sys
 import tarfile
@@ -44,15 +45,19 @@ import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
+from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import local  # noqa: E402
 import model  # noqa: E402
+from voice import parts  # noqa: E402
 
-# Python packages, into this Python only. Pinned.
-PIP = ["cmake==4.5.1", "ninja==1.13.0", "pillow==12.1.0", "uharfbuzz==0.57.0"]
+# Python packages, into this Python only, pinned with the sum of every file:
+# pip takes no other.
+PIP_FILE = HERE / "requirements.txt"
+PIP = [line.split()[0] for line in PIP_FILE.read_text(encoding="utf-8").splitlines() if "==" in line]
 PIP_MB = 45
 
 EMSDK_ZIP = ("https://github.com/emscripten-core/emsdk/archive/refs/tags/%s.zip" % local.EMSDK_VERSION,
@@ -62,9 +67,10 @@ EMSDK_MB = 780          # emsdk itself, then LLVM with Emscripten, Node, and on 
 # What `emsdk install 7.0.5` fetches, fetched here first and checked, because
 # emsdk itself checks nothing it downloads. Each goes where emsdk looks for
 # it, under the name it gives it, and EMSDK_KEEP_DOWNLOADS makes it use that
-# file instead of fetching its own. Only the systems these were read on are
-# listed; anywhere else emsdk fetches them unchecked, and setup says so.
-# Node's matches nodejs.org's SHASUMS256.txt for v24.19.0.
+# file instead of fetching its own. A system that is not listed (macOS) has
+# them fetched unchecked, and setup says so.
+# Node's sums are nodejs.org's (SHASUMS256.txt of v24.19.0), Emscripten's are
+# emsdk's own (bazel/revisions.bzl of 7.0.5).
 EMSDK_BUILDS = "https://storage.googleapis.com/webassembly/emscripten-releases-builds/"
 EMSDK_RELEASE = "0c579737e35d4ae5609d3984dbda51ac113f7dff"      # Emscripten 7.0.5
 EMSDK_ARCHIVES = {
@@ -75,6 +81,19 @@ EMSDK_ARCHIVES = {
          "6fe7a540c6b8b185780467cf7495e884ee62316ec4abb19e1c735b8a77c62465"),
         ("win/%s/wasm-binaries.zip" % EMSDK_RELEASE, "%s-wasm-binaries.zip" % EMSDK_RELEASE,
          708707816, "cbd45c9ab1c1aed470d654d9c339c3e57f5e6190773f1a151c301225b6affe73"),
+    ],
+    ("Linux", "x86_64"): [
+        ("deps/node-v24.19.0-linux-x64.tar.xz", "node-v24.19.0-linux-x64.tar.xz", 31633904,
+         "14b342e71204f811bde6153be8e04b62aef63c236fef92b55f9c83154b409647"),
+        ("linux/%s/wasm-binaries.tar.xz" % EMSDK_RELEASE, "%s-wasm-binaries.tar.xz" % EMSDK_RELEASE,
+         307786972, "7f9040402eddaa48a673ba1d4268a83b3271222fe6534d7d579f8607e715ebd0"),
+    ],
+    ("Linux", "aarch64"): [
+        ("deps/node-v24.19.0-linux-arm64.tar.xz", "node-v24.19.0-linux-arm64.tar.xz", 30553480,
+         "01443c1e1a29e531ccad5a46fefa6df490d2189c49f7955904aecdbb0fe86fdc"),
+        ("linux/%s/wasm-binaries-arm64.tar.xz" % EMSDK_RELEASE,
+         "%s-wasm-binaries-arm64.tar.xz" % EMSDK_RELEASE, 288918544,
+         "d19f4fec77700404906aa4a09a423e4f703c50832ef11761afb3b55cf78758ad"),
     ],
 }
 
@@ -140,9 +159,65 @@ def mb(n):
     return "%.0f MB" % (n / 1e6) if n < 1e9 else "%.1f GB" % (n / 1e9)
 
 
-def fetch(url, dest, size=None, sha256=None):
+def _windows_judges():
+    """On Windows, let Windows judge a site's certificate. Python looks only
+    at the ones already there, and a new Windows adds each the first time one
+    of its own programs needs it, so there a good site would be refused. pip,
+    in the Python setup brings, carries the way to ask."""
+    if not local.IS_WINDOWS:
+        return None
+    try:
+        import ssl
+        from pip._vendor import truststore
+        return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    except ImportError:
+        return None
+
+
+# What a site answers when it is well and will not serve just now. It is asked
+# again, after as long as it says, or this long where it does not say.
+BUSY = (429, 500, 502, 503, 504)
+WAITS = (15, 60, 180)
+LONGEST = 330           # seconds; Hugging Face counts over five minutes
+
+
+def _asked_to_wait(headers):
+    """The seconds a site asks for, or None: Retry-After, or the t= of the
+    RateLimit header Hugging Face sends."""
+    after = (headers.get("Retry-After") or "").strip()
+    if after.isdigit():
+        return int(after)
+    t = re.search(r"\bt=(\d+)", headers.get("RateLimit") or "")
+    return int(t.group(1)) if t else None
+
+
+def _ask(url, have, told):
+    """The site's answer, after waiting where it asks for that."""
+    host = urlsplit(url).hostname
+    for usual in WAITS + (None,):
+        req = urllib.request.Request(url, headers={"Range": "bytes=%d-" % have} if have else {})
+        try:
+            return urllib.request.urlopen(req, timeout=60, context=_windows_judges())
+        except urllib.error.HTTPError as e:
+            if e.code not in BUSY:
+                fail("%s answered %s." % (url, e))
+            asked, code = _asked_to_wait(e.headers), e.code
+        except OSError as e:
+            fail("could not reach %s (%s). Check the internet connection." % (host, e))
+        if usual is None or (asked or 0) > LONGEST:
+            break
+        rest = max(asked or usual, 1)
+        told("%s is busy (it answered %d). It is asked again in %d seconds." % (host, code, rest))
+        time.sleep(rest)
+    fail("%s turned this download away (it answered %d), because too many people ask it just now or "
+         "it is not well. Nothing is wrong with this computer. What is downloaded is kept: try again "
+         "in an hour." % (host, code))
+
+
+def fetch(url, dest, size=None, sha256=None, told=None):
     """Download url to dest, carrying on from a .part file a cut-off run left,
-    with a progress line every two seconds. Checks the size and the sha256."""
+    with a progress line every two seconds. Checks the size and the sha256.
+    told(line) is given what is said while a busy site is waited for."""
     dest = Path(dest)
     if dest.exists():
         return dest
@@ -155,13 +230,7 @@ def fetch(url, dest, size=None, sha256=None):
     if not (size and have == size):
         if have:
             say("  carrying on from %s" % mb(have))
-        req = urllib.request.Request(url, headers={"Range": "bytes=%d-" % have} if have else {})
-        try:
-            r = urllib.request.urlopen(req, timeout=60)
-        except urllib.error.HTTPError as e:
-            fail("%s answered %s." % (url, e))
-        except OSError as e:
-            fail("could not reach %s (%s). Check the internet connection." % (url, e))
+        r = _ask(url, have, told or (lambda line: say("  " + line)))
     if r is not None:
         if have and r.status != 206:      # the server started again from the beginning
             have = 0
@@ -238,7 +307,8 @@ def python_packages():
     # (%LOCALAPPDATA%\pip, ~/.cache/pip), which is outside this repository.
     env = dict(local.tool_env(), PIP_CACHE_DIR=str(local.WORK / "pip-cache"))
     code, _ = local.run([sys.executable, "-m", "pip", "install", "--progress-bar", "on",
-                         "--disable-pip-version-check", "--no-warn-script-location"] + missing,
+                         "--disable-pip-version-check", "--no-warn-script-location",
+                         "--require-hashes", "-r", str(PIP_FILE)],
                         say, env=env)
     if code != 0:
         fail("the Python packages did not install. The lines above say why.")
@@ -328,12 +398,26 @@ def llama():
     if model.server_exe():
         say("llama.cpp %s is installed." % model.LLAMA_TAG)
         return
-    build = model.llama_build()
-    if not build:
-        fail("llama.cpp publishes no build for this computer.")
-    name, size, sha = build
-    url = "https://github.com/ggml-org/llama.cpp/releases/download/%s/%s" % (model.LLAMA_TAG, name)
-    unpack(fetch(url, DOWNLOADS / name, size, sha), local.RUNTIME / "llama")
+    own = parts.own_llama()
+    if own:
+        archive = parts.own_llama_archive()
+        if not archive:
+            say(parts.no_writing_model())
+            return
+        name, size, sha = own["file"], own["size"], own["sha256"]
+        if isinstance(archive, Path):
+            if hashlib.sha256(archive.read_bytes()).hexdigest() != sha:
+                fail("%s is not the file that was made for this computer." % name)
+        else:
+            archive = fetch(archive, DOWNLOADS / name, size, sha)
+        unpack(archive, local.RUNTIME / "llama")
+    else:
+        build = model.llama_build()
+        if not build:
+            fail("llama.cpp publishes no build for this computer.")
+        name, size, sha = build
+        url = "https://github.com/ggml-org/llama.cpp/releases/download/%s/%s" % (model.LLAMA_TAG, name)
+        unpack(fetch(url, DOWNLOADS / name, size, sha), local.RUNTIME / "llama")
     exe = model.server_exe()
     if not exe:
         fail("llama-server is not in %s." % name)
@@ -342,6 +426,8 @@ def llama():
 
 
 def the_model(key):
+    if parts.no_writing_model():
+        return                              # a gigabyte that nothing here could run
     m = model.MODELS[key]
     fetch(model.HF % (m["repo"], m["file"]), model.model_path(key), m["size"], m["sha256"])
     model.CHOICE_FILE.write_text(json.dumps({"model": key}) + "\n")
@@ -362,13 +448,13 @@ def first_build():
         return
     if not host.can_build():
         say("This computer has no C++ compiler and SDL2 to make the PC build with, so games "
-            "will be compiled and checked but not opened here.")
+            "will be opened in the game maker's own player alone.")
         return
     say("Building Braino! for this PC, with card games (several minutes the first time)...")
     ok, _ = host.build(say)
     if not ok:
-        say("The PC build did not finish; the lines above say why. Games will be compiled "
-            "and checked but not opened here until it does.")
+        say("The PC build did not finish; the lines above say why. Games will be opened "
+            "in the game maker's own player alone until it does.")
 
 
 def plan(key):
@@ -385,8 +471,12 @@ def plan(key):
         todo.append(("TFT_eSPI, ArduinoJson, map-n-flag", lib, "github.com"))
     if not (local.WORK / "build" / "ftraster" / "ftraster.js").exists():
         todo.append(("FreeType 2.13.2 source", FREETYPE[1], "download.savannah.gnu.org"))
+    if parts.no_writing_model():
+        return todo
     if not model.server_exe() and model.llama_build():
-        todo.append(("llama.cpp %s" % model.LLAMA_TAG, model.llama_build()[1], "github.com"))
+        own = parts.own_llama()
+        todo.append(("llama.cpp %s" % model.LLAMA_TAG, own["size"] if own else model.llama_build()[1],
+                     "github.com"))
     path = model.model_path(key)
     if not path.exists():
         part = path.with_name(path.name + ".part")
@@ -454,9 +544,25 @@ def main():
     ap = argparse.ArgumentParser(description="Set up the Braino! game maker.")
     ap.add_argument("--model", choices=sorted(model.MODELS), help="which model to use")
     ap.add_argument("--yes", action="store_true", help="do not wait for Enter before downloading")
+    ap.add_argument("--compiler", action="store_true",
+                    help="fetch Emscripten alone, the compiler games are built with (CI's tests)")
     ap.add_argument("--status", action="store_true",
                     help="say what is still to download, download nothing")
     opts = ap.parse_args()
+    if local.INSTALLED and opts.status:
+        # The talking page needs nothing more; its voice is asked for there.
+        from voice import parts
+        voice = sum(m["bytes"] for m in parts.missing("voice"))
+        say("The game maker is ready to open, and works without the internet.")
+        if voice:
+            say("To hear and to speak it needs %s more, fetched only when the adult asks for it on its page." % mb(voice))
+        return 0
+    if opts.compiler:
+        try:
+            emsdk()
+        except Stopped as e:
+            sys.exit("SETUP STOPPED: %s" % e)
+        return
 
     mach = local.machine()
     key = opts.model or model.choose(mach["ram_gb"])
