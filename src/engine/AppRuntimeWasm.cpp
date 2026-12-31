@@ -549,6 +549,17 @@ void BrainoApp::tickWasmShelf(uint32_t nowMs) {
         shelfResult_[0] = 0;
     }
 
+    /* A card Braino cannot read is told to whoever is at the launcher, once
+     * for each time one is put in: it names no game, and looked like an empty
+     * slot before. */
+    static bool toldUnreadable = false;
+    if (!WasmFiles::unreadable()) {
+        toldUnreadable = false;
+    } else if (onLauncher && !toldUnreadable) {
+        toldUnreadable = true;
+        showBenchNotice(Lang::tr("Card not readable: it must be FAT32."), RESULT_MS);
+    }
+
     /* Else the list is taken only while the launcher is the screen that is up, or
      * Expansions, which is that list and looks up every place in it afresh.
      * It is rewritten in place, and the other screens that show it -- search,

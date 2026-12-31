@@ -1376,7 +1376,7 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (3,589,773 / 3,670,016 bytes,
+Flash is global and nearly the binding constraint (3,590,781 / 3,670,016 bytes,
 **97.8%**, with the card-game runtime and without State Flags, State Maps, Mix Bag, Body Systems and Likho, which no ESP32 image carries; NimBLE plus the BT controller account for ~130 KB of that, five
 languages of the system screens for 131 KB, and the games' `Lang::tr()` calls
 for about 19 KB although the boards draw the games in English). RAM sits
@@ -2966,7 +2966,10 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           platform implements) + PowerMonitor + PowerLedger
                           (where the battery went) + PowerLogLine (its
                           `[power]` line, in one write), SystemSuspend (Deep
-                          sleep, where a platform can), RadioRest (the
+                          sleep, where a platform can), CardProbe
+                          (what is in the card slot before a card is
+                          mounted) over CardFormat (is it FAT32; pure,
+                          host-tested), RadioRest (the
                           rest between a radio going quiet and its memory
                           given back; pure, host-tested), WifiAway (who
                           wants Wi-Fi away) and JoinAgain (a join the router

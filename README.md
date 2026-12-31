@@ -101,7 +101,7 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 56 |
-| Flash | 3,589,773 / 3,670,016 bytes of the app partition (**97.8%**) |
+| Flash | 3,590,781 / 3,670,016 bytes of the app partition (**97.8%**) |
 | RAM | 98,684 / 327,680 bytes (**30.1%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
@@ -1062,7 +1062,9 @@ way to, and leaves its screen empty for a second, is started from the
 beginning.
 
 On an ESP32 board the card is read and let go each time, never kept open,
-so a card costs the console no memory while it sits in the slot. Each look
+so a card costs the console no memory while it sits in the slot. A card that
+is not FAT32 is told apart from an empty slot: the console says so once, and
+System Info says *Not FAT32*. Each look
 also sees whether it is another card, or has other games on it, so a card
 changed while Settings or a game was open is read when the home screen comes
 back.
@@ -3360,6 +3362,9 @@ src/
     BoardPower.cpp      battery telemetry, backlight, panel sleep/wake
     BoardNetwork.cpp    Wi-Fi credentials, timezone, NTP sync
     RadioRest.h         a radio given back a step at a time (pure, host-tested)
+    CardFormat.h        can a card be read, from its first sectors (pure, host-tested)
+    CardProbe.h         what is in the slot, asked before a card is mounted
+    CardProbeEsp32.cpp  the boards' answer
     WifiAway.h          who wants Wi-Fi away: sleep, a card game (pure, host-tested)
     JoinAgain.h         a refused join asked for again (pure, host-tested)
     BoardRadioDuty.cpp  Wi-Fi on demand: up for the time and the update check only

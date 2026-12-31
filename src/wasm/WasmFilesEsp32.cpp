@@ -90,17 +90,18 @@ volatile uint8_t passedOverLast = 0;
 
 /* Mounts the card for one operation; false if there is none. */
 bool holdCard() {
-    static int8_t reported = -1;   // what the log last said: -1 nothing yet
+    static int8_t reported = -1;   // what the log last said: -1 nothing yet, 2 a card and no FAT
     const uint32_t t0 = millis();
     const uint32_t free0 = heap_caps_get_free_size(MALLOC_CAP_8BIT);
     cardSeen = Board::sdHold();
     const uint32_t free1 = heap_caps_get_free_size(MALLOC_CAP_8BIT);
     /* Said when the answer changes, not at every look: discovery looks at
      * an empty slot every ten seconds. */
-    if (reported != static_cast<int8_t>(cardSeen)) {
-        reported = static_cast<int8_t>(cardSeen);
+    const int8_t state = cardSeen ? 1 : Board::sdUnreadable() ? 2 : 0;
+    if (reported != state) {
+        reported = state;
         Serial.printf("[wasm] SD: %s in %lu ms, type=%d size=%lluMB, holds %u B\n",
-                      cardSeen ? "mounted" : "no card",
+                      state == 1 ? "mounted" : state == 2 ? "a card with no FAT32 on it" : "no card",
                       static_cast<unsigned long>(millis() - t0),
                       static_cast<int>(SD.cardType()),
                       cardSeen ? static_cast<unsigned long long>(SD.cardSize() >> 20) : 0ULL,
@@ -899,6 +900,8 @@ static uint32_t tookSince(uint32_t before) {
     const uint32_t after = ESP.getFreeHeap();
     return before > after ? before - after : 0;
 }
+
+bool WasmFiles::unreadable() { return Board::sdUnreadable(); }
 
 void WasmFiles::watch(bool on) {
     if (!takesCards()) return;   // no slot: no task, no list, nothing to find

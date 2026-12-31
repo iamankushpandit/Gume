@@ -641,6 +641,7 @@ void WasmFiles::watch(bool on) { watching = on; }
 bool WasmFiles::looking() { return false; }   // looked for on the loop, in changes()
 uint32_t WasmFiles::listedFor() { return lookedGen; }
 bool WasmFiles::reading() { return false; }
+bool WasmFiles::unreadable() { return false; }
 
 uint32_t WasmFiles::changes() {
     look();

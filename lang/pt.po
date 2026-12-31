@@ -1202,6 +1202,11 @@ msgstr "O cartão foi retirado."
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
+msgid "Card not readable: it must be FAT32."
+msgstr "Cartão ilegível: tem de ser FAT32."
+
+#: src/engine/AppRuntimeWasm.cpp
+#, fuzzy
 msgid "Reading the card..."
 msgstr "Lendo o cartão..."
 
@@ -41931,6 +41936,11 @@ msgstr "Sem calibrar"
 #, fuzzy
 msgid "SD card"
 msgstr "Cartão SD"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Not FAT32"
+msgstr "Não é FAT32"
 
 #: src/games/SystemInfoApp.cpp src/hal/modules/Modules.cpp src/wasm/WasmApp.cpp
 #, fuzzy
