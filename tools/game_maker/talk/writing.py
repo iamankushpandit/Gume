@@ -17,7 +17,7 @@ import re
 
 from describe import wall_out
 
-from . import first, wall_in
+from . import first, match, wall_in
 
 ENOUGH = {"choose": 4, "cards": 4, "sort": 4, "story": 7}
 WANTED = {"choose": 10, "cards": 6, "sort": 10, "story": 7}
@@ -92,14 +92,14 @@ class Writer:
             return False
         flat = [wall_in.flat(t) for t in texts]
         if self.part == "choose":
-            wrong = [wall_in.flat(w) for w in item.get("wrong", [])]
-            right = wall_in.flat(item.get("answer", ""))
+            wrong = [match.figures(wall_in.flat(w)) for w in item.get("wrong", [])]
+            right = match.figures(wall_in.flat(item.get("answer", "")))
             # The answer must not stand in its own question, nor among the wrong ones.
             if not item["ask"].rstrip().endswith(("?", "...", ".")):
                 return False        # cut off by the form
             if any(len(t) >= 24 or _CUT.search(t) for t in [item["answer"]] + item.get("wrong", [])):
                 return False
-            if right in wrong or len(set(wrong)) != len(wrong) or not wrong or " %s " % right in " %s " % flat[0]:
+            if right in wrong or len(set(wrong)) != len(wrong) or not wrong or " %s " % right in " %s " % match.figures(flat[0]):
                 return False
         if self.part == "sort" and not 0 <= item.get("bin", -1) < len(self.bins):
             return False

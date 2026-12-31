@@ -29,6 +29,8 @@ LIST = {"choose": "items", "cards": "pairs", "sort": "items"}
 _ENOUGH = re.compile(r"^(?:that is |that's |thats |we are |we're |i am |i'm )?(?:all|enough|finished|done|the end|it|everything)(?: now| thanks| thank you)?$")
 _AGAIN = re.compile(r"^(?:undo|go back|back|not that|no not that|wrong|take (?:it|that) back)$")
 _ASKS = re.compile(r"^(?:what|which|who|whose|where|when|why|how|is|are|do|does|did|can|has|have|was|were|will)\b", re.I)
+_NUMBER = re.compile(r"\bhow (?:many|old|much|far|long|tall|high|big|heavy|fast)\b|\bnumber\b|\bwhat (?:year|age)\b|"
+                     r"\d\s*(?:times|plus|minus|and|add|take away|divided by|from|x|\+|-|/|\*)\s*\d|\b(?:times|plus|minus|half of|double)\b")
 _LEAD = re.compile(r"^(?:(?:the )?(?:right |wrong |first |next |second )*(?:question|answer|answers|ones?|card)(?: is| are)|it is|it's|um+|er+|ok(?:ay)?|so)\b[\s,:]*", re.I)
 
 
@@ -101,6 +103,14 @@ class Together:
             if no:
                 return "no", no
             return self.take(rest, game) if re.search(r"\w", rest) else ("more", "")
+        if step in ("answer", "wrong") and _NUMBER.search(same(self.new["ask"]) + " " + match.figures(self.new["ask"].lower())):
+            text = _LEAD.sub("", text.strip())
+            if step == "answer":
+                text = number(text)
+            else:               # said one after another, there may be no comma
+                text = ", ".join(number(w) for w in re.split(r"\s*(?:[,;]|\band\b|\bor\b)\s*", match.figures(text)) if w.strip())
+                if re.fullmatch(r"[\d ,]+", text):
+                    text = ", ".join(re.findall(r"\d+", text))
         if step in ("wrong", "thing", "place"):
             words = [w for w in (self._clean(step, w) for w in re.split(r"\s*(?:[,;]|\band\b|\bor\b)\s*", text)) if w]
             for w in words:
@@ -189,7 +199,14 @@ class Together:
 
 
 def same(text):
-    return wall_in.flat(text)
+    return match.figures(wall_in.flat(text))
+
+
+def number(text):
+    """An answer to a question that asks for a number, in figures if it is one:
+    "fifty-six" and "too" as "56" and "2"."""
+    low = match.figures(match.counted(match.plain(text).strip(" .,:"), True))
+    return low if re.match(r"\d", low) else text
 
 
 def asks_for(part, topic):

@@ -37,7 +37,7 @@ NUMBERS = {w: n for n, w in enumerate(
     "zero one two three four five six seven eight nine ten eleven twelve".split())}
 NUMBERS.update({"thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
                 "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
-                "sixty": 60, "ninety": 90, "hundred": 100, "a hundred": 100, "dozen": 12})
+                "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90, "hundred": 100, "a hundred": 100, "dozen": 12})
 WORD_OF = {n: w for w, n in NUMBERS.items() if w not in ("a hundred", "dozen")}
 
 
@@ -99,19 +99,48 @@ def plain(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
+_UNIT = "one|two|three|four|five|six|seven|eight|nine"
+_TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety"
+_SMALL = r"(?:(?:%s)(?:[ -](?:%s))?|%s)" % (_TENS, _UNIT, "|".join(w for w, n in NUMBERS.items() if n < 20))
+_SPOKEN = re.compile(r"(?<![\w'])(?:(?:(?P<many>%s|a) )?(?P<hundred>hundred)(?:(?: and)? (?P<rest>%s))?|(?P<small>%s)|(?P<dozen>dozen))(?![\w'])" % (_UNIT, _SMALL, _SMALL), re.I)
+_NOT_ONE = re.compile(r"\b(?:the|this|that|which|right|wrong) $", re.I)
+
+
+def _small(text):
+    return sum(NUMBERS[w] for w in re.split("[ -]", text.lower())) if text else 0
+
+
+def figures(text):
+    """`text` with its numbers in figures: the hearing writes "8" where another
+    time it writes "eight", and both have to be the same answer."""
+    def figure(m):
+        if m["small"] and m["small"].lower() == "one" and _NOT_ONE.search(text[:m.start()]):
+            return m.group()            # "that one" is no number
+        if m["hundred"]:
+            return str(100 * (_small(m["many"]) if m["many"] and m["many"].lower() != "a" else 1) + _small(m["rest"]))
+        return "12" if m["dozen"] else str(_small(m["small"]))
+    return _SPOKEN.sub(figure, re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", text))
+
+
+# What is heard where a number was said. Only a number where one was asked for,
+# or right before what is counted: "to" and "for" are mostly just that.
+_ALIKE = {"won": "1", "to": "2", "too": "2", "for": "4", "fore": "4", "ate": "8"}
+_COUNTED = r"(?:hearts?|lives|life|seconds?|minutes?|points?|questions|pairs|rounds|stars|times)"
+_ALIKE_COUNTED = re.compile(r"(^|\b(?:with|has|have|had|gets?|give (?:me|it|him|her|us|them)|make it|want|only|just) )(%s)(?= %s\b)" % ("|".join(_ALIKE), _COUNTED))
+_ALIKE_ALONE = re.compile(r"^((?:maybe |just |only |make it |i want |i think |number |it is |it's )?)(%s)$" % "|".join(_ALIKE))
+
+
+def counted(text, asked=False):
+    """`text`, plain, with "to hearts" as "2 hearts"; `asked`: a number was
+    asked for, so that "too" by itself is one as well."""
+    text = _ALIKE_COUNTED.sub(lambda m: m[1] + _ALIKE[m[2]], text)
+    return _ALIKE_ALONE.sub(lambda m: m[1] + _ALIKE[m[2]], text) if asked else text
+
+
 def number_in(text):
     """The first number said, in figures or in words; None if there is none."""
-    m = re.search(r"\d+", text)
-    if m:
-        return int(m.group()[:6])
-    words = re.findall(r"[a-z]+", text)
-    for i, w in enumerate(words):
-        if w in NUMBERS and not (w == "one" and i and words[i - 1] in ("the", "this", "that", "which", "right", "wrong")):
-            n = NUMBERS[w]
-            if n >= 20 and i + 1 < len(words) and 0 < NUMBERS.get(words[i + 1], 0) < 10:
-                n += NUMBERS[words[i + 1]]
-            return n
-    return None
+    m = re.search(r"\d+", figures(text))
+    return int(m.group()[:6]) if m else None
 
 
 def in_words(n):
@@ -260,7 +289,7 @@ _LIVES = re.compile(r"(\w+)\s+(?:\w+\s+)?(?:lives|life|hearts?)\b")
 
 
 def guess(text):
-    text = plain(text)
+    text = counted(plain(text))
     g = Guess(words=text)
     g.way = "rises" if _RISING.search(text) else "falls" if _FALLING.search(text) else ""
     weights = {p: sum(w for pattern, w in table if pattern.search(text)) for p, table in _PARTS.items()}

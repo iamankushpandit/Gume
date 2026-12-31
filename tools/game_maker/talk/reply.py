@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 
 from . import match as words
 
-_PLACES = {"first": 0, "second": 1, "middle": 1, "third": 2, "last": 2}
+_PLACES = {"first": 0, "second": 1, "middle": 1, "third": 2, "last": 2, "1st": 0, "2nd": 1, "3rd": 2}
 _NTH = {"one": 0, "1": 0, "two": 1, "2": 1, "three": 2, "3": 2}
 _YES = {"yes", "yeah", "yep", "yup", "sure", "please", "oui", "si"}
 _NO = {"no", "nope", "nah", "none", "nothing", "non"}
@@ -41,7 +41,18 @@ class Took:
 
 
 def _has(phrase, text):
-    return re.search(r"(?<!\w)%s(?!\w)" % re.escape(phrase), text)
+    """Also "20" for "twenty", and the other way round."""
+    return any(re.search(r"(?<!\w)%s(?!\w)" % re.escape(p), t) for p, t in ((phrase, text), (words.figures(phrase), words.figures(text))))
+
+
+def _at(phrase, text):
+    """Where it was said."""
+    at = text.find(phrase)
+    return at if at >= 0 else words.figures(text).find(words.figures(phrase))
+
+
+def _asks_number(entry):
+    return (entry.get("free") or [""])[0] == "number" or any(p["text"][:1].isdigit() for p in entry["picks"])
 
 
 def took(entry, i, marks=()):
@@ -51,6 +62,7 @@ def took(entry, i, marks=()):
 
 def match(entry, text):
     text = re.sub(r"\s+", " ", re.sub(r"[,.:]", " ", words.plain(text))).strip()
+    text = words.counted(text, _asks_number(entry))
     said = text.split()
     if not said:
         return None
@@ -85,15 +97,15 @@ def match(entry, text):
     top = max(s[0] for s in scores)
     if top:
         # Two picks fit alike: the one said first ("rain, or maybe rocks").
-        i = min((min(text.find(w) for w in marks), i) for score, i, marks in scores if score == top)[1]
+        i = min((min(_at(w, text) for w in marks), i) for score, i, marks in scores if score == top)[1]
         return took(entry, i, scores[i][2])
     if len(said) <= 6:
         for w, i in _PLACES.items():
             if _has(w, text):
                 return took(entry, i, [w])
-        m = re.search(r"\b(?:number|option|answer|the) (one|two|three|1|2|3)\b", text)
+        m = re.search(r"\b(?:number|option|answer|the) (one|two|three|1|2|3|(?:won|to|too)$)\b", text)
         if m:
-            return took(entry, _NTH[m.group(1)], [m.group(1)])
+            return took(entry, _NTH[words.counted(m.group(1), True)], [m.group(1)])
     for flag, group in (("yes", _YES), ("no", _NO)):
         if any(w in group for w in said[:2]):
             for i, p in enumerate(picks):

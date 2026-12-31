@@ -48,6 +48,7 @@ def _is(pattern, text):
 
 def match(text, game):
     text = re.sub(r"\s+", " ", re.sub(r"[,.:]", " ", words.plain(text))).strip()
+    text = words.counted(text)
     bare = _FILL.sub("", text + " ").strip()
     bare = re.sub(r" please$", "", bare)
     if _is(r"undo|take (?:it|that) back|put (?:it|that) back|back to how it was|like it was(?: before)?|how it was", text):

@@ -28,7 +28,7 @@ sys.path.insert(0, str(HERE / "talk" / "bench"))
 import run_match  # noqa: E402
 import run_wall  # noqa: E402
 from describe import ready as sets  # noqa: E402
-from talk import actions, brain, first, lines, match, replay, scenes, table, together, wall_in  # noqa: E402
+from talk import actions, brain, first, lines, match, replay, reply, scenes, table, together, wall_in  # noqa: E402
 from talk import talk as talking  # noqa: E402
 from talk import writing  # noqa: E402
 from talk.stand_in import StandIn  # noqa: E402
@@ -532,6 +532,67 @@ def test_it_jumps_over():
         g = talk.description
         assert g["move"]["steer"] == "tap to rise" and "A %s who jumps over %s." % (who, bad) in " ".join(says(told)), (idea, says(told))
         assert "move.steer" not in finish(talk) and all(t["moves"] in ("player", "across") for t in g["move"]["things"])
+
+
+def test_numbers_as_the_hearing_writes_them():
+    """In figures or in words, and as the word that sounds the same."""
+    for said, want in (("seven times eight", "7 times 8"), ("fifty-six", "56"), ("fifty six", "56"), ("a hundred and five", "105"),
+                       ("two hundred", "200"), ("one hundred and twenty one", "121"), ("1,000", "1000"), ("eighty", "80"), ("that one", "that one"),
+                       ("someone", "someone"), ("sixteen", "16"), ("seventy", "70")):
+        assert match.figures(said) == want, (said, match.figures(said))
+    for text, want in (("with to lives", "with 2 lives"), ("to hearts", "2 hearts"), ("for lives", "4 lives"), ("swap stars for hearts", "swap stars for hearts"),
+                       ("too fast", "too fast"), ("too", "too")):
+        assert match.counted(text) == want, (text, match.counted(text))
+    assert match.counted("too", True) == "2" and match.counted("won", True) == "1" and match.counted("too fast", True) == "too fast"
+    # Every pick of every question by its own words, with the numbers in figures.
+    for part, asked in BANK.items():
+        for q in asked if isinstance(asked, list) else []:
+            for i, p in enumerate(q["picks"]):
+                for word in p["words"]:
+                    a, b = reply.match(q, word), reply.match(q, match.figures(word))
+                    assert a == b or a and b and (a.deed, a.pick) == (b.deed, b.pick), (q["id"], word)
+    for lives in ("two lives", "2 lives", "to lives", "too lives"):
+        assert match.guess("a dragon who catches stars with " + lives).numbers["lives"] == 2, lives
+    many = next(q for q in BANK["cards"] if q["id"] == "cards.many")
+    assert {reply.match(many, w).pick for w in ("four", "4", "for", "fore")} == {0}
+    assert {reply.match(many, w).pick for w in ("the second one", "the 2nd one")} == {1}
+
+
+def test_right_and_wrong_answers_in_figures():
+    for right, wrong in (("56", "54, 63 and 48"), ("fifty six", "fifty four, sixty three and forty eight"), ("the answer is 56", "54 63 48"),
+                         ("fifty-six", "54 or sixty-three or 48"), ("It's 56.", "56, 54, 63, 48")):
+        talk, told = open_talk()
+        talk.text("a quiz about volcanoes")
+        talk.pick("together", "we")
+        for words in ("What is seven times eight", right, wrong):
+            talk.text(words)
+        got = talk._ours.held
+        assert got and got[0]["answer"] == "56" and got[0]["wrong"] == ["54", "63", "48"], (right, wrong, got, says(told)[-1])
+        told.clear()
+        talk.text("What is 7 times 8?")
+        assert says(told)[0].startswith(lines.fill("ours_twice")), "the same question"
+    for ask, right, wrong, want in (("How many moons has the Earth?", "won", "to, for and ate", ("1", ["2", "4", "8"])),
+                                    ("How many eyes has a cat?", "too", "one, three", ("2", ["1", "3"])),
+                                    ("How many wings has a bee?", "for", "won or to", ("4", ["1", "2"])),
+                                    ("Who came first?", "The one in red", "two men", ("The one in red", ["Two men"])),
+                                    ("How old is the Earth?", "Very old", "100 years", ("Very old", ["100 years"])),
+                                    ("How many legs has a spider?", "eight legs", "six legs, 10", ("8 legs", ["6 legs", "10"]))):
+        talk, told = open_talk()
+        talk.text("a quiz about volcanoes")
+        talk.pick("together", "we")
+        for words in (ask, right, wrong):
+            talk.text(words)
+        got = talk._ours.held
+        assert got and (got[0]["answer"], got[0]["wrong"]) == want, (ask, got, says(told)[-1])
+    # A wrong answer that is the right one in other signs is not taken, theirs or the model's.
+    talk, told = open_talk()
+    talk.text("a quiz about volcanoes")
+    talk.pick("together", "we")
+    for words in ("What is 7 times 8?", "56", "fifty six"):
+        talk.text(words)
+    assert not talk._ours.held and lines.fill("ours_wrong_right") in says(told)[-1]
+    writer = writing.Writer("choose", "sums")
+    assert not writer._fit({"ask": "What is 7 times 8?", "answer": "56", "wrong": ["fifty-six", "54", "63"]})
 
 
 def test_what_is_nearest():
