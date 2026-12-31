@@ -28,7 +28,7 @@ const path = require("path");
 
 const WINDOWS = process.platform === "win32";
 const PACKED = path.join(__dirname, "..", "maker.tar.gz");
-const VERSION = require("../package.json").version;
+const { version: VERSION, computers: COMPUTERS } = require("../package.json");
 // Kept by an uninstall that was not told "everything": what was made, and
 // what takes long to download.
 const KEPT = ["games", "card", "models"];
@@ -56,8 +56,8 @@ const MAKER = path.join(DIR, "tools", "game_maker");
 function canRunHere() {
   if (Number(process.versions.node.split(".")[0]) < 18) die("it needs Node.js 18 or newer.");
   const here = process.platform + "-" + process.arch;
-  if (!["win32-x64", "linux-x64", "linux-arm64"].includes(here)) {
-    die("it runs on Windows (x64) and on Linux (x64 or ARM64); this is " + here + ".");
+  if (!COMPUTERS.includes(here)) {
+    die("it runs on " + COMPUTERS.join(", ") + "; this is " + here + ".");
   }
   // Every program it fetches is built against glibc; Alpine and its like have musl.
   if (!WINDOWS && !process.report.getReport().header.glibcVersionRuntime) {

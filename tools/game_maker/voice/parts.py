@@ -54,6 +54,11 @@ def lock():
     return json.loads(LOCK.read_text(encoding="utf-8"))["parts"]
 
 
+def computers():
+    """Every system the maker is for, named as this_computer() names it."""
+    return list(json.loads(LOCK.read_text(encoding="utf-8"))["computers"])
+
+
 def _runtime_wanted(names):
     system = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
     return any(not (system / n).exists() for n in names)

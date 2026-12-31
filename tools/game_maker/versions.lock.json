@@ -1,5 +1,10 @@
 {
- "about": "Every program, model and voice the game maker fetches: from where, how big, and its SHA-256. voice/parts.py reads it. Copyright (C) 2026 iamankushpandit, GPL-3.0-or-later.",
+ "about": "Every program, model and voice the game maker fetches: from where, how big, and its SHA-256. voice/parts.py reads it. Copyright (C) 2026 iamankushpandit, GPL-3.0-or-later. computers is the one list of what the maker runs on: Python's name for each, and Node's.",
+ "computers": {
+  "Windows-AMD64": "win32-x64",
+  "Linux-x86_64": "linux-x64",
+  "Linux-aarch64": "linux-arm64"
+ },
  "parts": [
   {
    "name": "whisper.cpp",

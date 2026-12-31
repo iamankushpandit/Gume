@@ -43,6 +43,11 @@ def main():
                                         when, platform="npm")
     about = json.loads((HERE / "package.json").read_text(encoding="utf-8"))
     about["version"] = version
+    # The systems, from the maker's one list of them.
+    lock = json.loads((HERE.parent / "versions.lock.json").read_text(encoding="utf-8"))
+    about["computers"] = sorted(lock["computers"].values())
+    about["os"] = sorted({c.split("-")[0] for c in about["computers"]})
+    about["cpu"] = sorted({c.split("-")[1] for c in about["computers"]})
 
     def text(path):
         return path.read_bytes().replace(b"\r\n", b"\n")

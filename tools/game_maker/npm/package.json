@@ -9,7 +9,5 @@
   "repository": "github:iamankushpandit/Gume",
   "bin": { "braino-game-maker": "bin/braino-game-maker.js" },
   "files": ["bin/", "maker.tar.gz", "LICENSE", "NOTICE.md"],
-  "engines": { "node": ">=18" },
-  "os": ["win32", "linux"],
-  "cpu": ["x64", "arm64"]
+  "engines": { "node": ">=18" }
 }

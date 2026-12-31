@@ -73,6 +73,7 @@ def main():
         with tarfile.open(package) as t:
             about = json.load(t.extractfile("package/package.json"))
         assert about["private"] is True, "it could be published by mistake"
+        assert "linux-x64" in about["computers"] and set(about["os"]) == {"win32", "linux"}
         assert not about.get("dependencies") and not about.get("scripts")
 
         def run(*args, ok=True):

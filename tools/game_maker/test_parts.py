@@ -27,7 +27,7 @@ sys.path.insert(0, str(HERE))
 import local  # noqa: E402
 from voice import parts  # noqa: E402
 
-COMPUTERS = ("Windows-AMD64", "Linux-x86_64", "Linux-aarch64")
+COMPUTERS = tuple(parts.computers())
 
 
 def test_the_lock_is_whole():
