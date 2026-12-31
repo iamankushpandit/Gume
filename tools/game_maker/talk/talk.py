@@ -545,6 +545,7 @@ class Talk:
         """The same words, made of another part."""
         return match.Guess(main=main, sure=sure, player=guess.player, good=guess.good, bad=guess.bad, numbers=guess.numbers, said=set(guess.said),
                            topic=guess.topic, tables=guess.tables, examples=guess.examples, tool=guess.tool if main == "move" else "",
+                           way=guess.way, words=guess.words,
                            set=guess.set if main == guess.main else "alphabet" if main == "trace" else "")
 
     def _understood(self, got, guess, garden):
@@ -586,8 +587,8 @@ class Talk:
         guess.topic = guess.topic or fit(got.get("topic"))
 
     def _title(self, title):
-        if self._titled or not isinstance(title, str) or not self.table.game:
-            return
+        if self._titled or not isinstance(title, str) or not self.table.game or first.ready_story(self.table.game):
+            return              # a ready story was called by its own name
         title = title.strip()
         if not 2 <= len(title) <= 23 or not wall_in.outgoing(title) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 '!?&-]+", title) or "13" in title:
             self._event("left_out", count=1)
@@ -632,7 +633,7 @@ class Talk:
             v = self.table.begin(first.game(guess))
         self._event("guess", main=guess.main, sure=guess.sure)
         self._version(v)
-        self._say(*self._look(guess), topic=guess.topic)
+        self._say(*self._look(guess), topic=guess.topic, title=self.table.game["title"])
         if guess.main == "move" and "thing" not in actions.names(self.table.game):
             guess.said.add("goal")      # there is nothing to count to
         said = set(guess.said) | ({"player"} if guess.player else set()) | ({"examples"} if len(guess.examples) > 1 else set())
@@ -643,18 +644,22 @@ class Talk:
     def _look(self, guess):
         part = guess.main
         if part == "trace":
-            return [{"french letters": "look_trace_french", "numbers": "look_trace_numbers"}.get(guess.set, "look_trace")]
+            return [{"french letters": "look_trace_french", "numbers": "look_trace_numbers", "shapes": "look_trace_shapes"}.get(guess.set, "look_trace")]
         if part == "move":
             if guess.tool:
                 return ["look_move_throw"]
             return ["look_move_catch" if "thing" in actions.names(self.table.game) else "look_move_dodge"]
-        return ["look_choose_topic" if part == "choose" and guess.topic else "look_" + part]
+        if part == "story" and first.ready_story(self.table.game):
+            return ["look_story_ready"]
+        if part == "choose" and guess.topic:
+            return ["look_choose_ready" if first.find(guess.topic, "choose") else "look_choose_topic"]
+        return ["look_" + part]
 
     # ---- the questions
     def _next(self):
         self._misses = 0
         if not self._queue:
-            self._whole("whole_letters" if self.guess.main == "trace" else "whole")
+            self._whole("whole_letters" if self.guess.main == "trace" and self.guess.set != "shapes" else "whole")
             return
         self.q = self._queue.pop(0)
         self.wording.forget()

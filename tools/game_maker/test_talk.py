@@ -491,6 +491,71 @@ def test_nothing_waits_for_the_model():
     assert talk.said == {} and talk.closed
 
 
+# ---- the ready sets of describe, taken by what was said
+def _made(idea):
+    talk, told = open_talk(StandIn())
+    talk.hear(idea)
+    if talk.table.game is None:
+        talk.press("yes")
+    assert talk.table.game, (idea, talk.state)
+    return talk, told, talk.table.game
+
+
+def test_a_jellyfish_that_falls():
+    talk, told, _ = _made("A sea diver throws bubbles at falling jellyfish")
+    finish(talk)
+    g = talk.table.game
+    thing = next(t for t in g["move"]["things"] if t.get("hit") == "point")
+    assert thing["moves"] == "falls" and g["move"]["throw"]["way"] == "up", thing
+    assert thing["picture"] != "star"
+    shown = " ".join(says(told) + [w for p in g["pages"] for w in p["words"]]).lower()
+    assert "jellyfish" in shown and not re.search(r"jellyfis\b|jellyfishes", shown), shown
+    # Where nobody says, what lives in the sea comes up from below.
+    _, _, g = _made("A diver who bursts bubbles with a harpoon!")
+    assert g["move"]["things"][1]["moves"] == "rises" and g["move"]["throw"]["way"] == "down"
+    _, _, g = _made("a dragon catches butterflies")
+    assert [p["words"] for p in g["pages"] if p["kind"] == "play"] == [["Butterflies {score} of {goal}"]]
+    for name in ("fish", "goldfish", "jellyfish"):
+        assert match.many(name) == name == match.one(name)
+
+
+def test_a_word_is_never_cut():
+    assert first.line("The butterflies got away.", "One got away.") == "The butterflies got away."
+    assert first.line("The enormous butterflies got away.", "One got away.") == "One got away."
+
+
+def test_ready_sets_for_what_was_said():
+    for idea, part, name in (("a quiz about telling the time", "choose", "telling the time"), ("riddles quiz", "choose", "riddles"),
+                             ("a quiz with hindi words", "choose", "hindi words"), ("sort the laundry", "sort", "laundry")):
+        talk, told, g = _made(idea)
+        assert g["parts"]["main"] == part and g[part]["items"] == first.find(name, part)["items"], (idea, talk.guess.topic)
+        assert not any("come next" in t for t in says(told)), says(told)
+    # A topic nobody has a set for is still the model's to write about.
+    talk, told, g = _made("a quiz about horses")
+    assert talk.guess.topic == "horses" and any("come next" in t for t in says(told))
+
+
+def test_ready_stories():
+    talk, told, g = _made("a story about a lost penguin")
+    assert first.ready_story(g) == "lost penguin" and g["title"] == "The Lost Penguin"
+    assert talk.state == "storyboard" and not talk._writer, "it has its own ends, and nothing is written over it"
+    assert any("called The Lost Penguin" in t for t in says(told))
+    # Another hero gets a story of their own, though camping is a ready one.
+    _, _, g = _made("a story about a mouse who goes camping")
+    assert not first.ready_story(g) and "mouse" in g["pictures"]
+
+
+def test_shapes_to_trace():
+    talk, told, g = _made("trace shapes like a circle and a square")
+    assert g["trace"]["hand"] == "shapes" and "circle" in [i.get("word") for i in g["trace"]["items"]]
+    assert "trace.round" not in finish(talk) and not any("letter" in t for t in says(told)), says(told)
+
+
+def test_hindi_is_asked_for_in_our_letters():
+    from talk import grammars
+    assert "a to z" in grammars.content("choose", "hindi animals", [], 4) and "a to z" not in grammars.content("choose", "horses", [], 4)
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     for name, test in sorted(globals().items()):

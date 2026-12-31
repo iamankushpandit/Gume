@@ -95,8 +95,10 @@ def _do_set(g, guess, path, to):
     if steps[-1] == "steer":
         # A player who only rises meets what comes across, not what falls.
         for t in g["move"]["things"]:
-            if t["moves"] in ("falls", "across"):
-                t["moves"] = "across" if to == "tap to rise" else "falls"
+            if to == "tap to rise" and t["moves"] in ("falls", "rises"):
+                t["moves"] = "across"
+            elif to != "tap to rise" and t["moves"] == "across":
+                t["moves"] = (guess.way if guess else "") or "falls"
     return Done(label={"steer": str(to), "guide": "guide: %s" % to, "tempo": "tempo %s" % to, "pattern": "a new beat",
                        "quicken": "faster and faster" if to else "always the same speed"}[steps[-1]])
 

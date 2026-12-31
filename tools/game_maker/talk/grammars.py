@@ -16,6 +16,7 @@ sentence to a person, but WORDING, which wording.py reads before anybody hears i
 """
 
 import json
+import re
 
 PARTS = ["choose", "trace", "move", "board", "cards", "story", "beat", "sort"]
 MISSING = ["", "days", "typing", "speech", "photo", "internet", "many players", "free drawing", "physics", "other"]
@@ -99,6 +100,9 @@ def change(summary, text):
 
 def content(part, topic, have, many, bins=()):
     where = " bins: %s." % ", ".join("%d %s" % (i, b) for i, b in enumerate(bins)) if bins else ""
+    # The console has no such letters for its words, only for tracing.
+    if re.search(r"\bhindi\b", topic.lower()):
+        where += " Write Hindi words as they are said, with the letters a to z: namaste, paani, ghar."
     return "TASK content. Part: %s. About: %s.%s Write %d new ones, each different. Already there: %s\n" \
            % (part, topic, where, many, "; ".join(have[-12:]) or "none")
 

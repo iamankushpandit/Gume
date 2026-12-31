@@ -9,8 +9,8 @@
 
 """A whole small game from a guess, so that there is one on the screen at once.
 
-A stand-in for describe/start.py and describe/ready/, until they are there.
-Everything here is ready-made; nothing waits for a model.
+The parts of describe/ready.py put together for this talk. Everything here
+is ready-made; nothing waits for a model.
 """
 
 import copy
@@ -19,7 +19,7 @@ import re
 from . import maps, match
 
 from describe import pictures as _library
-from describe import ready
+from describe import check, letters, ready
 
 FRENCH = [tuple(x.split(":")) for x in (
     "a:avion:plane b:ballon:ball c:chat:cat d:dauphin:dolphin e:escargot:snail f:fleur:flower g:gâteau:cake h:hibou:owl "
@@ -37,6 +37,8 @@ PAIRS = [(p, p, p, p) for p in "cat dog sun moon star tree fish bird".split()]
 READY = {"animals and their babies": "animals and babies", "rubbish": "litter", "animals by where they live": "where animals live",
          "fruit or vegetables": "fruit and vegetables", "sums": "adding"}
 START, NEXT, AGAIN = ("Start", "play"), ("Next", "play"), ("Again", "again")
+# The nearest there is, for what the library has no picture of.
+_NEAR = {"jellyfish": "octopus", "squid": "octopus"}
 _SHAPES = {"player": "robot", "point": "star", "life": "storm_cloud", "goal": "gem"}
 
 
@@ -63,7 +65,7 @@ def picture(game, name, role="point"):
     """The key of a picture for `name`, put into the game if it was not
     there, and whether it is really that thing."""
     found = _library.find(name)
-    key = found or _SHAPES[role]
+    key = found or _NEAR.get(name) or _SHAPES[role]
     game["pictures"].setdefault(key, {"library": key})
     return key, bool(found)
 
@@ -90,8 +92,21 @@ def call(g, title, subtitle="", blurb=""):
     g["id"] = short if len(short) > 1 else "mygame"
 
 
+def topic_said(guess):
+    """A ready set for what was said, where the topic heard has none. Another
+    topic that was really named is the model's to write about."""
+    part, topic = guess.main, guess.topic
+    if part not in ("choose", "cards", "sort") or guess.set == "times tables" or len(guess.examples) > 1 or topic and find(topic, part):
+        return
+    found = ready.find(guess.words, part)
+    if found and (not topic or topic.split()[-1] in " ".join((found.name,) + tuple(found.asked)).split()):
+        guess.topic = found.name
+        guess.said.add("topic")
+
+
 def game(guess):
     """The first look for what match.guess() found."""
+    topic_said(guess)
     part = guess.main
     g = {"braino_game": 1, "id": "mygame", "title": "My Game", "subtitle": "A game made here.", "blurb": "A game made by talking.",
          "letters": "plain", "look": {"ground": "night", "ink": "white", "accent": "sun"}, "parts": {"main": part, "also": []},
@@ -154,6 +169,9 @@ def trace_items(name, words="picture"):
 def _trace(g, guess):
     name = guess.set or "alphabet"
     french = name == "french letters"
+    if name == "shapes":
+        _shapes(g, guess)
+        return
     items = trace_items(name)[:26]      # the question adds the accents
     call(g, *(("French Writing", "Trace the letters in French.", "Letters in joined writing, each with a French word.") if french
               else ("Number Writing", "Trace each number.", "Follow each number with a finger.") if name == "numbers"
@@ -170,6 +188,17 @@ def _trace(g, guess):
     g["sounds"].update(good="correct", bad="none", lose="none")
 
 
+def _shapes(g, guess):
+    """Lines and shapes to go over, before there are letters."""
+    guess.said.add("goal")      # the question of how many is about letters
+    call(g, "Trace Shapes", "Trace each shape.", "Follow each line with a finger.")
+    g["trace"] = dict(find("drawing shapes", "trace"), care=1)
+    g["trace"]["round"] = min(guess.numbers.get("goal", 5), len(g["trace"]["items"]))
+    g["pages"] = [page("start", ["{title}"], START), page("play", ["{n} of {of}"]), page("right", ["Well done!"], NEXT),
+                  page("end", ["{score} shapes traced"], AGAIN)]
+    g["sounds"].update(good="correct", bad="none", lose="none")
+
+
 # ---- moving things
 SEA = ("bubble", "fish", "jellyfish", "shell", "squid", "octopus", "crab")
 
@@ -177,7 +206,8 @@ SEA = ("bubble", "fish", "jellyfish", "shell", "squid", "octopus", "crab")
 def _throws(g, guess):
     """A player who throws: what is hit counts, what gets away takes a heart."""
     who, what, tool = guess.player or "robot", guess.good or "star", guess.tool
-    rises = what in SEA or who == "diver"       # up from the seabed; else down from the sky
+    # As it was said; else up from the seabed, or down from the sky.
+    rises = guess.way == "rises" or not guess.way and (what in SEA or who == "diver")
     a, b, c = (picture(g, name, role)[0] for name, role in ((who, "player"), (what, "point"), (tool, "goal")))
     g["move"] = {"steer": "side to side", "things": [
         {"name": up(who)[:16], "picture": a, "moves": "player", "touch": "nothing", "many": 1, "big": 2},
@@ -199,7 +229,7 @@ def away(g, costs):
     hurts = costs or any(t["touch"] == "life" for t in g["move"]["things"])
     hearts = g["numbers"]["lives"]
     g["numbers"]["lives"] = 0 if not hurts else 1 if costs == 1 and costs is not True else hearts if hearts > 1 else 5
-    lost(g, ["The %s got away." % match.many(it["name"].lower())] if costs else ["Try again!"] if hurts else None, it["picture"])
+    lost(g, [line("The %s got away." % match.many(it["name"].lower()), "One got away.")] if costs else ["Try again!"] if hurts else None, it["picture"])
 
 
 HARDER = {"faster": "Now they are faster.", "more": "Now there are more."}
@@ -242,11 +272,11 @@ def _move(g, guess):
     things = [{"name": up(who)[:16], "picture": player, "moves": "player", "touch": "nothing", "many": 1, "big": 2}]
     if good:
         pic, _ = picture(g, good)
-        things.append({"name": up(good)[:16], "picture": pic, "moves": "falls", "touch": "point", "many": 3, "big": 1})
+        things.append({"name": up(good)[:16], "picture": pic, "moves": guess.way or "falls", "touch": "point", "many": 3, "big": 1})
     g["move"] = {"steer": "side to side", "things": things}
     g["numbers"].update(goal=20 if good else 0, speed=2, seconds=0 if good else 60)
     if good:
-        call(g, "%s and %s" % (up(who), up(match.many(good))), "Catch as many as you can.", "Catch what falls down.")
+        call(g, "%s and %s" % (up(who), up(match.many(good))), "Catch as many as you can.", "Catch what comes %s." % ("up" if guess.way == "rises" else "down"))
     else:
         call(g, "Run, %s!" % up(who), "Stay out of the way.", "Keep away from what falls down.")
     g["pages"] = [page("start", ["{title}"], START, player), page("play", ["-"]), page("end", ["-"], AGAIN, player)]
@@ -254,9 +284,18 @@ def _move(g, guess):
     count(g)
 
 
+def line(*tries):
+    """The first of these that a screen has room for whole: a word is never cut."""
+    def long(text):
+        for slot, room in letters.ROOM.items():
+            text = text.replace("{%s}" % slot, "0" * room)
+        return len(text)
+    return next((t for t in tries if long(t) <= check.SHOWN), tries[-1])
+
+
 def counted(g):
     good = [t for t in g["move"]["things"] if scores(t)]
-    return match.many(good[0]["name"].lower())[:8] if good else ""
+    return match.many(good[0]["name"].lower()) if good else ""
 
 
 def count(g):
@@ -264,9 +303,11 @@ def count(g):
     many = counted(g)
     for p in g["pages"]:
         if p["kind"] == "play":
-            p["words"] = ["%s {score}%s" % (up(many), " of {goal}" if g["numbers"]["goal"] else "")] if many else ["{time}"]
+            of = "{score}" + (" of {goal}" if g["numbers"]["goal"] else "")
+            p["words"] = [line("%s %s" % (up(many), of), of)] if many else ["{time}"]
         if p["kind"] == "end":
-            p["words"] = ["You %s {score} %s!" % ("hit" if "throw" in g["move"] else "caught", many) if many else "You did it!"]
+            did = "hit" if "throw" in g["move"] else "caught"
+            p["words"] = [line("You %s {score} %s!" % (did, many), "You %s {score}!" % did) if many else "You did it!"]
 
 
 def danger(g, name, hearts=3):
@@ -279,7 +320,7 @@ def danger(g, name, hearts=3):
         things.append({"name": up(name)[:16], "picture": pic, "moves": "across" if g["move"]["steer"] == "tap to rise" else "falls", "touch": "life", "many": 2, "big": 2})
         many = counted(g)
         word = name.split()[0] if name in ("rain cloud", "storm cloud") else name
-        lost(g, ["The %s won." % word] + (["You caught {score} %s." % many] if many else []), pic)
+        lost(g, [line("The %s won." % word, "Try again!")] + ([line("You caught {score} %s." % many, "You caught {score}.")] if many else []), pic)
     else:
         lost(g, ["Time is up!"] if g["numbers"]["seconds"] and g["numbers"]["goal"] else None)
     g["numbers"]["lives"] = hearts if name else 0
@@ -370,8 +411,24 @@ def tale(who, pic, end="good"):
             {"n": 5, "text": last, "choices": []}]
 
 
+def ready_story(g):
+    """The ready set this story is, or ""."""
+    have = g.get("story", {}).get("scenes")
+    return next((name for name, s in ready.SETS.items() if have and have == s.blocks.get("story", {}).get("scenes")), "")
+
+
 def _story(g, guess):
     who = guess.player or "robot"
+    found = ready.find(guess.words, "story")
+    text = " ".join(s["text"].lower() for s in found.blocks["story"]["scenes"]) if found else ""
+    if found and (not guess.player or guess.player.split()[-1] in text):       # their hero is in it
+        g["story"] = copy.deepcopy(found.blocks["story"])
+        pictures_of(g, g["story"]["scenes"])
+        pic = next(s["picture"] for s in g["story"]["scenes"] if "picture" in s)
+        call(g, found.title, "You choose what happens.", "A story where you choose what happens.")
+        g["pages"] = [page("start", ["{title}"], START, pic), page("play", ["{title}"]), page("end", ["The end."], AGAIN, pic)]
+        guess.said |= {"player", "ending"}      # it has its own hero, and more than one end
+        return
     pic, _ = picture(g, who, "player")
     g["story"] = {"scenes": tale(who, pic)}
     call(g, "The %s's Day" % who.title(), "You choose what happens.", "A story where you choose what happens.")

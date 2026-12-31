@@ -75,6 +75,8 @@ class Guess:
     topic: str = ""
     missing: str = ""
     tool: str = ""      # what the player throws
+    way: str = ""       # "falls" or "rises", where somebody said so
+    words: str = ""     # what was said, for the ready sets
     numbers: dict = field(default_factory=dict)
     said: object = field(default_factory=_none_yet)      # what need not be asked: "lives", "goal", ...
     tables: list = field(default_factory=list)  # times tables: which
@@ -146,7 +148,7 @@ def many(word):
     for p, s in _ODD_PLURALS.items():
         if s == last:
             return word[:len(word) - len(last)] + p
-    if last in _NO_PLURAL or last.endswith("s"):
+    if last in _NO_PLURAL or last.endswith(("s", "fish")):
         return word
     if last.endswith("y") and last[-2:-1] not in "aeiou":
         return word[:-1] + "ies"
@@ -211,12 +213,15 @@ def _player(text):
     return thing_at(m.group(2)) if m else ""
 
 
+_RISING = re.compile(r"\b(?:rising|rises?|float(?:s|ing)? up|(?:comes?|coming|goes|going) up)\b")
+_FALLING = re.compile(r"\b(?:falling|falls?|drop(?:s|ping) down|(?:comes?|coming) down)\b")
 _LIVES = re.compile(r"(\w+)\s+(?:\w+\s+)?(?:lives|life|hearts?)\b")
 
 
 def guess(text):
     text = plain(text)
-    g = Guess()
+    g = Guess(words=text)
+    g.way = "rises" if _RISING.search(text) else "falls" if _FALLING.search(text) else ""
     weights = {p: sum(w for pattern, w in table if pattern.search(text)) for p, table in _PARTS.items()}
     order = sorted(PARTS, key=lambda p: -weights[p])
     total = sum(weights.values())

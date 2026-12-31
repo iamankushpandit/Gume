@@ -33,7 +33,7 @@ def for_game(game, guess):
         return Writer(part, topic)
     if part == "sort" and len(guess.examples) >= 2:
         return Writer(part, topic or "things that go in " + ", ".join(guess.examples[:4]), [first.up(w)[:16] for w in guess.examples[:4]])
-    if part == "story":
+    if part == "story" and not first.ready_story(game):
         return Writer(part, "a %s" % guess.player if guess.player else "a journey")
     return None
 
