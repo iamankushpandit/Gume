@@ -11,9 +11,10 @@
  *
  * A string of the pack is first written out in `out`, its numbers put in; what
  * is measured, cut into lines and drawn is that. A line goes to the console in
- * one piece, or, where a letter of the string has a mark, in pieces that begin
- * with such a letter or a word: a mark has to know where its letter is, and a
- * computer's letters are not as wide as a board's. For that reason the pieces
+ * one piece, or, where a letter of the string has a mark, letter by letter: a
+ * mark has to know where its letter is, and a computer's letters are not as
+ * wide as a board's, which showed as a gap before the letter with the mark
+ * when what stood before it went in one piece. For the same reason the letters
  * have no ground of their own, which would cut into the one before: the line's
  * is painted first. A mark is five columns by three rows. Where the drawing has
  * come to is kept here and not handed from function to function: see engine.h
@@ -93,15 +94,13 @@ static int32_t at, end;            /* what is left of this line in `out` */
 static int32_t pen_x, pen_y, ink, under;
 static int32_t mark, letters;      /* of the piece being drawn */
 
-/* The next piece: to the end of the word, or to its next letter with a mark.
- * The first of two that are one is a piece, and the other goes close to it. */
+/* The next piece: the line, or in one with a mark the next letter. */
 static void find_piece(void) {
     int32_t n = 1;
     mark = 0;
     if ((uint8_t)out[at] >= 0x80) mark = (uint8_t)out[at];
     if (mark && mark < BGE_SIGN_EXCLAIM) ++at;
-    while (mark < BGE_MARK_JOIN && n < 60 && at + n < end && (uint8_t)out[at + n] < 0x80 &&
-           !(singly && out[at + n - 1] == ' ')) ++n;
+    while (!singly && n < 60 && at + n < end) ++n;
     letters = n;
 }
 

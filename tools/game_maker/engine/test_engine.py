@@ -398,16 +398,16 @@ def letters_are_as_wide_as_the_console_draws_them():
 
 
 def letters_with_marks_do_not_cut_into_others():
-    """The pieces of a line with a mark have no ground of their own, a word is
-    broken only at a mark, and the two Spanish signs are drawn."""
+    """A line with a mark is drawn letter by letter, with no ground of a
+    letter's own, and the two Spanish signs are drawn."""
     d = json.loads(json.dumps(GAMES["animalquiz"]))
     d["letters"] = "latin"
     d["pages"][0]["words"] = ["\u00bfC\u00f3mo va el cami\u00f3n?", "\u00a1Bien!"]
     r = Rig(d, preview=(0, 0))
     r.frames(3)
-    shown = [t for t in r.texts() if t.s.decode() in ("C", "omo ", "va ", "el ", "cami", "on?", "Bien!")]
-    assert [t.s.decode() for t in shown] == ["C", "omo ", "va ", "el ", "cami", "on?", "Bien!"], r.lines()
-    assert all(t.bg < 0 for t in shown)
+    assert "Como va el camion?" in r.lines() and "Bien!" in r.lines(), r.lines()
+    shown = [t for t in r.texts() if t.bg < 0]
+    assert len(shown) == len("Como va el camion?Bien!") and all(t.len == 1 for t in shown)
     line, pixels = shown[0], r.pixels()
     ink = pixels[(line.y + 5) * r.w + line.x - 7 + 2]
     assert ink != pixels[(line.y + 6) * r.w + line.x - 7 + 2], "no opening sign"
