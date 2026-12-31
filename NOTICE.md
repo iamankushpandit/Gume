@@ -196,6 +196,44 @@ into every one of those images:
 - **GCC runtime** 8.4.0 (libgcc and libstdc++), copyright the Free Software
   Foundation, Inc., GPL-3.0-or-later with the GCC Runtime Library Exception.
 
+**The game maker fetches other people's programs, models and voices**, from
+their own publishers, when a person presses its button; none of them is in
+this repository or in an installer:
+
+- **whisper.cpp** 1.9.2, which hears, copyright the ggml authors, MIT, with
+  **Whisper**'s base model, copyright OpenAI, MIT, in the form the ggml
+  authors made of it.
+- **libgomp** 12.2.0, which the two need on Linux, copyright the Free Software
+  Foundation, GPL-3.0-or-later with the GCC Runtime Library Exception 3.1, as
+  Debian packages it.
+- **Piper** (piper-tts) 1.9.3, which speaks, by the Home Assistant Authors,
+  GPL-3.0-or-later, with **espeak-ng** inside it, by its authors,
+  GPL-3.0-or-later.
+- **The voice, en_US-ljspeech-medium**, trained by Bryce Beattie, MIT, from
+  LJ Speech, read by Linda Johnson and put together by Keith Ito, public
+  domain.
+- **ONNX Runtime** (onnxruntime) 1.28.0, copyright Microsoft Corporation, MIT.
+- **NumPy** (numpy) 2.6.0, copyright the NumPy Developers, BSD-3-Clause, with
+  parts under 0BSD, MIT and CC0-1.0.
+- **Protocol Buffers** (protobuf) 7.37.1, copyright Google, BSD-3-Clause.
+- **FlatBuffers** (flatbuffers) 26.12.11, copyright Google, Apache-2.0.
+- **packaging** 26.4, copyright Donald Stufft and individual contributors,
+  Apache-2.0 or BSD-2-Clause at your choice.
+- **pathvalidate** 3.3.1, copyright Tsuyoshi Hombashi, MIT.
+- **Node.js** 24.19.0, copyright its contributors, MIT, with the parts it
+  carries under their own licences.
+- **llama.cpp**, which runs the writing model, copyright the ggml authors,
+  MIT, and the model, **Qwen2.5-Coder**, copyright Alibaba Cloud, Apache-2.0.
+
+On a Windows that lacks **Microsoft's Visual C++ runtime**, which some of
+these need to start, the maker offers to fetch Microsoft's own installer for
+it, from Microsoft. It is Microsoft Corporation's, under its own terms, which
+its installer shows; it is not a part of the game maker and is not free
+software.
+
+[`versions.lock.json`](tools/game_maker/versions.lock.json) says where each
+comes from, with its checksum.
+
 A copy of a binary has to carry these notices. A release carries them in
 `THIRD-PARTY-LICENSES.txt` beside the ESP32 images, each licence in full,
 the web installer beside its firmware, and a card image's source bundle in

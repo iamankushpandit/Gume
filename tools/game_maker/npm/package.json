@@ -1,0 +1,13 @@
+{
+  "name": "braino-game-maker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Make a Braino! game by talking about it, on your own computer",
+  "license": "GPL-3.0-or-later",
+  "author": "iamankushpandit (https://github.com/iamankushpandit)",
+  "homepage": "https://iamankushpandit.github.io/Gume/",
+  "repository": "github:iamankushpandit/Gume",
+  "bin": { "braino-game-maker": "bin/braino-game-maker.js" },
+  "files": ["bin/", "maker.tar.gz", "LICENSE", "NOTICE.md"],
+  "engines": { "node": ">=18" }
+}

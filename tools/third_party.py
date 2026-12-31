@@ -927,6 +927,19 @@ def installer_notices():
     return "\n".join(lines)
 
 
+def maker_fetches():
+    """(name, version, licence, by) of what the game maker fetches from its
+    publishers at its first start. It is in no build and no installer, so no
+    texts are kept for it: each comes with its own. The list is the lock file
+    the fetching reads, so there is no second one to forget;
+    tools/game_maker/test_parts.py holds NOTICE.md to it."""
+    import json
+    with open(os.path.join(ROOT, "tools", "game_maker", "versions.lock.json"),
+              encoding="utf-8") as handle:
+        return [(p["name"], p["version"], p["licence"], p["by"])
+                for p in json.load(handle)["parts"]]
+
+
 def main():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import envs as env_kinds  # noqa: E402

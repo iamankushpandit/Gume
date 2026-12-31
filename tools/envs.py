@@ -444,7 +444,8 @@ GAME_MAKER = ("tools/game_maker/", "tools/repo_files.py", "tools/check_licenses.
               "wasm/duel/build.sh", "wasm/stuck/released/",
               "host/consoles/", "host/src/HostPlatform.cpp", "include/boards/", "include/BoardConfig.h",
               "platformio.ini",
-              ".github/workflows/game-maker-installer.yml")
+              "LICENSE", ".github/workflows/game-maker-installer.yml",
+              ".github/workflows/game-maker-parts.yml")
 
 
 def reaches_game_maker(paths, with_product=False):
