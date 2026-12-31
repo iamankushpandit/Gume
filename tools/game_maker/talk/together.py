@@ -20,9 +20,9 @@ from describe import letters, wall_out
 
 from . import first, match, wall_in
 from .lines import fill
+from .writing import MOST
 
 LEAST = {"choose": 2, "cards": 3, "sort": 4}
-MOST = {"choose": 40, "cards": 10, "sort": 40}
 STEPS = {"choose": ("ask", "answer", "wrong"), "cards": ("a", "b"), "sort": ("thing",)}
 ROOM = {"ask": 40, "answer": 24, "wrong": 24, "a": 16, "b": 16, "thing": 16, "place": 16}
 LIST = {"choose": "items", "cards": "pairs", "sort": "items"}
@@ -188,6 +188,7 @@ class Together:
     def into(self, game, items):
         """These in the game: in place of what it had when they are the first."""
         name, block = LIST[self.part], game[self.part]
+        mark = {"/%s/%s/%d" % (self.part, name, n): "person" for n in range(len(block[name]) * self.begun, MOST[self.part])}
         if self.begun:
             block[name] = block[name] + items
         else:
@@ -196,6 +197,7 @@ class Together:
             if self.part == "sort":
                 block["bins"] = [{"name": p} for p in self.places]
         block[name] = block[name][:MOST[self.part]]
+        game["written_by"].update({p: who for p, who in mark.items() if int(p.rsplit("/", 1)[1]) < len(block[name])})
         if letters.strange(repr(block[name]), "plain"):
             game["letters"] = "latin"
         first.drop_unused(game, list(game["pictures"]))

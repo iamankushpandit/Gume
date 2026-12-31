@@ -69,6 +69,10 @@ class Hooks:
         """A version was made. Returns what the page shows of it."""
         return []
 
+    def amend(self, n, game):
+        """Version n has more in it than when it was kept: a line that joined,
+        a tick, a name. What is on the disk has to be what is on the screen."""
+
     def prepare(self, question, pick, game):
         """The game as this pick would make it; True when it can be played."""
         return False
@@ -127,6 +131,7 @@ class Talk:
         self._idea, self._put = "", None
         self._misses, self._aways, self._titled, self._names_told = 0, 0, False, False
         self._was, self._helped = "", False
+        self._worry = ""        # what was said just now may be about somebody
         self._writer, self._ours, self._title_was = None, None, None
 
     # ---- what is told
@@ -373,8 +378,18 @@ class Talk:
     def read(self, paths=None):
         """The adult has read these words of the model's; None is all."""
         if self.table.game:
-            self.table.everywhere(lambda game: editing.read(game, [p for p, _t in editing.unread(game) if paths is None or p in paths]))
+            # What was read is these words: in another version it is read where
+            # it says the same, and nowhere else.
+            game = self.table.game
+            made = editing.sums(game, [p for p, _t in editing.unread(game)] if paths is None else paths)
+            self.table.everywhere(lambda game: editing.seen(game, made))
+            self._amended()
             self._event("unread", paths=self.unread())
+
+    def _amended(self):
+        """Something came into versions that are kept already."""
+        for v in self.table.versions:
+            self.hooks.amend(v.n, v.game)
 
     def unread(self):
         return [p for p, _text in editing.unread(self.table.game)] if self.table.game else []
@@ -406,6 +421,10 @@ class Talk:
             self._gone()
             return
         self._event("heard", text=heard.shown, marks=self._marks(heard.text))
+        self._worry = heard.worry
+        if heard.kind in ("theme", "away") and heard.worry == "yes":
+            self._plainly()
+            return
         if heard.kind == "theme":
             turned = heard.why if heard.why in lines.FIXED else ""
             if turned and "player" in lines.slots_of(turned) and "player" not in (actions.names(self.table.game) if self.table.game else {}):
@@ -514,8 +533,21 @@ class Talk:
         part = self.table.game["parts"]["main"]
         return actions.names(self.table.game).get("player") or {"trace": "letters", "choose": "quiz", "cards": "cards", "sort": "sorting"}.get(part, "new")
 
+    def _plainly(self):
+        """It was not understood, and it may be about somebody who is hurt or
+        afraid: no question, no picture, nothing about the game. The adult's
+        side shows the words until the next ones come."""
+        if self.state in ("understanding", "idea"):
+            self.state = "storyboard" if self.table.game else "welcome"
+        self._go("not understood", 1, over=True)
+        self._event("worry")            # and what was heard is what the page has already
+        self._say("not_understood")
+
     def _not_heard(self):
         """Once kindly, once with pictures, and never a third time."""
+        if self._worry:
+            self._plainly()
+            return
         self._misses += 1
         n = min(self._misses, 2)
         if self.state == "understanding":
@@ -550,6 +582,9 @@ class Talk:
         self._go("understanding")
         garden = re.search(r"\b(?:garden|plants?|flowers?|seeds?)\b", match.plain(idea)) is not None
         strokes = sets.missing(idea)
+        if self._worry == "yes" and not guess.certain or self._worry and not (guess.certain or guess.maybe or guess.missing or strokes):
+            self._plainly()
+            return
         if strokes:         # said, never put right with other letters
             guess.main, guess.missing, guess.set = "trace", "strokes", "alphabet"
             self._cannot(guess, name=strokes)
@@ -623,10 +658,13 @@ class Talk:
             return
 
         def name(game):
+            if game["written_by"].get("/title") == "person":
+                return None
             first.call(game, title)
             game["written_by"]["/title"] = "model"
             return game
         self.table.everywhere(name)
+        self._amended()
         self._event("field", path="/title", value=self.table.game["title"], by="model")
 
     def _cannot(self, guess, garden=False, name=""):
@@ -941,7 +979,7 @@ class Talk:
 
     def _cannot_change(self, text):
         """Something no part can do was asked for: said, by the word table."""
-        missing = match.guess(text).missing
+        missing = "" if self._worry == "yes" else match.guess(text).missing
         if missing:
             self._event("cannot", missing=missing, instead="")
             self._say("cannot_change", "missing_" + missing.replace(" ", "_"))
@@ -960,7 +998,7 @@ class Talk:
         else:
             was = self.table.game
             try:
-                v = self.table.put(known.game, known.label)
+                v = self.table.put(editing.by_hand(was, known.game), known.label)
             except table.Refused:
                 self._say("refused")
                 return
@@ -1052,6 +1090,8 @@ class Talk:
                 if self.closed or writer is not self._writer or self.state in ("care", "adult") + FIXED:
                     return
                 paths = writer.take(item, self.table)
+                if paths:
+                    self._amended()
                 if paths and self._title_was:
                     self._name(self._title_was)        # now it is about that
                     self._title_was = None
@@ -1080,10 +1120,13 @@ class Talk:
 
     def _name(self, title):
         def named(game):
+            if game["written_by"].get("/title") == "person":
+                return None
             first.call(game, title)
             game["written_by"].pop("/title", None)
             return game
         self.table.everywhere(named)
+        self._amended()
         self._event("field", path="/title", value=self.table.game["title"], by="person")
 
 

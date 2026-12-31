@@ -15,11 +15,13 @@ enough of them the game plays with ready ones, so it can always be played.
 
 import re
 
+from describe import edit as editing
 from describe import wall_out
 
 from . import first, match, wall_in
 
 ENOUGH = {"choose": 4, "cards": 4, "sort": 4, "story": 7}
+MOST = {"choose": 40, "cards": 10, "sort": 40}       # as many as a game may have
 WANTED = {"choose": 10, "cards": 6, "sort": 10, "story": 7}
 _LETTERS = re.compile(r"[\w ,.!?¿¡'\"()+=:&%/-]+")
 # Written with accents, which a game then has to be told of.
@@ -39,6 +41,11 @@ def wants_content(guess):
     if guess.main == "sort":
         return len(guess.examples) >= 2 and not _binned(guess.examples) or bool(guess.topic) and not first.find(guess.topic, "sort")
     return guess.main in ("choose", "cards") and bool(guess.topic) and guess.set != "times tables" and not first.find(guess.topic, guess.main)
+
+
+def _list(game, base):
+    _, part, name = base.split("/")
+    return game[part][name]
 
 
 def for_game(game, guess):
@@ -77,10 +84,24 @@ class Writer:
         joined = len(self.items) == ENOUGH[self.part]
         items = self.items if joined else self.items[-1:]
         table.everywhere(lambda game: self._join(game, items, joined))
+        base = "/story/scenes" if self.part == "story" else "/%s/%s" % (self.part, self._name())
+        there = table.game.get(self.part, {}).get(base.rsplit("/", 1)[1], [])
         if self.part == "story":
-            return ["/story/scenes/%d" % i for i in range(len(self.items))]
-        block = "/%s/%s" % (self.part, "pairs" if self.part == "cards" else "items")
-        return ["%s/%d" % (block, i) for i in range(len(self.items) - len(items), len(self.items))]
+            return ["%s/%d" % (base, i) for i in range(len(there)) if there[i]["text"] == self.items[i]["text"]]
+        return ["%s/%d" % (base, i) for i, one in enumerate(there) if one in items]
+
+    def _name(self):
+        return "pairs" if self.part == "cards" else "items"
+
+    @staticmethod
+    def _theirs(game, base):
+        """The places in the list `base` that somebody has written or changed."""
+        out = set()
+        for p, who in game["written_by"].items():
+            if who == "person" and (p + "/").startswith(base + "/"):
+                rest = p[len(base) + 1:].split("/")[0]
+                out |= {int(rest)} if rest else set(range(len(_list(game, base))))
+        return out
 
     def _fit(self, item):
         texts = [t for v in item.values() for t in (v if isinstance(v, list) else [v]) if isinstance(t, str)]
@@ -110,24 +131,35 @@ class Writer:
         return wall_in.flat(item[key]) not in [wall_in.flat(i[key]) for i in self.items]
 
     def _join(self, game, items, joined):
+        """These in one version of the game. The first ones take the place of
+        what was ready; what a person made stays, in every version."""
         if game["parts"]["main"] != self.part:
             return None
-        by = game["written_by"]
         if self.letters == "latin":
             game["letters"] = "latin"
         if self.part == "story":
+            if self._theirs(game, "/story/scenes"):
+                return None             # a story is one tree: theirs is not cut up for another
             game["story"]["scenes"] = self._tree(game["story"]["scenes"][0].get("picture"))
-            by.update({"/story/scenes/%d" % i: "model" for i in range(len(self.items))})
+            game["written_by"].update({"/story/scenes/%d" % i: "model" for i in range(len(self.items))})
             return game
-        name = "pairs" if self.part == "cards" else "items"
+        name = self._name()
+        base, into = "/%s/%s" % (self.part, name), game[self.part][name]
+        if self.part == "sort" and [b["name"] for b in game["sort"]["bins"]] != self.bins:
+            if not joined or self._theirs(game, base) or self._theirs(game, "/sort/bins"):
+                return None             # their things belong in their own places
+            game["sort"]["bins"] = [{"name": b} for b in self.bins]
         if joined:
-            game[self.part][name] = []
-            if self.part == "sort":
-                game["sort"]["bins"] = [{"name": b} for b in self.bins]
-        into = game[self.part][name]
+            theirs = self._theirs(game, base)
+            editing.taken_out(game, base, [n for n in range(len(into)) if n not in theirs])
+            into[:] = [one for n, one in enumerate(into) if n in theirs]
+        key = {"choose": "ask", "cards": "a", "sort": "thing"}[self.part]
+        have = {wall_in.flat(str(one.get(key, ""))) for one in into}
         for item in items:
+            if len(into) >= MOST[self.part] or wall_in.flat(item[key]) in have:
+                continue
             into.append(dict(item))
-            by["/%s/%s/%d" % (self.part, name, len(into) - 1)] = "model"
+            game["written_by"]["/%s/%s/%d" % (self.part, name, len(into) - 1)] = "model"
         first.drop_unused(game, list(game["pictures"]))
         return game
 

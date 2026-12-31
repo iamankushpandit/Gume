@@ -94,6 +94,11 @@ class History:
                                                 "forward": []}))
         return n
 
+    def amend(self, n, game):
+        """What changed inside version n, where no step back leads: a line of the
+        AI's that joined, a tick, a name."""
+        _write(self.path(n) / "description.json", _text(game))
+
     def _step(self, take, give):
         state = self._state()
         if not state[take]:

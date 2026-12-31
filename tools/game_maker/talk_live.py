@@ -49,12 +49,24 @@ class Asked(Hooks):
         if live.home:
             try:
                 live.kept = live.kept or history.History(live.home / time.strftime("%Y%m%d-%H%M%S"))
-                live.kept.keep(game, label)
+                if n not in live.numbers:
+                    live.numbers[n] = live.kept.keep(game, label)
+                else:
+                    live.kept.open(live.numbers[n])     # undone, or opened again: no new one
+                    self.amend(n, game)
             except OSError:
                 live.emit("not_kept")   # a full disk stops no talk
         if live.images:
             live.weigh(game)
         return []
+
+    def amend(self, n, game):
+        live = self.live
+        if live.kept and n in live.numbers:
+            try:
+                live.kept.amend(live.numbers[n], game)
+            except OSError:
+                live.emit("not_kept")
 
     def prepare(self, question, pick, game):
         self.live.picks[pick] = game
@@ -97,7 +109,8 @@ class Live(Talk):
 
     def _forget(self):
         self._says, self._heard, self._guess, self._budget, self._question = [], None, None, None, None
-        self.picks, self._sounds, self.kept, self._care, self._speaking = {}, {}, None, None, False
+        self.picks, self._sounds, self.kept, self._care, self._speaking, self._worry = {}, {}, None, None, False, ""
+        self.numbers = {}               # a version of the talk: its number among the kept
 
     # ---- what the talk tells, as the page wants it
     def _told(self, name, fields):
@@ -106,7 +119,10 @@ class Live(Talk):
                 self._sounds[fields["n"]] = self.voice.say(fields["text"], fields["slow"])
             self._says.append({"n": fields["n"], "text": fields["text"]})
         elif name == "heard":
-            self._heard, self._says = dict(fields), []
+            self._heard, self._says, self._worry = dict(fields), [], ""
+        elif name == "worry":
+            self._worry = (self._heard or {}).get("text", "")
+            fields = {"text": self._worry}
         elif name == "guess":
             self._guess = fields = {"main": fields["main"], "sure": fields["sure"] >= match.SURE}
         elif name == "version":
@@ -127,7 +143,7 @@ class Live(Talk):
         """Something was pressed: what was said before it is over."""
         if self.voice:
             self.voice.hush()
-        self._heard, self._says = None, []
+        self._heard, self._says, self._worry = None, [], ""
         self.emit("heard", text="", marks=[])
 
     def adult_gone(self):
@@ -148,7 +164,7 @@ class Live(Talk):
             self.start()
         now = self.talk.now()
         now.update(says=list(self._says), question=self._question, heard=self._heard, guess=self._guess, budget=self._budget, replay=None,
-                   hearing=bool(self._hearing), engine=bool(self.images), needs=self._needs(), unread=self.talk.unread(),
+                   hearing=bool(self._hearing), engine=bool(self.images), needs=self._needs(), unread=self.talk.unread(), worry=self._worry,
                    care=self._care if now["state"] == "care" else None)
         return now
 

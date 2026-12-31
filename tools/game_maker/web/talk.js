@@ -21,7 +21,7 @@ import * as gate from "/gate.js";
 /* Everything the page knows. All of it came from the server, so a reload loses
  * nothing but the sound. */
 const S = {state: "welcome", n: 0, heard: null, says: [], question: null, guess: null, game: null, id: "", version: 0,
-           versions: [], budget: null, busy: null, care: null, needs: null, fetching: "", engine: false, hearing: false, replay: null, away: 0};
+           versions: [], budget: null, busy: null, care: null, needs: null, fetching: "", engine: false, hearing: false, replay: null, away: 0, worry: "", quiet: false};
 let pressed = null, demos = [], steps = [];
 
 document.querySelectorAll("[data-word]").forEach(el => { el.textContent = W[el.dataset.word]; });
@@ -50,7 +50,7 @@ function turn() {
   for (const s of S.says) if (!shown.includes(s.n)) { shown.push(s.n); el.append(h("p", {class: "m"}, h("b", {}, W.says), s.text)); }
   el.querySelectorAll(".sure,.steps,.asked").forEach(x => x.remove());
   // After the care page the question is there again and nothing is spoken: it is read.
-  if (!S.says.length && S.question?.text && S.state !== "welcome") el.append(h("p", {class: "m asked"}, h("b", {}, W.says), S.question.text));
+  if (!S.says.length && !S.quiet && S.question?.text && S.state !== "welcome") el.append(h("p", {class: "m asked"}, h("b", {}, W.says), S.question.text));
   const first = el.querySelector(".m"), more = guess(), list = making();
   if (more) first ? first.after(more) : el.append(more);
   if (list) el.prepend(list);
@@ -72,7 +72,7 @@ function show(p) {
   return h("span", {class: "show" + (s.pic && s.words ? " both" : ""), "aria-hidden": "true"}, s.pic ? stage.picture(S.game, s.pic, 64) : null, s.words ? h("span", {class: hand ? "hand" : null}, s.words) : null);
 }
 function picks() {
-  const el = $("picks"), q = S.question, key = JSON.stringify([q, S.state === "asking", S.state === "not understood" && S.n, S.away]);
+  const el = $("picks"), q = S.quiet ? null : S.question, key = JSON.stringify([q, S.state === "asking", S.state === "not understood" && S.n, S.away, S.quiet]);
   if (el.dataset.of === key) return;
   el.dataset.of = key;
   const inside = el.contains(document.activeElement);
@@ -80,7 +80,7 @@ function picks() {
   const all = q?.picks || [];
   el.className = (S.state === "not understood" && S.n > 1 || S.away > 2) && all.some(p => p.show) ? "large" : ["", "", "two", "", "four"][all.length] || "";
   el.setAttribute("aria-label", q?.text || W.not_sure);
-  el.replaceChildren(...(S.state === "welcome" ? [h("p", {}, W.not_sure)] : S.state === "asking" ? [h("p", {class: "muted"}, W.ask_player)] : []), ...all.map(p => {
+  el.replaceChildren(...(S.quiet ? [] : S.state === "welcome" ? [h("p", {}, W.not_sure)] : S.state === "asking" ? [h("p", {class: "muted"}, W.ask_player)] : []), ...all.map(p => {
     const look = show(p);
     return h("button", {type: "button", class: "pick" + (look ? "" : " word"), "aria-pressed": "false", onclick: e => {
       if (pressed === q.id) return;
@@ -125,7 +125,7 @@ function helped() {
   const number = (name, n, more) => h("li", {}, h("b", {}, n), " ", name, more ? h("span", {class: "small muted"}, " " + more) : null);
   return [c?.strip ? h("p", {class: "small muted"}, c.strip) : null, lines.map(t => h("p", {class: "words"}, t)),
     all.length ? h("label", {class: "field"}, h("span", {}, W.country), h("select", {"data-key": "country", onchange: e => { country = e.target.value; draw(); }}, h("option", {value: ""}, W.country_none), all.map(x => h("option", {value: x.code, selected: x.code === country}, x.name)))) : null,
-    all.length ? h("ul", {class: "numbers"}, here ? [number(W.emergency, here.emergency.number), here.lines.map(l => number(l.name, l.number, [l.for, l.hours].filter(Boolean).join(", ")))] : h("li", {}, c.elsewhere)) : null,
+    all.length ? h("ul", {class: "numbers"}, here ? [here.emergency?.number ? number(W.emergency, here.emergency.number, here.emergency.note) : h("li", {}, W.emergency_none), here.lines.map(l => number(l.name, l.number, [l.for, l.hours].filter(Boolean).join(", ")))] : h("li", {}, c.elsewhere)) : null,
     button(c?.button || W.go_on, press("go on"))];
 }
 
@@ -140,7 +140,8 @@ function draw() {
   stage.wantConsole(["storyboard", "playing", "card"].includes(S.state));
   if (care) untell();
   turn(); picks();
-  redraw($("actions"), (ACTIONS[S.state] || (() => []))());
+  // Not understood, and perhaps about somebody: no picture until they go on.
+  redraw($("actions"), S.quiet ? [button(W.go_on, () => { S.quiet = false; soon(); })] : (ACTIONS[S.state] || (() => []))());
   $("new").hidden = !S.game || care;
   $("kept").hidden = !["welcome", "asking", "understanding"].includes(S.state);
   const rests = S.state === "not understood" && S.n > 1;
@@ -159,7 +160,7 @@ let last = 0;                       // the newest line said, so that none is sai
 const on = {
   now(d) {
     Object.assign(S, {state: d.state, n: d.n, heard: d.heard, says: d.says, question: d.question, guess: d.guess, game: d.description, id: d.id, version: d.version,
-                      versions: d.versions, budget: d.budget, hearing: d.hearing, replay: d.replay, away: 0, engine: !!d.engine, needs: d.needs || null, care: d.care || null});
+                      versions: d.versions, budget: d.budget, hearing: d.hearing, replay: d.replay, away: 0, engine: !!d.engine, needs: d.needs || null, care: d.care || null, worry: d.worry || "", quiet: !!d.worry});
     steps = [];
     voice.hush();
     if (!d.says.some(s => s.n >= last)) last = 0;      // the game maker was started again
@@ -168,7 +169,8 @@ const on = {
     draw();
     if (S.state === "welcome" && document.activeElement === document.body) $("typed").focus({preventScroll: true});
   },
-  heard(d) { S.heard = d.text ? d : null; S.says = []; voice.hush(); },
+  worry(d) { S.worry = d.text; S.quiet = true; },
+  heard(d) { S.worry = ""; S.quiet = false; S.heard = d.text ? d : null; S.says = []; voice.hush(); },
   say(d) { if (d.n <= last) return; last = d.n; S.says = [...S.says, d]; voice.say(d.n); },
   state(d) { S.state = d.name; S.n = d.n || 0; steps = []; if (["making", "card"].includes(d.name)) scrollTo(0, 0); if (d.name === "playing") stage.start(); if (d.name === "care") setTimeout(() => $("care").focus(), 50); },
   guess(d) { S.guess = d; },

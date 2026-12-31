@@ -39,8 +39,10 @@ and writes it on a card. Every installer opens it; in a checkout,
     python tools/game_maker/talk_server.py
 
 - **An adult is asked for first**, and the page answers nothing until one has
-  said to be there and to stay. What it does when somebody is hurt or afraid is
-  [`talk/SAFETY.md`](talk/SAFETY.md).
+  said to be there and to stay.
+- **Somebody who is hurt or afraid** is heard by a list of words, which misses
+  some of them: [`talk/SAFETY.md`](talk/SAFETY.md) says what happens then and how
+  many.
 - **No model leads the talk.** Code does, by the words it knows and by what is
   pressed (`talk/`), so it works with no model at all, and that is how it
   starts, from an installer too. `--model default` adds the 7B, once setup has
@@ -52,6 +54,11 @@ and writes it on a card. Every installer opens it; in a checkout,
   page draws a sketch of the game and writes no card.
 - **The whole game is played in the page**, in Braino itself built for a
   browser (`host/web/`), in `.game-maker/console/`.
+- **What the AI wrote is read by the adult, line by line, before a card is
+  written.** A tick belongs to the words, not to their place: a line that was
+  changed, joined or put where a read one stood waits to be read, in every
+  version, and `weld.for_card()` asks once more of the very words it writes.
+  A person's own lines stay when the AI's come, in every version.
 - **It hears and speaks** with programs on this computer (`voice/`). They are
   about 280 MB on Windows and 290 MB on Linux (200 MB on ARM), and are fetched
   only when the adult presses the button that offers them. Windows may then lack

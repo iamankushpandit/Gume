@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**245 promises: 205 proved by a test, 20 only by hand, 20 open.**
+**248 promises: 208 proved by a test, 20 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -533,6 +533,9 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | 243 | An installed game maker opens the talking page and no other | `tools/game_maker/README.md` | Every launcher named in `tools/game_maker/test_talk_server.py`; `game-maker-installer.yml`: the installed copy on Windows and in Debian asked before its first screen is answered, and its older page refused | PC | cardgames, gamemaker | test |
 | 244 | No website open in the same browser can use the game maker's writing model or what it hears with | `tools/game_maker/README.md` | `tools/game_maker/test_talk_server.py`: another port and another key at each start, and the key on no command line; `tools/game_maker/test_voice.py`: the ear answers its own address only | PC | cardgames | test |
 | 245 | The talking page is whole on a laptop and a phone, light and dark, with no AI and with one, and asks nothing of any other place | `tools/game_maker/README.md` | `tools/game_maker/walk_page.js`, three times in Chrome: the storyboard's talks, the real one with no AI, and the real one to a card with Braino in the page | PC | gamemaker | test |
+| 246 | A plain sentence that somebody is hurt, afraid or in danger stops the game making and brings the fixed words; one that is not understood and may be about somebody gets no question and no picture, and the words stand beside it for whoever sits with the player | `tools/game_maker/talk/SAFETY.md` | `tools/game_maker/test_talk.py`: every sentence of `talk/bench/harm_heard.json`, which the list has learned from, so it proves that these are heard and not how many others are; SAFETY.md has the counts from sentences it had not seen | PC | cardgames | test |
+| 247 | A tick for having read what the AI wrote belongs to the words: a line of the AI's that is changed, joined or put where a read one stood is unread, in every version, and no game goes on a card with one | `tools/game_maker/README.md` | `tools/game_maker/test_talk.py`, `tools/game_maker/test_describe.py`: lines taken out, moved, changed and read in one version | PC | cardgames | test |
+| 248 | What a person made in a game is not emptied when the AI's lines come, in any version, and what is on the screen, ticks included, is what is kept on the disk | `tools/game_maker/README.md` | `tools/game_maker/test_talk.py`: a question changed by hand before the lines come; `tools/game_maker/test_talk_live.py`: the kept file after them and after each tick | PC | cardgames | test |
 
 ## Checks and tests that guard how it works
 
