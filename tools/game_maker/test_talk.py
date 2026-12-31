@@ -525,13 +525,37 @@ def test_a_new_start_in_the_middle_of_a_question():
 
 
 def test_it_jumps_over():
-    for idea, who, bad in (("A game where a frog jumps over puddles", "frog", "puddles"), ("a rabbit hops over logs", "rabbit", "logs"),
+    for idea, who, bad in (("A game where a frog jumps over puddles", "frog", "puddles"), ("a rabbit hops over logs", "rabbit", "logs"), ("a horse jumping over fences", "horse", "fences"),
                            ("a kangaroo who leaps over rocks", "kangaroo", "rocks")):
         talk, told = open_talk()
         talk.text(idea)
         g = talk.description
-        assert g["move"]["steer"] == "tap to rise" and "A %s who jumps over %s." % (who, bad) in " ".join(says(told)), (idea, says(told))
-        assert "move.steer" not in finish(talk) and all(t["moves"] in ("player", "across") for t in g["move"]["things"])
+        assert g["move"]["steer"] == "tap to jump" and g["move"]["ground"] and "A %s who jumps over %s." % (who, bad) in " ".join(says(told)), (idea, says(told))
+        assert finish(talk) == ["move.win"] and [t["moves"] for t in g["move"]["things"]] == ["player", "along"], idea
+        assert g["move"]["things"][1]["away"] == "point" and g["numbers"]["goal"] == 20
+    talk, told = open_talk()
+    talk.text("a frog who jumps over puddles and catches stars")
+    told_all = " ".join(says(told))
+    assert "jumps over puddles and catches stars" in told_all, told_all
+    things = {t["name"]: (t["moves"], t["touch"], t.get("away")) for t in talk.description["move"]["things"][1:]}
+    assert things == {"Star": ("across", "point", None), "Puddle": ("along", "life", None)}, things
+    # Every answer of every pick, every ground, and other things to jump over: it can be played or it is refused.
+    for pick in ("1", "2", "3"):
+        talk, told = open_talk()
+        talk.text("a frog jumps over puddles")
+        finish(talk, pick)
+        assert talk.state == "storyboard", (pick, says(told))
+        assert not [t for t in says(told) if "atch" in t], says(told)
+        for words in ("make the background green", "make it white", "make it dark", "make the puddle a hedge", "more hedges", "make it faster", "two hearts",
+                      "ten to win", "add a clock", "no clock", "undo", "undo"):
+            talk.text(words)
+            table.checked(talk.description)
+        assert first.jumps(talk.description)
+    # And back to another way to steer: the ground and the points for a jump go.
+    for to in ("side to side", "tap to rise", "follow finger"):
+        done = actions.do(talk.description, ["set", "/move/steer", to])
+        assert "ground" not in done.game["move"] and not first.jumped_over(done.game)
+        assert all(t["moves"] in ("player", "falls", "across") for t in done.game["move"]["things"])
 
 
 def test_numbers_as_the_hearing_writes_them():

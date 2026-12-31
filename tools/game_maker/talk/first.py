@@ -19,7 +19,7 @@ import re
 from . import maps, match
 
 from describe import pictures as _library
-from describe import check, letters, ready
+from describe import check, colours, letters, parts, ready
 
 FRENCH = [tuple(x.split(":")) for x in (
     "a:avion:plane b:ballon:ball c:chat:cat d:dauphin:dolphin e:escargot:snail f:fleur:flower g:gâteau:cake h:hibou:owl "
@@ -263,7 +263,19 @@ def power(g, name):
 
 
 def scores(thing):
-    return thing["touch"] == "point" or thing.get("hit") == "point"
+    return parts.gives(thing, "point")
+
+
+def jumps(g):
+    return g["parts"]["main"] == "move" and g["move"]["steer"] == parts.JUMP
+
+
+def stands(g):
+    """The ground under a player who jumps: there, and told from what is behind."""
+    if not jumps(g):
+        g["move"].pop("ground", None)
+    elif colours.contrast(g["move"].get("ground", g["look"]["ground"]), g["look"]["ground"]) < 1.5:
+        g["move"]["ground"] = next(c for c in ("leaf", "tan", "night") if colours.contrast(c, g["look"]["ground"]) >= 1.5)
 
 
 def _move(g, guess):
@@ -276,15 +288,18 @@ def _move(g, guess):
     if good:
         pic, _ = picture(g, good)
         things.append({"name": up(good)[:16], "picture": pic, "moves": guess.way or "falls", "touch": "point", "many": 3, "big": 1})
-    jumps = "jumps" in guess.said and guess.bad
-    if jumps and good:
-        things[-1]["moves"] = "across"
-    g["move"] = {"steer": "tap to rise" if jumps else "side to side", "things": things}
-    g["numbers"].update(goal=20 if good else 0, speed=2, seconds=0 if good else 60)
-    if good:
+    over = "jumps" in guess.said and guess.bad
+    if over and good:
+        things[-1]["moves"] = parts.comes(parts.JUMP)
+    g["move"] = {"steer": parts.JUMP if over else "side to side", "things": things}
+    counts = good or over
+    g["numbers"].update(goal=20 if counts else 0, speed=2, seconds=0 if counts else 60)
+    stands(g)
+    if over:
+        call(g, "Jump, %s!" % up(who), "Tap to jump.", line("Jump over the %s%s." % (match.many(guess.bad), ", catch the %s" % match.many(good) if good else ""),
+                                                            "Jump over what comes."))
+    elif good:
         call(g, "%s and %s" % (up(who), up(match.many(good))), "Catch as many as you can.", "Catch what comes %s." % ("up" if guess.way == "rises" else "down"))
-    elif jumps:
-        call(g, "Jump, %s!" % up(who), "Tap to jump.", "Jump over what comes.")
     else:
         call(g, "Run, %s!" % up(who), "Stay out of the way.", "Keep away from what falls down.")
     g["pages"] = [page("start", ["{title}"], START, player), page("play", ["-"]), page("end", ["-"], AGAIN, player)]
@@ -314,8 +329,18 @@ def count(g):
             of = "{score}" + (" of {goal}" if g["numbers"]["goal"] else "")
             p["words"] = [line("%s %s" % (up(many), of), of)] if many else ["{time}"]
         if p["kind"] == "end":
-            did = "hit" if "throw" in g["move"] else "caught"
+            did = _did(g)
             p["words"] = [line("You %s {score} %s!" % (did, many), "You %s {score}!" % did) if many else "You did it!"]
+
+
+def jumped_over(g):
+    """What counts is what was jumped over."""
+    return any(t.get("away") == "point" for t in g["move"]["things"])
+
+
+def _did(g):
+    """What was done to the things that count."""
+    return "hit" if "throw" in g["move"] else "jumped over" if jumped_over(g) else "caught"
 
 
 def danger(g, name, hearts=3):
@@ -325,10 +350,12 @@ def danger(g, name, hearts=3):
     things[:] = [t for t in things if t["touch"] != "life"]
     if name:
         pic, _ = picture(g, name, "life")
-        things.append({"name": up(name)[:16], "picture": pic, "moves": "across" if g["move"]["steer"] == "tap to rise" else "falls", "touch": "life", "many": 2, "big": 2})
+        things.append({"name": up(name)[:16], "picture": pic, "moves": parts.comes(g["move"]["steer"], "life"), "touch": "life", "many": 2, "big": 2})
+        if jumps(g) and not counted(g):
+            things[-1].update(away="point", many=3)     # nothing to catch: what is jumped over counts
         many = counted(g)
         word = name.split()[0] if name in ("rain cloud", "storm cloud") else name
-        lost(g, [line("The %s won." % word, "Try again!")] + ([line("You caught {score} %s." % many, "You caught {score}.")] if many else []), pic)
+        lost(g, [line(("Into the %s!" if jumps(g) else "The %s won.") % word, "Try again!")] + ([line("You %s {score} %s." % (_did(g), many), "You %s {score}." % _did(g))] if many else []), pic)
     else:
         lost(g, ["Time is up!"] if g["numbers"]["seconds"] and g["numbers"]["goal"] else None)
     g["numbers"]["lives"] = hearts if name else 0
