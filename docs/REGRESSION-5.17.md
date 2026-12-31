@@ -98,6 +98,7 @@ was broken, its test was red, and it was put back:
 | A damaged piece taken for a good one | `vm_rv32_test.cpp` |
 | 16 bytes lost at each opening | `check_on_chip_send.py`, over a stand-in for the chip |
 | The board run told to overlook lost memory | `check_board_regression.py` |
+| The board run cannot start: one name for two things, which stopped it on a real board while the check was green | `check_board_regression.py`, which now runs it as it is typed |
 | A board that keeps Wi-Fi on for a game and loses its network there, or stops Wi-Fi after all, or is not back after sleep | `check_board_regression.py` |
 | A quiet port not asked again, or asked with an empty line; a console in its saver, or asleep at once, called broken; a refused PIN sent again; one lock for every board; a console that was not woken called fine | `check_board_regression.py` |
 
