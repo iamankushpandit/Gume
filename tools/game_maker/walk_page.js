@@ -325,6 +325,26 @@ const LIVE_WALKS = {
     await js(`document.querySelector("#board .edit") && document.querySelector('#board [data-key="/move/throw"]').click()`);
     await js(`document.querySelector('#board [data-key="/move/things/1"]').click()`); await screen("sea-thing");
   },
+  /* One of every other kind of game: its screens are drawn, and it is there to play. */
+  ...Object.fromEntries(Object.entries({
+    choose: "a quiz about animals", cards: "a memory game with animal cards", sort: "sort animals by how many legs they have",
+    board: "a maze with a fox and a treasure", beat: "a drum game, tap to the beat",
+  }).map(([part, say]) => [part, async () => {
+    await type(say); await until(`document.querySelectorAll("#board .frame").length > 1`, "a game"); await wait(500);
+    const is = await js(`document.querySelector("#stage .screen canvas").dataset.part`);
+    check(is === part, `“${say}” became ${is}`); await screen("kind-" + part);
+  }])),
+  /* A story that is ready: no question at all. */
+  async story() {
+    await type("a story about a lost penguin"); await state("storyboard"); await wait(600); await screen("story-whole");
+    check(await js(`!document.querySelector("#picks .pick") && document.querySelectorAll("#board .frame").length > 0`), "a question stands, or no screen is shown");
+    await js(`document.querySelector('#board [data-key="/story/scenes/0"]').click()`); await screen("story-scene");
+    // A way of the first scene, pressed as a finger presses it, leads to another scene.
+    const spot = await js(`(() => { const c = document.querySelector("#stage .screen canvas"); c.scrollIntoView({block: "center"}); const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * .89, c.toDataURL()]; })()`);
+    for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", {type, x: spot[0], y: spot[1], button: "left", buttons: 1, clickCount: 1, pointerType: "mouse"});
+    await wait(400); await screen("story-next");
+    check(await js(`document.querySelector("#stage .screen canvas").toDataURL()`) !== spot[2], "a way of the story leads nowhere");
+  },
   async letters() {
     await js(`[...document.querySelectorAll("#picks .pick")].at(-1).click()`);
     for (let i = 0; i < 8 && await js(`document.querySelector("main").dataset.state !== "storyboard"`); i++) {
@@ -368,6 +388,7 @@ let wrong = "";
 server.stderr.on("data", d => { wrong += d; process.stderr.write(d); });
 const browser = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${debug}`, `--user-data-dir=${home}`, "--no-first-run", "--no-default-browser-check", "--disable-gpu", "--disable-extensions", "--mute-audio", ...(process.env.CI ? ["--no-sandbox"] : []), "about:blank"], {stdio: "ignore"});
 try {
+  for (let n = 0; n < 150; n++) { try { await fetch(`http://127.0.0.1:${port}/page.json`); break; } catch { await wait(100); } }   // it is up first
   await open(debug);
   for (const [name, w, h, dark, phone] of SHAPES) for (const [walk, go] of Object.entries(LIVE ? LIVE_WALKS : WALKS)) {
     if (ONLY && !`${name}-${walk}`.includes(ONLY)) continue;

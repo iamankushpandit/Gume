@@ -127,6 +127,11 @@ class ATalk(Served):
         code, game, _ = self.ask("GET", "/api/game/%s/%d/description.json" % (now["id"], now["version"]))
         self.assertEqual((code, json.loads(game)), (200, now["description"]))
 
+    def test_a_ready_story_asks_nothing(self):
+        self.say("a story about a lost penguin")
+        now = self.talk.now()
+        self.assertEqual((now["state"], now["question"], now["description"]["parts"]["main"]), ("storyboard", None, "story"))
+
     def test_a_question_shows_each_answer_as_a_game(self):
         self.say(self.IDEA)
         for n in "123":

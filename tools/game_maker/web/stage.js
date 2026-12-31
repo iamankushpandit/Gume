@@ -144,7 +144,7 @@ async function open(page) {
     if (still) playing.sample();
   }
   looking = still ? page : -1;
-  canvas.dataset.by = m ? "engine" : "sketch";
+  canvas.dataset.part = game.parts?.main || ""; canvas.dataset.by = m ? "engine" : "sketch";
   finger = [shape.w / 2, shape.h * .7];
   fit(); words();
 }

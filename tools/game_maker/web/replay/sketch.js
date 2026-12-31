@@ -7,11 +7,13 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
-/* A stand-in for the engine: plays a description, for a replayed talk only.
+/* A stand-in for the engine: plays a description until the real game is there.
  *
- * It knows tracing and things that move, which are the storyboard's games. The
- * real game is a game.wasm in player-worker.js; the stage uses that one
- * whenever the server has it. */
+ * Tracing and things that move are here, which are the storyboard's games; the
+ * other kinds are in sketch-parts.js. The real game is a game.wasm in
+ * player.js; the stage uses that one whenever the server has it. */
+
+import {PARTS} from "./sketch-parts.js";
 
 const get = name => fetch("/replay/" + name).then(r => r.json());
 const LETTERS = await get("letters.json");
@@ -95,6 +97,18 @@ export class Sketch {
   close() { this.closed = true; cancelAnimationFrame(this.raf); }
   random() { return (this.seed = this.seed * 16807 % 2147483647) / 2147483647; }
   first(kind) { return this.game.pages.findIndex(p => p.kind === kind); }
+  /* The kind of game, where sketch-parts.js draws it. */
+  get part() { return PARTS[this.game.parts?.main]; }
+  get ink() { return colour(this.game.look.ink); }
+  get accent() { return colour(this.game.look.accent); }
+  picture(name, x, y, size) { return drawPicture(this.c, this.game, name, x, y, size); }
+  round() {
+    const g = this.game, p = g[g.parts?.main], all = p?.items?.length || 1;
+    return Math.min(p?.round || all, all);
+  }
+  next() {
+    if (++this.n >= this.round()) this.over(true); else this.go(this.first("play"));
+  }
   get page() { return this.game.pages[this.at] || this.game.pages[0]; }
 
   /* A changed game goes on from where it was. */
@@ -111,6 +125,7 @@ export class Sketch {
       this.player = this.things.find(t => t.d.moves === "player");
     }
     if (was && game.numbers.lives !== was.numbers.lives) this.lives = game.numbers.lives;
+    if (was && this.page?.kind === "play") this.part?.begin(this);
     if (game.trace && this.page?.kind === "play" && !(this.o.still)) this.letter();
   }
   size(d) { return 16 * [0, 1.5, 2.5, 3.5][d.big || 1] * this.u; }
@@ -126,7 +141,7 @@ export class Sketch {
   go(at) {
     this.at = Math.max(0, at);
     const kind = this.page.kind;
-    if (kind === "play") { this.clock = this.game.numbers.seconds; if (this.game.trace) this.letter(); }
+    if (kind === "play") { this.clock = this.game.numbers.seconds; if (this.game.trace) this.letter(); this.part?.begin(this); }
     this.pressed = null;
   }
   restart() {
@@ -145,7 +160,8 @@ export class Sketch {
   sample() {
     const g = this.game, kind = this.page.kind, goal = g.numbers.goal;
     this.lives = g.numbers.lives;
-    this.points = kind === "play" ? (goal ? 4 : 0) : kind === "lost" ? 7 : goal || (g.trace ? Math.min(g.trace.round, g.trace.items.length) : 20);
+    this.points = kind === "play" ? (goal ? 4 : 0) : kind === "lost" ? 7 : goal || (g.trace || this.part ? this.round() : 20);
+    if (this.part) { this.part.begin(this); if (kind === "play") this.points = 0; }
     if (g.trace) { this.letter(); this.done = kind === "play" ? Math.floor(this.total * .3) : 0; }
     if (g.move && kind === "play") {
       const spots = [[.2, .2], [.72, .5], [.5, .26], [.88, .16], [.34, .5], [.62, .14]];
@@ -242,9 +258,11 @@ export class Sketch {
   drag(x, y) { Object.assign(this.finger, {x, y}); }
   up() { this.finger.down = false; }
   press(b) {
-    if (b.goes === "again" || b.goes === "play" && this.page.kind === "start") this.restart();
+    if (b.goes.does) b.goes.does();
+    else if (b.goes === "again" || b.goes === "play" && this.page.kind === "start") this.restart();
     else if (b.goes === "redo") this.letter();
     else if (b.goes === "play" && this.game.trace) this.nextLetter();
+    else if (b.goes === "play" && this.part) this.next();
     else this.go(0);
     this.finger.down = false;
     this.draw();
@@ -252,9 +270,9 @@ export class Sketch {
   enter() { if (this.page.kind !== "play" && this.buttons[0]) { this.press(this.buttons[0]); return true; } return false; }
 
   words(line) {
-    const g = this.game, t = g.trace;
+    const g = this.game;
     const v = {title: g.title, score: this.points, goal: g.numbers.goal, lives: this.lives, n: this.n + 1,
-               of: t ? Math.min(t.round, t.items.length) : 1, it: this.item?.glyph || ""};
+               of: this.round(), it: this.item?.glyph || this.item?.answer || this.item?.thing || ""};
     return line.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
   }
   said() { return this.page.words.map(l => this.words(l)); }
@@ -283,11 +301,17 @@ export class Sketch {
     const c = this.c, g = this.game;
     this.buttons = [];
     c.fillStyle = colour(g.look.ground); c.fillRect(0, 0, this.w, this.h);
-    this.page.kind === "play" ? (g.trace ? this.drawTrace() : this.drawMove()) : this.drawPage();
+    this.page.kind === "play" ? (g.trace ? this.drawTrace() : this.part ? this.drawPart() : this.drawMove()) : this.drawPage();
     const f = this.finger;
     if (this.o.demo && g.move?.steer === "follow finger") { c.fillStyle = "rgba(255,255,255,.85)"; c.beginPath(); c.arc(f.x, f.y + 12 * this.u, 9 * this.u, 0, 7); c.fill(); }
     if (this.o.demo && this.t - (this.tapped ?? -9) < .18) { c.strokeStyle = "#fff"; c.lineWidth = 4 * this.u; c.beginPath(); c.arc(this.w * .82, this.h * .8, 16 * this.u, 0, 7); c.stroke(); }
     if (this.ring) { c.strokeStyle = "#fff"; c.lineWidth = 2 * this.u; c.beginPath(); c.arc(this.ring[0], this.ring[1], 10 * this.u, 0, 7); c.stroke(); }
+  }
+  drawPart() {
+    this.part.draw(this);
+    if (this.flash && Math.floor(this.flash * 20) % 2) { this.c.strokeStyle = "#e2495a"; this.c.lineWidth = 6 * this.u; this.c.strokeRect(0, 0, this.w, this.h); }
+    this.text(this.words(this.page.words[0] || ""), 10 * this.u, 14 * this.u, 14 * this.u, "#fff", "left", 600, this.w * .6);
+    for (let i = 0; i < (this.lives ?? 0); i++) this.heart(this.w - (14 + i * 17) * this.u, 14 * this.u, 6 * this.u);
   }
   drawPage() {
     const p = this.page, u = this.u, tall = this.h > this.w ? 1.35 : 1;

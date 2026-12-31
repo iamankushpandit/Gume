@@ -160,12 +160,12 @@ class AnAdultFirst(Base):
         self.assertFalse(self.here())
 
     def test_it_ends_when_nobody_touches_it(self):
-        self.server.adult.rest = .6
+        self.server.adult.rest = 2         # touched for longer than that, with room for a slow computer
         self.post("/api/adult", adult=True, staying=True)
         line = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         line.request("GET", "/api/talk/events")
         for _ in range(4):
-            time.sleep(.3)
+            time.sleep(.6)
             self.post("/api/adult/touch")
             self.assertTrue(self.here())
         self.assertIn(b"event: rest", line.getresponse().read())        # the open page is told, and let go

@@ -39,6 +39,7 @@ function heard() {
 }
 function guess() {
   if (!S.guess || !["understanding", "asking"].includes(S.state) || S.versions.length > 1) return null;
+  if (!S.guess.sure && S.question) return null;       // it asks already: nothing is being waited for
   return h("p", {class: "sure" + (S.guess.sure ? " yes" : "")}, S.guess.sure ? `✓ ${W.understood}: ${PAGE.part_names[S.guess.main]}` : W.checking);
 }
 const making = () => S.state === "making" && steps.length ? h("ul", {class: "steps"}, steps.map((s, i) => h("li", {class: i < steps.length - 1 ? "done" : "now"}, s))) : null;
