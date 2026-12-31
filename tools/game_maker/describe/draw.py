@@ -205,6 +205,10 @@ def library(only=None):
 
 def main():
     kept = library()
+    for name, p in kept.items():
+        row = next((r for r in p["grid"] if re.search(r"(?<!\d)\d{1,3}(\.\d{1,3}){3}(?!\d)", r)), None)
+        if row:
+            raise SystemExit("%s: the row %s reads as an internet address, which check_identifiers.py refuses. Draw it otherwise." % (name, row))
     lines = ['%s: {"words": %s, "grid": [\n  %s]}' % (json.dumps(k), json.dumps(v["words"]), ",\n  ".join(
         json.dumps(v["grid"][i:i + 4])[1:-1] for i in range(0, SIDE, 4))) for k, v in sorted(kept.items())]
     (HERE / "pictures.json").write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8", newline="\n")
