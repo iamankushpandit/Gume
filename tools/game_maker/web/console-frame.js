@@ -24,7 +24,7 @@ let id = new URLSearchParams(location.search).get("id");
 const ask = new URLSearchParams(location.search), drag = ask.get("drag") === "1";
 let from = ask.get("from");
 const canvas = document.getElementById("panel"), c = canvas.getContext("2d", {alpha: false});
-const tell = what => parent.postMessage({console: what}, location.origin);
+const tell = what => parent.postMessage({console: what, from}, location.origin);
 const fail = why => { console.warn("console:", why); tell("failed"); };
 
 const file = async name => { const r = await fetch(`${from}/${name}`); if (!r.ok) throw Error(name); return new Uint8Array(await r.arrayBuffer()); };
@@ -92,7 +92,10 @@ const put = async () => {
 };
 async function play(next) {
   try {
-    from = next; (await put())();
+    from = next;
+    const write = await put();
+    if (from !== next) return;             // another was asked for while this one was fetched
+    write();
     running = false; tries = 1; send("wasm stop"); send("wasm " + id);
   } catch (no) { fail(no.message); }
 }

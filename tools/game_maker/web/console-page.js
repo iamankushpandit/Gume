@@ -30,7 +30,9 @@ export class Console {
     this.heard = e => {
       if (e.source !== this.el.contentWindow || e.origin !== location.origin) return;
       const what = e.data.console;
-      if (what === "running") { this.ready = true; on.ready(); }
+      // A game asked for before the frame could hear was not heard: it is asked for again.
+      if (what === "running" && e.data.from !== this.from) this.play(this.from);
+      else if (what === "running") { this.ready = true; on.ready(); }
       else if (what === "keys") on.keys();
       else if (what === "failed") { this.close(); on.gone(); }
     };

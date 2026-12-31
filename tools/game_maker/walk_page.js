@@ -411,6 +411,19 @@ const LIVE_WALKS = {
   async quick() {
     await type("a frog jumps over puddles"); await press("whole game now"); await state("storyboard"); await until(`document.querySelector('#board [data-key="/title"]')`);
     if (WHOLE) await js(`new Promise(done => { const at = setInterval(() => { if (document.querySelector("#stage .console")) { clearInterval(at); done(); } }, 1); })`);
+    if (WHOLE) {
+      // Asked for before the console's page can hear: it has to be what is played all the same.
+      await js(`(async () => {
+        const {Console} = await import("/console-page.js"), at = performance.getEntriesByType("resource").map(r => /\\/api\\/game\\/\\w+\\/\\d+(?=[/.])/.exec(r.name)?.[0]).filter(Boolean).at(-1), it = await (await fetch(at + "/description.json")).json();
+        window.asked = null;
+        const c = new Console(document.body, {w: 320, h: 210, bar: 30}, it, at, {gone() { window.asked = "gone"; }, keys() {}, ready() {
+          const got = c.el.contentWindow.performance.getEntriesByType("resource").map(r => r.name).filter(n => n.endsWith("/game.wasm")).at(-1);
+          window.asked = got.endsWith(at + ".7/game.wasm") ? "right" : got; c.close();
+        }});
+        c.play(at + ".7");
+      })()`);
+      await until("window.asked", "a console asked at once"); check(await js("window.asked") === "right", "a console plays " + await js("window.asked") + ", and another was asked for");
+    }
     await js(`document.querySelector('#board [data-key="/title"]').click()`); await until(`document.querySelector("#board .edit input")`);
     await js(`{ const i = document.querySelector("#board .edit input"); i.value = "Puddle Day"; i.dispatchEvent(new Event("input")); document.querySelector("#board .edit").requestSubmit(); }`);
     await press("Make it", "#actions"); await state("playing"); await toCard("Puddle Day", true);
