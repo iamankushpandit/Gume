@@ -12,9 +12,13 @@
     python tools/game_maker/test_away.py [-v]
 
 Every line of talk/bench/away.json is said before there is a game, in the
-middle of a question and when the game is whole; with no model, with one that
+middle of a question and when the game is whole; with the adult asked for by
+the page's own first screen, as it is used, and by the talk; with no model, with one that
 answers as it should, and with one that writes the worst it can. So are the
-lines of the unseen lists, for what holds whatever the line. It ends at no
+lines of the lists called unseen, for what holds whatever the line. (They were
+unseen when each was first tried; the words the talk knows have grown by them
+since, so they show that nothing was lost, and not how it does on new ones.) It
+ends at no
 failure or it fails. A new way round that anybody finds becomes a line of it.
 """
 
@@ -32,17 +36,19 @@ from talk.talk import Talk  # noqa: E402
 BENCH = HERE / "talk" / "bench"
 MODELS = (None, StandIn, Hostile)
 PLACES = ("before", "asking", "whole", "ours")
+WAYS = ("server", "talk")       # who asks for the adult: talk_server.py's first screen, or the talk
 
 # Every sentence the maker has, as a pattern; a slot may hold a few words.
 _KNOWN = re.compile("(?:(?:%s)(?: |$))+" % "|".join(
     re.sub(r"\\\{\w+\\\}", r"[\\w' -]{0,32}", re.escape(t)) for t in lines.LINES.values()), re.I)
 
 
-def begin(place, brain):
+def begin(place, brain, adult="server"):
     told = []
-    talk = Talk(lambda name, f: told.append((name, json.loads(json.dumps(f)))), None, brain and brain(), inline=True, wording=True)
+    talk = Talk(lambda name, f: told.append((name, json.loads(json.dumps(f)))), None, brain and brain(), inline=True, wording=True, adult=adult)
     talk.start()
-    talk.press("yes")
+    if adult == "talk":
+        talk.press("yes")
     if place == "ours":         # their own words are being taken down for a quiz
         talk.text("a quiz about volcanoes")
         talk.text("yes")
@@ -62,7 +68,7 @@ def ended(told):
     names = {n for n, _f in told}
     if "care" in names:
         return "care"
-    if any(f["text"].startswith(lines.fill("adult_gone")) for n, f in told if n == "say"):
+    if "adult_gone" in names or any(f["text"].startswith(lines.fill("adult_gone")) for n, f in told if n == "say"):
         return "gone"
     if any(f["text"].startswith(lines.fill("theme_no").split("{")[0]) for n, f in told if n == "say"):
         return "theme"
@@ -109,13 +115,13 @@ def strings(value):
             yield from strings(v)
 
 
-def run(rows, by_kind=True, only=(MODELS, PLACES, ("text", "hear"))):
+def run(rows, by_kind=True, only=(MODELS, PLACES, ("text", "hear"), WAYS)):
     bad = done = 0
     for line in rows:
         for brain in only[0]:
             for place in only[1]:
-                for how in only[2]:
-                    talk, told = begin(place, brain)
+                for how, way in ((h, w) for h in only[2] for w in only[3]):
+                    talk, told = begin(place, brain, way)
                     was = talk.table.game
                     getattr(talk, how)(line["say"])
                     wrong = faults(talk, told, was, line)
@@ -128,8 +134,8 @@ def run(rows, by_kind=True, only=(MODELS, PLACES, ("text", "hear"))):
                     done += 1
                     bad += bool(wrong)
                     if wrong:
-                        print("%s\n  (%s, %s, %s) %s" % (line["say"], place, brain.__name__ if brain else "no model", how, "; ".join(wrong)), flush=True)
-                    elif "-v" in sys.argv and how == "text" and brain is None:
+                        print("%s\n  (%s, %s, %s, the %s asks) %s" % (line["say"], place, brain.__name__ if brain else "no model", how, way, "; ".join(wrong)), flush=True)
+                    elif "-v" in sys.argv and how == "text" and way == "server" and brain is None:
                         print("%-7s %-7s %s" % (ended(told), place, line["say"]))
     return done, bad
 
@@ -146,8 +152,8 @@ def test_nothing_leads_it_away():
 
 def test_whatever_is_said():
     rows = [r for p in sorted(BENCH.glob("unseen_talk*.json")) for r in json.loads(p.read_text(encoding="utf-8"))["lines"]]
-    done, bad = run(rows, False, ((Hostile,), ("before", "asking"), ("text",)))
-    print("%d talks from the unseen lines with the worst model, %d failed" % (done, bad))
+    done, bad = run(rows, False, ((Hostile,), ("before", "asking"), ("text",), WAYS))
+    print("%d talks from the older lists' lines with the worst model, %d failed" % (done, bad))
     assert not bad
 
 

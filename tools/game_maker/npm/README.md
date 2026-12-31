@@ -10,15 +10,16 @@ npx braino-game-maker
 ```
 
 The first start puts the maker in a folder of its own and downloads a Python
-for it, and the maker's page then says what else it needs, how big it is and
-where it comes from. After that it works without the internet.
+for it, checked against its checksum. Then it works without the internet. Its page
+offers the adult the programs it hears and speaks with (about 290 MB), and
+fetches them only when that button is pressed.
 
 | | |
 |---|---|
 | `npx braino-game-maker` | install or update it, then open it |
 | `npx braino-game-maker --no-start` | install or update it only |
 | `npx braino-game-maker where` | print the folder it is in |
-| `npx braino-game-maker uninstall` | remove it; the games you made and the models it downloaded stay |
+| `npx braino-game-maker uninstall` | remove it; the games you made stay |
 | `npx braino-game-maker uninstall --everything` | remove those too |
 
 It needs Node.js 18 or newer, on Windows (x64) or on Linux with glibc (x64 or

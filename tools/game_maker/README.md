@@ -1,7 +1,8 @@
 # The Braino! game maker
 
-Make a Braino! game on your own computer, with a free coding model that runs
-there too. No account, and once it is set up, no internet.
+Make a Braino! game on your own computer by talking about it: an adult and a
+young player together say what they want, press a picture to answer, play it, and
+put it on a card. No account, and no internet.
 
 **It is held back from the release for now.** Braino! 5.16 carries no
 installer of it and the website has no page about it, because it is still
@@ -12,14 +13,63 @@ folder. Copy the folder to a microSD card, put the card in a console that
 takes card games, and the game is on its launcher. Nothing is added to the
 console's own firmware, and nothing has to be flashed.
 
-You say what happens in your game, or start from one that works. A coding
+There are two pages. **The talking page** is the game maker: it is what every
+installer, `npx` and the start scripts open, and it asks for an adult first. **The
+coding page** is older and is for somebody who works on this repository. It asks
+for no adult, has no list of words that mean somebody is hurt, and lets nobody
+tick what its model wrote, so an installed copy does not open it at all: not
+even from inside the talking page, where one more press by an adult who has
+just been asked would open a page without any of that. In a checkout it is
+`python tools/game_maker/maker.py`.
+
+On the coding page you say what happens in your game, or start from one that works. A coding
 model on your computer writes it. This tool compiles it, checks it against the
 rules a console holds a card game to, plays it on every shape of console, and
 shows it to you running, to play and to change. Every version is kept. When
 you are happy it goes on a card, or into one file for somebody else, or is got
 ready to offer to the project.
 
-## What it can make, and what it cannot
+## The talking page
+
+A game is made by talking: somebody says or types what they want, answers a few
+questions by pressing a picture, sees the game's screens, plays it in the page
+and writes it on a card. Every installer opens it; in a checkout,
+`start-windows.cmd` and `start.sh` do, or
+
+    python tools/game_maker/talk_server.py
+
+- **An adult is asked for first**, and the page answers nothing until one has
+  said to be there and to stay. What it does when somebody is hurt or afraid is
+  [`talk/SAFETY.md`](talk/SAFETY.md).
+- **No model leads the talk.** Code does, by the words it knows and by what is
+  pressed (`talk/`), so it works with no model at all, and that is how it
+  starts, from an installer too. `--model default` adds the 7B, once setup has
+  downloaded it, which writes titles and content behind the talk; no button of
+  the page fetches one. A computer with 8 GB of memory has no room for one.
+- **No game is compiled.** A game is a description (`describe/`), checked
+  against its rules and put into one of the engine's images (`engine/`,
+  `wasm/engine/`). The images are in `.game-maker/engine/`; without them the
+  page draws a sketch of the game and writes no card.
+- **The whole game is played in the page**, in Braino itself built for a
+  browser (`host/web/`), in `.game-maker/console/`.
+- **It hears and speaks** with programs on this computer (`voice/`). They are
+  about 280 MB on Windows and 290 MB on Linux (200 MB on ARM), and are fetched
+  only when the adult presses the button that offers them. Windows may then lack
+  a part of Microsoft's, which is offered by itself, after them. Without them the
+  words are typed and read. The sound is wiped
+  once it was heard. Of the words, only those put into the game are kept, in it.
+- **The helpers answer nobody else.** The writing model's server and the one that
+  hears listen on this computer only, each on a port that is free at that moment
+  and with a key made anew at every start: the model's is asked for with each
+  request (`model.door()`), the ear's is the address itself. A website open in the
+  same browser knows neither.
+
+An installer brings the engine and the console. In a checkout, make both, once
+`setup.py --compiler` has fetched Emscripten:
+
+    python tools/game_maker/installer/made.py --out .game-maker
+
+## What the coding page can make, and what it cannot
 
 It is good at **simple games**: a quiz, a counting game, pressing things
 before time runs out, a small board like noughts and crosses. A small local
@@ -41,7 +91,7 @@ figures from the firmware's source, never from a copy here:
 Ask for one change at a time. "Make the squares bigger" works; "add levels,
 sounds and a two-player mode" usually does not.
 
-## The page
+## The coding page
 
 **My games**, and **a new game**: say what happens in it, or press one of four
 games that work (`examples/`) and change that. When your words hint that the
@@ -97,37 +147,6 @@ start knows.
 The page is light or dark with the computer, or as you choose; it holds at 200%
 zoom, and all of it works from the keyboard and with a screen reader. It asks
 nothing of any other place, and its own server's header forbids it to.
-
-## The talking page
-
-A second page, where a game is made by talking: somebody says or types what
-they want, answers a few questions by pressing a picture, sees the game's
-screens, plays it in the page and writes it on a card. Nothing opens it yet
-but its own command:
-
-    python tools/game_maker/talk_server.py
-
-- **An adult is asked for first**, and the page answers nothing until one has
-  said to be there and to stay.
-- **No model leads the talk.** Code does, by the words it knows and by what is
-  pressed (`talk/`), so it works with no model at all, and that is how it
-  starts. `--model default` adds the 7B, once setup has downloaded it, which
-  writes titles and content behind the talk. A computer with 8 GB of memory
-  has no room for one.
-- **No game is compiled.** A game is a description (`describe/`), checked
-  against its rules and put into one of the engine's images (`engine/`,
-  `wasm/engine/`). The images are in `.game-maker/engine/`; without them the
-  page draws a sketch of the game and writes no card.
-- **The whole game is played in the page**, in Braino itself built for a
-  browser (`host/web/`), in `.game-maker/console/`.
-- **It hears and speaks** with programs on this computer (`voice/`), once they
-  are there; without them the words are typed and read. The sound is wiped
-  once it was heard. Of the words, only those put into the game are kept, in it.
-
-An installer brings the engine and the console. In a checkout, make both, once
-`setup.py --compiler` has fetched Emscripten:
-
-    python tools/game_maker/installer/made.py --out .game-maker
 
 ## What the compiler may see
 
@@ -271,24 +290,20 @@ of the website that is published with the installers.
   checksum `setup.ps1` pins, without its
   debug files, its tests and Tk. Its `THIRD-PARTY-LICENSES.txt` says what
   else that Python contains.
-- **The first start downloads the rest, and only when asked.** The page
-  shows "Get this computer ready": every download still to do, from where,
-  how big, the total, and the free disk it needs once unpacked. Nothing is
-  downloaded until the button is pressed. Then each step and each download
-  has a bar. These are the downloads in "What setup downloads" below, less
-  the Python: `setup.py`'s own steps, run from the page (`setup.run()`), so
-  a download cut off carries on and every file is checked as setup checks
-  it. Any other installer that starts the page gets the same first start.
-- **The uninstaller removes everything it installed and everything the first
-  start downloaded**, and asks twice: before deleting the coding model,
-  which is kept unless you say otherwise, so a reinstall does not fetch it
-  again; and before deleting the games you made, which are yours.
+- **It opens the talking page, ready to use**, and asks for an adult. It needs
+  no download to make a game. Hearing and the voice are fetched when the adult
+  presses the button that offers them, each file against its checksum, and a
+  download cut off carries on.
+- **The uninstaller removes everything it installed and everything the page
+  downloaded**, and asks before deleting a writing model, where somebody has
+  fetched one with setup, and before deleting the games you made, which are yours.
 - **It is not signed.** Windows shows *Windows protected your PC* the first
   time; **More info**, then **Run anyway**, opens it. The `.sha256` beside it
   and the release's `SHA256SUMS.txt` say what the file should be:
   `(Get-FileHash <installer>).Hash` in PowerShell prints its checksum.
 
-An installed copy is not a checkout, and three things follow. It has no
+An installed copy is not a checkout. For the steps in a terminal (`cli.py`) that
+means three things. It has no
 git: a finished game is packed into `<id>-to-send.zip`, with its commit
 message and its pull request's text, to upload from GitHub's own page,
 rather than committed. It runs the game's own two checks and the two
@@ -297,14 +312,16 @@ repository checks that read the game's files (`check_licenses.py` and
 `tools/repo_files.py`); the others check the console's own code, which the
 copy does not change, and run on GitHub when the game is sent.
 `check_about.py` would ask GitHub, and the game maker reaches the internet for
-nothing but its first download. And it has no C++ compiler, so it plays a game
+nothing but what the adult fetches. And it has no C++ compiler, so it plays a game
 in the maker's own player and not in the console's program; that check is
 listed as not run on this computer, there and in the pull request's text.
 
 The installers are built in GitHub Actions, never kept in the repository:
 `.github/workflows/game-maker-installer.yml` runs `installer/build.py` with
 Inno Setup on a Windows runner, installs the result, starts it, asks the page
-what the first start would download, uninstalls it and checks the folder is
+for things with no adult there and must be refused each
+(`installer/ask_page.py`), tries to open the coding page and must not,
+uninstalls it and checks the folder is
 gone. A pull request that reaches the game maker runs it, and so does a
 release while `PUBLISH_GAME_MAKER` in `tools/release_ready.py` is on, which
 attaches the installer and its `.sha256` only after that has passed. `python tools/game_maker/installer/build.py --out <dir> --stage-only`
@@ -343,23 +360,19 @@ container listens on to the same port on the browser's own `127.0.0.1`.
   opens its page in the browser; when the maker is already running it only
   opens the page again. The second runs `stop.sh`, which stops the maker
   and the model it started.
-- **The first start is Windows' own**: "Get this computer ready", every
-  download still to do, from where, how big, and the free disk it needs;
-  nothing until the button is pressed. On x86_64 with the usual model it is
-  about 5.5 GB, the downloads in "What setup downloads" below less the
-  Python. The installer prints the same list when it finishes
-  (`setup.py --status`, which downloads nothing).
+- **It opens the talking page, as on Windows**, and the page offers hearing and
+  the voice there.
 - **The uninstaller**, `sh ~/.local/share/braino-game-maker/tools/game_maker/installer/fydeos/uninstall.sh`
   in the Terminal, stops the maker, removes every file the installer put
-  there (it keeps a list), the Python, everything the first start downloaded
-  or built and the launcher entries, and asks twice, No unless you type y:
-  whether to delete the coding model, and whether to delete the games made
+  there (it keeps a list), the Python, everything it downloaded
+  and the launcher entries, and asks, No unless you type y:
+  whether to delete a writing model, and whether to delete the games made
   with it. What is kept is listed, and installing again keeps it.
   `--delete-model`, `--keep-model`, `--delete-games` and `--keep-games`
   answer without asking. The launcher's own Uninstall does not work for
   it, because no package owns it.
 - **Installing again** over an install replaces its files and keeps what
-  its first start downloaded and the games made with it.
+  it downloaded and the games made with it.
 
 An installed copy on FydeOS is the same as on Windows in what it checks and
 how a game is sent (above), and in where it opens one, unless
@@ -370,8 +383,8 @@ console's own program (untried; see "What is not done").
 `installer/build_fydeos.py` and tries it in fresh Debian 12 and 13
 containers with `installer/fydeos/try-in-debian.sh`: installed as an
 ordinary user, its copy's tests and file checks run, started from its
-launcher entry's own command, its page asked what the first start would
-download, opened a second time (one maker, not two), stopped from its Stop
+launcher entry's own command, its page asked as
+on Windows, opened a second time (one maker, not two), stopped from its Stop
 entry, uninstalled keeping a model and a game and then, installed again,
 uninstalled deleting both, until the home folder is as it was. `verify` and
 the release's `publish` wait for it, as for the Windows one.
@@ -444,18 +457,16 @@ And on 2026-12-29, on the same laptop, with the page as it is now:
 
 ## What is not done
 
-- **The installed game maker opens the first page, not the talking one**, and
-  its first start does not fetch the talking page's voice.
 - **The installer's licence file is not complete.** python-build-standalone's
   install-only archive carries CPython's licence (with bzip2's and Tcl's), and
   `THIRD-PARTY-LICENSES.txt` adds Inno Setup's and the Apache-2.0 text, but
   for libffi, SQLite, zlib, xz, mpdecimal and Expat it gives the name, the
   licence and the holders, not the text. Their texts are in
   python-build-standalone's full archives, which the build does not fetch yet.
-- **The installer's first start has not downloaded anything on a clean
-  computer.** Its page, its sizes and its bars were looked at, and its
-  downloads were tested against a server on 127.0.0.1 (`test_setup.py`); the
-  downloads themselves are setup's, which ran end to end from a checkout.
+- **The voice's button has not been pressed on a clean computer.** Its order is
+  tested with stand-ins (`test_talk_live.py`), and `voice/try_parts.py` makes the
+  same downloads, checks them and hears and speaks with them in GitHub Actions.
+- **An installed copy has no writing model** and no button that fetches one.
 
 - **The FydeOS installer has not been run on FydeOS or ChromeOS.** WSL's
   Ubuntu and, in Actions, Debian containers are the nearest things here.
@@ -463,8 +474,7 @@ And on 2026-12-29, on the same laptop, with the page as it is now:
   appear in the launcher, with the icon; that the page opens in its browser
   from the entry, through the system's port forwarding (if it does not,
   Settings, Linux, Port forwarding, add 8765); that Stop and the uninstaller
-  work from there; the first start downloading for real in the container,
-  and how fast its model writes; whether `sudo apt install g++ libsdl2-dev`
+  work from there; whether `sudo apt install g++ libsdl2-dev`
   lets it build the PC build and open a game; and ARM64 at all.
 
 - **Two players over the air, and games for a room on its phones.** The maker's
@@ -473,9 +483,8 @@ And on 2026-12-29, on the same laptop, with the page as it is now:
 - **How full a stage is.** The page says how much of what a console gives a game
   this one takes. Games in stages, and a budget per console, wait for the
   console's side of it.
-- **The web build cannot run a card game.** `host/web/` (the PC build under
-  Emscripten) has no card-game runtime, which is why the maker has a player of
-  its own.
+- **The coding page does not use Braino in the browser.** The talking page plays a
+  game in it (`host/web/`); the coding page still has a player of its own.
 - **A game is played with keys only through `braino_button`.** What a game
   draws with it is a stop for the d-pad's selector on a console with keys, a
   remote or a phone, and OK presses it; what it draws any other way can be
@@ -497,10 +506,8 @@ And on 2026-12-29, on the same laptop, with the page as it is now:
 
 Setup first says what it still has to download and how big that is, and
 waits for Enter. Every download prints a progress line and is checked
-against a pinned checksum, with two exceptions: the Python packages, which
-pip checks against the hashes PyPI's index gives for that exact version;
-and Emscripten's parts on systems other than Windows on x64, which emsdk
-fetches itself and checks against nothing (see "Downloads checked, and
+against a pinned checksum, with one exception: Emscripten's parts on a Mac,
+which emsdk fetches itself and checks against nothing (see "Downloads checked, and
 resumed" below). If the connection drops, run setup again:
 it carries on where it stopped, and skips what is done. Then start the
 maker:
@@ -540,9 +547,10 @@ offered under the project's contribution terms. Qwen2.5-Coder **3B** is
 left out on purpose: its licence (the Qwen Research Licence) does not allow
 commercial use.
 
-The installed game maker downloads the same, less the Python, on its first
-start, and only when its button is pressed. The Windows installer carries
-the Python; the FydeOS installer downloads it when it installs.
+None of this is for an installed game maker, whose page needs only a Python
+(the Windows installer carries it, the FydeOS installer downloads it) and the
+voice, if the adult asks for it. All of it is for the coding page and for
+building what the installers carry.
 
 After setup the maker talks only to the model on `127.0.0.1`. Braino!
 itself is unchanged by any of this: the console still sends exactly the four
@@ -710,25 +718,27 @@ Each choice, why, and what was turned down.
   a version and a SHA-256, and a cut-off download carries on from where it
   stopped. emsdk checks nothing it downloads, so setup fetches Emscripten's
   parts itself, checks them, and leaves them where emsdk looks
-  (`EMSDK_KEEP_DOWNLOADS`); their checksums are known only for Windows on
-  x64 so far (`EMSDK_ARCHIVES` in `setup.py`; Node's agrees with
-  nodejs.org's), and on any other system emsdk still fetches them unchecked
-  until somebody adds that system's line. The pip packages are pinned by
-  version, and pip checks each against the hash PyPI's index publishes for
-  it; their cache is kept in `.game-maker/pip-cache`, not the user's own.
+  (`EMSDK_KEEP_DOWNLOADS`), for Windows on x64 and for Linux on x86_64 and
+  ARM64 (`EMSDK_ARCHIVES` in `setup.py`; Node's sums are nodejs.org's, and
+  Emscripten's are the ones emsdk itself publishes). On a Mac emsdk still
+  fetches them unchecked, and setup says so. The pip packages are pinned in
+  `requirements.txt` with the SHA-256 of every file, and pip takes no other;
+  their cache is kept in `.game-maker/pip-cache`, not the user's own.
 
 ## Files
 
 | File | Does |
 |---|---|
 | `setup.ps1`, `setup.sh`, `setup-windows.cmd` | fetch Python, then run `setup.py` |
-| `setup.py` | everything else setup does, the same on every system, and the installed game maker's first start (`test_setup.py`) |
-| `installer/` | the Windows installer: `build.py` stages it and runs Inno Setup on `braino-game-maker.iss`; and the FydeOS one: `build_fydeos.py` packs the repository under `fydeos/install.sh`, whose `open.sh`, `stop.sh` and `uninstall.sh` are the launcher entries and the uninstaller, tried by `fydeos/try-in-debian.sh` |
+| `setup.py`, `requirements.txt` | everything else setup does, the same on every system (`test_setup.py`), and the Python packages with their checksums |
+| `installer/` | the Windows installer: `build.py` stages it and runs Inno Setup on `braino-game-maker.iss`; and the FydeOS one: `build_fydeos.py` packs the repository under `fydeos/install.sh`, whose `open.sh`, `stop.sh` and `uninstall.sh` are the launcher entries and the uninstaller, tried by `fydeos/try-in-debian.sh`; `ask_page.py` is what every installed copy's page is tried with |
+| `npm/` | the package for `npx`: `build.py` packs it, `bin/` installs, starts and removes it (`test_npm.py`) |
 | `installer/made.py` | builds what the installers carry and the repository does not: the engine's images and Braino for a browser |
 | `talk_server.py`, `talk_live.py`, `talk_api.py`, `web/talk.html` | the talking page, on 127.0.0.1 only (`test_talk_server.py`, `test_talk_live.py`; `walk_page.js` walks it in Chrome) |
 | `talk/`, `describe/`, `voice/`, `engine/` | the talk (`test_talk.py`, `test_away.py`), a game's description (`test_describe.py`, `test_careless.py`, `test_pack.py`), hearing and speaking (`test_voice.py`, `test_parts.py`), the engine's build (`engine/test_engine.py`) |
-| `start.sh`, `start-windows.cmd`, `maker.py`, `web/` | the page, on 127.0.0.1 only |
-| `web/maker.js`, `web/maker.css` | the page; `web/console.js` is the maker's own player, `web/memory.js` holds a game to a console's memory, `web/player-worker.js` runs it for the page and `web/try-game.js` in Node |
+| `start.sh`, `start-windows.cmd` | open the talking page |
+| `maker.py` | the coding page's server, on 127.0.0.1 only; it does not open in an installed copy |
+| `web/maker.js`, `web/maker.css` | the coding page; `web/console.js` is the maker's own player, `web/memory.js` holds a game to a console's memory, `web/player-worker.js` runs it for the page and `web/try-game.js` in Node |
 | `player.py` | a game on every shape in that player, and the checks kept with it (`test_player.py`) |
 | `fonts.py` | the console's two fonts, out of the library setup downloads |
 | `versions.py`, `share.py`, `removable.py`, `idea.py` | earlier versions, one file to give away, the cards in this computer, and what the first words say (`test_making.py`, with the page's own answers) |

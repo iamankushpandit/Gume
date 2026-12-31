@@ -351,6 +351,54 @@ jobs:
       - name: Use the package with npx
         run: python -B tools/game_maker/test_npm.py --fetch --made dist-made
 
+  # The talking page, pressed in Chrome as a person presses it, on the size of
+  # a laptop and of a phone, light and dark: the storyboard's talks; the real
+  # talk with no AI at all; and the real talk with a stand-in for the AI, the
+  # engine's own images and Braino itself in the page, to a card. Every screen
+  # is checked for what a machine can see, and for a request to any other place.
+  page:
+    if: ${{ !inputs.held-back }}
+    needs: made
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: game-maker-made
+          path: dist-made
+
+      # The page and its walk need Node 22 or newer, which speaks to Chrome's
+      # own socket without a package. The runner carries several.
+      - name: Which Node and which Chrome
+        run: |
+          node=$(ls -d "$RUNNER_TOOL_CACHE"/node/2[2-9].*/x64/bin | sort -V | tail -1)
+          echo "$node" >> "$GITHUB_PATH"
+          "$node/node" --version
+          google-chrome --version
+
+      - name: Walk the storyboard's talks
+        run: node tools/game_maker/walk_page.js --out page-walked/story
+
+      - name: Walk the real talk with no AI
+        if: ${{ !cancelled() }}
+        run: node tools/game_maker/walk_page.js --live --no-ai --engine dist-made/engine --out page-walked/no-ai
+
+      - name: Walk the real talk to a card, with Braino in the page
+        if: ${{ !cancelled() }}
+        run: node tools/game_maker/walk_page.js --live --engine dist-made/engine --console dist-made/console --out page-walked/console
+
+      - name: Keep the pictures
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: game-maker-page-walked
+          path: page-walked/
+          retention-days: 7
+
   # What either installer's first start fetches, run where a player would.
   parts:
     if: ${{ !inputs.held-back }}

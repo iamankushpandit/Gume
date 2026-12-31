@@ -3099,13 +3099,14 @@ request that changes only documents builds no board.
 - **The game maker's two installers**, when a change reaches the game
   maker. The Windows one is built from source with Inno Setup on a Windows
   runner, then installed as a person would, without an administrator; the
-  game maker is started and its page asked what its first start would
-  download; then it is uninstalled, and the run fails if anything of it is
+  game maker is started, and its page must refuse everything until its
+  first screen is answered; then it is uninstalled, and the run fails if anything of it is
   left. The FydeOS one is built from source and tried the same way in
   fresh Debian 12 and 13 containers, as an ordinary user, started and
   stopped from its launcher entries, and uninstalled twice -- keeping the
   model and the games, then deleting them -- until the home folder is as it
-  was.
+  was. The page itself is pressed in Chrome, on the size of a laptop and of a
+  phone, from the first word to a card.
 - **The card updater, run on made-up cards.** On a Windows runner,
   `tools/pi_update_test.py` makes small card images with a players'
   partition on them and updates them with the file a release ships, started

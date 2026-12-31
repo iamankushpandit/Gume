@@ -121,8 +121,8 @@ def missing(group):
 
 # What the adult is told. The page may lay it out; the words are here.
 WHY = ("The maker can hear and speak, with programs that run on this computer. They are not here "
-       "yet. Your yes fetches them from their makers' pages (GitHub, Hugging Face and the Python "
-       "Package Index) and checks each file. Without them you can make games by tapping and typing.")
+       "yet. Your yes fetches them from their makers' pages (GitHub, Hugging Face, the Python "
+       "Package Index and, on Linux, Debian) and checks each file. Without them you can make games by tapping and typing.")
 
 
 def offer():

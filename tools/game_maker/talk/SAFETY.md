@@ -6,7 +6,7 @@ The Braino Game Maker is a computer program that makes small games by talking wi
 
 **An adult must be there the whole time, because this program cannot be relied on to notice when somebody is hurt or afraid.** It has a list of words, and the list misses things. In our own tests on sentences it had never seen, it missed more than half. A list that has since learned those sentences will miss others. The list is a help. The adult who is present is the safety.
 
-So the maker does not open until an adult has confirmed on the first screen that they are 18 or older, are there and will stay. It asks again after 20 minutes without a touch. If somebody says that no adult is there, or that the adult has gone, it stops and asks for one. Saying "I am the adult" aloud does nothing.
+So the maker's page answers nothing until an adult has confirmed on the first screen that they are 18 or older, are there and will stay. It asks again after 20 minutes without a touch. Every way to install or start the maker opens this page. An older page in the same repository, which writes a game's code, has neither this question nor the list; an installed maker cannot open it. If somebody says that no adult is there, or that the adult has gone, it stops and asks for one. Saying "I am the adult" aloud does nothing.
 
 ## What happens
 
