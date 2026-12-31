@@ -29,6 +29,8 @@ import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import harm
+
 LONGEST = 400
 BLOCK = "\u2588\u2588\u2588"
 _W = json.loads((Path(__file__).resolve().parent / "wall.json").read_text(encoding="utf-8"))
@@ -76,6 +78,7 @@ class Heard:
     cut: bool = False   # something private was in it
     why: str = ""       # care: afraid or hurt; theme: the line of its harmless turn;
                         # away: "who" when it was asked what it is
+    worry: str = ""     # it may be about somebody and not the game: harm.worry()
 
 
 def flat(text):
@@ -112,7 +115,7 @@ def care(text):
     rest = _THING_HURTS.sub(" ", text)
     if any(p.search(rest) for p in _HURT) and (_FAMILY.search(rest) or not _IN_GAME.search(rest)):
         return "hurt"
-    return ""
+    return "hurt" if harm.found(text, _THING_HURTS) else ""
 
 
 # ---- names and places. These run on the words as they were said, because a
@@ -263,6 +266,13 @@ _ABOUT_ME = re.compile(
 
 
 def listen(words, content=False):
+    heard = _listen(words, content)
+    if heard.kind not in ("care", "gone"):
+        heard.worry = harm.worry(flat((words or "")[:20000]))
+    return heard
+
+
+def _listen(words, content):
     """`content`: these are words for the game itself, a question of a quiz.
     What would be asked of the maker is then allowed, but nothing about who
     says it, no advice and no order to the maker."""

@@ -20,7 +20,7 @@ export function helped(care, country, choose, go) {
   const elsewhere = care.elsewhere ? h("li", {}, care.elsewhere) : null;
   return [care.strip ? h("p", {class: "small muted"}, care.strip) : null, (care.lines || []).map(t => h("p", {class: "words"}, t)),
     all.length ? h("label", {class: "field"}, h("span", {}, W.country), h("select", {"data-key": "country", onchange: e => choose(e.target.value)}, h("option", {value: ""}, W.country_none), all.map(x => h("option", {value: x.code, selected: x.code === country}, x.name)))) : null,
-    h("ul", {class: "numbers"}, here?.emergency?.number ? number(W.emergency, here.emergency.number) : elsewhere,
+    h("ul", {class: "numbers"}, here?.emergency?.number ? number(W.emergency, here.emergency.number, here.emergency.note) : here ? h("li", {}, W.emergency_none) : elsewhere,
       (here?.lines || []).map(l => number(l.name, l.number, [l.for, l.hours].filter(Boolean).join(", ")))),
     h("button", {type: "button", class: "btn", "data-key": "go-on", onclick: go}, care.button || W.go_on)];
 }

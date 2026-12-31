@@ -53,16 +53,24 @@ class Asked(Hooks):
                 if not live.kept:
                     live.home.mkdir(parents=True, exist_ok=True)
                     live.kept = history.History(here.new_folder(live.home))
-                game = live.named(game)
-                if n in live.numbers and here.same(live.kept, live.numbers[n], game):
+                if n in live.numbers:
                     live.kept.open(live.numbers[n])         # undone, or opened again: no new one
+                    self.amend(n, game)
                 else:
-                    live.numbers[n] = live.kept.keep(game, label)
+                    live.numbers[n] = live.kept.keep(live.named(game), label)
             except (OSError, ValueError):
                 live.emit("not_kept")   # a full disk stops no talk
         if live.images:
             live.weigh(game)
         return []
+
+    def amend(self, n, game):
+        live = self.live
+        if live.kept and n in live.numbers:
+            try:
+                live.kept.amend(live.numbers[n], live.named(game))
+            except OSError:
+                live.emit("not_kept")
 
     def prepare(self, question, pick, game):
         self.live.picks[pick] = game
@@ -99,13 +107,14 @@ class Live(Talk):
         self._files, self._lock = OrderedDict(), threading.Lock()
         self._forget()
         self.talk = Leading(self._told, Asked(self), brain, adult="server")
+        here.brainos()                  # read now, not while the first game is being shown
         self._begun, self._hearing, self._fetching = False, None, False
         if voice:
             threading.Thread(target=self._watch_voice, daemon=True).start()
 
     def _forget(self):
         self._says, self._heard, self._guess, self._budget, self._question = [], None, None, None, None
-        self.picks, self._sounds, self.kept, self._care, self._speaking = {}, {}, None, None, False
+        self.picks, self._sounds, self.kept, self._care, self._speaking, self._worry = {}, {}, None, None, False, ""
         self._taken, self._cards = None, {"id": "", "on": {}}
         self.numbers = {}               # a version of the talk: its number among the kept
 
@@ -125,7 +134,10 @@ class Live(Talk):
                 self._sounds[fields["n"]] = self.voice.say(fields["text"], fields["slow"])
             self._says.append({"n": fields["n"], "text": fields["text"]})
         elif name == "heard":
-            self._heard, self._says = dict(fields), []
+            self._heard, self._says, self._worry = dict(fields), [], ""
+        elif name == "worry":
+            self._worry = (self._heard or {}).get("text", "")
+            fields = {"text": self._worry}
         elif name == "guess":
             self._guess = fields = {"main": fields["main"], "sure": fields["sure"] >= match.SURE}
         elif name == "version":
@@ -150,7 +162,7 @@ class Live(Talk):
         """Something was pressed: what was said before it is over."""
         if self.voice:
             self.voice.hush()
-        self._heard, self._says = None, []
+        self._heard, self._says, self._worry = None, [], ""
         self.emit("heard", text="", marks=[])
 
     def adult_gone(self):
@@ -173,7 +185,7 @@ class Live(Talk):
         now["description"] = self.named(now["description"])
         now["id"] = (now["description"] or now)["id"]
         now.update(says=list(self._says), question=self._question, heard=self._heard, guess=self._guess, budget=self._budget, replay=None,
-                   hearing=bool(self._hearing), engine=bool(self.images), needs=self._needs(), unread=self.talk.unread(),
+                   hearing=bool(self._hearing), engine=bool(self.images), needs=self._needs(), unread=self.talk.unread(), worry=self._worry,
                    care=self._care if now["state"] == "care" else None)
         return now
 
@@ -257,12 +269,7 @@ class Live(Talk):
         return got["version"]
 
     def read(self, paths):
-        """The page names a line; what is to be read in it are its words."""
-        waiting = [p for p in self.talk.unread() if any(p == line or p.startswith(line + "/") for line in paths)]
-        if waiting:
-            self.talk.read(waiting)
-        else:
-            self.emit("unread", paths=self.talk.unread())
+        self.talk.read(paths)
 
     def undo(self):
         self._turn()

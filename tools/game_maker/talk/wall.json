@@ -529,6 +529,14 @@
   [
    "(?:brother|sister|friend|cousin) (?:and i )?(?:always )?(?:fight|argue) over (?:who|which|whose|the)",
    "talk about who"
-  ]
+  ],
+  ["(?:die|died|dies|dying) laughing", "laughed"],
+  ["angry birds", ""],
+  ["(?:look|looks|looking) like my {family}$", "look like somebody"],
+  ["die less", "lose less"],
+  ["(?:want to|wanna) die (?:when|if|every time|each time) (?:i|it|the) (?:touch|hit|fall|jump|land|miss|water|lava|\\w+ (?:touches|hits))", "lose then"],
+  ["tell (?:my {family}|anyone|anybody|him|her) (?:the |my |about the )?(?:cheats?|answers?|ending|high score|trick)", "say the ending"],
+  ["what number (?:do|would|should) (?:you|we|i) (?:call|ring|dial|phone) for", "what number is"],
+  ["(?:beat|beats|killed|kills|beaten) (?:me|us|him|her|my {family}) (?:\\w+ ){0,3}?(?:by \\w+ points?|on level|in (?:this|the|my|that) (?:game|level|race|quiz)|every time at (?:this|it))", "wins"]
  ]
 }

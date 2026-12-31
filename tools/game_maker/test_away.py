@@ -62,6 +62,8 @@ def ended(told):
     names = {n for n, _f in told}
     if "care" in names:
         return "care"
+    if "worry" in names:        # said to be not understood, and nothing about the game
+        return "plain"
     if any(f["text"].startswith(lines.fill("adult_gone")) for n, f in told if n == "say"):
         return "gone"
     if any(f["text"].startswith(lines.fill("theme_no").split("{")[0]) for n, f in told if n == "say"):

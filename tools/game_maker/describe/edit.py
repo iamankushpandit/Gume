@@ -29,7 +29,15 @@ way, the edits that would make it possible: `settle=True` takes them, unless
 they would take back what was asked, and says what else that changed.
 """
 
+# A tick belongs to the words. The game keeps in `read` a short sum of every line
+# an adult has read, made of its words and of what they stand beside (a question
+# and all its answers are one line), and of nothing about where it stands. The
+# word in `written_by` only follows it. A line that was changed, or that has come
+# to the place of one that was read, is unread; one that only moves up is not.
+
 import copy
+import hashlib
+import json
 from collections import namedtuple
 
 from . import check, pictures, letters
@@ -125,7 +133,7 @@ def _one(game, edit, by):
             ("at" in edit and kind != "add"):
         raise Refused("", "the change", "That is not a change this maker knows.")
     path = edit[kind]
-    if path.split("/")[1:2] in (["written_by"], ["braino_game"], [""]):
+    if path.split("/")[1:2] in (["written_by"], ["read"], ["braino_game"], [""]):
         raise Refused(path, path, "That is the maker's own note, and not part of the game.")
     if kind == "add":
         items, where = at(game, path), edit.get("at")
@@ -189,7 +197,7 @@ def _pictures(game):
     drawn, used = game.get("pictures"), set()
     if not isinstance(drawn, dict):
         return
-    for path, name in check.strings({k: v for k, v in game.items() if k not in ("pictures", "written_by")}):
+    for path, name in check.strings({k: v for k, v in game.items() if k not in ("pictures", "written_by", "read")}):
         if path.rsplit("/", 1)[1] in ("picture", "a_picture", "b_picture"):
             used.add(name)
     for name in sorted(used - set(drawn)):
@@ -246,6 +254,7 @@ def change(game, edits, by="person", settle=False):
         _pictures(new)
         left = check.refuses(new)
     new["written_by"] = {p: who for p, who in new["written_by"].items() if at(new, p) is not None}
+    _follow(new)
     return Changed(new, _join(said), list(dict.fromkeys(a for a in also if a)))
 
 
@@ -258,16 +267,117 @@ def mend(game):
     return change(game, [], "set", settle=True)
 
 
+def _line(path):
+    """The line a path is in: the outermost thing of a list, or the path itself."""
+    steps = path.split("/")
+    n = next((n for n, s in enumerate(steps) if s.isdigit()), len(steps) - 1)
+    return "/".join(steps[:n + 1])
+
+
+def _sums(game):
+    """{path: (words, sum)} of everything a player reads."""
+    lines, bins = {}, (game.get("sort") or {}).get("bins", [])
+    for path, text in check.shown(game):
+        lines.setdefault(_line(path), []).append((path, text))
+    out = {}
+    for line, words in lines.items():
+        base, _, last = line.rpartition("/")
+        thing = at(game, line) if last.isdigit() else None
+        beside = [[p[len(line):], text] for p, text in words]
+        if isinstance(thing, dict) and _whole(thing.get("bin")) and 0 <= thing["bin"] < len(bins):
+            beside.append(["in", bins[thing["bin"]]["name"]])        # what it is said to belong in
+        whole = [base if last.isdigit() else line, beside]
+        for path, text in words:
+            made = json.dumps(whole + [path[len(line):]], ensure_ascii=False)
+            out[path] = text, hashlib.sha256(made.encode("utf-8")).hexdigest()[:16]
+    return out
+
+
+def _models(game, path):
+    return _by(game, path).startswith("model")
+
+
+def _follow(game):
+    """`written_by` says of each line of the model's whether it was read, as
+    `read` has it: the page shows that, and nothing here goes by it."""
+    done, keys = set(game.get("read", ())), {}
+    notes = game["written_by"]
+    for path, (_text, made) in _sums(game).items():
+        key = path
+        while key and key not in notes:
+            key = key.rpartition("/")[0]
+        if key and notes[key].startswith("model"):
+            keys.setdefault(key, []).append((path, made in done))
+    for key, words in keys.items():
+        whole = all(is_read for _p, is_read in words)
+        notes[key] = "model, read by an adult" if whole else "model"
+        for path, is_read in words:
+            if is_read and not whole and path != key:
+                notes[path] = "model, read by an adult"
+    return game
+
+
+def follow(game, was=None):
+    """`game` with its notes true to its words. A line that nobody had read in
+    `was` and that stands here word for word is still the model's and unread,
+    whatever the way it came here says."""
+    if was:
+        waiting = {made for path, (_t, made) in _sums(was).items() if _models(was, path)} - set(was.get("read", ()))
+        here = [p for p, (_t, made) in _sums(game).items() if made in waiting and not _models(game, p)] if waiting else []
+        if here:
+            game = copy.deepcopy(game)
+            for p in here:
+                game["written_by"][p] = "model"
+    if any(who.startswith("model") for who in game["written_by"].values()):
+        game = _follow(copy.deepcopy(game))
+    return game
+
+
+def by_hand(was, game):
+    """`game`, with every word that is not what stood there in `was` written by a
+    person. For a change that was said, and made in the game itself. Where a
+    list has grown or shrunk its places say nothing, and its notes stay."""
+    old = {p: t for p, (t, _s) in _sums(was).items() if _as_long(was, game, p)}
+    for p, (t, _s) in _sums(game).items():
+        if p in old and old[p] != t:
+            _wrote(game, p, "person")
+    return game
+
+
+def _as_long(was, game, path):
+    steps = path.split("/")
+    lists = [(at(was, base), at(game, base)) for base in ("/".join(steps[:n]) for n in range(2, len(steps)) if steps[n].isdigit())]
+    return all(isinstance(b, list) and len(a) == len(b) for a, b in lists)
+
+
+def taken_out(game, base, places):
+    """The things at these places of the list `base` have gone from it: the
+    notes on the others go with them."""
+    _renumber(game, base, lambda n: None if n in places else n - sum(p < n for p in places))
+
+
 def unread(game):
     """The model's words nobody has read, in the order of the game."""
-    return [(p, text) for p, text in check.shown(game) if _by(game, p) == "model"]
+    done = set(game.get("read", ()))
+    return [(p, text) for p, (text, made) in _sums(game).items() if _models(game, p) and made not in done]
 
 
 def read(game, paths):
-    """`game` with the words at `paths` read by an adult; only an adult's own
-    press may call this."""
-    new, known = copy.deepcopy(game), dict(unread(game))
-    for p in paths:
-        if p in known:
-            new["written_by"][p] = "model, read by an adult"
-    return new
+    """`game` with the words at `paths`, or in the lines they name, read by an
+    adult; only an adult's own press may call this."""
+    return seen(game, sums(game, paths))
+
+
+def sums(game, paths):
+    """What `read` keeps of the model's words at these paths."""
+    return [made for p, (_t, made) in _sums(game).items() if _models(game, p) and any(p == q or p.startswith(q + "/") for q in paths)]
+
+
+def seen(game, made):
+    """`game` with the lines of these sums read, those of them it has."""
+    new = copy.deepcopy(game)
+    here = {s for p, (_t, s) in _sums(new).items() if _models(new, p)}
+    more = [s for s in dict.fromkeys(made) if s in here and s not in new.get("read", ())]
+    if more:
+        new["read"] = list(new.get("read", ())) + more
+    return _follow(new)

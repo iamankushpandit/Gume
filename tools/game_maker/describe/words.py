@@ -31,7 +31,7 @@ FIELDS = {
     "say": "the words of the choice", "to": "where the choice leads", "pattern": "the beat", "tempo": "the tempo",
     "quicken": "getting quicker", "bins": "the boxes", "bin": "the box", "thing": "the thing", "library": "the picture",
     "grid": "the drawing", "good": "the sound for right", "bad": "the sound for wrong", "win": "the sound for winning",
-    "lose": "the sound for losing", "n": "the scene's number", "written_by": "who wrote what", "fits": "what is missing",
+    "lose": "the sound for losing", "n": "the scene's number", "written_by": "who wrote what", "read": "the lines an adult has read", "fits": "what is missing",
     "choose": "the quiz", "trace": "the tracing", "move": "the moving things", "board": "the board",
     "cards": "the cards", "story": "the story", "beat": "the beat", "sort": "the sorting",
 }

@@ -108,17 +108,6 @@ def opened(home, at):
     return folder, out, place
 
 
-def same(kept, n, game):
-    """Is version `n` this game? What was read since, and the name it goes by,
-    are written into it."""
-    was = kept.game(n)
-    if any(was.get(k) != v for k, v in game.items() if k not in ("written_by", "id")) or set(was) != set(game):
-        return False
-    if was != game:
-        history._write(kept.path(n) / "description.json", history._text(game))
-    return True
-
-
 def on_cards(folder):
     """{"id", "on"} of what went onto a card."""
     try:

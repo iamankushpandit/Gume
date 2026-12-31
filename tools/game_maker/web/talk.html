@@ -43,10 +43,11 @@
 <form id="answer">
 <button type="button" id="mic" aria-describedby="mic-words"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8 21h8"/></svg><span id="mic-words"></span></button>
 <label class="hide" for="typed" data-word="type"></label>
-<input id="typed" type="text" maxlength="400" autocomplete="off" autocapitalize="sentences">
+<input id="typed" type="text" maxlength="2000" autocomplete="off" autocapitalize="sentences">
 <button type="submit" class="btn" data-word="send"></button>
 </form>
 <p class="small muted" id="kept" data-word="kept"></p>
+<div id="worry"></div>
 <div id="waiting"></div>
 <div id="here"></div>
 </section>

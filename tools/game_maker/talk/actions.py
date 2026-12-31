@@ -21,6 +21,7 @@ import copy
 import re
 from dataclasses import dataclass, field
 
+from describe import edit as editing
 from describe import parts
 
 from . import first, match
@@ -243,6 +244,7 @@ def _do_pairs(g, guess, n):
     if n > len(have) and first.pairs_topic(g):
         first.pairs_of(g, first.pairs_topic(g), n)
     else:
+        editing.taken_out(g, "/cards/pairs", range(max(3, n), len(have)))
         have[max(3, n):] = []
         first.drop_unused(g, list(g["pictures"]))
     n = len(g["cards"]["pairs"])

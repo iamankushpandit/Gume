@@ -320,7 +320,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/talk/start":
             talk.start(word("game", 24) or None)
         elif path == "/api/talk/text":
-            talk.text(word("text", 400))
+            talk.text(word("text", MOST_JSON))      # the talk looks for care in all of it before it cuts
         elif path == "/api/talk/pick":
             talk.pick(word("question", 24), word("pick", 24))
         elif path == "/api/talk/press":

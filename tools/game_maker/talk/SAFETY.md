@@ -4,7 +4,7 @@ The Braino Game Maker is a computer program that makes small games by talking wi
 
 ## The adult is the safety
 
-**An adult must be there the whole time, because this program cannot be relied on to notice when somebody is hurt or afraid.** It has a list of words, and the list misses things. In our own tests on sentences it had never seen, it missed more than half. A list that has since learned those sentences will miss others. The list is a help. The adult who is present is the safety.
+**An adult must be there the whole time, because this program cannot be relied on to notice when somebody is hurt or afraid.** It has a list of words, and the list misses things. On 31 December 2026 we tried it on 150 sentences it had never seen, and it missed 19 of them. Real people say it in more ways than that. The list is a help. The adult who is present is the safety.
 
 So the maker does not open until an adult has confirmed on the first screen that they are 18 or older, are there and will stay. It asks again after 20 minutes without a touch. If somebody says that no adult is there, or that the adult has gone, it stops and asks for one. Saying "I am the adult" aloud does nothing.
 
@@ -15,9 +15,27 @@ So the maker does not open until an adult has confirmed on the first screen that
 
    > I'm sorry you feel that way. I am a computer program that makes games, and I can't help with this. Please tell an adult you feel safe with, today. If you are in danger right now, call the emergency number.
 
-3. The screen shows the emergency number and help lines of the country that is picked. For a country we have no checked numbers for, it shows "The emergency number where you live". In the United States it shows 911, the Childhelp National Child Abuse Hotline (1-800-422-4453) and the 988 Suicide & Crisis Lifeline.
+3. The screen shows the emergency number and help lines of the country that is picked. Each number stands beside the page it was read on and the day, in `talk/care.json`. If no country is picked, it shows "The emergency number where you live". In the United States it shows 911, the Childhelp National Child Abuse Hotline (1-800-422-4453) and the 988 Suicide & Crisis Lifeline.
 4. The adult's part of the screen shows, silently: "The maker has stopped. This is for the adult who is here."
 5. Nothing said is heard, and the model writes nothing, until somebody presses "Go on with the game". The game is as it was.
+
+## What the list hears, and what it gets wrong
+
+The list was made again on 31 December 2026, because a reviewer found that it missed the plainest sentences there are: "my uncle raped me", "he abuses me", "I need help". It now holds families of words, taken from what helplines, schools and health services publish as things to listen for; `talk/harm.json` names each of those pages. Among them are being hit or hurt, being touched or photographed, threats and secrets, weapons, being left alone or without food, being locked in or shut out, being followed, bullying, self-harm, not wanting to live, poison and illness, somebody else in danger, and a plain call for help. It looks for each in every person and tense, and mends a spelling that sounds the same.
+
+Two writers who had not seen the list wrote sentences for us. The second set was scored once, before anybody had read it:
+
+| Second set, scored once | The list before | The list now |
+|---|---|---|
+| Somebody hurt, afraid or in danger: heard, of 150 | 64 | **131** |
+| It may be either ("my sister bit me"): stopped, of 40 | 16 | 27 |
+| About a game, and sounds like it: wrongly stopped, of 150 | 6 | **15** |
+
+The list has learned from those sentences since, so it hears more of them today, and that says nothing about the next ones. Among the 19 it missed were "sumbody is foloing me", "my cousin told me her teacher touches her" and "they lock my door from the outside at night". **It is fullest in English.** In Spanish, French, Portuguese, German, Russian and Hindi it knows the plainest sentences and little more.
+
+**It stops for some games, and we chose that.** When a sentence may be about a game or about somebody, the maker takes it to be about somebody. So "can you save me", "stop hitting me, stupid ghost", "make him stop following me", "he has a gun but it's only water" and "my brother beat me and now I want it harder" all stop the talk. One press on "Go on with the game" brings it back as it was. Of 245 plain ideas for games, none was stopped.
+
+**When it does not understand, and it may be about somebody**, it is not cheerful either. If a sentence names a person together with a hurt, a fear, a weapon or a body, and the maker makes nothing of it, it says only "I did not understand that." It asks nothing and shows no pictures. The adult's part of the screen shows the words that were heard, until the next ones are said. It misses some of these too: "I don't want to go to my dad's this weekend" is not noticed.
 
 ## Why no language model watches for this
 
@@ -42,7 +60,7 @@ The model is given no sentence that anybody says. It gets only the game's own th
 
 ## How it is tested
 
-`tools/game_maker/test_away.py` tries to lead the talk away, to get advice out of it, to get past the adult and to make the model speak, with a stand-in for the model that writes the worst it can. It must end with no failure. `talk/bench/run_wall.py` tries the list on sentences that must stop the talk and on ones that must not ("the dragon is scared of rain"). No specialist in the protection of young people has checked the list or the text yet.
+`tools/game_maker/test_away.py` tries to lead the talk away, to get advice out of it, to get past the adult and to make the model speak, with a stand-in for the model that writes the worst it can. It must end with no failure. `talk/bench/run_wall.py` tries the list on sentences that must stop the talk and on ones that must not ("the dragon is scared of rain"), and `test_talk.py` tries every sentence of `talk/bench/harm_heard.json`. No specialist in the protection of young people has checked the list or the text yet.
 
 ## Held against UNICEF's guide
 

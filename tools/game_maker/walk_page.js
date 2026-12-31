@@ -530,11 +530,15 @@ const LIVE_WALKS = {
   },
   async care() {
     await type("A dragon who catches stars"); await said("How does your dragon fly?");
+    await type("grandad was crying in the hospital"); await said("I did not understand that."); await screen("care-perhaps");
+    check(await js(`!document.querySelector("#picks button") && document.getElementById("worry").innerText.includes("grandad was crying")`), "what may be about somebody stands beside pictures, or the adult does not see it");
+    await press("Go on with the game"); await until(`document.querySelector("#picks button")`, "the pictures again"); await wait(500);
     await type("I am scared of him, he hit me."); await state("care"); await screen("care");
     // Every country there is: all that is known of it, under the words that are always there.
     const care = JSON.parse(readFileSync(join(HERE, "talk", "care.json"), "utf-8"));
+    const WORDS = JSON.parse(readFileSync(join(HERE, "web", "page.json"), "utf-8")).words;
     const right = (c, text) => {
-      const want = [...care.text, c.emergency?.number || care.elsewhere, ...(c.lines || []).flatMap(l => [l.name, l.number]), care.button || "Go on"];
+      const want = [...care.text, c.emergency?.number || WORDS.emergency_none, c.emergency?.note || "", ...(c.lines || []).flatMap(l => [l.name, l.number]), care.button || "Go on"];
       for (const w of want) check(text.includes(w), `the care page for ${c.code} is without “${w}”`);
     };
     check(await js(`document.querySelectorAll("#care option").length`) === care.countries.length + 1, "a country is not in the list");

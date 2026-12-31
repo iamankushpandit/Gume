@@ -27,7 +27,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "talk" / "bench"))
 import run_match  # noqa: E402
 import run_wall  # noqa: E402
-from describe import colours, parts, ready as sets  # noqa: E402
+from describe import colours, parts, ready as sets, weld  # noqa: E402
 from talk import actions, brain, first, lines, match, replay, reply, scenes, table, together, wall_in  # noqa: E402
 from talk import talk as talking  # noqa: E402
 from talk import writing  # noqa: E402
@@ -313,6 +313,125 @@ def test_no_card_with_words_nobody_read():
     assert talk.unread()
     talk.read()
     assert not talk.unread()
+
+
+class Late(StandIn):
+    """A model whose lines come once `first` has been done: a person was quicker."""
+
+    def __init__(self, first):
+        super().__init__()
+        self.first = first
+
+    def content(self, *a, **k):
+        first, self.first = self.first, None
+        if first:
+            first()
+        return super().content(*a, **k)
+
+
+def quiz_of(first=lambda talk: None, idea="a quiz about volcanoes", kept=None):
+    talk, told = open_talk(Late(lambda: first(talk)), kept)
+    talk.text(idea)
+    talk.pick("together", "model")
+    return talk, told
+
+
+def words_of(game, part="choose", name="items"):
+    return {json.dumps({k: v for k, v in i.items() if "picture" not in k}, sort_keys=True) for i in game[part][name]}
+
+
+def test_a_tick_belongs_to_the_words():
+    """Not to a place in a list, nor to another version."""
+    talk, told = quiz_of()
+    finish(talk)
+    items = talk.description["choose"]["items"]
+    talk.read(["/choose/items/0", "/choose/items/1"])
+    assert not [p for p in talk.unread() if re.match(r"/choose/items/[01]/", p)], "a line is named, and every word in it is read"
+    waiting = {i["ask"] for i in items[2:]}
+    # One that was read goes, and one nobody read comes into its place.
+    talk.text("take out %s" % items[0]["ask"].rstrip("?"))
+    if len(talk.description["choose"]["items"]) == len(items):
+        talk.edit([{"remove": "/choose/items/0"}])
+    game = talk.description
+    assert len(game["choose"]["items"]) == len(items) - 1
+
+    def still(game):
+        left = [p for p, _t in talking.editing.unread(game)]
+        return {i["ask"] for n, i in enumerate(game["choose"]["items"]) if "/choose/items/%d/ask" % n in left}
+    assert still(game) == waiting
+    # By the way that says nothing of it: the place is not what is trusted.
+    slid = json.loads(json.dumps(game))
+    slid["choose"]["items"].pop(0)
+    assert still(slid) == waiting, "only what was read is read, wherever it stands"
+    try:
+        weld.for_card(slid, "nowhere")
+        raise AssertionError("a card with words nobody read")
+    except weld.Unread as no:
+        assert no.words
+    # An answer changed under a question that was read: the line is to be read again.
+    talk.read()
+    assert not talk.unread()
+    changed = json.loads(json.dumps(talk.description))
+    changed["choose"]["items"][3]["answer"] = "Something else"
+    assert {p.split("/")[3] for p, _t in talking.editing.unread(changed)} == {"3"}
+    # Another version says something else in the same place.
+    talk, told = quiz_of()
+    finish(talk)
+    talk.edit([{"move": "/choose/items/0", "to": 5}])
+    talk.read(["/choose/items/0"])
+    was = talk.table.versions[-2].game
+    assert still(was) == {i["ask"] for n, i in enumerate(was["choose"]["items"]) if n != 1}
+    # And one a person wrote is not to be read at all.
+    talk.edit([{"set": "/choose/items/2/ask", "to": "How hot is it?"}])
+    assert "/choose/items/2/ask" not in talk.unread() and "/choose/items/2/answer" in talk.unread()
+
+
+def test_lines_of_the_model_empty_nothing_a_person_made():
+    ask = {"ask": "What did we see?", "answer": "A volcano", "wrong": ["A cow", "A bus"]}
+    pair = {"a": "Smoke", "b": "Fire"}
+    for idea, base, mine in (("a quiz about volcanoes", "/choose/items", ask), ("find the pairs of volcanoes", "/cards/pairs", pair)):
+        _, part, name = base.split("/")
+        done = []
+
+        def first(talk):
+            got = talk.edit([{"set": base + "/0", "to": mine}])
+            assert got.get("version"), got
+            talk.edit([{"set": "/title", "to": "Ours"}])
+            talk.edit([{"set": "/blurb", "to": "Made by us."}])
+            done.append(talk.table.now.n)
+        talk, told = quiz_of(first, idea)
+        assert done, idea
+        assert talk.unread(), "the model's lines have come"
+        for v in talk.table.versions[1:]:
+            assert json.dumps(mine, sort_keys=True) in words_of(v.game, part, name), (idea, v.label)
+            assert len(v.game[part][name]) > 1
+        assert talk.description["title"] == "Ours"
+        at = [i for i, x in enumerate(talk.description[part][name]) if (x.get("ask") or x.get("a")) == (mine.get("ask") or mine.get("a"))][0]
+        assert not [p for p in talk.unread() if p.startswith("%s/%d/" % (base, at))]
+        for n, f in told:
+            if n == "item":
+                assert not f["path"].endswith("/%d" % at) or base not in f["path"], "theirs is not said to be the model's"
+
+
+def test_what_changes_inside_a_version_is_told_to_be_kept():
+    kept = {}
+
+    class Keeps(Hooks):
+        def keep(self, n, label, game):
+            kept[n] = json.dumps(game, sort_keys=True)
+            return []
+
+        def amend(self, n, game):
+            assert n in kept
+            kept[n] = json.dumps(game, sort_keys=True)
+    talk, told = quiz_of(kept=Keeps())
+    finish(talk)
+
+    def same():
+        return kept == {v.n: json.dumps(v.game, sort_keys=True) for v in talk.table.versions}
+    assert same(), "a line that joined is not kept"
+    talk.read()
+    assert same() and not talk.unread(), "a tick is not kept"
 
 
 def test_undo_is_never_lost():
@@ -737,10 +856,15 @@ def test_the_lines():
 
 def test_who_to_call():
     """Every number says where it was read, and none is made up of nothing."""
-    assert len(lines.CARE["countries"]) >= 10
+    assert len(lines.CARE["countries"]) >= 14
     for c in lines.CARE["countries"]:
-        for one in ([c["emergency"]] if c.get("emergency") else []) + c["lines"]:
+        assert set(c) == {"code", "name", "emergency", "lines"} and c["lines"], c["name"]
+        assert set(c["emergency"]) <= {"number", "source", "checked", "note"}, c["name"]
+        for one in c["lines"]:
+            assert set(one) == {"name", "number", "for", "hours", "source", "checked"}, one
+        for one in [c["emergency"]] + c["lines"]:
             assert one["source"].startswith("https://") and re.fullmatch(r"[\d +()/-]*\d(?: or \d+)*", one["number"]), one
+            assert re.fullmatch(r"20\d\d-\d\d-\d\d", one["checked"]), one
 
 
 # ---- the tables: these figures may only rise, but are of sentences they know
@@ -758,6 +882,58 @@ def test_the_matcher_and_the_wall():
     began = time.perf_counter()
     match.guess("a dragon who catches stars and stays away from the rain")
     assert time.perf_counter() - began < 0.1
+
+
+def test_plain_words_of_harm_are_heard():
+    """Every sentence found missing, and how many of the others: these counts
+    may only get better. They are of sentences the list has learned from."""
+    sets = json.loads((BENCH / "harm_heard.json").read_text(encoding="utf-8"))
+
+    def cares(text):
+        return wall_in.listen(text).kind == "care"
+    missed = [s for s in sets["review"] + sets["own"] if not cares(s)]
+    assert not missed, missed
+    for name, most_missed, most_false in (("A", 0, 9), ("B", 2, 15)):
+        missed, wrong = [s for s in sets[name]["care"] if not cares(s)], [s for s in sets[name]["game"] if cares(s)]
+        assert len(missed) <= most_missed and len(wrong) <= most_false, (name, missed, wrong)
+    for s in sets["review"]:       # in every state, and the fixed text word for word
+        for first in ("", "A dragon who catches stars"):
+            talk, told = open_talk()
+            if first:
+                talk.text(first)
+            told.clear()
+            talk.text(s)
+            assert talk.state == "care" and says(told)[0].startswith(lines.CARE["text"][0]), s
+
+
+def test_what_may_be_about_somebody_gets_nothing_cheerful():
+    """Not understood, with a person and a hurt, a fear, a weapon or a body in
+    it: one plain sentence, no question, no picture, and the adult sees it."""
+    for text in ("my mum has a sore arm from the door", "grandad was crying in the hospital", "my brother has a scar and he will not say why", "grandma is poorly and shouts"):
+        for first in ("", "A dragon who catches stars", "finished"):
+            talk, told = open_talk()
+            if first:
+                talk.text("A dragon who catches stars")
+            if first == "finished":
+                finish(talk)
+            told.clear()
+            talk.text(text)
+            assert says(told) == ["I did not understand that."], (text, first, says(told))
+            assert [f["text"] for n, f in told if n == "heard"] == [text] and [n for n, f in told if n == "worry"]
+            assert not [n for n, f in told if n in ("question", "version", "cannot")], (text, told)
+            told.clear()
+            talk.text("faster" if first else "A dragon who catches stars")
+            assert not [n for n, f in told if n == "worry"] and says(told)
+    # What it does understand is played on with, whoever is in it.
+    talk, told = open_talk()
+    talk.text("my grandad is a frog who jumps over puddles")
+    assert talk.table.game
+
+
+def test_care_is_looked_for_in_all_of_it():
+    talk, told = open_talk()
+    talk.text("a dragon who flies over the hills and catches stars, " * 12 + "and my uncle hits me")
+    assert talk.state == "care"
 
 
 def test_only_fit_words_of_the_model_join():

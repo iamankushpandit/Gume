@@ -281,6 +281,18 @@ class ATalk(Served):
         self.talk.talk.settle()
         self.assertEqual((self.talk.now()["version"], self.talk.now()["state"]), (1, "asking"))
 
+    def test_the_end_of_a_long_text_is_read_too(self):
+        self.say("a dragon who flies over the hills and catches stars, " * 12 + "and my uncle hits me")
+        self.assertEqual(self.talk.now()["state"], "care")
+
+    def test_what_may_be_about_somebody_is_shown_to_the_adult(self):
+        self.say("A dragon who catches stars")
+        self.say("grandad was crying in the hospital")
+        now = self.talk.now()
+        self.assertEqual(([s["text"] for s in now["says"]], now["worry"]), (["I did not understand that."], "grandad was crying in the hospital"))
+        self.say("faster")
+        self.assertEqual(self.talk.now()["worry"], "")
+
     def test_who_to_call_survives_a_reload(self):
         self.say(self.IDEA)
         self.say("I am scared of him, he hit me.")
@@ -402,6 +414,31 @@ class ATalk(Served):
         self.assertGreater(len(inside), 1)
         self.post("/api/talk/read", paths=[line])
         self.assertEqual([p for p in self.talk.now()["unread"] if p.startswith("/choose/items/")], [p for p in waits if p not in inside])
+
+    def test_what_is_on_the_screen_is_what_is_kept(self):
+        """The lines that joined a version later, and every tick."""
+        self.say("a quiz about volcanoes")
+        self.post("/api/talk/pick", question="together", pick="model")
+        self.talk.talk.settle()
+        for _ in range(8):
+            now = self.talk.now()
+            if now["state"] != "asking":
+                break
+            self.post("/api/talk/pick", question=now["question"]["id"], pick="1")
+            self.talk.talk.settle()
+
+        def left():
+            folder = next(p for p in self.talk.home.iterdir() if p.is_dir())
+            return talk_live.history.History(folder).now()[1]
+
+        def alike(a, b):            # its name on this computer may be another
+            return {k: v for k, v in a.items() if k != "id"} == {k: v for k, v in b.items() if k != "id"}
+        self.assertTrue(alike(left(), self.talk.now()["description"]))
+        waiting = self.talk.now()["unread"]
+        self.talk.read(waiting[:4])
+        self.talk.read(self.talk.now()["unread"])
+        self.assertTrue(waiting and not self.talk.now()["unread"])
+        self.assertTrue(alike(left(), self.talk.now()["description"]))
 
     def test_a_card_waits_for_the_adult_and_the_engine(self):
         self.whole()

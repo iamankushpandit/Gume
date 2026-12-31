@@ -68,7 +68,7 @@ class Table:
 
     def put(self, game, label):
         """A new version, or Refused with everything as it was."""
-        game = checked(game)
+        game = edit.follow(checked(game), self.game)
         if self.now:
             if game == self.game:
                 return self.now
@@ -80,7 +80,7 @@ class Table:
 
     def quietly(self, game):
         """The same version with more in it: a line joined, a word was read."""
-        self.now.game = checked(game)
+        self.now.game = edit.follow(checked(game))
 
     def everywhere(self, change):
         """The same small thing in every version it fits: a name, a line that
@@ -88,7 +88,7 @@ class Table:
         for v in self.versions:
             try:
                 game = change(copy.deepcopy(v.game))
-                v.game = checked(game) if game else v.game
+                v.game = edit.follow(checked(game)) if game else v.game
             except Refused:
                 pass
 
