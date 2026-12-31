@@ -534,7 +534,7 @@ class Handler(BaseHTTPRequestHandler):
             gid = m.group(1)
             try:
                 data = card_zip(gid) if m.group(2) == "-card.zip" else share.pack(gid)
-            except (OSError, card.CardError) as e:
+            except (OSError, card.CardError, share.ShareError) as e:
                 return self._send(409, {"error": str(e)})
             return self._send(200, data, "application/octet-stream", gid + m.group(2))
         if url.path == "/api/state":

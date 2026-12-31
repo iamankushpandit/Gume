@@ -298,6 +298,8 @@ class Game {
       keys: () => 0,
       log(at, len) { if (len >= 0) me.onLog(me._text(at, len, 64)); },
       mark() {},
+      // A game's data files are not here: what a small board says of them too.
+      file_read: () => -1,
       store_load: (slot, dst, len) => fits(slot, len) ? load(me.keep.slots[slot], dst, len) : 0,
       store_save(slot, src, len) { if (fits(slot, len)) me.keep.slots[slot] = copy(me._mem(src, len)); else me.lost = true; },
       console_load: (dst, len) => fits(0, len) ? load(me.keep.shared, dst, len) : 0,

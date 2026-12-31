@@ -89,7 +89,7 @@ def write(game_id, at, files):
         (dest / "saves").mkdir(parents=True, exist_ok=True)
         # The game first and its listing last: a card pulled out half way has
         # a listing whose checksum is not its game's, which a console refuses.
-        for name in ("game.wasm", "game.txt"):
+        for name in sorted(set(files) - {"game.wasm", "game.txt"}) + ["game.wasm", "game.txt"]:
             part = dest / (name + ".new")
             with open(part, "wb") as f:
                 f.write(files[name])

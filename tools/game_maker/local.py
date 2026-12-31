@@ -86,6 +86,19 @@ def which(name):
     return shutil.which(name, path=tool_env()["PATH"])
 
 
+def patiently(do):
+    """do(), tried again for a second while Windows says no: it lets nobody
+    open or replace a file at the moment another program is replacing it."""
+    until = time.monotonic() + 1
+    while True:
+        try:
+            return do()
+        except PermissionError:
+            if not IS_WINDOWS or time.monotonic() > until:
+                raise
+            time.sleep(.01)
+
+
 def write_text(path, text):
     write_bytes(path, text.encode("utf-8"))
 
@@ -101,7 +114,7 @@ def write_bytes(path, data):
             f.write(data)
             f.flush()
             os.fsync(f.fileno())
-        part.replace(path)
+        patiently(lambda: part.replace(path))
     except OSError:
         part.unlink(missing_ok=True)
         raise

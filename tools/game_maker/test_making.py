@@ -21,6 +21,7 @@ import io
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import threading
@@ -459,6 +460,151 @@ def test_stop_is_true_to_its_word():
         finally:
             versions.add = real
         assert stopped == [False] and res["ok"] and not res.get("stopped") and versions.now(gid) == 2, res
+
+
+def test_a_name_whose_versions_are_kept_is_not_free():
+    """Offered from a git copy, a game's folder goes with its branch and its
+    versions stay. Another of that name took them over, or deleted them."""
+    for stops_in in ("write_listing", "save_spec", None):
+        with project():
+            gid = kept_game()["id"]
+            was = {p: p.read_bytes() for p in versions.folder(gid).rglob("*") if p.is_file()}
+            shutil.rmtree(scaffold.source_dir(gid))
+            real_validate = scaffold.validate
+            if stops_in:                        # past the question, as if it had not been asked
+                scaffold.validate = lambda *_a, **_k: []
+                real = getattr(scaffold, stops_in)
+
+                def stopped(*_a):
+                    raise local.Cancelled
+                setattr(scaffold, stops_in, stopped)
+            try:
+                scaffold.create(SPEC, quiet)
+            except local.Cancelled:
+                assert stops_in and not scaffold.source_dir(gid).exists()
+            except scaffold.ScaffoldError as e:
+                assert not stops_in and "still kept" in str(e)
+            else:
+                raise AssertionError("the name was given again")
+            finally:
+                scaffold.validate = real_validate
+                if stops_in:
+                    setattr(scaffold, stops_in, real)
+            assert {p: p.read_bytes() for p in versions.folder(gid).rglob("*") if p.is_file()} == was
+            assert scaffold.free_title(SPEC["title"]) == "Zz Test 2"
+    with project():                             # and with nothing kept, half a game leaves nothing
+        real, scaffold.save_spec = scaffold.save_spec, lambda *_a: (_ for _ in ()).throw(OSError(28, "full"))
+        try:
+            scaffold.create(SPEC, quiet)
+        except OSError:
+            pass
+        finally:
+            scaffold.save_spec = real
+        assert not scaffold.source_dir("zztest").exists() and not scaffold.state_dir("zztest").exists()
+
+
+def test_a_note_that_is_busy_is_not_a_lost_one():
+    with project():
+        spec = kept_game()
+        gid = spec["id"]
+        versions.add(spec, "Two")
+        versions.go_back(gid, 1)
+        note, real, fails = versions._note(gid), Path.read_text, [3]
+
+        def busy(path, *a, **k):
+            if path == note and fails[0]:
+                fails[0] -= 1
+                raise PermissionError(13, "in use", str(path))
+            return real(path, *a, **k)
+        windows, local.IS_WINDOWS, Path.read_text = local.IS_WINDOWS, True, busy
+        try:
+            assert versions.now(gid) == 1 and not fails[0]
+            fails[0] = 10 ** 9                  # for good: said, and no other version given
+            try:
+                versions.card_files(gid)
+            except PermissionError:
+                pass
+            else:
+                raise AssertionError("another version was the game")
+        finally:
+            Path.read_text, local.IS_WINDOWS = real, windows
+        note.unlink()
+        assert versions.now(gid) == 2           # really lost: the newest
+
+
+def test_a_shared_file_holds_one_version():
+    with project():
+        spec = kept_game()
+        gid = spec["id"]
+        one = source(gid)
+        real = share.versions.kept
+
+        def then_a_change(game_id):
+            got = real(game_id)
+            share.versions.kept = real
+            scaffold.source_path(gid).write_text(one + "/* two */\n", encoding="utf-8")
+            _build(spec, scaffold.source_path(gid), quiet)
+            versions.add(spec, "Two")
+            return got
+        share.versions.kept = then_a_change
+        try:
+            with zipfile.ZipFile(io.BytesIO(share.pack(gid))) as z:
+                assert z.read("game.c").decode() == one and one.encode() in z.read("game.wasm")
+                assert b"two" not in z.read("game.wasm")
+        finally:
+            share.versions.kept = real
+
+
+def test_a_games_data_files_are_its_versions_too():
+    with project() as root:
+        spec = kept_game()
+        gid = spec["id"]
+        data = scaffold.source_dir(gid) / "data1.bin"
+        data.write_bytes(b"first")
+        versions.add(spec, "With a file")
+        data.write_bytes(b"second")
+        versions.add(spec, "Another file")
+        versions.go_back(gid, 2)
+        assert data.read_bytes() == b"first" == (card.folder(gid) / "data1.bin").read_bytes()
+        assert versions.card_files(gid)["data1.bin"] == b"first"
+        real, removable.listed = removable.listed, lambda: [{"at": str(root / "SD"), "fits": True}]
+        try:
+            removable.write(gid, str(root / "SD"), versions.card_files(gid))
+        finally:
+            removable.listed = real
+        assert (root / "SD" / "apps" / gid / "data1.bin").read_bytes() == b"first"
+        try:
+            share.pack(gid)
+        except share.ShareError as e:
+            assert "data files" in str(e)
+        else:
+            raise AssertionError("it went without its files")
+        versions.go_back(gid, 1)
+        assert not data.exists() and not (card.folder(gid) / "data1.bin").exists()
+
+
+def test_a_full_disk_is_not_called_an_open_file():
+    with project():
+        gid = kept_game()["id"]
+        real = versions._write_over
+
+        def full(*_a):
+            raise OSError(28, "No space left on device")
+        attempt = versions.trying(gid)
+        attempt.__enter__()
+        scaffold.source_path(gid).write_text("half a game", encoding="utf-8")
+        versions._being_tried.clear()
+        versions._write_over = full
+        try:
+            versions.settle(gid)
+        except OSError as e:
+            assert "disk is full" in str(e) and "open in another" not in str(e), e
+        else:
+            raise AssertionError("it was not said")
+        finally:
+            versions._write_over = real
+        versions.settle(gid)
+        assert source(gid) != "half a game"
 
 
 def test_a_full_disk_leaves_the_game():

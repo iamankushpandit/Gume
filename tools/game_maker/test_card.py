@@ -142,6 +142,31 @@ def test_what_a_console_would_refuse_is_said():
     assert any("memory" in p.lower() for p in big)
 
 
+def test_a_small_file_cannot_keep_the_maker_busy():
+    """Each of these took from seconds to hours; none may take two."""
+    def soon(data, says):
+        t = time.monotonic()
+        try:
+            got = " ".join(card.problems_in(_inspect(data)))
+        except card.CardError as e:
+            got = str(e)
+        assert time.monotonic() - t < 2 and says in got, (says, got, time.monotonic() - t)
+    head = b"\0asm\x01\0\0\0"
+    soon(head + b"\x06\x02\xff\x07" * 14000 + b"\x0b" * 8000, "damaged")      # one part, again and again
+    soon(head + b"\x06\x02\xff\x07" * 260000, "a console reads at most")     # more than any console reads
+    soon(_module() + _section(1, _leb(0)), "damaged")                       # out of order
+    soon(head + b"\x01\x7f\x00", "damaged")                                 # longer than the file
+    # Four thousand calls through a table of a thousand functions.
+    n, calls = 1000, 4000
+    call = b"\x41\x00\x11\x00\x00"
+    bodies = [b"\x00\x0b"] * n + [b"\x00" + call * calls + b"\x0b"]
+    soon(head + _section(1, _leb(1) + b"\x60\x00\x00") + _section(3, _leb(n + 1) + b"\x00" * (n + 1))
+         + _section(4, _leb(1) + b"\x70\x00" + _leb(n)) + _section(5, b"\x01\x01\x01\x01")
+         + _section(7, _leb(1) + _name("init") + b"\x00" + _leb(n))
+         + _section(9, _leb(1) + b"\x00\x41\x00\x0b" + _leb(n) + b"".join(_leb(i) for i in range(n)))
+         + _section(10, _leb(n + 1) + b"".join(_leb(len(b)) + b for b in bodies)), "too deep")
+
+
 def test_too_deep_a_game_is_not_packed():
     """The limit src/wasm/WasmDepth.h states, from both sides, and what costs
     nothing: a way not taken together with another, and a loop's turns."""
@@ -203,6 +228,12 @@ def test_validate():
     assert scaffold.validate(dict(SPEC, blurb="a = b"))
 
 
+def test_a_name_windows_keeps_is_not_a_game():
+    for title in ("Con", "aux", "Nul", "COM1", "Lpt 9"):
+        got = scaffold.validate({"title": title, "subtitle": "A game.", "blurb": "A game.", "idea": "x"})
+        assert any("Windows keeps" in p for p in got), (title, got)
+
+
 def test_the_notice_survives_the_model():
     body = '#include "../braino.h"\nstatic int a;\n'
     with_it = scaffold.with_notice("wasm/zz/zz.c", body)
@@ -223,9 +254,10 @@ def test_source_rules():
 
 
 def test_a_number_that_never_ends_is_damage():
-    """At once: 200 KB of it took twelve seconds to be read as one number."""
+    """At once: 200 KB of it took twelve seconds to be read as one number. (A
+    file of more than 64 KB is refused by its size, before it is read.)"""
     started = time.process_time()
-    for data in (b"\0asm\x01\0\0\0\x02" + b"\xff" * 1000000, _module() + b"\0" + b"\xff" * 1000000):
+    for data in (b"\0asm\x01\0\0\0\x02" + b"\xff" * 60000, _module() + b"\0" + b"\xff" * 60000):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "g.wasm"
             path.write_bytes(data)

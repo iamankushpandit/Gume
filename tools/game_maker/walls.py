@@ -359,4 +359,8 @@ def compile(clang, source, out, flags, warnings):        # noqa: A001
             return refused([str(e)])
         if ok:
             local.write_bytes(out, (folder / "game.wasm").read_bytes())
+        if not ok and re.search(r"PLEASE submit a bug report|Stack dump:", said):
+            # What it says then is its command line, with this computer's folders in it.
+            return refused(["The compiler gave up on this source. Make its longest line or deepest "
+                            "brackets shorter."])
         return ok, re.sub(r"(?:\.[\\/])?\bgame\.c\b", lambda _m: source.name, said)

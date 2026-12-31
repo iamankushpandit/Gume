@@ -230,9 +230,36 @@ def inspect(path):
         raise CardError("%s is damaged, or no console could run it" % Path(path).name) from e
 
 
+# The order a file's parts come in, each once at the most; 0, a part with a
+# name of its own, may be anywhere.
+IN_ORDER = (1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 10, 11)
+
+
+def _laid_out(data):
+    """Refuses a file whose parts are repeated, out of order or longer than
+    the file: read as they stand, a small one could take hours."""
+    at, last = 8, -1
+    while at < len(data):
+        kind = data[at]
+        size, at = _leb(data, at + 1)
+        at += size
+        if at > len(data):
+            raise ValueError("a part longer than the file")
+        if kind:
+            place = IN_ORDER.index(kind)        # ValueError: no such part
+            if place <= last:
+                raise ValueError("a part twice, or out of order")
+            last = place
+
+
 def _inspect(path, data):
     if data[:8] != b"\0asm\x01\0\0\0":
         raise CardError("%s is not a WebAssembly file" % Path(path).name)
+    if len(data) > limits()["file_bytes"]:      # no console reads it, so nor does this
+        return {"bytes": len(data), "imports": [], "exports": {}, "pages": 0, "heap_base": None,
+                "sha256": hashlib.sha256(data).hexdigest(), "depth": None, "too_deep": None,
+                "budget": None, "too_big": None}
+    _laid_out(data)
     info = {"bytes": len(data), "imports": [], "exports": {}, "pages": 0, "heap_base": None,
             "sha256": hashlib.sha256(data).hexdigest(), "depth": None,
             "too_deep": wasm_depth.problem(data)}
@@ -276,6 +303,8 @@ def _inspect(path, data):
                 while data[p] != 0x0B:
                     p += 1
                 p += 1
+                if p > end:
+                    raise ValueError("a part that reads past its end")
                 globals_init.append(value)
         elif section == 7:                                 # exports
             count, p = _leb(data, at)
@@ -297,6 +326,9 @@ def problems_in(info):
     """What a console would refuse or trip over, each as a sentence that says
     what to change. Empty when the file is fit to pack."""
     lim, offered, out = limits(), set(host_calls()), []
+    if info["bytes"] > lim["file_bytes"]:
+        return ["The game is %d bytes; a console reads at most %d. Make it smaller: fewer "
+                "or smaller tables and pictures." % (info["bytes"], lim["file_bytes"])]
     for module, field in info["imports"]:
         if module == "braino" and field in offered:
             continue
@@ -314,9 +346,6 @@ def problems_in(info):
         if info["exports"].get(name, (None,))[0] != 0:
             out.append('The game must define `BRAINO_EXPORT("%s") void %s(%s)`.'
                        % (name, name, "int32_t now" if name == "frame" else "void"))
-    if info["bytes"] > lim["file_bytes"]:
-        out.append("The game is %d bytes; a console reads at most %d. Make it smaller: fewer "
-                   "or smaller tables and pictures." % (info["bytes"], lim["file_bytes"]))
     if info["pages"] != 1:
         out.append("The game must declare exactly one 64 KB page of memory (the build flags do).")
     if info["heap_base"] is None:

@@ -432,9 +432,10 @@ def _fresh(name, game_id, files=None):
     src = card.folder(game_id)
     dest = d / "apps" / game_id
     dest.mkdir(parents=True)
-    for part in ("game.txt", "game.wasm"):
-        (dest / part).write_bytes(files[part] if files else (src / part).read_bytes())
-    card.copy_files(sorted(src.glob("data*.bin")), dest)
+    if files is None:
+        files = {f.name: f.read_bytes() for f in [src / "game.txt", src / "game.wasm", *src.glob("data*.bin")]}
+    for part, data in files.items():
+        (dest / part).write_bytes(data)
     (dest / "saves").mkdir()
     return d
 

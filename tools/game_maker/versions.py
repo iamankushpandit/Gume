@@ -30,6 +30,7 @@ before that write, and what it names never is.
 """
 
 import contextlib
+import errno
 import json
 import os
 import re
@@ -66,13 +67,15 @@ def listed(game_id):
 
 
 def _read_note(game_id):
-    """{"n", "back"} as now.json has it, or None when it cannot be read."""
+    """{"n", "back"} as now.json has it, or None when it is not there or makes
+    no sense. One that is there and cannot be opened raises OSError: to take
+    that for a lost note would make another version the game."""
     try:
-        got = json.loads(_note(game_id).read_text(encoding="utf-8"))
+        got = json.loads(local.patiently(lambda: _note(game_id).read_text(encoding="utf-8")))
         back = got.get("back")
         return {"n": None if got["n"] is None else int(got["n"]),
                 "back": back if isinstance(back, str) and re.fullmatch(r"\d{1,9}", back) else None}
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+    except (FileNotFoundError, NotADirectoryError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
 
@@ -102,19 +105,18 @@ def kept(game_id):
     return folder(game_id) / str(n)
 
 
-def source(game_id):
-    return (kept(game_id) / (game_id + ".c")).read_text(encoding="utf-8")
-
-
 def card_files(game_id):
     """{name: bytes} of apps/<id>/ on a card, for the version the game is."""
-    wasm = kept(game_id) / "game.wasm"
+    src = kept(game_id)
+    wasm = src / "game.wasm"
     info = card.inspect(wasm)
     wrong = card.problems_in(info)
     if wrong:
         raise card.CardError(" ".join(wrong))
-    listing = card.listing_text(scaffold.load_spec(game_id), card.memory_kb(info), info["sha256"])
-    return {"game.wasm": wasm.read_bytes(), "game.txt": listing.encode("utf-8")}
+    listing = card.listing_text(scaffold.load_spec(game_id), card.memory_kb(info), info["sha256"],
+                                card.api_for(info))
+    return dict({f.name: f.read_bytes() for f in card.data_files(src)},
+                **{"game.wasm": wasm.read_bytes(), "game.txt": listing.encode("utf-8")})
 
 
 _being_tried = set()
@@ -135,7 +137,8 @@ def _paths(game_id):
     """The folders and files a change works in."""
     state = scaffold.state_dir(game_id)
     return [scaffold.source_dir(game_id), card.folder(game_id) / "game.wasm",
-            card.folder(game_id) / "game.txt", state / "game.wasm", state / "pictures"]
+            card.folder(game_id) / "game.txt", state / "game.wasm", state / "pictures"] + [
+            card.folder(game_id) / ("data%d.bin" % n) for n in range(1, card.limits()["files_most"] + 1)]
 
 
 def _files(path):
@@ -192,9 +195,13 @@ def settle(game_id):
                 _put_back(copy, _paths(game_id))
             else:                       # somebody cleared it away: the version is still whole
                 _from_version(game_id)
-        except OSError as e:
+        except PermissionError as e:
             raise OSError("The game could not be put back as it was: %s is open in another program. "
                           "Close it and try again." % os.path.basename(str(e.filename or "a file"))) from e
+        except OSError as e:
+            raise OSError("The game could not be put back as it was: %s. It will be put back before it is "
+                          "next changed." % ("this computer's disk is full" if e.errno == errno.ENOSPC
+                                             else e.strerror or "a file could not be written")) from e
         _point(game_id, note["n"])
     if copies.is_dir() and (note or not _note(game_id).exists()):
         shutil.rmtree(copies, ignore_errors=True)       # nothing names one any more
@@ -213,10 +220,18 @@ def _put_back(copy, paths):
                 whole.unlink(missing_ok=True)
 
 
-def _from_version(game_id):
-    src = kept(game_id)
+def _from_version(game_id, src=None):
+    """The working folders made from a kept version: its source, the data
+    files beside it, and the game on its card."""
+    src = src or kept(game_id)
+    data = card.data_files(src)
+    for old in scaffold.source_dir(game_id).glob("data*.bin"):
+        if old.name not in {f.name for f in data}:
+            old.unlink()
+    for f in data:
+        _write_over(scaffold.source_dir(game_id) / f.name, f.read_bytes())
     _write_over(scaffold.source_path(game_id), (src / (game_id + ".c")).read_bytes())
-    card.pack(scaffold.load_spec(game_id), src / "game.wasm")
+    card.pack(scaffold.load_spec(game_id), src / "game.wasm", files=data)
 
 
 def _write_over(path, data):
@@ -273,6 +288,5 @@ def go_back(game_id, n):
     if not (src / "version.json").exists():
         raise FileNotFoundError("There is no version %s of this game." % n)
     with trying(game_id):
-        _write_over(scaffold.source_path(game_id), (src / (game_id + ".c")).read_bytes())
-        card.pack(scaffold.load_spec(game_id), src / "game.wasm")
+        _from_version(game_id, src)
         _point(game_id, int(n))

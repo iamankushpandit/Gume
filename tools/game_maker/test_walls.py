@@ -159,6 +159,25 @@ def test_what_the_preprocessor_made_is_read_too():
     assert not asked, asked         # a name is compared, and nobody is asked for the file
 
 
+def test_compile_asks_what_the_preprocessor_made():
+    """And says nothing of this computer when the compiler falls over."""
+    kept = (walls.preprocess, walls.make, walls.lay_out)
+    with tempfile.TemporaryDirectory() as d:
+        source, out = Path(d) / "zz.c", Path(d) / "zz.wasm"
+        source.write_text("int a;\n")
+        walls.lay_out = lambda *_a: Path(d)
+        walls.make = lambda *_a: (_ for _ in ()).throw(AssertionError("it was compiled"))
+        walls.preprocess = lambda *_a: ('# 1 "C:/x/secret.h" 1\nint a;\n', "")
+        try:
+            ok, said = walls.compile("clang", source, out, ["--target=wasm32"], [])
+            assert not ok and said.startswith("zz.c: error: ") and not out.exists(), said
+            walls.preprocess = lambda *_a: (None, "PLEASE submit a bug report\nStack dump:\n0. D:\\work of somebody\\clang")
+            ok, said = walls.compile("clang", source, out, ["--target=wasm32"], [])
+            assert not ok and "gave up" in said and "somebody" not in said, said
+        finally:
+            walls.preprocess, walls.make, walls.lay_out = kept
+
+
 BITS = ['"', "'", "\\", '\\"', "\\'", "\\\\", "/*", "*/", "//", "/", "*", "\n", "\n", " ", "\t", "R", "u8", "L", "1", "0'",
         "e+", ".", "SEEN", "SEEN", "x", "?", "??", "(", ")", "%", ":", "%:", "<:", '"a"', "'b'", "-", "+", "_", "$",
         "\r", "\v", "\\ \n", "\\\n", "0x1p-", "\u2e2f"]

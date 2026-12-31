@@ -59,9 +59,11 @@ def pack(game_id):
     about = {k: spec.get(k, "") for k in ("title", "subtitle", "blurb")}
     about.update(format=FORMAT, needs=spec.get("needs", []), better_with=spec.get("better_with", []))
     checks = player.load_checks(game_id)
+    if card.data_files(kept):
+        raise ShareError("A game with data files cannot be given away as one file yet. Put it on a card instead.")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         put(z, "game.json", json.dumps(about, indent=1))
-        put(z, "game.c", versions.source(game_id))
+        put(z, "game.c", (kept / (game_id + ".c")).read_bytes())     # the same version as the game
         put(z, "game.wasm", (kept / "game.wasm").read_bytes())
         if checks:
             put(z, "checks.json", json.dumps({"checks": checks}, indent=1))

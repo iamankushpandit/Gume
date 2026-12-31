@@ -77,6 +77,17 @@ def source_path(game_id):
     return source_dir(game_id) / ("%s.c" % game_id)
 
 
+# What Windows, and a card read there, has for something else.
+NOT_FOLDERS = {"con", "prn", "aux", "nul"} | {w + str(n) for w in ("com", "lpt") for n in range(1, 10)}
+
+
+def versions_left(game_id):
+    """True while this computer keeps versions of a game of that name, though
+    its folder has gone: git put it away with its branch, say. They are
+    somebody's work, so the name is not free."""
+    return any((state_dir(game_id) / "versions").glob("*"))
+
+
 def _plain(text):
     return all(32 <= ord(c) < 127 for c in text)
 
@@ -116,8 +127,13 @@ def validate(spec, new=True):
         elif gid in taken_ids():
             problems.append("Braino! already has a game called '%s', and a console refuses a "
                             "card game with the same name. Pick another title." % gid)
+        elif gid in NOT_FOLDERS:
+            problems.append("Windows keeps the name '%s' for itself. Pick another title." % gid)
         elif new and source_dir(gid).exists():
             problems.append("wasm/%s/ already exists. Pick another title." % gid)
+        elif new and versions_left(gid):
+            problems.append("The versions of an earlier game called '%s' are still kept here. "
+                            "Pick another title." % gid)
     return problems
 
 
@@ -182,7 +198,8 @@ def free_title(title):
     """The title, with a number after it when the game would clash with one
     that is here or in the firmware."""
     most, n, tried = card.limits()["title_max"], 1, title
-    while title and (game_id_of(tried) in taken_ids() or source_dir(game_id_of(tried)).exists()):
+    while title and (game_id_of(tried) in taken_ids() or source_dir(game_id_of(tried)).exists()
+                     or versions_left(game_id_of(tried))):
         n += 1
         tail = " %d" % n
         # The number has to reach the id, which is cut to its own length.
@@ -225,12 +242,13 @@ def create(spec, log=print, source=None):
         raise ScaffoldError("\n".join(problems))
     spec = complete(spec)
     gid = spec["id"]
+    ours = [source_dir(gid)] + ([] if state_dir(gid).exists() else [state_dir(gid)])
     source_dir(gid).mkdir(parents=True)
     try:
         return _create(spec, log, source)
     except BaseException:       # Stop, a full disk: half a game is not left behind
-        shutil.rmtree(source_dir(gid), ignore_errors=True)
-        shutil.rmtree(state_dir(gid), ignore_errors=True)
+        for path in ours:       # and nothing that was here before it is taken away
+            shutil.rmtree(path, ignore_errors=True)
         raise
 
 
