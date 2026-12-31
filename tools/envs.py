@@ -440,7 +440,8 @@ GAME_MAKER = ("tools/game_maker/", "tools/repo_files.py", "tools/check_licenses.
               "src/hal/PlayAbilities.h", "src/engine/Compatibility.h", "src/wasm/CardGame.h",
               "src/wasm/WasmApp.cpp", "src/wasm/WasmGuard.h", "src/wasm/WasmDepth.h", "wasm/braino.h",
               "host/consoles/", "host/src/HostPlatform.cpp", "include/boards/", "platformio.ini",
-              ".github/workflows/game-maker-installer.yml")
+              "LICENSE", ".github/workflows/game-maker-installer.yml",
+              ".github/workflows/game-maker-parts.yml")
 
 
 def reaches_game_maker(paths, with_product=False):
