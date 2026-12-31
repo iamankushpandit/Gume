@@ -17,16 +17,20 @@ at.
 """
 
 import functools
+import math
 import re
 import unicodedata
 
 from . import ROOT
 from .letters import ACCENTED
 
-HANDS = ("cursive", "print", "hindi")
+HANDS = ("cursive", "print", "hindi", "shapes")
 GAMES = ROOT / "src" / "games"
 # The box each hand's points lie in.
-BOX = {"cursive": (200, 156), "print": (200, 220), "hindi": (1740, 1560)}
+BOX = {"cursive": (200, 156), "print": (200, 220), "hindi": (1740, 1560), "shapes": (200, 160)}
+# Shapes and lines to follow, by a sign that stands for each, from easy to hard.
+SHAPES = (("|", "line"), ("/", "slope"), ("~", "wave"), ("^", "zigzag"), ("○", "circle"), ("□", "square"), ("△", "triangle"),
+          ("◇", "diamond"), ("☆", "star"), ("@", "spiral"))
 
 
 def _numbers(text):
@@ -42,9 +46,29 @@ def _tables(name):
     return text, glyphs
 
 
+def _shapes():
+    """{sign: strokes}: each drawn in one go, starting where a hand would."""
+    def round_(n, r, turns=1.0, grow=False):
+        out = []
+        for i in range(n + 1):
+            angle, far = math.radians(-90 - 360 * turns * i / n), r * i / n if grow else r
+            out.append((round(100 + far * math.cos(angle)), round(80 + far * math.sin(angle))))
+        return tuple(out)
+    wave = tuple((round(10 + 1.8 * i), round(80 - 40 * math.sin(i * math.pi / 25))) for i in range(0, 101, 2))
+    tips = [(math.radians(-90 + 144 * i), 72) for i in range(6)]          # a star in one line, over its own middle
+    star = tuple((round(100 + r * math.cos(a)), round(86 + r * math.sin(a))) for a, r in tips)
+    drawn = (((100, 12), (100, 148)), ((40, 140), (160, 20)), wave,
+             ((10, 120), (46, 40), (82, 120), (118, 40), (154, 120), (190, 40)), round_(48, 66),
+             ((40, 20), (40, 140), (160, 140), (160, 20), (40, 20)), ((100, 15), (25, 140), (175, 140), (100, 15)),
+             ((100, 10), (40, 80), (100, 150), (160, 80), (100, 10)), star, round_(72, 68, 2.5, grow=True))
+    return {sign: (line,) for (sign, _name), line in zip(SHAPES, drawn, strict=True)}
+
+
 @functools.lru_cache(None)
 def _base(hand):
     """{letter: its strokes} as the firmware has them."""
+    if hand == "shapes":
+        return _shapes()
     if hand == "hindi":
         text, glyphs = _tables("LikhoGlyphData.cpp")
         body = text[text.index("LIKHO_GLYPHS[] = {"):]
@@ -128,7 +152,7 @@ def glyph(hand, letter):
     project has none."""
     if letter in _base(hand):
         return _base(hand)[letter]
-    if hand == "hindi":
+    if hand in ("hindi", "shapes"):
         return None
     if letter in _PAIRS:
         return _joined(hand, *_PAIRS[letter])
@@ -138,4 +162,4 @@ def glyph(hand, letter):
 
 def letters(hand):
     """Every letter the hand has: the tables' own and those made with a mark."""
-    return list(_base(hand)) + ([] if hand == "hindi" else [c for c in ACCENTED if glyph(hand, c)])
+    return list(_base(hand)) + ([] if hand in ("hindi", "shapes") else [c for c in ACCENTED if glyph(hand, c)])

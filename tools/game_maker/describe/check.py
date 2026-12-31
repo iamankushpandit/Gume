@@ -68,7 +68,30 @@ def shown(game):
                 yield path, text
 
 
+def _own_line(words, where):
+    """The page's lines with {it} on one of its own, where three lines are enough."""
+    j = int(where.rsplit("/", 1)[1])
+    before, after = (s.strip() for s in words[j].split("{it}", 1))
+    lines = words[:j] + [before] * bool(before) + ["{it}"] + [after] * bool(re.search(r"\w", after)) + words[j + 1:]
+    return [{"set": where.rsplit("/", 1)[0], "to": lines}] if len(lines) <= 3 and "{it}" not in after else []
+
+
+def _writing(game):
+    """Words in letters no console has, said once and not for every line."""
+    for path, text in strings({k: v for k, v in game.items() if k not in ("written_by", "pictures")}):
+        name = None if QUIET & set(path.split("/")) else letters.writing(text)
+        if name:
+            more = "Braino can show them one at a time to trace, but it has no words in them. " if name == "Hindi" else ""
+            return [Fault(path, "%s is written in %s letters, and a made game can show only the letters of English and the "
+                          "accents of French, Spanish and their neighbours. %sWritten as they are said, in those letters, the words will do."
+                          % (up(place(game, path)), name, more))]
+    return []
+
+
 def faults(game):
+    wrong = _writing(game) if isinstance(game, dict) else []
+    if wrong:
+        return wrong
     wrong = shape.faults(game)
     if wrong:
         return [Fault(p, "%s %s." % (up(place(game, p)), why)) for p, why, _word, _asks in wrong]
@@ -164,7 +187,7 @@ def _live(game, i, page):
                 out.append(Fault(where, "{%s} has nothing to show on %s of this game." % (slot, PAGE[page["kind"]]),
                                  [{"remove": where}]))
             elif slot == "it" and line != "{it}":
-                out.append(Fault(where, "{it} is a letter or an answer of any length, so it has a line to itself."))
+                out.append(Fault(where, "{it} is a letter or an answer of any length, so it has a line to itself.", _own_line(page["words"], where)))
         if re.search(r"[{}]", re.sub(r"\{[^{}]*\}", "", line)):
             out.append(Fault(where, "A curly bracket is left open in %s." % place(game, where)))
         if len(room) > SHOWN:
