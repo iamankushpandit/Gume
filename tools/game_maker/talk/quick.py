@@ -26,8 +26,8 @@ from .table import Refused, change
 
 COLOURS = {"black": "ink", "dark": "night", "night": "night", "white": "white", "yellow": "sun", "orange": "orange", "red": "red",
            "pink": "pink", "purple": "violet", "violet": "violet", "blue": "blue", "light blue": "sky", "sky": "sky", "green": "green",
-           "light green": "leaf", "brown": "sand", "sand": "sand", "grey": "grey", "gray": "grey", "teal": "teal", "turquoise": "teal"}
-_LIGHT = {"white", "sun", "sky", "leaf", "sand", "pink", "orange"}
+           "light green": "green", "dark green": "leaf", "brown": "sand", "sand": "sand", "grey": "grey", "gray": "grey", "teal": "teal", "turquoise": "teal"}
+_LIGHT = {"white", "sun", "sky", "green", "sand", "pink", "orange"}
 _COLOUR = "|".join(sorted(COLOURS, key=len, reverse=True))
 _FILL = re.compile(r"^(?:(?:um+|uh+|no|yes|ok|okay|and|now|but|please|can you|could you|can we|could we|i want you to|let's|i want|"
                    r"hey|hmm|oh|just|maybe|actually) )+")
