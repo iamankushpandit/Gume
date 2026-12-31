@@ -98,6 +98,37 @@ The page is light or dark with the computer, or as you choose; it holds at 200%
 zoom, and all of it works from the keyboard and with a screen reader. It asks
 nothing of any other place, and its own server's header forbids it to.
 
+## The talking page
+
+A second page, where a game is made by talking: somebody says or types what
+they want, answers a few questions by pressing a picture, sees the game's
+screens, plays it in the page and writes it on a card. Nothing opens it yet
+but its own command:
+
+    python tools/game_maker/talk_server.py
+
+- **An adult is asked for first**, and the page answers nothing until one has
+  said to be there and to stay.
+- **No model leads the talk.** Code does, by the words it knows and by what is
+  pressed (`talk/`), so it works with no model at all, and that is how it
+  starts. `--model default` adds the 7B, once setup has downloaded it, which
+  writes titles and content behind the talk. A computer with 8 GB of memory
+  has no room for one.
+- **No game is compiled.** A game is a description (`describe/`), checked
+  against its rules and put into one of the engine's images (`engine/`,
+  `wasm/engine/`). The images are in `.game-maker/engine/`; without them the
+  page draws a sketch of the game and writes no card.
+- **The whole game is played in the page**, in Braino itself built for a
+  browser (`host/web/`), in `.game-maker/console/`.
+- **It hears and speaks** with programs on this computer (`voice/`), once they
+  are there; without them the words are typed and read. What is heard is wiped
+  and kept nowhere.
+
+An installer brings the engine and the console. In a checkout, make both, once
+`setup.py --compiler` has fetched Emscripten:
+
+    python tools/game_maker/installer/made.py --out .game-maker
+
 ## What the compiler may see
 
 A C compiler reads whatever file a source names, and a source can come from the
@@ -413,6 +444,8 @@ And on 2026-12-29, on the same laptop, with the page as it is now:
 
 ## What is not done
 
+- **The installed game maker opens the first page, not the talking one**, and
+  its first start does not fetch the talking page's voice.
 - **The installer's licence file is not complete.** python-build-standalone's
   install-only archive carries CPython's licence (with bzip2's and Tcl's), and
   `THIRD-PARTY-LICENSES.txt` adds Inno Setup's and the Apache-2.0 text, but
@@ -691,6 +724,9 @@ Each choice, why, and what was turned down.
 | `setup.ps1`, `setup.sh`, `setup-windows.cmd` | fetch Python, then run `setup.py` |
 | `setup.py` | everything else setup does, the same on every system, and the installed game maker's first start (`test_setup.py`) |
 | `installer/` | the Windows installer: `build.py` stages it and runs Inno Setup on `braino-game-maker.iss`; and the FydeOS one: `build_fydeos.py` packs the repository under `fydeos/install.sh`, whose `open.sh`, `stop.sh` and `uninstall.sh` are the launcher entries and the uninstaller, tried by `fydeos/try-in-debian.sh` |
+| `installer/made.py` | builds what the installers carry and the repository does not: the engine's images and Braino for a browser |
+| `talk_server.py`, `talk_live.py`, `talk_api.py`, `web/talk.html` | the talking page, on 127.0.0.1 only (`test_talk_server.py`, `test_talk_live.py`; `walk_page.js` walks it in Chrome) |
+| `talk/`, `describe/`, `voice/`, `engine/` | the talk (`test_talk.py`, `test_away.py`), a game's description (`test_describe.py`, `test_careless.py`, `test_pack.py`), hearing and speaking (`test_voice.py`, `test_parts.py`), the engine's build (`engine/test_engine.py`) |
 | `start.sh`, `start-windows.cmd`, `maker.py`, `web/` | the page, on 127.0.0.1 only |
 | `web/maker.js`, `web/maker.css` | the page; `web/console.js` is the maker's own player, `web/memory.js` holds a game to a console's memory, `web/player-worker.js` runs it for the page and `web/try-game.js` in Node |
 | `player.py` | a game on every shape in that player, and the checks kept with it (`test_player.py`) |

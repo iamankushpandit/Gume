@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**237 promises: 197 proved by a test, 20 only by hand, 20 open.**
+**242 promises: 202 proved by a test, 20 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -525,6 +525,11 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | 235 | A game goes to somebody else as one file that what was typed to have it made is not put into, and a file from somebody else can do no more than a game from a card: opening it compiles nothing, and when its source is compiled, for the checks, an offer or a change, it can show the compiler no other file, tell nothing of this computer and use up no more than a build may | `tools/game_maker/README.md`, site | `tools/game_maker/test_making.py`: every member unpacked and searched, of a game whose words nobody wrote too, and files that are damaged, too big or name another file refused with nothing left behind; `tools/game_maker/test_card.py`: small files made to be slow to read, each answered within two seconds; `tools/game_maker/test_walls.py`: each way to another file that was tried, against each wall by itself; the worst text; builds that grow; with Ubuntu's clang, and with the one the maker installs | PC | cardgames, gamemaker | test |
 | 236 | The game maker's page asks nothing of any other place and answers only this computer's browser, and it writes a card's one game folder and nothing else | `tools/game_maker/README.md` | `tools/game_maker/test_making.py`: every file it serves and its policy; a made-up card with other files and saves on it | PC | cardgames, gamemaker | test |
 | 237 | The game maker's page works from the keyboard alone and with a screen reader, light and dark, and at 200% zoom | `tools/game_maker/README.md` | By hand: with no mouse, open an example, change it, go back a version, keep a check and get to the card's page; then the same with Narrator reading | PC | - | hand |
+| 238 | The talking page answers nothing until both questions of its first screen have been answered yes, and answers only this computer's own page | `tools/game_maker/README.md` | `tools/game_maker/test_talk_server.py`: every address before that, after nobody has touched the page for its time, and asked from another site | PC | cardgames | test |
+| 239 | The talk works with no model, and nothing said to it leads it away from making a game | `tools/game_maker/README.md` | `tools/game_maker/test_talk.py`: whole games from the first word with none; `tools/game_maker/test_away.py`: each line that tries, before a game, in a question and when it is whole, with no model, a good one and the worst | PC | cardgames | test |
+| 240 | What is said to the talking page is wiped once heard and is in no file and no log | `tools/game_maker/README.md` | `tools/game_maker/test_voice.py`: every sound after it was heard, and every file and line written | PC | cardgames | test |
+| 241 | A described game that breaks a rule is mended and said, or refused, and never becomes a game that does not play | `tools/game_maker/README.md` | `tools/game_maker/test_describe.py`: a game for every rule; `tools/game_maker/test_careless.py`: games as a careless model writes them; `tools/game_maker/engine/test_engine.py`: the examples to their ends | PC | cardgames, game-engine | test |
+| 242 | An installer of the game maker brings the engine and the console, as they were built | `tools/game_maker/README.md` | `game-maker-installer.yml`: each file of both beside the one built, in the installed copy on Windows; there and not empty in Debian; `tools/game_maker/installer/made.py` refuses to build an installer with one missing or changed | PC | gamemaker | test |
 
 ## Checks and tests that guard how it works
 
