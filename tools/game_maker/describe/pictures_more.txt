@@ -400,3 +400,25 @@ starfish, sea star:
   TRI, ORANGE, 36, 44, 64, 44, 50, 4, TRI, ORANGE, 58, 36, 62, 60, 97, 38, TRI, ORANGE, 62, 50, 40, 66, 80, 94
   TRI, ORANGE, 38, 50, 60, 66, 20, 94, TRI, ORANGE, 42, 36, 38, 60, 3, 38, ELL, ORANGE | N, 50, 50, 18, 18, 0
   ELL, YELLOW | N, 50, 50, 5, 5, 0, ELL, YELLOW | N, 50, 26, 4, 4, 0, ELL, YELLOW | N | M, 28, 44, 4, 4, 0, ELL, YELLOW | N | M, 34, 74, 4, 4, 0
+
+hedge, bush, shrub, hedgerow, bushes:
+  BOX, GREEN, 4, 46, 92, 50, 8, ELL, GREEN, 22, 44, 20, 20, 0, ELL, GREEN, 52, 36, 22, 22, 0, ELL, GREEN, 80, 46, 18, 20, 0
+  BOX, GREEN | N, 8, 50, 84, 42, 6, ELL, LIME | N, 24, 44, 7, 6, 0, ELL, LIME | N, 54, 34, 7, 6, 0, ELL, LIME | N, 36, 66, 7, 6, 0
+  ELL, LIME | N, 76, 60, 7, 6, 0, ELL, LIME | N, 58, 80, 7, 6, 0, ELL, LIME | N, 18, 80, 7, 6, 0
+
+fence, hurdle, railing:
+  BOX, TAN, 2, 46, 96, 11, 1, BOX, TAN, 2, 70, 96, 11, 1
+  BOX, TAN, 10, 34, 16, 62, 1, BOX, TAN, 42, 34, 16, 62, 1, BOX, TAN, 74, 34, 16, 62, 1
+  TRI, TAN, 9, 36, 27, 36, 18, 20, TRI, TAN, 41, 36, 59, 36, 50, 20, TRI, TAN, 73, 36, 91, 36, 82, 20
+
+log, tree trunk, tree stump, stump:
+  BOX, ORANGE, 4, 54, 80, 38, 4, ELL, TAN, 82, 73, 15, 20, 0, ELL, BLACK | N, 82, 73, 6, 9, 0, ELL, TAN | N, 82, 73, 3, 4, 0
+  BOX, BLACK | N, 10, 66, 24, 5, 0, BOX, BLACK | N, 32, 79, 28, 5, 0, BOX, BLACK | N, 44, 60, 18, 5, 0
+  BOX, ORANGE, 26, 40, 11, 18, 1
+
+barrel, keg, cask:
+  ELL, ORANGE, 50, 52, 38, 40, 0, BOX, ORANGE, 22, 8, 56, 88, 6, ELL, ORANGE | N, 50, 52, 35, 37, 0, BOX, ORANGE | N, 25, 11, 50, 82, 0
+  BOX, GREY | N, 18, 25, 64, 8, 0, BOX, GREY | N, 18, 69, 64, 8, 0
+
+hole, pit, ditch, pothole:
+  ELL, TAN, 50, 76, 48, 20, 0, ELL, BLACK | N, 50, 78, 38, 12, 0

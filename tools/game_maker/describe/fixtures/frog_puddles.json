@@ -1,0 +1,39 @@
+{
+  "braino_game": 1,
+  "id": "frogpuddles",
+  "title": "Frog and Puddles",
+  "subtitle": "Tap to jump.",
+  "blurb": "A frog jumps over the puddles on the road.",
+  "letters": "plain",
+  "look": {"ground": "night", "ink": "white", "accent": "sun"},
+  "parts": {"main": "move", "also": []},
+  "pages": [
+    {"kind": "start", "picture": "frog", "words": ["{title}"], "buttons": [{"label": "Start", "goes": "play"}]},
+    {"kind": "play", "words": ["Puddles {score} of {goal}"], "buttons": []},
+    {
+      "kind": "end",
+      "picture": "frog",
+      "words": ["{score} puddles, and dry feet!"],
+      "buttons": [{"label": "Again", "goes": "again"}]
+    },
+    {
+      "kind": "lost",
+      "picture": "puddle",
+      "words": ["Splash!", "You jumped over {score}."],
+      "buttons": [{"label": "Again", "goes": "again"}]
+    }
+  ],
+  "numbers": {"lives": 3, "seconds": 0, "goal": 20, "stages": 1, "speed": 2, "harder": "none"},
+  "sounds": {"good": "coin", "bad": "wrong", "win": "victory", "lose": "game over"},
+  "pictures": {"frog": {"library": "frog"}, "puddle": {"library": "puddle"}},
+  "move": {
+    "steer": "tap to jump",
+    "ground": "leaf",
+    "things": [
+      {"name": "Frog", "picture": "frog", "moves": "player", "touch": "nothing", "many": 1, "big": 2},
+      {"name": "Puddle", "picture": "puddle", "moves": "along", "touch": "life", "away": "point", "many": 3, "big": 2}
+    ]
+  },
+  "written_by": {"/title": "model", "/move": "person"},
+  "fits": {"how": "yes"}
+}

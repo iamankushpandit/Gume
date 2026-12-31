@@ -117,7 +117,7 @@ int main(void) {
         } else if (part == BGE_P_MOVE) {
             const bge_move* b = v;
             printf("%d,", b->steer); pic(b->throw_pic);
-            printf(",%d,%d,%d,%d", b->throw_way, b->throws, b->power, b->lasts);
+            printf(",%d,%d,%d,%d,%d", b->throw_way, b->throws, b->power, b->lasts, ((const uint8_t*)b)[7]);
             for (int i = 0; i < b->count; i++) {
                 const bge_thing* t = &b->thing[i];
                 printf(",["); pic(t->pic);

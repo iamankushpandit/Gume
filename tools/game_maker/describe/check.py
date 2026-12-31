@@ -43,7 +43,7 @@ AGAIN = ({"again", "start"}, {"label": "Again", "goes": "again"})
 NEEDS = {"start": ({"play"}, {"label": "Start", "goes": "play"}), "end": AGAIN, "lost": AGAIN}
 # What is not words for a player to read.
 QUIET = {"picture", "a_picture", "b_picture", "glyph", "moves", "touch", "is", "steer", "hand", "guide", "order",
-         "pattern", "rows"}
+         "pattern", "rows", "ground"}
 
 
 def strings(value, path=""):
@@ -63,7 +63,7 @@ def shown(game):
         for j, b in enumerate(page["buttons"]):
             yield "/pages/%d/buttons/%d/label" % (i, j), b["label"]
     for part in parts.of(game):
-        for path, text in strings(game[part], "/" + part):
+        for path, text in strings(game.get(part), "/" + part):
             if not QUIET & set(path.split("/")):
                 yield path, text
 
