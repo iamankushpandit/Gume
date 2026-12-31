@@ -15,7 +15,8 @@ by side, over the cable, and the figures beside those of the last version.
     python tools/board_regression.py --ports COM8,COM9 --run 123456789
     python tools/board_regression.py --ports COM8 --only start,bluetooth
     python tools/board_regression.py --ports COM8,COM9 --keep
-    python tools/board_regression.py --compare build/board-regression/results.json
+    python tools/board_regression.py --ports COM8,COM9 --pin-file <a file outside the repository>
+    python tools/board_regression.py --compare <results.json> [--beside <results.json>]
 
 Run it before every tag, and after a change to the platform: the radios,
 memory, sleep, or what plays a game from a card. No emulator has a radio, a
@@ -40,6 +41,18 @@ What is done on each board:
                 wakes it
     long-sleep  asleep for six minutes, so that Wi-Fi is put away, and back
 
+With no card in the slot the last two still see the console go to sleep, and
+Wi-Fi put away. Then they are "not tried", and say so: over the cable only a
+card's game wakes a console (`notice` does not), and a find from another board
+is sent by a press on its glass, which no cable can make. It is left asleep.
+
+THE PORT ITSELF CAN HOLD A LINE BACK. The ESP32-S3's built-in USB port was
+seen to keep one reply in 120 until the board wrote its next line, 20 seconds
+later. So a command with no answer in two seconds is followed by `identify`,
+up to three times, before a step is called broken: an empty line would not do,
+because the console says nothing to one, and it is the board's own next line
+that lets the held one go. How often that was needed is in the report.
+
 A restart at any moment fails the step it happened in. Every setting that was
 changed is put back, also when a step fails, and the console is left locked.
 
@@ -47,6 +60,16 @@ A STEP THAT COULD NOT BE TRIED IS NOT A STEP THAT PASSED. No card in the slot,
 no network set up, a game the player at the console may not open: it says
 "not tried" with the reason, and the run ends without a clean result. What no
 cable can do at all is listed at the end, for a person to do (BY_HAND).
+
+The PIN is asked for, or read from BRAINO_ADMIN_PIN, or from --pin-file where
+boards have different ones: a line a port, `COM8 0000`, and `* 0000` for any
+other. That file may not be in the repository, and a PIN is never an argument.
+A board that refuses its PIN is asked no second time: three lock it.
+
+Reading boards takes a lock for each port and no more, so a build elsewhere
+does not hold it up, and two runs on different boards may go on at once. Only
+while a build is written is the board lock taken as well. What a run leaves is
+in build/board-regression/<its ports>/.
 
 Nothing is printed or written that names a console, a network or a person:
 boards go by the name of their model and the port they are on. The figures of
@@ -56,6 +79,7 @@ there.
 """
 
 import argparse
+import contextlib
 import glob
 import json
 import os
@@ -78,6 +102,8 @@ JOIN_S = 60            # a console is on its network again by then
 SETTLED = 10           # openings after which the memory has settled
 CHANCE = 512           # bytes: what may be missing after a step and be chance
 GONE = 2048            # bytes: more than this gone is a fault, whatever was before
+QUIET_S = 2            # a console answers well within this
+ASK_AGAIN = 3          # times it is asked for another line before it is called silent
 
 # What a figure is, for a reader: words, unit, whether more is better, and how
 # much it may move by chance.
@@ -157,6 +183,9 @@ class Board:
         self.port, self.name, self.pin, self.log, self.clock = port, name, pin, log, clock
         self.lines, self.changed, self.figures = [], {}, {}
         self.stalls, self.least = 0, None
+        self.held = 0                    # lines the port held back
+        self.refused = False             # the PIN was not taken: never sent again
+        self.dark_at = None              # the line that said the panel sleeps
         self.starting = False            # its banner is no fault then
 
     def next(self):
@@ -172,6 +201,10 @@ class Board:
         if heap:
             low = int(heap.group(2))
             self.least = low if self.least is None else min(self.least, low)
+        if line.startswith("[display] sleep #"):
+            self.dark_at = len(self.lines) - 1
+        elif line.startswith("[display] wake #"):
+            self.dark_at = None
         if STALL.search(line):
             self.stalls += 1
         if RESTART.search(line) and not self.starting:
@@ -192,29 +225,46 @@ class Board:
                 return None
             self.next()
 
+    def sure(self, pattern, seconds, since):
+        """wait(), and then once more with the board made to write: its port
+        may be holding the line back."""
+        found, stalls = self.wait(pattern, seconds, since), self.stalls
+        for _ in range(ASK_AGAIN):
+            if found:
+                break
+            self.port.write("identify\n")
+            found = self.wait(pattern, QUIET_S, since)
+            if found and self.stalls == stalls:
+                self.held += 1
+                self.log.write("# the port held a line back\n")
+        return found
+
     def rest(self, seconds):
         """Time passed with the cable read meanwhile."""
         end = self.clock.time() + seconds
         while self.clock.time() < end:
             self.next()
 
-    def ask(self, line, seconds=8):
+    def ask(self, line, seconds=QUIET_S):
         since = len(self.lines)
         self.port.write(line + "\n")
-        said = self.wait(r"^(ok|err)\b.*", seconds, since)
+        # An answer to `identify` is nobody else's.
+        said = self.sure(r'^(ok v="|err\b).*' if line == "identify" else r'^(ok\b(?! v=")|err\b).*', seconds, since)
         if said is None:
-            raise Broken("no answer to `%s`" % line.split()[0])
+            raise Broken("no answer to `%s`%s" % (line.split()[0], ", though it answers `identify`" if any(
+                said.startswith('ok v="') for said in self.lines[since:]) else ""))
         return said.group(0)
 
-    def must(self, line, seconds=8):
+    def must(self, line, seconds=QUIET_S):
         said = self.ask(line, seconds)
         if not said.startswith("ok"):
             raise Broken("`%s` was answered: %s" % (line.split()[0], said))
         return said
 
     def unlock(self):
-        said = self.ask("unlock " + self.pin)
-        if not said.startswith("ok"):
+        if not self.refused:
+            self.refused = not self.ask("unlock " + self.pin).startswith("ok")
+        if self.refused:
             raise NotTried("the PIN was not taken")
 
     def get(self, key):
@@ -285,7 +335,7 @@ def bluetooth(b, opts):
             since = len(b.lines)
             b.unlock()
             b.must("set beacon " + value)
-            if b.wait(words, 10, since) is None:
+            if b.sure(words, 10, since) is None:
                 raise Broken("the beacon did not go %s" % value)
             b.rest(0.5)
     b.rest(3)
@@ -295,22 +345,30 @@ def bluetooth(b, opts):
     return {"bluetooth_lost": lost}
 
 
-def has_card(b, opts):
-    """The bare `wasm` says a line a game and then how many."""
+def no_card(b, opts):
+    """Why no game can be opened, or None. The bare `wasm` says a line a game
+    and then how many."""
     b.unlock()
     since = len(b.lines)
     b.port.write("wasm\n")
-    if b.wait(r"^ok apps=|^err ", 20, since) is None:
+    if b.sure(r"^ok apps=|^err ", 20, since) is None:
         raise Broken("no answer to `wasm`")
     if not any(line.startswith('ok app="%s"' % opts.game) for line in b.lines[since:]):
-        raise NotTried("no card with %s in the slot" % opts.game)
+        return "no card with %s in the slot" % opts.game
+    return None
+
+
+def has_card(b, opts):
+    why = no_card(b, opts)
+    if why:
+        raise NotTried(why)
 
 
 def opened(b, opts):
     """The card game open; how long it took, in ms."""
     b.unlock()
     began = b.clock.time()
-    said = b.ask("wasm " + opts.game, 30)
+    said = b.ask("wasm " + opts.game, 20)
     if said.startswith("err hidden"):
         raise NotTried("the player at the console may not open %s: give it to them, or play as the administrator"
                        % opts.game)
@@ -323,12 +381,17 @@ def opened(b, opts):
 
 def closed(b):
     b.unlock()
-    b.must("wasm stop", 30)
+    b.must("wasm stop", 10)
 
 
 def joined(b, since, began):
     """How long until the console says it is on its network again, in ms."""
-    if b.wait(JOINED, JOIN_S, since) is None:
+    end, found = began + JOIN_S, None
+    while found is None and b.clock.time() < end:      # asked on, so that no port holds the line back
+        found = b.wait(JOINED, QUIET_S, since)
+        if found is None:
+            b.port.write("identify\n")
+    if found is None:
         if any("station stopped for the app" in line or "[sleep] wifi station" in line for line in b.lines):
             raise NotTried("up to 5.16 a board does not always say when it is on its network again")
         raise Broken("not on its network %d seconds after Wi-Fi could come back" % JOIN_S)
@@ -343,7 +406,7 @@ def wifi(b, opts):
     for n in range(1, opts.wifi_times + 1):
         since = len(b.lines)
         opened(b, opts)
-        gave = b.wait(GAVE, 2, since)
+        gave = b.sure(GAVE, QUIET_S, since)
         if gave is None and n == 1:
             closed(b)
             raise NotTried("Wi-Fi was not on: no network is set up on this board")
@@ -369,7 +432,7 @@ def fifty(b, opts):
             room.append(tuple(int(v) for v in loading.groups()))
         b.rest(0.3)
         closed(b)
-        left = b.wait(UNLOADED, 3, since)
+        left = b.sure(UNLOADED, 3, since)
         if left is None:
             raise Broken("the board did not say what it had free, time %d" % n)
         freed.append(int(left.group(1)))
@@ -387,23 +450,34 @@ def fifty(b, opts):
 
 
 def asleep(b, opts, until_wifi):
-    has_card(b, opts)
-    b.set("wakelock", "off")
-    b.set("idle", "sleep")
-    since = len(b.lines)
-    b.set("saver", "30")
-    if b.wait(r"^\[display\] sleep #", 100, since) is None:
-        raise Broken("the panel did not go to sleep by itself")
+    """The console put to sleep by its own clock. Why it cannot be woken again
+    over the cable, or None."""
+    why = no_card(b, opts)
+    if 'state="Asleep' in b.must("power"):
+        if why is None:
+            woken(b, opts, None)
+        elif b.dark_at is None:
+            raise NotTried("it was asleep before the run, and %s to wake it: touch it first" % why)
+    if b.dark_at is None:
+        b.set("wakelock", "off")
+        b.set("idle", "sleep")
+        b.set("saver", "30")
+        if b.wait(r"^\[display\] sleep #", 100) is None:
+            raise Broken("the panel did not go to sleep by itself")
     b.rest(1)
-    if until_wifi and b.wait(AWAY, until_wifi, since) is None:
+    if until_wifi and b.wait(AWAY, until_wifi, b.dark_at) is None:
         raise NotTried("Wi-Fi was not put away in the sleep: no network is set up on this board")
+    return why
 
 
-def woken(b, opts):
+CANNOT_WAKE = "waking was not tried: %s, and nothing else sent over the cable wakes a console. It is left asleep"
+
+
+def woken(b, opts, pattern=r"^\[display\] wake #"):
     """A game opened over the cable wakes the console, as a touch does."""
     since = len(b.lines)
     opened(b, opts)
-    if b.wait(r"^\[display\] wake #", 5, since) is None:
+    if pattern and b.sure(pattern, 5, since) is None:
         raise Broken("the panel did not wake for the game")
     began, since = b.clock.time(), len(b.lines)
     closed(b)
@@ -411,13 +485,17 @@ def woken(b, opts):
 
 
 def sleep(b, opts):
-    asleep(b, opts, 0)
+    why = asleep(b, opts, 0)
+    if why:
+        raise NotTried("it went to sleep by itself; " + CANNOT_WAKE % why)
     woken(b, opts)
     return {}
 
 
 def long_sleep(b, opts):
-    asleep(b, opts, 6 * 60)
+    why = asleep(b, opts, 6 * 60)
+    if why:
+        raise NotTried("it went to sleep and put Wi-Fi away; " + CANNOT_WAKE % why)
     joined(b, *woken(b, opts))
     return {}
 
@@ -475,7 +553,7 @@ def run_board(b, opts, say=print):
         b.ask("lock")
     except Broken:
         pass
-    return dict(facts, steps=steps, figures=b.figures)
+    return dict(facts, steps=steps, figures=b.figures, held=b.held)
 
 
 # ---- beside the last version -------------------------------------------------
@@ -521,6 +599,9 @@ def report(now, kept):
         was = kept.get(board, {}).get("version")
         out += ["**%s**: %s, %s" % (board, result.get("version", "?"),
                                     "beside %s" % was if was else "with nothing kept to compare it with"), ""]
+        if result.get("held"):
+            out += ["Its USB port held a line back, times: %d. The board ran on meanwhile and was asked again: "
+                    "this is no fault of Braino's." % result["held"], ""]
     order = ("broken", "worse", "not tried", "better", "new", "same")
     out += ["| Board | What | Verdict | |", "|---|---|---|---|"]
     for row in sorted(rows, key=lambda r: (order.index(r[2]), r[0])):
@@ -570,7 +651,8 @@ def found_boards(py, ports):
 
 
 def put_build(py, rows, folder):
-    """The build on every board, side by side. The lock is held already."""
+    """The build on every board, side by side. The board lock and the ports'
+    are held already."""
     esptool = bench.esptool_py()
     commands = [flash_command(py, esptool, folder, r["env"], r["port"]) for r in rows]
     for r in rows:
@@ -587,6 +669,45 @@ def put_build(py, rows, folder):
     if failed:
         sys.exit("the build was not written on %s" % ", ".join(failed))
     time.sleep(bench.BOOT_WAIT_S + 5)
+
+
+@contextlib.contextmanager
+def board_lock():
+    """The lock for building and flashing, for as long as a build is written."""
+    lock = bench.lock_path()
+    try:
+        with open(lock, "x", encoding="utf-8") as f:
+            f.write("%d|board-regression|%s|%s\n" % (os.getpid(), ROOT, time.strftime("%Y-%m-%dT%H:%M:%S")))
+    except FileExistsError:
+        sys.exit("no build is written while somebody has the board lock: %s\n  %s" % (lock, bench.lock_holder(lock)))
+    try:
+        yield
+    finally:
+        os.remove(lock)
+
+
+def pins(path, ports):
+    """{port: its PIN} out of a file with a line a port. What is in it is
+    never printed, the bad line included."""
+    home = [os.path.realpath(ROOT), os.path.realpath(os.path.dirname(os.path.dirname(bench.lock_path() or KEPT)))]
+    where = os.path.realpath(path)
+    for folder in home:
+        if os.path.normcase(where).startswith(os.path.normcase(folder) + os.sep):
+            sys.exit("the PIN file is inside the repository: keep it somewhere else")
+    known = {}
+    with open(where, encoding="utf-8-sig") as f:
+        for number, line in enumerate(f, 1):
+            line = line.split("#")[0].strip()
+            if not line:
+                continue
+            found = re.fullmatch(r"(\S+)[\s=]+(\d{4})", line)
+            if not found:
+                sys.exit("line %d of the PIN file is not a port and four digits" % number)
+            known[found.group(1).upper()] = found.group(2)
+    missing = [port for port in ports if port.upper() not in known and "*" not in known]
+    if missing:
+        sys.exit("the PIN file says nothing for %s" % ", ".join(missing))
+    return {port: known.get(port.upper(), known.get("*")) for port in ports}
 
 
 def downloaded(run, rows):
@@ -611,6 +732,8 @@ def arguments(argv=None):
     ap.add_argument("--radio-times", type=int, default=10)
     ap.add_argument("--keep", action="store_true", help="the next run is compared with this one")
     ap.add_argument("--compare", metavar="RESULTS", help="no board: a run's results beside what is kept")
+    ap.add_argument("--beside", metavar="RESULTS", help="compare with this run's results, not with what is kept")
+    ap.add_argument("--pin-file", help="a line a port, `COM8 0000`; outside the repository")
     args = ap.parse_args(argv)
     unknown = set(args.only or ()) - {name for name, _ in STEPS}
     if unknown:
@@ -620,25 +743,29 @@ def arguments(argv=None):
     return args
 
 
-def on_boards(args):
-    """{board: its result} for the ports asked for, under the board lock."""
+def on_boards(args, ports, out):
+    """{board: its result} for the ports asked for, whose locks are held."""
     from wasm_bench import admin_pin
     py = bench.pio_python()
-    rows = found_boards(py, args.ports.split(","))
+    if args.pin_file:
+        pin = pins(args.pin_file, ports)
+    rows = found_boards(py, ports)
     if len({r["board"] for r in rows}) != len(rows):
         sys.exit("two boards of one model: figures are kept by model, so run one at a time")
-    pin = admin_pin()
+    if not args.pin_file:
+        pin = dict.fromkeys(ports, admin_pin())
     folder = downloaded(args.run, rows) if args.run else args.build
     if folder:
-        put_build(py, rows, folder)
+        with board_lock():
+            put_build(py, rows, folder)
     now = {}
 
     def one(r):
         try:
             port = Port(r["port"])
             try:
-                with open(os.path.join(OUT, r["board"] + ".log"), "w", encoding="utf-8") as log:
-                    now[r["board"]] = run_board(Board(port, r["board"], pin, log), args)
+                with open(os.path.join(out, r["board"] + ".log"), "w", encoding="utf-8") as log:
+                    now[r["board"]] = run_board(Board(port, r["board"], pin[r["port"]], log), args)
             finally:
                 port.close()
         except Exception as why:   # one board's cable must not end the others' run
@@ -662,33 +789,30 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     args = arguments()
     kept = {}
-    if os.path.exists(KEPT):
-        with open(KEPT, encoding="utf-8") as f:
+    if args.beside or os.path.exists(KEPT):
+        with open(args.beside or KEPT, encoding="utf-8") as f:
             kept = json.load(f)
     if args.compare:
         with open(args.compare, encoding="utf-8") as f:
             now = json.load(f)
     else:
-        os.makedirs(OUT, exist_ok=True)
-        lock = bench.lock_path()
-        try:
-            with open(lock, "x", encoding="utf-8") as f:
-                f.write("%d|board-regression|%s|%s\n" % (os.getpid(), ROOT, time.strftime("%Y-%m-%dT%H:%M:%S")))
-        except FileExistsError:
-            sys.exit("the boards are taken: see %s" % lock)
-        try:
-            now = on_boards(args)
-        finally:
-            os.remove(lock)
-        write_json(os.path.join(OUT, "results.json"), now)
+        ports = [port.strip() for port in args.ports.split(",")]
+        out = os.path.join(OUT, "-".join(re.sub(r"[^A-Za-z0-9]+", "_", port).strip("_") for port in ports))
+        os.makedirs(out, exist_ok=True)
+        with bench.port_locks(ports, "board-regression"):
+            now = on_boards(args, ports, out)
+        write_json(os.path.join(out, "results.json"), now)
     text, clean = report(now, kept)
     if not args.compare:
-        with open(os.path.join(OUT, "report.md"), "w", encoding="utf-8", newline="\n") as f:
+        with open(os.path.join(out, "report.md"), "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
     print("\n" + text)
     if args.keep:
         if args.only or any(said.startswith("broken") for r in now.values() for said in r["steps"].values()):
             print("Not kept: only a whole run with nothing broken in it is something to compare with.")
+            return 1
+        if args.beside:
+            print("Not kept: --beside compares with another run than the kept one.")
             return 1
         write_json(KEPT, dict(kept, **now))
         print("Kept in tools/board_regression_kept.json.")

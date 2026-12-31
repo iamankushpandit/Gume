@@ -98,6 +98,7 @@ was broken, its test was red, and it was put back:
 | A damaged piece taken for a good one | `vm_rv32_test.cpp` |
 | 16 bytes lost at each opening | `check_on_chip_send.py`, over a stand-in for the chip |
 | The board run told to overlook lost memory | `check_board_regression.py` |
+| A quiet port not asked again, or asked with an empty line; a refused PIN sent again; one lock for every board; a console that was not woken called fine | `check_board_regression.py` |
 
 Not seen red yet: `wasm/sandbox/fifty.py` on a program that really leaks.
 
@@ -112,9 +113,27 @@ side by side over the cable, and says beside the last version what is the
 same, better, worse or broken. **It is run before every tag, and after a
 change to the platform.** A step it could not try -- no card in the slot, no
 network -- is "not tried", never passed, and what no cable can do is listed
-at its end for a person. The first run is kept with `--keep`, on the version
-that is out, so that 5.17 has something to stand beside. It has not been run
-on a board yet.
+at its end for a person.
+
+It ran on boards for the first time on 31 December 2026, on three of them with
+a build of the radios' branch: start, settings and idle on the Freenove
+FNK0104B, start and idle on the Attaky Core and the E32R40T. There was no card
+in the FNK0104B, so nothing that opens a game has been tried yet. Three things
+came of it:
+
+- **The ESP32-S3's own USB port now and then holds a line back** until the
+  board writes its next one: one reply in 120, by 20 seconds. The run called
+  the board broken for it. It now asks again and says so in the report.
+- **A console asleep is woken over the cable only by a game from a card.**
+  Without one the run still sees it go to sleep and put Wi-Fi away; the waking
+  is then for a person.
+- **Reading a board takes a lock for its port alone**, so a build elsewhere
+  does not hold it up. The PINs can come from a file outside the repository,
+  `--pin-file`, because boards have different ones.
+
+No figures are kept in the repository yet: those would be 5.16.0's, the version
+that is out, and it has not been run. Two runs are compared with `--compare`
+and `--beside`.
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

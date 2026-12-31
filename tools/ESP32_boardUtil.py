@@ -63,6 +63,7 @@ question; a confident wrong answer costs a debugging session.
 """
 
 import argparse
+import contextlib
 import glob
 import json
 import os
@@ -417,6 +418,42 @@ def lock_path():
     return os.path.join(common, "gume-board.lock")
 
 
+def lock_holder(path):
+    """What a lock says of whoever took it. utf-8-sig: PowerShell's
+    Set-Content writes a byte-order mark."""
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            return f.read().strip()
+    except OSError:
+        return "gone again"
+
+
+@contextlib.contextmanager
+def port_locks(ports, what):
+    """A lock for each of these ports and no other, held while the block runs.
+    Exits, taking none, when somebody has one of them.
+
+    The board lock is for building and flashing, and a build elsewhere may
+    hold it for an hour. Reading a board needs its port alone, so it needs
+    this and not that; whoever flashes takes both."""
+    main, taken = lock_path(), []
+    try:
+        for port in sorted(set(ports)) if main else ():
+            name = re.sub(r"[^A-Za-z0-9]+", "_", port).strip("_")
+            path = os.path.join(os.path.dirname(main), "gume-port-%s.lock" % name)
+            try:
+                with open(path, "x", encoding="utf-8") as f:
+                    f.write("%d|%s|%s|%s\n" % (os.getpid(), what, ROOT, time.strftime("%Y-%m-%dT%H:%M:%S")))
+            except FileExistsError:
+                sys.exit("%s is in use: %s\n  %s\nCheck whether that PID is alive before clearing it "
+                         "-- see CLAUDE.md." % (port, path, lock_holder(path)))
+            taken.append(path)
+        yield
+    finally:
+        for path in taken:
+            os.remove(path)
+
+
 def upload_command(py, esptool, env, port):
     """esptool writing all four parts of `env`'s build to `port`, no erase.
 
@@ -516,6 +553,12 @@ def flash_all(py, esptool, results, boards=None):
               # instead of saying who holds the lock.
               % (lock, open(lock, encoding="utf-8-sig").read().strip()))
         return 1
+    with port_locks([r["port"] for r in targets], "flash-all"):
+        return build_and_flash(py, esptool, targets, lock)
+
+
+def build_and_flash(py, esptool, targets, lock):
+    """flash_all()'s own work, once the ports are ours."""
     if lock:
         with open(lock, "w", encoding="utf-8") as f:
             f.write("%d|flash-all|%s|%s\n"
