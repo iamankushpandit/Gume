@@ -757,6 +757,7 @@
  "topics": {
   "about": [
    "quiz (about|on|of)",
+   "pairs? of",
    "questions? (about|on)",
    "learn* about",
    "asking( about| for)?( the)?",
@@ -1149,5 +1150,20 @@
   "that",
   "is looking",
   "is lost"
+ ],
+ "near": [
+  ["animal* bird* fish shark* whale* dolphin* horse* pony ponies insect* bug* spider* butterfl* reptile* snake* frog* turtle* pet* dinosaur* penguin* wolves wolf bears lions tigers monkey* unicorn* dragon* farm* zoo*", "animals|where animals live|how many legs|animal records|animals and babies|animal homes"],
+  ["volcano* mountain* river* lake* ocean* sea* beach* forest* jungle* tree* leaf leaves flower* plant* garden* rock* fossil* cave* desert* island* earthquake* storm* season* nature snow* ice weather rain* wind* cloud* rainbow* water* earth environment", "animals|planets|what to take|where animals live|float or sink|feed the animals"],
+  ["space rocket* moon* star* astronaut* galax* comet* alien* sun universe", "planets|true or false|planets in order|picture pairs"],
+  ["castle* king* queen* knight* pirate* egypt* roman* viking* history histor* pyramid* ancient mummies invent* famous", "general knowledge|capitals|riddles|flags"],
+  ["countr* city cities map* world geograph* europe africa asia america* travel* language*", "capitals|flags|general knowledge|spanish words|french words"],
+  ["german* italian* portuguese russian* latin chinese japanese arabic urdu polish greek dutch words", "spanish words|french words|hindi words|first words"],
+  ["train* car cars truck* lorry lorries plane* boat* ship* bus buses bike* digger* tractor* robot* machine* computer* electric* tool*", "general knowledge|first words|picture pairs|tidy the room|litter|float or sink"],
+  ["food* cook* cake* bak* pizza* sweet* chocolate* kitchen* meal* lunch dinner breakfast healthy", "fruit and vegetables|what to take|first words|feed the animals"],
+  ["body bone* teeth tooth heart* brain* muscle* health* skin sense* doctor*", "how many legs|general knowledge|getting dressed|first words|true or false"],
+  ["number* math* maths sum* divid* division algebra geometr* measur* money coin* bigger smaller", "adding|counting|taking away|number words|number order|number pairs"],
+  ["clothes shirt* shoe* sock* hat hats", "getting dressed|laundry|what to take|first words"],
+  ["read* book* story stories rhym* poem* letter* grammar verb* noun*", "spelling|riddles|first words|rhymes|opposites|what comes first"],
+  ["", "general knowledge|animals|planets|animals and babies|picture pairs|opposites|where animals live|tidy the room|fruit and vegetables"]
  ]
 }

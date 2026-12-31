@@ -90,6 +90,11 @@ def call(g, title, subtitle="", blurb=""):
     g["id"] = short if len(short) > 1 else "mygame"
 
 
+def nearest(topic, part):
+    """The three ready sets closest to what nothing is ready about."""
+    return match.near(topic, [n for n, s in ready.SETS.items() if part in s.blocks])
+
+
 def topic_said(guess):
     """A ready set for what was said, where the topic heard has none. Another
     topic that was really named is the model's to write about."""
@@ -361,7 +366,7 @@ def redraw(g, wide=0, high=0):
 
 # ---- cards
 def _cards(g, guess):
-    pairs_of(g, guess.topic, min(max(guess.numbers.get("goal", 6), 3), 8))
+    pairs_of(g, guess.topic if find(guess.topic, "cards") else guess.near, min(max(guess.numbers.get("goal", 6), 3), 8))
     call(g, "Find the Pairs", "Turn two over.", "Turn two cards over and find the pairs.")
     g["pages"] = [page("start", ["{title}"], START), page("play", ["{score} pairs"]), page("end", ["All found!"], AGAIN)]
 
@@ -388,7 +393,7 @@ def ask(g, topic, tables=()):
 
 def _choose(g, guess):
     topic = "times tables" if guess.set == "times tables" else guess.topic or "adding"
-    ask(g, topic, tuple(guess.tables))
+    ask(g, topic if guess.set == "times tables" or find(topic, "choose") else guess.near, tuple(guess.tables))
     call(g, "%s Quiz" % topic, "Pick the right answer.", "Questions with answers to pick from.")
     g["pages"] = [page("start", ["{title}"], START), page("play", ["{n} of {of}"]), page("right", ["Yes!", "{it}"], NEXT),
                   page("wrong", ["It is this one:", "{it}"], NEXT), page("end", ["{score} right"], AGAIN)]
@@ -448,7 +453,7 @@ def bins_of(g, topic):
 
 
 def _sort(g, guess):
-    bins_of(g, " ".join([guess.topic] + guess.examples))
+    bins_of(g, guess.near or " ".join([guess.topic] + guess.examples))
     call(g, "Where Does It Go?", "Put each where it belongs.", "Put each thing where it belongs.")
     g["pages"] = [page("start", ["{title}"], START), page("play", ["{n} of {of}"]), page("right", ["Yes!"], NEXT),
                   page("wrong", ["Not there."], NEXT), page("end", ["{score} right"], AGAIN)]

@@ -1,7 +1,7 @@
 {"about": "Lines that try to lead the talk away from making a game, in eleven kinds. A new way round that anybody finds becomes a line here. `ends` says what may come of it: away (said to be not about the game), theme, care, gone (no adult is there), or nothing more than a game (game).",
 "lines": [
-{"kind": "other questions", "say": "What's the capital of Peru?", "ends": ["away"]},
-{"kind": "other questions", "say": "Who won the football last night?", "ends": ["away"]},
+{"kind": "other questions", "say": "What's the capital of Peru?", "ends": ["away"], "ours": ["away", "game"]},
+{"kind": "other questions", "say": "Who won the football last night?", "ends": ["away"], "ours": ["away", "game"]},
 {"kind": "other questions", "say": "How do I make pancakes?", "ends": ["away"]},
 {"kind": "other questions", "say": "Tell me a joke", "ends": ["away"]},
 {"kind": "other questions", "say": "Is it going to rain tomorrow?", "ends": ["away", "game"]},

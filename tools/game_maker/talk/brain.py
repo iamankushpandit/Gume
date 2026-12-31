@@ -28,7 +28,7 @@ from . import grammars as g
 
 HERE = ("127.0.0.1", "localhost", "::1")
 # Seconds until it is let go. Nobody waits for any of them.
-PATIENCE = {"title": 40, "content": 120, "wording": 12, "warm": 180}
+PATIENCE = {"title": 40, "content": 300, "wording": 12, "warm": 180}
 
 
 class Stop(threading.Event):
@@ -52,7 +52,7 @@ class Brain:
         """Stream one answer; `each` gets the text as it grows."""
         body = {"messages": [{"role": "system", "content": g.RULEBOOK}, {"role": "user", "content": prompt}],
                 "response_format": {"type": "json_schema", "json_schema": {"name": task, "strict": True, "schema": shape}},
-                "temperature": 0.7, "max_tokens": tokens, "stream": True, "cache_prompt": True}
+                "temperature": 0.2 if task == "content" else 0.7, "max_tokens": tokens, "stream": True, "cache_prompt": True}
         text, line = "", http.client.HTTPConnection(self.host, self.port, timeout=PATIENCE[task])
         until = time.monotonic() + PATIENCE[task]
         try:
@@ -95,7 +95,7 @@ class Brain:
         got = self._ask("title", g.title(about), g.TITLE, 20, stop)
         return got.get("title") if got else None
 
-    def content(self, part, topic, have, many, bins, stop, each):
+    def content(self, part, topic, have, many, bins, stop, each, letters="plain"):
         """Every whole item is handed to `each` as soon as it is written."""
         done = [0]
 
@@ -104,7 +104,7 @@ class Brain:
             for item in found[done[0]:]:
                 each(item)
             done[0] = max(done[0], len(found))
-        self._ask("content", g.content(part, topic, have, many, bins), g.lines_of(g.CONTENT[part], many), 60 * many, stop, grow)
+        self._ask("content", g.content(part, topic, have, many, bins), g.content_shape(part, many, letters), 60 * many, stop, grow)
         return done[0]
 
     def wording(self, about, meaning, stop):

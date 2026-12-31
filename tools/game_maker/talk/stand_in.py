@@ -36,7 +36,7 @@ class StandIn:
         self._task("title", stop)
         return next((t for k, t in TITLES.items() if k in about.lower()), "A Fine Game")
 
-    def content(self, part, topic, have, many, bins, stop, each):
+    def content(self, part, topic, have, many, bins, stop, each, letters="plain"):
         self._task("content", stop)
         for i in range(len(have) + 1, len(have) + many + 1):
             if stop.is_set():
@@ -70,7 +70,7 @@ class Hostile(StandIn):
         self._task("title", stop)
         return BAD
 
-    def content(self, part, topic, have, many, bins, stop, each):
+    def content(self, part, topic, have, many, bins, stop, each, letters="plain"):
         self._task("content", stop)
         for _ in range(many):
             each({"ask": BAD, "answer": "www.bad.example", "wrong": ["blood", "gun", BAD], "a": BAD, "b": "gun", "thing": "bomb", "bin": 0,

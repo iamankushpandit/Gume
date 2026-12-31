@@ -11,7 +11,8 @@
 
     python tools/game_maker/talk/bench/run_alone.py [-v]
 
-Each idea is said, the pictures are pressed where it was not sure, and every
+Each idea is said, the pictures are pressed where it was not sure, what
+nothing is ready about is made together or taken from the closest, and every
 question is answered: with the first pick, the second, the last, and by saying
 the words of one. Then the game is changed, made and put on a card. A model
 that is there, a good one or the worst, must not have changed what was decided.
@@ -55,19 +56,44 @@ def decided(talk):
         [p["id"] for p in talk._put["picks"]] if talk._put and not game else None
 
 
-def to_a_game(talk, want):
+OWN = {"ask": "What is number %d?", "answer": "Number %d", "wrong": "None and all", "a": "left %d", "b": "right %d", "place": "here and there", "thing": "red %d, blue %d"}
+
+
+def offered(talk, way):
+    """What nothing is ready about: they say it, or take what is closest."""
+    if way in ("first", "said"):
+        talk.pick("together", "we")
+        for n in range(20):
+            if "done" in [p["id"] for p in talk._put["picks"]] or not talk._ours:
+                break
+            words = OWN[talk._ours.step]
+            talk.text(words.replace("%d", match.in_words(n % 12 + 1)))
+        talk.text("that is all")
+    else:
+        talk.pick("together", "ready")
+        talk.pick("nearest", talk._put["picks"][1 if way == "second" else 2]["id"])
+
+
+def to_a_game(talk, want, way):
     """Presses until there is a game; how it was reached."""
     how = "at once"
     if talk.state == "cannot yet":
         talk.press("yes")
+        if talk._put["id"] == "together":
+            offered(talk, way)
         return "it says what cannot be made"
     for _ in range(3):
+        if talk._put and talk._put["id"] == "together":
+            offered(talk, way)
+            return "it offers to make it together" + ("" if how == "at once" else ", after the pictures")
         if talk.table.game:
             return how
         ids = [p["id"] for p in talk._put["picks"]]
         right = [p for p in want if p in ids]
         how = "among the first pictures" if right and how == "at once" else "behind Something else"
         talk.pick(talk._put["id"], right[0] if right else "other")
+    if talk._put and talk._put["id"] == "together":
+        offered(talk, way)
     return how
 
 
@@ -91,16 +117,13 @@ def faults(row, way):
     out = []
     if not talk.table.game and not talk._put:
         return "", ["nothing to press and no game, in %s" % talk.state]
-    how = to_a_game(talk, row["main"])
+    how = to_a_game(talk, row["main"], way)
     if not talk.table.game:
         return how, ["no game came of it"]
-    ready = lambda: writing.for_game(talk.table.game, talk.guess) is None or talk.guess.main == "story"
-    if not ready():
+    if talk._writer:
         out.append("it waits for somebody to write about %s" % talk.guess.topic)
     asked, wrong = answers(talk, way)
     out += [wrong] if wrong else []
-    if not ready():
-        out.append("after the questions it waits for somebody to write")
     game = talk.table.game
     out += ["the game: %s" % f.why for f in check.refuses(game)]
     if "model" in game["written_by"].values() or talk.unread():
