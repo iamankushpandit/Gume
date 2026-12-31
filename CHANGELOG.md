@@ -59,8 +59,11 @@ In development on `dev`. Nothing here has shipped; the version carries the
   again, and no word comes twice while there are others. Left with one player, it
   waits for another. Ending any group game now shows the scores first, by End or
   by Back.
-- **The website's visit counter says which version was installed.** Every
-  install click after 5.16.0 was still counted as 5.14.0.
+- **A new board: the 2.8-inch yellow display with two USB sockets and an ST7789
+  screen (CYD2USB).** It has its own entry in the installer
+  ([issue 200](https://github.com/iamankushpandit/Gume/issues/200)). Not sure
+  which screen yours has? Try this one first: if every colour is wrong, it is
+  the ILI9341. It has no battery socket; run it from USB.
 - **The 4-inch E32R40T and the Freenove FNK0104B take games from a card.**
   Both have a microSD slot that Braino did not read.
 - **A game from a card can keep pictures and questions in files of its own.**
@@ -73,12 +76,6 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **The status light no longer comes on because there is no card.** An ESP32
   board with an empty card slot lit it red at every start and left it on,
   whatever the Light setting said.
-- **A release now ends with a look at the live website**, to see that
-  every install button and download gives the new version.
-- **Release notes keep their pictures.** They are written here with the
-  words, and each release shows them as on its day.
-- **A change is tested sooner.** The screen tests run side by side and a change
-  to one game plays that game; everything runs nightly and before a release.
 - **Drawing a line in Trace no longer turns the page.** On tablets and on a PC,
   a quick stroke to the side, such as the bar of an A, was taken for a swipe
   and opened another letter. Swipes turn pages outside the games only.
@@ -92,10 +89,7 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **Joining a Wi-Fi network no longer throws the phones out unasked.** With
   phones on the console's own network, picking another one or pressing Forget
   asks first, on the television and on the phone that is the remote. The
-  phones are told how to come back, and the code on the television afterwards
-  has the two steps. The serial console's `wifi` tells the phones too, joins at
-  once, and is refused while a group game is up. On Linux a network that was
-  not found is no longer called a wrong password.
+  phones are told how to come back.
 - **The remote is under the answers in a group game.** Nobody goes from one page
   of the phone to the other and back for an arrow or OK: a small remote stands
   below the game, folds with a tap, and makes room by itself for drawing, the
@@ -161,6 +155,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
   hand turns no page. A ball runs the whole way once before the first touch, and
   "Great job" no longer covers the line just written. A press on the copy asks
   again. The console held upright has all of it too.
+  Thank you to [Chili Logic](https://chili-logic.com/), who watched Trace, told us
+  where letters should begin, and pointed out that a left hand and a right hand
+  cover different things. It started with
+  [their tracing sheet for left-handed players](https://chili-logic.com/printables/left-handed-number-tracing).
 
 - **Flags and maps are sharp on a large screen.** On a television, the RG40XX V
   and a tablet, every flag and every state's outline in Flags, State Flags, State
@@ -311,20 +309,6 @@ the room.
 
 - **Attaky Cyber Deck Plus**, now a full product, installed from the browser or
   from Attaky's firmware store.
-- **New: the dual-USB 2.8-inch CYD with ST7789 glass, the CYD2USB.** The same
-  board as the inverted-panel ESP32-2432S028, sold under the same listings,
-  with a different display controller inside; under the inverted-panel image
-  it drew washed-out colours
-  ([issue 200](https://github.com/iamankushpandit/Gume/issues/200)). The
-  installer offers its own image beside the inverted one. Not sure which you
-  have? Flash the ST7789 image first: every colour wrong means the ILI9341
-  glass. It has no battery; run it from USB power.
-- **Builds to try before they ship.** Every pull request attaches its images
-  to its CI run, and the site's
-  [Experimental page](https://iamankushpandit.github.io/Gume/experimental.html)
-  offers the ones waiting for somebody holding the board. Asking for a new
-  board now takes photographs: the front, the back with the chip markings
-  readable, the display's flex label, and the screen under any Braino! image.
 - **Anbernic RG40XX V on your television? Your phone is the remote now.** With
   the HDMI cable on top the console is awkward to hold: press the phone sign,
   scan the code and play from the sofa. It plays games from a card, too.
