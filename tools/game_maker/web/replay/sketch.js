@@ -253,7 +253,7 @@ export class Sketch {
 
   words(line) {
     const g = this.game, t = g.trace;
-    const v = {title: g.title, points: this.points, goal: g.numbers.goal, lives: this.lives, n: this.n + 1,
+    const v = {title: g.title, score: this.points, goal: g.numbers.goal, lives: this.lives, n: this.n + 1,
                of: t ? Math.min(t.round, t.items.length) : 1, it: this.item?.glyph || ""};
     return line.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
   }

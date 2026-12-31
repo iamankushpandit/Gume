@@ -43,6 +43,7 @@ export async function post(path, body) {
     const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})});
     if (r.status === 204) return {};
     const said = await r.json();
+    if (said.adult) dispatchEvent(new Event("no-adult"));     // the page asks again
     return said.error ? {refused: true, why: W.failed} : said;
   } catch { return {refused: true, why: W.lost_touch}; }
 }
@@ -69,15 +70,16 @@ export function wrote(game, path) {
   const key = Object.keys(by).filter(k => path === k || path.startsWith(k + "/")).sort((a, b) => b.length - a.length)[0];
   return key ? {key, by: by[key]} : null;
 }
+export const unread = game => Object.entries(game?.written_by || {}).filter(([, by]) => by === "model").map(([k]) => k);
 export const dot = (game, path) => wrote(game, path)?.by === "model" ? h("span", {class: "dot", role: "img", "aria-label": W.model, title: W.model}) : null;
 
-/* A line of a screen as a person reads it: {points} is [count] while it is
+/* A line of a screen as a person reads it: {score} is [count] while it is
  * typed, and an example number where it is only shown. */
 export const forTyping = line => fill(line, Object.fromEntries(Object.entries(PAGE.slots).map(([k, v]) => [k, `[${v}]`])));
 export const fromTyping = line => Object.entries(PAGE.slots).reduce((s, [k, v]) => s.replaceAll(`[${v}]`, `{${k}}`), line);
 export function forReading(line, game) {
   const n = game.numbers, t = game.trace;
-  return fill(line, {title: game.title, points: "…", goal: n.goal || "…", lives: n.lives, n: "…", of: t ? Math.min(t.round, t.items.length) : "…", it: PAGE.slots.it});
+  return fill(line, {title: game.title, score: "…", stage: "…", best: "…", time: "…", goal: n.goal || "…", lives: n.lives, n: "…", of: t ? Math.min(t.round, t.items.length) : "…", it: PAGE.slots.it});
 }
 export const partsOf = game => [game.parts.main, ...game.parts.also];
 export const pageName = (game, kind) => (game.trace && PAGE.pages_trace[kind]) || PAGE.pages[kind];

@@ -29,7 +29,7 @@ export function picture(game, name, size = 48) {
 let shape = PAGE.shapes[0], game = null, playing = null, screen, canvas, bar, said, hint, undo, redo, finger;
 
 export function setup({onUndo, onRedo}) {
-  const pickShape = h("select", {onchange: e => { shape = PAGE.shapes.find(s => s.key === e.target.value); open(); }},
+  const pickShape = h("select", {"aria-label": W.stage_on, onchange: e => { shape = PAGE.shapes.find(s => s.key === e.target.value); open(); }},
     PAGE.shapes.map(s => h("option", {value: s.key}, s.name)));
   undo = h("button", {type: "button", class: "btn", onclick: onUndo}, W.undo);
   redo = h("button", {type: "button", class: "btn", onclick: onRedo}, W.redo);

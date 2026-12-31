@@ -101,8 +101,6 @@ def check(game):
 def label_of(edits, was):
     """A version's label, from the change itself and never from what was said."""
     e, steps = edits[0], _steps(_path(edits[0]))
-    if steps[0] == "written_by":
-        return "read by an adult"
     named = {"title": "name", "words": "words", "word": "word", "picture": "picture", "label": "button"}
     what = next((named[s] for s in reversed(steps) if s in named), steps[-1])
     try:
@@ -154,6 +152,20 @@ class Replay(Talk):
 
     def _bar(self, note=None):
         d = self.data
+        step, of, do = 1, 0, "idea"
+        if self.talk:
+            asks = [q["id"] for q in d["talks"][self.talk]["questions"]]
+            of = len(asks) + 4
+            if self.asked:
+                step, do = asks.index(self.asked["id"]) + 2, "asking"
+            elif self.state in ("storyboard", "making"):
+                step, do = of - 2, "storyboard"
+            elif self.state in ("playing", "card"):
+                step, do = of - (self.state == "playing"), self.state
+            elif self.state != "cannot yet":
+                do = "wait"
+        if self.state == "care":
+            do = "wait"
         if not self.talk:
             says = d["ideas"]
         elif self.state == "care":
@@ -164,7 +176,7 @@ class Replay(Talk):
             says = []
         else:
             says = d["next"][self.main["main"]]
-        return {"text": note or d["bar"], "says": says,
+        return {"text": note or (d["bar"] if not self.talk else ""), "step": step, "of": of, "do": d["do"][do], "says": says,
                 "moments": d["moments"] if self.versions and self.state != "care" else []}
 
     def _budget(self):
@@ -362,6 +374,7 @@ class Replay(Talk):
         else:
             self._ask(None)
             self._say(t["ready"])
+            self._say(self.data["lines"]["adult_makes"])
             self._state("storyboard")
 
     def pick(self, question, pick, tapped=True):
@@ -377,7 +390,7 @@ class Replay(Talk):
                     self._first(name)
                 else:
                     self.start()
-                    self.emit("replay", **self._bar(self.data["unknown"]))
+                    self.emit("replay", **self._bar(self.data["later" if pick == "throw" else "unknown"]))
             elif question == "cannot" and pick == "yes":
                 self._first(self.talk)
             elif question == "cannot":
@@ -434,10 +447,8 @@ class Replay(Talk):
                 self._hear(text)
                 do(spoken=True)
                 return True
-        if re.fullmatch(r"(ok,? )?make it\W*", low):
-            self._hear(text)
-            self.make(spoken=True)
-            return True
+        if re.fullmatch(r"(ok,? )?(make it|(put|write) it on (a|the) card)\W*", low):
+            return only(lines["adult_presses"])
         way = re.search(r"\b(faster|slower)\b", low)
         if way and things:
             was = g["numbers"]["speed"]
@@ -498,12 +509,26 @@ class Replay(Talk):
     def redo(self, spoken=False):
         return self._back(1, "no_redo", "redone", spoken)
 
-    def make(self, spoken=False):
+    def read(self, paths):
+        with self.lock:
+            if not self.versions:
+                return
+            now = self._game()
+            for v in self.versions:         # the same words of an older version are read too
+                by = v["game"].get("written_by", {})
+                for p in paths:
+                    if by.get(p) == "model" and _at(v["game"], _steps(p)) == _at(now, _steps(p)):
+                        by[p] = "model, read by an adult"
+            self.emit("unread", paths=self._unread())
+
+    def _unread(self):
+        return [p for p, by in self._game().get("written_by", {}).items() if by == "model"]
+
+    def make(self):
         with self.lock:
             if not self.versions or self.state == "making":
                 return None
-            if not spoken:
-                self._hear("")
+            self._hear("")
             steps, what = [lambda: self._ask(None), lambda: self._state("making")], self.data["making"]
             for i, line in enumerate(what):
                 steps += [lambda i=i, line=line: self.emit("busy", what=line, done=i, of=len(what)), .5]
@@ -555,5 +580,7 @@ class Replay(Talk):
     def write_card(self, at):
         if at not in {c["at"] for c in self.data["cards"]} or not self.versions:
             raise Refused("card", "That card is not here any more.")
+        if self._unread():
+            raise Refused("card", "The adult has to read and tick what the AI wrote first.")
         time.sleep(0 if self.quick else 1.2)
         return "apps/%s" % self._game()["id"]

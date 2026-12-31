@@ -64,10 +64,30 @@ main{display:grid;gap:18px;padding:18px 20px 40px;max-width:1360px;margin:0 auto
 /* The first screen: one column, the question in the middle of it. */
 main[data-state=welcome]{max-width:760px;padding-top:4vh}
 @media (min-width:900px){
-  main:not([data-state=welcome],[data-state=care]){grid-template-columns:minmax(340px,5fr) 8fr}
-  main:not([data-state=welcome]) #talk{grid-row:1/9;position:sticky;top:18px}
-  #stage,#card,#board{grid-column:2}
+  main:not([data-state=welcome],[data-state=care]){grid-template-columns:minmax(0,1fr) 330px}
+  main:not([data-state=welcome]) #strip{grid-column:2;grid-row:1/9;position:sticky;top:18px;max-height:calc(100vh - 36px);overflow:auto}
+  #talk,#stage,#card,#board{grid-column:1} #stage{order:-1}
 }
+/* The talk and the game beside each other, so that an answer is seen at once. */
+@media (min-width:1180px){
+  main:not([data-state=welcome],[data-state=care]){grid-template-columns:minmax(0,10fr) minmax(0,11fr) 310px;grid-template-rows:auto 1fr}
+  main:not([data-state=welcome]) #strip{grid-column:3;grid-row:1/4}
+  #talk,#card{grid-column:1} #stage{grid-column:2;grid-row:1/3;order:0} #board{grid-column:1/3;grid-row:3}
+}
+
+/* What the adult holds: quiet, beside the game or under the talk. */
+#strip{outline:0;min-width:0;display:grid;gap:12px;background:var(--sunk);border:1px solid var(--line);border-radius:14px;padding:14px}
+#strip h2{font-size:15px;color:var(--muted)} #strip>:empty{display:none} #strip .btn.main{width:100%}
+.waiting{border:2px solid var(--dot);border-radius:12px;background:var(--surface);padding:11px 13px;display:grid;gap:8px} .waiting>p:first-child{font-weight:650}
+.waiting ul{list-style:none;display:grid;gap:8px} .waiting li{border-top:1px solid var(--line);padding-top:8px;overflow-wrap:anywhere} .waiting .row{justify-content:space-between}
+.waiting label{display:flex;gap:8px;align-items:center;font-weight:650;min-height:44px;cursor:pointer} .waiting input{width:22px;height:22px;accent-color:var(--good)}
+.link{border:0;background:none;color:var(--link);text-decoration:underline;padding:4px 0;min-height:36px;cursor:pointer;text-align:left}
+#here{border-top:1px solid var(--line);padding-top:8px;font-size:14px;display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center} #here p{flex:1 1 100%;font-weight:650} #here .yes{color:var(--good)}
+
+/* The adult's word, before anything else. */
+#gate{outline:0;max-width:640px;margin:4vh auto;padding:0 20px 30px;display:grid;gap:14px} #gate h2{font-size:28px} #gate>p{font-size:18px}
+#gate ul{display:grid;gap:7px;padding-left:22px}
+#gate label{display:flex;gap:14px;align-items:center;background:var(--surface);border:2px solid var(--edge);border-radius:12px;padding:12px 16px;min-height:60px;font-size:18px;font-weight:650;cursor:pointer} #gate label:has(:checked){border-color:var(--good);background:var(--good-soft)} #gate input{flex:none;width:26px;height:26px;margin:0;accent-color:var(--good)}
 
 .m,.p{border-radius:12px;padding:9px 14px;overflow-wrap:anywhere}
 .m{background:var(--note);border:1.5px solid var(--note-edge);border-bottom-left-radius:3px;font-size:17px;white-space:pre-line}
@@ -88,6 +108,7 @@ main[data-state=welcome] .m:last-child{font-size:24px}
 @keyframes turn{to{transform:rotate(1turn)}}
 
 #picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#picks.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 #picks.two{grid-template-columns:1fr 1fr}
 #picks>p{grid-column:1/-1;font-weight:650}
 .pick{border:2px solid var(--edge);border-radius:12px;background:var(--surface);padding:7px;font-weight:650;line-height:1.2;cursor:pointer;display:flex;flex-direction:column;gap:7px;align-items:stretch;justify-content:center;min-height:64px;text-align:center}
@@ -165,7 +186,7 @@ main[data-state=welcome] .m:last-child{font-size:24px}
 .gauge{height:16px;border-radius:8px;background:var(--sunk);border:1px solid var(--edge);overflow:hidden;margin:6px 0} .gauge div{height:100%;background:var(--act);border-right:2px solid var(--act-edge)}
 
 #card ol{display:grid;gap:12px;padding-left:26px;margin:12px 0} #card{padding:16px}
-#card li>.btn{margin-left:10px}
+#card li>.btn{margin-left:10px} #card-read{display:grid;gap:8px;margin-top:12px} #card-first{font-weight:650}
 #told{width:max-content;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:8;max-width:min(560px,calc(100vw - 24px));display:flex;gap:12px;align-items:center;background:var(--ink);color:var(--surface);border-radius:12px;padding:8px 14px;font-weight:600;box-shadow:0 6px 20px var(--shade)}
 #told:empty{display:none} #told .btn{color:var(--ink);min-height:36px}
 
@@ -188,7 +209,7 @@ dialog>header{display:flex;gap:12px;align-items:flex-start;justify-content:space
   .m:last-child{font-size:18px} main[data-state=welcome] .m:last-child{font-size:21px}
   #replay{padding:6px 12px} #mic svg{width:58px;height:58px;padding:13px}
   .sbar .gap{display:none}
-  main[data-state=card] #stage{order:3!important;position:static!important}
+  main[data-state=card] #stage{position:static!important} #picks.four{grid-template-columns:1fr 1fr} #gate{margin:2vh auto;padding:0 14px 24px} #gate h2{font-size:23px} #gate>p,#gate label{font-size:16px}
   .strip{grid-template-columns:repeat(2,1fr)} #told{bottom:8px}
 }
 

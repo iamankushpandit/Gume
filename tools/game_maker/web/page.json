@@ -4,7 +4,7 @@
   "name": "Braino Game Maker",
   "tagline": "Say an idea. Play it. Put it on a card.",
   "skip": "Skip to the talk",
-  "new": "New game", "adult": "For the adult", "voice": "Voice", "voice_on": "Voice on", "voice_off": "Voice off", "voice_play": "Hear it",
+  "new": "New game", "voice_on": "Voice on", "voice_off": "Voice off", "voice_play": "Hear it",
   "hold": "Hold to talk", "listening": "Listening. Let go when you are done.", "latched": "Listening. Press again when you are done.", "hearing": "One moment.",
   "mic_no": "This computer cannot hear just now. Type it or tap a picture.",
   "mic_rest": "The talk button rests for this one question. It is back for the next.",
@@ -20,7 +20,8 @@
   "looking": "You are looking at one screen.", "play_again": "Play from the start",
   "whole": "The whole game", "so_far": "Your game so far", "press": "Press anything to change it.",
   "save": "Save", "close": "Close", "out": "Take it out", "earlier": "Move earlier", "later": "Move later", "add": "Add", "none": "None",
-  "model": "written by the model",
+  "model": "written by the AI, not read yet",
+  "ask_player": "Ask your player:",
   "slots": "The words in [ ] turn into numbers while somebody plays.",
   "saved": "Saved as version {n}: {label}. Nothing else changed.",
   "versions": "Every change is kept", "version_now": "now",
@@ -52,8 +53,8 @@
  "pages": {"start": "Start", "play": "Play", "right": "After a right one", "wrong": "After a wrong one", "between": "Between stages", "end": "Won", "lost": "Lost"},
  "pages_trace": {"play": "Trace", "right": "After each letter", "end": "End"},
  "page_button": "Button",
- "slots": {"title": "name", "points": "count", "goal": "goal", "lives": "hearts", "n": "number", "of": "how many", "it": "letter"},
- "early": ["screens", "parts", "versions"],
+ "slots": {"title": "name", "score": "count", "goal": "goal", "lives": "hearts", "stage": "stage", "best": "best", "time": "clock", "n": "number", "of": "how many", "it": "letter"},
+ "early": ["screens", "names", "parts", "versions"],
  "whole": ["screens", "parts", "numbers", "names", "look", "sounds", "versions", "plays"],
  "titles": {"screens": "Every screen", "numbers": "Numbers", "names": "Name and words", "look": "Colours", "sounds": "Sounds", "plays": "Where it plays"},
  "part_names": {"choose": "questions to answer", "trace": "tracing", "move": "things that move", "board": "a board to walk on", "cards": "pairs to find", "story": "a story with choices", "beat": "a beat to follow", "sort": "sorting"},
@@ -127,11 +128,32 @@
    "lists": []
   }
  },
+ "gate": {
+  "title": "First, a word to the adult",
+  "lead": "You make a game for Braino here together: the young player has the ideas, and you run it.",
+  "facts": [
+   "A computer program with a small AI writes parts of the game. It can be wrong, and it does not replace you.",
+   "You read every word it writes before the game goes on a card.",
+   "Nothing you two say or type leaves this computer."
+  ],
+  "adult": "I am an adult, 18 or older.",
+  "staying": "I am here, and I stay with the young player the whole time.",
+  "start": "Start", "again": "Go on", "both": "Tick both to start.",
+  "honest": "This page cannot check anybody's age. It asks for no name and no date, and keeps none.",
+  "nobody": "No adult is here", "fetch": "Then please fetch an adult first. I'll wait.", "came": "An adult is here now",
+  "rested": "Is the adult still here?", "rested_lead": "The game waits just as it was. Please say it once more."
+ },
+ "strip": {
+  "title": "For the adult", "here": "An adult is here", "leave": "I am leaving",
+  "more": "Every word, and what is kept",
+  "waiting": ["The AI wrote 1 line. Please read it.", "The AI wrote {n} lines. Please read them."], "rest": "and {n} more, after these",
+  "tick": "I have read it", "change": "Change it", "left": ["1 line left to read.", "{n} lines left to read."], "all": "Every word is read.", "most": 3
+ },
  "adult": {
   "title": "For the adult",
   "lead": "You are the editor of everything a young player will read.",
   "order": ["words", "plays", "kept", "console"],
-  "words": {"title": "Every word a player will read", "none": "The model wrote none of it.", "count": ["1 line was written by the model on this computer and is not read by an adult yet.", "{n} lines were written by the model on this computer and are not read by an adult yet."], "tick": "I have read it", "read": "Read by an adult", "later": "A card can be written before that. The card page then says how many lines nobody has read.", "groups": {"names": "On the console's home screen", "pages": "On the screens", "parts": "In the game"}},
+  "words": {"title": "Every word a player will read", "none": "The AI wrote none of it.", "count": ["The AI wrote 1 line that no adult has read yet.", "The AI wrote {n} lines that no adult has read yet."], "read": "Read by an adult", "groups": {"names": "On the console's home screen", "pages": "On the screens", "parts": "In the game"}},
   "plays": {"title": "Where it plays, and the room it takes", "room": "Room on the smallest board"},
   "kept": {"title": "What this computer kept, and what it did not", "rows": [["Kept", "the game and each of its versions, on this computer only."], ["Not kept", "any sound; anything that was said or typed in the talk; any name, age, school or place."], ["Sent anywhere", "nothing. The page answers on this computer alone."]]},
   "console": {"title": "The card and the console", "text": "The game goes onto a microSD card as one small folder. On the console, the administrator gives a card's game to a player in that player's games list, behind the PIN. Guest is given none."}
@@ -144,8 +166,8 @@
   "goes": "It goes into {at}. Nothing else on the card is touched.",
   "put": "Take the card out and put it in the console.",
   "console": "On the console: open Profiles, press Edit, enter the administrator's PIN, and tick {title} in the player's games list. Guest is not given games from a card.",
-  "unread": ["1 line written by the model has not been read by an adult.", "{n} lines written by the model have not been read by an adult."],
+  "first": "First the adult reads and ticks this. Then Write can be pressed.",
   "room": "Room on the smallest board"
  },
- "replay": {"moments": "Other moments", "about": "Replay"}
+ "replay": {"step": "Step {step} of {of}", "one": "Step 1", "moments": "Other moments", "about": "Replay"}
 }

@@ -27,6 +27,21 @@ export async function edit(edits, back) {
   saved();                               // the version itself may have come first
   return true;
 }
+/* Opens what a line of the adult's strip is about. On the card page the whole
+ * game is not shown, so the page goes back to it first. */
+let wanted = null;
+export function openAt(path) {
+  wanted = path.replace(/^(\/pages\/\d+).*/, "$1").replace(/^(\/\w+\/(?:items|things|pairs|scenes|bins)\/\d+).*/, "$1");
+  if ($("adult").open) $("adult").close();
+  if (state === "card") post("/api/talk/press", {what: "back"}); else reach();
+}
+function reach() {
+  const el = wanted && !$("board").hidden && $("board").querySelector(`[data-key="${CSS.escape(wanted)}"]`);
+  if (!el) return;
+  wanted = null;
+  if (el.getAttribute("aria-expanded") !== "true") el.click();
+  ($("board").querySelector(".edit") || el).scrollIntoView({block: "center"});
+}
 let told = 0, focusNext = null;
 const undoButton = () => h("button", {type: "button", class: "btn", onclick: () => post("/api/talk/undo")}, W.undo);
 
@@ -264,6 +279,7 @@ export function update(s) {
   if (open && was !== game) open = null;
   draw();
   saved();
+  reach();
 }
 function saved() {
   const v = told && told === now && versions.find(x => x.n === now);

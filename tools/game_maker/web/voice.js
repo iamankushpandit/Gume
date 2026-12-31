@@ -66,6 +66,8 @@ export function setup() {
   b.addEventListener("contextmenu", e => e.preventDefault());
 }
 const words = t => { $("mic-words").textContent = t; };
+/* No adult is here: the microphone is let go and what it had is dropped. */
+export function stop() { hush(); if (wanted) drop(); }
 export function allow(hearing, rests) {
   can = hearing;
   const no = !hearing || rests;

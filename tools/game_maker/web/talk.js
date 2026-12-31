@@ -10,12 +10,13 @@
 /* The talk: what was heard, what the maker says, the picture buttons, and the
  * one stream of events everything on the page comes from. */
 
-import {$, h, PAGE, W, post, put, redraw, untell} from "/common.js";
+import {$, h, PAGE, W, fill, post, put, redraw, unread, untell} from "/common.js";
 import * as stage from "/stage.js";
 import * as board from "/board.js";
 import * as adult from "/adult.js";
 import * as card from "/card.js";
 import * as voice from "/voice.js";
+import * as gate from "/gate.js";
 
 /* Everything the page knows. All of it came from the server, so a reload loses
  * nothing but the sound. */
@@ -69,15 +70,15 @@ function show(p) {
   return h("span", {class: "show" + (s.pic && s.words ? " both" : ""), "aria-hidden": "true"}, s.pic ? stage.picture(S.game, s.pic, 64) : null, s.words ? h("span", {class: hand ? "hand" : null}, s.words) : null);
 }
 function picks() {
-  const el = $("picks"), q = S.question, key = JSON.stringify([q, S.state === "not understood" && S.n, S.away]);
+  const el = $("picks"), q = S.question, key = JSON.stringify([q, S.state === "asking", S.state === "not understood" && S.n, S.away]);
   if (el.dataset.of === key) return;
   el.dataset.of = key;
   const inside = el.contains(document.activeElement);
   demos.forEach(d => d.close()); demos = [];
   const all = q?.picks || [];
-  el.className = (S.state === "not understood" && S.n > 1 || S.away > 2) && all.some(p => p.show) ? "large" : all.length === 2 ? "two" : "";
+  el.className = (S.state === "not understood" && S.n > 1 || S.away > 2) && all.some(p => p.show) ? "large" : ["", "", "two", "", "four"][all.length] || "";
   el.setAttribute("aria-label", q?.text || W.not_sure);
-  el.replaceChildren(...(S.state === "welcome" ? [h("p", {}, W.not_sure)] : []), ...all.map(p => {
+  el.replaceChildren(...(S.state === "welcome" ? [h("p", {}, W.not_sure)] : S.state === "asking" ? [h("p", {class: "muted"}, W.ask_player)] : []), ...all.map(p => {
     const look = show(p);
     return h("button", {type: "button", class: "pick" + (look ? "" : " word"), "aria-pressed": "false", onclick: e => {
       if (pressed === q.id) return;
@@ -107,10 +108,10 @@ const ACTIONS = {
 
 function replay() {
   const r = S.replay, el = $("replay");
-  el.hidden = !r;
-  if (!r) return;
+  el.hidden = !r || S.state === "care";
+  if (el.hidden) return;
   const say = text => h("button", {type: "button", "data-key": text, onclick: () => { voice.hush(); post("/api/talk/text", {text}); }}, "“" + text + "”");
-  redraw(el, h("p", {}, r.text), r.says.map(s => say(s.text ?? s)),
+  redraw(el, h("p", {}, h("b", {}, r.of ? fill(PAGE.replay.step, r) : PAGE.replay.one), " ", r.text, " ", r.do), r.says.map(s => say(s.text ?? s)),
     r.moments.length ? h("details", {}, h("summary", {}, PAGE.replay.moments), h("div", {}, r.moments.map(m => h("button", {type: "button", onclick: e => { e.currentTarget.closest("details").open = false; post("/api/talk/text", {text: m.text}); }}, h("b", {}, m.about), h("br"), "“" + m.text + "”")))) : null);
 }
 
@@ -119,13 +120,13 @@ function replay() {
 function draw() {
   const care = S.state === "care";
   $("main").dataset.state = S.state;
-  $("talk").hidden = care; $("care").hidden = !care;
+  $("talk").hidden = $("strip").hidden = care; $("care").hidden = !care;
   if (care) redraw($("care"), h("p", {}, S.says.at(-1)?.text || ""), button(W.go_on, press("go on")));
   stage.pause(care);
   if (care) { $("stage").hidden = true; untell(); }
   turn(); picks();
   redraw($("actions"), (ACTIONS[S.state] || (() => []))());
-  $("adult-open").hidden = $("new").hidden = !S.game || care;
+  $("new").hidden = !S.game || care;
   $("kept").hidden = !["welcome", "asking", "understanding"].includes(S.state);
   const rests = S.state === "not understood" && S.n > 1;
   voice.allow(S.replay && !S.hearing ? () => { const t = S.replay.says[0]; if (t) post("/api/talk/text", {text: t.text ?? t}); } : S.hearing, rests);
@@ -146,6 +147,7 @@ const on = {
                       versions: d.versions, budget: d.budget, hearing: d.hearing, replay: d.replay, away: 0});
     steps = [];
     voice.hush();
+    if (!d.says.some(s => s.n >= last)) last = 0;      // the game maker was started again
     d.says.forEach(s => { if (s.n > last) voice.say(last = s.n); });
     stage.show(S.game, true);
     draw();
@@ -164,6 +166,9 @@ const on = {
   away(d) { S.away = d.n; },
   cannot() {}, care() {}, left_out() {},
   replay(d) { S.replay = d; },
+  unread(d) {                          // in place: a form that is open stays open
+    unread(S.game).filter(k => !d.paths.includes(k)).forEach(k => { S.game.written_by[k] = "model, read by an adult"; });
+  },
   async version(d) {
     if (!S.versions.some(v => v.n === d.n)) S.versions = [...S.versions, {n: d.n, label: d.label}];
     const first = !S.game;
@@ -178,11 +183,35 @@ function change(d) {
   S.game = structuredClone(S.game);
   put(S.game, d.path, d.value);
 }
-const stream = new EventSource("/api/talk/events");
-for (const [name, act] of Object.entries(on)) stream.addEventListener(name, e => { act(JSON.parse(e.data)); soon(); });
-let lost;
-stream.onopen = () => { clearTimeout(lost); $("lost").hidden = true; };
-stream.onerror = () => { clearTimeout(lost); lost = setTimeout(() => { $("lost").hidden = false; }, 1500); };
+let stream = null, lost;
+const found = () => { clearTimeout(lost); lost = 0; $("lost").hidden = true; };
+const gone = () => { lost ||= setTimeout(() => { $("lost").hidden = false; }, 1500); };
+function listen() {
+  $("main").hidden = $("voice").hidden = false;
+  stream = new EventSource("/api/talk/events");
+  for (const [name, act] of Object.entries(on)) stream.addEventListener(name, e => { act(JSON.parse(e.data)); soon(); });
+  stream.addEventListener("rest", () => begin());
+  stream.onopen = found;
+  stream.onerror = () => { gone(); if (stream.readyState === EventSource.CLOSED) setTimeout(begin, 1000); };
+}
+
+/* Nothing of the talk is asked for before an adult has said to be here; the
+ * server would refuse it. The same when nobody has touched it for long. */
+async function begin() {
+  stream?.close(); stream = null;
+  let is;
+  try { is = await (await fetch("/api/adult")).json(); found(); } catch { gone(); setTimeout(begin, 1500); return; }
+  if (is.here) { gate.shut(); if (!stream) listen(); return; }
+  voice.stop(); stage.pause(true); untell(); $("adult").close();
+  $("main").hidden = $("replay").hidden = $("new").hidden = $("voice").hidden = true;
+  gate.open(is.game, begin);
+}
+addEventListener("no-adult", () => { if ($("gate").hidden) begin(); });
+let touched = 0;
+for (const kind of ["pointerdown", "keydown"]) addEventListener(kind, () => {
+  if (!stream || performance.now() - touched < 60000) return;
+  touched = performance.now(); post("/api/adult/touch");
+}, true);
 
 /* ---- typing, and the buttons at the top ---- */
 
@@ -194,10 +223,9 @@ $("answer").addEventListener("submit", e => {
   post("/api/talk/text", {text});
 });
 $("new").onclick = () => { voice.hush(); post("/api/talk/start"); $("typed").focus(); };
-$("adult-open").onclick = () => adult.open();
-const voiceWords = () => { $("voice").textContent = voice.speaking() ? W.voice_on : W.voice_off; $("voice").setAttribute("aria-pressed", String(voice.speaking())); };
+const voiceWords = () => { $("voice").textContent = voice.speaking() ? W.voice_on : W.voice_off; };
 $("voice").onclick = () => { voice.setSpeaking(!voice.speaking()); voiceWords(); };
-$("voice").setAttribute("aria-label", W.voice);
 voiceWords();
 voice.setup();
 stage.setup({onUndo: () => post("/api/talk/undo"), onRedo: () => post("/api/talk/redo")});
+begin();

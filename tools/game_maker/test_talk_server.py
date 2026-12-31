@@ -19,6 +19,7 @@ import http.client
 import json
 import sys
 import threading
+import time
 import unittest
 from pathlib import Path
 
@@ -30,10 +31,14 @@ import talk_server  # noqa: E402
 
 
 class Base(unittest.TestCase):
+    adult = True
+
     def setUp(self):
         self.server = talk_server.Server(replay.Replay(quick=True), 0)
         self.port = self.server.server_address[1]
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        if self.adult:
+            self.server.adult.says(True, True)
 
     def tearDown(self):
         self.server.shutdown()
@@ -105,6 +110,62 @@ class WhoIsAnswered(Base):
             self.assertEqual(self.ask("GET", path)[0], 404, path)
 
 
+class AnAdultFirst(Base):
+    """Nothing of the talk is answered before an adult's word, or after it ends."""
+
+    adult = False
+    ASKED = (("GET", "/api/talk/events", None), ("GET", "/api/say/1.wav", None), ("GET", "/api/cards", None),
+             ("GET", "/api/game/dragonstars/1/description.json", None), ("GET", "/api/anything", None),
+             ("POST", "/api/talk/start", {}), ("POST", "/api/talk/text", {"text": "a dragon"}),
+             ("POST", "/api/talk/pick", {"question": "start", "pick": "catch"}), ("POST", "/api/talk/press", {"what": "card"}),
+             ("POST", "/api/talk/edit", {"edits": [{"set": "/title", "to": "x"}]}), ("POST", "/api/talk/read", {"paths": ["/title"]}),
+             ("POST", "/api/talk/undo", {}), ("POST", "/api/talk/make", {}), ("POST", "/api/card", {"at": "E:"}))
+
+    def nothing_answers(self):
+        for method, path, body in self.ASKED:
+            code, said, _ = self.ask(method, path, body)
+            self.assertEqual((code, json.loads(said).get("adult")), (403, True), path)
+        self.assertEqual(self.ask("POST", "/api/talk/hear", b"\0\0", kind="audio/pcm")[0], 403)
+        self.assertEqual(self.server.talk.state, "welcome")
+
+    def here(self):
+        return json.loads(self.ask("GET", "/api/adult")[1])["here"]
+
+    def test_nothing_before_the_word_and_everything_after(self):
+        self.nothing_answers()
+        for less in ({}, {"adult": True}, {"staying": True}, {"adult": True, "staying": False}, {"adult": "yes", "staying": 1}):
+            self.assertFalse(self.post("/api/adult", **less)["here"], less)
+        self.post("/api/adult/touch")               # touching it is not the word
+        self.nothing_answers()
+        self.assertTrue(self.post("/api/adult", adult=True, staying=True)["here"])
+        self.assertEqual(self.ask("GET", "/api/cards")[0], 200)
+        self.post("/api/adult", adult=False)        # "I am leaving"
+        self.nothing_answers()
+
+    def test_another_site_cannot_say_it(self):
+        self.assertEqual(self.ask("POST", "/api/adult", {"adult": True, "staying": True}, Origin="https://site.example")[0], 403)
+        self.assertFalse(self.here())
+
+    def test_it_ends_when_nobody_touches_it(self):
+        self.server.adult.rest = .6
+        self.post("/api/adult", adult=True, staying=True)
+        line = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        line.request("GET", "/api/talk/events")
+        for _ in range(4):
+            time.sleep(.3)
+            self.post("/api/adult/touch")
+            self.assertTrue(self.here())
+        self.assertIn(b"event: rest", line.getresponse().read())        # the open page is told, and let go
+        line.close()
+        self.nothing_answers()
+
+    def test_it_ends_when_the_page_was_closed(self):
+        self.post("/api/adult", adult=True, staying=True)
+        self.server.adult.CLOSED = .1
+        time.sleep(.2)
+        self.assertFalse(self.here())
+
+
 class ATalk(Base):
     """Everything over HTTP, and the events as a page reads them."""
 
@@ -156,9 +217,16 @@ class ATalk(Base):
         self.assertEqual([p["kind"] for p in g["pages"]], ["start", "play", "end", "lost"])
         self.post("/api/talk/make")
         self.until("state", name="playing")
+        self.post("/api/talk/text", text="Put it on the card!")      # said is not pressed
+        self.until("say")
+        self.assertEqual(self.server.talk.state, "playing")
         self.post("/api/talk/press", what="card")
         self.until("state", name="card")
         card = json.loads(self.ask("GET", "/api/cards")[1])["cards"][0]
+        self.assertTrue(self.post("/api/card", at=card["at"])["refused"], "written with a word nobody has read")
+        self.post("/api/talk/read", paths=["/title", "/no/such/place"])
+        self.assertEqual(self.until("unread")["paths"], [])
+        self.assertEqual(self.game(), dict(g, written_by={"/title": "model, read by an adult"}))
         self.assertEqual(self.post("/api/card", at=card["at"])["at"], "apps/" + g["id"])
         self.assertTrue(self.post("/api/card", at="Z:")["refused"])
 

@@ -7,13 +7,13 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
-/* The adult's page: every word a player will read on one sheet, what the model
- * wrote marked until somebody has read it, and what this computer keeps. */
+/* The adult's part: what waits to be read, beside the game the whole time, and
+ * every word a player will read on one sheet, with what this computer keeps. */
 
-import {$, h, PAGE, W, at, count, forReading, pageName, partsOf, redraw, wrote} from "/common.js";
-import {edit, gauge} from "/board.js";
+import {$, h, PAGE, W, at, count, fill, forReading, pageName, partsOf, post, redraw, tell, unread, wrote} from "/common.js";
+import {gauge, openAt} from "/board.js";
 
-const A = PAGE.adult;
+const A = PAGE.adult, T = PAGE.strip;
 let S = null;
 
 /* [group, [[path, words]]] of everything a player reads. */
@@ -29,16 +29,40 @@ export function everyWord(game) {
     [A.words.groups.parts, inside]
   ].filter(([, all]) => all.length);
 }
-export const unread = game => everyWord(game).flatMap(([, all]) => all).filter(x => wrote(game, x.path)?.by === "model").length;
+
+async function read(key, box) {
+  const got = await post("/api/talk/read", {paths: [key]});
+  if (got.refused) return tell(got.why);
+  const n = unread(S.game).filter(k => k !== key).length;
+  tell(n ? count(T.left, n) : T.all);
+  setTimeout(() => (box.querySelector("input[type=checkbox]") || box.closest("[tabindex]") || box).focus({preventScroll: true}), 60);
+}
+const tick = (key, box) => h("label", {}, h("input", {type: "checkbox", "data-key": "read" + key, onchange: e => { e.target.disabled = true; read(key, $(box)); }}), T.tick);
+
+/* The next few lines nobody has read, each to be ticked or changed right there. */
+export function waiting(box) {
+  const keys = unread(S.game), all = everyWord(S.game).flatMap(([, x]) => x);
+  if (!keys.length) return null;
+  const shown = keys.slice(0, T.most).map(k => [k, all.filter(x => wrote(S.game, x.path)?.key === k)]);
+  return h("div", {class: "waiting"}, h("p", {}, h("span", {class: "dot"}), " ", count(T.waiting, keys.length)), h("ul", {}, shown.map(([k, lines]) =>
+    h("li", {}, h("b", {}, lines.map(x => x.text).join(" · ") || String(at(S.game, k))), h("span", {class: "row"}, tick(k, box), h("button", {type: "button", class: "link", "data-key": "change" + k, onclick: () => openAt(k)}, T.change))))),
+    keys.length > T.most ? h("p", {class: "small muted"}, fill(T.rest, {n: keys.length - T.most})) : null);
+}
+function strip() {
+  $("strip-title").textContent = T.title;
+  redraw($("waiting"), S.state === "card" || !S.game ? null : waiting("waiting"));
+  redraw($("here"), h("p", {}, h("span", {class: "yes", "aria-hidden": "true"}, "✓"), " ", T.here), S.game ? h("button", {type: "button", class: "link", "data-key": "more", onclick: open}, T.more) : null,
+    h("button", {type: "button", class: "link", "data-key": "leave", onclick: () => post("/api/adult", {adult: false}).then(() => dispatchEvent(new Event("no-adult")))}, T.leave));
+}
 
 const parts = {
   words() {
-    const g = S.game, n = unread(g), ticked = new Set();
+    const g = S.game, n = unread(g).length, ticked = new Set();
     return [h("p", {}, n ? [h("span", {class: "dot"}), " ", count(A.words.count, n)] : A.words.none), everyWord(g).map(([name, all]) => [h("h4", {}, name), h("ul", {class: "read"}, all.map(x => {
       const w = wrote(g, x.path), model = w?.by === "model";
-      const tick = model && !ticked.has(w.key) ? (ticked.add(w.key), h("label", {}, h("input", {type: "checkbox", "data-key": w.key, onchange: () => edit([{set: "/written_by/" + w.key.replaceAll("/", "~1"), to: "model, read by an adult"}])}), A.words.tick)) : null;
-      return h("li", {class: model ? "model" : null}, h("span", {}, model ? h("span", {class: "dot", role: "img", "aria-label": W.model}) : null, " ", x.text), w?.by.endsWith("adult") ? h("span", {class: "small muted"}, " ✓ " + A.words.read) : null, tick);
-    }))]), n ? h("p", {class: "small muted", style: "margin-top:10px"}, A.words.later) : null];
+      const box = model && !ticked.has(w.key) ? (ticked.add(w.key), tick(w.key, "adult")) : null;
+      return h("li", {class: model ? "model" : null}, h("span", {}, model ? h("span", {class: "dot", role: "img", "aria-label": W.model}) : null, " ", x.text), w?.by.endsWith("adult") ? h("span", {class: "small muted"}, " ✓ " + A.words.read) : null, box);
+    }))])];
   },
   plays: () => [h("p", {}, S.budget?.plays), gauge()],
   kept: () => h("dl", {class: "facts"}, A.kept.rows.flatMap(([a, b]) => [h("dt", {}, a), h("dd", {}, b)])),
@@ -49,4 +73,4 @@ function draw() {
     h("div", {class: "sheet"}, A.order.map(k => h("section", {class: "box"}, h("h3", {}, A[k].title), parts[k]()))));
 }
 export function open() { draw(); $("adult").showModal(); }
-export function update(s) { S = s; if ($("adult").open) draw(); }
+export function update(s) { S = s; strip(); if ($("adult").open) draw(); }

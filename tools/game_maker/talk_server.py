@@ -13,7 +13,8 @@
 
 It listens on 127.0.0.1 and nowhere else. A request must name this computer as
 its host, and one that a page of another site sent is refused, whatever it
-asks. The page learns everything of a turn from one stream of events; what the
+asks. Nothing of the talk, the model, the sound or the game is answered until an
+adult has said to be one, to be there and to stay (Adult, below). The page learns everything of a turn from one stream of events; what the
 person does comes in as small posts that only say what was done. The talk
 itself is an object with the calls of talk_api.Talk.
 """
@@ -25,6 +26,7 @@ import queue
 import re
 import sys
 import threading
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -48,6 +50,42 @@ GAME_FILE = re.compile(r"/api/game/([a-z][a-z0-9]{1,14})/([0-9]{1,5}|pick-[a-z0-
 RULES = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; "
          "media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; "
          "base-uri 'none'; form-action 'none'; object-src 'none'")
+
+
+class Adult:
+    """The word of an adult who is there: of age, and staying the whole time.
+
+    It is a yes in this program's memory and nothing else: no name, no date, no
+    number, and it proves no age. It ends when nobody has touched or said
+    anything for `rest` seconds, when no page has been open for a minute, when
+    the adult says to be leaving, and with the program."""
+
+    CLOSED = 60
+
+    def __init__(self, rest=20 * 60):
+        self.rest, self.lock, self.pages = rest, threading.Lock(), 0
+        self.touched = self.left = None
+
+    def here(self):
+        with self.lock:
+            now = time.monotonic()
+            if self.touched is not None and (now - self.touched > self.rest or
+                                             not self.pages and now - self.left > self.CLOSED):
+                self.touched = None
+            return self.touched is not None
+
+    def says(self, adult, staying):
+        with self.lock:
+            self.touched = self.left = time.monotonic() if adult is True and staying is True else None
+
+    def touch(self):
+        if self.here():
+            with self.lock:
+                self.touched = time.monotonic()
+
+    def page(self, by):
+        with self.lock:
+            self.pages, self.left = self.pages + by, time.monotonic()
 
 
 class Stream:
@@ -134,10 +172,22 @@ class Handler(BaseHTTPRequestHandler):
         self._send(403, {"error": "This page only answers this computer."})
         return False
 
+    def _adult(self):
+        """Is the adult here? Refuses what was asked if not."""
+        if self.server.adult.here():
+            return True
+        self._body(0)
+        self._send(403, {"error": "An adult has to be here first.", "adult": True})
+        return False
+
     def do_GET(self):
         if not self._ours():
             return None
         talk, path = self.server.talk, unquote(urlparse(self.path).path)
+        if path == "/api/adult":
+            return self._send(200, {"here": self.server.adult.here(), "game": bool(talk.now()["version"])})
+        if path.startswith("/api/") and not self._adult():
+            return None
         if path == "/api/talk/events":
             return self._events()
         if path == "/api/cards":
@@ -160,20 +210,25 @@ class Handler(BaseHTTPRequestHandler):
     def _events(self):
         self._headers(200, "text/event-stream")
         page, now = self.server.stream.join()
-        name, data = "now", now
+        name, data, adult = "now", now, self.server.adult
+        adult.page(1)
         try:
             while True:
+                if not adult.here():
+                    self.wfile.write(b"event: rest\ndata: {}\n\n")
+                    return
                 piece = ": here\n\n" if name is None else \
                     "event: %s\ndata: %s\n\n" % (name, json.dumps(data, ensure_ascii=False))
                 self.wfile.write(piece.encode("utf-8"))
                 self.wfile.flush()
                 try:
-                    name, data = page.get(timeout=10)
+                    name, data = page.get(timeout=min(10, adult.rest / 2))
                 except queue.Empty:
                     name = None
         except OSError:
             pass                            # the page was closed
         finally:
+            adult.page(-1)
             self.server.stream.leave(page)
 
     def do_POST(self):
@@ -181,6 +236,10 @@ class Handler(BaseHTTPRequestHandler):
             return None
         talk, path = self.server.talk, urlparse(self.path).path
         kind = self.headers.get("Content-Type", "").split(";")[0].strip()
+        if not path.startswith("/api/adult"):
+            if not self._adult():
+                return None
+            self.server.adult.touch()
         if path == "/api/talk/hear":
             sound = self._body(MOST_SOUND)
             if kind != "audio/pcm" or not sound:
@@ -206,7 +265,16 @@ class Handler(BaseHTTPRequestHandler):
     def _act(self, talk, path, asked):
         def word(key, most):
             return str(asked.get(key) or "")[:most]
-        if path == "/api/talk/start":
+        if path == "/api/adult":
+            adult = self.server.adult
+            adult.says(asked.get("adult"), asked.get("staying"))
+            here = adult.here()
+            if not here:
+                self.server.stream.emit("rest")
+            return self._send(200, {"here": here})
+        if path == "/api/adult/touch":
+            self.server.adult.touch()
+        elif path == "/api/talk/start":
             talk.start(word("game", 15) or None)
         elif path == "/api/talk/text":
             talk.text(word("text", 400))
@@ -214,6 +282,12 @@ class Handler(BaseHTTPRequestHandler):
             talk.pick(word("question", 24), word("pick", 24))
         elif path == "/api/talk/press":
             talk.press(word("what", 24))
+        elif path == "/api/talk/read":
+            paths = asked.get("paths")
+            if not isinstance(paths, list) or not 0 < len(paths) <= MOST_EDITS or \
+                    not all(isinstance(p, str) for p in paths):
+                return self._send(400, {"error": "no paths"})
+            talk.read(paths)
         elif path == "/api/talk/edit":
             edits = asked.get("edits")
             if not isinstance(edits, list) or not 0 < len(edits) <= MOST_EDITS or \
@@ -236,8 +310,9 @@ class Server(ThreadingHTTPServer):
     daemon_threads = True
     request_queue_size = 64                 # the page asks for all of its files at once
 
-    def __init__(self, talk, port):
+    def __init__(self, talk, port, rest=20 * 60):
         super().__init__(("127.0.0.1", port), Handler)
+        self.adult = Adult(rest)
         self.talk, self.stream = talk, Stream(talk)
 
 

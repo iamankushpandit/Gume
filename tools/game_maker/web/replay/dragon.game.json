@@ -31,7 +31,7 @@
   {
    "kind": "play",
    "words": [
-    "Stars {points} of {goal}"
+    "Stars {score} of {goal}"
    ],
    "buttons": []
   },
@@ -39,7 +39,7 @@
    "kind": "end",
    "picture": "dragon",
    "words": [
-    "You caught {points} stars!"
+    "You caught {score} stars!"
    ],
    "buttons": [
     {
@@ -53,7 +53,7 @@
    "picture": "rain_cloud",
    "words": [
     "The rain won.",
-    "You caught {points} stars."
+    "You caught {score} stars."
    ],
    "buttons": [
     {

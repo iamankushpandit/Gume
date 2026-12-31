@@ -25,7 +25,7 @@ class Refused(Exception):
 
 class Talk:
     def __init__(self):
-        self.emit = lambda name, **data: None
+        self.emit = lambda name, /, **data: None
 
     def now(self):
         """Everything a page needs that was just opened."""
@@ -47,6 +47,10 @@ class Talk:
 
     def edit(self, edits):
         """Returns the new version's number, or raises Refused."""
+        raise NotImplementedError
+
+    def read(self, paths):
+        """An adult has read these words of the model's. Says `unread` after."""
         raise NotImplementedError
 
     def undo(self):
@@ -75,5 +79,6 @@ class Talk:
         return []
 
     def write_card(self, at):
-        """Writes the game to that card and returns its folder, or raises Refused."""
+        """Writes the game to that card and returns its folder, or raises Refused:
+        while a word the model wrote has not been read by an adult, always."""
         raise Refused("card", "No card can be written here.")

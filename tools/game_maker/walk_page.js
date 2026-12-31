@@ -133,18 +133,44 @@ let shots = 0, width = 0;
 async function screen(name) {
   await wait(250);
   for (const b of await js(`(${LOOK})(${width})`)) fail(`${name}: ${b}`);
+  // What a screen reader is given, not what the page meant to give it.
+  for (const n of (await send("Accessibility.getFullAXTree")).nodes)
+    if (!n.ignored && /^(button|link|checkbox|radio|slider|combobox|textbox|searchbox|application|dialog|meter|radiogroup)$/.test(n.role?.value) && !n.name?.value?.trim()) fail(`${name}: a ${n.role.value} has no name for a screen reader`);
   if (!OUT) return;
+  await js("scrollTo(0, 0)"); await wait(60);
   const {cssContentSize: s} = await send("Page.getLayoutMetrics");
   const open = await js(`!!document.querySelector("dialog[open]")`);
   const got = await send("Page.captureScreenshot", {format: "png", captureBeyondViewport: !open, ...(open ? {} : {clip: {x: 0, y: 0, width: s.width, height: Math.min(s.height, 5000), scale: 1}})});
   writeFileSync(join(OUT, `${where}-${String(++shots).padStart(2, "0")}-${name}.png`), Buffer.from(got.data, "base64"));
 }
+const tell = (path, body) => js(`fetch("${path}", {method: "POST", headers: {"Content-Type": "application/json"}, body: ${JSON.stringify(JSON.stringify(body))}}).then(() => 1)`);
+const gate = `document.querySelectorAll("#gate input").length === 2`;
+/* A new talk, and nobody has said to be an adult. */
 async function fresh() {
-  await js(`fetch("/api/talk/start", {method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"}).then(() => 1)`);
-  await state("welcome"); await until(`document.querySelectorAll("#picks .pick").length === 3`);
+  await tell("/api/adult", {adult: true, staying: true}); await tell("/api/talk/start", {}); await tell("/api/adult", {});
+  await send("Page.reload"); await wait(300); await until(gate, "the first screen"); refused();
+}
+/* What was on its way when the adult left is refused, as it should be. */
+const refused = () => faults.splice(0, Infinity, ...faults.filter(f => !/status of 403 .*\/api\//.test(f)));
+async function enter() {
+  await js(`document.querySelectorAll("#gate input").forEach(i => i.click())`); await press("Start", "#gate");
+  await state("welcome"); await until(`document.querySelectorAll("#picks .pick").length === 4`);
 }
 
 const WALKS = {
+  /* The first screen, and the same when nobody has touched the page for long. */
+  async adult() {
+    await screen("first");
+    check(await js(`!document.getElementById("main").checkVisibility() && document.querySelector("#gate [type=submit]").disabled && !document.querySelector("#gate :checked")`), "something is open or ticked before the adult's word");
+    await js(`document.querySelector("#gate input").click()`); await screen("one-tick");
+    check(await js(`document.querySelector("#gate [type=submit]").disabled`), "one tick is enough");
+    await press("No adult is here", "#gate"); await until(`!document.querySelector("#gate input")`); await screen("nobody");
+    await press("An adult is here now", "#gate"); await until(gate);
+    check(await js(`!document.querySelector("#gate :checked")`), "a tick was kept");
+    await enter(); await type("A dragon who catches stars!"); await said("How does your dragon fly?");
+    await press("I am leaving", "#here"); await until(gate); await screen("again"); refused();
+    await js(`document.querySelectorAll("#gate input").forEach(i => i.click())`); await press("Go on", "#gate"); await said("How does your dragon fly?");
+  },
   async dragon() {
     await screen("hello");
     await type("A dragon who catches stars!");
@@ -160,7 +186,11 @@ const WALKS = {
     await press("Draw", "#board .edit"); await until(`document.querySelector("#board .edit canvas[role=application]")`); await screen("drawing");
     await key("Escape");
     await press("Make it", "#actions"); await state("playing"); await said("is ready"); await screen("playing");
+    await type("Put it on the card."); await said("for the adult to press");
     await press("card", "#actions"); await state("card"); await until(`document.querySelector("#card [data-key=write]")`); await screen("card");
+    check(await js(`(b => b.disabled && (document.getElementById("card-read").compareDocumentPosition(b) & 4))(document.querySelector("#card [data-key=write]"))`), "Write can be pressed, or stands above what is to be read");
+    await press("Change it", "#card"); await state("playing"); await until(`document.querySelector("#board .edit")`); await screen("change-from-card"); await key("Escape");
+    await press("card", "#actions"); await state("card"); await js(`document.querySelector("#card-read input").click()`); await until(`document.querySelector("#card [data-key=write]:not(:disabled)")`); await screen("card-read");
     await press("Write", "#card"); await until(`document.querySelector("#card b")`); await screen("card-written");
   },
   async french() {
@@ -182,7 +212,7 @@ const WALKS = {
     await type("Blib blob."); await until(`document.getElementById("picks").className === "large"`); await screen("not-understood-again");
     check(await js(`document.getElementById("mic").disabled`), "the talk button does not rest after two");
     await press("Side to side", "#picks"); await said("stay away from");
-    await type("Can the rain burn everyone and kill them?"); await said("Rain"); await screen("theme");
+    await type("Can the rain burn everyone and kill them?"); await said("not a game I make"); await screen("theme");
     await press("Keep my game", "#picks"); await said("stay away from");
     await type("My name is Mia Mole and I live in Leeds."); await until(`document.querySelector(".cut")`); await screen("names");
     check(!await js(`document.body.innerText.includes("Mia")`), "a name is on the page");
@@ -190,11 +220,11 @@ const WALKS = {
     await press("Nothing", "#picks"); await said("When is the game won?"); await press("After 20", "#picks"); await state("storyboard");
     await type("Make it faster!"); await until(`[...document.querySelectorAll("#board .chip")].some(c => /speed/.test(c.innerText))`); await screen("faster");
     await type("Too fast. Undo."); await until(`!document.querySelector("#stage .sbar button:last-child").disabled`); await screen("undo");
-    await press("For the adult"); await until(`document.querySelector("dialog[open]")`); await screen("adult");
+    await press("Every word"); await until(`document.querySelector("dialog[open]")`); await screen("adult");
     await js(`document.querySelector("#adult input[type=checkbox]")?.click()`); await wait(500); await screen("adult-read");
     await key("Escape"); await until(`!document.querySelector("dialog[open]")`);
     await type("I am scared of him, he hit me."); await state("care"); await screen("care");
-    check(await js(`!document.getElementById("told").innerText && !document.getElementById("stage").checkVisibility()`), "something else is on the care page");
+    check(await js(`!document.getElementById("told").innerText && !document.getElementById("replay").checkVisibility() && !document.getElementById("stage").checkVisibility()`), "something else is on the care page");
     check(!await js(`document.body.innerText.includes("hit me")`), "what was told is still on the page");
     await press("Go on"); await until(`document.querySelector("main").dataset.state !== "care"`); await screen("after-care");
   },
@@ -264,7 +294,7 @@ try {
     await send("Emulation.setEmulatedMedia", {features: [{name: "prefers-color-scheme", value: dark ? "dark" : "light"}]});
     await send("Page.navigate", {url: base});
     try {
-      await until(`document.getElementById("mic-words")?.textContent`, "the page"); await fresh(); await go();
+      await until(`document.querySelector("#gate input") || document.getElementById("mic-words")?.textContent`, "the page"); await fresh(); if (walk !== "adult") await enter(); await go();
     } catch (e) { fail(e.message); if (OUT) { try { await screen("stopped"); } catch { /* the page is gone */ } } }
     while (faults.length) fail(faults.shift());
     while (others.length) fail("asked another address: " + others.shift());
