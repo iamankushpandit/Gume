@@ -171,7 +171,56 @@ def _trace(g, guess):
 
 
 # ---- moving things
+SEA = ("bubble", "fish", "jellyfish", "shell", "squid", "octopus", "crab")
+
+
+def _throws(g, guess):
+    """A player who throws: what is hit counts, what gets away takes a heart."""
+    who, what, tool = guess.player or "robot", guess.good or "star", guess.tool
+    rises = what in SEA or who == "diver"       # up from the seabed; else down from the sky
+    a, b, c = (picture(g, name, role)[0] for name, role in ((who, "player"), (what, "point"), (tool, "goal")))
+    g["move"] = {"steer": "side to side", "things": [
+        {"name": up(who)[:16], "picture": a, "moves": "player", "touch": "nothing", "many": 1, "big": 2},
+        {"name": up(what)[:16], "picture": b, "moves": "rises" if rises else "falls", "touch": "nothing", "many": 4, "big": 1, "hit": "point", "away": "life"}],
+        "throw": {"name": up(tool)[:16], "picture": c, "way": "down" if rises else "up", "many": 1}}
+    g["numbers"].update(goal=20, speed=1, lives=guess.numbers.get("lives", 5), stages=3, harder="faster")
+    call(g, "%s and %s" % (up(who), up(match.many(what))), "Do not let one get away.", "Hit them before they get away.")
+    g["pages"] = [page("start", ["{title}"], START, a), page("play", ["-"]), page("between", ["Well done!", "Now they are faster."], ("Go on", "play"), b),
+                  page("end", ["-"], AGAIN, a)]
+    away(g, True)
+    count(g)
+
+
+def away(g, costs):
+    """Whether one that gets away takes a heart."""
+    it = next(t for t in g["move"]["things"] if t.get("hit") == "point")
+    it["away"] = "life" if costs else "nothing"
+    hurts = costs or any(t["touch"] == "life" for t in g["move"]["things"])
+    g["numbers"]["lives"] = (g["numbers"]["lives"] or 5) if hurts else 0
+    lost(g, ["The %s got away." % match.many(it["name"].lower())] if costs else ["Try again!"] if hurts else None, it["picture"])
+
+
+def power(g, name):
+    """Something rare that gives three throws at once for a while."""
+    things = g["move"]["things"]
+    old = [t["picture"] for t in things if t.get("hit") == "power"]
+    things[:] = [t for t in things if t.get("hit") != "power"]
+    g["move"].pop("power", None)
+    if name:
+        way = next(t["moves"] for t in things if t.get("hit") == "point")
+        things.append({"name": up(name)[:16], "picture": picture(g, name)[0], "moves": way, "touch": "nothing", "many": 1, "big": 1, "hit": "power", "rare": True})
+        g["move"]["power"] = {"does": "throw more", "seconds": 8}
+    drop_unused(g, old)
+
+
+def scores(thing):
+    return thing["touch"] == "point" or thing.get("hit") == "point"
+
+
 def _move(g, guess):
+    if guess.tool:
+        _throws(g, guess)
+        return
     who, good = guess.player or "robot", guess.good or ("star" if not guess.bad else "")
     player, _ = picture(g, who, "player")
     things = [{"name": up(who)[:16], "picture": player, "moves": "player", "touch": "nothing", "many": 1, "big": 2}]
@@ -190,7 +239,7 @@ def _move(g, guess):
 
 
 def counted(g):
-    good = [t for t in g["move"]["things"] if t["touch"] == "point"]
+    good = [t for t in g["move"]["things"] if scores(t)]
     return match.many(good[0]["name"].lower())[:8] if good else ""
 
 
@@ -201,7 +250,7 @@ def count(g):
         if p["kind"] == "play":
             p["words"] = ["%s {score}%s" % (up(many), " of {goal}" if g["numbers"]["goal"] else "")] if many else ["{time}"]
         if p["kind"] == "end":
-            p["words"] = ["You caught {score} %s!" % many if many else "You did it!"]
+            p["words"] = ["You %s {score} %s!" % ("hit" if "throw" in g["move"] else "caught", many) if many else "You did it!"]
 
 
 def danger(g, name, hearts=3):

@@ -39,8 +39,10 @@ def names(game):
         for t in game["move"]["things"]:
             if t["moves"] == "player":
                 out["player"] = t["name"].lower()
-            elif t["touch"] == "point" and "thing" not in out:
+            elif first.scores(t) and "thing" not in out:
                 out.update(thing(t["name"]))
+        if "throw" in game["move"]:
+            out["tool"] = game["move"]["throw"]["name"].lower()
         if "thing" not in out:      # nothing to catch: what it stays away from
             out.update({"things": match.many(t["name"].lower()) for t in game["move"]["things"] if t["moves"] != "player"})
     elif part == "board":
@@ -150,9 +152,19 @@ def _do_danger(g, guess, name):
     return Done({**thing(name), **number(n["lives"])}, "%s, %s" % (match.many(name), hearts(n["lives"])), "" if n["lives"] == 3 else "ack_danger_n")
 
 
+def _do_away(g, guess, costs):
+    first.away(g, costs)
+    return Done(number(g["numbers"]["lives"]), "one that gets away takes a heart" if costs else "they may get away")
+
+
+def _do_power(g, guess, name):
+    first.power(g, name)
+    return Done({"pick": match.one(name)} if name else {}, "%s for a power" % match.many(name) if name else "no power")
+
+
 def _do_win(g, guess, how):
     n = g["numbers"]
-    hurts = any(t["touch"] == "life" for t in g["move"]["things"])
+    hurts = any("life" in (t["touch"], t.get("away")) for t in g["move"]["things"])
     if how == "clock":
         first.clock(g, n["seconds"] or 60)
         n["goal"] = 0

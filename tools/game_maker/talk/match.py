@@ -70,6 +70,7 @@ class Guess:
     set: str = ""
     topic: str = ""
     missing: str = ""
+    tool: str = ""      # what the player throws
     numbers: dict = field(default_factory=dict)
     said: object = field(default_factory=_none_yet)      # what need not be asked: "lives", "goal", ...
     tables: list = field(default_factory=list)  # times tables: which
@@ -266,6 +267,12 @@ def guess(text):
     if re.search(r"\b(faster|harder|quicker)\b", text):
         g.numbers["harder"] = "faster"
     g.said = set(g.numbers)
+    tool, at = _throw(text)
+    if tool and (g.main == "move" or not g.certain):
+        g.main, g.sure, g.tool = "move", max(g.sure, 0.6), tool
+        g.good, g.set = at, "throws"
+        g.bad = "" if g.bad in (g.good, g.tool) else g.bad
+        g.said |= {"throws", "side"}
     if g.bad:
         g.said.add("danger")
     for name, pattern in (("small", r"\bsmall letters?|lower ?case\b"), ("accents", r"\baccents?\b"),
@@ -297,6 +304,25 @@ def guess(text):
             g.said.add("topic")
         g.examples = examples(text)
     return g
+
+
+_HITS = r"(?:bursts?|pops?|hits?|catch(?:es)?|zaps?|knocks?|squirts?|splash(?:es)?|break(?:s)?)"
+
+
+def _throw(text):
+    """(what is thrown, at what): "throws snowballs at the ice", "bursts
+    bubbles with a harpoon"."""
+    m = re.search(r"\bthrow(?:s|ing)? (.+?) at (.+)", text)
+    if m and thing_at(m.group(1)) and thing_at(m.group(2)):
+        return thing_at(m.group(1)), thing_at(m.group(2))
+    m = re.search(r"\b%s (.+?) with (?:an? |the |his |her |its |their )(.+)" % _HITS, text)
+    if m and thing_at(m.group(1)) and thing_at(m.group(2)) and thing_at(m.group(2)) not in _HELD:
+        return thing_at(m.group(2)), thing_at(m.group(1))
+    return "", ""
+
+
+# What a player catches with in the hand: nothing is thrown.
+_HELD = {"net", "basket", "bucket", "plate", "hand", "mouth", "tail", "finger", "bat", "racket", "nose", "friend", "hat", "bag", "bowl", "tongue"}
 
 
 def examples(text):

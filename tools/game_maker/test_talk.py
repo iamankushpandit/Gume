@@ -78,6 +78,24 @@ def test_the_storyboards_two_talks():
     assert [f["label"] for n, f in told if n == "version"][-2:] == ["speed 2 to 3", "rain clouds, 3 hearts"]
 
 
+def test_sea_diver():
+    """The second example: thrown, rising, faster, and a power for a while."""
+    for idea in ("a diver who bursts bubbles with a harpoon", "a diver who throws harpoons at the bubbles", "The bear throws snowballs at the birds"):
+        talk, told = open_talk()
+        talk.text(idea)
+        assert talk.guess.tool, idea
+        for answer in ("it loses a heart", "a shell", "thirty"):
+            assert talk.state == "asking"
+            talk.text(answer)
+        game = talk.description
+        assert talk.state == "storyboard" and game["numbers"]["goal"] == 30 and game["numbers"]["harder"] == "faster", says(told)
+        assert game["move"]["throw"]["many"] == 1 and game["move"]["power"]["does"] == "throw more"
+        assert [t.get("hit") for t in game["move"]["things"]] == [None, "point", "power"]
+    talk, told = open_talk()
+    talk.text("a frog catches flies with his tongue")
+    assert not talk.guess.tool
+
+
 def test_an_adult_is_there_first_and_after_a_rest():
     now = [0]
     told = []
@@ -201,7 +219,7 @@ def test_every_answer_gives_a_game():
              "choose": "a quiz", "story": "a story about a fox", "beat": "tap to the beat", "sort": "sort the rubbish into the right bins"}
     for part, idea in ideas.items():
         assert len(BANK[part]) >= 2
-        for pick, idea in [(p, i) for p in ("1", "2", "3") for i in ([idea] if part != "move" else [idea, "a fox dodges the falling rocks"])]:
+        for pick, idea in [(p, i) for p in ("1", "2", "3") for i in ([idea] if part != "move" else [idea, "a fox dodges the falling rocks", "a diver bursts bubbles with a harpoon"])]:
             talk, told = open_talk()
             talk.text(idea)
             assert talk.guess.main == part, (part, talk.guess.main)

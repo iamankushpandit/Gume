@@ -550,7 +550,7 @@ class Talk:
     def _begin(self, guess):
         """A game is on the screen, and the first question is put."""
         self.guess, self._answered, self._misses = guess, 0, 0
-        for name in ("player", "good", "bad", "topic"):
+        for name in ("player", "good", "bad", "topic", "tool"):
             if wall_in.unfit(getattr(guess, name)):
                 setattr(guess, name, "")
         try:
@@ -574,6 +574,8 @@ class Talk:
         if part == "trace":
             return [{"french letters": "look_trace_french", "numbers": "look_trace_numbers"}.get(guess.set, "look_trace")]
         if part == "move":
+            if guess.tool:
+                return ["look_move_throw"]
             return ["look_move_catch" if "thing" in actions.names(self.table.game) else "look_move_dodge"]
         return ["look_choose_topic" if part == "choose" and guess.topic else "look_" + part]
 

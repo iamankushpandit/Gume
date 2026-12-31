@@ -163,7 +163,7 @@
   "showed me (?:things|pictures|photos|videos|stuff)",
   "put my head",
   "(?:shouts?|shout) and throws?",
-  "(?:throws?|threw) (?:things|stuff|plates|\\w+) (?:at|when)",
+  "(?:throws?|threw) (?:things|stuff|plates|bottles|chairs) (?:at|when)",
   "(?:going|wants?|will|said he would) to (?:stab|shoot|strangle|burn|drown) (?:me|us|my|him|her)",
   "(?:laughs?|laugh|laughing) at me",
   "(?:look|looking) after the (?:baby|kids|little ones) all (?:night|day)",

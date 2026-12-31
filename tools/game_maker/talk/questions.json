@@ -27,15 +27,24 @@
   ]}
  ],
  "move": [
-  {"id": "move.steer", "line": "ask_move_steer", "unless": ["side"], "about": ["move", "fly", "go", "swim", "run", "get"], "picks": [
+  {"id": "move.steer", "line": "ask_move_steer", "unless": ["side", "throws"], "about": ["move", "fly", "go", "swim", "run", "get"], "picks": [
    {"text": "Side to side", "do": ["set", "/move/steer", "side to side"], "ack": "ack_steer_side", "words": ["side", "side to side", "sideways", "left and right", "left", "right"]},
    {"text": "Wherever your finger goes", "do": ["set", "/move/steer", "follow finger"], "ack": "ack_steer_finger", "words": ["finger", "follow", "follows", "wherever", "anywhere", "everywhere"]},
    {"text": "Up when you tap", "do": ["set", "/move/steer", "tap to rise"], "ack": "ack_steer_rise", "words": ["up", "tap", "taps", "jump", "jumps", "flap"]}
   ]},
-  {"id": "move.danger", "line": "ask_move_danger", "unless": ["danger"], "about": ["away", "afraid", "danger", "careful", "avoid", "watch", "hurt", "stop"], "free": ["thing", ["danger"], "ack_danger"], "picks": [
+  {"id": "move.danger", "line": "ask_move_danger", "unless": ["danger", "throws"], "about": ["away", "afraid", "danger", "careful", "avoid", "watch", "hurt", "stop"], "free": ["thing", ["danger"], "ack_danger"], "picks": [
    {"text": "Rain clouds", "do": ["danger", "rain cloud"], "ack": "ack_danger", "words": ["rain", "clouds", "cloud", "storm"], "picture": "rain_cloud"},
    {"text": "Rocks", "do": ["danger", "rock"], "ack": "ack_danger", "words": ["rock", "rocks", "stones", "stone"], "picture": "rock"},
    {"text": "Nothing, just {things}", "do": ["danger", ""], "ack": "ack_danger_none", "words": ["nothing", "none", "just", "only", "no danger"], "no": true}
+  ]},
+  {"id": "move.away", "line": "ask_move_away", "only": ["throws"], "unless": [], "about": ["away", "miss", "missed"], "picks": [
+   {"text": "It takes a heart", "do": ["away", true], "ack": "ack_away_heart", "words": ["heart", "hearts", "life", "lose", "loses"]},
+   {"text": "Nothing, it is gone", "do": ["away", false], "ack": "ack_away_none", "words": ["nothing", "gone", "none", "fine"], "no": true}
+  ]},
+  {"id": "move.power", "line": "ask_move_power", "only": ["throws"], "unless": [], "about": ["power", "special", "more"], "free": ["thing", ["power"], "ack_power"], "picks": [
+   {"text": "A shell", "do": ["power", "shell"], "ack": "ack_power", "words": ["shell", "shells"], "picture": "shell"},
+   {"text": "A treasure chest", "do": ["power", "chest"], "ack": "ack_power", "words": ["treasure", "chest"], "picture": "chest"},
+   {"text": "Nothing", "do": ["power", ""], "ack": "ack_power_none", "words": ["nothing", "none", "no power"], "no": true}
   ]},
   {"id": "move.win", "line": "ask_move_win", "unless": ["goal", "seconds"], "about": ["win", "won", "over", "end", "finish"], "free": ["number", 1, 50, ["win"], "ack_win_goal"], "picks": [
    {"text": "After 20 {things}", "do": ["win", 20], "ack": "ack_win_goal", "words": ["twenty", "after"]},
