@@ -25,7 +25,7 @@ int32_t rig_outside, rig_home, rig_best, rig_calls;
 uint32_t rig_seed = 1;
 
 typedef struct { int32_t x, y, w, h, fill; } rig_button;
-typedef struct { int32_t x, y, len; char s[64]; } rig_text;
+typedef struct { int32_t x, y, len; char s[64]; int32_t bg; } rig_text;
 rig_button rig_buttons[256];
 rig_text rig_texts[512];
 int32_t rig_button_count, rig_text_count;
@@ -92,7 +92,6 @@ void braino_fill_circle(int32_t x, int32_t y, int32_t r, int32_t colour) {
 void braino_text(int32_t x, int32_t y, const char* s, int32_t len, int32_t font, int32_t fg, int32_t bg) {
     (void)font;
     (void)fg;
-    (void)bg;
     if (s[0] < 0x20 || s[0] > 0x7E) ++rig_outside;
     ++rig_calls;
     if (x < 0 || y < 0 || y + 16 > rig_h) ++rig_outside;
@@ -107,6 +106,7 @@ void braino_text(int32_t x, int32_t y, const char* s, int32_t len, int32_t font,
     t->x = x;
     t->y = y;
     t->len = len;
+    t->bg = bg;
     memcpy(t->s, s, (size_t)len);
     t->s[len] = 0;
 }

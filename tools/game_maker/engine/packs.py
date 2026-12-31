@@ -49,6 +49,9 @@ MARKS = {"\u0301": 0x80, "\u0300": 0x81, "\u0302": 0x82, "\u0308": 0x83, "\u0303
          "\u030a": 0x86}
 
 
+SIGNS = {"\u00a1": 0x88, "\u00bf": 0x89}
+
+
 def encoded(text):
     """A string's bytes, without the one that says how many."""
     import unicodedata
@@ -58,6 +61,9 @@ def encoded(text):
             out.append(SLOTS[piece[1:-1]])
             continue
         for c in piece.replace("\u2019", "'"):
+            if c in SIGNS:
+                out.append(SIGNS[c])
+                continue
             joined = {"\u0153": "oe", "\u00e6": "ae", "\u0152": "OE", "\u00c6": "AE"}.get(c)
             if joined:
                 out.append(0x87)

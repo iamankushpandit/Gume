@@ -120,12 +120,27 @@ class Builder:
         return made
 
 
+def changing(builder, chosen):
+    """How many bytes of an image change while it is played, from the linker's
+    map: .data and .bss. Everything else may stay on a card."""
+    drawn = builder.obj / "sizes.map"
+    kept, builder.link_flags = builder.link_flags, builder.link_flags + ["-Wl,-Map=%s" % drawn]
+    try:
+        builder.link(chosen)
+    finally:
+        builder.link_flags = kept
+    rows = re.findall(r"^\s*[0-9a-f]+\s+[0-9a-f]+\s+([0-9a-f]+) \.(?:data|bss)$", drawn.read_text(), re.M)
+    if not rows:
+        raise SystemExit("the linker's map has no .data and no .bss")
+    return sum(int(size, 16) for size in rows)
+
+
 def weigh(builder, chosen):
     made = builder.image(chosen)
     data = made.read_bytes()
     says = packs.heap_base_of(data)
     got = wasm_budget.measure(data, says)
-    return dict(got, says=says, name=made.stem, deepest=wasm_depth.measure(data))
+    return dict(got, says=says, changes=changing(builder, chosen), name=made.stem, deepest=wasm_depth.measure(data))
 
 
 def print_functions(builder, chosen):
@@ -186,12 +201,12 @@ def code_bodies(data):
 
 def print_sizes(builder):
     """What each part adds, from the images with and without it."""
-    print("%-22s %6s %6s %5s %7s %7s  %s" % ("image, no game in it", "file", "code", "funcs", "memory", "holds",
-                                              "of what the smallest board has"))
+    print("%-22s %6s %6s %5s %7s %7s %7s  %s" % ("image, no game in it", "file", "code", "funcs", "changes", "memory",
+                                                   "holds", "of what the smallest board has"))
     for chosen in [(p,) for p in written_parts()] + ([tuple(written_parts()[:3])] if len(written_parts()) > 2 else []):
         w = weigh(builder, chosen)
-        print("%-22s %6d %6d %5d %7d %7d  %d%% of %d" % (w["name"], w["file"], w["code"], w["functions"], w["says"],
-                                                         w["needs"], w["percent"], w["room"]))
+        print("%-22s %6d %6d %5d %7d %7d %7d  %d%% of %d" % (w["name"], w["file"], w["code"], w["functions"],
+                                                             w["changes"], w["says"], w["needs"], w["percent"], w["room"]))
 
 
 def archive(out, images):

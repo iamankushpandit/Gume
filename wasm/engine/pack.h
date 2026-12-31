@@ -78,9 +78,9 @@ enum {
  *   0x80..0x86  a mark for the letter after it, which is plain ASCII. An e
  *               with an acute accent is 0x80 'e', a capital one 0x80 'E'.
  *   0x87        the two letters after it are one: 0x87 'o' 'e'.
+ *   0x88, 0x89  the signs that open an exclamation and a question in Spanish
  * Any mark goes with any letter, so there is no table of letters to keep in
- * step. What has no mark here (sharp s, the Spanish marks that open a
- * question) is written in ASCII by the packer or refused by the check. */
+ * step. What has no mark here (sharp s) is written in ASCII by the packer or refused by the check. */
 typedef uint16_t bge_ref;
 
 enum {
@@ -97,7 +97,8 @@ enum {
 enum {
     BGE_MARK_ACUTE = 0x80, BGE_MARK_GRAVE = 0x81, BGE_MARK_CIRCUMFLEX = 0x82,
     BGE_MARK_DIAERESIS = 0x83, BGE_MARK_TILDE = 0x84, BGE_MARK_CEDILLA = 0x85,
-    BGE_MARK_RING = 0x86, BGE_MARK_JOIN = 0x87
+    BGE_MARK_RING = 0x86, BGE_MARK_JOIN = 0x87,
+    BGE_SIGN_EXCLAIM = 0x88, BGE_SIGN_ASK = 0x89
 };
 #define BGE_STRING_MOST 143
 

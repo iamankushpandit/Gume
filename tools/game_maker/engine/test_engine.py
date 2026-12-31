@@ -397,6 +397,22 @@ def letters_are_as_wide_as_the_console_draws_them():
         assert rig.lib.bge_width(at) == FONT2[c - 32], (chr(c), rig.lib.bge_width(at), FONT2[c - 32])
 
 
+def letters_with_marks_do_not_cut_into_others():
+    """The pieces of a line with a mark have no ground of their own, a word is
+    broken only at a mark, and the two Spanish signs are drawn."""
+    d = json.loads(json.dumps(GAMES["animalquiz"]))
+    d["letters"] = "latin"
+    d["pages"][0]["words"] = ["\u00bfC\u00f3mo va el cami\u00f3n?", "\u00a1Bien!"]
+    r = Rig(d, preview=(0, 0))
+    r.frames(3)
+    shown = [t for t in r.texts() if t.s.decode() in ("C", "omo ", "va ", "el ", "cami", "on?", "Bien!")]
+    assert [t.s.decode() for t in shown] == ["C", "omo ", "va ", "el ", "cami", "on?", "Bien!"], r.lines()
+    assert all(t.bg < 0 for t in shown)
+    line, pixels = shown[0], r.pixels()
+    ink = pixels[(line.y + 5) * r.w + line.x - 7 + 2]
+    assert ink != pixels[(line.y + 6) * r.w + line.x - 7 + 2], "no opening sign"
+
+
 def packs_strings_at(packed):
     """Where STRINGS (5) begins: from the section table, 6 bytes an entry."""
     count = int.from_bytes(packed[14:16], "little")

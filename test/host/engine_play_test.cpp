@@ -33,7 +33,7 @@ extern uint8_t __heap_base[65536];
 const bge_part* const bge_parts[BGE_PARTS] = {&bge_choose_part, nullptr, nullptr, &bge_board_part,
                                               nullptr, &bge_story_part, nullptr, nullptr};
 struct rig_button { int32_t x, y, w, h, fill; };
-struct rig_text { int32_t x, y, len; char s[64]; };
+struct rig_text { int32_t x, y, len; char s[64]; int32_t bg; };
 extern rig_button rig_buttons[256];
 extern rig_text rig_texts[512];
 extern int32_t rig_button_count, rig_text_count, rig_outside, rig_best;

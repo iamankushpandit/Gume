@@ -55,7 +55,8 @@ class Button(ctypes.Structure):
 
 
 class Text(ctypes.Structure):
-    _fields_ = [("x", ctypes.c_int32), ("y", ctypes.c_int32), ("len", ctypes.c_int32), ("s", ctypes.c_char * 64)]
+    _fields_ = [("x", ctypes.c_int32), ("y", ctypes.c_int32), ("len", ctypes.c_int32), ("s", ctypes.c_char * 64),
+                ("bg", ctypes.c_int32)]
 
 
 def library(folder):
