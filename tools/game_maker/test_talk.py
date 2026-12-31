@@ -507,7 +507,7 @@ def test_a_jellyfish_that_falls():
     g = talk.table.game
     thing = next(t for t in g["move"]["things"] if t.get("hit") == "point")
     assert thing["moves"] == "falls" and g["move"]["throw"]["way"] == "up", thing
-    assert thing["picture"] != "star"
+    assert thing["picture"] == "jellyfish"
     shown = " ".join(says(told) + [w for p in g["pages"] for w in p["words"]]).lower()
     assert "jellyfish" in shown and not re.search(r"jellyfis\b|jellyfishes", shown), shown
     # Where nobody says, what lives in the sea comes up from below.

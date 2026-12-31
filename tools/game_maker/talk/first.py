@@ -37,8 +37,6 @@ PAIRS = [(p, p, p, p) for p in "cat dog sun moon star tree fish bird".split()]
 READY = {"animals and their babies": "animals and babies", "rubbish": "litter", "animals by where they live": "where animals live",
          "fruit or vegetables": "fruit and vegetables", "sums": "adding"}
 START, NEXT, AGAIN = ("Start", "play"), ("Next", "play"), ("Again", "again")
-# The nearest there is, for what the library has no picture of.
-_NEAR = {"jellyfish": "octopus", "squid": "octopus"}
 _SHAPES = {"player": "robot", "point": "star", "life": "storm_cloud", "goal": "gem"}
 
 
@@ -65,7 +63,7 @@ def picture(game, name, role="point"):
     """The key of a picture for `name`, put into the game if it was not
     there, and whether it is really that thing."""
     found = _library.find(name)
-    key = found or _NEAR.get(name) or _SHAPES[role]
+    key = found or _SHAPES[role]
     game["pictures"].setdefault(key, {"library": key})
     return key, bool(found)
 
