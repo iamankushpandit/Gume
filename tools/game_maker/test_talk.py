@@ -356,7 +356,7 @@ def test_spanish_is_written_as_it_is_written():
             for w in "uno dos tres cuatro cinco seis".split():
                 each({"ask": asks % w, "answer": "\u00a1Una estrella!", "wrong": ["Un pez", "Un ni\u00f1o", "Un pan"]})
     talk, _told = open_talk(Spanish())
-    talk.text("a quiz about italian weather")
+    talk.text("a quiz about italian volcanoes")
     game = talk.description
     assert game["choose"]["items"][0]["ask"] == asks % "uno" and game["letters"] == "latin", game["choose"]["items"][0]
     writer = writing.Writer("choose", "volcanoes")
