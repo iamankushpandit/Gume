@@ -23,17 +23,21 @@ board found in its screen saver is a good one too, though it sleeps the moment
 it is told to. A PIN that is refused is sent once, the PIN file stays out of
 the repository, and a port in use is not taken while another one is. What
 stands beside the last version is tried too, and that nothing a console says of
-itself, its network or its PIN gets into the log or the report.
+itself, its network or its PIN gets into the log or the report. And the program
+itself is run as it is typed, from its arguments to the kept figures, with only
+the cable and esptool made up: one that cannot start finds nothing.
 
 The lines it waits for must be the firmware's own: each is looked for in the
 source here, so a line put into other words fails this and not a board.
 """
 
+import contextlib
 import io
 import os
 import re
 import sys
 import tempfile
+import traceback
 from types import SimpleNamespace
 
 import board_regression as run
@@ -86,7 +90,8 @@ class Clock:
 class Pretend:
     """A board as the cable sees it. `fault` is what is wrong with it."""
 
-    def __init__(self, fault=None, saver_up=False):
+    def __init__(self, fault=None, saver_up=False, name="E32R28T-1"):
+        self.name = name
         self.fault, self.clock = fault, Clock()
         self.keeps = (fault or "").startswith("keeps")     # extra memory: Wi-Fi stays for a game
         self.joined = fault != "keeps, never joined"
@@ -140,6 +145,9 @@ class Pretend:
             self.put(line)
         self.later = [(at, line) for at, line in self.later if at > now]
 
+    def close(self):
+        pass
+
     def readline(self):
         self.tick()
         return self.out.pop(0) if self.out else None
@@ -164,7 +172,7 @@ class Pretend:
             self.locked = True
             self.say('ok locked="1"')
         elif words[0] == "identify":
-            self.say('ok v="1" device="R28T-9F3A2C71" board="E32R28T-1" version="5.17.0+e32r28t1" build="dev @ 1a2b3c4"')
+            self.say('ok v="1" device="R28T-9F3A2C71" board="%s" version="5.17.0+e32r28t1" build="dev @ 1a2b3c4"' % self.name)
         elif words[0] == "power":
             self.say('ok source="gauge" state="%s"' % ("Asleep W" if self.asleep else "Bright 80"))
         elif words[0] == "get":
@@ -328,6 +336,112 @@ def on_the_bench(wrong):
             run.bench.lock_path = ways
 
 
+ESPTOOL = """import sys
+with open(sys.argv[0] + ".log", "a") as f:
+    f.write(" ".join(sys.argv[1:]) + "\\n")
+print("Hash of data verified.")
+"""
+
+
+def as_typed(wrong):
+    """main() itself, from the command line to the exit code. What is made up
+    is the cable, what is plugged in, esptool, and where files are left."""
+    names = {"COM8": "E32R28T-1", "COM9": "E32R40T"}
+    faults, opened = {}, []
+
+    def port(name):
+        opened.append(name)
+        return Pretend(faults.get(name), name=names[name])
+
+    def query(py, name, seconds=0):
+        return {"board": names[name], "device": "R28T-9F3A2C71"}
+
+    bench, board = run.bench, run.Board
+    with tempfile.TemporaryDirectory() as folder:
+        at = lambda *parts: os.path.join(folder, *parts)
+        for made in ("repo/shared", "build"):
+            os.makedirs(at(made))
+        for part, what in (("bootloader", bytes([0xE9]) + bytes(15)), ("partitions", b"p"), ("boot_app0", b"b"),
+                           ("firmware", b"f")):
+            for env in ("app", "app_e32r40t"):
+                with open(at("build", "braino-%s-%s.bin" % (env, part)), "wb") as f:
+                    f.write(what)
+        for name, text in (("pins.txt", "* %s\n" % PIN), ("esptool.py", ESPTOOL)):
+            with open(at(name), "w", encoding="utf-8") as f:
+                f.write(text)
+        instead = (
+            (run, "KEPT", at("kept.json")), (run, "OUT", at("out")), (run, "Port", port),
+            (run, "Board", lambda cable, name, pin, log: board(cable, name, pin, log, cable.clock)),
+            (bench, "REGISTRY", at("registry.json")), (bench, "lock_path", lambda: at("repo", "shared", "gume-board.lock")),
+            (bench, "pio_python", lambda: sys.executable), (bench, "esptool_py", lambda: at("esptool.py")),
+            (bench, "list_ports", lambda py: [[name, "", ""] for name in names]), (bench, "query_board", query),
+            (bench, "BOOT_WAIT_S", -5),
+        )
+        was = [(where, name, getattr(where, name)) for where, name, _ in instead]
+        typed = sys.argv
+
+        def main_of(*words):
+            """(its exit code, all it printed)."""
+            out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+            sys.argv = ["board_regression.py"] + list(words)
+            try:
+                with contextlib.redirect_stdout(out):
+                    code = run.main()
+            except (Exception, SystemExit) as why:     # whatever ends it is what is looked for
+                code = "%s, at line %d" % (repr(why), traceback.extract_tb(why.__traceback__)[-1].lineno)
+            out.flush()
+            return code, out.buffer.getvalue().decode("utf-8")
+
+        def expect(what, code, words, *typed_words):
+            got, text = main_of(*typed_words)
+            if got != code or words not in text:
+                bad = [line for line in text.splitlines() if "| broken |" in line][:2]
+                wrong.append("%s ends with %s, not %s and %r. %s" % (what, got, code, words, " ".join(bad)))
+            for secret in (PIN, "9F3A2C71", TAG, ADDRESS):
+                if secret in text:
+                    wrong.append("%s prints what names a console, a network or a PIN" % what)
+
+        def left(path):
+            return read(path) if os.path.exists(path) else ""
+
+        both = ("--ports", "COM8,COM9", "--pin-file", at("pins.txt"))
+        results = at("out", "COM8-COM9", "results.json")
+        try:
+            for where, name, value in instead:
+                setattr(where, name, value)
+            expect("a first run", 0, "with nothing kept", *both)
+            expect("a run that is kept", 0, "Kept in", *both, "--keep")
+            expect("a run beside the kept one", 0, "beside 5.17.0", *both, "--build", at("build"))
+            wrote = left(at("esptool.py.log")).splitlines()
+            if sorted(line.split("--port ")[1].split()[0] for line in wrote) != ["COM8", "COM9"]:
+                wrong.append("a build is not written once on each board: %s" % wrote)
+            for name in ("results.json", "report.md", "E32R28T-1.log", "E32R40T.log"):
+                if not os.path.exists(at("out", "COM8-COM9", name)):
+                    wrong.append("a run leaves no %s" % name)
+            opened.clear()
+            expect("--compare", 0, "beside 5.17.0", "--compare", results)
+            if opened:
+                wrong.append("--compare opens a board")
+            run.KEPT = was[0][2]             # and with the file it really looks for
+            code, _ = main_of("--compare", results)
+            run.KEPT = at("kept.json")
+            if code not in (0, 1):
+                wrong.append("the program cannot look for its own kept figures: %s" % code)
+            faults["COM9"] = "leak"
+            before = left(run.KEPT)
+            expect("a run with a fault", 1, "Not kept", *both, "--keep")
+            if left(run.KEPT) != before:
+                wrong.append("a run with a fault is kept")
+            expect("one board beside a run's results", 1, "beside 5.17.0", "--ports", "COM8", "--pin-file",
+                   at("pins.txt"), "--beside", results)
+            if os.listdir(at("repo", "shared")):
+                wrong.append("a run leaves a lock behind")
+        finally:
+            sys.argv = typed
+            for where, name, value in was:
+                setattr(where, name, value)
+
+
 def read(path):
     with open(os.path.join(ROOT, path), encoding="utf-8") as f:
         return f.read()
@@ -398,6 +512,7 @@ def main():
     if pretend.pins != 1 or "not tried: the PIN" not in result["steps"]["settings"]:
         wrong.append("a PIN that is refused is sent %d times: three lock the console" % pretend.pins)
     on_the_bench(wrong)
+    as_typed(wrong)
     _, stalls, _ = tried("stalls")
     if run.report({"b": stalls}, {"b": good})[1]:
         wrong.append("a loop that stood still, and did not before, is not worse")

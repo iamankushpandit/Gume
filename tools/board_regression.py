@@ -142,7 +142,7 @@ UNLOADED = re.compile(r"heap after unload: free=(\d+) .*largest=(\d+)")
 GAVE = re.compile(r"^\[wifi\] put away, heap (\d+) -> (\d+)|wifi: station stopped for the app, heap (\d+) -> (\d+)")
 JOINED = re.compile(r"^\[wifi\] joined|^\[time\] wifi up|^\[time\] already connected")
 # A board with extra memory: Wi-Fi stays while the game is open.
-KEPT = re.compile(r"^\[wifi\] kept on for the game, joined=([01])")
+WIFI_KEPT = re.compile(r"^\[wifi\] kept on for the game, joined=([01])")
 LEFT = re.compile(r"^\[wifi\] (station stopped|put away|not joined)|^\[time\] connect timeout")
 AWAY = re.compile(r"^\[wifi\] station stopped|^\[sleep\] wifi station stopped")
 
@@ -417,7 +417,7 @@ def wifi(b, opts):
     for n in range(1, opts.wifi_times + 1):
         since = len(b.lines)
         opened(b, opts)
-        gave = b.sure(GAVE.pattern + "|" + KEPT.pattern, QUIET_S, since)
+        gave = b.sure(GAVE.pattern + "|" + WIFI_KEPT.pattern, QUIET_S, since)
         if gave and gave.group(0).startswith("[wifi] kept"):
             if n > 1:
                 raise Broken("Wi-Fi was put away for the game before, and not at time %d" % n)
@@ -445,7 +445,7 @@ def stays(b, opts, since):
         if n > 1:
             since = len(b.lines)
             opened(b, opts)
-        kept = b.sure(KEPT, QUIET_S, since)
+        kept = b.sure(WIFI_KEPT, QUIET_S, since)
         if kept is None:
             raise Broken("Wi-Fi was kept on for the game before, and the board did not say so at time %d" % n)
         if kept.group(1) == "0" and n == 1:
@@ -526,7 +526,7 @@ def woken(b, opts, pattern=r"^\[display\] wake #"):
     if pattern and b.sure(pattern, 5, since) is None:
         raise Broken("the panel did not wake for the game")
     # Where Wi-Fi stays on for a game, waking brings it back under this one.
-    if b.wait(KEPT, 1, since) is None:
+    if b.wait(WIFI_KEPT, 1, since) is None:
         began, since = b.clock.time(), len(b.lines)
     closed(b)
     return since, began
