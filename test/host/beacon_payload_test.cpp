@@ -16,6 +16,9 @@
  * The firmware's own BleBeacon.cpp and BleBeaconPayload.cpp, over a radio
  * that only keeps what it is handed. The identity bytes are made up here.
  *
+ * And the radio put away: off the air at once, Bluetooth given back after a
+ * rest whatever Wi-Fi is doing, and no start within a rest of that.
+ *
  *   g++ -std=c++17 -O2 -Wall -Wextra -I host/shim -I src test/host/beacon_payload_test.cpp src/hal/BleBeacon.cpp src/hal/BleBeaconPayload.cpp -o beacon_payload_test && ./beacon_payload_test
  */
 
@@ -29,6 +32,8 @@
 #include <string>
 
 #include "hal/BleBeacon.h"
+#include "hal/BleScanner.h"
+#include "hal/RadioRest.h"
 #include "hal/Watchdog.h"
 #include "ui/Lang.h"
 
@@ -36,6 +41,7 @@ namespace {
 
 std::string onAir;      // what the controller was last given and is sending
 bool stackUp = false;
+bool listening = false;   // Nearby is still listening
 uint32_t nowMs = 1000;
 NimBLEAdvertising radio;
 int failures = 0;
@@ -99,6 +105,7 @@ esp_err_t esp_read_mac(uint8_t* mac, esp_mac_type_t) {
     return 0;
 }
 
+bool BleScan::scanning() { return listening; }
 void Watchdog::pause() {}
 void Watchdog::resume() {}
 
@@ -170,6 +177,45 @@ int main() {
 
     BleBeacon::setEnabled(false);
     check(onAir.empty() && BleBeacon::broadcasting() == nullptr, "off again: nothing on the air");
+
+    /* Given back a rest later and not before, and not while Nearby listens. */
+    BleBeacon::tickRadio();
+    nowMs += RadioRest::REST_MS - 1;
+    BleBeacon::tickRadio();
+    check(stackUp, "off: Bluetooth is still there within the rest");
+    ++nowMs;
+    listening = true;
+    BleBeacon::tickRadio();
+    check(stackUp, "off: a scan still running is waited for");
+    listening = false;
+    BleBeacon::tickRadio();
+    check(!stackUp, "off: Bluetooth given back after the rest");
+
+    /* On again at once: nothing is started within the rest. */
+    BleBeacon::setEnabled(true);
+    BleBeacon::tickRadio();
+    check(!stackUp && onAir.empty(), "on within the rest: waits");
+    nowMs += RadioRest::REST_MS;
+    BleBeacon::tickRadio();
+    shownIsSent("on within the rest: on the air after it");
+
+    /* Off and on before it was given back: it never goes away. */
+    BleBeacon::setEnabled(false);
+    BleBeacon::setEnabled(true);
+    shownIsSent("off and on: on the air at once");
+    nowMs += 10 * RadioRest::REST_MS;
+    BleBeacon::tickRadio();
+    shownIsSent("off and on: and stays there");
+
+    /* On and off within the rest: the start that waited is forgotten. */
+    BleBeacon::setEnabled(false);
+    nowMs += RadioRest::REST_MS;
+    BleBeacon::tickRadio();
+    BleBeacon::setEnabled(true);
+    BleBeacon::setEnabled(false);
+    nowMs += 10 * RadioRest::REST_MS;
+    BleBeacon::tickRadio();
+    check(!stackUp && onAir.empty(), "on and off within the rest: stays away");
 
     std::printf("beacon_payload_test: %d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;

@@ -37,6 +37,8 @@ In development on `dev`. Nothing here has shipped; the version carries the
 
 - **An ESP32 board whose storage is full no longer restarts.** The oldest
   practice record makes room; System Info shows how full it is.
+- **The Bluetooth beacon switched off gives its memory back at once** on an ESP32
+  board. It used to keep it until the next restart on a console with Wi-Fi.
 - **State Maps, Guess the Flag and State Flags show their Level button
   whole.** The picture's frame covered it.
 - **No words are cut on a tablet in Fractions, Color Mix, Shape & Color,

@@ -2962,7 +2962,9 @@ src/hal/                  Board bring-up, BleBeacon (the radio) +
                           platform implements) + PowerMonitor + PowerLedger
                           (where the battery went) + PowerLogLine (its
                           `[power]` line, in one write), SystemSuspend (Deep
-                          sleep, where a platform can), SleepPower (the
+                          sleep, where a platform can), RadioRest (the
+                          rest between a radio going quiet and its memory
+                          given back; pure, host-tested), SleepPower (the
                           clock and the Wi-Fi station while the panel
                           sleeps), RadioDuty (+BoardRadioDuty: whether the
                           station stays joined or starts only for the
