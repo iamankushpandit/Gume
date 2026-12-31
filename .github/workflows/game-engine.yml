@@ -65,8 +65,8 @@ jobs:
           ^\.github/workflows/game-engine\.yml$
           ^wasm/(engine/|braino\.h$|sandbox/wake\.py$|stuck/make\.py$)
           ^src/wasm/
-          ^tools/game_maker/(engine/|describe/|talk/|card\.py$|sdcards\.py$|talk_live\.py$|test_pack\.py$|test_talk_live\.py$)
-          ^tools/(wasm_budget|wasm_depth|lang_fit|lang_catalog)\.py$
+          ^tools/game_maker/(engine/|describe/|talk/|card\.py$|sdcards\.py$|removable\.py$|scaffold\.py$|kept\.py$|web/|walk_page\.js$|talk_(api|live|server)\.py$|test_pack\.py$|test_talk_live\.py$)
+          ^tools/(check_catalog|app_registry_parser|wasm_budget|wasm_depth|lang_fit|lang_catalog)\.py$
           PATHS
           fi
           echo "engine=$engine" | tee -a "$GITHUB_OUTPUT"
@@ -112,6 +112,18 @@ jobs:
         env:
           BRAINO_ENGINE: ${{ github.workspace }}/dist-engine
         run: python3 tools/game_maker/test_talk_live.py
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      # The page itself, in the runner's Chrome: who to call in every country
+      # there is, a card that another game is on, an earlier game opened again,
+      # and one tick for one line of the AI's.
+      - name: Walk the page where it must not fail
+        run: |
+          node tools/game_maker/walk_page.js --live --no-ai --engine dist-engine --only laptop-care,phone-care,laptop-again,small-again
+          node tools/game_maker/walk_page.js --live --engine dist-engine --only laptop-ticks,small-ticks
 
       - uses: actions/upload-artifact@v7
         with:

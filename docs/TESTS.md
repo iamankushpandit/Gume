@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**242 promises: 202 proved by a test, 20 only by hand, 20 open.**
+**245 promises: 205 proved by a test, 20 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -530,6 +530,9 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | 240 | The sound of what is said to the talking page is wiped once heard, and neither it nor the words that were heard go into a file or a log on the way to the talk | `tools/game_maker/README.md` | `tools/game_maker/test_voice.py`: every sound after it was heard, and every file and line written | PC | cardgames | test |
 | 241 | A described game that breaks a rule is mended and said, or refused, and never becomes a game that does not play | `tools/game_maker/README.md` | `tools/game_maker/test_describe.py`: a game for every rule; `tools/game_maker/test_careless.py`: games as a careless model writes them; `tools/game_maker/engine/test_engine.py`: the examples to their ends | PC | cardgames, game-engine | test |
 | 242 | An installer of the game maker brings the engine and the console, as they were built | `tools/game_maker/README.md` | `game-maker-installer.yml`: each file of both beside the one built, in the installed copy on Windows; there and not empty in Debian; `tools/game_maker/installer/made.py` refuses to build an installer with one missing or changed | PC | gamemaker | test |
+| 243 | When somebody is hurt or afraid, the talking page shows its fixed words and who to call in every country it knows, and what there is where a number is missing | `tools/game_maker/README.md` | `tools/game_maker/walk_page.js`, `care`: every country of `talk/care.json` chosen on the page, and three made up with something missing | PC | game-engine | test |
+| 244 | A game put on a card by the talking page never takes the place of another game, and one that is there already is replaced only after the page has asked, its saves kept | `tools/game_maker/README.md` | `tools/game_maker/test_talk_live.py`: two games of one name, one of another computer's, one made again; `tools/game_maker/walk_page.js`, `again` | PC | game-engine | test |
+| 245 | A game made in the talking page is found again on its first page and opened with its versions, as it was left | `tools/game_maker/README.md` | `tools/game_maker/test_talk_live.py`, `tools/game_maker/walk_page.js`, `again` | PC | game-engine, cardgames | test |
 
 ## Checks and tests that guard how it works
 

@@ -30,6 +30,10 @@ class Talk:
     def adult(self, here):
         """An adult has said to be here, or is here no more."""
 
+    def games(self):
+        """[{"at", "title", "part", "changed"}] of the games kept here."""
+        return []
+
     def begun(self):
         """Is there a game already? Asked before an adult is here."""
         return bool(self.now()["version"])
@@ -103,7 +107,9 @@ class Talk:
         """[{"at": where, "name": what to call it}] of the cards in this computer."""
         return []
 
-    def write_card(self, at):
-        """Writes the game to that card and returns its folder, or raises Refused:
-        while a word the model wrote has not been read by an adult, always."""
+    def write_card(self, at, replace=False):
+        """Writes the game to that card: {"at": its folder}. {"there": the folder}
+        and nothing written when this game is on it already and nobody has said
+        to replace it. Raises Refused: while a word the model wrote has not been
+        read by an adult, always."""
         raise Refused("card", "No card can be written here.")

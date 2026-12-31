@@ -518,7 +518,7 @@ class Replay(Talk):
             now = self._game()
             for v in self.versions:         # the same words of an older version are read too
                 by = v["game"].get("written_by", {})
-                for p in paths:
+                for p in [k for k in by if any(k == p or k.startswith(p + "/") for p in paths)]:
                     if by.get(p) == "model" and _at(v["game"], _steps(p)) == _at(now, _steps(p)):
                         by[p] = "model, read by an adult"
             self.emit("unread", paths=self._unread())
@@ -579,10 +579,10 @@ class Replay(Talk):
     def cards(self):
         return self.data["cards"] if self.versions else []
 
-    def write_card(self, at):
+    def write_card(self, at, replace=False):
         if at not in {c["at"] for c in self.data["cards"]} or not self.versions:
             raise Refused("card", "That card is not here any more.")
         if self._unread():
             raise Refused("card", "The adult has to read and tick what the AI wrote first.")
         time.sleep(0 if self.quick else 1.2)
-        return "apps/%s" % self._game()["id"]
+        return {"at": "apps/%s" % self._game()["id"]}

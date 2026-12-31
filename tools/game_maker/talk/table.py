@@ -60,6 +60,12 @@ class Table:
         self.now = None
         return self.put(game, label)
 
+    def recall(self, versions, place):
+        """A game that was kept: [(label, game)] of all it has been, and which
+        of them it was left at."""
+        self.versions = [Version(n, label, game) for n, (label, game) in enumerate(versions, 1)]
+        self.now, self._back, self._on = self.versions[place], self.versions[:place], self.versions[place + 1:][::-1]
+
     def put(self, game, label):
         """A new version, or Refused with everything as it was."""
         game = checked(game)

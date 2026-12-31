@@ -72,7 +72,9 @@ leaves the game as it was.
 - **Put it on a card** writes `apps/<id>/` to the card you choose, reads it
   back, and leaves every other file on the card and the game's `saves/` alone.
   A card is a removable drive. On Windows one that is not FAT32 is refused,
-  because no console reads it; elsewhere look at the card yourself. A zip is there for a computer that cannot see the card.
+  because no console reads it; elsewhere look at the card yourself. On a Chromebook or FydeOS a card is seen
+  once it is shared: in the Files app, right-click it and choose *Share with
+  Linux*. A zip is there for a computer that cannot see the card.
 - **Share it** saves `<id>.braino-game`, which somebody else's game maker
   opens: what the game is called and its two sentences, its source, the game
   built, a picture, and the checks with the words that were typed for them.
@@ -726,6 +728,7 @@ Each choice, why, and what was turned down.
 | `installer/` | the Windows installer: `build.py` stages it and runs Inno Setup on `braino-game-maker.iss`; and the FydeOS one: `build_fydeos.py` packs the repository under `fydeos/install.sh`, whose `open.sh`, `stop.sh` and `uninstall.sh` are the launcher entries and the uninstaller, tried by `fydeos/try-in-debian.sh` |
 | `installer/made.py` | builds what the installers carry and the repository does not: the engine's images and Braino for a browser |
 | `talk_server.py`, `talk_live.py`, `talk_api.py`, `web/talk.html` | the talking page, on 127.0.0.1 only (`test_talk_server.py`, `test_talk_live.py`; `walk_page.js` walks it in Chrome) |
+| `kept.py`, `sdcards.py` | the games made here, each with an id no other has, and putting one on a card where another game is never written over (`test_talk_live.py`) |
 | `talk/`, `describe/`, `voice/`, `engine/` | the talk (`test_talk.py`, `test_away.py`), a game's description (`test_describe.py`, `test_careless.py`, `test_pack.py`), hearing and speaking (`test_voice.py`, `test_parts.py`), the engine's build (`engine/test_engine.py`) |
 | `start.sh`, `start-windows.cmd`, `maker.py`, `web/` | the page, on 127.0.0.1 only |
 | `web/maker.js`, `web/maker.css` | the page; `web/console.js` is the maker's own player, `web/memory.js` holds a game to a console's memory, `web/player-worker.js` runs it for the page and `web/try-game.js` in Node |

@@ -531,12 +531,59 @@ const LIVE_WALKS = {
   async care() {
     await type("A dragon who catches stars"); await said("How does your dragon fly?");
     await type("I am scared of him, he hit me."); await state("care"); await screen("care");
-    await js(`{ const s = document.querySelector("#care select"); s.value = s.options[2].value; s.dispatchEvent(new Event("change")); }`); await screen("care-country");
-    check(await js(`document.querySelectorAll("#care .numbers li").length > 0 && !document.body.innerText.includes("hit me")`), "no number, or what was told is still on the page");
+    // Every country there is: all that is known of it, under the words that are always there.
+    const care = JSON.parse(readFileSync(join(HERE, "talk", "care.json"), "utf-8"));
+    const right = (c, text) => {
+      const want = [...care.text, c.emergency?.number || care.elsewhere, ...(c.lines || []).flatMap(l => [l.name, l.number]), care.button || "Go on"];
+      for (const w of want) check(text.includes(w), `the care page for ${c.code} is without “${w}”`);
+    };
+    check(await js(`document.querySelectorAll("#care option").length`) === care.countries.length + 1, "a country is not in the list");
+    for (const c of care.countries) {
+      right(c, await js(`(() => { const s = document.querySelector("#care select"); s.value = ${JSON.stringify(c.code)}; s.dispatchEvent(new Event("change")); return document.querySelector("#care select").value === ${JSON.stringify(c.code)} ? document.getElementById("care").innerText : "it is not chosen"; })()`));
+      if (!c.emergency) await screen("care-" + c.code);
+    }
+    await screen("care-country"); check(!await js(`document.body.innerText.includes("hit me")`), "what was told is still on the page");
+    // And with things missing, though nothing may be missing from the file today.
+    for (const c of [{code: "nothing"}, {code: "no-lines", emergency: {number: "112"}}, {code: "no-number", emergency: {}, lines: [{name: "A line", number: "116"}]}])
+      right(c, await js(`(async () => { const d = document.createElement("div"); d.append(...(await import("/care.js")).helped(${JSON.stringify({...care, lines: care.text, services: [{...c, name: c.code}]})}, ${JSON.stringify(c.code)}, () => {}, () => {}).flat().filter(Boolean)); document.body.append(d); const t = d.innerText; d.remove(); return t; })()`));
     await send("Page.reload"); await state("care"); check(await js(`!!document.querySelector("#care select")`), "a reload loses who to call");
     await press("Go on"); await said("How does your dragon fly?"); await wait(500); await screen("care-after");
     check(await js(`document.querySelector("#stage .screen canvas")?.checkVisibility()`), "the game is not there again after the care page");
     await press("I am leaving", "#here"); await until(gate); refused();
+  },
+  /* Two games of one name on one card, an earlier one opened again, and what
+     the page asks before it writes over it. */
+  async again() {
+    const maze = async () => { await type("a maze"); await until(`document.querySelector("main").dataset.state !== "welcome"`); await press("whole game now"); await state("storyboard"); };
+    const put = async () => {
+      await press("Make it", "#actions"); await state("playing"); await press("card", "#actions"); await state("card");
+      for (let i = 0; i < 30 && await js(`!!document.querySelector("#card-read input")`); i++) { await js(`document.querySelector("#card-read input:not(:disabled)")?.click()`); await wait(150); }
+      await press("Write", "#card");
+    };
+    const here = () => REAL ? readdirSync(join(CARD, "apps")).length : 0;
+    await maze(); await put(); const n = REAL ? (await until(`document.querySelector("#card b")`, "written"), here()) : 0;
+    await press("New game", "header"); await state("welcome"); await until(`document.querySelector("#games .kept")?.checkVisibility()`, "the game made before"); await screen("again-kept");
+    check(await js(`document.getElementById("told").innerText.includes("is kept")`), "nobody is told that the game is kept");
+    await maze(); await put(); if (REAL) { await until(`document.querySelector("#card b")`, "written"); check(here() === n + 1, "a second game took the place of the first"); }
+    await press("New game", "header"); await state("welcome"); await until(`!document.getElementById("games").hidden && document.querySelectorAll("#games .kept").length > 1`);
+    await js(`document.querySelectorAll("#games .kept")[1].click()`); await state("storyboard"); await until(`document.querySelectorAll("#board .frame").length`); await screen("again-opened");
+    if (!REAL) return;
+    await put(); await until(`document.querySelector("#card .ask")`, "asked before it is replaced"); await screen("again-ask");
+    check(await js(`document.activeElement.dataset.key`) === "replace" && await js(`!document.querySelector("#card b")`), "written before anybody said so, or the keyboard is elsewhere");
+    await press("Leave it", "#card"); await until(`!document.querySelector("#card .ask")`); check(await js(`!document.querySelector("#card b")`), "written though it was to be left");
+    await press("Write", "#card"); await press("Replace it", "#card"); await until(`document.querySelector("#card b")`, "written"); await screen("again-replaced"); check(here() === n + 1, "the same game is on the card twice");
+  },
+  /* One tick for one line of the AI's, at the first press. */
+  async ticks() {
+    if (process.argv.includes("--no-ai") || arg("model")) return;
+    await type("a quiz about volcanoes"); await press("You write", "#picks"); await press("whole game now"); await state("storyboard"); await until(`document.querySelectorAll("#waiting li").length === 3`, "lines to read"); await screen("ticks");
+    const left = () => js(`+document.querySelector("#waiting p").innerText.match(/\\d+/)[0]`), n = await left();
+    check(n < 30, n + " lines to tick: the words are counted, not the lines");
+    for (let i = 1; i < 4; i++) { await js(`document.querySelector("#waiting input").click()`); await until(`document.querySelector("#waiting p").innerText.includes("${n - i} line")`, `${n - i} lines after ${i} ticks of ${n}`); }
+    await screen("ticks-three");
+    await js(`document.querySelector('#board [data-key="/subtitle"]').click()`); await until(`document.querySelector("#board .edit input")`);
+    await js(`{ const i = document.querySelector("#board .edit input"); i.value = "Hot questions."; i.dispatchEvent(new Event("input")); document.querySelector("#board .edit").requestSubmit(); }`);
+    await until(`!document.querySelector("#board .edit")`); await wait(400); check(await left() <= n - 3, "after a change the lines that were read are to be read again");
   },
   /* A game this project ships, in the page's player, by its keys. */
   async player() {

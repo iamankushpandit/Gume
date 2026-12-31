@@ -136,8 +136,8 @@
   "title": "First, a word to the adult",
   "lead": "Here you two make a game for Braino. The young player has the ideas, and you run it.",
   "facts": [
-   "A computer program with a small AI writes parts of the game. It can be wrong, and it does not replace you.", "The adult who is here keeps the young player safe. This program cannot be relied on to notice when somebody is hurt or afraid.",
-   "You read every word it writes before the game goes on a card.",
+   "This is a computer program. Where it has a small AI, the AI writes parts of the game. It can be wrong, and it does not replace you.", "The adult who is here keeps the young player safe. This program cannot be relied on to notice when somebody is hurt or afraid.",
+   "You read every word the AI writes before the game goes on a card.",
    "Nothing you two say or type leaves this computer."
   ],
   "adult": "I am an adult, 18 or older.",
@@ -162,9 +162,13 @@
   "kept": {"title": "What this computer kept, and what it did not", "rows": [["Kept", "the game and each of its versions, on this computer only."], ["Not kept", "any sound; the talk itself, but for the words you put into the game; any name, age, school or place."], ["Sent anywhere", "nothing. The page answers on this computer alone."]]},
   "console": {"title": "The card and the console", "text": "The game goes onto a microSD card as one small folder. On the console, the administrator gives a card's game to a player in that player's games list, behind the PIN. Guest is given none."}
  },
+ "games": {"title": "Games made here", "every": "Show all {n}", "most": 6, "kept": "“{title}” is kept. It is on this page, under “Games made here”."},
  "card": {
   "title": "Put it on a card",
   "look": "Put a microSD card in this computer. It is found by itself.",
+  "share": "Is the card in, and not found? In the Files app, press the card with the right mouse button and choose “Share with Linux”.",
+  "there": "“{title}” is on this card already, from an earlier time. Replace the one on the card? The scores and saved games of its players stay.", "replace": "Replace it", "not_now": "Leave it as it is",
+  "beside": "Another game on the card has that name for its folder. It was not touched, and this one has a folder of its own.",
   "found": "Card found: {name}", "write": "Write", "writing": "Writing, then reading it back…",
   "written": "Written and read back: {at}. Nothing else on the card was touched.",
   "goes": "It goes into {at}. Nothing else on the card is touched.",

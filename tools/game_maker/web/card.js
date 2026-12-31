@@ -14,31 +14,40 @@ import {gauge} from "/board.js";
 import {waiting} from "/adult.js";
 
 const C = PAGE.card;
-let S = null, cards = [], writing = false, done = "", why = "", timer = 0;
+let S = null, cards = [], share = false, there = "", beside = false, writing = false, done = "", why = "", timer = 0;
 
 async function look() {
   try {
-    const now = (await (await fetch("/api/cards")).json()).cards;
-    if (JSON.stringify(now) !== JSON.stringify(cards)) { cards = now; draw(); }
+    const got = await (await fetch("/api/cards")).json(), now = got.cards;
+    if (JSON.stringify(now) !== JSON.stringify(cards) || share !== !!got.share) { cards = now; share = !!got.share; there = ""; draw(); }
   } catch { /* the page says so when it finds the server gone */ }
 }
-async function write(at) {
-  writing = true; why = ""; draw();
-  const got = await post("/api/card", {at, id: S.game.id});
-  writing = false; got.refused ? why = got.why : done = got.at;
+/* The game is on this card already: nothing is written before the adult has said so. */
+async function write(at, replace = false) {
+  const n = S.version;
+  writing = true; why = there = ""; draw();
+  const got = await post("/api/card", {at, replace});
+  writing = false;
+  if (S.version !== n || S.state !== "card") return;
+  got.refused ? why = got.why : got.there ? there = at : done = got.at;
+  beside = !replace && done !== "apps/" + S.game.id;
   draw();
+  if (there) $("card").querySelector(".ask button").focus();
 }
+const ask = at => h("div", {class: "ask", role: "group", "aria-labelledby": "card-there"}, h("p", {id: "card-there"}, fill(C.there, {title: S.game.title})), h("div", {class: "row"},
+  h("button", {type: "button", class: "btn main", "data-key": "replace", onclick: () => write(at, true)}, C.replace),
+  h("button", {type: "button", class: "btn", "data-key": "not-now", onclick: () => { there = ""; draw(); $("card").querySelector("[data-key=write]")?.focus(); }}, C.not_now)));
 function draw() {
   const wait = unread(S.game).length > 0;
   redraw($("card"), h("h2", {}, C.title), wait ? h("div", {id: "card-read"}, h("p", {id: "card-first"}, C.first), waiting("card")) : null, h("ol", {},
-    h("li", {}, cards.length && !done ? cards.map(c => h("div", {class: "row"}, fill(C.found, {name: c.name}), h("button", {type: "button", class: "btn main", "data-key": "write", disabled: writing || wait, "aria-describedby": wait ? "card-first" : null, onclick: () => write(c.at)}, C.write))) : C.look),
-    h("li", {role: "status"}, writing ? C.writing : done ? h("b", {}, fill(C.written, {at: done})) : fill(C.goes, {at: "apps/" + S.game.id}), why ? h("p", {class: "why"}, why) : null),
+    h("li", {}, cards.length && !done ? cards.map(c => h("div", {class: "row"}, fill(C.found, {name: c.name}), there === c.at ? ask(c.at) : h("button", {type: "button", class: "btn main", "data-key": "write", disabled: writing || wait, "aria-describedby": wait ? "card-first" : null, onclick: () => write(c.at)}, C.write))) : [C.look, share && !done ? h("p", {class: "small"}, C.share) : null]),
+    h("li", {role: "status"}, writing ? C.writing : done ? h("b", {}, fill(C.written, {at: done}), beside ? " " + C.beside : null) : fill(C.goes, {at: "apps/" + S.game.id}), why ? h("p", {class: "why"}, why) : null),
     h("li", {}, C.put), h("li", {}, fill(C.console, {title: S.game.title}))),
     gauge());
 }
 export function update(s) {
   const on = s.state === "card" && s.game;
-  if (S && (S.version !== s.version || !on)) done = why = "";
+  if (S && (S.version !== s.version || !on)) done = why = there = "";
   S = {...s};
   $("card").hidden = !on;
   clearInterval(timer);

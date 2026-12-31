@@ -17,6 +17,7 @@ so and passes when they are not there. BRAINO_ENGINE names a folder of the
 engine's images: with them the game's own file is made and written too.
 """
 
+import hashlib
 import json
 import os
 import sys
@@ -25,6 +26,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 WORK = HERE.parent.parent / ".game-maker"
@@ -32,12 +34,14 @@ if not (HERE / "talk").is_dir():
     sys.path.append(str(WORK / "parts"))
 sys.path.insert(0, str(HERE))
 
+import removable                                # noqa: E402
 import sdcards                                  # noqa: E402
 import talk_server                              # noqa: E402
 from talk_api import Refused                    # noqa: E402
 from test_talk_server import Base as Served     # noqa: E402
 
 try:
+    import kept
     import talk_live
     import voice
     from talk import lines
@@ -70,6 +74,44 @@ class ACard(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in Path(self.at).iterdir()), ["apps", "mine.txt"])
         self.assertEqual(sorted(p.name for p in saves.parent.iterdir()), ["game.txt", "game.wasm", "saves"])
 
+    def put(self, name, data=b"another game", file="game.wasm"):
+        folder = Path(self.at, "apps", name)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / file).write_bytes(data)
+
+    @staticmethod
+    def numbered(wanted, there):
+        return next(n for n in (wanted + str(i) for i in range(2, 99)) if n not in there)
+
+    def place(self, ours):
+        return sdcards.place(self.at, "maze", ours, self.numbered)
+
+    def test_another_game_is_never_taken_for_this_one(self):
+        self.assertEqual(self.place({}), ("maze", False))
+        self.put("maze")
+        self.put("MAZE2", b"best", "game.txt")
+        self.assertEqual(self.place({}), ("maze3", False))
+        self.assertEqual(self.place({"maze": ["0" * 64]}), ("maze3", False), "a file this maker never wrote")
+        mine = {"maze": [hashlib.sha256(b"another game").hexdigest()]}
+        self.assertEqual(self.place(mine), ("maze", True))
+        self.put("maze3")
+        self.assertEqual(self.place({"maze3": mine["maze"]}), ("maze3", True), "its place is where it was put")
+
+    def test_a_half_written_folder_is_nobodys(self):
+        self.put("maze", file="game.wasm.new")
+        Path(self.at, "apps", "maze", "saves").mkdir()
+        self.assertEqual(self.place({}), ("maze", False))
+        self.put("maze/saves", b"best", "p1.bin")
+        self.assertEqual(self.place({}), ("maze2", False), "scores are somebody's")
+
+    def test_a_full_card_is_said_and_left_clean(self):
+        self.put("maze", b"kept")
+        with mock.patch("shutil.disk_usage", return_value=mock.Mock(free=1000)), self.assertRaisesRegex(sdcards.CardError, "full"):
+            sdcards.write(self.at, ASKED, SHIPPED, self.at)
+        with mock.patch("os.fsync", side_effect=OSError(28, "No space left on device")), self.assertRaises(sdcards.CardError):
+            sdcards.write(self.at, ASKED, SHIPPED, self.at)
+        self.assertEqual([str(f.name) for f in Path(self.at).rglob("*") if f.is_file()], ["game.wasm"])
+
     def test_nowhere_but_a_card_that_is_there(self):
         for at in ("C:\\", "/", self.at + "/elsewhere", ""):
             with self.assertRaises(sdcards.CardError):
@@ -79,6 +121,45 @@ class ACard(unittest.TestCase):
         with self.assertRaises(Exception):
             sdcards.write(self.at, ASKED, b"\0asm\1\0\0\0", self.at)
         self.assertEqual(list(Path(self.at).iterdir()), [])
+
+
+class WhereCardsAre(unittest.TestCase):
+    """Linux, a Chromebook and FydeOS, on made-up folders."""
+
+    def setUp(self):
+        dir_ = tempfile.TemporaryDirectory()
+        self.addCleanup(dir_.cleanup)
+        self.at = Path(dir_.name)
+        (self.at / "mounts").write_text("")
+        shared = mock.patch.object(removable, "SHARED", self.at / "chromeos" / "removable")
+        shared.start()
+        self.addCleanup(shared.stop)
+
+    def found(self):
+        return [(p.as_posix(), name, kind) for p, name, kind in removable._linux_drives(self.at / "mounts", self.at / "block")]
+
+    def test_a_card_shared_with_linux(self):
+        """It is a folder there and no mount of its own, so nothing in the list
+        of mounts names it."""
+        self.assertFalse(removable.must_be_shared())
+        card = removable.SHARED / "MY CARD"
+        removable.SHARED.mkdir(parents=True)
+        self.assertTrue(removable.must_be_shared())
+        self.assertEqual(self.found(), [])
+        card.mkdir()
+        self.assertEqual(self.found(), [(card.as_posix(), "MY CARD", None)])
+        with mock.patch.object(removable, "_mounted", lambda: removable._linux_drives(self.at / "mounts", self.at / "block")):
+            self.assertEqual([c["at"] for c in sdcards.found()], [str(card)])
+            sdcards.write(str(card), ASKED, SHIPPED)
+        self.assertTrue((card / "apps" / "tapped" / "game.wasm").is_file())
+
+    def test_only_what_can_be_taken_out(self):
+        for disk, flag in (("sda", "0"), ("sdb", "1")):
+            (self.at / "block" / disk).mkdir(parents=True)
+            (self.at / "block" / disk / "removable").write_text(flag)
+        (self.at / "mounts").write_text("/dev/sda2 /media/me/Work ext4 rw 0 0\n/dev/sdb1 /media/me/MY\\040CARD vfat rw 0 0\n"
+                                        "/dev/mmcblk0p1 /run/media/me/SD vfat rw 0 0\n/dev/mmcblk1p2 / ext4 rw 0 0\n")
+        self.assertEqual(self.found(), [("/media/me/MY CARD", "MY CARD", "FAT32"), ("/run/media/me/SD", "SD", "FAT32")])
 
 
 @unittest.skipUnless(talk_live, "the talk, the description or the voice is not here")
@@ -209,6 +290,118 @@ class ATalk(Served):
         self.assertNotIn("scared", json.dumps(now["heard"]))
         self.post("/api/talk/press", what="go on")
         self.assertIsNone(self.talk.now()["care"])
+
+    def again(self, idea, *picks):
+        self.post("/api/talk/start")
+        self.say(idea)
+        for _ in range(8):
+            now = self.talk.now()
+            if now["state"] != "asking":
+                break
+            self.post("/api/talk/pick", question=now["question"]["id"], pick="1")
+            self.talk.talk.settle()
+        now = self.talk.now()
+        self.talk.read(now["unread"])
+        return self.talk.now()
+
+    def test_no_two_games_have_one_name(self):
+        ids = [self.again("a maze")["id"] for _ in range(3)]
+        self.assertEqual(ids, [ids[0], ids[0] + "2", ids[0] + "3"])
+        self.assertEqual({g["id"] for g in [self.talk.now()["description"]]}, {ids[2]})
+        self.post("/api/talk/edit", edits=[{"set": "/subtitle", "to": "Find the way."}])
+        self.assertEqual(self.talk.now()["id"], ids[2], "a change gave it another name")
+
+    def test_no_name_of_a_game_of_the_consoles(self):
+        self.again("a maze")
+        for title in ("Chess", "Memory", "Settings", "Con"):
+            self.say("call it %s" % title)
+            now = self.talk.now()
+            self.assertEqual((now["description"]["title"], now["id"]), (title, title.lower() + "2"))
+        used = {"abc"}
+        with mock.patch.object(kept, "course_key", lambda name: 1 if name in ("abc", "xyz") else hash(name)):
+            self.assertEqual(kept.free("xyz", used), "xyz2", "a console takes the two for one")
+        with mock.patch("scaffold.taken_ids", side_effect=AssertionError("the firmware is read again for every file")):
+            kept.free("dragon", set())
+        self.assertEqual(kept.free("a" * 15, {"a" * 15}), "a" * 14 + "2")
+
+    @unittest.skipUnless(IMAGES, "no game's own file is made")
+    def test_the_card_keeps_every_game(self):
+        at = str(self.card)
+        def file(name):
+            return (self.card / "apps" / name / "game.txt").read_text()
+        first = self.again("a maze")
+        self.assertEqual(self.post("/api/card", at=at), {"at": "apps/" + first["id"]})
+        (self.card / "apps" / first["id"] / "saves" / "p1.bin").write_bytes(b"best")
+        was = file(first["id"])
+        # Another maze has a place of its own, and so has one of another computer's.
+        second = self.again("a maze")
+        self.assertEqual(self.post("/api/card", at=at), {"at": "apps/" + second["id"]})
+        self.assertNotEqual(first["id"], second["id"])
+        self.assertEqual(file(first["id"]), was)
+        # The first, made again: asked for, and its scores stay.
+        folder = next(g["at"] for g in self.talk.games() if kept.on_cards(Path(self.talk.home, g["at"]))["id"] == first["id"])
+        self.assertEqual(self.ask("POST", "/api/talk/start", json.dumps({"game": folder}).encode())[0], 204)
+        self.post("/api/talk/edit", edits=[{"set": "/title", "to": "My Cellar"}])
+        self.assertEqual(self.post("/api/card", at=at), {"there": "apps/" + first["id"]})
+        self.assertEqual(self.post("/api/card", at=at, replace="yes"), {"there": "apps/" + first["id"]}, "a word is no yes")
+        self.assertEqual(file(first["id"]), was, "written before anybody said so")
+        self.assertEqual(self.post("/api/card", at=at, replace=True), {"at": "apps/" + first["id"]})
+        self.assertIn("title = My Cellar", file(first["id"]))
+        self.assertEqual((self.card / "apps" / first["id"] / "saves" / "p1.bin").read_bytes(), b"best")
+        self.assertEqual(len(list((self.card / "apps").iterdir())), 2)
+        # A card with a game of that name that this computer knows nothing of.
+        other = self.card / "apps" / first["id"] / "game.wasm"
+        other.write_bytes(b"somebody else's")
+        self.assertEqual(self.post("/api/card", at=at, replace=True), {"at": "apps/" + first["id"] + "3"})
+        self.assertEqual(other.read_bytes(), b"somebody else's")
+
+    def test_an_earlier_game_is_found_again(self):
+        self.assertEqual(self.talk.games(), [])
+        first = self.again("a maze")
+        self.post("/api/talk/edit", edits=[{"set": "/title", "to": "My Cellar"}])
+        n = len(self.talk.now()["versions"])
+        self.post("/api/talk/undo")
+        self.post("/api/talk/redo")
+        self.again(self.IDEA)
+        games = json.loads(self.ask("GET", "/api/games")[1])["games"]
+        self.assertEqual(sorted(g["part"] for g in games), ["board", "move"])
+        cellar = next(g for g in games if g["part"] == "board")
+        self.assertEqual(cellar["title"], "My Cellar")
+        self.assertEqual(self.ask("POST", "/api/talk/start", json.dumps({"game": cellar["at"]}).encode())[0], 204)
+        now = self.talk.now()
+        self.assertEqual((now["state"], now["description"]["title"], len(now["versions"])), ("storyboard", "My Cellar", n), "undo and redo made versions of their own")
+        self.assertEqual(now["id"][:5], first["id"][:5])
+        self.post("/api/talk/undo")
+        self.assertEqual(self.talk.now()["description"]["title"], first["description"]["title"])
+        self.post("/api/talk/edit", edits=[{"set": "/title", "to": "My Attic"}])
+        self.assertEqual(len(self.talk.games()), 2, "a change to it made another game")
+        self.assertIn("My Attic", [g["title"] for g in self.talk.games()])
+
+    def test_what_cannot_be_opened_changes_nothing(self):
+        was = self.again("a maze")
+        at = self.talk.games()[0]["at"]
+        for name in ("..", "20000101-000000", at + "/0001"):
+            self.assertTrue(self.post("/api/talk/start", game=name)["refused"])
+        for file in Path(self.talk.home, at).glob("*/description.json"):
+            file.write_text("{")
+        self.assertTrue(self.post("/api/talk/start", game=at)["refused"])
+        self.assertEqual(self.talk.games(), [])
+        self.assertEqual(self.talk.now()["description"], was["description"])
+
+    def test_one_tick_reads_one_line(self):
+        """The page names the line; its words are what is read, all of them."""
+        self.say("a quiz about volcanoes")
+        q = self.talk.now()["question"]
+        if q and q["id"] == "together":
+            self.post("/api/talk/pick", question="together", pick="model")
+            self.talk.talk.settle()
+        waits = [p for p in self.talk.now()["unread"] if p.startswith("/choose/items/")]
+        self.assertGreater(len(waits), 3)
+        line = "/".join(waits[0].split("/")[:4])
+        inside = [p for p in waits if p.startswith(line + "/")]
+        self.assertGreater(len(inside), 1)
+        self.post("/api/talk/read", paths=[line])
+        self.assertEqual([p for p in self.talk.now()["unread"] if p.startswith("/choose/items/")], [p for p in waits if p not in inside])
 
     def test_a_card_waits_for_the_adult_and_the_engine(self):
         self.whole()
