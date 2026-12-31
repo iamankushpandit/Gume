@@ -13,10 +13,11 @@ in the pack. A picture's grid writes them 1 to f; "." is nothing drawn."""
 from .shape import SCHEMA
 
 NAMES = tuple(SCHEMA["$defs"]["colour"]["enum"])
-RGB = dict(zip(NAMES, (
-    (22, 26, 58), (18, 20, 26), (250, 250, 250), (255, 214, 0), (244, 142, 44), (226, 60, 54), (248, 160, 176),
-    (146, 84, 186), (72, 80, 190), (52, 120, 216), (140, 200, 244), (31, 165, 160), (47, 158, 80), (164, 212, 72),
-    (214, 172, 116), (160, 166, 176))))
+# As the engine draws them: BGE_COLOURS of wasm/engine/pack.h, which test_pack.py
+# holds this to. Of the two greens "leaf" is the darker.
+RGB = {name: ((v >> 11) * 255 // 31, (v >> 5 & 63) * 255 // 63, (v & 31) * 255 // 31) for name, v in zip(NAMES, (
+    0x10C7, 0x18C5, 0xFFFF, 0xFEA0, 0xFCA3, 0xE1C7, 0xFC77, 0x9AB9, 0x4A94, 0x2BBB, 0x7E9E, 0x1D33, 0x3D8B, 0x24A8, 0xEEF6,
+    0x9CF4))}
 
 
 def _light(name):
