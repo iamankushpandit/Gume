@@ -166,10 +166,33 @@
               "name": {"$ref": "#/$defs/t16"},
               "picture": {"$ref": "#/$defs/pic"},
               "moves": {"enum": ["player", "still", "falls", "rises", "across", "chases"]},
-              "touch": {"enum": ["nothing", "point", "life", "win", "wall"]},
+              "touch": {"enum": ["nothing", "point", "life", "win", "wall", "power"]},
               "many": {"type": "integer", "minimum": 1, "maximum": 6},
-              "big": {"enum": [1, 2, 3]}
+              "big": {"enum": [1, 2, 3]},
+              "hit": {"enum": ["nothing", "point", "power"]},
+              "away": {"enum": ["nothing", "life"]},
+              "rare": {"type": "boolean"}
             }
+          }
+        },
+        "throw": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "picture", "way", "many"],
+          "properties": {
+            "name": {"$ref": "#/$defs/t16"},
+            "picture": {"$ref": "#/$defs/pic"},
+            "way": {"enum": ["up", "down", "right"]},
+            "many": {"type": "integer", "minimum": 1, "maximum": 3}
+          }
+        },
+        "power": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["does", "seconds"],
+          "properties": {
+            "does": {"enum": ["throw more", "slow", "safe"]},
+            "seconds": {"type": "integer", "minimum": 3, "maximum": 20}
           }
         }
       }
@@ -302,7 +325,7 @@
     },
     "written_by": {
       "type": "object",
-      "propertyNames": {"pattern": "^/[a-z0-9_/]{1,60}$"},
+      "propertyNames": {"pattern": "^/[A-Za-z0-9_/]{1,60}$"},
       "additionalProperties": {"enum": ["person", "set", "model", "model, read by an adult"]}
     },
     "fits": {

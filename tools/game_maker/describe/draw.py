@@ -97,7 +97,8 @@ def more():
     return out
 
 
-def main():
+def library(only=None):
+    """{name: {"words", "grid"}}, all of them or those named."""
     own, kept, named = more(), {}, {}
     for line in (HERE / "pictures_words.txt").read_text(encoding="utf-8").splitlines():
         if line.strip() and not line.startswith("#"):
@@ -107,10 +108,16 @@ def main():
         name, words = word.lower(), named.get(word.lower(), [])
         if words and words[0].startswith("="):
             name, words = words[0][1:], words[1:]
-        if words != ["-"] and name not in own:
-            kept[name] = {"words": words, "grid": grid(data)}
+        if words != ["-"] and name not in own and (only is None or name in only):
+            kept[name] = {"words": [w for w in words if w != name.replace("_", " ")], "grid": grid(data)}
     for name, (words, data) in own.items():
-        kept[name] = {"words": words, "grid": grid(data)}
+        if only is None or name in only:
+            kept[name] = {"words": words, "grid": grid(data)}
+    return kept
+
+
+def main():
+    kept = library()
     lines = ['%s: {"words": %s, "grid": [\n  %s]}' % (json.dumps(k), json.dumps(v["words"]), ",\n  ".join(
         json.dumps(v["grid"][i:i + 4])[1:-1] for i in range(0, SIDE, 4))) for k, v in sorted(kept.items())]
     (HERE / "pictures.json").write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8", newline="\n")

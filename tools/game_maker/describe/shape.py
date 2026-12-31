@@ -65,9 +65,9 @@ def faults(value, rule=None, at=""):
             bad("is %d, and the most is %d" % (value, rule["maximum"]), "maximum")
     elif isinstance(value, list):
         if len(value) < rule.get("minItems", 0):
-            bad("has %d, and needs at least %d" % (len(value), rule["minItems"]), "minItems")
+            bad("must hold %d at the least, and %d %s here" % (rule["minItems"], len(value), "is" if len(value) == 1 else "are"), "minItems")
         if len(value) > rule.get("maxItems", len(value)):
-            bad("has %d, and there is room for %d" % (len(value), rule["maxItems"]), "maxItems")
+            bad("can hold %d, and %d are here" % (rule["maxItems"], len(value)), "maxItems")
         if rule.get("uniqueItems") and any(v in value[:i] for i, v in enumerate(value)):
             bad("has the same thing twice", "uniqueItems")
         for i, v in enumerate(value):
@@ -77,7 +77,7 @@ def faults(value, rule=None, at=""):
             if name not in value:
                 bad("is missing", "required", "%s/%s" % (at, name))
         if len(value) > rule.get("maxProperties", len(value)):
-            bad("has %d, and there is room for %d" % (len(value), rule["maxProperties"]), "maxProperties")
+            bad("can hold %d, and %d are here" % (rule["maxProperties"], len(value)), "maxProperties")
         named = rule.get("properties", {})
         for name, v in value.items():
             where = "%s/%s" % (at, name)

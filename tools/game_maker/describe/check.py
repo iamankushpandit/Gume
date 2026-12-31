@@ -75,7 +75,7 @@ def faults(game):
     out = _parts(game)
     if out:
         return out                    # the rest reads the parts' own blocks
-    for look in (_pages, _numbers, _pictures, _words, _look):
+    for look in (_numbers, _pages, _pictures, _words, _look):
         out += look(game)
     for part in parts.of(game):
         out += getattr(check_parts, part)(game, game[part])
@@ -194,7 +194,7 @@ def _numbers(game):
         if not n["goal"] and not reached:
             bad("goal", "A stage is over when enough has been reached, and this game does not say how many.", 10)
     if not parts.ends(game)[0]:
-        counts = "beat" in chosen or any(t["touch"] == "point" for t in game["move"]["things"])
+        counts = "beat" in chosen or any(parts.gives(t, "point") for t in game["move"]["things"])
         out.append(Fault("/numbers", "This game would never end: it needs a number to reach, hearts that can be lost, or "
                          "a clock.", [{"set": "/numbers/goal", "to": 10} if counts else
                                       {"set": "/numbers/seconds", "to": 60}]))

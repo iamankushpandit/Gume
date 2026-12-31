@@ -53,7 +53,12 @@ def uses(game):
     return set().union(*(USES[p] for p in of(game)))
 
 
-HURTS = ("a thing that hurts", "a danger on the board")
+HURTS = ("a thing that hurts", "a danger on the board", "a thing that must not get away")
+
+
+def gives(thing, what):
+    """Does this thing give a point or a power, touched or hit?"""
+    return what in (thing["touch"], thing.get("hit"))
 
 
 def takes_hearts(game):
@@ -62,6 +67,8 @@ def takes_hearts(game):
     for part in of(game):
         if part == "move" and any(t["touch"] == "life" for t in game["move"]["things"]):
             out.append(HURTS[0])
+        if part == "move" and any(t.get("away") == "life" for t in game["move"]["things"]):
+            out.append(HURTS[2])
         if part == "board" and any(t["is"] in ("danger", "walker") for t in game["board"]["legend"].values()):
             out.append(HURTS[1])
         if part in ("choose", "sort", "cards"):

@@ -379,3 +379,24 @@ pumpkin:
 boots, boot, wellies:
   BOX, RED, 18, 14, 26, 60, 3, BOX, RED, 18, 60, 40, 26, 8, BOX, BLACK, 16, 84, 44, 8, 2
   BOX, RED, 52, 6, 26, 60, 3, BOX, RED, 52, 52, 40, 26, 8, BOX, BLACK, 50, 76, 44, 8, 2
+
+diver, scuba diver, frogman:
+  CAP, NAVY, 62, 56, 88, 78, 7, CAP, NAVY, 58, 64, 78, 92, 7, TRI, YELLOW, 84, 72, 99, 72, 94, 92, TRI, YELLOW, 72, 86, 90, 98, 70, 99
+  BOX, ORANGE, 48, 22, 24, 26, 8, ELL, NAVY, 52, 56, 20, 15, 30, CAP, NAVY, 42, 60, 22, 80, 6, ELL, SKIN, 18, 84, 6, 6, 0
+  ELL, SKIN, 32, 40, 19, 18, 0, ELL, SKY, 26, 38, 12, 9, 0, CAP, BLACK | N, 26, 54, 48, 44, 3
+
+bubble, bubbles, soap bubble:
+  ELL, SKY, 50, 50, 40, 40, 0, ELL, BLUE | N, 50, 50, 33, 33, 0, ELL, SKY | N, 54, 54, 28, 28, 0
+  ELL, WHITE | N, 34, 34, 9, 7, 140, ELL, WHITE | N, 66, 68, 5, 4, 140
+
+harpoon, spear, arrow:
+  CAP, TAN, 50, 26, 50, 92, 4, TRI, GREY, 50, 4, 70, 38, 30, 38, CAP, RED | M, 48, 82, 38, 94, 3
+
+shell, sea shell, seashell, clam:
+  ELL, PINK, 50, 46, 42, 36, 0, TRI, PINK, 14, 60, 86, 60, 50, 92, CAP, RED | N, 50, 18, 50, 78, 2, CAP, RED | N | M, 30, 22, 44, 76, 2
+  CAP, RED | N | M, 14, 38, 38, 74, 2, BOX, PINK, 34, 80, 32, 12, 4
+
+starfish, sea star:
+  TRI, ORANGE, 36, 44, 64, 44, 50, 4, TRI, ORANGE, 58, 36, 62, 60, 97, 38, TRI, ORANGE, 62, 50, 40, 66, 80, 94
+  TRI, ORANGE, 38, 50, 60, 66, 20, 94, TRI, ORANGE, 42, 36, 38, 60, 3, 38, ELL, ORANGE | N, 50, 50, 18, 18, 0
+  ELL, YELLOW | N, 50, 50, 5, 5, 0, ELL, YELLOW | N, 50, 26, 4, 4, 0, ELL, YELLOW | N | M, 28, 44, 4, 4, 0, ELL, YELLOW | N | M, 34, 74, 4, 4, 0

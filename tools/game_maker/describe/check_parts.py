@@ -111,22 +111,72 @@ def move(game, block):
             if t["many"] != 1:
                 out.append(Fault(where + "/many", "%s is the player, so there is one." % t["name"],
                                  [{"set": where + "/many", "to": 1}]))
-        elif t["touch"] == "nothing":
+        elif {t["touch"], t.get("hit", "nothing"), t.get("away", "nothing")} == {"nothing"}:
             out.append(Fault(where + "/touch", "Nothing happens when the player touches %s." % t["name"]))
-        elif t["moves"] not in parts.MEETS[steer]:
+        elif t["touch"] != "nothing" and t["moves"] not in parts.MEETS[steer]:
             out.append(Fault(where + "/moves", "%s %s, and a player who %s would never meet it."
                              % (t["name"], parts.MOVES[t["moves"]], parts.STEERS[steer]),
                              [{"set": where + "/moves", "to": "across" if steer == "tap to rise" else "falls"}]))
+    out += _thrown(block, players)
     others = [t for i, t in enumerate(things) if i not in players]
-    if game["numbers"]["goal"] and "point" not in [t["touch"] for t in others] and len(parts.of(game)) == 1:
+    if game["numbers"]["goal"] and not any(parts.gives(t, "point") for t in others) and len(parts.of(game)) == 1:
         out.append(Fault("/numbers/goal", "%d are needed to win, and nothing in the game counts." % game["numbers"]["goal"],
                          [{"set": "/numbers/goal", "to": 0}]))
-    if others and all(t["touch"] == "wall" for t in others):
+    if others and all(t["touch"] == "wall" and "hit" not in t for t in others):
         out.append(Fault("/move/things", "There is nothing to catch, to reach or to stay away from."))
     many = sum(t["many"] for t in things)
     if many > MOST_ON_SCREEN:
         out.append(Fault("/move/things", "There are %d things at once, and there is room for %d." % (many, MOST_ON_SCREEN)))
     return out + _twice(things, "/move/things", lambda t: same(t["name"]), lambda t: t["name"])
+
+
+def _thrown(block, players):
+    """What is thrown, what it hits, what must not get away, and the power."""
+    out, things, thrown, power = [], block["things"], block.get("throw"), block.get("power")
+    for i, t in enumerate(things):
+        where = "/move/things/%d" % i
+        for key in ("hit", "away", "rare"):
+            if i in players and t.get(key, "nothing") not in ("nothing", False):
+                out.append(Fault(where + "/" + key, "%s is the player: this is said of the other things." % t["name"],
+                                 [{"remove": where + "/" + key}]))
+        if i in players:
+            continue
+        if t.get("hit", "nothing") != "nothing" and not thrown:
+            out.append(Fault(where + "/hit", "%s is to be hit, and the player throws nothing." % t["name"],
+                             [{"remove": where + "/hit"}] if t["touch"] != "nothing" else []))
+        if t.get("away") == "life":
+            if t["moves"] not in ("falls", "rises", "across"):
+                out.append(Fault(where + "/away", "%s %s, so it never gets away." % (t["name"], parts.MOVES[t["moves"]]),
+                                 [{"remove": where + "/away"}]))
+            elif not any(parts.gives(t, w) for w in ("point", "power")) and t["touch"] != "win":
+                out.append(Fault(where + "/away", "%s takes a heart when it gets away, and the player has no way to stop it."
+                                 % t["name"], [{"set": where + "/touch", "to": "point"}]))
+        if t.get("rare") and t["many"] != 1:
+            out.append(Fault(where + "/many", "%s comes now and then, so one at a time." % t["name"],
+                             [{"set": where + "/many", "to": 1}]))
+    if thrown and block["steer"] == "tap to rise":
+        out.append(Fault("/move/throw", "A player who rises at a tap has no tap left to throw with.",
+                         [{"set": "/move/steer", "to": "side to side"}]))
+    if thrown and thrown["way"] == "right" and block["steer"] == "side to side":
+        out.append(Fault("/move/throw/way", "A player who goes from side to side throws up or down.",
+                         [{"set": "/move/throw/way", "to": "down" if "rises" in [t["moves"] for t in things] else "up"}]))
+    if thrown and all(t.get("hit", "nothing") == "nothing" for t in things):
+        out.append(Fault("/move/throw", "%s hits nothing in this game." % thrown["name"], [{"remove": "/move/throw"}]))
+    gives = [i for i, t in enumerate(things) if i not in players and parts.gives(t, "power")]
+    if power and not gives:
+        out.append(Fault("/move/power", "Nothing in the game gives the power.", [{"remove": "/move/power"}]))
+    if gives and not power:
+        out.append(Fault("/move/things/%d" % gives[0], "%s gives a power, and the game does not say which."
+                         % things[gives[0]]["name"], [{"set": "/move/power", "to": {"does": "slow", "seconds": 8}}]))
+    if power and gives:
+        dead = {"throw more": not thrown and "nothing is thrown" or thrown and thrown["many"] == 3 and
+                "three are thrown already",
+                "safe": not any("life" in (t["touch"], t.get("away")) for t in things) and "nothing takes a heart",
+                "slow": all(t["moves"] in ("still", "player") for t in things) and "nothing moves"}[power["does"]]
+        if dead:
+            out.append(Fault("/move/power/does", "The power would do nothing: %s." % dead,
+                             [{"set": "/move/power/does", "to": "slow"}] if power["does"] != "slow" else []))
+    return out
 
 
 def board(game, block):

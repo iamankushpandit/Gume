@@ -12,7 +12,7 @@
 
 FIELDS = {
     "title": "the name", "subtitle": "the line under the name", "blurb": "the few words about the game",
-    "id": "the folder's name", "letters": "the letters it uses", "look": "the colours", "ground": "the colour behind",
+    "braino_game": "the kind of file", "id": "the folder's name", "letters": "the letters it uses", "look": "the colours", "ground": "the colour behind",
     "ink": "the colour of the words", "accent": "the bright colour", "parts": "the parts", "main": "the main part",
     "also": "the other parts", "pages": "the screens", "numbers": "the numbers", "lives": "hearts",
     "seconds": "the clock", "goal": "how many to win", "stages": "stages", "speed": "speed",
@@ -22,6 +22,8 @@ FIELDS = {
     "count": "how many are shown", "order": "the order", "items": "the list", "hand": "the handwriting",
     "guide": "the help on the letter", "care": "how exact the tracing must be", "round": "how many in one go",
     "glyph": "the letter", "word": "the word", "steer": "how the player moves", "things": "the things",
+    "hit": "what hitting it does", "away": "what it does when it gets away", "rare": "how often it comes",
+    "throw": "what is thrown", "way": "which way it is thrown", "power": "the power", "does": "what the power does",
     "name": "the name", "moves": "how it moves", "touch": "what touching it does", "many": "how many there are",
     "big": "the size", "rows": "the map", "legend": "what is on the map", "is": "what it is", "pairs": "the pairs",
     "a": "the first card", "b": "the second card", "a_picture": "the first card's picture",
@@ -56,7 +58,7 @@ def called(item):
     """What a person calls one thing of a list."""
     if not isinstance(item, dict):
         return '"%s"' % item if isinstance(item, str) else None
-    if item.get("kind") in PAGE:
+    if isinstance(item.get("kind"), str) and item["kind"] in PAGE:
         return PAGE[item["kind"]]
     for key in ("name", "ask", "thing", "a", "label", "say"):
         if isinstance(item.get(key), str):
@@ -79,6 +81,6 @@ def place(game, path):
                 got = "the picture %s" % step.replace("_", " ")
             owner = got or owner
             if i == len(steps) - 1:
-                return got or "number %d of %s" % (int(step) + 1, FIELDS.get(steps[i - 1], steps[i - 1]))
+                return got or "%s of %s" % ("number %d" % (int(step) + 1) if step.isdigit() else step, FIELDS.get(steps[i - 1], steps[i - 1]))
     say = FIELDS.get(steps[-1], steps[-1])
     return "%s of %s" % (say, owner) if owner else say
