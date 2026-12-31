@@ -266,6 +266,40 @@ def test_a_debian_package_and_what_git_calls_a_file():
         shutil.rmtree(folder)
 
 
+def test_one_site_is_asked_once_and_what_it_gave_is_checked_again():
+    import setup
+    from voice import try_parts
+    real, was, asked = setup.fetch, try_parts.KEPT, []
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        try:
+            try_parts.KEPT = tmp / "kept"
+            setup.fetch = lambda url, dest, size, sha256=None: asked.append((url, Path(dest)))
+            try_parts.keep()
+            assert all(u.startswith("https://huggingface.co/") for u, _d in asked)
+            lock = json.loads(parts.LOCK.read_text(encoding="utf-8"))
+            every = {f["url"] for p in lock["parts"] for f in p["files"].values() if "huggingface" in f["url"]}
+            assert every < {u for u, _d in asked}, "a file every computer needs is asked for by each"
+            assert any("kristin" in u for u, _d in asked) and len({d for _u, d in asked}) == len(asked)
+
+            setup.fetch = real
+            try_parts._lend_kept(setup)
+            good = hashlib.sha256(b"a voice").hexdigest()
+            (tmp / "kept" / "voice").mkdir(parents=True)
+            kept = tmp / "kept" / "voice" / good
+            nowhere = "http://127.0.0.1:9/voice.onnx"
+            kept.write_bytes(b"a voice")
+            assert setup.fetch(nowhere, tmp / "a" / "v", 7, good).read_bytes() == b"a voice"
+            kept.write_bytes(b"another")
+            try:
+                setup.fetch(nowhere, tmp / "b" / "v", 7, good)
+                raise AssertionError("a kept file that is not the published one was taken")
+            except setup.Stopped as e:
+                assert "not the file that was published" in str(e)
+        finally:
+            setup.fetch, try_parts.KEPT = real, was
+
+
 def test_the_watcher_sees_what_must_not_be():
     from voice.try_parts import faults
     good = """

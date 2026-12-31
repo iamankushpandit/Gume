@@ -480,7 +480,7 @@ class TheVoiceIsFetched(unittest.TestCase):
                 mock.patch.object(parts, "missing", lambda group: [] if here else left), \
                 mock.patch.object(parts, "folders", lambda group=None, computer=None: {"whisper": []}), \
                 mock.patch.object(parts, "hearing", lambda log: None), mock.patch.object(parts, "speaking", lambda log: None), \
-                mock.patch.object(parts, "gather", gather), mock.patch.object(setup, "fetch", lambda *a: fetched.append(a)), \
+                mock.patch.object(parts, "gather", gather), mock.patch.object(setup, "fetch", lambda *a, told: fetched.append(a)), \
                 mock.patch.object(runtime, "offer", lambda: None if ms else microsoft), \
                 mock.patch.object(runtime, "install", lambda fetch, log: ms.append(1)):
             live = talk_live.Live(voice=voice.Voice())
@@ -500,6 +500,14 @@ class TheVoiceIsFetched(unittest.TestCase):
             press()
             self.assertEqual(ms, [1])
             self.assertIsNone(live._needs())
+            # A site that turns it away: why is the last thing said, or the
+            # page would clear it again at once.
+            here.clear()
+            said.clear()
+            with mock.patch.object(setup, "fetch", side_effect=setup.Stopped("example.org turned this away.")):
+                press()
+            self.assertEqual([name for name, _ in said[-2:]], ["needs", "fetching"])
+            self.assertEqual(said[-1][1], {"what": "example.org turned this away.", "failed": True})
 
 
 if __name__ == "__main__":

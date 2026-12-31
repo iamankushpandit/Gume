@@ -11,6 +11,8 @@
 (game-maker-parts.yml); it downloads about 1.3 GB, most of it the writing model.
 
     try_parts.py fetch      what versions.lock.json pins, and llama.cpp
+    try_parts.py keep       what one site gives everybody, asked for once and put
+                            in .game-maker/kept, where fetch looks first
     try_parts.py start      every program starts and says its version
     try_parts.py talk       the voice speaks, the ear hears it, nothing is left
     try_parts.py compare    the same, to see how another voice or model does
@@ -37,9 +39,11 @@ Windows to send, as ONNX Runtime's trace events are: piper_child.py turns
 those off, and test_parts.py holds it to that.
 """
 
+import hashlib
 import os
 import platform
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -94,8 +98,46 @@ def faults(lines):
     return out
 
 
+KEPT = local.WORK / "kept"
+
+
+def _kept_name(url, sha256):
+    return sha256 or hashlib.sha256(url.encode("ascii")).hexdigest()
+
+
+def keep():
+    """What Hugging Face publishes and any computer here needs, asked for once:
+    seven computers asking at the same time are turned away. Each file is named
+    after its checksum. The writing model lies apart: it is too large to keep
+    from one run to the next."""
+    import setup
+    whole = parts.whole_lock()
+    files = [f for p in whole["parts"] + [q for v in whole["other_speaking_models"].values() for q in v]
+             for f in p["files"].values() if "//huggingface.co/" in f["url"]]
+    for f in files:
+        setup.fetch(f["url"], KEPT / "voice" / _kept_name(f["url"], f.get("sha256")), f["size"], f.get("sha256"))
+    m = model.MODELS[MODEL]
+    setup.fetch(model.HF % (m["repo"], m["file"]), KEPT / "writing" / m["sha256"], m["size"], m["sha256"])
+
+
+def _lend_kept(setup):
+    """setup.fetch(), which finds a kept file as if it had just been downloaded
+    and holds it to its size and checksum like any other."""
+    real = setup.fetch
+
+    def fetch(url, dest, size=None, sha256=None, told=None):
+        here = next(KEPT.rglob(_kept_name(url, sha256)), None) if KEPT.is_dir() else None
+        if here and not Path(dest).exists():
+            print("(kept from earlier: %s)" % Path(dest).name, flush=True)
+            Path(dest).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(here, str(dest) + ".part")
+        return real(url, dest, size, sha256, told)
+    setup.fetch = fetch
+
+
 def fetch():
     import setup
+    _lend_kept(setup)
     for group in ("voice", "try"):
         for m in parts.missing(group):
             print("%-60s %7.1f MB  %s" % (m["what"], m["bytes"] / 1e6, m["from"]), flush=True)
@@ -374,8 +416,12 @@ def with_runtime():
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(errors="replace")    # a console that lacks a letter is no failure
-    what = {"fetch": fetch, "start": start, "talk": talk, "compare": compare, "settings": settings,
+    what = {"keep": keep, "fetch": fetch, "start": start, "talk": talk, "compare": compare, "settings": settings,
             "samples": samples, "watch": watch, "whole": whole,
             "watch-whole": watch_whole, "lacking": lacking, "refused": refused,
             "runtime": with_runtime}
-    sys.exit(1 if what[sys.argv[1]]() is False else 0)
+    from setup import Stopped
+    try:
+        sys.exit(1 if what[sys.argv[1]]() is False else 0)
+    except Stopped as e:                        # a site's own words, not a list of our lines
+        sys.exit("::error::%s" % e)

@@ -313,18 +313,24 @@ class Live(Talk):
             from voice import parts, runtime
             def fetch(url, dest, size=None, sha256=None):
                 self.emit("fetching", what="%s, %d MB" % (Path(dest).name, (size or 0) / 1e6 + 1))
-                return setup.fetch(url, dest, size, sha256)
+                return setup.fetch(url, dest, size, sha256, told=lambda line: self.emit("fetching", what=line))
+            why = None
             try:
                 if parts.missing("voice"):
                     parts.gather("voice", fetch)
                 else:
                     runtime.install(fetch, lambda line: self.emit("fetching", what=line))
                 self.voice.start()
-            except Exception:           # no network, or the installer was closed
-                self.emit("fetching", what="", failed=True)
+            except setup.Stopped as e:  # no network, or the site turned it away
+                why = str(e)
+            except Exception:           # the installer was closed
+                why = ""
             finally:
-                self._fetching = False
+                # What is still needed first: it clears the line about the fetch.
                 self.emit("needs", **{"needs": self._needs()})
+                if why is not None:
+                    self.emit("fetching", what=why, failed=True)
+                self._fetching = False
         threading.Thread(target=go, daemon=True).start()
 
     # ---- the game's files

@@ -36,6 +36,7 @@ FydeOS one (installer/fydeos/) start the page, and get the same first start.
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import sys
 import tarfile
@@ -44,6 +45,7 @@ import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
+from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -172,9 +174,50 @@ def _windows_judges():
         return None
 
 
-def fetch(url, dest, size=None, sha256=None):
+# What a site answers when it is well and will not serve just now. It is asked
+# again, after as long as it says, or this long where it does not say.
+BUSY = (429, 500, 502, 503, 504)
+WAITS = (15, 60, 180)
+LONGEST = 330           # seconds; Hugging Face counts over five minutes
+
+
+def _asked_to_wait(headers):
+    """The seconds a site asks for, or None: Retry-After, or the t= of the
+    RateLimit header Hugging Face sends."""
+    after = (headers.get("Retry-After") or "").strip()
+    if after.isdigit():
+        return int(after)
+    t = re.search(r"\bt=(\d+)", headers.get("RateLimit") or "")
+    return int(t.group(1)) if t else None
+
+
+def _ask(url, have, told):
+    """The site's answer, after waiting where it asks for that."""
+    host = urlsplit(url).hostname
+    for usual in WAITS + (None,):
+        req = urllib.request.Request(url, headers={"Range": "bytes=%d-" % have} if have else {})
+        try:
+            return urllib.request.urlopen(req, timeout=60, context=_windows_judges())
+        except urllib.error.HTTPError as e:
+            if e.code not in BUSY:
+                fail("%s answered %s." % (url, e))
+            asked, code = _asked_to_wait(e.headers), e.code
+        except OSError as e:
+            fail("could not reach %s (%s). Check the internet connection." % (host, e))
+        if usual is None or (asked or 0) > LONGEST:
+            break
+        rest = max(asked or usual, 1)
+        told("%s is busy (it answered %d). It is asked again in %d seconds." % (host, code, rest))
+        time.sleep(rest)
+    fail("%s turned this download away (it answered %d), because too many people ask it just now or "
+         "it is not well. Nothing is wrong with this computer. What is downloaded is kept: try again "
+         "in an hour." % (host, code))
+
+
+def fetch(url, dest, size=None, sha256=None, told=None):
     """Download url to dest, carrying on from a .part file a cut-off run left,
-    with a progress line every two seconds. Checks the size and the sha256."""
+    with a progress line every two seconds. Checks the size and the sha256.
+    told(line) is given what is said while a busy site is waited for."""
     dest = Path(dest)
     if dest.exists():
         return dest
@@ -187,13 +230,7 @@ def fetch(url, dest, size=None, sha256=None):
     if not (size and have == size):
         if have:
             say("  carrying on from %s" % mb(have))
-        req = urllib.request.Request(url, headers={"Range": "bytes=%d-" % have} if have else {})
-        try:
-            r = urllib.request.urlopen(req, timeout=60, context=_windows_judges())
-        except urllib.error.HTTPError as e:
-            fail("%s answered %s." % (url, e))
-        except OSError as e:
-            fail("could not reach %s (%s). Check the internet connection." % (url, e))
+        r = _ask(url, have, told or (lambda line: say("  " + line)))
     if r is not None:
         if have and r.status != 206:      # the server started again from the beginning
             have = 0

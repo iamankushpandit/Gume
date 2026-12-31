@@ -57,8 +57,12 @@ def this_computer():
     return "%s-%s" % (platform.system(), machine.upper() if os.name == "nt" else machine)
 
 
+def whole_lock():
+    return json.loads(LOCK.read_text(encoding="utf-8"))
+
+
 def lock():
-    whole = json.loads(LOCK.read_text(encoding="utf-8"))
+    whole = whole_lock()
     out = whole["parts"]
     ear, mouth = (os.environ.get("BRAINO_%s_MODEL" % w) for w in ("HEARING", "SPEAKING"))
     if ear:

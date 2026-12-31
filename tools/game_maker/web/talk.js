@@ -178,7 +178,7 @@ const on = {
   hearing(d) { S.hearing = d.on; },
   deaf() { tell(W.mic_no); },
   needs(d) { S.needs = d.needs; S.fetching = ""; },
-  fetching(d) { S.fetching = d.failed ? W.fetch_no : d.what; },
+  fetching(d) { S.fetching = d.failed ? `${W.fetch_no} ${d.what}`.trim() : d.what; },
   not_kept() { tell(W.not_kept); },
   field(d) { change(d); },
   item(d) { change(d); board.mark(d.path); },

@@ -66,8 +66,44 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  # Hugging Face turns a runner away (429) when all six computers below ask it
+  # for the same files at once. So it is asked once in a run, setup waits as long
+  # as it is told to, and the others take the files from here; fetch holds each
+  # to its checksum. Everything else they still fetch from its publisher.
+  kept:
+    name: Hearing, voices and the writing model, asked for once
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      # The voices and what hears: 0.34 GB. The writing model is 1 GB, and
+      # would push the boards' toolchain out of the repository's 10 GB.
+      - uses: actions/cache/restore@v6
+        id: voice
+        with:
+          path: .game-maker/kept/voice
+          key: game-maker-voice-${{ hashFiles('tools/game_maker/versions.lock.json') }}
+      - name: Ask for what is not here
+        run: python3 -B tools/game_maker/voice/try_parts.py keep
+      # Only these branches' caches can be read by every pull request.
+      - uses: actions/cache/save@v6
+        if: ${{ steps.voice.outputs.cache-hit != 'true' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main') }}
+        with:
+          path: .game-maker/kept/voice
+          key: ${{ steps.voice.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: maker-kept
+          path: .game-maker/kept/
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
   linux:
-    needs: llama-debian12
+    needs: [llama-debian12, kept]
     name: Debian ${{ matrix.debian }} on ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -96,6 +132,11 @@ jobs:
         with:
           name: llama-debian12
           path: .game-maker/downloads
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: maker-kept
+          path: .game-maker/kept
 
       - name: Fetch the parts, each checked against its checksum
         run: |
@@ -147,6 +188,7 @@ jobs:
           if-no-files-found: error
 
   windows:
+    needs: kept
     name: A bare Windows
     # The runner itself has Microsoft's C++ runtime, which a player's Windows
     # may not. This container has not, so here the maker is tried without it,
@@ -168,6 +210,11 @@ jobs:
         run: |
           docker run --rm $env:IMAGE cmd /c "if exist C:\Windows\System32\msvcp140.dll (echo This image has the runtime, so it proves nothing & exit 1) else (echo No MSVCP140.dll, as on a new computer)"
           if ($LASTEXITCODE) { exit 1 }
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: maker-kept
+          path: .game-maker/kept
 
       - name: Fetch the parts, each checked against its checksum
         run: |

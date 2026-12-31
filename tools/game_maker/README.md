@@ -737,7 +737,10 @@ Each choice, why, and what was turned down.
   lines, answered with edits.
 - **Downloads checked, and resumed.** Every file setup fetches is pinned to
   a version and a SHA-256, and a cut-off download carries on from where it
-  stopped. emsdk checks nothing it downloads, so setup fetches Emscripten's
+  stopped. A site that is busy is asked again after as long as it says, up to
+  three times; after that setup, and the talking page, say that the site
+  turned the download away and that nothing is wrong with this computer.
+  emsdk checks nothing it downloads, so setup fetches Emscripten's
   parts itself, checks them, and leaves them where emsdk looks
   (`EMSDK_KEEP_DOWNLOADS`), for Windows on x64 and for Linux on x86_64 and
   ARM64 (`EMSDK_ARCHIVES` in `setup.py`; Node's sums are nodejs.org's, and
