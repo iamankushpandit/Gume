@@ -58,12 +58,16 @@ Heard = namedtuple("Heard", "text why")
 # maintainer's laptop, 30 December 2026, with the full base model, 6 threads
 # and this margin: a sentence heard in 0.7 s in the middle and 1.1 at most;
 # with the whole window, 3.7.
-CTX_A_SECOND, CTX_MOST, CTX_MARGIN = 50, 1500, 96
+CTX_A_SECOND, CTX_MOST, CTX_MARGIN, CTX_LEAST = 50, 1500, 96, 0
+# Timestamps stay on although nobody reads them: without them, and with a
+# short window, about half of the short sentences were heard over and over,
+# for 5 to 19 s (GitHub's computers, 31 December 2026).
+HOW = {"response_format": "json", "beam_size": "1", "best_of": "1"}
 THREADS_MOST = 6                # 8 were no faster, and the voice needs some
 
 
 def window(seconds):
-    return min(CTX_MOST, int(seconds * CTX_A_SECOND) + CTX_MARGIN)
+    return min(CTX_MOST, max(CTX_LEAST, int(seconds * CTX_A_SECOND) + CTX_MARGIN))
 
 
 # Told what to expect, it can say one thing over and over ("On the cat. On
@@ -270,7 +274,7 @@ class Whisper(Hearing):
         argv = self.command + [
             "-m", self.model.name, "--host", "127.0.0.1", "--port", str(self._port),
             "--request-path", self._path, "-l", self.language, "-t", str(self.threads),
-            "--no-timestamps", "--suppress-nst", "--no-fallback"]
+            "--no-fallback"]
         self._proc = subprocess.Popen(argv, cwd=str(self.model.parent), stdin=subprocess.DEVNULL,
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                       **local.no_window())
@@ -304,8 +308,7 @@ class Whisper(Hearing):
     def _ask(self, wrapped):
         wav, hints = wrapped
         edge = "braino" + secrets.token_hex(12)
-        fields = {"response_format": "json", "beam_size": "1", "best_of": "1",
-                  "audio_ctx": str(window((len(wav) - 44) / 2 / sound.HEAR_RATE))}
+        fields = dict(HOW, audio_ctx=str(window((len(wav) - 44) / 2 / sound.HEAR_RATE)))
         if hints:
             fields["prompt"] = ", ".join(hints)[:200]
         head = "".join('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n'

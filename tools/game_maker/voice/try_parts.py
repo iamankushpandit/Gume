@@ -15,6 +15,7 @@
     try_parts.py talk       the voice speaks, the ear hears it, nothing is left
     try_parts.py compare    the same, to see how another voice or model does
                             (BRAINO_SPEAKING_MODEL, BRAINO_HEARING_MODEL)
+    try_parts.py settings   which of whisper.cpp's settings hear best
     try_parts.py watch      the same talk, with every file opened and every
                             address spoken to read from strace (Linux)
     try_parts.py whole      the whole maker: its page answers, the writing
@@ -137,8 +138,65 @@ def start():
     return ok
 
 
+def _known_temp():
+    """Python finds the temporary folder by writing a file in it, and
+    test_voice.py asks. Told, it writes nothing, so what watch sees is the
+    programs' own."""
+    if os.name != "nt":
+        tempfile.tempdir = os.environ.get("TMPDIR", "/tmp")
+
+
+SAID = ("Rain clouds.", "Yes.", "The second one.", "Make it faster.", "A dragon who catches stars.",
+        "Yes, with a word and a picture.", "I don't know, you pick.", "Can we have three lives?",
+        "No, I want the dragon to be green.", "When you lose, the frog says try again.",
+        "I want a game where a little fox catches falling stars in a basket.")
+PICKS = ("Rain clouds", "Nothing", "Strong wind")
+
+
+def settings():
+    """The same sentences, three times each, under each choice. A turn ran on
+    when it wrote far more words than were said: that is the slow one."""
+    from voice import hear, sound
+    import test_voice
+    mouth = parts.speaking()
+    ear = parts.hearing()
+    assert mouth.start() and ear.start()
+    clips = [(s, bytes(test_voice.at_16k(b"".join(mouth.sound(mouth.say(s)))))) for s in SAID * 3]
+    ear.hear(bytearray(clips[0][1]))
+    plain = dict(hear.HOW)
+    print("hearing %s, %d threads" % (os.environ.get("BRAINO_HEARING_MODEL", "as given"), ear.threads))
+    try:
+        for stamps, quiet, least in ((1, 0, 0), (1, 0, 256), (1, 0, 384), (1, 0, 512),
+                                     (1, 1, 0), (0, 0, 0), (0, 1, 0), (0, 1, 384)):
+            hear.CTX_LEAST = least
+            hear.HOW = dict(plain, no_timestamps="false" if stamps else "true",
+                            suppress_nst="true" if quiet else "false")
+            for hints in ((), PICKS):
+                took, wrong, words, ran = [], 0, 0, []
+                for said, pcm in clips:
+                    began = time.time()
+                    got = ear.hear(bytearray(pcm), hints).text
+                    took.append(time.time() - began)
+                    want, have = ([w for w in re.sub(r"[^a-z' ]", " ", t.lower()).split()]
+                                  for t in (said, got))
+                    wrong += len(set(want) - set(have))
+                    words += len(set(want))
+                    if len(have) > len(want) + 3:
+                        ran.append(got)
+                print("timestamps %s, noises left out %s, window at least %3d, %s: middle %.2f s, "
+                      "most %.2f s, %d slow, %d of %d words missed, %d of %d ran on%s"
+                      % ("on " if stamps else "off", "yes" if quiet else "no ", least,
+                         "told the picks" if hints else "told nothing  ", sorted(took)[len(took) // 2],
+                         max(took), sum(t > 2.5 * sorted(took)[len(took) // 2] for t in took), wrong, words, len(ran), len(clips),
+                         ": " + ran[0][:80] if ran else ""), flush=True)
+    finally:
+        ear.stop()
+        mouth.stop()
+
+
 def talk():
     import test_voice
+    _known_temp()
     right, asked = test_voice.try_kind("installed")
     assert right >= asked * 0.8, "too few words were heard right"
 
@@ -261,7 +319,7 @@ def with_runtime():
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(errors="replace")    # a console that lacks a letter is no failure
-    what = {"fetch": fetch, "start": start, "talk": talk, "compare": compare, "watch": watch, "whole": whole,
+    what = {"fetch": fetch, "start": start, "talk": talk, "compare": compare, "settings": settings, "watch": watch, "whole": whole,
             "watch-whole": watch_whole, "lacking": lacking, "refused": refused,
             "runtime": with_runtime}
     sys.exit(1 if what[sys.argv[1]]() is False else 0)

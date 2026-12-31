@@ -48,7 +48,7 @@ jobs:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
         debian: ["12", "13"]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 40
+    timeout-minutes: 90
     env:
       TRY: .game-maker/runtime/python/bin/python3 -B tools/game_maker/voice/try_parts.py
     steps:
@@ -92,8 +92,9 @@ jobs:
       - name: Another voice, and other hearing models, to compare
         if: ${{ !cancelled() }}
         run: |
-          for try in SPEAKING_MODEL=kristin HEARING_MODEL=base-q5_1 HEARING_MODEL=base.en-q5_1 HEARING_MODEL=base.en; do
-            docker run --rm -e "BRAINO_$try" -v "$PWD:/maker" -w /maker bare sh -c "$TRY fetch && $TRY compare"
+          docker run --rm -v "$PWD:/maker" -w /maker bare $TRY settings
+          for try in HEARING_MODEL=base-q5_1 HEARING_MODEL=base.en-q5_1 HEARING_MODEL=base.en SPEAKING_MODEL=kristin; do
+            docker run --rm -e "BRAINO_$try" -v "$PWD:/maker" -w /maker bare sh -c "$TRY fetch && $TRY settings"
           done
 
   windows:
