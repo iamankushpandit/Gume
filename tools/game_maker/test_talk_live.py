@@ -220,6 +220,8 @@ class ATalk(Served):
             wasm = next(self.card.glob("apps/*/game.wasm")).read_bytes()
             now = self.talk.now()
             self.assertEqual(self.ask("GET", "/api/game/%s/%d/game.wasm" % (now["id"], now["version"]))[1], wasm)
+            self.assertEqual(self.ask("GET", "/api/game/%s/%d/game.txt" % (now["id"], now["version"]))[1],
+                             next(self.card.glob("apps/*/game.txt")).read_bytes())
 
 
 if __name__ == "__main__":

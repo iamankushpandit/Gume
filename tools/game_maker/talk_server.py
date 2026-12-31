@@ -42,16 +42,16 @@ from talk_api import Refused  # noqa: E402
 WEB = HERE / "web"
 KINDS = {".js": "text/javascript; charset=utf-8", ".html": "text/html; charset=utf-8",
          ".css": "text/css; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml",
-         ".wasm": "application/wasm", ".wav": "audio/wav"}
+         ".wasm": "application/wasm", ".txt": "text/plain; charset=utf-8", ".wav": "audio/wav"}
 SERVED = {".js", ".html", ".css", ".json", ".svg"}
 MOST_JSON = 64 * 1024
 MOST_SOUND = 20 * 16000 * 2 + 4096      # twenty seconds at 16 kHz, 16 bits
 MOST_PIECE = 64 * 1024                  # two seconds, sent every half second while the button is held
 MOST_EDITS = 80
 GAME_FILE = re.compile(r"/api/game/([a-z][a-z0-9]{1,14})/([0-9]{1,5}|pick-[a-z0-9-]{1,24})/"
-                       r"(description\.json|game\.wasm|page-[0-9]{1,2}\.wasm)")
+                       r"(description\.json|game\.txt|game\.wasm|page-[0-9]{1,2}\.wasm)")
 RULES = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; "
-         "media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; "
+         "media-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; "
          "base-uri 'none'; form-action 'none'; object-src 'none'")
 
 
@@ -134,6 +134,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        # The console in the page runs on threads of its own, which a browser
+        # gives only to a page that shares nothing with any other.
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
         self.send_header("Permissions-Policy", "microphone=(self), camera=(), geolocation=()")
         # The page asks nothing of any other place, and could not if it tried.
         self.send_header("Content-Security-Policy", RULES)
@@ -209,6 +213,12 @@ class Handler(BaseHTTPRequestHandler):
             if data is None:
                 return self._send(404, {"error": "no such file"})
             return self._send(200, data, KINDS[Path(path).suffix])
+        console = re.fullmatch(r"/console/(braino-web\.(?:js|wasm))", path)
+        if console and self.server.console:
+            at = self.server.console / console.group(1)
+            return self._send(200, at.read_bytes(), KINDS[at.suffix])
+        if path == "/console":
+            return self._send(200, {"here": bool(self.server.console)})
         at = (WEB / (path.lstrip("/") or "talk.html")).resolve()
         if WEB in at.parents and at.suffix in SERVED and at.is_file():
             return self._send(200, at.read_bytes(), KINDS[at.suffix])
@@ -340,7 +350,10 @@ class Server(ThreadingHTTPServer):
     daemon_threads = True
     request_queue_size = 64                 # the page asks for all of its files at once
 
-    def __init__(self, talk, port, rest=20 * 60):
+    def __init__(self, talk, port, rest=20 * 60, console=None):
+        # The PC build for a browser (host/web/), where somebody has built it.
+        at = Path(console) if console else None
+        self.console = at if at and (at / "braino-web.js").is_file() and (at / "braino-web.wasm").is_file() else None
         super().__init__(("127.0.0.1", port), Handler)
         self.adult = Adult(rest)
         self.talk, self.stream = talk, Stream(talk)
@@ -368,15 +381,18 @@ def live(asked):
     from talk.stand_in import StandIn
     ears = voice.Voice(lambda line: print(line, flush=True))
     ears.start()
-    return talk_live.Live(StandIn(), ears, asked.engine, asked.games, asked.card)
+    # No AI was found good enough to lead the talk, so the talk needs none: it
+    # goes by the words it knows, and by what is pressed.
+    return talk_live.Live(StandIn() if asked.stand_in else None, ears, asked.engine, asked.games, asked.card)
 
 
 def main():
     ask = argparse.ArgumentParser(description="Braino Game Maker, on this computer only")
     ask.add_argument("--port", type=int, default=int(os.environ.get("BRAINO_MAKER_PORT", "8765")))
     ask.add_argument("--replay", action="store_true", help="the storyboard's talks, with no model and no engine")
-    ask.add_argument("--stand-in", action="store_true", help="the real talk, with a stand-in for the AI")
+    ask.add_argument("--stand-in", action="store_true", help="a stand-in for the AI beside the talk; without it there is none")
     ask.add_argument("--engine", default=str(HERE.parent.parent / ".game-maker" / "engine"), help="the folder of the engine's images")
+    ask.add_argument("--console", default=str(HERE.parent.parent / ".game-maker" / "console"), help="the folder of braino-web.js and .wasm (host/web/), to play the game in a whole console")
     ask.add_argument("--games", default=str(HERE.parent.parent / ".game-maker" / "made"), help="where the games made here are kept")
     ask.add_argument("--card", help="a folder that stands for a memory card, for trying it")
     ask.add_argument("--quick", action="store_true", help="a replay without its pauses, for tests")
@@ -385,12 +401,10 @@ def main():
     if asked.replay:
         import replay
         talk = replay.Replay(quick=asked.quick)
-    elif asked.stand_in:
-        talk = live(asked)
     else:
-        ask.error("say --stand-in or --replay: the AI itself is not joined yet")
+        talk = live(asked)
     try:
-        server = Server(talk, asked.port)
+        server = Server(talk, asked.port, console=asked.console)
     except OSError as e:
         print("Port %d is in use (%s). Name another one with --port." % (asked.port, e))
         return 1

@@ -12,6 +12,7 @@
 import {$, h, PAGE, W} from "/common.js";
 import {Sketch, drawPicture, setColours} from "/replay/sketch.js";
 import {Player, program} from "/player.js";
+import {Console, possible} from "/console.js";
 
 setColours(PAGE.colours);
 export {drawPicture};
@@ -32,12 +33,14 @@ export function preview(canvas, g, options, url = real) {
   let is = null, closed = false;
   program(g, `${url}/${options.still ? `page-${options.page}` : "game"}.wasm`).then(m => {
     if (closed) return;
-    is = m ? new Player(canvas, m, g, 320, 210, {...options, skip: options.demo && starts(g)}) : sketch(canvas, g, 320, 210, options);
+    is = m ? new Player(canvas, m, g, 320, 210, {...options, still: options.still && frames(g, options.page), skip: options.demo && starts(g)}) : sketch(canvas, g, 320, 210, options);
     if (options.still && url === real) stills.set(options.page, canvas);
   });
   return {close() { closed = true; is?.close(); }};
 }
 const stills = new Map();
+/* The middle of play is what tells one game from another: a few seconds of it go by first. */
+const frames = (g, k) => kind(g, k) === "play" && g.move ? 150 : 1;
 /* The button of the first page that begins the game, counted from 1. */
 const starts = g => kind(g, 0) === "start" ? Math.max(1, g.pages[0].buttons.findIndex(b => b.goes === "play") + 1) : 0;
 export function picture(game, name, size = 48) {
@@ -67,6 +70,7 @@ export function setup({onUndo, onRedo}) {
   const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * shape.w, (e.clientY - r.top) / r.height * shape.h]; };
   screen.addEventListener("pointerdown", e => {
     if (!playing || dimmed()) return;
+    touched = true;
     screen.setPointerCapture(e.pointerId); e.preventDefault(); screen.focus({preventScroll: true});
     if (playing instanceof Sketch) playing.ring = null;
     playing.down(...at(e));
@@ -124,14 +128,45 @@ function fit() {
   const k = Math.min(room / shape.w, tall / (shape.h + shape.bar), 3);
   Object.assign(screen.style, {width: shape.w * k + "px", height: shape.h * k + "px"});
   Object.assign(bar.style, {height: shape.bar * k + "px", fontSize: shape.bar * k * .5 + "px"});
+  if (whole) Object.assign(whole.el.style, {width: shape.w * k + "px", height: (shape.h + shape.bar) * k + "px"});
   playing?.fit();
   // What is scrolled to must not land under the game, which stays at the top on a phone.
   document.documentElement.style.scrollPaddingTop = wide ? "" : $("stage").offsetHeight + 60 + "px";
+}
+/* The whole console, once the game is whole: it starts while the game alone is
+ * there, and takes its place unless somebody is already playing that. */
+let whole = null, wholeOf = "", wanted = false, touched = false, begins = true, keyboard = false;
+addEventListener("keydown", () => { keyboard = true; }, true);
+addEventListener("pointerdown", () => { keyboard = false; }, true);
+function drop() { whole?.close(); whole = null; wholeOf = ""; swap(false); }
+function swap(on) {
+  whole?.show(on);
+  screen.hidden = bar.hidden = on;
+  if (on) { opening++; playing?.close(); playing = null; looking = -1; canvas.dataset.by = "console"; }
+}
+async function console_() {
+  const at = real, of = shape.key;
+  if (!wanted || keyboard || !engine || !at || dimmed() || shape.key === "upright" || !await possible() || at !== real || of !== shape.key || paused) return;
+  if (whole && wholeOf === of) { if (whole.from !== at || whole.ready) whole.play(at); return; }
+  drop(); wholeOf = of;
+  whole = new Console(screen.parentElement, shape, game, at, {
+    ready() { if (begins && !touched && wanted) { swap(true); fit(); } },
+    gone: () => { drop(); if (!playing) open(0); },
+    keys() { keyboard = true; swap(false); open(0).then(() => screen.focus({preventScroll: true})); }
+  });
+}
+/* From here on the whole console is wanted, or not. */
+export function wantConsole(on) {
+  if (on === wanted) return;
+  wanted = on;
+  if (on) { if (begins) console_(); } else { const was = whole; drop(); if (was && game && !playing && !paused) open(); }
 }
 /* page: open there; none: in the middle of play, or where the game was. */
 async function open(page) {
   const mine = ++opening, g = game, first = g?.pages.findIndex(p => p.kind === "play");
   if (!g || paused) { playing?.close(); return; }
+  whole?.show(false); screen.hidden = bar.hidden = touched = false;
+  begins = !page;                        // a page chosen on the board stays: a console opens at the first
   fit(); words();
   const still = page !== undefined && !["play", "start"].includes(kind(g, page));
   const m = engine && real && await program(g, `${real}/${still ? "page-" + page : "game"}.wasm`);
@@ -147,6 +182,7 @@ async function open(page) {
   canvas.dataset.part = game.parts?.main || ""; canvas.dataset.by = m ? "engine" : "sketch";
   finger = [shape.w / 2, shape.h * .7];
   fit(); words();
+  if (begins) console_();
 }
 function words() {
   bar.textContent = game.title;
@@ -161,14 +197,15 @@ export function show(next, fresh, from = {}) {
   if (fresh) stills.clear();
   game = next;
   $("stage").hidden = !game || paused;
-  if (!game) { opening++; playing?.close(); playing = null; return; }
-  if (fresh || !playing) { playing?.close(); playing = null; open(); }
+  if (!game) { opening++; playing?.close(); playing = null; drop(); return; }
+  if (whole && !whole.el.hidden && !fresh) { words(); console_(); }
+  else if (fresh || !playing) { playing?.close(); playing = null; open(); }
   else if (playing instanceof Sketch && !engine) { playing.update(game); words(); }
   else open(looking >= 0 && game.pages[looking] ? looking : undefined);
 }
 export function openPage(k) {
   open(k);
-  $("from-start").hidden = ["play", "start"].includes(game.pages[k].kind);
+  $("from-start").hidden = game.pages[k].kind === "start";
 }
 export function start() { if (game) { open(0); $("from-start").hidden = true; } }
 export function history(canUndo, canRedo) { undo.disabled = !canUndo; redo.disabled = !canRedo; }
@@ -177,5 +214,5 @@ export function pause(on) {
   if (on === paused) return;
   paused = on;
   $("stage").hidden = on || !game;
-  if (on) { opening++; playing?.close(); } else open();
+  if (on) { opening++; playing?.close(); playing = null; drop(); } else open();
 }

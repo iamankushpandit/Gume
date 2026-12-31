@@ -138,6 +138,7 @@ function draw() {
   $("talk").hidden = $("strip").hidden = care; $("care").hidden = !care;
   if (care) redraw($("care"), helped());
   stage.pause(care);
+  stage.wantConsole(["storyboard", "playing", "card"].includes(S.state));
   if (care) untell();
   turn(); picks();
   redraw($("actions"), (ACTIONS[S.state] || (() => []))());
@@ -187,7 +188,9 @@ const on = {
   cannot() {}, care(d) { S.care = d; country = ""; }, left_out() {},
   replay(d) { S.replay = d; },
   unread(d) {                          // in place: a form that is open stays open
+    if (!S.game) return;
     unread(S.game).filter(k => !d.paths.includes(k)).forEach(k => { S.game.written_by[k] = "model, read by an adult"; });
+    d.paths.forEach(k => { S.game.written_by[k] = "model"; });       // what the AI wrote meanwhile is to be read too
   },
   async version(d) {
     if (!S.versions.some(v => v.n === d.n)) S.versions = [...S.versions, {n: d.n, label: d.label}];

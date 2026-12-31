@@ -146,6 +146,8 @@ main[data-state=welcome] .m:last-child{font-size:24px}
 .dev .bar::before{content:"";width:.8em;height:.7em;background:#fff;clip-path:polygon(50% 0,100% 50%,82% 50%,82% 100%,18% 100%,18% 50%,0 50%)}
 .dev .screen{position:relative;outline:0;touch-action:none;cursor:crosshair}
 .dev .screen canvas{display:block;width:100%;height:100%}
+.dev .console{display:block;border:0;background:#0b0e24}
+.dev .console[hidden],.dev [hidden]{display:none}
 .dev .ring{position:absolute;pointer-events:none;outline:3px solid #ffd600;box-shadow:0 0 0 5px #161a3a;border-radius:4px}
 .dev.dim .screen,.dev.dim .bar{filter:grayscale(1) brightness(.7)}
 .under{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:10px;font-size:14px;text-align:center}

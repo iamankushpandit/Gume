@@ -84,17 +84,22 @@ def _put(path, data):
         raise CardError("What was written on the card does not read back the same. Try another card.")
 
 
+def listing(game, wasm):
+    """The game's game.txt, as every console reads it."""
+    info = look_inside(wasm)
+    return card.listing_text(game, card.memory_kb(info), info["sha256"], card.api_for(info)).encode("utf-8")
+
+
 def write(at, game, wasm, instead=None):
     """Writes the game and says where: apps/<id>."""
     if at not in [c["at"] for c in found(instead)]:
         raise CardError("That card is not here any more.")
-    info = look_inside(wasm)
-    listing = card.listing_text(game, card.memory_kb(info), info["sha256"], card.api_for(info))
+    told = listing(game, wasm)
     folder = card.folder(game["id"], at)
     try:
         (folder / "saves").mkdir(parents=True, exist_ok=True)
         _put(folder / "game.wasm", wasm)
-        _put(folder / "game.txt", listing.encode("utf-8"))
+        _put(folder / "game.txt", told)
     except OSError as no:
         raise CardError("The card could not be written: %s." % (no.strerror or "it may be full or locked")) from None
     return "apps/%s" % game["id"]

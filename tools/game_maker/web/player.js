@@ -24,10 +24,11 @@ const WIDE = [0x36, 0x94, 0x98, 0x39, 0x77, 0x68, 0x63, 0x75, 0x88, 0x88, 0x88, 
 const wide = (font, c) => font === 1 ? 6 : c < 32 || c > 127 ? 6 : WIDE[c - 32 >> 1] >> (c & 1) * 4 & 15;
 
 export class Player {
-  /* options: still (one picture, no play), skip (press Start by itself), demo
+  /* options: still (one picture, no play; a number is how many frames of play
+   * go by before it is taken), skip (press Start by itself), demo
    * (it plays itself), ring (an element laid over what the keys are on). */
   constructor(canvas, module, game, w, h, options = {}) {
-    Object.assign(this, {canvas, game, w, h, o: options, finger: {down: false, x: w / 2, y: h * .8}, told: null, held: 0, stops: [], words: [], kept: new Map(), best: 0, n: 0});
+    Object.assign(this, {canvas, game, w, h, o: options, finger: {down: false, x: w / 2, y: h * .8}, told: null, held: 0, stops: [], words: [], kept: new Map(), best: 0, n: 0, ahead: 0});
     canvas.width = w * DOTS; canvas.height = h * DOTS;
     this.c = canvas.getContext("2d", {alpha: false});
     this.c.setTransform(DOTS, 0, 0, DOTS, 0, 0); this.c.imageSmoothingEnabled = false;
@@ -38,7 +39,10 @@ export class Player {
     this.x = new WebAssembly.Instance(module, {braino: wants}).exports;
     this.x._initialize?.(); this.x.init?.();
     this.frame();
-    if (options.still) { this.closed = true; return; }
+    if (options.still) {                // a page is drawn in its second frame; the clock runs ahead for the rest
+      for (let i = 0, most = Math.max(+options.still, 3); i < most && !this.closed; i++) { this.ahead += FRAME_MS; this.frame(); }
+      this.closed = true; return;
+    }
     let last = 0;
     const step = now => {
       if (this.closed) return;
@@ -52,9 +56,10 @@ export class Player {
   }
   frame() {
     try { this.x.frame(this.now()); } catch (e) { this.closed = true; console.error("the game stopped", e); return; }
-    if (this.o.skip && ++this.n === 2) this.press(this.stops[this.o.skip === true ? 0 : this.o.skip - 1]);
+    const go = this.o.skip && this.n < 3 && this.stops[this.o.skip === true ? 0 : this.o.skip - 1];
+    if (go && ++this.n === 3) this.press(go);
   }
-  now() { return performance.now() - this.began | 0; }
+  now() { return performance.now() - this.began + this.ahead | 0; }
   close() { this.closed = true; cancelAnimationFrame(this.raf); this.mark(null); }
   fit() { this.mark(this.on); }
 

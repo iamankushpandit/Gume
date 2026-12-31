@@ -308,6 +308,11 @@ class Live(Talk):
             return json.dumps(found, ensure_ascii=False).encode("utf-8")
         if not self.images:
             return None
+        if name == "game.txt":
+            try:
+                return sdcards.listing(found, self.wasm(found))
+            except (ValueError, weld.WeldError, sdcards.CardError):
+                return None
         page = None if name == "game.wasm" else int(name[5:-5])
         if page is not None and page >= len(found["pages"]):
             return None

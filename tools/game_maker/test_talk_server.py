@@ -19,6 +19,7 @@ import http.client
 import json
 import re
 import sys
+import tempfile
 import threading
 import time
 import unittest
@@ -116,6 +117,30 @@ class WhoIsAnswered(Base):
         self.assertEqual(self.ask("POST", "/api/talk/text", b"x" * (talk_server.MOST_JSON + 1))[0], 413)
         self.assertEqual(self.ask("POST", "/api/talk/hear", b"\0" * (talk_server.MOST_SOUND + 2), kind="audio/pcm")[0], 413)
         self.assertEqual(self.ask("POST", "/api/talk/hear", b"\0\0", kind="audio/wav")[0], 415)
+
+    def test_the_console_is_there_only_where_it_was_built(self):
+        """Its two files and no other, to a page that may run it on threads of its own."""
+        self.assertEqual(json.loads(self.ask("GET", "/console")[1]), {"here": False})
+        self.assertEqual(self.ask("GET", "/console/braino-web.js")[0], 404)
+        with tempfile.TemporaryDirectory() as at:
+            for name in ("braino-web.js", "braino-web.wasm", "other.js"):
+                (Path(at) / name).write_bytes(name.encode())
+            half = talk_server.Server(replay.Replay(quick=True), 0, console=at)
+            self.server.console = half.console
+            half.server_close()
+            self.assertEqual(json.loads(self.ask("GET", "/console")[1]), {"here": True})
+            for name in ("braino-web.js", "braino-web.wasm"):
+                code, body, _ = self.ask("GET", "/console/" + name)
+                self.assertEqual((code, body), (200, name.encode()))
+            self.assertEqual(self.ask("GET", "/console/other.js")[0], 404)
+            (Path(at) / "braino-web.wasm").unlink()
+            half = talk_server.Server(replay.Replay(quick=True), 0, console=at)
+            self.assertIsNone(half.console)
+            half.server_close()
+        _, _, told = self.ask("GET", "/")
+        told = {k.lower(): v for k, v in dict(told).items()}
+        self.assertEqual((told["cross-origin-opener-policy"], told["cross-origin-embedder-policy"]), ("same-origin", "require-corp"))
+        self.assertIn("frame-ancestors 'self'", told["content-security-policy"])
 
     def test_no_file_but_the_pages(self):
         for path in ("/../talk_server.py", "/%2e%2e/talk_server.py", "/..%5cmaker.py", "/web", "/replay",

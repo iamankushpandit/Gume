@@ -26,11 +26,16 @@
  * .game-maker/engine, or in the folder named, the game in the page is the real
  * one, and what is on the "card" at the end is looked at.
  *
+ * --live --console <folder> plays the whole game in a whole console: the PC
+ * build for a browser (host/web/), braino-web.js and .wasm.
+ * --live --no-ai walks it with no AI at all, which the talk has to work without.
+ *
  * BRAINO_CHROME names the browser when it is not where it usually is.
  */
 
+import {createHash} from "node:crypto";
 import {spawn} from "node:child_process";
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from "node:fs";
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, rmSync, writeFileSync} from "node:fs";
 import {createServer} from "node:net";
 import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
@@ -139,6 +144,10 @@ const press = async (words, box = "body") => {
 let shots = 0, width = 0;
 async function screen(name) {
   await wait(250);
+  // A small picture of a screen with nothing on it tells nobody which screen it is.
+  const blank = `[...document.querySelectorAll("#board .frame canvas")].filter(c => c.checkVisibility() && new Set(new Uint32Array(c.getContext("2d").getImageData(0, 0, c.width, c.height).data.buffer)).size < 3).length`;
+  for (let i = 0; i < 40 && await js(blank); i++) await wait(50);
+  if (await js(blank)) fail(`${name}: ${await js(blank)} of the game's screens show nothing`);
   for (const b of await js(`(${LOOK})(${width})`)) fail(`${name}: ${b}`);
   if (!await js(`(m => m?.checkVisibility() && m.naturalWidth > 0 && m.getBoundingClientRect().height > 20 && m.alt === "Braino!")(document.querySelector("header.top .mark"))`)) fail(`${name}: no Braino! mark in the header`);
   // What a screen reader is given, not what the page meant to give it.
@@ -286,7 +295,38 @@ const WALKS = {
 
 /* ---- the real talk ---- */
 const answered = async (words, n) => { await press(words, "#picks"); await until(`!document.querySelector("#picks").innerText.includes(${JSON.stringify(words)})`, "an answer to “" + words + "”"); await screen("live-" + n); };
-const byEngine = () => until(`document.querySelector("#stage .screen canvas").dataset.by === ${JSON.stringify(REAL ? "engine" : "sketch")}`, REAL ? "the real game" : "the sketch");
+const byEngine = () => until(`${JSON.stringify(REAL ? ["engine", "console"] : ["sketch"])}.includes(document.querySelector("#stage .screen canvas").dataset.by)`, REAL ? "the real game" : "the sketch");
+/* The whole console, playing: it comes up, the first page's button is pressed
+ * as a finger would, and what is on its panel changes. */
+const WHOLE = process.argv.includes("--console");
+const inConsole = async name => {
+  if (!WHOLE) return;
+  const frame = `document.querySelector("#stage .console")`, panel = `${frame}.contentDocument.getElementById("panel")`;
+  const began = Date.now();
+  await until(`${frame}?.checkVisibility() && !document.querySelector("#stage .screen").checkVisibility() && ${panel}.width > 300`, "the whole console"); await wait(600);
+  console.log(`  the console was there ${Date.now() - began - 600} ms after it was looked for`);
+  const spot = await js(`(() => { ${frame}.scrollIntoView({block: "center"}); const r = ${frame}.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * .89, ${panel}.toDataURL()]; })()`);
+  await screen(name + "-console");
+  await send("Input.dispatchMouseEvent", {type: "mousePressed", x: spot[0], y: spot[1], button: "left", buttons: 1, clickCount: 1, pointerType: "mouse"}); await wait(150);
+  await send("Input.dispatchMouseEvent", {type: "mouseReleased", x: spot[0], y: spot[1], button: "left", buttons: 0, clickCount: 1, pointerType: "mouse"}); await wait(900);
+  await screen(name + "-console-play");
+  check(await js(`${panel}.toDataURL()`) !== spot[2], "a press on the console changes nothing");
+};
+/* Made, played, read by the adult and written to the card, which then holds the
+ * very file that was played. */
+const toCard = async title => {
+  await press("Make it", "#actions"); await state("playing"); await screen("playing"); await inConsole("made");
+  await press("card", "#actions"); await state("card"); await until(`document.querySelector("#card [data-key=write]")`); await screen("card");
+  for (let i = 0; i < 30 && await js(`!!document.querySelector("#card-read input")`); i++) { await js(`document.querySelector("#card-read input:not(:disabled)")?.click()`); await wait(150); }
+  await until(`document.querySelector("#card [data-key=write]:not(:disabled)")`); await press("Write", "#card");
+  if (REAL) {
+    await until(`document.querySelector("#card b")`, "written"); await screen("card-written");
+    const at = join(CARD, "apps"), id = readdirSync(at).map(n => [statSync(join(at, n, "game.wasm")).mtimeMs, n]).sort((x, y) => y[0] - x[0])[0][1], wasm = readFileSync(join(at, id, "game.wasm")), told = readFileSync(join(at, id, "game.txt"), "utf-8");
+    check(WebAssembly.validate(wasm) && (!title || told.includes("title = " + title)), "what is on the card is not the game");
+    const made = await js(`(async () => { const u = performance.getEntriesByType("resource").map(r => r.name).filter(n => /\\/[0-9]+\\/game\\.wasm$/.test(n)).at(-1), b = new Uint8Array(await (await fetch(u)).arrayBuffer()); return [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join(""); })()`);
+    check(createHash("sha256").update(wasm).digest("hex") === made && told.includes("sha256 = " + made), "the card has another file than the one that was played");
+  } else { await until(`document.querySelector("#card .why")`, "why the card is not written"); await screen("card-no-engine"); }
+};
 const LIVE_WALKS = {
   async dragon() {
     await screen("hello");
@@ -294,21 +334,14 @@ const LIVE_WALKS = {
     await said("How does your dragon fly?"); await byEngine(); await wait(700); await screen("steer");
     await answered("Wherever your finger goes", "win"); await answered("After 20 stars", "whole");
     await state("storyboard");
-    if (REAL) { check(!await js(`document.getElementById("stage-said").textContent.includes("undefined")`), "the game says undefined"); await until(`/Stars/.test(document.getElementById("stage-said").textContent)`, "the game being played"); }
+    if (REAL && !WHOLE) { check(!await js(`document.getElementById("stage-said").textContent.includes("undefined")`), "the game says undefined"); await until(`/Stars/.test(document.getElementById("stage-said").textContent)`, "the game being played"); }
     await js(`document.querySelector('#board [data-key="/title"]').click()`); await until(`document.querySelector("#board .edit input")`);
     await js(`{ const i = document.querySelector("#board .edit input"); i.value = "Dragon and Rain"; i.dispatchEvent(new Event("input")); document.querySelector("#board .edit").requestSubmit(); }`);
     await until(`document.querySelector("#stage .bar").textContent === "Dragon and Rain"`, "the new name on the game");
     await js(`document.querySelector("#stage .sbar button").click()`); await until(`document.querySelector("#stage .bar").textContent !== "Dragon and Rain"`, "undo");
+    await until(`!document.querySelector("#stage .sbar button:last-child").disabled`, "Redo, once there is something to do again");
     await js(`document.querySelector("#stage .sbar button:last-child").click()`); await until(`document.querySelector("#stage .bar").textContent === "Dragon and Rain"`, "redo");
-    await press("Make it", "#actions"); await state("playing"); await screen("playing");
-    await press("card", "#actions"); await state("card"); await until(`document.querySelector("#card [data-key=write]")`); await screen("card");
-    for (let i = 0; i < 30 && await js(`!!document.querySelector("#card-read input")`); i++) { await js(`document.querySelector("#card-read input:not(:disabled)")?.click()`); await wait(150); }
-    await until(`document.querySelector("#card [data-key=write]:not(:disabled)")`); await press("Write", "#card");
-    if (REAL) {
-      await until(`document.querySelector("#card b")`, "written"); await screen("card-written");
-      const at = join(CARD, "apps"), id = readdirSync(at)[0], wasm = readFileSync(join(at, id, "game.wasm")), told = readFileSync(join(at, id, "game.txt"), "utf-8");
-      check(WebAssembly.validate(wasm) && told.includes("title = Dragon and Rain"), "what is on the card is not the game");
-    } else { await until(`document.querySelector("#card .why")`, "why the card is not written"); await screen("card-no-engine"); }
+    await toCard("Dragon and Rain");
   },
   async sea() {
     await type("A sea diver throws bubbles at falling jellyfish"); await byEngine();
@@ -317,33 +350,51 @@ const LIVE_WALKS = {
       const was = await js(`document.querySelector("#picks").dataset.of`);
       await js(`document.querySelector("#picks .pick")?.click()`); await until(`document.querySelector("#picks").dataset.of !== ${JSON.stringify(was)}`, "the next question");
     }
-    await state("storyboard"); await wait(600); await screen("sea-whole");
+    await state("storyboard"); await wait(600); await screen("sea-whole"); await inConsole("sea");
     check(await js(`!document.querySelector("#picks .pick")`), "a question that was answered still stands");
     await js(`document.querySelector('#board [data-key="/move/throw"]').click()`); await screen("sea-throw");
     await js(`{ const s = document.querySelectorAll("#board .edit select")[0]; s.value = s.options[0].value; s.dispatchEvent(new Event("change")); document.querySelector("#board .edit").requestSubmit(); }`);
     await until(`!document.querySelector("#board .edit") || document.querySelector("#board .edit .why")`, "the change, or why not"); await screen("sea-thrown-up");
     await js(`document.querySelector("#board .edit") && document.querySelector('#board [data-key="/move/throw"]').click()`);
     await js(`document.querySelector('#board [data-key="/move/things/1"]').click()`); await screen("sea-thing");
+    await js(`document.querySelector('#board [data-key="/move/things/1"]').click()`); await toCard();
   },
   /* One of every other kind of game: its screens are drawn, and it is there to play. */
   ...Object.fromEntries(Object.entries({
     choose: "a quiz about animals", cards: "a memory game with animal cards", sort: "sort animals by how many legs they have",
     board: "a maze with a fox and a treasure", beat: "a drum game, tap to the beat",
   }).map(([part, say]) => [part, async () => {
-    await type(say); await until(`document.querySelectorAll("#board .frame").length > 1`, "a game"); await wait(500);
+    await type(say);
+    // With no AI some are asked about first: "is it more like this, or like this?"
+    await until(`document.querySelectorAll("#board .frame").length > 1 || /like this/.test(document.getElementById("talk").innerText) && document.querySelector("#picks .pick")`, "a game, or which game");
+    if (!await js(`document.querySelectorAll("#board .frame").length > 1`)) { await screen("which-" + part); await js(`document.querySelector("#picks .pick").click()`); }
+    await until(`document.querySelectorAll("#board .frame").length > 1`, "a game"); await wait(500);
+    await until(`document.querySelector("#stage .screen canvas").dataset.part`, "the game on the stage");
     const is = await js(`document.querySelector("#stage .screen canvas").dataset.part`);
     check(is === part, `“${say}” became ${is}`); await screen("kind-" + part);
+    await press("whole game now"); await state("storyboard"); await toCard();
   }])),
   /* A story that is ready: no question at all. */
   async story() {
     await type("a story about a lost penguin"); await state("storyboard"); await wait(600); await screen("story-whole");
     check(await js(`!document.querySelector("#picks .pick") && document.querySelectorAll("#board .frame").length > 0`), "a question stands, or no screen is shown");
     await js(`document.querySelector('#board [data-key="/story/scenes/0"]').click()`); await screen("story-scene");
+    if (WHOLE) return inConsole("story");
     // A way of the first scene, pressed as a finger presses it, leads to another scene.
-    const spot = await js(`(() => { const c = document.querySelector("#stage .screen canvas"); c.scrollIntoView({block: "center"}); const r = c.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * .89, c.toDataURL()]; })()`);
+    const spot = await js(`(() => { const c = document.querySelector("#stage .screen canvas"); c.scrollIntoView({block: "center"}); const r = c.getBoundingClientRect(); return [r.x + r.width / 4, r.y + r.height * .89, c.toDataURL()]; })()`);
     for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", {type, x: spot[0], y: spot[1], button: "left", buttons: 1, clickCount: 1, pointerType: "mouse"});
     await wait(400); await screen("story-next");
     check(await js(`document.querySelector("#stage .screen canvas").toDataURL()`) !== spot[2], "a way of the story leads nowhere");
+  },
+  async french() {
+    await type("Practise writing French letters by hand");
+    for (let i = 0; i < 8 && await js(`document.querySelector("main").dataset.state !== "storyboard"`); i++) {
+      await until(`document.querySelector("#picks .pick") || document.querySelector("main").dataset.state === "storyboard"`); await screen("french-" + i);
+      const was = await js(`document.querySelector("#picks").dataset.of`);
+      await js(`document.querySelector("#picks .pick")?.click()`); await until(`document.querySelector("#picks").dataset.of !== ${JSON.stringify(was)}`, "the next question");
+    }
+    await state("storyboard"); await byEngine(); await wait(600); await screen("french-whole");
+    await toCard();
   },
   async letters() {
     await js(`[...document.querySelectorAll("#picks .pick")].at(-1).click()`);
@@ -381,7 +432,8 @@ const SHAPES = [["laptop", 1280, 800, false, false], ["laptop-dark", 1280, 800, 
 const port = await freePort(), debug = await freePort(), home = mkdtempSync(join(tmpdir(), "walk-page-"));
 base = `http://127.0.0.1:${port}/`;
 if (OUT) mkdirSync(OUT, {recursive: true});
-const CARD = join(home, "card"), how = LIVE ? ["--stand-in", "--card", CARD, "--games", join(home, "games"), "--engine", ENGINE] : ["--replay", ...(SLOW ? [] : ["--quick"])];
+const CONSOLE = process.argv.includes("--console") ? process.argv[process.argv.indexOf("--console") + 1] : join(home, "none");
+const CARD = join(home, "card"), how = LIVE ? [...(process.argv.includes("--no-ai") ? [] : ["--stand-in"]), "--card", CARD, "--games", join(home, "games"), "--engine", ENGINE, "--console", CONSOLE] : ["--replay", ...(SLOW ? [] : ["--quick"])];
 mkdirSync(CARD);
 const server = spawn(process.platform === "win32" ? "python" : "python3", [join(HERE, "talk_server.py"), ...how, "--no-browser", "--port", String(port)], {stdio: ["ignore", "ignore", "pipe"], env: {...process.env, BRAINO_VOICE: "stand-in"}});
 let wrong = "";
@@ -398,7 +450,7 @@ try {
     await send("Emulation.setEmulatedMedia", {features: [{name: "prefers-color-scheme", value: dark ? "dark" : "light"}]});
     await send("Page.navigate", {url: base});
     try {
-      await until(`document.querySelector("#gate input") || document.getElementById("mic-words")?.textContent`, "the page"); await fresh(); if (walk !== "adult") await enter(); await go();
+      await until(`document.querySelector("#gate input") || document.getElementById("mic-words")?.textContent`, "the page"); await fresh(); faults.length = 0; if (walk !== "adult") await enter(); await go();
     } catch (e) { fail(e.message); if (OUT) { try { await screen("stopped"); } catch { /* the page is gone */ } } }
     while (faults.length) fail(faults.shift());
     while (others.length) fail("asked another address: " + others.shift());
