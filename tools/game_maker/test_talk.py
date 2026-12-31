@@ -29,6 +29,7 @@ import run_match  # noqa: E402
 import run_wall  # noqa: E402
 from talk import actions, brain, first, lines, match, replay, scenes, table, wall_in  # noqa: E402
 from talk import talk as talking  # noqa: E402
+from talk import writing  # noqa: E402
 from talk.stand_in import StandIn  # noqa: E402
 from talk.talk import BANK, Hooks, Talk  # noqa: E402
 
@@ -345,6 +346,26 @@ def test_with_no_model_nothing_is_promised():
     told.clear()
     talk.text("put a photo of my cat in it")
     assert [f["missing"] for n, f in told if n == "cannot"] == ["photo"], "the word table says what cannot be made"
+
+
+def test_spanish_is_written_as_it_is_written():
+    asks = "\u00bfQu\u00e9 es el sol %s?"
+
+    class Spanish(StandIn):
+        def content(self, part, topic, have, many, bins, stop, each):
+            for w in "uno dos tres cuatro cinco seis".split():
+                each({"ask": asks % w, "answer": "\u00a1Una estrella!", "wrong": ["Un pez", "Un ni\u00f1o", "Un pan"]})
+    talk, _told = open_talk(Spanish())
+    talk.text("a quiz about italian weather")
+    game = talk.description
+    assert game["choose"]["items"][0]["ask"] == asks % "uno" and game["letters"] == "latin", game["choose"]["items"][0]
+    writer = writing.Writer("choose", "volcanoes")
+    assert not writer._fit({"ask": asks % "uno", "answer": "Si", "wrong": ["No", "Un pez", "Un pan"]}), "a plain game has no such letters"
+    for idea in ("a quiz of spanish words", "a quiz of french words", "find the pairs of spanish words"):
+        talk, _told = open_talk()
+        talk.text(idea)
+        shown = json.dumps(talk.description[talk.guess.main], ensure_ascii=False)
+        assert shown.isascii() or talk.description["letters"] == "latin", idea
 
 
 def test_the_whole_talk_with_no_model():

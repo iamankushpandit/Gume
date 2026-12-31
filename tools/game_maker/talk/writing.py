@@ -21,7 +21,9 @@ from . import first, wall_in
 
 ENOUGH = {"choose": 4, "cards": 4, "sort": 4, "story": 7}
 WANTED = {"choose": 10, "cards": 6, "sort": 10, "story": 7}
-_LETTERS = re.compile(r"[\w ,.!?'\"()+=:&%/-]+")
+_LETTERS = re.compile(r"[\w ,.!?¿¡'\"()+=:&%/-]+")
+# Written with accents, which a game then has to be told of.
+_ACCENTED = re.compile(r"\b(?:spanish|french|german|italian|portuguese)\b")
 
 
 def _binned(examples):
@@ -55,6 +57,7 @@ def for_game(game, guess):
 class Writer:
     def __init__(self, part, topic, bins=()):
         self.part, self.topic, self.bins, self.items = part, topic, list(bins), []
+        self.letters = "latin" if _ACCENTED.search(topic.lower()) else "plain"
 
     def have(self):
         return [i.get("ask") or i.get("a") or i.get("thing") or i.get("text", "")[:40] for i in self.items]
@@ -80,9 +83,9 @@ class Writer:
 
     def _fit(self, item):
         texts = [t for v in item.values() for t in (v if isinstance(v, list) else [v]) if isinstance(t, str)]
-        if not texts or not all(t.strip() == t and t and _LETTERS.fullmatch(t) and t.isascii() and wall_in.outgoing(t) for t in texts):
+        if not texts or not all(t.strip() == t and t and _LETTERS.fullmatch(t) and wall_in.outgoing(t) for t in texts):
             return False
-        if any(wall_out.why_not(t, "plain", self.part == "story") for t in texts):
+        if any(wall_out.why_not(t, self.letters, self.part == "story") for t in texts):
             return False            # both walls: what the talk may say, and what a game may show
         if "13" in " ".join(texts):
             return False
@@ -104,6 +107,8 @@ class Writer:
         if game["parts"]["main"] != self.part:
             return None
         by = game["written_by"]
+        if self.letters == "latin":
+            game["letters"] = "latin"
         if self.part == "story":
             game["story"]["scenes"] = self._tree(game["story"]["scenes"][0].get("picture"))
             by.update({"/story/scenes/%d" % i: "model" for i in range(len(self.items))})
