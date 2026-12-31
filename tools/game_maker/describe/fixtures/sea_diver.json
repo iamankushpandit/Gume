@@ -1,0 +1,76 @@
+{
+  "braino_game": 1,
+  "id": "seadiver",
+  "title": "Sea Diver",
+  "subtitle": "Burst the bubbles with a harpoon.",
+  "blurb": "Bubbles rise from the seabed, faster and faster.",
+  "letters": "plain",
+  "look": {"ground": "night", "ink": "white", "accent": "sky"},
+  "parts": {"main": "move", "also": []},
+  "pages": [
+    {
+      "kind": "start",
+      "picture": "diver",
+      "words": ["{title}", "Do not let a bubble get away"],
+      "buttons": [{"label": "Dive", "goes": "play"}]
+    },
+    {"kind": "play", "words": ["Bubbles {score} of {goal}"], "buttons": []},
+    {
+      "kind": "between",
+      "picture": "bubble",
+      "words": ["Deeper!", "Now they are faster."],
+      "buttons": [{"label": "Go on", "goes": "play"}]
+    },
+    {
+      "kind": "end",
+      "picture": "chest",
+      "words": ["The sea is calm again."],
+      "buttons": [{"label": "Again", "goes": "again"}]
+    },
+    {
+      "kind": "lost",
+      "picture": "bubble",
+      "words": ["The bubbles got away."],
+      "buttons": [{"label": "Again", "goes": "again"}]
+    }
+  ],
+  "numbers": {"lives": 5, "seconds": 0, "goal": 15, "stages": 4, "speed": 1, "harder": "faster"},
+  "sounds": {"good": "coin", "bad": "wrong", "win": "victory", "lose": "game over"},
+  "pictures": {
+    "diver": {"library": "diver"},
+    "bubble": {"library": "bubble"},
+    "harpoon": {"library": "harpoon"},
+    "shell": {"library": "shell"},
+    "chest": {"library": "chest"}
+  },
+  "move": {
+    "steer": "side to side",
+    "things": [
+      {"name": "Diver", "picture": "diver", "moves": "player", "touch": "nothing", "many": 1, "big": 2},
+      {
+        "name": "Bubble",
+        "picture": "bubble",
+        "moves": "rises",
+        "touch": "nothing",
+        "many": 4,
+        "big": 1,
+        "hit": "point",
+        "away": "life"
+      },
+      {
+        "name": "Shell",
+        "picture": "shell",
+        "moves": "rises",
+        "touch": "nothing",
+        "many": 1,
+        "big": 1,
+        "hit": "power",
+        "rare": true
+      }
+    ],
+    "throw": {"name": "Harpoon", "picture": "harpoon", "way": "down", "many": 1},
+    "power": {"does": "throw more", "seconds": 8}
+  },
+  "written_by": {"/title": "person", "/move": "person", "/pages": "set"},
+  "fits": {"how": "yes"}
+}

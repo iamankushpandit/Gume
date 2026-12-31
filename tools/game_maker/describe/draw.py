@@ -1,0 +1,164 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit <https://github.com/iamankushpandit>
+#
+# Part of Braino! -- https://github.com/iamankushpandit/Gume
+# Free software under GPL-3.0-or-later. Reusing any part of this file, in
+# any work, must keep this notice, credit iamankushpandit as the
+# author, and stay under the same licence with corresponding source
+# offered. See LICENSE and NOTICE.md.
+
+"""Makes pictures.json, the game maker's picture library:
+
+    python -m describe.draw              (in tools/game_maker; needs Pillow)
+
+The drawings are Word Search's own (src/games/WordPictures*.h) and, in the same
+words, the ones in pictures_more.txt that games need and Word Search does not
+have. Here they become sixteen rows of sixteen colours: every dot takes the
+colour that most of it is covered with, so nothing is blurred. Look at the
+sheet afterwards: python -m describe.sheets pictures <out.png>.
+"""
+
+import json
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+from . import ROOT, colours
+
+sys.path.append(str(ROOT / "tools"))
+import word_pictures as wp  # noqa: E402  (tools/word_pictures.py; path set just above)
+
+HERE = Path(__file__).parent
+SIDE, FINE, THIN = 16, 6, 2.4
+# Word Search's colours as the sixteen of a game.
+AS = {"INK": "ink", "GROUND": None, "WHITE": "white", "BLACK": "ink", "GREY": "grey", "DGREY": "indigo", "RED": "red",
+      "DRED": "red", "PINK": "pink", "ORANGE": "orange", "YELLOW": "sun", "GOLD": "orange", "GREEN": "green",
+      "DGREEN": "green", "LIME": "leaf", "BLUE": "blue", "SKY": "sky", "NAVY": "indigo", "PURPLE": "violet",
+      "BROWN": "orange", "DBROWN": "ink", "TAN": "sand", "CREAM": "white", "SKIN": "sand", "DSKIN": "orange"}
+
+
+def grid(data, edge=2.6):
+    """A drawing as sixteen rows: "." for nothing, 1 to f for a colour."""
+    shapes = wp.shapes(data, False)
+    boxes = []
+    for op, flags, a in shapes:
+        l, t, r, b = wp._box(op, a)
+        if flags & 0x80:
+            l, r = min(l, 100 - r), max(r, 100 - l)
+        boxes.append((l, t, r, b))
+    l, t = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    r, b = max(b[2] for b in boxes), max(b[3] for b in boxes)
+    n = SIDE * FINE
+    step = max(r - l, b - t) / (n - 2 * FINE * 0.5)
+    x0, y0 = (l + r) / 2 - n * step / 2, (t + b) / 2 - n * step / 2
+    dots = [[None] * n for _ in range(n)]
+    for op, flags, a in shapes:
+        colour, inked = AS[wp.COLOURS[flags & 0x3F]], not flags & 0x40
+        if op in ("CAP", "ARC"):              # a line thinner than a dot would fall between the dots
+            a = list(a[:-1]) + [max(a[-1], THIN)]
+        l, t, r, b = wp._box(op, a)
+        for flip in ((False, True) if flags & 0x80 else (False,)):
+            for j in range(n):
+                y = y0 + (j + 0.5) * step
+                if t - edge <= y <= b + edge:
+                    for i in range(n):
+                        x = x0 + (i + 0.5) * step
+                        x = 100 - x if flip else x
+                        if l - edge <= x <= r + edge:
+                            d = wp._from(op, a, x, y)
+                            if d <= 0:
+                                dots[j][i] = colour
+                            elif inked and d <= edge:
+                                dots[j][i] = "ink"
+    rows = []
+    for j in range(SIDE):
+        row = ""
+        for i in range(SIDE):
+            c = Counter(dots[j * FINE + v][i * FINE + u] for v in range(FINE) for u in range(FINE))
+            most = c.most_common(1)[0][0]
+            if most is None and sum(k for q, k in c.items() if q) >= FINE * FINE * 0.42:
+                most = Counter({q: k for q, k in c.items() if q}).most_common(1)[0][0]
+            row += "." if most is None else "%x" % colours.NAMES.index(most)
+        rows.append(row)
+    return rows
+
+
+def more():
+    """{name: (words, bytes)} of pictures_more.txt."""
+    out, text = {}, (HERE / "pictures_more.txt").read_text(encoding="utf-8")
+    text = re.sub(r"^#.*$", "", text, flags=re.M)
+    for name, words, body in re.findall(r"^(\w+)((?: *, *[\w ]+)*):\n((?:[ \t]+.*\n?)+)", text, re.M):
+        data = []
+        for item in body.replace("\n", ",").split(","):
+            if item.strip():
+                data.append(sum(int(t) if t.strip().isdigit() else wp._KNOWN[t.strip()] for t in item.split("|")))
+        out[name] = ([w.strip() for w in words.split(",") if w.strip()], data + [wp.OPS.index("END")])
+    return out
+
+
+def dots():
+    """{name: (words, rows)} of pictures_dots.txt; rows is None for one left out."""
+    out, name = {}, None
+    for line in (HERE / "pictures_dots.txt").read_text(encoding="utf-8").splitlines():
+        if line.startswith("#") or not line.strip():
+            continue
+        if ":" in line:
+            said, rest = line.split(":")
+            name, *words = [w.strip() for w in said.split(",")]
+            out[name] = (words, None if rest.strip() == "-" else [])
+        else:
+            if len(line) != SIDE:
+                raise ValueError("%s has a row of %d dots: %s" % (name, len(line), line))
+            out[name][1].append(line)
+    return {n: (words, rows and _inked(rows)) for n, (words, rows) in out.items()}
+
+
+def _inked(rows):
+    """In the middle from top to bottom, with ink in every empty dot beside a colour."""
+    rows = [r for r in rows if set(r) != {"."}]
+    if len(rows) > SIDE:
+        raise ValueError("more than %d rows" % SIDE)
+    above = (SIDE - len(rows)) // 2
+    rows = ["." * SIDE] * above + rows + ["." * SIDE] * (SIDE - len(rows) - above)
+
+    def by(x, y):
+        return any(0 <= a < SIDE and 0 <= b < SIDE and rows[b][a] not in ".1"
+                   for a, b in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)))
+    return ["".join("1" if c == "." and by(x, y) else c for x, c in enumerate(r)) for y, r in enumerate(rows)]
+
+
+def library(only=None):
+    """{name: {"words", "grid"}}, all of them or those named."""
+    own, kept, named = more(), {}, {}
+    for line in (HERE / "pictures_words.txt").read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.startswith("#"):
+            word, said = line.split(":")
+            named[word] = [w.strip() for w in said.split(",") if w.strip()]
+    for word, data in wp.pictures().items():
+        name, words = word.lower(), named.get(word.lower(), [])
+        if words and words[0].startswith("="):
+            name, words = words[0][1:], words[1:]
+        if words != ["-"] and name not in own and (only is None or name in only):
+            kept[name] = {"words": [w for w in words if w != name.replace("_", " ")], "grid": grid(data)}
+    for name, (words, data) in own.items():
+        if only is None or name in only:
+            kept[name] = {"words": words, "grid": grid(data)}
+    for name, (words, rows) in dots().items():
+        if rows is None:
+            kept.pop(name, None)
+        elif only is None or name in only:
+            kept[name] = {"words": words, "grid": rows}
+    return kept
+
+
+def main():
+    kept = library()
+    lines = ['%s: {"words": %s, "grid": [\n  %s]}' % (json.dumps(k), json.dumps(v["words"]), ",\n  ".join(
+        json.dumps(v["grid"][i:i + 4])[1:-1] for i in range(0, SIDE, 4))) for k, v in sorted(kept.items())]
+    (HERE / "pictures.json").write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8", newline="\n")
+    print("%d pictures" % len(kept))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,392 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "braino-game-1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "braino_game",
+    "id",
+    "title",
+    "subtitle",
+    "blurb",
+    "letters",
+    "look",
+    "parts",
+    "pages",
+    "numbers",
+    "sounds",
+    "pictures",
+    "written_by"
+  ],
+  "properties": {
+    "braino_game": {"const": 1},
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9]{1,14}$"},
+    "title": {"$ref": "#/$defs/t23"},
+    "subtitle": {"type": "string", "minLength": 3, "maxLength": 39, "pattern": "\\.$"},
+    "blurb": {"type": "string", "minLength": 3, "maxLength": 55},
+    "letters": {"enum": ["plain", "latin"]},
+    "look": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ground", "ink", "accent"],
+      "properties": {
+        "ground": {"$ref": "#/$defs/colour"},
+        "ink": {"$ref": "#/$defs/colour"},
+        "accent": {"$ref": "#/$defs/colour"}
+      }
+    },
+    "parts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["main", "also"],
+      "properties": {
+        "main": {"$ref": "#/$defs/part"},
+        "also": {"type": "array", "maxItems": 2, "uniqueItems": true, "items": {"$ref": "#/$defs/part"}}
+      }
+    },
+    "pages": {"type": "array", "minItems": 3, "maxItems": 8, "items": {"$ref": "#/$defs/page"}},
+    "numbers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lives", "seconds", "goal", "stages", "speed", "harder"],
+      "properties": {
+        "lives": {"type": "integer", "minimum": 0, "maximum": 9},
+        "seconds": {"type": "integer", "minimum": 0, "maximum": 300},
+        "goal": {"type": "integer", "minimum": 0, "maximum": 50},
+        "stages": {"type": "integer", "minimum": 1, "maximum": 9},
+        "speed": {"type": "integer", "minimum": 1, "maximum": 5},
+        "harder": {"enum": ["none", "faster", "more", "both"]}
+      }
+    },
+    "sounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["good", "bad", "win", "lose"],
+      "properties": {
+        "good": {"$ref": "#/$defs/cue"},
+        "bad": {"$ref": "#/$defs/cue"},
+        "win": {"$ref": "#/$defs/cue"},
+        "lose": {"$ref": "#/$defs/cue"}
+      }
+    },
+    "pictures": {
+      "type": "object",
+      "maxProperties": 40,
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]{0,15}$"},
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["library"],
+            "properties": {"library": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,23}$"}}
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["grid"],
+            "properties": {
+              "grid": {
+                "type": "array",
+                "minItems": 16,
+                "maxItems": 16,
+                "items": {"type": "string", "pattern": "^[.1-9a-f]{16}$"}
+              }
+            }
+          }
+        ]
+      }
+    },
+    "choose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["items", "order"],
+      "properties": {
+        "order": {"enum": ["mixed", "as written"]},
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ask", "answer", "wrong"],
+            "properties": {
+              "ask": {"$ref": "#/$defs/t40"},
+              "picture": {"$ref": "#/$defs/pic"},
+              "count": {"type": "integer", "minimum": 1, "maximum": 12},
+              "answer": {"$ref": "#/$defs/t24"},
+              "wrong": {"type": "array", "minItems": 1, "maxItems": 3, "items": {"$ref": "#/$defs/t24"}}
+            }
+          }
+        }
+      }
+    },
+    "trace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hand", "guide", "care", "round", "items"],
+      "properties": {
+        "hand": {"enum": ["cursive", "print", "hindi"]},
+        "guide": {"enum": ["dots", "arrow", "none"]},
+        "care": {"type": "integer", "minimum": 1, "maximum": 3},
+        "round": {"type": "integer", "minimum": 1, "maximum": 40},
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["glyph"],
+            "properties": {
+              "glyph": {"type": "string", "minLength": 1, "maxLength": 4},
+              "word": {"$ref": "#/$defs/t24"},
+              "picture": {"$ref": "#/$defs/pic"}
+            }
+          }
+        }
+      }
+    },
+    "move": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["steer", "things"],
+      "properties": {
+        "steer": {"enum": ["side to side", "follow finger", "tap to rise"]},
+        "things": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "picture", "moves", "touch", "many"],
+            "properties": {
+              "name": {"$ref": "#/$defs/t16"},
+              "picture": {"$ref": "#/$defs/pic"},
+              "moves": {"enum": ["player", "still", "falls", "rises", "across", "chases"]},
+              "touch": {"enum": ["nothing", "point", "life", "win", "wall", "power"]},
+              "many": {"type": "integer", "minimum": 1, "maximum": 6},
+              "big": {"enum": [1, 2, 3]},
+              "hit": {"enum": ["nothing", "point", "power"]},
+              "away": {"enum": ["nothing", "life"]},
+              "rare": {"type": "boolean"}
+            }
+          }
+        },
+        "throw": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "picture", "way", "many"],
+          "properties": {
+            "name": {"$ref": "#/$defs/t16"},
+            "picture": {"$ref": "#/$defs/pic"},
+            "way": {"enum": ["up", "down", "right"]},
+            "many": {"type": "integer", "minimum": 1, "maximum": 3}
+          }
+        },
+        "power": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["does", "seconds"],
+          "properties": {
+            "does": {"enum": ["throw more", "slow", "safe"]},
+            "seconds": {"type": "integer", "minimum": 3, "maximum": 20}
+          }
+        }
+      }
+    },
+    "board": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rows", "legend"],
+      "properties": {
+        "rows": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 8,
+          "items": {"type": "string", "pattern": "^[.#A-Za-z]{3,10}$"}
+        },
+        "legend": {
+          "type": "object",
+          "maxProperties": 6,
+          "propertyNames": {"pattern": "^[A-Za-z]$"},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "picture", "is"],
+            "properties": {
+              "name": {"$ref": "#/$defs/t16"},
+              "picture": {"$ref": "#/$defs/pic"},
+              "is": {"enum": ["player", "goal", "point", "danger", "walker"]}
+            }
+          }
+        }
+      }
+    },
+    "cards": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pairs"],
+      "properties": {
+        "pairs": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["a", "b"],
+            "properties": {
+              "a": {"$ref": "#/$defs/t16"},
+              "b": {"$ref": "#/$defs/t16"},
+              "a_picture": {"$ref": "#/$defs/pic"},
+              "b_picture": {"$ref": "#/$defs/pic"}
+            }
+          }
+        }
+      }
+    },
+    "story": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scenes"],
+      "properties": {
+        "scenes": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 24,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["n", "text", "choices"],
+            "properties": {
+              "n": {"type": "integer", "minimum": 1, "maximum": 24},
+              "text": {"type": "string", "minLength": 4, "maxLength": 110},
+              "picture": {"$ref": "#/$defs/pic"},
+              "choices": {
+                "type": "array",
+                "maxItems": 2,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["say", "to"],
+                  "properties": {"say": {"$ref": "#/$defs/t24"}, "to": {"type": "integer", "minimum": 1, "maximum": 24}}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "beat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pattern", "tempo", "quicken"],
+      "properties": {
+        "pattern": {"type": "string", "pattern": "^[x.]{4,32}$"},
+        "tempo": {"type": "integer", "minimum": 60, "maximum": 160},
+        "quicken": {"type": "boolean"}
+      }
+    },
+    "sort": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bins", "items"],
+      "properties": {
+        "bins": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {"name": {"$ref": "#/$defs/t16"}, "picture": {"$ref": "#/$defs/pic"}}
+          }
+        },
+        "items": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["thing", "bin"],
+            "properties": {
+              "thing": {"$ref": "#/$defs/t16"},
+              "picture": {"$ref": "#/$defs/pic"},
+              "bin": {"type": "integer", "minimum": 0, "maximum": 3}
+            }
+          }
+        }
+      }
+    },
+    "written_by": {
+      "type": "object",
+      "propertyNames": {"pattern": "^/[A-Za-z0-9_/]{1,60}$"},
+      "additionalProperties": {"enum": ["person", "set", "model", "model, read by an adult"]}
+    },
+    "fits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["how"],
+      "properties": {
+        "how": {"enum": ["yes", "partly", "no"]},
+        "missing": {
+          "enum": ["", "days", "typing", "speech", "photo", "internet", "many players", "free drawing", "physics", "other"]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "part": {"enum": ["choose", "trace", "move", "board", "cards", "story", "beat", "sort"]},
+    "colour": {
+      "enum": [
+        "night",
+        "ink",
+        "white",
+        "sun",
+        "orange",
+        "red",
+        "pink",
+        "violet",
+        "indigo",
+        "blue",
+        "sky",
+        "teal",
+        "green",
+        "leaf",
+        "sand",
+        "grey"
+      ]
+    },
+    "cue": {"enum": ["none", "tap", "select", "correct", "wrong", "coin", "level up", "victory", "game over"]},
+    "pic": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,15}$"},
+    "t16": {"type": "string", "minLength": 1, "maxLength": 16},
+    "t23": {"type": "string", "minLength": 2, "maxLength": 23},
+    "t24": {"type": "string", "minLength": 1, "maxLength": 24},
+    "t40": {"type": "string", "minLength": 1, "maxLength": 40},
+    "page": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "words", "buttons"],
+      "properties": {
+        "kind": {"enum": ["start", "play", "right", "wrong", "between", "end", "lost"]},
+        "picture": {"$ref": "#/$defs/pic"},
+        "words": {"type": "array", "maxItems": 3, "items": {"type": "string", "minLength": 1, "maxLength": 44}},
+        "buttons": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "goes"],
+            "properties": {"label": {"$ref": "#/$defs/t16"}, "goes": {"enum": ["play", "start", "again", "home"]}}
+          }
+        }
+      }
+    }
+  }
+}
