@@ -82,11 +82,7 @@ In development on `dev`. Nothing here has shipped; the version carries the
   and opened another letter. Swipes turn pages outside the games only.
 - **A low battery reads "7!" and no longer "!7".** The exclamation mark stands
   behind the number.
-- **A button half under the edge of a list can be pressed.** With a remote the
-  selector stood on it and OK did nothing; it was *Rename* in Nearby, as soon as
-  a console had a name.
-- **Which is more? keeps its dots off the figures.** The dots that say who
-  picked what stand at the foot of the card, below the words.
+- **A button half under the edge of a list can be pressed** with a remote.
 - **Joining a Wi-Fi network no longer throws the phones out unasked.** With
   phones on the console's own network, picking another one or pressing Forget
   asks first, on the television and on the phone that is the remote. The
@@ -114,8 +110,7 @@ In development on `dev`. Nothing here has shipped; the version carries the
   time has been checked with a time server since the console was started. It
   used to come up on a new console with no Wi-Fi, because the clock already had
   a time from before.
-- **An arrow pressed the moment a screen comes up is kept.** With a remote or a
-  gamepad, the selector could jump back to the button the screen starts on.
+- **An arrow pressed the moment a screen comes up is kept.**
 - **Updating a card on Windows is a double-click.** One file,
   `Update-Braino-Card.cmd`, updates a Raspberry Pi's card or an RG40XX V's and
   keeps the players: it asks for administrator rights, shows the cards with
