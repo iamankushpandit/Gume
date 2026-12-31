@@ -1,0 +1,39 @@
+{
+  "braino_game": 1,
+  "id": "dragonstars",
+  "title": "Dragon Stars",
+  "subtitle": "Catch stars, dodge the rain.",
+  "blurb": "A dragon flies after stars and stays out of the rain.",
+  "letters": "plain",
+  "look": {"ground": "night", "ink": "white", "accent": "sun"},
+  "parts": {"main": "move", "also": []},
+  "pages": [
+    {"kind": "start", "picture": "dragon", "words": ["{title}"], "buttons": [{"label": "Start", "goes": "play"}]},
+    {"kind": "play", "words": ["Stars {score} of {goal}"], "buttons": []},
+    {
+      "kind": "end",
+      "picture": "dragon",
+      "words": ["You caught {score} stars!"],
+      "buttons": [{"label": "Again", "goes": "again"}]
+    },
+    {
+      "kind": "lost",
+      "picture": "rain_cloud",
+      "words": ["The rain won.", "You caught {score} stars."],
+      "buttons": [{"label": "Again", "goes": "again"}]
+    }
+  ],
+  "numbers": {"lives": 3, "seconds": 0, "goal": 20, "stages": 1, "speed": 2, "harder": "none"},
+  "sounds": {"good": "coin", "bad": "wrong", "win": "victory", "lose": "game over"},
+  "pictures": {"dragon": {"library": "dragon"}, "star": {"library": "star"}, "rain_cloud": {"library": "rain_cloud"}},
+  "move": {
+    "steer": "follow finger",
+    "things": [
+      {"name": "Dragon", "picture": "dragon", "moves": "player", "touch": "nothing", "many": 1, "big": 2},
+      {"name": "Star", "picture": "star", "moves": "falls", "touch": "point", "many": 3, "big": 1},
+      {"name": "Rain cloud", "picture": "rain_cloud", "moves": "falls", "touch": "life", "many": 2, "big": 2}
+    ]
+  },
+  "written_by": {"/title": "model", "/move": "person"},
+  "fits": {"how": "yes"}
+}
