@@ -1,4 +1,4 @@
-# Case — ESP32-2432S028Rv3
+# Case — ESP32-2432S028-st7789
 
 **Braino does not support this board.** Its outline is kept for whoever ports it.
 
