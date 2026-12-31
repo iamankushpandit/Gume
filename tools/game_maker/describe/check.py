@@ -27,7 +27,7 @@ import json
 import re
 import sys
 
-from . import check_parts, colours, letters, parts, pictures, shape
+from . import check_parts, check_play, colours, letters, parts, pictures, shape
 from .check_parts import Fault, same
 from .words import PAGE, place, up
 
@@ -79,6 +79,7 @@ def faults(game):
         out += look(game)
     for part in parts.of(game):
         out += getattr(check_parts, part)(game, game[part])
+    out += check_play.faults(game)
     return sorted(out, key=lambda f: f.warn)
 
 

@@ -51,20 +51,22 @@ def find(words):
     return None
 
 
-def sheet(out, names=None, zoom=5):
-    """Every picture with its name, for a person to look at. Needs Pillow."""
-    from PIL import Image, ImageDraw
+def sheet(out, names=None):
+    """Every picture with its name, sorted, for a person to look at: as small
+    as a thing in a game is, as large as a player, and three times that. Needs Pillow."""
+    from PIL import Image, ImageDraw, ImageFont
     from . import colours
-    names = names or sorted(LIBRARY)
-    cols, cell = 12, (16 * zoom + 24, 16 * zoom + 26)
+    names = sorted(names or LIBRARY)
+    cols, cell, sizes = 8, (188, 128), ((1, 6, 6), (2, 6, 32), (6, 50, 6))
     im = Image.new("RGB", (cols * cell[0], -(-len(names) // cols) * cell[1]), colours.RGB["night"])
-    draw = ImageDraw.Draw(im)
+    draw, font = ImageDraw.Draw(im), ImageFont.load_default(14)
     for i, name in enumerate(names):
-        x, y = i % cols * cell[0] + 12, i // cols * cell[1] + 6
-        for j, row in enumerate(LIBRARY[name]["grid"]):
-            for k, c in enumerate(row):
-                if c != ".":
-                    draw.rectangle((x + k * zoom, y + j * zoom, x + (k + 1) * zoom - 1, y + (j + 1) * zoom - 1),
-                                   fill=colours.RGB[colours.NAMES[int(c, 16)]])
-        draw.text((x, y + 16 * zoom + 3), name.replace("_", " "), fill=(200, 206, 224))
+        left, top = i % cols * cell[0], i // cols * cell[1]
+        for zoom, x, y in sizes:
+            for r, row in enumerate(LIBRARY[name]["grid"]):
+                for c, colour in enumerate(row):
+                    if colour != ".":
+                        a, b = left + x + c * zoom, top + y + r * zoom
+                        draw.rectangle((a, b, a + zoom - 1, b + zoom - 1), fill=colours.RGB[colours.NAMES[int(colour, 16)]])
+        draw.text((left + 50, top + 105), name.replace("_", " "), fill=(250, 250, 250), font=font)
     im.save(out)

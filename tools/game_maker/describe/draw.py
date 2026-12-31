@@ -97,6 +97,37 @@ def more():
     return out
 
 
+def dots():
+    """{name: (words, rows)} of pictures_dots.txt; rows is None for one left out."""
+    out, name = {}, None
+    for line in (HERE / "pictures_dots.txt").read_text(encoding="utf-8").splitlines():
+        if line.startswith("#") or not line.strip():
+            continue
+        if ":" in line:
+            said, rest = line.split(":")
+            name, *words = [w.strip() for w in said.split(",")]
+            out[name] = (words, None if rest.strip() == "-" else [])
+        else:
+            if len(line) != SIDE:
+                raise ValueError("%s has a row of %d dots: %s" % (name, len(line), line))
+            out[name][1].append(line)
+    return {n: (words, rows and _inked(rows)) for n, (words, rows) in out.items()}
+
+
+def _inked(rows):
+    """In the middle from top to bottom, with ink in every empty dot beside a colour."""
+    rows = [r for r in rows if set(r) != {"."}]
+    if len(rows) > SIDE:
+        raise ValueError("more than %d rows" % SIDE)
+    above = (SIDE - len(rows)) // 2
+    rows = ["." * SIDE] * above + rows + ["." * SIDE] * (SIDE - len(rows) - above)
+
+    def by(x, y):
+        return any(0 <= a < SIDE and 0 <= b < SIDE and rows[b][a] not in ".1"
+                   for a, b in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)))
+    return ["".join("1" if c == "." and by(x, y) else c for x, c in enumerate(r)) for y, r in enumerate(rows)]
+
+
 def library(only=None):
     """{name: {"words", "grid"}}, all of them or those named."""
     own, kept, named = more(), {}, {}
@@ -113,6 +144,11 @@ def library(only=None):
     for name, (words, data) in own.items():
         if only is None or name in only:
             kept[name] = {"words": words, "grid": grid(data)}
+    for name, (words, rows) in dots().items():
+        if rows is None:
+            kept.pop(name, None)
+        elif only is None or name in only:
+            kept[name] = {"words": words, "grid": rows}
     return kept
 
 

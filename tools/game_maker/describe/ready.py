@@ -330,6 +330,29 @@ mouse | house | mouse | house
 snail | whale | snail | whale
 king | ring | | ring
 """)))
+_set("spelling", "Spell It Right", "spell, spelling words, spellings, how to spell, spelling quiz",
+     choose={"order": "mixed", "items": [{"ask": r[0], "answer": r[1], "wrong": r[2:]} for r in _rows("""
+Somebody you like to play with | friend | freind | frend
+The day after Tuesday | Wednesday | Wensday | Wednsday
+Where you go to learn | school | skool | shcool
+The opposite of ugly | beautiful | beautifull | beutiful
+What you drink | water | watter | wartar
+The number after seven | eight | eigth | ait
+Many persons | people | peaple | pepole
+The day before today | yesterday | yesturday | yesterdy
+Mum, dad and all of you | family | familly | famly
+The month after January | February | Febuary | Februery
+The meal in the morning | breakfast | brekfast | breakfist
+It flashes in a storm | lightning | lightening | litening
+A place with many books | library | libary | liberry
+The day after today | tomorrow | tommorow | tomorow
+An animal with a trunk | elephant | elefant | elephent
+It flies from flower to flower | butterfly | buterfly | butterfli
+The opposite of same | different | diffrent | diferent
+It has a beginning and an end | story | storry | stroy
+The opposite of always | never | nevver | nevar
+The room you sleep in | bedroom | bedrom | bedrume
+""")]})
 _set("odd one out", "Odd One Out", "which does not belong, what does not belong, which is different",
      choose={"order": "mixed", "items": [{"ask": "Which is not one of the %s?" % r[0], "answer": r[1], "wrong": r[2:]} for r in _rows("""
 animals | chair | cat | dog | cow
@@ -406,9 +429,38 @@ _set("capitals", "Capital Cities", "capital cities, capital of, countries, geogr
 
 # ---- finding one ------------------------------------------------------------
 
+# Writing people ask for that Braino has no strokes for.
+NOT_HERE = ("Russian", "Cyrillic", "Greek", "Arabic", "Hebrew", "Chinese", "Japanese", "Korean", "Bengali", "Tamil", "Telugu", "Urdu",
+            "Thai", "Gujarati", "Punjabi")
+_WRITING = {"letters", "letter", "alphabet", "writing", "handwriting", "write", "trace", "tracing"}
+
+
+def missing(words):
+    """The writing somebody asks for that Braino cannot show how to write
+    ("Russian"), or None. It is said, never put right with other letters."""
+    said = set(re.findall(r"[^\W\d_]+", words.lower()))
+    return next((n for n in NOT_HERE if n.lower() in said), None) if said & _WRITING else None
+
+
+def tables(which):
+    """The questions of these times tables, evenly from each, as many as a game holds."""
+    chosen = [SETS["%d times table" % n].blocks["choose"]["items"] for n in dict.fromkeys(which) if 2 <= n <= 12]
+    each = min(12, 40 // max(1, len(chosen)))
+    items, asked = [], set()
+    for table_ in chosen:
+        # the easy ends of a table are what is left out
+        for item in sorted(sorted(table_, key=lambda i: i["ask"].startswith(("1 ", "2 ", "10 ")))[:each], key=table_.index):
+            if item["ask"] not in asked:
+                asked.add(item["ask"])
+                items.append(item)
+    return {"order": "mixed", "items": items} if items else None
+
+
 def find(words, part=None):
     """The set a person means: the longest of its words that is in what they
     said. With `part`, only a set that has something for it."""
+    if missing(words):
+        return None
     said = " %s " % " ".join(re.findall(r"[^\W_]+", letters.tidy(words).lower()))
     best, long = None, 0
     for s in SETS.values():

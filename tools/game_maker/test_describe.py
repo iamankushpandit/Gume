@@ -231,7 +231,7 @@ class Ready(unittest.TestCase):
                 also = {i["answer"] for i in s.blocks["choose"]["items"] if (i["ask"], i.get("picture"), i.get("count")) ==
                         (item["ask"], item.get("picture"), item.get("count"))}
                 self.assertFalse(also & set(item["wrong"]), (s.name, item))
-                self.assertEqual(len(set(item["wrong"])), 3, (s.name, item))
+                self.assertEqual(len(set(item["wrong"])), 2 if s.name == "spelling" else 3, (s.name, item))
 
     def test_found_by_its_words(self):
         for words, name in (("teach french handwriting", "french letters"), ("I want my times tables", "times tables"),

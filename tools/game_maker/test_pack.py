@@ -36,7 +36,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from describe import ROOT, budget, check, colours, letters, needs_of, pack, parts, pictures, start, strokes, upgrade, wall_out, weld  # noqa: E402
+from describe import ROOT, budget, check, colours, edit, letters, needs_of, pack, parts, pictures, start, strokes, upgrade, wall_out, weld  # noqa: E402
 
 PACK_H = Path(os.environ.get("BRAINO_PACK_H", ROOT / "wasm/engine/pack.h"))
 ENGINE = os.environ.get("BRAINO_ENGINE")
@@ -280,8 +280,26 @@ class Around(unittest.TestCase):
         big = weld.weld(image(base=32768), packed)
         self.assertFalse(budget.measure(big)["small"])
         said, rows = budget.words(FIXTURES[0], big)
-        self.assertIn("too big for the small boards", said)
-        self.assertEqual(rows[0], (budget.SMALL, False, "too big for its memory"))
+        self.assertEqual(said, "This game plays on the larger consoles, and on a small ESP32 board that has no Wi-Fi network set up.")
+        self.assertEqual(rows[:2], [(budget.SMALL, False, "less memory than this game needs"), (budget.QUIET, True, "")])
+        self.assertNotIn("too big", said)
+
+    def test_a_card_waits_for_an_adult(self):
+        """A word of the model's that nobody has read keeps a game off a card,
+        and out of the way of playing it on the page."""
+        with tempfile.TemporaryDirectory() as tmp:
+            game = start.game("move", title="Ember", player="dragon", by="model")
+            (Path(tmp) / weld.image_name(game)).write_bytes(image())
+            self.assertTrue(weld.game(game, tmp))
+            with self.assertRaises(weld.Unread) as no:
+                weld.for_card(game, tmp)
+            self.assertIn("Ember", str(no.exception))
+            read = edit.read(game, [p for p, _w in edit.unread(game)])
+            whole = weld.for_card(read, tmp)
+            self.assertEqual(whole, weld.weld(*weld.for_card(read, tmp, apart=True)))
+            self.assertEqual(whole, weld.game(game, tmp))           # nothing of who wrote it is in the game
+            again = edit.change(read, [{"set": "/title", "to": "Cinder"}], "model").game
+            self.assertRaises(weld.Unread, weld.for_card, again, tmp)
 
     def test_older_and_newer(self):
         self.assertEqual(upgrade.upgrade(FIXTURES[0]), FIXTURES[0])

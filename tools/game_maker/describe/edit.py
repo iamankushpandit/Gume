@@ -238,6 +238,15 @@ def change(game, edits, by="person", settle=False):
     return Changed(new, _join(said), list(dict.fromkeys(a for a in also if a)))
 
 
+def mend(game):
+    """A whole game somebody or something wrote, made one that passes where
+    there is a plain way: `also` says each thing done. Refused otherwise."""
+    if check.shape.faults(game):
+        first = check.refuses(game)[0]
+        raise Refused(first.path, place(game, first.path), first.why)
+    return change(game, [], "set", settle=True)
+
+
 def unread(game):
     """The model's words nobody has read, in the order of the game."""
     return [(p, text) for p, text in check.shown(game) if _by(game, p) == "model"]

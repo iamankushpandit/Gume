@@ -10,10 +10,12 @@
 """What must be true of each part of a game besides its shape: one function a
 part, named as the schema names it, each giving Faults. check.py calls them."""
 
+import functools
 import re
+import unicodedata
 from collections import namedtuple
 
-from . import letters, parts, strokes
+from . import letters, parts, ready, strokes
 
 # path: where; why: a sentence; fix: edits that settle it, or []; warn: said, not refused.
 Fault = namedtuple("Fault", "path why fix warn", defaults=([], False))
@@ -37,6 +39,22 @@ def _twice(items, path, key, name):
             out.append(Fault("%s/%d" % (path, i), "%s is there twice." % name(item), [{"remove": "%s/%d" % (path, i)}]))
         seen.add(k)
     return out
+
+
+def _plain(text):
+    text = unicodedata.normalize("NFD", same(text))
+    return re.sub(r"[^a-z]", "", "".join(c for c in text if not unicodedata.combining(c)))
+
+
+@functools.lru_cache(None)
+def _capitals():
+    return {_plain(country): town for country, town in ready.capitals()}
+
+
+def capital(ask):
+    """The capital somebody asks for, as Braino's own Flags has it, or None."""
+    m = re.fullmatch(r"(?:what is |what's |which city is |name )?the capital(?: city)? of (?:the )?(.+)", same(ask).rstrip(" :="))
+    return _capitals().get(_plain(m[1])) if m else None
 
 
 def answer_to(ask):
@@ -70,6 +88,11 @@ def choose(game, block):
         if true is not None and true != right:
             out.append(Fault(where + "/answer", "%s is %s, not %s." % (ask.rstrip(" =?"), true, it["answer"]),
                              [{"remove": where}] if true in said else [{"set": where + "/answer", "to": true}]))
+        town = capital(ask)
+        if town and _plain(town) != _plain(it["answer"]):
+            out.append(Fault(where + "/answer", '"%s": Braino has %s, not %s.' % (ask, town, it["answer"]),
+                             [{"remove": where}] if _plain(town) in [_plain(w) for w in it["wrong"]] else
+                             [{"set": where + "/answer", "to": town}]))
         if "count" in it and "picture" not in it:
             out.append(Fault(where + "/count", 'In "%s" there is no picture to count.' % ask,
                              [{"remove": where + "/count"}]))
@@ -251,6 +274,8 @@ def story(game, block):
         return [Fault("/story/scenes", "Two scenes have the same number.")]
     if 1 not in leads:
         return [Fault("/story/scenes", "The story begins at scene 1, and there is none.")]
+    if not leads[1]:
+        return [Fault("/story/scenes", "The story has nothing to choose, so it is over at once.")]
     for i, s in enumerate(scenes):
         where, said = "/story/scenes/%d/choices" % i, s["choices"]
         for j, c in enumerate(said):

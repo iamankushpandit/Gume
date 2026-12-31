@@ -20,7 +20,7 @@ a console sizes a game's memory from it. Everything else stays byte for byte.
 import struct
 from pathlib import Path
 
-from . import check, parts
+from . import check, edit, parts
 from .pack import pack
 
 MEMORY = 65536         # the one page every game declares
@@ -197,8 +197,27 @@ def image_name(description):
     return "bge-%s.wasm" % "+".join(p for p in parts.NAMES if p in chosen)
 
 
-def game(description, images, preview=None):
-    """The game's .wasm. ValueError, with the first reason, if it is not a game."""
+class Unread(Exception):
+    """Words of the model's that no adult has read: .words is [(path, words)]."""
+
+    def __init__(self, words):
+        super().__init__("Nobody has read this yet: %s" % "; ".join(w for _p, w in words[:5]))
+        self.words = words
+
+
+def for_card(description, images, apart=False):
+    """The game for a card: game(), and refused while a word of the model's is
+    unread. Who wrote what is in the description alone, never in the game."""
+    left = edit.unread(description)
+    if left:
+        raise Unread(left)
+    return game(description, images, apart=apart)
+
+
+def game(description, images, preview=None, apart=False):
+    """The game's .wasm, or with `apart` (the engine image, the pack), for a card
+    that holds the pack in a file of its own. ValueError, with the first reason,
+    if it is not a game."""
     if preview is None:
         bad = check.refuses(description)
         if bad:
@@ -208,4 +227,5 @@ def game(description, images, preview=None):
         image = path.read_bytes()
     except OSError:
         raise WeldError("the engine for this kind of game is not here (%s)" % path.name)
-    return weld(image, pack(description, preview))
+    packed = pack(description, preview)
+    return (image, packed) if apart else weld(image, packed)

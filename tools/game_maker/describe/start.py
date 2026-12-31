@@ -9,7 +9,8 @@
 
 """A whole game to begin with, for any part, from the few words that are known.
 
-    game(main, also, title=, player=, others=[{"name", "is"}], topic=, words=, by=)
+    game(main, also, title=, player=, others=[{"name", "is"}], topic=, words=,
+         numbers={"lives": 5}, tables=[6, 7], examples=["b", "d"], by=)
 
 What nobody has said yet is something that works: the game this gives passes
 check.py as it is, can be played at once and is what every question of the talk
@@ -22,7 +23,7 @@ import copy
 import re
 import unicodedata
 
-from . import check, letters, parts, pictures, ready
+from . import check, edit, letters, parts, pictures, ready, strokes
 
 SAYS = {   # subtitle, blurb, when no set says better
     "choose": ("Pick the right answer.", "Questions with answers to pick from."),
@@ -56,10 +57,11 @@ def name_of(title):
 
 
 def _cast(player, others):
-    """[(name, picture, is)]: the player, and one good and one bad at the least."""
-    cast = [(_fit(player, 16) or "Player", pictures.find(player or "") or "person", "player")]
+    """[(name, picture, is)]: the player, what was said, and something good. A
+    thing the library has no picture for is a coloured shape with its name."""
+    cast = [(_fit(player, 16) or "Player", pictures.find(player) or "circle" if player else "person", "player")]
     for one in others:
-        fallback = {"good": "star", "bad": "rain_cloud", "place": "flag"}[one["is"]]
+        fallback = {"good": "diamond", "bad": "triangle", "place": "square"}[one["is"]]
         name = _fit(one["name"], 16)
         if name and check.same(name) not in [check.same(c[0]) for c in cast]:
             cast.append((name, pictures.find(name) or fallback, one["is"]))
@@ -67,9 +69,27 @@ def _cast(player, others):
     names = {check.same(c[0]) for c in cast}
     if "good" not in have and "place" not in have:
         cast.append(("Coin", "coin", "good") if "star" in names else ("Star", "star", "good"))
-    if "bad" not in have:
-        cast.append(("Storm", "storm_cloud", "bad") if "rain cloud" in names else ("Rain cloud", "rain_cloud", "bad"))
-    return [(n[:1].upper() + n[1:], p, i) for n, p, i in cast]
+    # One picture for two things would make them the same thing: the later is a shape.
+    used, out = set(), []
+    for name, pic, what in cast:
+        if pic in used:
+            pic = next(p for p in ("diamond", "triangle", "square", "circle", "heart", "gem") if p not in used)
+        used.add(pic)
+        out.append((name[:1].upper() + name[1:], pic, what))
+    return out
+
+
+def _bad(cast):
+    """What is in the way on a map or in a story, when nobody said."""
+    return next((c for c in cast if c[2] == "bad"), ("Storm", "storm_cloud", "bad") if "rain_cloud" in [c[1] for c in cast] else
+                ("Rain cloud", "rain_cloud", "bad"))
+
+
+def _own_letters(examples, words):
+    """Tracing of just the letters somebody named."""
+    hand = (ready.find(words, "trace") or ready.SETS["letters"]).blocks["trace"]["hand"]
+    found = [g for g in dict.fromkeys(letters.tidy(e) for e in examples) if strokes.glyph(hand, g)][:40]
+    return {"hand": hand, "guide": "dots", "care": 2, "round": min(5, len(found)), "items": [{"glyph": g} for g in found]} if found else None
 
 
 def _move(cast):
@@ -86,7 +106,7 @@ MAP = ["P.C..#..", ".#.#...C", "...#.#..", "C#...D#.", "...#..C.", ".#C.#..G"]
 
 def _board(cast):
     good = next((c for c in cast if c[2] == "good"), ("Coin", "coin", "good"))
-    bad = next(c for c in cast if c[2] == "bad")
+    bad = _bad(cast)
     place = next((c for c in cast if c[2] == "place"), ("Treasure", "chest", "place"))
     return {"rows": list(MAP), "legend": {c: {"name": who[0], "picture": who[1], "is": what} for c, who, what in (
         ("P", cast[0], "player"), ("G", place, "goal"), ("C", good, "point"), ("D", bad, "danger"))}}
@@ -95,7 +115,7 @@ def _board(cast):
 def _story(cast):
     who, pic, _is = cast[0]
     place = next((c for c in cast if c[2] == "place"), ("Treasure", "chest", "place"))
-    bad = next(c for c in cast if c[2] == "bad")
+    bad = _bad(cast)
     rows = [(1, "%s finds an old map. Two ways lead on." % who, pic, (("Over the hill", 2), ("Through the forest", 3))),
             (2, "It is windy up here. Far off, something shines.", "mountain", (("Go and look", 4), ("Wait for night", 5))),
             (3, "It is dark between the trees. Something moves!", "forest", (("Say hello", 5), ("Walk on", 4))),
@@ -137,16 +157,18 @@ def _seen(block):
     return [name for path, name in check.strings(block) if path.rsplit("/", 1)[1] in ("picture", "a_picture", "b_picture")]
 
 
-def game(main, also=(), title="", player="", others=(), topic="", words="", by="model"):
+def game(main, also=(), title="", player="", others=(), topic="", words="", by="model", numbers=None, tables=(), examples=()):
     """A game that passes. `words`: what the person said, for the ready sets;
-    `by`: who wrote the title and the names."""
+    `by`: who wrote the title and the names. `numbers` are what somebody asked
+    for: one this game cannot have is left as it was."""
     chosen = list(dict.fromkeys([main] + list(also)))[:3]
     cast = _cast(player, others)
     out, used = {}, None
     for part in chosen:
         if part in SET:
             mine = ready.find("%s %s" % (words, topic), part) or ready.SETS[SET[part]]
-            out[part] = copy.deepcopy(mine.blocks[part])
+            own = ready.tables(tables) if part == "choose" and tables else _own_letters(examples, words) if part == "trace" and examples else None
+            out[part] = copy.deepcopy(own or mine.blocks[part])
             for key in ("items", "pairs"):       # three parts share the room for pictures
                 if len(chosen) > 1 and key in out[part] and part != "sort":
                     out[part][key] = out[part][key][:12]
@@ -156,7 +178,7 @@ def game(main, also=(), title="", player="", others=(), topic="", words="", by="
                 {"pattern": "x...x...x.x.x...", "tempo": 90, "quicken": True}
     title = _fit(title, 23)
     title = title if len(title) > 1 else (used.title if used else SAYS[main][0].rstrip("."))[:23]
-    numbers = dict(parts.IDLE)
+    asked, numbers = numbers or {}, dict(parts.IDLE)
     uses = set().union(*(parts.USES[p] for p in chosen))
     if "move" in chosen or "beat" in chosen:
         numbers["speed"] = 2
@@ -178,4 +200,9 @@ def game(main, also=(), title="", player="", others=(), topic="", words="", by="
         game_["written_by"]["/" + part] = by
     if any(letters.strange(text, "plain") for _path, text in check.shown(game_)):
         game_["letters"] = "latin"
+    for key, value in asked.items():
+        try:
+            game_ = edit.change(game_, [{"set": "/numbers/" + key, "to": value}], "person", settle=True).game
+        except edit.Refused:
+            pass
     return game_
