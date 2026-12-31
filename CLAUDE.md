@@ -3047,6 +3047,12 @@ src/ui/                   Renderer, TftRenderer, Type (the type scale:
                           mask), Stops (what a
                           screen says about its board: whether the d-pad's
                           selector may stop on it just now)
+src/vm/                   the runner for card games in pieces, which no image
+                          uses yet: Rv32 (a RISC-V machine), Pages (the
+                          512-byte pieces of a game that are in memory),
+                          Window (how many a console has room for), Vm.h (what
+                          the console lends it); pure, host-tested against a
+                          second machine written from the specification
 src/wasm/                 games from a card (behind GUME_CARD_GAMES):
                           CardGame (the listing and the save names) and
                           CardGrant (who may play one; both pure,
