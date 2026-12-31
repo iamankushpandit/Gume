@@ -97,16 +97,18 @@ JUMPS = ("Tap to jump.", "Jump over what comes along the ground.")
 
 
 def _jump(cast):
-    """The player on the ground, what to jump over, and good things in the air."""
+    """The player on the ground, what to jump over, and good things in the air.
+    A place is not among them: on the road it could come after the first jump.
+    It is the picture of the last screen, got to by jumping over enough."""
     if not any(c[2] == "bad" for c in cast):
         cast = cast[:1] + [("Puddle", "puddle", "bad") if "puddle" not in [c[1] for c in cast] else ("Rock", "rock", "bad")] + \
             cast[1:]
-    how = {"good": ("across", "point", 1), "bad": ("along", "life", 2), "place": ("along", "win", 1)}
+    how = {"good": ("across", "point", 1), "bad": ("along", "life", 2)}
     things = [{"name": cast[0][0], "picture": cast[0][1], "moves": "player", "touch": "nothing", "many": 1, "big": 2}]
-    for name, pic, what in cast[1:6]:
+    for name, pic, what in [c for c in cast[1:] if c[2] != "place"][:5]:
         moves, touch, many = how[what]
         things.append(dict({"name": name, "picture": pic, "moves": moves, "touch": touch, "many": many, "big": 2 if what == "bad" else 1},
-                           **({"away": "point"} if what == "bad" else {"rare": True} if what == "place" else {})))
+                           **({"away": "point"} if what == "bad" else {})))
     return {"steer": parts.JUMP, "ground": "leaf", "things": things}
 
 
@@ -218,6 +220,9 @@ def game(main, also=(), title="", player="", others=(), topic="", words="", by="
         if part in chosen and numbers["goal"] > len(out[part]["items"]):
             numbers["goal"] = len(out[part]["items"])
     game_["pages"] = _pages(game_)
+    there = next((c[1] for c in cast if c[2] == "place"), None)
+    if there and main == "move" and steer == parts.JUMP:
+        next(p for p in game_["pages"] if p["kind"] == "end")["picture"] = there
     game_["pictures"] = {n: {"library": n} for n in dict.fromkeys(_seen(game_))}
     game_["written_by"] = dict({"/" + k: "set" for k in ["subtitle", "blurb", "pages"] + chosen}, **{"/title": by if title else "set"})
     for part in {"move", "board", "story"} & set(chosen):

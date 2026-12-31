@@ -582,6 +582,12 @@ def test_it_jumps_over():
             talk.text(words)
             table.checked(talk.description)
         assert first.jumps(talk.description)
+    # On every colour there is, there is ground that can be seen.
+    for behind in colours.NAMES:
+        g = json.loads(json.dumps(talk.description))
+        g["look"]["ground"] = behind
+        first.stands(g)
+        assert g["move"]["ground"] in colours.NAMES and colours.contrast(g["move"]["ground"], behind) >= 1.5, (behind, g["move"]["ground"])
     # And back to another way to steer: the ground and the points for a jump go.
     for to in ("side to side", "tap to rise", "follow finger"):
         done = actions.do(talk.description, ["set", "/move/steer", to])
@@ -639,6 +645,17 @@ def test_right_and_wrong_answers_in_figures():
             talk.text(words)
         got = talk._ours.held
         assert got and (got[0]["answer"], got[0]["wrong"]) == want, (ask, got, says(told)[-1])
+    for ask, right, wrong, want in (("How do you write the number 8 in words?", "eight", "ate and 8", ("Eight", ["Ate", "8"])),
+                                    ("What do you call a baby dog?", "a puppy", "a kitten", ("A puppy", ["A kitten"])),
+                                    ("How do you spell 7?", "seven", "sevan or sefen", ("Seven", ["Sevan", "Sefen"]))):
+        talk, told = open_talk()
+        talk.text("a quiz about volcanoes")
+        talk.pick("together", "we")
+        for words in (ask, right, wrong):
+            talk.text(words)
+        got = talk._ours.held
+        assert got and (got[0]["answer"], got[0]["wrong"]) == want, (ask, got, says(told)[-1])
+    assert writing.Writer("choose", "sums")._fit({"ask": "Which is 8 in words?", "answer": "Eight", "wrong": ["Ate", "Eigth", "Nine"]})
     # A wrong answer that is the right one in other signs is not taken, theirs or the model's.
     talk, told = open_talk()
     talk.text("a quiz about volcanoes")
