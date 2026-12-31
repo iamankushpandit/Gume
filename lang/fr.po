@@ -13431,15 +13431,15 @@ msgstr "Chaque chêne immense a commencé comme un petit gland."
 msgid "Which way do roots grow, however a seed is planted?"
 msgstr "Dans quel sens poussent les racines, quelle que soit la façon de planter la graine ?"
 
-#: src/games/BotanyCourse.h src/hal/PowerProbeEsp32.cpp
+#: src/games/BotanyCourse.h
 #, fuzzy
 msgid "Down"
-msgstr "Arrêté"
+msgstr "Vers le bas"
 
-#: src/games/BotanyCourse.h src/hal/PowerProbeEsp32.cpp
+#: src/games/BotanyCourse.h
 #, fuzzy
 msgid "Up"
-msgstr "Actif"
+msgstr "Vers le haut"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -20221,10 +20221,10 @@ msgstr "Les Noirs gagnent"
 msgid "White wins"
 msgstr "Les Blancs gagnent"
 
-#: src/games/ChessDraw.cpp src/games/SystemInfoPower.cpp
+#: src/games/ChessDraw.cpp
 #, fuzzy
 msgid "Draw"
-msgstr "Consommation"
+msgstr "Nulle"
 
 #: src/games/ChessDraw.cpp
 #, fuzzy
@@ -20736,7 +20736,7 @@ msgstr "Une pièce, c'est du métal."
 msgid "Metal conducts: current gets through."
 msgstr "Le métal conduit : le courant passe."
 
-#: src/games/CircuitsCourse.h src/games/HumanBodyCourse.h
+#: src/games/CircuitsCourse.h
 #, fuzzy
 msgid "Nail"
 msgstr "Clou"
@@ -21027,6 +21027,18 @@ msgstr "Interr."
 msgctxt "a part's button"
 msgid "Cell"
 msgstr "Pile"
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
+msgctxt "a part's button"
+msgid "Bulb"
+msgstr "Ampoule"
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
+msgctxt "a part's button"
+msgid "Eraser"
+msgstr "Gomme"
 
 #: src/games/CircuitsDraw.cpp
 #, fuzzy
@@ -25478,10 +25490,11 @@ msgstr "%s : règles absentes de cette console"
 msgid "Rules"
 msgstr "Règles"
 
-#: src/games/GoLobby.cpp src/games/SystemInfoApp.cpp
+#: src/games/GoLobby.cpp
 #, fuzzy
+msgctxt "a game's board"
 msgid "Board"
-msgstr "Carte"
+msgstr "Plateau"
 
 #: src/games/GoLobby.cpp
 #, fuzzy
@@ -41151,6 +41164,11 @@ msgstr "il y a %s"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
+msgid "Board"
+msgstr "Carte"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
 msgid "BLE"
 msgstr "BLE"
 
@@ -41978,6 +41996,11 @@ msgstr "Pas mesuré"
 #, fuzzy
 msgid "Charging at"
 msgstr "Charge à"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Drain"
+msgstr "Consommation"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
@@ -42908,6 +42931,16 @@ msgstr "Oui, en économie"
 #, fuzzy
 msgid "BT control"
 msgstr "Contrôleur BT"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Working"
+msgstr "Actif"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Stopped"
+msgstr "Arrêté"
 
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy

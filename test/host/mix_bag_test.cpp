@@ -431,7 +431,7 @@ int16_t wide(const char* s, size_t n, uint8_t font) {
 void answersWhole() {
     static Quiz::Question q;
     int laid = 0;
-    for (const char* lang : {"en", "es", "fr", "hi", "ru"}) {
+    for (const char* lang : {"en", "es", "fr", "hi", "ru", "pt"}) {
         po.clear();
         std::ifstream in(std::string("lang/") + lang + ".po");
         check(in.good() || std::strcmp(lang, "en") == 0, "no translations:", lang);

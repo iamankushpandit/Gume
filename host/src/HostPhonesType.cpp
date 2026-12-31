@@ -162,7 +162,8 @@ std::string lookJson() {
         std::snprintf(b, sizeof b, "#%02x%02x%02x", r * 255 / 31, g * 255 / 63, bl * 255 / 31);
         return std::string(b);
     };
-    static const char* const CODES[] = {"en", "es", "fr", "hi", "ru"};
+    static const char* const CODES[] = {"en", "es", "fr", "hi", "ru", "pt"};
+    static_assert(sizeof(CODES) / sizeof(CODES[0]) == Lang::COUNT, "a code for every language");
     const uint8_t lang = static_cast<uint8_t>(Lang::current());
     std::string j = "{\"bg\":\"" + hex(Ui::bg()) + "\",\"surface\":\"" + hex(Ui::surface()) +
                     "\",\"panel\":\"" + hex(Ui::panel()) + "\",\"bar\":\"" + hex(Ui::bar()) +
@@ -172,7 +173,7 @@ std::string lookJson() {
                     "\",\"success\":\"" + hex(Ui::success()) + "\",\"error\":\"" + hex(Ui::error()) +
                     "\",\"warning\":\"" + hex(Ui::warning()) + "\",\"onWarning\":\"" + hex(Ui::onFill(Ui::warning())) +
                     "\",\"radius\":" + std::to_string(Ui::cornerRadius()) +
-                    ",\"lang\":\"" + (lang < 5 ? CODES[lang] : "en") + "\"}";
+                    ",\"lang\":\"" + (lang < Lang::COUNT ? CODES[lang] : "en") + "\"}";
     return j;
 }
 

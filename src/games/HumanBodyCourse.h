@@ -343,7 +343,7 @@ inline constexpr Row ROWS[] = {
      Lang::key("Muscles work in pairs: one pulls to bend, one to straighten.")},
     {6, BICEPS, Lang::key("Which muscle straightens your arm?"), {Lang::key("Triceps"), Lang::key("Biceps"), Lang::key("Calf muscle"), Lang::key("Tongue")},
      Lang::key("Biceps bends your arm and triceps straightens it: a team of two.")},
-    {6, ANKLE, Lang::key("What joins a muscle to a bone?"), {Lang::key("Tendon"), Lang::key("Nerve"), Lang::key("Vein"), Lang::key("Nail")},
+    {6, ANKLE, Lang::key("What joins a muscle to a bone?"), {Lang::key("Tendon"), Lang::key("Nerve"), Lang::key("Vein"), Lang::key("Nails")},
      Lang::key("Your Achilles tendon joins your calf muscle to your heel.")},
     {6, KNEE, Lang::key("What joins one bone to another at a joint?"),
      {Lang::key("Ligament"), Lang::key("Tendon"), Lang::key("Nerve"), Lang::key("Vein")},

@@ -204,6 +204,9 @@ def named(where, font, room, *strings, lines=1):
 named("a Prev or Next button", 1, 64, "Prev", "Next")
 named("a PIN pad key", 1, 50, "DEL", "OK")
 named("a Back button", 1, 58, "Back")
+# ProfileDraw.cpp: centred on a panel 240 wide, beside NoticePlace::pinBack()
+# and its shadow, 60 across. It is not cut there: it would go over the button.
+named("the PIN pad's heading held upright", 2, UPRIGHT - 2 * 62, "Enter Admin PIN")
 named("the Cancel under the keyboard", 1, 38, "Cancel")
 # ui/NamePad.h: three to a row on a panel 240 wide, and the button under them.
 named("a ready-made name for a console nearby", 1, 68, "Fox", "Owl", "Bear", "Panda", "Tiger", "Otter",

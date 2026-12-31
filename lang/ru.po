@@ -13431,15 +13431,15 @@ msgstr "Каждый огромный дуб начинался с одного 
 msgid "Which way do roots grow, however a seed is planted?"
 msgstr "Куда растут корни, как бы ни посадили семя?"
 
-#: src/games/BotanyCourse.h src/hal/PowerProbeEsp32.cpp
+#: src/games/BotanyCourse.h
 #, fuzzy
 msgid "Down"
-msgstr "Стоит"
+msgstr "Вниз"
 
-#: src/games/BotanyCourse.h src/hal/PowerProbeEsp32.cpp
+#: src/games/BotanyCourse.h
 #, fuzzy
 msgid "Up"
-msgstr "Работает"
+msgstr "Вверх"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -20221,10 +20221,10 @@ msgstr "Чёрные победили"
 msgid "White wins"
 msgstr "Белые победили"
 
-#: src/games/ChessDraw.cpp src/games/SystemInfoPower.cpp
+#: src/games/ChessDraw.cpp
 #, fuzzy
 msgid "Draw"
-msgstr "Расход"
+msgstr "Ничья"
 
 #: src/games/ChessDraw.cpp
 #, fuzzy
@@ -20736,7 +20736,7 @@ msgstr "Монета — металл."
 msgid "Metal conducts: current gets through."
 msgstr "Металл проводит: ток проходит."
 
-#: src/games/CircuitsCourse.h src/games/HumanBodyCourse.h
+#: src/games/CircuitsCourse.h
 #, fuzzy
 msgid "Nail"
 msgstr "Гвоздь"
@@ -21027,6 +21027,18 @@ msgstr "Ключ"
 msgctxt "a part's button"
 msgid "Cell"
 msgstr "Батарея"
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
+msgctxt "a part's button"
+msgid "Bulb"
+msgstr "Лампа"
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
+msgctxt "a part's button"
+msgid "Eraser"
+msgstr "Ластик"
 
 #: src/games/CircuitsDraw.cpp
 #, fuzzy
@@ -25478,10 +25490,11 @@ msgstr "%s: таких правил здесь нет"
 msgid "Rules"
 msgstr "Правила"
 
-#: src/games/GoLobby.cpp src/games/SystemInfoApp.cpp
+#: src/games/GoLobby.cpp
 #, fuzzy
+msgctxt "a game's board"
 msgid "Board"
-msgstr "Плата"
+msgstr "Доска"
 
 #: src/games/GoLobby.cpp
 #, fuzzy
@@ -41151,6 +41164,11 @@ msgstr "%s назад"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
+msgid "Board"
+msgstr "Плата"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
 msgid "BLE"
 msgstr "BLE"
 
@@ -41978,6 +41996,11 @@ msgstr "Не измерено"
 #, fuzzy
 msgid "Charging at"
 msgstr "Заряжается"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Drain"
+msgstr "Расход"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
@@ -42908,6 +42931,16 @@ msgstr "Вкл, экономно"
 #, fuzzy
 msgid "BT control"
 msgstr "Контроллер BT"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Working"
+msgstr "Работает"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Stopped"
+msgstr "Стоит"
 
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy

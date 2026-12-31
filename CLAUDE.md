@@ -155,7 +155,7 @@ rule; the last group is the part only reading catches.
 | The phone page's script parses and draws every screen and group game without a throw; no local hides one of its helpers; every element it looks up is in the page | `check_phone_page.py` |
 | Every string the screens translate is in all of `lang/*.po`, with the English's placeholders, and fits where its width is known; the generated tables match the files; untranslated words on a converted screen (a ratchet: may only fall) | `check_lang.py` |
 | The d-pad selector's ring is seen on every control in every theme | `run_host_tests.py` (`ring_colour_test`) |
-| About keeps every line inside its panel and off Prev and Next, and cuts no sentence, in all five languages at 320x240 and 480x320 | `about_fit_test.py` (the `walk-cards` job) |
+| About keeps every line inside its panel and off Prev and Next, and cuts no sentence, in all six languages at 320x240 and 480x320 | `about_fit_test.py` (the `walk-cards` job) |
 | Nothing drawn after a line of words covers it in any quiz that keeps a level, with a tablet's text on a 1024x768 panel lying down: Hindi at levels 1, 3, 5 and 9, each other language at one of those a game, three presses each; only Spanish's marked words are allowed six rows (words drawn over something already there, cut short or held upright are not seen) | `quiz_fit_test.py` (the `walk-cards` job), over `fit_log_test.cpp` |
 | Forget and Reset device take a console off its Wi-Fi network at once, and what joined it for the console keeps nothing of it; a computer's own network is left alone; a network chosen on the Wi-Fi screen is joined and saved though the screen is left first | `own_network_join_test.cpp`, `internet_requests_test.cpp`, and `phone_guard_test.py` (the `walk` job) |
 | On Linux and Android an old copy of the settings or of a practice file is overwritten where it lies, at every change, and a power cut at any step leaves the old file or the new one whole | `erased_on_card_test.cpp`, and `phone_guard_test.py` (the `walk` job) |
@@ -1341,9 +1341,9 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (3,626,109 / 3,670,016 bytes,
-**98.8%**, with the card-game runtime and without State Flags, State Maps, Mix Bag, Body Systems and Likho, which no ESP32 image carries; NimBLE plus the BT controller account for ~192 KB of that, four
-languages of the system screens for 90 KB, and the games' `Lang::tr()` calls
+Flash is global and nearly the binding constraint (3,649,959 / 3,670,016 bytes,
+**99.5%**, with the card-game runtime and without State Flags, State Maps, Mix Bag, Body Systems and Likho, which no ESP32 image carries; NimBLE plus the BT controller account for ~192 KB of that, five
+languages of the system screens for 131 KB, and the games' `Lang::tr()` calls
 for about 19 KB although the boards draw the games in English). RAM sits
 at 101,964 / 327,680 (31.1%) -- higher than it was, deliberately: RowList holds
 its rows in fixed buffers, wide enough for Hindi at two bytes a letter, for zero
@@ -1714,7 +1714,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   whoever is in the room, and a console that came back loud because a different
   player picked it up is a poor thing to hand a young player in a quiet house. Per-profile: scores, mastery blobs, game visibility, course levels.
 - **A screen's words go through `Lang::tr()`, at the moment they are drawn.**
-  The screens come in five languages; English is the source's, and a
+  The screens come in six languages; English is the source's, and a
   string with no translation comes out in English (`src/ui/Lang.h`,
   [docs/LANGUAGES.md](docs/LANGUAGES.md)). `tools/gen_lang.py` writes two
   sets of tables from the same `.po` files: the boards' (`src/ui/Lang*.cpp`,

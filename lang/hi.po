@@ -13431,15 +13431,15 @@ msgstr "हर विशाल बलूत का पेड़ एक छोट
 msgid "Which way do roots grow, however a seed is planted?"
 msgstr "बीज कैसे भी बोया जाए, जड़ें किस ओर बढ़ती हैं?"
 
-#: src/games/BotanyCourse.h src/hal/PowerProbeEsp32.cpp
+#: src/games/BotanyCourse.h
 #, fuzzy
 msgid "Down"
-msgstr "बंद"
+msgstr "नीचे"
 
-#: src/games/BotanyCourse.h src/hal/PowerProbeEsp32.cpp
+#: src/games/BotanyCourse.h
 #, fuzzy
 msgid "Up"
-msgstr "चालू"
+msgstr "ऊपर"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -20221,10 +20221,10 @@ msgstr "काले की जीत"
 msgid "White wins"
 msgstr "सफ़ेद की जीत"
 
-#: src/games/ChessDraw.cpp src/games/SystemInfoPower.cpp
+#: src/games/ChessDraw.cpp
 #, fuzzy
 msgid "Draw"
-msgstr "खपत"
+msgstr "बराबरी"
 
 #: src/games/ChessDraw.cpp
 #, fuzzy
@@ -20736,7 +20736,7 @@ msgstr "सिक्का धातु का है।"
 msgid "Metal conducts: current gets through."
 msgstr "धातु चालक है: करंट जाता है।"
 
-#: src/games/CircuitsCourse.h src/games/HumanBodyCourse.h
+#: src/games/CircuitsCourse.h
 #, fuzzy
 msgid "Nail"
 msgstr "कील"
@@ -21027,6 +21027,18 @@ msgstr "स्विच"
 msgctxt "a part's button"
 msgid "Cell"
 msgstr "सेल"
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
+msgctxt "a part's button"
+msgid "Bulb"
+msgstr "बल्ब"
+
+#: src/games/CircuitsDraw.cpp
+#, fuzzy
+msgctxt "a part's button"
+msgid "Eraser"
+msgstr "रबड़"
 
 #: src/games/CircuitsDraw.cpp
 #, fuzzy
@@ -25478,8 +25490,9 @@ msgstr "%s: ये नियम इस कंसोल में नहीं"
 msgid "Rules"
 msgstr "नियम"
 
-#: src/games/GoLobby.cpp src/games/SystemInfoApp.cpp
+#: src/games/GoLobby.cpp
 #, fuzzy
+msgctxt "a game's board"
 msgid "Board"
 msgstr "बोर्ड"
 
@@ -41151,6 +41164,11 @@ msgstr "%s पहले"
 
 #: src/games/SystemInfoApp.cpp
 #, fuzzy
+msgid "Board"
+msgstr "बोर्ड"
+
+#: src/games/SystemInfoApp.cpp
+#, fuzzy
 msgid "BLE"
 msgstr "BLE"
 
@@ -41978,6 +41996,11 @@ msgstr "नापा नहीं"
 #, fuzzy
 msgid "Charging at"
 msgstr "चार्ज हो रही"
+
+#: src/games/SystemInfoPower.cpp
+#, fuzzy
+msgid "Drain"
+msgstr "खपत"
 
 #: src/games/SystemInfoPower.cpp
 #, fuzzy
@@ -42908,6 +42931,16 @@ msgstr "चालू, बचत में"
 #, fuzzy
 msgid "BT control"
 msgstr "BT कंट्रोल"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Working"
+msgstr "चालू"
+
+#: src/hal/PowerProbeEsp32.cpp
+#, fuzzy
+msgid "Stopped"
+msgstr "बंद"
 
 #: src/hal/SystemFactsEsp32.cpp
 #, fuzzy

@@ -997,7 +997,7 @@ sentence was, and the instructions of games were cut in every language
 so far that they touch, and keeps Hindi's lines further apart for its marks
 (`closestLines()`). So is Name one's list of answers, all 24 of them at the most
 (`AnswerGrid.h`). `test/host/party_stage_test.cpp` draws the real games'
-list and lobbies in five languages on a television and on a 4:3 panel and
+list and lobbies in six languages on a television and on a 4:3 panel and
 holds both, with a floor on how small the letters may get and a clear row
 of pixels between any two lines; run with a
 folder's name it writes every one of those screens there, and **they are
@@ -2024,7 +2024,7 @@ Environment variables, all off by default. **Configure with
   of the next line -- a Hindi line too close to the one above it), or across
   an outline drawn before it (`src/HostFit.h`). Use it with
   `BRAINO_TEXT=board`. `tools/about_fit_test.py` reads it to turn every
-  About page in all five languages at 320x240 and 480x320, to the last one
+  About page in all six languages at 320x240 and 480x320, to the last one
   -- the log also says each page counter drawn, `[fit] counter 3/19` -- as
   three kinds of console, and fails on any of those but the first: About is the screen it was written for, after a
   Hindi page ran onto Prev and Next (issue 58). With the typeface a line is

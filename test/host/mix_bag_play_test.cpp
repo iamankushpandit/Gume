@@ -11,7 +11,7 @@
  * with, over a panel that keeps every word on it.
  *
  *   - Every explanation of every quiz is whole after an answer, inside the
- *     panel and clear of the question, in the five languages, lying down and
+ *     panel and clear of the question, in the six languages, lying down and
  *     upright. It is collected from the quizzes themselves, so a new one is in
  *     here by itself.
  *   - The best score is stored with the answer that makes it, not on the last

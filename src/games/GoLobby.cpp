@@ -194,7 +194,7 @@ void GoGame::renderLobby(AppContext& host) {
     /* The chips: board size only where 19x19 is offered, rules, level. Each
      * is a label over a value with a small arrow, and a tap cycles it. */
     const uint8_t chips = BIG_BOARD_AVAILABLE ? 3 : 2;
-    const char* labels[3] = {tr("Rules"), tr("Level"), tr("Board")};
+    const char* labels[3] = {tr("Rules"), tr("Level"), Lang::trc("a game's board", "Board")};
     char values[3][48];
     snprintf(values[0], sizeof(values[0]), "%s", tr(Go::rulesName(rules_)));
     snprintf(values[1], sizeof(values[1]), "%s", level_ == Go::Level::Easy ? tr("Easy") : tr("Medium"));
