@@ -22,6 +22,7 @@ namespace CL = CircuitsLayout;
 using Circuit::EDGES;
 using Circuit::Part;
 using Lang::tr;
+using Lang::trc;
 
 /* Colour exemption: these are the subject, the way the primaries are Color
  * Mix's -- a lit bulb is yellow and a live wire is warm on every theme, and
@@ -330,7 +331,7 @@ void CircuitsGame::drawPower(Ui::Renderer& tft) const {
     tft.drawRoundRect(r.x, r.y, r.w, r.h, 6, Ui::outline());
     tft.setTextColor(Ui::onFill(fill), fill);
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(on ? tr("ON") : tr("Power"), r.x + r.w / 2, r.y + r.h / 2, Ui::Type::Text);
+    tft.drawString(on ? tr("ON") : trc("a switch", "Power"), r.x + r.w / 2, r.y + r.h / 2, Ui::Type::Text);
     tft.setTextDatum(TL_DATUM);
 }
 

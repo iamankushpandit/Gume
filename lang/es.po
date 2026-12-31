@@ -225,7 +225,7 @@ msgstr "Las tablas."
 msgid "Times tables, then division."
 msgstr "Las tablas y luego dividir."
 
-#: src/games/TimeGame.cpp src/engine/QuizProviders.cpp src/games/SpaceCourse.h host/src/PartyQuizzes.cpp
+#: src/games/TimeGame.cpp src/engine/QuizProviders.cpp host/src/PartyQuizzes.cpp
 #, fuzzy
 msgid "Time"
 msgstr "La hora"
@@ -2091,7 +2091,7 @@ msgstr "Probar"
 msgid "Saver"
 msgstr "Salvapantallas"
 
-#: src/engine/SetupSteps.cpp src/games/MicroPolyDraw.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
+#: src/engine/SetupSteps.cpp src/games/NearbyApp.cpp src/games/SettingsPanels.cpp src/games/SystemInfoApp.cpp src/games/WifiApp.cpp src/hal/PowerProbeEsp32.cpp
 #, fuzzy
 msgid "Off"
 msgstr "No"
@@ -2979,7 +2979,7 @@ msgstr "Alevín"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Cub"
-msgstr "Cachorro"
+msgstr "Cachorro de león"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -2989,7 +2989,7 @@ msgstr "Cordero"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Joey"
-msgstr "Joey"
+msgstr "Cría de canguro"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -3074,7 +3074,7 @@ msgstr "Una bandada"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "A herd"
-msgstr "Una manada"
+msgstr "Un rebaño"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -3361,7 +3361,7 @@ msgstr "Las aves baten las alas para volar. Los murciélagos y muchos insectos t
 msgid "What does an elephant use to drink?"
 msgstr "¿Qué usa el elefante para beber?"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h
+#: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Its trunk"
 msgstr "Su trompa"
@@ -3448,7 +3448,7 @@ msgstr "Para comer"
 
 #: src/games/AnimalsCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
-msgid "Hearing"
+msgid "Hearing sounds"
 msgstr "Para oír"
 
 #: src/games/AnimalsCourse.h
@@ -4368,6 +4368,11 @@ msgstr "Batiendo alas"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "On legs"
+msgstr "Con patas"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "Hopping"
 msgstr "Saltando"
 
@@ -4616,10 +4621,10 @@ msgstr "Sal"
 msgid "Sand"
 msgstr "Arena"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h src/ui/Ui.cpp
+#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Light"
-msgstr "Claro"
+msgstr "Luz"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -4845,11 +4850,6 @@ msgstr "¿Cómo se mueve la lombriz?"
 #, fuzzy
 msgid "Stretch and squeeze"
 msgstr "Se estira y encoge"
-
-#: src/games/AnimalsCourse.h
-#, fuzzy
-msgid "On legs"
-msgstr "Con patas"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -6084,7 +6084,7 @@ msgstr "Se le cae"
 #: src/games/AnimalsCourse.h src/games/BotanyCourse.h
 #, fuzzy
 msgid "It turns red"
-msgstr "Se vuelve rojo"
+msgstr "Se pone de color rojo"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -6371,10 +6371,10 @@ msgstr "Hierba, cebra, león: ¿cuál es el productor?"
 msgid "Grass"
 msgstr "Hierba"
 
-#: src/games/AnimalsCourse.h src/games/BotanyCourse.h src/games/SpaceCourse.h src/games/SystemInfoApp.cpp
+#: src/games/AnimalsCourse.h
 #, fuzzy
-msgid "None"
-msgstr "Ninguna"
+msgid "None of these"
+msgstr "Ninguno de ellos"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -6851,10 +6851,10 @@ msgstr "Las de atrás"
 msgid "Front legs"
 msgstr "Las de delante"
 
-#: src/games/AnimalsCourse.h src/games/SpaceCourse.h
+#: src/games/AnimalsCourse.h
 #, fuzzy
-msgid "All four"
-msgstr "Las cuatro"
+msgid "All four legs"
+msgstr "Las cuatro patas"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8439,7 +8439,7 @@ msgstr "¿Cómo se llama un grupo de peces?"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "A pack"
-msgstr "Una jauría"
+msgstr "Una manada"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8894,7 +8894,7 @@ msgstr "Ansarino"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Cygnet"
-msgstr "Cisnito"
+msgstr "Pollo de cisne"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8904,17 +8904,17 @@ msgstr "Aguilucho"
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Owlet"
-msgstr "Buhíto"
+msgstr "Buhito"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Pup"
-msgstr "Cría"
+msgstr "Cría de foca"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Cows, elephants, whales and giraffes all have babies called calves."
-msgstr "Las vacas, los elefantes, las ballenas y las jirafas tienen crías llamadas terneros."
+msgstr "La cría de la vaca es el ternero. Las de elefante y ballena también maman de su madre."
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -8924,7 +8924,7 @@ msgstr "Los leones, los tigres y los osos tienen cachorros, que juegan a pelear 
 #: src/games/AnimalsCourse.h
 #, fuzzy
 msgid "Kangaroos and koalas have joeys, which grow in their mother's pouch."
-msgstr "Los canguros y los koalas tienen crías llamadas joeys, que crecen en la bolsa de su madre."
+msgstr "Las crías de canguro y de koala crecen en la bolsa de su madre."
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -9013,8 +9013,18 @@ msgstr "elefante"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby elephant"
+msgstr "Cría de elefante"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "whale"
 msgstr "ballena"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby whale"
+msgstr "Ballenato"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -9023,8 +9033,18 @@ msgstr "jirafa"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby giraffe"
+msgstr "Cría de jirafa"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "lion"
 msgstr "león"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby lion"
+msgstr "Cachorro"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -9033,8 +9053,18 @@ msgstr "tigre"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby tiger"
+msgstr "Cachorro"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "bear"
 msgstr "oso"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby bear"
+msgstr "Osezno"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -9043,8 +9073,18 @@ msgstr "canguro"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
+msgid "the name of a baby kangaroo"
+msgstr "Cría de canguro"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
 msgid "koala"
 msgstr "koala"
+
+#: src/games/AnimalsCourse.h
+#, fuzzy
+msgid "the name of a baby koala"
+msgstr "Cría de koala"
 
 #: src/games/AnimalsCourse.h
 #, fuzzy
@@ -10879,7 +10919,7 @@ msgstr "La sangre trae ayuda"
 #: src/games/BodySystemsCourse.h
 #, fuzzy
 msgid "White cells eat it"
-msgstr "Los blancos se lo comen"
+msgstr "Los glóbulos lo comen"
 
 #: src/games/BodySystemsCourse.h
 #, fuzzy
@@ -11981,10 +12021,10 @@ msgstr "El pecíolo aleja la hoja del tallo y la acerca a la luz."
 msgid "What are the lines you can see on a leaf?"
 msgstr "¿Qué son las líneas que ves en una hoja?"
 
-#: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
+#: src/games/BotanyCourse.h
 #, fuzzy
-msgid "Veins"
-msgstr "Venas"
+msgid "Leaf veins"
+msgstr "Los nervios"
 
 #: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
@@ -12095,6 +12135,11 @@ msgstr "¿Cómo se suele llamar el tallo fino de un tulipán?"
 #, fuzzy
 msgid "Its stalk"
 msgstr "Su rabillo"
+
+#: src/games/BotanyCourse.h
+#, fuzzy
+msgid "Its seeds"
+msgstr "Sus semillas"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -14089,7 +14134,7 @@ msgstr "Pierden agua rápido"
 #: src/games/BotanyCourse.h
 #, fuzzy
 msgid "They are tired"
-msgstr "Están cansadas"
+msgstr "Están cansados"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -14294,7 +14339,7 @@ msgstr "Una gota"
 #: src/games/BotanyCourse.h src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "None at all"
-msgstr "Ninguno"
+msgstr "Nada"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -16129,7 +16174,7 @@ msgstr "Están tristes"
 #: src/games/BotanyCourse.h
 #, fuzzy
 msgid "They are old"
-msgstr "Son viejas"
+msgstr "Ya envejecieron"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -16180,6 +16225,11 @@ msgstr "¿Cuántas semillas tiene una cereza?"
 #, fuzzy
 msgid "Hundreds"
 msgstr "Centenas"
+
+#: src/games/BotanyCourse.h src/games/SpaceCourse.h src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "None"
+msgstr "Ninguna"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -16390,11 +16440,6 @@ msgstr "Las bienales, como la zanahoria, echan hojas el primer año y florecen e
 #, fuzzy
 msgid "An annual plant dies in winter. What carries on?"
 msgstr "Una planta anual muere en invierno. ¿Qué sigue vivo?"
-
-#: src/games/BotanyCourse.h
-#, fuzzy
-msgid "Its seeds"
-msgstr "Sus semillas"
 
 #: src/games/BotanyCourse.h
 #, fuzzy
@@ -21045,17 +21090,18 @@ msgstr "Goma"
 msgid "ON"
 msgstr "ON"
 
-#: src/games/CircuitsDraw.cpp src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp
+#: src/games/CircuitsDraw.cpp
 #, fuzzy
+msgctxt "a switch"
 msgid "Power"
-msgstr "Energía"
+msgstr "Encender"
 
 #: src/games/CircuitsDraw.cpp
 #, fuzzy
 msgid "Meet the parts  %u/%u"
 msgstr "Conoce las piezas  %u/%u"
 
-#: src/games/CircuitsDraw.cpp src/games/MicroPolyDraw.cpp
+#: src/games/CircuitsDraw.cpp
 #, fuzzy
 msgid "Build"
 msgstr "Construir"
@@ -25651,7 +25697,7 @@ msgstr "Recordar"
 msgid "In a sentence"
 msgstr "En una frase"
 
-#: src/games/GreCourse.h src/games/SortCourse.h
+#: src/games/GreCourse.h
 #, fuzzy
 msgid "Look-alikes"
 msgstr "Parecidas"
@@ -26185,6 +26231,11 @@ msgstr "Falso"
 #, fuzzy
 msgid "Which sense do your eyes give you?"
 msgstr "¿Qué sentido te dan los ojos?"
+
+#: src/games/HumanBodyCourse.h
+#, fuzzy
+msgid "Hearing"
+msgstr "Oído"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -27469,27 +27520,27 @@ msgstr "Las plantas toman el dióxido de carbono que tú echas al respirar."
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Where does the air go when you breathe in?"
-msgstr "¿Adónde va el aire cuando lo respiras?"
+msgstr "¿Qué se llena de aire cuando lo respiras?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your lungs"
-msgstr "A los pulmones"
+msgstr "Tus pulmones"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your stomach"
-msgstr "Al estómago"
+msgstr "Tu estómago"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your bones"
-msgstr "A los huesos"
+msgstr "Tus huesos"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your ears"
-msgstr "A los oídos"
+msgstr "Tus oídos"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -27708,6 +27759,11 @@ msgstr "¿Qué tubos llevan la sangre desde el corazón?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
+msgid "Veins"
+msgstr "Venas"
+
+#: src/games/HumanBodyCourse.h
+#, fuzzy
 msgid "Tendons"
 msgstr "Tendones"
 
@@ -27809,27 +27865,27 @@ msgstr "Los músculos activos necesitan más oxígeno, así que tu corazón bomb
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Where can you feel your pulse?"
-msgstr "¿Dónde puedes notar tu pulso?"
+msgstr "¿En qué parte del cuerpo notas el pulso?"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your wrist"
-msgstr "En la muñeca"
+msgstr "Tu muñeca"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your hair"
-msgstr "En el pelo"
+msgstr "Tu pelo"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your nails"
-msgstr "En las uñas"
+msgstr "Tus uñas"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
 msgid "Your teeth"
-msgstr "En los dientes"
+msgstr "Tus dientes"
 
 #: src/games/HumanBodyCourse.h
 #, fuzzy
@@ -33996,6 +34052,12 @@ msgstr "fuera"
 
 #: src/games/MicroPolyDraw.cpp
 #, fuzzy
+msgctxt "a house on a street"
+msgid "Build"
+msgstr "Construir"
+
+#: src/games/MicroPolyDraw.cpp
+#, fuzzy
 msgid "Buy $%u"
 msgstr "Comprar $%u"
 
@@ -34033,6 +34095,12 @@ msgstr "Trato"
 #, fuzzy
 msgid "Pay $%u"
 msgstr "Pagar $%u"
+
+#: src/games/MicroPolyDraw.cpp
+#, fuzzy
+msgctxt "a seat nobody plays"
+msgid "Off"
+msgstr "Nadie"
 
 #: src/games/MicroPolyDraw.cpp src/games/MosaicScreens.cpp
 #, fuzzy
@@ -34253,6 +34321,18 @@ msgstr "%s tiene un préstamo. Devuelve $%s."
 #, fuzzy
 msgid "Loan on %s: get $%s, repay $%s."
 msgstr "Préstamo sobre %s: recibes $%s, devuelves $%s."
+
+#: src/games/MicroPolyGame.h
+#, fuzzy
+msgctxt "the first square of a board"
+msgid "Start"
+msgstr "Salida"
+
+#: src/games/MicroPolyGame.h
+#, fuzzy
+msgctxt "a player's colour"
+msgid "Gold"
+msgstr "Dorado"
 
 #: src/games/MicroPolyNet.cpp
 #, fuzzy
@@ -37635,6 +37715,11 @@ msgstr "PIN nuevo"
 msgid "Re-enter new PIN"
 msgstr "Repite el PIN nuevo"
 
+#: src/games/SettingsApp.cpp src/games/SystemInfoApp.cpp
+#, fuzzy
+msgid "Power"
+msgstr "Energía"
+
 #: src/games/SettingsApp.cpp
 #, fuzzy
 msgid "Admin"
@@ -38414,6 +38499,11 @@ msgstr "En los dos sentidos"
 
 #: src/games/SortCourse.h
 #, fuzzy
+msgid "Look-alike numbers"
+msgstr "Números parecidos"
+
+#: src/games/SortCourse.h
+#, fuzzy
 msgid "Decimals"
 msgstr "Decimales"
 
@@ -39101,6 +39191,11 @@ msgstr "El metano de su aire absorbe la luz roja, así que rebota la luz azul."
 #, fuzzy
 msgid "Which giant planets have rings?"
 msgstr "¿Qué planetas gigantes tienen anillos?"
+
+#: src/games/SpaceCourse.h
+#, fuzzy
+msgid "All four"
+msgstr "Los cuatro"
 
 #: src/games/SpaceCourse.h
 #, fuzzy
@@ -40499,6 +40594,11 @@ msgstr "¿Qué mide un año luz?"
 
 #: src/games/SpaceCourse.h
 #, fuzzy
+msgid "A length of time"
+msgstr "Tiempo"
+
+#: src/games/SpaceCourse.h
+#, fuzzy
 msgid "Weight"
 msgstr "Peso"
 
@@ -41202,7 +41302,7 @@ msgstr "Red"
 msgid "Firmware"
 msgstr "Programa"
 
-#: src/games/SystemInfoApp.cpp src/games/TicTacToeGame.cpp
+#: src/games/SystemInfoApp.cpp
 #, fuzzy
 msgid "Reset"
 msgstr "Reinicio"
@@ -42254,6 +42354,12 @@ msgstr "Turno de O"
 
 #: src/games/TicTacToeGame.cpp
 #, fuzzy
+msgctxt "a button"
+msgid "Reset"
+msgstr "Reiniciar"
+
+#: src/games/TicTacToeGame.cpp
+#, fuzzy
 msgid "X %u  O %u  D %u"
 msgstr "X %u  O %u  E %u"
 
@@ -43105,6 +43211,12 @@ msgstr "Escribe en el teclado"
 
 #: src/ui/Ui.cpp
 #, fuzzy
+msgctxt "a theme"
+msgid "Light"
+msgstr "Claro"
+
+#: src/ui/Ui.cpp
+#, fuzzy
 msgid "Dark"
 msgstr "Oscuro"
 
@@ -43741,7 +43853,7 @@ msgstr "%d km"
 #: host/src/HostPartyMap.cpp
 #, fuzzy
 msgid "Where is %s?"
-msgstr "¿Dónde está %s?"
+msgstr "Busca en el mapa: %s"
 
 #: host/src/HostPartyMore.cpp
 #, fuzzy

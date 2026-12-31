@@ -29,6 +29,14 @@
  * Every placeholder in a format is %s, so the pieces can be kept as text
  * whatever they are: a word translated as it is drawn (a colour, "You", a
  * street), a console's own name (never translated) or a number. */
+/** A word of Vepoly's as it is drawn: Lang::tr(), but for the two that mean
+ *  something else in another game. A Words, so compose() takes it. */
+inline const char* mpWord(const char* english) {
+    if (strcmp(english, "Start") == 0) return Lang::trc("the first square of a board", "Start");
+    if (strcmp(english, "Gold") == 0) return Lang::trc("a player's colour", "Gold");
+    return Lang::tr(english);
+}
+
 struct MpSaid {
     static constexpr uint8_t ARGS = 4;
     static constexpr size_t PIECE_MAX = 17;   // the longest street name is 16

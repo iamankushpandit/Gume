@@ -293,7 +293,7 @@ bool SetupScreen::stepCell(GameHost& host, uint8_t i, Cell& out) {
             if (i == LOOK_NAME) {
                 out.r = between(row);
                 out.style = Style::Field;
-                say(out.text, sizeof(out.text), tr(Ui::themeName(Ui::currentTheme())));
+                say(out.text, sizeof(out.text), Ui::themeWord(Ui::currentTheme()));
                 return true;
             }
             if (i == LOOK_SAVER_NAME) {

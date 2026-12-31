@@ -731,7 +731,7 @@ void SystemInfoApp::buildAppStateRows(GameHost& host) {
     /* The theme on screen, by the name Settings gives it. System Info is the
      * administrator's alone, and the administrator has no look of their own,
      * so this is always the console's theme. */
-    rows_.addRow("Theme", tr(Ui::themeName(Ui::currentTheme())));
+    rows_.addRow("Theme", Ui::themeWord(Ui::currentTheme()));
     rows_.addRow("Layout", tr(Ui::orientationName(board.layoutMode() == Board::LayoutMode::Vertical,
                                                   board.screenFlipped())));
     char deviceText[16];

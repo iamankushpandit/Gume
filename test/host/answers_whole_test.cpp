@@ -271,6 +271,24 @@ static void addNumber(Quiz& q, long v) {
 /* Seeds for a drawn question, or for the order of a numbered one's options. */
 static uint32_t seedAt(uint32_t k) { return (k + 1) * 2654435761u ^ 0x9E3779B9u; }
 
+/* Four answers as the screen shows them in the language of the moment, and no
+ * two of them the same words: English keeps a flock and a pack apart, and a
+ * translation that did not offered the right answer twice. */
+template <class Options>
+static void fourAnswers(Quiz& q, const char* text, const Options& options) {
+    std::string said[4];
+    for (int o = 0; o < 4; ++o) {
+        said[o] = trPo(options[o]);
+        if (!said[o].empty()) q.labels[s_lang].insert(said[o]);
+    }
+    for (int a = 0; a < 4; ++a) {
+        for (int b = a + 1; b < 4; ++b) {
+            CHECK(said[a].empty() || said[a] != said[b], "%s, %s: \"%s\" is two of the four answers (%s and %s) to: %s", q.id,
+                  LANGS[s_lang], said[a].c_str(), options[a], options[b], text);
+        }
+    }
+}
+
 /* Animals, Botany, Space: AnimalsGame.cpp:73-78, BotanyGame.cpp:81-89 and
  * SpaceGame.cpp:76-84, layoutFor(): landscape answers 132 x 38 (Math's four
  * rects); portrait four full rows of w - 24 = 216, 34 tall (Space's 30,
@@ -283,9 +301,13 @@ static void textCourse(Quiz& q, uint8_t levels, uint16_t (*pool)(uint8_t), Make 
         const uint16_t n = pool(level);
         for (uint16_t item = 0; item < n; ++item) {
             for (uint32_t k = 0; k < 30; ++k) {
-                Question question;
-                make(level, item, seedAt(k), question);
-                for (int o = 0; o < 4; ++o) addWord(q, question.options[o]);
+                for (int l = 0; l < LANG_COUNT; ++l) {
+                    s_lang = l;
+                    Question question;
+                    make(level, item, seedAt(k), question);
+                    fourAnswers(q, question.text, question.options);
+                }
+                s_lang = 0;
             }
         }
     }
@@ -296,9 +318,24 @@ static void collectTextQuizzes() {
         Quiz& q = quiz("animals", {{"landscape", 132, 38, 2}, {"portrait", 216, 34, 2}, {"portrait, Hindi", 216, 30, 2}});
         textCourse<AnimalsCourse::Question>(q, AnimalsCourse::LEVEL_COUNT, AnimalsCourse::poolSize,
                                             [](uint8_t l, uint16_t i, uint32_t s, AnimalsCourse::Question& x) {
-                                                AnimalsCourse::make(l, i, s, x);
+                                                AnimalsCourse::make(l, i, s, x, trPo);
                                             });
     }
+    /* A baby is asked about only where the language has a name for it. */
+    for (int l = 0; l < LANG_COUNT; ++l) {
+        s_lang = l;
+        int named = 0;
+        for (uint8_t g = 0; g < AnimalsCourse::BABY_ANIMAL_COUNT; ++g) {
+            const AnimalsCourse::BabyAnimal& a = AnimalsCourse::BABY_ANIMALS[AnimalsCourse::babyAsked(g, trPo)];
+            CHECK(AnimalsCourse::babyHasName(a, trPo), "%s: \"%s\" says its own question", LANGS[l],
+                  AnimalsCourse::babyName(a, trPo));
+            if (AnimalsCourse::babyHasName(AnimalsCourse::BABY_ANIMALS[g], trPo)) ++named;
+        }
+        CHECK(named >= 8, "%s: only %d animals whose baby has a name", LANGS[l], named);
+        CHECK(l != 0 || named == AnimalsCourse::BABY_ANIMAL_COUNT, "English asks about %d animals", named);
+        printf("%s: %d animals whose baby has a name\n", LANGS[l], named);
+    }
+    s_lang = 0;
     {
         Quiz& q = quiz("botany", {{"landscape", 132, 38, 2}, {"portrait", 216, 34, 2}, {"portrait, Hindi", 216, 30, 2}});
         textCourse<BotanyCourse::Question>(q, BotanyCourse::LEVEL_COUNT, BotanyCourse::poolSize,

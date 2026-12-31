@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**229 promises: 190 proved by a test, 19 only by hand, 20 open.**
+**230 promises: 191 proved by a test, 19 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -506,6 +506,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 229 | The heading of the PIN pad stands clear of its Back button on a small console held upright, in every language | source | `check_lang.py`: the heading's width in each language against the room beside the button (`tools/lang_fit.py`) | source | plan | test |
+
+## Four different answers
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 230 | No quiz offers the same word on two of its four answers in any language, and a baby animal is asked about only in a language that has a name for it | source | `answers_whole_test.cpp`: every question of Animals, Botany, Space and Human Body in six languages, its four answers compared; `mix_bag_test.cpp`: questions of every other quiz at every level, compared the same way | source | host | test |
 
 ## Checks and tests that guard how it works
 

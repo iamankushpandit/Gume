@@ -132,7 +132,7 @@ static bool namesAConsole(bool remote, bool you) { return remote && !you; }
 
 const char* MicroPolyGame::seatLabel(uint8_t seat) const {
     const bool remote = mode_ == Mode::Remote || mode_ == Mode::Waiting;
-    return namesAConsole(remote, isYou(seat)) ? seatName(seat) : Lang::tr(seatName(seat));
+    return namesAConsole(remote, isYou(seat)) ? seatName(seat) : mpWord(seatName(seat));
 }
 
 MpSaid& MicroPolyGame::withSeat(MpSaid& said, uint8_t seat) const {

@@ -449,11 +449,19 @@ void answersWhole() {
         const auto tall = [hindi](uint8_t font) -> int16_t { return font == 1 ? (hindi ? 17 : 8) : (hindi ? 20 : 16); };
         for (const Quiz::Provider* p : providers()) {
             const std::string name = p->id;
-            if (name != "spanish" && name != "grewords" && name != "elements" && name != "colormix") continue;
+            /* The other quizzes' buttons are answers_whole_test's. */
+            const bool measured = name == "spanish" || name == "grewords" || name == "elements" || name == "colormix";
             for (uint8_t level = 1; level <= p->levels(0); ++level) {
                 for (int i = 0; i < 300; ++i) {
                     if (!Quiz::ask(*p, 0, level, rnd(), q, say)) continue;
+                    /* Two English words one language has one word for would
+                     * offer the right answer twice, or a wrong one. */
+                    std::set<std::string> four;
+                    for (const auto& o : q.options) four.insert(o);
+                    check(four.size() == 4, "two answers alike in", name + " " + lang + ": " + q.text + " " + q.large +
+                          ": " + q.options[0] + " / " + q.options[1] + " / " + q.options[2] + " / " + q.options[3]);
                     for (const auto& o : q.options) {
+                        if (!measured) break;
                         ++laid;
                         check(ButtonText::choose(o, 138, 38, 2, wide, tall).whole &&
                                   ButtonText::choose(o, 205, 28, 2, wide, tall).whole,

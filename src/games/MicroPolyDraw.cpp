@@ -13,6 +13,7 @@
 #include "engine/PeerNames.h"
 
 using Lang::tr;
+using Lang::trc;
 
 /* Board geometry and every pixel of MicroPoly.
  *
@@ -535,7 +536,7 @@ void MicroPolyGame::drawStreetCard(Ui::Renderer& tft, const Rect& r, uint8_t q) 
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(Ui::onFill(band), band);
     char fit[96];
-    Ui::fitInto(tft, tr(sq.name), fit, sizeof(fit), static_cast<int16_t>(r.w - 8), Ui::Type::Text);
+    Ui::fitInto(tft, mpWord(sq.name), fit, sizeof(fit), static_cast<int16_t>(r.w - 8), Ui::Type::Text);
     tft.drawString(fit, r.x + r.w / 2, r.y + 12, Ui::Type::Text);
     tft.setTextDatum(TL_DATUM);
     const int16_t lineW = static_cast<int16_t>(r.w - 10);
@@ -662,7 +663,7 @@ void MicroPolyGame::drawCard(Ui::Renderer& tft) const {
         tft.setTextDatum(MC_DATUM);
         tft.setTextColor(ink(), Ui::rgb(255, 255, 255));
         char name[96];
-        Ui::fitInto(tft, tr(sq.name), name, sizeof(name), static_cast<int16_t>(r.w - 8), Ui::Type::Text);
+        Ui::fitInto(tft, mpWord(sq.name), name, sizeof(name), static_cast<int16_t>(r.w - 8), Ui::Type::Text);
         tft.drawString(name, r.x + r.w / 2, r.y + 13, Ui::Type::Text);
         tft.setTextDatum(TL_DATUM);
         tft.drawFastHLine(r.x + 8, r.y + 24, r.w - 16, Ui::rgb(200, 200, 200));
@@ -925,7 +926,7 @@ void MicroPolyGame::drawNews(Ui::Renderer& tft) const {
     const int16_t step = max<int16_t>(LINE_H, Lang::lineHeight(Ui::Type::Caption));
     const uint8_t room = static_cast<uint8_t>((NEWS_RECT.h - 3) / step < LINES ? (NEWS_RECT.h - 3) / step : LINES);
     char said[240];
-    message_.compose(said, sizeof(said), Lang::tr);
+    message_.compose(said, sizeof(said), mpWord);
     char lines[LINES][Ui::WRAP_LINE_MAX];
     uint8_t n = Ui::wrapLines(tft, said, NEWS_RECT.w, Ui::Type::Caption, lines, room);
     if (n > room) n = room;
@@ -938,7 +939,7 @@ void MicroPolyGame::drawNews(Ui::Renderer& tft) const {
 MicroPolyGame::Buttons MicroPolyGame::buttons() const {
     Buttons b{};
     snprintf(b.primary, sizeof(b.primary), "%s", tr("Roll"));
-    snprintf(b.secondary, sizeof(b.secondary), "%s", tr("Build"));
+    snprintf(b.secondary, sizeof(b.secondary), "%s", trc("a house on a street", "Build"));
     if (state_.phase == Mp::Phase::Over) {
         snprintf(b.primary, sizeof(b.primary), "%s", tr("Game over"));
         return b;
@@ -986,7 +987,7 @@ MicroPolyGame::Buttons MicroPolyGame::buttons() const {
     }
     if (focus_ != Mp::NO_SQUARE && Mp::canBuild(state_, focus_)) {
         if (b.split) {
-            snprintf(b.secondary, sizeof(b.secondary), "%s", tr("Build"));
+            snprintf(b.secondary, sizeof(b.secondary), "%s", trc("a house on a street", "Build"));
         } else {
             snprintf(b.secondary, sizeof(b.secondary), tr("Build $%u"),
                      static_cast<unsigned>(Mp::houseCost(Mp::square(focus_).group)));
@@ -1059,7 +1060,7 @@ void MicroPolyGame::drawSeatChip(Ui::Renderer& tft, uint8_t c) const {
     tft.setTextColor(k == SeatKind::Empty ? Ui::muted() : Ui::text(), fill);
         {
         char kind[48];
-        Ui::fitInto(tft, k == SeatKind::Player ? tr("Player") : k == SeatKind::Computer ? tr("Computer") : tr("Off"),
+        Ui::fitInto(tft, k == SeatKind::Player ? tr("Player") : k == SeatKind::Computer ? tr("Computer") : trc("a seat nobody plays", "Off"),
                     kind, sizeof(kind), static_cast<int16_t>(r.w - 4), Ui::Type::Caption);
         tft.drawString(kind, r.x + r.w / 2, r.y + 38, Ui::Type::Caption);
     }

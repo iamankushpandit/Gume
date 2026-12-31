@@ -354,10 +354,14 @@ uint8_t cornerRadius() {
     return COLOR_RADIUS;
 }
 
+const char* themeWord(Theme t) {
+    return t == Theme::Light ? Lang::trc("a theme", "Light") : Lang::tr(themeName(t));
+}
+
 const char* themeName(Theme t) {
     switch (t) {
         case Theme::Dark:         return Lang::key("Dark");
-        case Theme::Light:        return Lang::key("Light");
+        case Theme::Light:        return Lang::keyOf("a theme", "Light");
         case Theme::Midnight:     return Lang::key("Midnight");
         case Theme::Dusk:         return Lang::key("Dusk");
         case Theme::Paper:        return Lang::key("Paper");
