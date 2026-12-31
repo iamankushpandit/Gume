@@ -32,6 +32,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -285,8 +286,14 @@ class Around(unittest.TestCase):
         big = weld.weld(image(base=32768), packed)
         self.assertFalse(budget.measure(big)["small"])
         said, rows = budget.words(FIXTURES[0], big)
-        self.assertEqual(said, "This game plays on the larger consoles, and on a small ESP32 board that has no Wi-Fi network set up.")
-        self.assertEqual(rows[:2], [(budget.SMALL, False, "less memory than this game needs"), (budget.QUIET, True, "")])
+        self.assertEqual(said, "This game plays on the larger consoles. "
+                               "A small ESP32 board with Wi-Fi set up does not have enough memory for it.")
+        self.assertEqual(rows[0], (budget.SMALL, False, "not enough memory while Wi-Fi is set up"))
+        self.assertTrue(rows[1][1], rows[1])
+        self.assertEqual([r[0] for r in rows].count(budget.SMALL), 1)
+        with mock.patch.object(weld, "SMALL_BOARDS_PLAY_CARTRIDGES", True):
+            said, rows = budget.words(FIXTURES[0], big)
+        self.assertEqual((said, rows[0]), ("This game has room on every console.", (budget.SMALL, True, "")))
         self.assertNotIn("too big", said)
 
     def test_a_card_waits_for_an_adult(self):

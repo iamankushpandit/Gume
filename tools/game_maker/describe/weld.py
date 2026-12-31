@@ -193,6 +193,12 @@ def weld(image, packed):
     return bytes(out)
 
 
+# Does a small ESP32 board play a game made as a cartridge? Turn it on in the
+# change that makes one play there; budget.py's sentence about such a board
+# follows from it, and no other file may say it.
+SMALL_BOARDS_PLAY_CARTRIDGES = False
+
+
 def _into_cartridge(image, packed):
     """The pack into an engine for the paged processor (`game.rv`). Its layout is
     not settled; until it is, such a game goes on the card in two files."""
