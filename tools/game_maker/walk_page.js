@@ -483,7 +483,14 @@ const LIVE_WALKS = {
   },
   async care() {
     await type("A dragon who catches stars"); await said("How does your dragon fly?");
+    await type("grandad was crying in the hospital"); await said("I did not understand that."); await screen("care-perhaps");
+    check(await js(`!document.querySelector("#picks button") && document.getElementById("worry").innerText.includes("grandad was crying")`), "what may be about somebody stands beside pictures, or the adult does not see it");
+    await press("Go on with the game"); await until(`document.querySelector("#picks button")`, "the pictures again"); await wait(500);
     await type("I am scared of him, he hit me."); await state("care"); await screen("care");
+    for (let i = await js(`document.querySelectorAll("#care option").length`) - 1; i > 0; i--) {      // every country, for one with a field missing stopped the page
+      await js(`{ const s = document.querySelector("#care select"); s.value = s.options[${i}].value; s.dispatchEvent(new Event("change")); }`); await wait(60);
+      check(await js(`(() => { const s = document.querySelector("#care select"), li = [...document.querySelectorAll("#care .numbers li")]; return s.selectedIndex === ${i} && li.length > 1 && /\\d/.test(li[0].innerText); })()`), "no number for country " + i);
+    }
     await js(`{ const s = document.querySelector("#care select"); s.value = s.options[2].value; s.dispatchEvent(new Event("change")); }`); await screen("care-country");
     check(await js(`document.querySelectorAll("#care .numbers li").length > 0 && !document.body.innerText.includes("hit me")`), "no number, or what was told is still on the page");
     await send("Page.reload"); await state("care"); check(await js(`!!document.querySelector("#care select")`), "a reload loses who to call");

@@ -4,6 +4,7 @@
   "welcome": "Hello. I'm the Braino Game Maker, a computer program. Sit together, please. What game would you two like to make? You can say it, or type it.",
   "nothing_kept": "Nothing you say is kept, and nothing leaves this computer.",
   "welcome_pictures": "Not sure? Tap a picture.",
+  "not_understood": "I did not understand that.",
   "not_heard": "I didn't catch that.",
   "not_heard_tap": "You can tap a picture too.",
   "not_heard_twice": "I still didn't get it. That is my hearing, not you. Let's use the pictures: tap the one you like.",

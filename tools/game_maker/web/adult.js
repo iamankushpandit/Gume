@@ -50,6 +50,7 @@ export function waiting(box) {
 }
 function strip() {
   $("strip-title").textContent = T.title;
+  redraw($("worry"), S.worry ? h("div", {class: "waiting"}, h("p", {role: "status"}, T.worry), h("p", {}, "\u201c" + S.worry + "\u201d")) : null);
   redraw($("waiting"), S.state === "card" || !S.game ? null : waiting("waiting"));
   const n = S.needs;
   redraw($("here"), n ? h("div", {class: "needs"}, h("p", {}, n.why), S.fetching ? h("p", {role: "status"}, S.fetching) : null,

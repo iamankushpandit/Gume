@@ -21,6 +21,8 @@ import copy
 import re
 from dataclasses import dataclass, field
 
+from describe import edit as editing
+
 from . import actions, first, match as words
 from .table import Refused, change
 
@@ -80,7 +82,7 @@ def _title(text, bare, game):
         return None
     g = copy.deepcopy(game)
     first.call(g, re.sub(r"\b\w", lambda c: c.group().upper(), m.group(1)).replace("'S", "'s"))
-    g["written_by"].pop("/title", None)
+    g["written_by"]["/title"] = "person"
     return _changed(g, "change_title", {}, "called %s" % g["title"])
 
 
@@ -279,6 +281,7 @@ def _out(text, bare, game):
         if len(where) < 2:
             return Quick("no", key="change_least")
         glyph = where.pop(i)["glyph"]
+        editing.taken_out(g, "/trace/items", [i])
         g["trace"]["round"] = min(g["trace"]["round"], len(where))
         first.drop_unused(g, list(g["pictures"]))
         return _changed(g, "change_out_letter", {"pick": first.up(glyph), "n": len(where)}, "%s out" % glyph)
@@ -292,6 +295,7 @@ def _out(text, bare, game):
     if not least or len(where) <= least:
         return Quick("no", key="change_least")
     item = where.pop(i)
+    editing.taken_out(g, "/%s/%s" % (part, "pairs" if part == "cards" else "items"), [i])
     if part in ("choose", "sort") and g["numbers"]["goal"] > len(where):
         g["numbers"]["goal"] = len(where)
     first.drop_unused(g, list(g["pictures"]))

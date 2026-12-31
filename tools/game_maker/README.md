@@ -120,6 +120,13 @@ but its own command:
   page draws a sketch of the game and writes no card.
 - **The whole game is played in the page**, in Braino itself built for a
   browser (`host/web/`), in `.game-maker/console/`.
+- **What the AI wrote is read by the adult, line by line, before a card is
+  written.** A tick belongs to the words, not to their place: a line that was
+  changed, joined or put where a read one stood waits to be read, in every
+  version, and `weld.for_card()` asks once more of the very words it writes.
+  A person's own lines stay when the AI's come, in every version.
+- **Somebody who is hurt or afraid** is heard by a list of words, which misses
+  some of them: `talk/SAFETY.md` says what happens then and how many.
 - **It hears and speaks** with programs on this computer (`voice/`), once they
   are there; without them the words are typed and read. The sound is wiped
   once it was heard. Of the words, only those put into the game are kept, in it.
