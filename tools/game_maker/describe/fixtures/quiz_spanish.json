@@ -1,0 +1,205 @@
+{
+  "braino_game": 1,
+  "id": "elninoyelcamion",
+  "title": "El niño y el camión",
+  "subtitle": "Elige la palabra.",
+  "blurb": "Un juego de palabras en español.",
+  "letters": "latin",
+  "look": {
+    "ground": "night",
+    "ink": "white",
+    "accent": "sun"
+  },
+  "parts": {
+    "main": "choose",
+    "also": []
+  },
+  "pages": [
+    {
+      "kind": "start",
+      "words": [
+        "{title}",
+        "¿Cómo se dice?"
+      ],
+      "buttons": [
+        {
+          "label": "Empezar",
+          "goes": "play"
+        }
+      ]
+    },
+    {
+      "kind": "play",
+      "words": [],
+      "buttons": []
+    },
+    {
+      "kind": "right",
+      "words": [
+        "¡Muy bien! {score} aciertos."
+      ],
+      "buttons": [
+        {
+          "label": "Más",
+          "goes": "play"
+        }
+      ]
+    },
+    {
+      "kind": "wrong",
+      "words": [
+        "No, era:",
+        "{it}"
+      ],
+      "buttons": [
+        {
+          "label": "Otra vez",
+          "goes": "play"
+        }
+      ]
+    },
+    {
+      "kind": "end",
+      "words": [
+        "¡Fin! Acertaste {score}."
+      ],
+      "buttons": [
+        {
+          "label": "Jugar más",
+          "goes": "again"
+        }
+      ]
+    },
+    {
+      "kind": "lost",
+      "words": [
+        "Inténtalo otra vez."
+      ],
+      "buttons": [
+        {
+          "label": "Otra vez",
+          "goes": "again"
+        }
+      ]
+    }
+  ],
+  "numbers": {
+    "lives": 3,
+    "seconds": 0,
+    "goal": 0,
+    "stages": 1,
+    "speed": 1,
+    "harder": "none"
+  },
+  "sounds": {
+    "good": "correct",
+    "bad": "wrong",
+    "win": "victory",
+    "lose": "game over"
+  },
+  "pictures": {
+    "banana": {
+      "library": "banana"
+    },
+    "mouse": {
+      "library": "mouse"
+    },
+    "owl": {
+      "library": "owl"
+    },
+    "penguin": {
+      "library": "penguin"
+    }
+  },
+  "choose": {
+    "order": "mixed",
+    "items": [
+      {
+        "ask": "¿Qué animal es este?",
+        "answer": "el búho",
+        "wrong": [
+          "el ratón",
+          "el león",
+          "el pez"
+        ],
+        "picture": "owl"
+      },
+      {
+        "ask": "¿Qué animal es este?",
+        "answer": "el ratón",
+        "wrong": [
+          "el búho",
+          "el pingüino",
+          "la abeja"
+        ],
+        "picture": "mouse"
+      },
+      {
+        "ask": "¿Qué animal es este?",
+        "answer": "el pingüino",
+        "wrong": [
+          "el búho",
+          "el león",
+          "el tiburón"
+        ],
+        "picture": "penguin"
+      },
+      {
+        "ask": "¿Cómo se llama el hijo de la cigüeña?",
+        "answer": "el cigüeñato",
+        "wrong": [
+          "el lechón",
+          "el potro",
+          "el pollito"
+        ]
+      },
+      {
+        "ask": "¿De qué color es un plátano?",
+        "answer": "amarillo",
+        "wrong": [
+          "azul",
+          "añil",
+          "marrón"
+        ],
+        "picture": "banana"
+      },
+      {
+        "ask": "¿Qué día viene después del viernes?",
+        "answer": "sábado",
+        "wrong": [
+          "miércoles",
+          "domingo",
+          "lunes"
+        ]
+      },
+      {
+        "ask": "¿Cuál es la capital de España?",
+        "answer": "Madrid",
+        "wrong": [
+          "Málaga",
+          "Cádiz",
+          "León"
+        ]
+      },
+      {
+        "ask": "Mañana será otro ...",
+        "answer": "día",
+        "wrong": [
+          "dia",
+          "año",
+          "dió"
+        ]
+      }
+    ]
+  },
+  "written_by": {
+    "/title": "person",
+    "/subtitle": "person",
+    "/blurb": "person",
+    "/pages": "person",
+    "/choose": "person"
+  },
+  "fits": {
+    "how": "yes"
+  }
+}
