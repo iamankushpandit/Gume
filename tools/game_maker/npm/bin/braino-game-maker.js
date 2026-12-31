@@ -31,7 +31,7 @@ const PACKED = path.join(__dirname, "..", "maker.tar.gz");
 const { version: VERSION, computers: COMPUTERS } = require("../package.json");
 // Kept by an uninstall that was not told "everything": what was made, and
 // what takes long to download.
-const KEPT = ["games", "card", "models"];
+const KEPT = ["games", "made", "card", "models"];
 
 function die(text) {
   console.error("Braino! Game Maker: " + text);

@@ -28,7 +28,8 @@
  *
  * --live --console <folder> plays the whole game in a whole console: the PC
  * build for a browser (host/web/), braino-web.js and .wasm.
- * --live --no-ai walks it with no AI at all, which the talk has to work without.
+ * --live --no-ai walks it with no AI at all, which the talk has to work without;
+ * --live --model default walks it with the model of model.py, which is slow.
  *
  * BRAINO_CHROME names the browser when it is not where it usually is.
  */
@@ -447,7 +448,7 @@ const port = await freePort(), debug = await freePort(), home = mkdtempSync(join
 base = `http://127.0.0.1:${port}/`;
 if (OUT) mkdirSync(OUT, {recursive: true});
 const CONSOLE = process.argv.includes("--console") ? process.argv[process.argv.indexOf("--console") + 1] : join(home, "none");
-const CARD = join(home, "card"), how = LIVE ? [...(process.argv.includes("--no-ai") ? [] : ["--stand-in"]), "--card", CARD, "--games", join(home, "games"), "--engine", ENGINE, "--console", CONSOLE] : ["--replay", ...(SLOW ? [] : ["--quick"])];
+const CARD = join(home, "card"), how = LIVE ? [...(process.argv.includes("--no-ai") ? [] : arg("model") ? ["--model", arg("model")] : ["--stand-in"]), "--card", CARD, "--games", join(home, "games"), "--engine", ENGINE, "--console", CONSOLE] : ["--replay", ...(SLOW ? [] : ["--quick"])];
 mkdirSync(CARD);
 const server = spawn(process.platform === "win32" ? "python" : "python3", [join(HERE, "talk_server.py"), ...how, "--no-browser", "--port", String(port)], {stdio: ["ignore", "ignore", "pipe"], env: {...process.env, BRAINO_VOICE: "stand-in"}});
 let wrong = "";

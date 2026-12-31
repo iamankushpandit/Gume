@@ -84,13 +84,13 @@ if [ -d "$WORK/models" ] && [ -n "$(ls -A "$WORK/models")" ]; then
 fi
 
 DELETE_GAMES=0
-if [ -d "$WORK/games" ]; then
-  if answer "$GAMES" "Delete the games you made with it, too? Their source is in $DIR/wasm and their cards in $WORK/card."; then
+if [ -d "$WORK/games" ] || [ -d "$WORK/made" ]; then
+  if answer "$GAMES" "Delete the games you made with it, too? They are in $WORK/made and $DIR/wasm, and their cards in $WORK/card."; then
     DELETE_GAMES=1
   else
     DELETE_GAMES=0
     KEPT="$KEPT
-  the games you made, in $DIR/wasm, $WORK/games and $WORK/card"
+  the games you made, in $WORK/made, $DIR/wasm, $WORK/games and $WORK/card"
   fi
 fi
 
@@ -106,8 +106,8 @@ for d in runtime toolchain downloads build pip-cache preview runs; do
 done
 rm -f "$WORK"/*.json "$WORK/maker.log" "$WORK/maker.pid"
 if [ "$DELETE_GAMES" = 1 ]; then
-  rm -rf "$WORK/games" "$WORK/card" "$DIR/wasm"
-elif [ ! -d "$WORK/games" ]; then
+  rm -rf "$WORK/games" "$WORK/made" "$WORK/card" "$DIR/wasm"
+elif [ ! -d "$WORK/games" ] && [ ! -d "$WORK/made" ]; then
   rm -rf "$WORK/card"          # no game was made: a card of the sample, if any
 fi
 find "$DIR" -path "$WORK" -prune -o -type d -name __pycache__ -prune -exec rm -rf {} +

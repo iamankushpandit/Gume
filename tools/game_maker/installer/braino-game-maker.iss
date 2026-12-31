@@ -181,11 +181,12 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  App, Models, Games, Kept: String;
+  App, Models, Games, Talked, Kept: String;
 begin
   App := ExpandConstant('{app}');
   Models := App + '\.game-maker\models';
   Games := App + '\.game-maker\games';
+  Talked := App + '\.game-maker\made';
   if CurUninstallStep = usUninstall then
   begin
     StopGameMaker(App);
@@ -206,13 +207,14 @@ begin
   begin
     KeptGames := False;
     { What is left in wasm\ after the uninstall is what the person made. }
-    if DirExists(Games) then
+    if DirExists(Games) or DirExists(Talked) then
     begin
       if SuppressibleMsgBox('Delete the games you made with the game maker, too?' + #13#10#13#10 +
-          'Their source is in ' + App + '\wasm, and their cards in ' + App + '\.game-maker\card.' + #13#10#13#10 +
+          'They are in ' + Talked + ' and ' + App + '\wasm, and their cards in ' + App + '\.game-maker\card.' + #13#10#13#10 +
           'Choose No to keep them.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
       begin
         DelTree(Games, True, True, True);
+        DelTree(Talked, True, True, True);
         DelTree(App + '\.game-maker\card', True, True, True);
         DelTree(App + '\wasm', True, True, True);
       end
@@ -228,7 +230,7 @@ begin
     if KeptModel then
       Kept := Kept + #13#10 + '  the coding model, in ' + Models;
     if KeptGames then
-      Kept := Kept + #13#10 + '  the games you made, in ' + App + '\wasm';
+      Kept := Kept + #13#10 + '  the games you made, in ' + Talked + ' and ' + App + '\wasm';
     if Kept <> '' then
       SuppressibleMsgBox('The game maker is removed. Kept, as you asked:' + Kept + #13#10#13#10 +
         'Delete the folder ' + App + ' when you no longer want them.', mbInformation, MB_OK, IDOK);

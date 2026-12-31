@@ -31,6 +31,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 WINDOWS = os.name == "nt"
 FETCH = "--fetch" in sys.argv
+MADE = sys.argv[sys.argv.index("--made") + 1] if "--made" in sys.argv else None   # installer/made.py's folder
 
 
 def lend_python(home):
@@ -67,7 +68,8 @@ def main():
                npm_config_offline="true", npm_config_update_notifier="false", BRAINO_MAKER_PORT=port)
     linked = False
     try:
-        subprocess.run([sys.executable, "-B", str(HERE / "npm" / "build.py"), "--out", str(work)],
+        subprocess.run([sys.executable, "-B", str(HERE / "npm" / "build.py"), "--out", str(work)]
+                       + (["--made", MADE] if MADE else []),
                        check=True, stdin=subprocess.DEVNULL)
         package = next(work.glob("*.tgz"))
         with tarfile.open(package) as t:
@@ -135,7 +137,8 @@ def main():
         model = home / ".game-maker" / "models" / "a.gguf"
         other = home / ".game-maker" / "voice" / "x.bin"
         gone = home / "tools" / "of-an-earlier-version.py"
-        for f in (game, model, other, gone):
+        talked = home / ".game-maker" / "made" / "20270101-100000" / "0001" / "description.json"
+        for f in (game, model, other, gone, talked):
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text("x")
         with open(home / "game-maker-files.txt", "a") as f:
@@ -152,7 +155,7 @@ def main():
         linked = False
         assert "still in" in run("uninstall")
         left = sorted(p.relative_to(home).as_posix() for p in home.rglob("*") if p.is_file())
-        assert left == [".game-maker/models/a.gguf", "wasm/mygame/game.c"], left
+        assert left == [".game-maker/made/20270101-100000/0001/description.json", ".game-maker/models/a.gguf", "wasm/mygame/game.c"], left
         if not FETCH:
             lend_python_again = home / ".game-maker" / "runtime"
             assert not lend_python_again.exists()

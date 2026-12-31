@@ -265,6 +265,30 @@ LIBRARIES = (
         texts_from="license.txt beside ISCC.exe in Inno Setup 6.7.4; "
                    "installer/build.py refuses an Inno Setup whose own "
                    "license.txt is not this one"),
+    Library(
+        # Its own libraries are linked into braino-web.wasm, the console the
+        # game maker's page plays a game in (host/web/, installer/made.py).
+        name="Emscripten", version="7.0.5",
+        url="https://github.com/emscripten-core/emscripten",
+        licence="MIT or NCSA, with musl (MIT) and LLVM's libraries (Apache-2.0 with LLVM Exceptions)",
+        holders=("the Emscripten authors", "Rich Felker", "the LLVM Project contributors"),
+        reaches=(INSTALLER,),
+        pio=None, pio_dir=None,
+        buildroot=None, fetch=None, vendored=None, installer="emscripten",
+        texts=(("LICENSE",
+                "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"),
+               ("system/lib/libc/musl/COPYRIGHT",
+                "b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b"),
+               ("system/lib/libcxx/LICENSE.TXT",
+                "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b"),
+               ("system/lib/libcxxabi/LICENSE.TXT",
+                "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c"),
+               ("system/lib/compiler-rt/LICENSE.TXT",
+                "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"),
+               ("system/lib/llvm-libc/LICENSE.TXT",
+                "ebcd9bbf783a73d05c53ba4d586b8d5813dcdf3bbec50265860ccc885e606f47")),
+        texts_from="upstream/emscripten/ in the Emscripten 7.0.5 that "
+                   "tools/game_maker/setup.py pins"),
 )
 
 PLATFORMS = (
@@ -924,6 +948,33 @@ def installer_notices():
             text = read_text(os.path.join(text_dir(entry), *rel.split("/")))
             lines += [rule, "%s %s: %s" % (entry.name, entry.version, rel),
                       rule, "", printable(rel, text), ""]
+    return "\n".join(lines)
+
+
+def console_entries():
+    """What is compiled into the console for a browser: every library of the
+    Linux builds, and Emscripten's own."""
+    return [lib for lib in LIBRARIES if LINUX in lib.reaches or lib.installer == "emscripten"]
+
+
+def console_notices():
+    """THIRD-PARTY-LICENSES.txt beside braino-web.wasm in the game maker's
+    installers, each licence text in full."""
+    entries = console_entries()
+    problems = text_problems(entries)
+    if problems:
+        die("; ".join(problems))
+    rule = "=" * 72
+    lines = ["Braino! for a browser, in the game maker: other people's software in it", "",
+             "Braino! is free software under GPL-3.0-or-later, copyright iamankushpandit;",
+             "its source is https://github.com/iamankushpandit/Gume. braino-web.wasm and",
+             "braino-web.js also contain:", ""]
+    lines += ["  %s %s -- %s; copyright %s; %s" % (e.name, e.version, e.licence, ", ".join(e.holders), e.url)
+              for e in entries] + [""]
+    for entry in entries:
+        for rel, _ in entry.texts:
+            lines += [rule, "%s %s: %s" % (entry.name, entry.version, rel), rule, "",
+                      read_text(os.path.join(text_dir(entry), *rel.split("/"))), ""]
     return "\n".join(lines)
 
 

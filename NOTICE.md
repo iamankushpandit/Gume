@@ -162,6 +162,11 @@ licences:**
 - **Inno Setup** 6, copyright Jordan Russell and Martijn Laan, under the
   Inno Setup licence. It makes the game maker's Windows installer, which
   carries its uninstaller.
+- **Emscripten** 7.0.5, copyright the Emscripten authors, MIT or NCSA, with
+  musl, copyright Rich Felker and others, MIT, and libc++, libc++abi,
+  compiler-rt and LLVM libc, copyright the LLVM Project contributors,
+  Apache-2.0 with LLVM Exceptions. Braino for a browser is built with it and
+  has these libraries in it; the game maker's installers carry that.
 
 **The ESP32 images are built on Espressif Systems' Arduino core for the
 ESP32** (arduino-esp32 2.0.17, LGPL-2.1-or-later, with Apache-2.0 and MIT

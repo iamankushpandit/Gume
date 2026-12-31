@@ -178,7 +178,7 @@ HELD_JOBS = {
                      "card-update": "startsWith(github.ref, 'refs/tags/card-rpi-')"},
     "card-image.yml": {"image": None, "news": AFTER_A_PUSH},
     "card-update.yml": {"update": None},
-    "game-maker-installer.yml": {"state": None, "build": NOT_HELD_BACK,
+    "game-maker-installer.yml": {"state": None, "made": NOT_HELD_BACK, "build": NOT_HELD_BACK,
                                  "fydeos": NOT_HELD_BACK, "npm": NOT_HELD_BACK,
                                  "parts": NOT_HELD_BACK},
     "game-maker-parts.yml": {"llama-debian12": None, "linux": None, "windows": None},
@@ -240,6 +240,7 @@ HELD_STEPS = (
     ("pi-image.yml", "news", "tools/image_news.py", None),
     ("card-image.yml", "news", "tools/image_news.py", None),
     ("card-update.yml", "update", "tools/pi_update_test.py", None),
+    ("game-maker-installer.yml", "made", "tools/game_maker/installer/made.py --out dist-made", None),
     ("game-maker-installer.yml", "build", "tools/game_maker/installer/build.py", None),
     ("game-maker-installer.yml", "build", "Get-FileHash $line[-1]", None),
     ("game-maker-installer.yml", "build", "unins000.exe", None),
@@ -854,6 +855,13 @@ def check_called(problems):
     if "gh release" in maker:
         problems.append("game-maker-installer.yml: it publishes; it builds, "
                         "tries and uploads, and release.yml publishes")
+    # An installer without the engine and the console opens and makes no game.
+    for job, needle in (("build", "--iscc $env:ISCC --made dist-made"),
+                        ("fydeos", "--out dist-fydeos --made dist-made"),
+                        ("npm", "--fetch --made dist-made")):
+        text = jobs(maker).get(job, "")
+        if needle not in text or not re.search(r"^    needs: made\s*$", text, re.M):
+            problems.append("game-maker-installer.yml: %s does not carry what the made job built" % job)
     fydeos = jobs(maker).get("fydeos", "")
     for needle in ("tools/game_maker/installer/build_fydeos.py", "sha256sum -c",
                    "docker run", "installer/fydeos/try-in-debian.sh",

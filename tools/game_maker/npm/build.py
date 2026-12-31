@@ -36,11 +36,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", required=True, help="where the package and its .sha256 go")
     ap.add_argument("--ref", default="HEAD", help="the commit to pack (default HEAD)")
+    ap.add_argument("--made", help="the folder installer/made.py filled; without it the game maker makes no game")
     opts = ap.parse_args()
     version = build.version()
     when = int(build.git("log", "-1", "--format=%ct", opts.ref))
     maker, count = build_fydeos.payload(opts.ref, version, build.git("rev-parse", "--short", opts.ref),
-                                        when, platform="npm")
+                                        when, platform="npm",
+                                        extra=build.made.files(opts.made) if opts.made else ())
     about = json.loads((HERE / "package.json").read_text(encoding="utf-8"))
     about["version"] = version
     # The systems, from the maker's one list of them.

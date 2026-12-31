@@ -382,8 +382,15 @@ def live(asked):
     ears = voice.Voice(lambda line: print(line, flush=True))
     ears.start()
     # No AI was found good enough to lead the talk, so the talk needs none: it
-    # goes by the words it knows, and by what is pressed.
-    return talk_live.Live(StandIn() if asked.stand_in else None, ears, asked.engine, asked.games, asked.card)
+    # goes by the words it knows, and by what is pressed. One that is asked for
+    # writes titles and content behind the talk, from whenever it answers.
+    brain = StandIn() if asked.stand_in else None
+    if asked.model:
+        import model
+        from talk.brain import Brain
+        brain = Brain(model.PORT)
+        threading.Thread(target=model.start, args=(asked.model, lambda line: print(line, flush=True)), daemon=True).start()
+    return talk_live.Live(brain, ears, asked.engine, asked.games, asked.card)
 
 
 def main():
@@ -391,6 +398,8 @@ def main():
     ask.add_argument("--port", type=int, default=int(os.environ.get("BRAINO_MAKER_PORT", "8765")))
     ask.add_argument("--replay", action="store_true", help="the storyboard's talks, with no model and no engine")
     ask.add_argument("--stand-in", action="store_true", help="a stand-in for the AI beside the talk; without it there is none")
+    ask.add_argument("--model", choices=("small", "default", "big"), help="the model that writes behind the talk (model.py), once it is downloaded; "
+                     "without it there is none, and a computer with 8 GB of memory has no room for one")
     ask.add_argument("--engine", default=str(HERE.parent.parent / ".game-maker" / "engine"), help="the folder of the engine's images")
     ask.add_argument("--console", default=str(HERE.parent.parent / ".game-maker" / "console"), help="the folder of braino-web.js and .wasm (host/web/), to play the game in a whole console")
     ask.add_argument("--games", default=str(HERE.parent.parent / ".game-maker" / "made"), help="where the games made here are kept")
@@ -418,6 +427,8 @@ def main():
         pass
     finally:
         getattr(talk, "close", lambda: None)()
+        if asked.model and not asked.replay:
+            sys.modules["model"].stop()
     return 0
 
 

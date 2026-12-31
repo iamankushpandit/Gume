@@ -2709,6 +2709,7 @@ the list does not have:
 | `curl` | Wi-Fi requests on Android, which ships no HTTP library | The Android build |
 | `CPython` | The Python the game maker runs on, as python-build-standalone builds it | The game maker's Windows installer; its FydeOS installer downloads the same build |
 | `Inno Setup` | Makes the game maker's Windows installer and its uninstaller | The game maker's Windows installer |
+| `Emscripten` | Builds Braino for a browser, which the game maker's page plays a game in; its own libraries are in the result | The game maker's installers |
 
 The console is on the [web installer](#install-it-without-a-toolchain), one
 firmware per supported board — useful when the board is not on the machine that
@@ -3598,6 +3599,7 @@ them; it licenses *this* work. The libraries, and who holds each:
 | [curl](https://curl.se) (Android) | 8.11.1 | Daniel Stenberg, and the curl contributors | curl, an MIT-style licence |
 | [CPython](https://github.com/astral-sh/python-build-standalone) (the game maker's Windows installer, and the one its FydeOS installer downloads) | 3.12.16 | the Python Software Foundation; the parts its Windows build carries (OpenSSL, libffi, SQLite, zlib, xz, mpdecimal, Expat, bzip2), their own authors | PSF License Version 2, with its parts' own licences |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) (the game maker's Windows installer) | 6 | Jordan Russell, Martijn Laan | the Inno Setup licence, a permissive one |
+| [Emscripten](https://github.com/emscripten-core/emscripten) (Braino for a browser, in the game maker's installers) | 7.0.5 | the Emscripten authors; musl, Rich Felker and others; libc++, libc++abi, compiler-rt and LLVM libc, the LLVM Project contributors | MIT or NCSA, with musl (MIT) and LLVM's libraries (Apache-2.0 with LLVM Exceptions) |
 
 The ESP32 images are built on two more, Espressif's Arduino core and
 ESP-IDF, which arrive already compiled and bring other people's work into
@@ -3647,11 +3649,13 @@ zlib, xz, mpdecimal and Expat -- whose files its archive leaves out. They are
 kept in `tools/third_party/licences/` like the rest
 (`tools/third_party.py installer-notices`), and the build refuses a Python
 or an Inno Setup that is not the one those texts are for.
-`tools/check_credits.py` writes both files as they are given out and fails
+`tools/check_credits.py` writes each of these files as it is given out and fails
 if a licence text kept here is missing from one or cut short.
-Its FydeOS installer carries nobody else's software:
-the Python it downloads at install brings its own licence, in
-`.game-maker/runtime/python/` in the folder it installs.
+Every installer of it also carries Braino for a browser, with a
+`THIRD-PARTY-LICENSES.txt` of its own in `.game-maker/console/`. Beside that
+the FydeOS installer carries nobody else's software: the Python it downloads
+at install brings its own licence, in `.game-maker/runtime/python/` in the
+folder it installs.
 
 | Asset | Source | Licence |
 |---|---|---|
