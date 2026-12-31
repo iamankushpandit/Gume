@@ -440,7 +440,7 @@ def test_questions_made_together():
                      {"ask": "What is the capital of Italy?", "answer": "Rome", "wrong": ["Milan"]}], items
     assert not talk.unread() and "olcano" in talk.description["title"], "nobody has to read what they said"
     talk.pick("ours", "again")
-    assert talk._put["text"] == lines.fill("ours_ask_more", n=1), "the last of the first ones is taken back too"
+    assert talk._put["text"] == "That makes 1 question. What is the next one?", "the last of the first ones is taken back too"
     for words in ("Is lava hot?", "Yes", "No", "Is a volcano a mountain?", "Yes", "No"):
         talk.text(words)
     assert len(talk.description["choose"]["items"]) == 3
