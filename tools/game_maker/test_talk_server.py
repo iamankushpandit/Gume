@@ -361,6 +361,40 @@ class TheModel(unittest.TestCase):
         stub.shutdown()
         self.assertEqual((len(asked_of), keys), (1, ["Bearer a key"]))
 
+    def test_every_launcher_opens_this_page(self):
+        """The older page (maker.py) asks for no adult: nothing starts it."""
+        here = Path(talk_server.__file__).parent
+        for name in ("start-windows.cmd", "start.sh", "installer/fydeos/open.sh", "npm/bin/braino-game-maker.js"):
+            text = (here / name).read_text(encoding="utf-8")
+            self.assertIn("talk_server.py", text, name)
+            self.assertNotIn("maker.py", text.replace("talk_server.py", ""), name)
+        import maker
+        with mock.patch.object(maker.local, "INSTALLED", True), mock.patch.object(maker, "Server", side_effect=AssertionError("it opened")), \
+                mock.patch.object(maker.local, "console_never_pauses", lambda: None), mock.patch.object(maker.signal, "signal"):
+            self.assertEqual(maker.main(), 1)
+
+    def test_the_installers_check_of_the_page(self):
+        """installer/ask_page.py passes this page, says no to one that is open
+        to anybody, and a second start finds the first."""
+        sys.path.insert(0, str(Path(talk_server.__file__).parent / "installer"))
+        import ask_page
+        server = talk_server.Server(replay.Replay(quick=True), 0)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = "http://127.0.0.1:%d/" % server.server_address[1]
+        try:
+            self.assertIsNone(ask_page.tried(url))
+            self.assertTrue(talk_server._open_already(url))
+            argv = ["talk_server.py", "--no-browser", "--port", str(server.server_address[1])]
+            with mock.patch.object(sys, "argv", argv), mock.patch.object(talk_server, "live", side_effect=AssertionError("started twice")), \
+                    mock.patch.object(talk_server.signal, "signal"), mock.patch.object(talk_server.local, "console_never_pauses", lambda: None):
+                self.assertEqual(talk_server.main(), 0)
+            with mock.patch.object(talk_server.Adult, "here", lambda self: True):
+                self.assertIn("adult", ask_page.tried(url))
+        finally:
+            server.shutdown()
+            server.server_close()
+        self.assertFalse(talk_server._open_already(url))
+
     def test_the_models_server_has_a_new_port_and_key_at_each_start(self):
         """No website open in the same browser can guess them, and the key is
         on no command line."""

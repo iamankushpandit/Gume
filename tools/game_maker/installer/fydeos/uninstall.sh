@@ -101,7 +101,7 @@ while IFS= read -r f; do
 done < "$FILES"
 
 # What the first start downloaded, and what the maker made while it ran.
-for d in runtime toolchain downloads build pip-cache preview runs; do
+for d in runtime toolchain downloads build pip-cache preview runs voice; do
   rm -rf "$WORK/$d"
 done
 rm -f "$WORK"/*.json "$WORK/maker.log" "$WORK/maker.pid"

@@ -26,9 +26,11 @@ import json
 import os
 import queue
 import re
+import signal
 import sys
 import threading
 import time
+import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -37,6 +39,7 @@ from urllib.parse import unquote, urlparse
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import local  # noqa: E402
 from talk_api import Refused  # noqa: E402
 
 WEB = HERE / "web"
@@ -395,7 +398,26 @@ def live(asked):
     return talk_live.Live(brain, ears, asked.engine, asked.games, asked.card)
 
 
+def _stopped(signum, frame):
+    """A stop asked for from outside (the FydeOS launcher's Stop entry, its
+    uninstaller, npx) ends it the way Ctrl+C does, so that the programs it
+    started for the voice and the model end with it."""
+    raise KeyboardInterrupt
+
+
+def _open_already(url):
+    """Is it this game maker that has the port?"""
+    try:
+        with urllib.request.urlopen(url, timeout=10) as r:
+            return b"<title>Braino! Game Maker</title>" in r.read(4096)
+    except (OSError, ValueError):
+        return False
+
+
 def main():
+    local.console_never_pauses()
+    if not local.IS_WINDOWS:
+        signal.signal(signal.SIGTERM, _stopped)
     ask = argparse.ArgumentParser(description="Braino Game Maker, on this computer only")
     ask.add_argument("--port", type=int, default=int(os.environ.get("BRAINO_MAKER_PORT", "8765")))
     ask.add_argument("--replay", action="store_true", help="the storyboard's talks, with no model and no engine")
@@ -409,6 +431,12 @@ def main():
     ask.add_argument("--quick", action="store_true", help="a replay without its pauses, for tests")
     ask.add_argument("--no-browser", action="store_true")
     asked = ask.parse_args()
+    url = "http://127.0.0.1:%d/" % asked.port
+    if _open_already(url):                  # asked before the voice and the model are started
+        print("The game maker is open already: %s" % url, flush=True)
+        if not asked.no_browser:
+            webbrowser.open(url)
+        return 0
     if asked.replay:
         import replay
         talk = replay.Replay(quick=asked.quick)
@@ -417,9 +445,10 @@ def main():
     try:
         server = Server(talk, asked.port, console=asked.console)
     except OSError as e:
-        print("Port %d is in use (%s). Name another one with --port." % (asked.port, e))
+        getattr(talk, "close", lambda: None)()
+        print("The game maker could not start: port %d is in use by another program (%s). "
+              "Set BRAINO_MAKER_PORT to another number." % (asked.port, e), flush=True)
         return 1
-    url = "http://127.0.0.1:%d/" % asked.port
     print("Braino Game Maker: %s  (Ctrl+C to stop)" % url, flush=True)
     if not asked.no_browser:
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()

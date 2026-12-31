@@ -119,8 +119,11 @@ class Voice:
             self.ear.drop()
 
     def needs(self):
-        from . import runtime
-        return None if self.kind else runtime.offer()
+        """What the adult is offered to fetch: the programs that hear and
+        speak, and once they are here what Windows lacks for them. None: it is
+        all here, or this computer is not one they are made for."""
+        from . import parts, runtime
+        return None if self.kind else parts.offer() or (runtime.offer() if parts.folders("voice") else None)
 
     def keep(self, texts):
         if self.mouth:

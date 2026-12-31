@@ -267,26 +267,16 @@ def talk():
 
 
 def page():
-    """The maker as its launcher starts it; the page and its state answer."""
+    """The maker as its launcher starts it; the page answers, to an adult."""
+    sys.path.insert(0, str(MAKER / "installer"))
+    import ask_page
     port = "8799"
-    running = subprocess.Popen([sys.executable, "-B", str(MAKER / "maker.py"), "--no-browser"],
+    running = subprocess.Popen([sys.executable, "-B", str(MAKER / "talk_server.py"), "--no-browser"],
                                env=dict(os.environ, BRAINO_MAKER_PORT=port), stdin=subprocess.DEVNULL)
     try:
-        for path in ("", "api/state"):
-            for _ in range(60):
-                try:
-                    with urllib.request.urlopen("http://127.0.0.1:%s/%s" % (port, path), timeout=30) as r:
-                        got = r.read()
-                    break
-                except urllib.error.HTTPError:
-                    raise
-                except OSError:
-                    assert running.poll() is None, "the maker ended"
-                    time.sleep(0.5)
-            else:
-                raise AssertionError("the page did not answer")
-            print("the maker answers /%s with %d bytes" % (path, len(got)), flush=True)
-            assert len(got) > 20
+        wrong = ask_page.tried("http://127.0.0.1:%s/" % port, alive=lambda: running.poll() is None)
+        assert not wrong, wrong
+        print("the maker answers, once an adult is there", flush=True)
     finally:
         running.terminate()
         running.wait(30)

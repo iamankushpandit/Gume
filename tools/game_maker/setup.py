@@ -512,6 +512,14 @@ def main():
     ap.add_argument("--status", action="store_true",
                     help="say what is still to download, download nothing")
     opts = ap.parse_args()
+    if local.INSTALLED and opts.status:
+        # The talking page needs nothing more; its voice is asked for there.
+        from voice import parts
+        voice = sum(m["bytes"] for m in parts.missing("voice"))
+        say("The game maker is ready to open, and works without the internet.")
+        if voice:
+            say("To hear and to speak it needs %s more, fetched only when the adult asks for it on its page." % mb(voice))
+        return 0
     if opts.compiler:
         try:
             emsdk()

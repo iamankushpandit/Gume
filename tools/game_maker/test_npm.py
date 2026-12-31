@@ -28,6 +28,9 @@ import time
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "installer"))
+import ask_page  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 WINDOWS = os.name == "nt"
 FETCH = "--fetch" in sys.argv
@@ -94,7 +97,7 @@ def main():
             lend_python(home)
             linked = True
         assert "Putting" in run("--no-start")
-        assert (home / "tools" / "game_maker" / "maker.py").is_file()
+        assert (home / "tools" / "game_maker" / "talk_server.py").is_file()
         assert json.loads((home / "game-maker-installed.json").read_text())["platform"] == "npm"
         assert "Putting" not in run("--no-start"), "it unpacks at every start"
         print("ok it installs, once", flush=True)
@@ -112,13 +115,8 @@ def main():
         maker = subprocess.Popen(["node", str(launcher), "--no-browser"], env=env,
                                  stdin=subprocess.DEVNULL)
         try:
-            for _ in range(100):
-                try:
-                    page = urllib.request.urlopen("http://127.0.0.1:%s/" % port, timeout=2).read()
-                    break
-                except OSError:
-                    time.sleep(0.2)
-            assert b"<html" in page.lower()
+            wrong = ask_page.tried("http://127.0.0.1:%s/" % port)
+            assert not wrong, wrong
         finally:
             if WINDOWS:             # the launcher and the maker it started
                 subprocess.run(["taskkill", "/T", "/F", "/PID", str(maker.pid)],
@@ -148,7 +146,7 @@ def main():
         (home / "game-maker-npm.txt").write_text("0.0.1 x\n")
         assert "Putting" in run("--no-start")
         assert not gone.exists() and game.exists() and model.exists() and outside.exists()
-        assert (home / "tools" / "game_maker" / "maker.py").is_file()
+        assert (home / "tools" / "game_maker" / "talk_server.py").is_file()
         print("ok an update takes the old files and nothing else", flush=True)
 
         take_python_back(home)

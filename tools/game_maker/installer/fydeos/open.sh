@@ -50,6 +50,6 @@ fi
 
 cd "$DIR"
 echo "Starting the game maker; its page is $URL and what it prints goes to $LOG"
-nohup "$PY" "$DIR/tools/game_maker/maker.py" >"$LOG" 2>&1 </dev/null &
+nohup "$PY" "$DIR/tools/game_maker/talk_server.py" >"$LOG" 2>&1 </dev/null &
 echo $! > "$WORK/maker.pid"
-# maker.py opens the page itself once it is listening.
+# talk_server.py opens the page itself once it is listening.

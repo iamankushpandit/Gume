@@ -115,16 +115,12 @@ def head(version, commit, digest):
     return text.replace("@PAYLOAD_LINE@", str(lines)).encode("utf-8")
 
 
-def first_download():
-    """How much the first start downloads at most on Linux x86_64 with the
-    usual model: setup.py's own sizes, never a number typed in here."""
+def voice_download():
+    """How much hearing and the voice are, if the adult asks for them: the
+    sizes in versions.lock.json for Linux-x86_64, never a number typed in here."""
     sys.path.insert(0, str(ROOT / "tools" / "game_maker"))
-    import model
-    import setup
-    n = setup.PIP_MB * 1e6 + setup.EMSDK_MB * 1e6 + setup.FREETYPE[1]
-    n += sum(size for _url, size, _sha in setup.LIBRARIES.values())
-    n += model.LLAMA_BUILDS[("Linux", "x86_64")][1] + model.MODELS["default"]["size"]
-    return "%.1f GB" % (n / 1e9)
+    from voice import parts
+    return "%d MB" % (sum(f["size"] for files in parts.folders("voice", "Linux-x86_64").values() for _p, f in files) / 1e6 + 1)
 
 
 def main():
@@ -156,7 +152,7 @@ def main():
     (out / (name + ".sha256")).write_text("%s  %s\n" % (whole, name), encoding="utf-8",
                                           newline="\n")
     say("%s: %.1f MB, sha256 %s" % (name, script.stat().st_size / 1e6, whole))
-    say("Its first start downloads at most %s on x86_64 with the usual model." % first_download())
+    say("Hearing and the voice are %s more on x86_64, if the adult asks for them." % voice_download())
     return 0
 
 

@@ -24,9 +24,9 @@
 # printable cases), and a Python to run them on, which it downloads from
 # python-build-standalone with the checksum tools/game_maker/setup.sh pins
 # (about 57 MB, or 45 MB on ARM). It adds Braino! Game Maker and Stop Braino!
-# Game Maker to the launcher. The coding model and the compiler are not in
-# it: the maker's page lists them, with their sizes, the first time it opens,
-# and downloads them only when its button is pressed.
+# Game Maker to the launcher. What it hears and speaks with is not in it:
+# the maker's page offers it to the adult, with its size, and downloads it
+# only when that button is pressed.
 #
 # To remove it: sh ~/.local/share/braino-game-maker/tools/game_maker/installer/fydeos/uninstall.sh
 set -eu
@@ -114,8 +114,8 @@ tail -n +"$PAYLOAD_LINE" "$0" | tar -xzf - -C "$DIR" --no-same-owner
 tail -n +"$PAYLOAD_LINE" "$0" | tar -tzf - > "$FILES"
 say "The game maker's files: $(grep -vc '/$' "$FILES") of them."
 
-# A Python to run it on, the one setup.sh pins, and what the first start
-# will ask to download (setup.py --status downloads nothing).
+# A Python to run it on, the one setup.sh pins, and what the
+# page can fetch later (setup.py --status downloads nothing).
 say ""
 if ! sh "$DIR/tools/game_maker/setup.sh" --status; then
   die "its Python did not download. Run the installer again to carry on."
@@ -135,7 +135,7 @@ cat > "$OPEN_ENTRY" <<EOF
 Type=Application
 Version=1.0
 Name=Braino! Game Maker
-Comment=Make a Braino! game from a card with a free coding model on this computer
+Comment=Make a Braino! game from a card by talking about it, on this computer
 Exec="$HERE_FYDEOS/open.sh"
 Icon=braino-game-maker
 Terminal=false
@@ -147,7 +147,7 @@ cat > "$STOP_ENTRY" <<EOF
 Type=Application
 Version=1.0
 Name=Stop Braino! Game Maker
-Comment=Stop the game maker and the coding model it started
+Comment=Stop the game maker and what it started
 Exec="$HERE_FYDEOS/stop.sh"
 Icon=braino-game-maker
 Terminal=false

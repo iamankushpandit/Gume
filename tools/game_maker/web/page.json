@@ -147,7 +147,7 @@
   "rested": "Is the adult still here?", "rested_lead": "The game waits just as it was. Please say it once more."
  },
  "strip": {
-  "title": "For the adult", "here": "An adult is here", "leave": "I am leaving", "fetch": "Get {what} from Microsoft ({mb} MB)",
+  "title": "For the adult", "here": "An adult is here", "leave": "I am leaving", "fetch": "Get {what} ({mb} MB)",
   "more": "Every word in the game",
   "waiting": ["The AI wrote 1 line. Please read it.", "The AI wrote {n} lines. Please read them."], "rest": "and {n} more, after these",
   "tick": "I have read it", "change": "Change it", "left": ["1 line left to read.", "{n} lines left to read."], "all": "Every word is read.", "most": 3

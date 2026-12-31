@@ -256,16 +256,23 @@ class Live(Talk):
         return needs and {k: needs[k] for k in ("why", "what", "bytes")}
 
     def install_voice(self):
-        """The adult's press: what Windows lacks for the voice is fetched."""
+        """The adult's press: what was offered is fetched, and no more. The
+        voice's programs first; Microsoft's part is offered after them."""
         if self._fetching or not self._needs():
             return
         self._fetching = True
 
         def go():
             import setup
-            from voice import runtime
+            from voice import parts, runtime
+            def fetch(url, dest, size=None, sha256=None):
+                self.emit("fetching", what="%s, %d MB" % (Path(dest).name, (size or 0) / 1e6 + 1))
+                return setup.fetch(url, dest, size, sha256)
             try:
-                runtime.install(setup.fetch, lambda line: self.emit("fetching", what=line))
+                if parts.missing("voice"):
+                    parts.gather("voice", fetch)
+                else:
+                    runtime.install(fetch, lambda line: self.emit("fetching", what=line))
                 self.voice.start()
             except Exception:           # no network, or the installer was closed
                 self.emit("fetching", what="", failed=True)

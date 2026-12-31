@@ -688,6 +688,13 @@ def _running(url):
 
 def main():
     local.console_never_pauses()
+    if local.INSTALLED:
+        # This page asks for no adult, and nobody reads what its model wrote
+        # before it is on a card. It is for a checkout; an installed copy has
+        # the talking page alone.
+        print("An installed game maker opens the talking page: talk_server.py. "
+              "This page is in a checkout of the repository only.", flush=True)
+        return 1
     if not local.IS_WINDOWS:
         signal.signal(signal.SIGTERM, _stopped)
     url = "http://127.0.0.1:%d/" % PORT

@@ -16,7 +16,7 @@
 // of several gigabytes where it is installed. So this only unpacks the maker
 // (maker.tar.gz, the same files the other installers carry) into a folder of
 // its own, has setup.sh or setup.ps1 fetch the Python they pin, and starts
-// it. What else the maker needs is the first start's, on its own page.
+// it. What it hears with, the adult fetches on its page.
 //
 // No dependencies, and nothing runs when npm installs it.
 
@@ -136,7 +136,7 @@ function install() {
 }
 
 function start(args) {
-  const maker = spawn(PYTHON, [path.join(MAKER, "maker.py"), ...args], { cwd: DIR, stdio: "inherit" });
+  const maker = spawn(PYTHON, [path.join(MAKER, "talk_server.py"), ...args], { cwd: DIR, stdio: "inherit" });
   // Ctrl+C reaches the maker by itself, being in the same terminal; it stops
   // its helpers and ends, and only then does this.
   process.on("SIGINT", () => {});

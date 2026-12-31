@@ -55,7 +55,7 @@ UninstallDisplayName=Braino! Game Maker
 UninstallDisplayIcon={app}\.game-maker\runtime\python\python.exe
 
 [Messages]
-WelcomeLabel2=This puts the Braino! game maker on this computer, for you alone: [name/ver].%n%nThe first time it starts, it shows how much more it needs to download (the coding model and the compiler, {#DownloadSize} at most) and downloads nothing until you press its button.
+WelcomeLabel2=This puts the Braino! game maker on this computer, for you alone: [name/ver].%n%nIt opens a page in your browser and asks for an adult first. It works without the internet. To hear and to speak it needs {#DownloadSize} more, and downloads that only when the adult presses its button.
 
 [Files]
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -78,6 +78,7 @@ Type: filesandordirs; Name: "{app}\.game-maker\build"
 Type: filesandordirs; Name: "{app}\.game-maker\pip-cache"
 Type: filesandordirs; Name: "{app}\.game-maker\preview"
 Type: filesandordirs; Name: "{app}\.game-maker\runs"
+Type: filesandordirs; Name: "{app}\.game-maker\voice"
 Type: files; Name: "{app}\.game-maker\*.json"
 
 [Code]

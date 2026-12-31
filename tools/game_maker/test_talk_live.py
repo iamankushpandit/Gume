@@ -228,6 +228,50 @@ class ATalk(Served):
                              next(self.card.glob("apps/*/game.txt")).read_bytes())
 
 
+@unittest.skipUnless(talk_live, "the talk is not here")
+class TheVoiceIsFetched(unittest.TestCase):
+    """The adult's button brings the voice itself, and Microsoft's part is
+    offered only after it. No download is made here."""
+
+    def test_the_press_brings_what_was_offered(self):
+        from unittest import mock
+
+        import setup
+        from voice import parts, runtime
+        here, ms, fetched, said = [], [], [], []
+        left = [{"what": "whisper", "bytes": 200_000_000}, {"what": "piper", "bytes": 60_000_000}]
+
+        def gather(group, fetch):
+            self.assertEqual(group, "voice")
+            fetch("https://example.org/a.zip", "somewhere/a.zip", 5_000_000, "00")
+            here.append(1)
+        microsoft = {"missing": ["x.dll"], "why": "Windows lacks a part", "what": "Microsoft's part", "bytes": 18_000_000}
+        with mock.patch.dict(os.environ, {"BRAINO_VOICE": ""}), \
+                mock.patch.object(parts, "missing", lambda group: [] if here else left), \
+                mock.patch.object(parts, "folders", lambda group=None, computer=None: {"whisper": []}), \
+                mock.patch.object(parts, "hearing", lambda log: None), mock.patch.object(parts, "speaking", lambda log: None), \
+                mock.patch.object(parts, "gather", gather), mock.patch.object(setup, "fetch", lambda *a: fetched.append(a)), \
+                mock.patch.object(runtime, "offer", lambda: None if ms else microsoft), \
+                mock.patch.object(runtime, "install", lambda fetch, log: ms.append(1)):
+            live = talk_live.Live(voice=voice.Voice())
+            live.emit = lambda name, **data: said.append((name, data))
+
+            def press():
+                live.install_voice()
+                for _ in range(200):
+                    if not live._fetching:
+                        return
+                    time.sleep(.02)
+            self.assertEqual((live._needs()["what"], live._needs()["bytes"]), ("hearing and a voice", 260_000_000))
+            press()
+            self.assertEqual((here, ms, len(fetched)), ([1], [], 1), "the voice, and nothing of Microsoft's yet")
+            self.assertIn(("fetching", {"what": "a.zip, 6 MB"}), said)
+            self.assertEqual(live._needs()["what"], "Microsoft's part")
+            press()
+            self.assertEqual(ms, [1])
+            self.assertIsNone(live._needs())
+
+
 if __name__ == "__main__":
     if not talk_live:
         print("test_talk_live: only the card is tried; the talk is %s" % WHY)

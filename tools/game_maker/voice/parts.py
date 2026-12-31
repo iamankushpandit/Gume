@@ -119,6 +119,17 @@ def missing(group):
             for p, f in files]
 
 
+# What the adult is told. The page may lay it out; the words are here.
+WHY = ("The maker can hear and speak, with programs that run on this computer. They are not here "
+       "yet. Your yes fetches them from their makers' pages (GitHub, Hugging Face and the Python "
+       "Package Index) and checks each file. Without them you can make games by tapping and typing.")
+
+
+def offer():
+    left = missing("voice")
+    return {"why": WHY, "what": "hearing and a voice", "bytes": sum(m["bytes"] for m in left)} if left else None
+
+
 def _inside_deb(archive):
     """A Debian package is an `ar` archive: 60 bytes about each member, then
     the member, and the files are in the one called data.tar.something."""

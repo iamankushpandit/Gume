@@ -203,14 +203,11 @@ jobs:
           # uninstaller has to stop it, its window included, or part of its
           # Python is still there afterwards.
           Start-Process "$dir\tools\game_maker\start-windows.cmd" -ArgumentList "--no-browser" -WorkingDirectory $dir
-          $state = $null
-          foreach ($i in 1..30) {
-            Start-Sleep -Seconds 2
-            try { $state = Invoke-RestMethod http://127.0.0.1:8765/api/state; break } catch {}
-          }
-          if (-not $state) { throw "The installed game maker's page did not answer" }
-          if ($state.setup.ready -or -not $state.installed) { throw "The page does not offer the first start" }
-          "First start offers $($state.setup.total_size) in $($state.setup.todo.Count) downloads"
+          & $py "$dir\tools\game_maker\installer\ask_page.py" http://127.0.0.1:8765/
+          if ($LASTEXITCODE -ne 0) { throw "The installed game maker's page is not as it has to be" }
+          if (Test-Path "$dir\.game-maker\voice") { throw "Opening the page downloaded a voice" }
+          & $py "$dir\tools\game_maker\maker.py" --no-browser
+          if ($LASTEXITCODE -ne 1) { throw "The older page, which asks for no adult, opens in an installed copy" }
           Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
           # -Wait covers the copy of itself the uninstaller finishes in. A busy
           # runner gets a minute more; what is there after that was left behind.

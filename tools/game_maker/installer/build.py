@@ -204,16 +204,12 @@ def notices(stage, py_version, py_release, inno_licence):
                                                     encoding="utf-8", newline="\r\n")
 
 
-def first_download():
-    """How much the first start downloads at most: setup.py's own sizes for
-    Windows x64 with the default model, never a number typed in here."""
+def voice_download():
+    """How much hearing and the voice are, if the adult asks for them: the
+    sizes in versions.lock.json for Windows-AMD64, never a number typed in here."""
     sys.path.insert(0, str(ROOT / "tools" / "game_maker"))
-    import model
-    import setup
-    n = setup.PIP_MB * 1e6 + setup.EMSDK_MB * 1e6 + setup.FREETYPE[1]
-    n += sum(size for _url, size, _sha in setup.LIBRARIES.values())
-    n += model.LLAMA_BUILDS[("Windows", "AMD64")][1] + model.MODELS["default"]["size"]
-    return "%.1f GB" % (n / 1e9)
+    from voice import parts
+    return "%d MB" % (sum(f["size"] for files in parts.folders("voice", "Windows-AMD64").values() for _p, f in files) / 1e6 + 1)
 
 
 def find_iscc(given):
@@ -278,7 +274,7 @@ def main():
     say("Making %s.exe with %s" % (base, iscc))
     subprocess.run([iscc, "/Qp", "/DAppVersion=%s" % ver, "/DNumericVersion=%s" % numeric(ver),
                     "/DCommit=%s" % commit, "/DStageDir=%s" % stage, "/DOutputDir=%s" % out,
-                    "/DOutputBase=%s" % base, "/DDownloadSize=%s" % first_download(), str(ISS)],
+                    "/DOutputBase=%s" % base, "/DDownloadSize=%s" % voice_download(), str(ISS)],
                    check=True)
     print(flush=True)  # /Qp's progress line ends without a newline
     exe = out / (base + ".exe")
