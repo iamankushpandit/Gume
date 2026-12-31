@@ -601,6 +601,10 @@ int32_t readIn(fs::FS* fs, const char* name, uint8_t* dst, uint32_t cap) {
 
 /* The card's copy first; the data partition's when the card has none -- an
  * app sent over the cable is written there (writeChunk()). */
+/* No board plays a game in pieces yet. */
+bool WasmFiles::inPieces(const char*) { return false; }
+bool WasmFiles::pieceRead(const char*, uint32_t, uint8_t*, uint32_t) { return false; }
+
 int32_t WasmFiles::size(const char* name) {
     Hold hold;
     fs::FS* fs = store();

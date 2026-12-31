@@ -66,7 +66,7 @@ int32_t listingRead(char* dst, uint32_t cap);
 /* Inside a forEach() visit: the SHA-256 of the game's code -- its folder's
  * game.wasm, or a bench's bare <name>.wasm -- read a piece at a time, never
  * held whole. False if it could not be read to the end, or is longer than
- * CODE_MAX, which no console would load. A platform that looks often may
+ * CODE_MAX (a game.rv: PIECES_MAX), which no console would load. A platform that looks often may
  * keep the answer for a file it can tell nobody has touched since: Linux
  * looks every two seconds on the loop, and keeps it while the file's inode,
  * size and change time are the same -- a change time no copy can set. */
@@ -177,7 +177,17 @@ bool reading();
 uint32_t changes();
 uint8_t found(Found* out, uint8_t cap);
 
-/* The size of <name>.wasm in bytes, or -1 if there is none. */
+/* A GAME IN PIECES: a folder with a game.rv (vm/GameFile.h) instead of a
+ * game.wasm. Where there are both, the game.rv is the game's code, here and
+ * everywhere above. inPieces() is false on a platform that cannot play one,
+ * which then does not see the file either. Bytes from `at`, all of them or
+ * false; the file is opened for each request and never held, so that a card
+ * can be taken out and its volume let go of. */
+constexpr uint32_t PIECES_MAX = 4 * 1024 * 1024;
+bool inPieces(const char* name);
+bool pieceRead(const char* name, uint32_t at, uint8_t* dst, uint32_t bytes);
+
+/* The size of <name>'s code in bytes, or -1 if there is none. */
 int32_t size(const char* name);
 
 /* Reads <name>.wasm whole into dst; its size, or -1 if missing or larger

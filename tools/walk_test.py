@@ -76,7 +76,7 @@ every game is seen in a translation; only the Guest walk finds its way by
 position rather than by a control's English name, so it is the one to use.
 
 --apps names a folder of card games -- one folder a game, each holding
-game.txt and game.wasm, as on a card -- for a build with card games on
+game.txt and game.rv or game.wasm, as on a card -- for a build with card games on
 (BRAINO_CARD_GAMES). They are copied into the run's own data folder, where
 the program looks for them, and the walk then fails unless the
 administrator's launcher offered every one of them and each opened, and
@@ -3071,8 +3071,8 @@ def card_titles(apps: Path) -> dict[str, str]:
             key, _, value = line.partition("=")
             if key.strip() == "title":
                 found[folder.name] = value.strip()
-        if not (folder / "game.wasm").is_file():
-            raise SystemExit(f"--apps: {folder} has game.txt and no game.wasm")
+        if not any((folder / code).is_file() for code in ("game.rv", "game.wasm")):
+            raise SystemExit(f"--apps: {folder} has game.txt and neither game.rv nor game.wasm")
         if folder.name not in found:
             raise SystemExit(f"--apps: {folder}/game.txt gives no title")
     if not found:

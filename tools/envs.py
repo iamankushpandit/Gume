@@ -157,6 +157,7 @@ WALK_INPUTS = ("tools/pc_tests.py", "tools/walk_test.py", "tools/walk_consoles_t
                "tools/pi_crash_test.py", "tools/driver_pi.py",
                ".github/workflows/walk.yml",
                "wasm/braino.h", "wasm/tapsquare/", "wasm/sandbox/",
+               "wasm/rv/", "tools/pack_rv.py",
                "tools/wasm_bench.py", "tools/check_identifiers.py")
 
 # What the walks' scripts use in turn, and the two other workflows whose own

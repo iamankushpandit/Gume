@@ -83,7 +83,7 @@ jobs:
           key: apt-host-${{ runner.os }}-24.04-${{ steps.week.outputs.week }}
           restore-keys: apt-host-${{ runner.os }}-24.04-
 
-      # clang and lld (wasm-ld) only for the card game, which is WebAssembly.
+      # clang and lld (wasm-ld, ld.lld) only for the card games.
       - name: Install the host build's libraries
         env:
           CARD_TOOLS: ${{ inputs.card-games && 'clang lld' || '' }}
@@ -106,7 +106,9 @@ jobs:
             -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
           cmake --build build/walk -j "$(nproc)"
 
-      # As a card holds it: apps/<game>/game.txt and game.wasm.
+      # As a card holds it: apps/<game>/game.txt and the game, here in both
+      # kinds. The walk plays game.rv, which goes first where both are;
+      # wasm/sandbox/wake.py takes game.wasm out of the same folder.
       - name: Put a card game in the walk's apps folder
         if: inputs.card-games
         run: |
@@ -114,6 +116,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/apps/tapsquare"
           cp wasm/tapsquare/game.txt "$RUNNER_TEMP/apps/tapsquare/game.txt"
           cp wasm/tapsquare/tapsquare.wasm "$RUNNER_TEMP/apps/tapsquare/game.wasm"
+          python3 tools/pack_rv.py "$RUNNER_TEMP/apps/tapsquare/game.rv" wasm/tapsquare/tapsquare.c
 
       # Every screen walked with a remote's keys, the consoles that are not
       # like this PC, what a phone may do, and with card games on the games

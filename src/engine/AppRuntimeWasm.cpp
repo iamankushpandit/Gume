@@ -479,9 +479,11 @@ void BrainoApp::tickWasmShelf(uint32_t nowMs) {
      * (WasmGuard.h, LIMIT_MS; WasmDepth.h), and one that needs more memory
      * than is free was not started (WasmBudget.h). It is over: the console goes
      * home and says why, as for a card taken out, and stays up. */
+    bool cardGone = false;
     if (view_ == View::Game && activeGame_ == &wasmApp()) {
         const WasmApp::Stopped stopped = wasmApp().takeStopped();
-        if (stopped != WasmApp::Stopped::No) {
+        cardGone = stopped == WasmApp::Stopped::CardGone;
+        if (stopped != WasmApp::Stopped::No && !cardGone) {
             const bool late = stopped == WasmApp::Stopped::TooLong;
             Serial.printf("[wasm] '%s' %s: ended, going home\n", wasmApp().openName(),
                           late                                    ? "stopped answering"
@@ -500,7 +502,7 @@ void BrainoApp::tickWasmShelf(uint32_t nowMs) {
      * There is no card-detect pin, so it is asked on the cadence a card is
      * looked for. What the game had already stored is on the card. */
     static uint32_t askedMs = 0;
-    if (view_ == View::Game && activeGame_ == &wasmApp() && nowMs - askedMs >= CARD_ASK_MS) {
+    if (view_ == View::Game && activeGame_ == &wasmApp() && (cardGone || nowMs - askedMs >= CARD_ASK_MS)) {
         askedMs = nowMs;
         /* Every door into a card game asks who is playing; this catches a
          * player's games list changed under a game already open (the
@@ -511,7 +513,7 @@ void BrainoApp::tickWasmShelf(uint32_t nowMs) {
             goHome();
             return;
         }
-        if (wasmApp().running() && !WasmFiles::stillThere(wasmApp().openName())) {
+        if (cardGone || (wasmApp().running() && !WasmFiles::stillThere(wasmApp().openName()))) {
             Serial.printf("[wasm] '%s' is gone: its card was taken out\n", wasmApp().openName());
             goHome();
             showBenchNotice(Lang::tr("The card was taken out."), RESULT_MS);

@@ -596,6 +596,12 @@ allocations, and its baseline holds today's seventeen lines: an eighteenth
 fails, and so does an allocation anywhere else. (The baseline's entries in
 `src/hal/` are its tasks and the sound's lock, each made once at boot.)
 
+A game in pieces (`PieceGame.cpp`, one file `game.rv`) takes its memory and
+its window through the same door, `WasmRun::takeMemory()`, and gives it back
+in `unload()` too, so it adds no line of its own. The runner is in the Linux
+and Android builds alone (`GUME_GAME_PIECES`): a board has no room for it
+beside wasm3.
+
 **Seven system screens share one block of static RAM, and are in it only while
 open.** Settings, Wi-Fi, Scores, Progress, About, System Info and Nearby are there; the first six were static
 instances for the life of the device, about 14 KB with one of them up at a time
@@ -1376,8 +1382,8 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (3,651,653 / 3,670,016 bytes,
-**99.5%**, with the card-game runtime and without State Flags, State Maps, Mix Bag, Body Systems and Likho, which no ESP32 image carries; NimBLE plus the BT controller account for ~192 KB of that, five
+Flash is global and nearly the binding constraint (3,655,137 / 3,670,016 bytes,
+**99.6%**, with the card-game runtime and without State Flags, State Maps, Mix Bag, Body Systems and Likho, which no ESP32 image carries; NimBLE plus the BT controller account for ~192 KB of that, five
 languages of the system screens for 131 KB, and the games' `Lang::tr()` calls
 for about 19 KB although the boards draw the games in English). RAM sits
 at 101,964 / 327,680 (31.1%) -- higher than it was, deliberately: RowList holds
@@ -3047,12 +3053,26 @@ src/ui/                   Renderer, TftRenderer, Type (the type scale:
                           mask), Stops (what a
                           screen says about its board: whether the d-pad's
                           selector may stop on it just now)
+src/vm/                   the runner for card games in pieces, which Linux
+                          and Android play and no board yet: Rv32 (a RISC-V machine), Pages (the
+                          512-byte pieces of a game that are in memory),
+                          Window (how many a console has room for), GameFile
+                          (game.rv, the one file a game is: its head, its
+                          pictures and a sum for every piece), Vm.h (what
+                          the console lends it), Picture (a picture from the
+                          game's file, row by row), Shapes (a list of them,
+                          filled); pure, host-tested against a
+                          second machine written from the specification
 src/wasm/                 games from a card (behind GUME_CARD_GAMES):
                           CardGame (the listing and the save names) and
                           CardGrant (who may play one; both pure,
                           host-tested), CardLook (when a board lists its
                           card again; pure, host-tested), WasmApp (loads a game and links what
-                          it may call), WasmDraw and WasmPlay (those calls),
+                          it may call), PieceGame (a game in pieces, one file
+                          game.rv, on the runner in src/vm/), CardCalls (every call a card
+                          game can make, in one table by number), WasmDraw and
+                          WasmPlay (those calls), NoPicture ("Picture not
+                          found", where a game's picture is not to be had),
                           WasmGuard (the three-second limit), WasmDepth (how
                           deep a game may go, and how much stack a board
                           gives it; pure, host-tested), CardSaves (the best
@@ -3074,6 +3094,7 @@ src/wasm/                 games from a card (behind GUME_CARD_GAMES):
                           card game's tile; the header's is a sign,
                           src/ui/HeaderSigns), ExpansionsApp, CardScores
 wasm/                     braino.h, the API a card game is written against,
+                          rv/ (what is linked into every game.rv),
                           and example card games
 lang/                     the translations, one .po a language; every entry
                           marked fuzzy is a machine draft nobody has read
@@ -3292,7 +3313,8 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           and keeps its log),
                           pack_release.py, pack_card_games.py (the card
                           games a release ships, built from wasm/ and
-                          zipped as apps/), split_render.py,
+                          zipped as apps/), pack_rv.py (a game.rv from a
+                          game's C, its pictures and its sums), split_render.py,
                           fetch_release_firmware.py (past releases, for the
                           installer's version picker),
                           configure_boards.py + bench_config.example.json

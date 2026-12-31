@@ -1776,7 +1776,7 @@ and on again (read back with the console's `get auto_rotate`).
 
 `--apps <folder>` walks a build with card games on (`-DBRAINO_CARD_GAMES=ON`,
 as every Linux card image is built) with those games in its apps folder --
-one folder a game, `game.txt` and `game.wasm`, as on a card. The walk fails
+one folder a game, `game.txt` and `game.rv` or `game.wasm`, as on a card. The walk fails
 unless the administrator's launcher offers and opens each, and unless
 Guest's and the player's do not, since nobody gave it to them. CI's
 `walk-cards` job does exactly this with `wasm/tapsquare/`:

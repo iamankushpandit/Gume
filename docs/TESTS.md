@@ -23,7 +23,7 @@ words, and the count below is the count of the rows.
 | plan | `ci.yml` | every `tools/check_*.py`, on every pull request |
 | host | `ci.yml` | `run_host_tests.py`: every `test/host/*_test.cpp`, built with the line it states; `test_switches_test.py` on the PC build |
 | walk | `walk.yml` | the PC build with the sanitizers, walked by a phone's remote with `walk_test.py`, then short starts as a Raspberry Pi, as an Anbernic RG40XX V, as a console in use, as a computer already on Wi-Fi and as a tablet whose location is off with `walk_consoles_test.py`, `phone_guard_test.py` and `test_switches_test.py`, side by side (`pc_tests.py`), as much of it as the change reaches (`choose_tests.py`) |
-| walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, `about_fit_test.py`, `quiz_fit_test.py`, `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py` and `wasm/stuck/check.py` |
+| walk-cards | `walk.yml` | the same walk built with card games on, with a card game in its apps folder, and a start as the Meta Portal+ beside the Pi's, `about_fit_test.py`, `quiz_fit_test.py`, `wasm/sandbox/check.py`, `wasm/sandbox/two_folders.py`, `wasm/sandbox/wake.py`, `wasm/stuck/check.py` and `wasm/rv/check.py` |
 | build | `ci.yml` | every ESP32 image, and `check_platforms.py --elf` and `check_credits.py --map` on each |
 | esp32-qemu | `esp32-qemu.yml` | every ESP32 image started in Espressif's QEMU as far as its app; `env:qemu` asked over its serial console, then every screen opened, by `esp32_qemu.py`; its data storage filled and one more record written, by `esp32_qemu.py storage`; then the setup and Word Search played by `walk_test.py --on esp32`, the PC's own test; card games that go too deep sent to `env:qemu_cards`, by `wasm/stuck/on_chip.py` |
 | android | `android.yml` | the Android build, compiled for both processors; then the setup and Word Search played in Google's emulator by `walk_test.py --on android`, the PC's own test; at night and before a release its sections `guest`, `admin`, `splash`, `small` and `party` as well, a job for each; and `android_crash_test.py`, which kills Braino there and fails unless the tests notice |
@@ -525,6 +525,28 @@ wrong underneath. Named here so this page lists every one.
   launcher's tiles, that their words stand inside them in every language, and
   that no icon draws another over itself; `check_catalog.py` keeps one icon to
   one tile.
+- `vm_rv32_test.cpp` and `vm_window_test.cpp`: the runner for card games in
+  pieces, which Linux and Android play and no board yet. It is held against a second machine written
+  from the RISC-V specification, over every instruction and 16,000 made-up,
+  damaged and random programs; nothing in a file makes it read or write
+  outside the game, or go on for ever; and a console opens a game only with
+  room left for itself.
+- `vm_game_file_test.cpp`: the one file such a game is. A byte wrong anywhere
+  in its head, its program or its sums and it is not opened; anywhere else and
+  that piece is never handed out; nor is a piece of another card put in the
+  middle of a game. Cut short, too long, from a later Braino, a card that goes
+  or memory that ends at any point, and 60,000 heads made to do harm.
+- `wasm/rv/check.py`: such games played on the PC build. What a compiler makes
+  of ordinary C comes out right, a save is found again, the picture is back
+  after a sleep; one that never ends, goes too deep, or writes or asks where it
+  may not is ended and the console answers; and a file changed on the card after
+  it was given, by one byte or altogether, is not played.
+- `card_picture_test.cpp`: a picture a card game asks for is on the panel
+  whole, or the whole of its place is the console's "Picture not found" --
+  missing, damaged at any byte, or with no memory for it -- compared pixel by
+  pixel, with nothing beside it touched; the words are whole or not there at
+  every size; and neither a picture nor a list of shapes made to do harm goes
+  on for long.
 - `filled_picture_test.cpp`: a picture drawn a row or a column at a time
   (Human Body's figure, Coin Flip's coin) has no gaps on any panel, and a
   pie's wedges and spokes end on its rim; a shape Shape Arith takes away

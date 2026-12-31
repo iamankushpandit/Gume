@@ -70,6 +70,15 @@ const std::string& none() {
 
 bool isFile(const std::string& path, uint32_t* size = nullptr);
 
+/* The code in a game's folder: its game.rv, or the game.wasm of one made
+ * before there were any. Empty when there is neither. */
+bool pieces(const std::string& code) { return code.size() > 3 && code.compare(code.size() - 3, 3, ".rv") == 0; }
+std::string codeIn(const std::string& folder, uint32_t* size = nullptr) {
+    for (const char* file : {"/game.rv", "/game.wasm"})
+        if (isFile(folder + file, size)) return folder + file;
+    return std::string();
+}
+
 /* The game opening() named, until it closes, and the folder its code
  * was in then. Its files stay there: if that card goes, the game has nowhere
  * to save rather than a same-named game on another card (WasmFiles.h). */
@@ -82,7 +91,7 @@ std::string pinnedDir;
 const std::string& folderOf(const char* name) {
     if (!pinnedName.empty() && pinnedName == name) return pinnedDir;
     for (const std::string& dir : folders()) {
-        if (isFile(dir + "/" + name + "/game.wasm") ||
+        if (!codeIn(dir + "/" + name).empty() ||
             (CardBench::lists(false) && isFile(dir + "/" + name + ".wasm")))
             return dir;
     }
@@ -112,8 +121,8 @@ bool isFile(const std::string& path, uint32_t* size) {
  * <name>.wasm. */
 std::string codeOf(const char* name) {
     if (folderOf(name).empty()) return std::string();
-    const std::string inFolder = folderOf(name) + "/" + name + "/game.wasm";
-    if (isFile(inFolder)) return inFolder;
+    const std::string inFolder = codeIn(folderOf(name) + "/" + name);
+    if (!inFolder.empty()) return inFolder;
     return CardBench::lists(false) ? pathOf(name, ".wasm") : std::string();
 }
 
@@ -189,13 +198,14 @@ void forEachIn(const std::string& dir, std::vector<std::string>& seen,
         }
         if (CardGame::validId(e->d_name)) {
             uint32_t bytes = 0;
-            if (isFile(dir + "/" + std::string(e->d_name) + "/game.wasm", &bytes)) {
+            const std::string code = codeIn(dir + "/" + std::string(e->d_name), &bytes);
+            if (!code.empty()) {
                 /* A name two cards both have is the first card's. */
                 if (std::find(seen.begin(), seen.end(), e->d_name) != seen.end()) continue;
                 seen.push_back(e->d_name);
                 visiting = e->d_name;
                 visitingDir = dir;
-                visitingCode = dir + "/" + std::string(e->d_name) + "/game.wasm";
+                visitingCode = code;
                 visit(e->d_name, bytes, ctx);
                 visiting.clear();
                 visitingCode.clear();
@@ -246,12 +256,12 @@ bool WasmFiles::stillThere(const char* name) {
 
 bool WasmFiles::hasFolder(const char* name) {
     return CardGame::validId(name) && !folderOf(name).empty() &&
-           isFile(folderOf(name) + "/" + name + "/game.wasm");
+           !codeIn(folderOf(name) + "/" + name).empty();
 }
 
 namespace {
 int32_t listingIn(const std::string& dir, const char* name, char* dst, uint32_t cap) {
-    if (dir.empty() || !CardGame::validId(name) || !isFile(dir + "/" + name + "/game.wasm")) return -1;
+    if (dir.empty() || !CardGame::validId(name) || codeIn(dir + "/" + name).empty()) return -1;
     FILE* f = fopen((dir + "/" + name + "/game.txt").c_str(), "rb");
     if (!f) return 0;   // a folder with no listing: parse() refuses it for having no format
     const size_t got = fread(dst, 1, cap, f);
@@ -299,9 +309,10 @@ bool sameTime(const struct timespec& a, const struct timespec& b) {
 
 bool WasmFiles::codeHash(uint8_t (&out)[CardGrant::HASH_BYTES]) {
     if (visitingCode.empty()) return false;
+    const off_t most = pieces(visitingCode) ? WasmFiles::PIECES_MAX : CODE_MAX;
     struct stat st;
     if (stat(visitingCode.c_str(), &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0 ||
-        st.st_size > static_cast<off_t>(CODE_MAX)) {
+        st.st_size > most) {
         return false;
     }
     for (const KeptHash& k : keptHashes) {
@@ -322,7 +333,7 @@ bool WasmFiles::codeHash(uint8_t (&out)[CardGrant::HASH_BYTES]) {
         const size_t got = fread(buf, 1, sizeof(buf), f);
         if (got == 0) break;
         total += static_cast<off_t>(got);
-        ok = total <= static_cast<off_t>(CODE_MAX) && mbedtls_sha256_update_ret(&c, buf, got) == 0;
+        ok = total <= most && mbedtls_sha256_update_ret(&c, buf, got) == 0;
     }
     ok = ok && !ferror(f) && total == st.st_size && mbedtls_sha256_finish_ret(&c, out) == 0;
     mbedtls_sha256_free(&c);
@@ -460,7 +471,7 @@ int32_t WasmFiles::saveRead(const char* name, const char* file, uint8_t* dst, ui
 bool WasmFiles::saveWrite(const char* name, const char* file, const uint8_t* data, uint32_t len) {
     if (!CardGame::validId(name) || !plainName(file) || folderOf(name).empty()) return false;
     const std::string dir = folderOf(name) + "/" + name;
-    if (!isFile(dir + "/game.wasm")) return false;      // only a game in a folder keeps files
+    if (codeIn(dir).empty()) return false;      // only a game in a folder keeps files
     /* The folder above the saves root must be there already -- the card's
      * top, or the Android/data/<package> Android made -- so a card gone
      * from under its mount point is never written to as a fresh folder. */
@@ -509,6 +520,23 @@ bool WasmFiles::saveWrite(const char* name, const char* file, const uint8_t* dat
     syncFolder(saves);
     unsure = out ? std::string() : path;
     return out;
+}
+
+bool WasmFiles::inPieces(const char* name) { return pieces(codeOf(name)); }
+
+bool WasmFiles::pieceRead(const char* name, uint32_t at, uint8_t* dst, uint32_t bytes) {
+    const std::string code = codeOf(name);
+    const int fd = pieces(code) ? ::open(code.c_str(), O_RDONLY | O_CLOEXEC) : -1;
+    if (fd < 0) return false;
+    uint32_t got = 0;
+    while (got < bytes) {
+        const ssize_t n = ::pread(fd, dst + got, bytes - got, static_cast<off_t>(at) + got);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) break;
+        got += static_cast<uint32_t>(n);
+    }
+    ::close(fd);
+    return got == bytes;
 }
 
 int32_t WasmFiles::size(const char* name) {

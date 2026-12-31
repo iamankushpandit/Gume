@@ -283,7 +283,28 @@ static void testDisc() {
     CHECK(from == 40 && to == 60);
 }
 
+/* A game in pieces: its clock never runs backwards, whatever a wait is said
+ * to have been and wherever the console's own clock stands, and no more than
+ * five seconds of waiting are taken out. */
+static void testWaitedClock() {
+    for (uint32_t start : {0u, 5u, 0xFFFFFF00u, 0xFFFFFFFFu, 0x80000000u}) {
+        WasmGuard::WaitedClock c;
+        c.begin();
+        const uint32_t began = c.at(start);
+        c.waited(400);
+        CHECK(c.at(start + 400) - began == 0);
+        CHECK(c.at(start + 900) - began == 500);
+        c.waited(7000000);
+        CHECK(c.at(start + 7000900) - began == 2000900);
+        c.waited(0xFFFFFFFFu);
+        CHECK(c.at(start + 9000900) - began == 4000900);
+        c.begin();
+        CHECK(c.at(start) == start);
+    }
+}
+
 int main() {
+    testWaitedClock();
     testGuard();
     testCardWait();
     testBigCopies();

@@ -33,6 +33,10 @@ namespace Ui {
 class Renderer;
 }
 
+namespace Vm {
+struct Album;
+}
+
 namespace WasmRun {
 
 /* The log's buffer (WasmLog.h). A bench's: the DRAM segment had about
@@ -58,7 +62,7 @@ struct Mark {
  * than one call may (WasmGuard.h), or went deeper than its stack
  * (WasmDepth.h). Or never began one: there is not the memory for it
  * (WasmBudget.h). */
-enum class Ended : uint8_t { No, TooLong, TooDeep, TooBig };
+enum class Ended : uint8_t { No, TooLong, TooDeep, TooBig, CardGone };
 
 struct Run {
     bool ok = false;
@@ -82,6 +86,7 @@ struct Run {
      * game ever writes to the console's own storage. */
     bool cardKept = false;
     bool guest = false;
+    Vm::Album* album = nullptr;   // its pictures; null for a wasm game, which has none
     uint8_t files = 0;     // its data files, each checked as it opened (CardFiles.h)
     bool saidNoFiles = false;   // asked for one with none named: said once in the log
     uint16_t player = 0;   // Board::playerCardId(); 0 for Guest
@@ -132,6 +137,12 @@ void closeMark();
 /* Carry out what the last call into the app asked for (see Run::appLog). */
 void settleRequests();
 
+/* The one door through which a game takes memory of the console's that wasm3
+ * does not take itself: the file of a wasm game, and everything of a game in
+ * pieces. All of it goes back when the game closes (unload()). */
+void* takeMemory(size_t bytes);
+void giveMemory(void* p);
+
 /* Work on the card for a host function: on the console's stack, and not
  * charged to the game's three seconds (WasmGuard.h, CARD_WAIT_MS). */
 void cardWork(void (*fn)());
@@ -141,22 +152,6 @@ void cardWork(void (*fn)());
  * has given it back. */
 void readBest();
 void writeBest();
-
-/* One host function, as m3_LinkRawFunction() takes it. */
-struct Link {
-    const char* name;
-    const char* sig;
-    M3RawCall fn;
-};
-
-/* The drawing, input, time and log functions (WasmDraw.cpp). */
-extern const Link DRAW_LINKS[];
-extern const size_t DRAW_LINK_COUNT;
-
-/* Storage, sound, the light and nearby play (WasmPlay.cpp): what the
- * console's own games are given through AppContext, in the same shapes. */
-extern const Link PLAY_LINKS[];
-extern const size_t PLAY_LINK_COUNT;
 
 /* FNV-1a of an app's file name, folded to 16 bits. */
 uint16_t appKeyOf(const char* name);

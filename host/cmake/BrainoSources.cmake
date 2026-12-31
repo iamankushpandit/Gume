@@ -51,6 +51,7 @@ file(GLOB FIRMWARE_SOURCES CONFIGURE_DEPENDS
   "${REPO_ROOT}/src/games/*.cpp"
   "${REPO_ROOT}/src/ui/*.cpp"
   "${REPO_ROOT}/src/hal/*.cpp"
+  "${REPO_ROOT}/src/vm/*.cpp"
   "${REPO_ROOT}/src/wasm/*.cpp")
 list(FILTER FIRMWARE_SOURCES EXCLUDE REGEX
   "/src/hal/(Watchdog|BoardAudioBackend|PowerProbeEsp32|SystemSuspendEsp32|PanelSizeEsp32|SleepPowerEsp32|RadioDutyEsp32|DevicePoseEsp32|LauncherTextEsp32|PhoneLinkEsp32|PlayAbilitiesEsp32|DataFilesEsp32|SystemFactsEsp32|ScreenTurnsEsp32|PanelLampEsp32|LevelReachEsp32|SecretStoreEsp32|ScreenPinEsp32|HearNearbyEsp32)\.cpp$")
@@ -157,6 +158,6 @@ function(braino_card_games target)
   target_sources(${target} PRIVATE ${WASM3_SOURCES})
   target_include_directories(${target} PRIVATE "${wasm3_SOURCE_DIR}/source")
   # The ESP32's 1 KB code pages, so the load log counts what a board needs.
-  target_compile_definitions(${target} PRIVATE GUME_CARD_GAMES=1 d_m3CodePageAlignSize=1024)
+  target_compile_definitions(${target} PRIVATE GUME_CARD_GAMES=1 GUME_GAME_PIECES=1 d_m3CodePageAlignSize=1024)
   set_source_files_properties(${WASM3_SOURCES} PROPERTIES COMPILE_OPTIONS "-O3;-w")
 endfunction()

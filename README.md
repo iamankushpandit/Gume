@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-99.5%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-99.6%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -101,7 +101,7 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 56 |
-| Flash | 3,651,653 / 3,670,016 bytes of the app partition (**99.5%**) |
+| Flash | 3,655,137 / 3,670,016 bytes of the app partition (**99.6%**) |
 | RAM | 101,964 / 327,680 bytes (**31.1%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
@@ -613,7 +613,7 @@ needs a small program of its own on the board, about 81 KB, and the only way
 to find that room is for the board's image to carry fewer built-in games. So
 the ESP32 images leave out **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
-and the card-game program in, the image is 99.5% of its space. All five games are still listed on those boards:
+and the card-game program in, the image is 99.6% of its space. All five games are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
 says the game is not on this console, that it was removed to optimize it, and
 which consoles it is now available on. US States, the third of the set, stays
@@ -1033,6 +1033,7 @@ else made, from a microSD card, with nothing installed and no restart:
 <p>
   <img src="docs/screens/expansions.png" width="280" alt="Expansions as the administrator sees it: the card's games, each with Plays here in green, Not here in red or Waiting in yellow, and Prev and Next under the list">
   <img src="docs/screens/about-cards.png" width="280" alt="About's page on games from a card: somebody else's program, run shut in; how many are in; on a board, that Wi-Fi is off while one is open; what it cannot reach">
+  <img src="docs/screens/card-no-picture.png" width="280" alt="A game from a card whose picture could not be had: in its place a frame with a small torn picture and the words Picture not found, and the game goes on">
 </p>
 
 | Console | Where its card games come from | When it looks |
@@ -3297,9 +3298,12 @@ src/
     CardScores.cpp      a card game's best scores, read for the Scores app
     CardBench.h         what only a bench image does: bare files, wasm-put, the log
     WasmApp.cpp         loads, links and runs one app; the log, on a bench
+    PieceGame.cpp       a game in pieces, one file game.rv, on the runner in vm/
     WasmLog.h           how much an app may make the console log (pure, host-tested)
     WasmClip.h          where an app's drawing may land (pure, host-tested)
     WifiRest.h          a board's Wi-Fi while an app is open (pure, host-tested)
+    CardCalls.cpp       every call a card game can make, in one table, by number
+    NoPicture.h         "Picture not found", where a card game's picture is missing
     WasmDraw.cpp        the host API's drawing, input and time
     WasmPlay.cpp        the host API's storage, sound and nearby play
     WasmFiles*.cpp      where the games are: the card's /apps, else the data partition's

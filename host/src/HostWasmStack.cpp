@@ -50,18 +50,27 @@ void gameHeldTheConsole(int) {
     _exit(3);
 }
 
+bool inCall = false;
+
 }  // namespace
 
 void run(void (*fn)()) {
     signal(SIGALRM, gameHeldTheConsole);
+    inCall = true;
     alarm(CALL_ENDS_PROGRAM_S);
     fn();
     alarm(0);
+    inCall = false;
 }
 void onConsole(void (*fn)()) { fn(); }
 
-/* alarm() replaces the one that was running. */
+/* alarm() replaces the one that was running. Outside a call none is, and one
+ * begun here would end the program ten seconds later, nobody calling it off. */
 void onCard(void (*fn)()) {
+    if (!inCall) {
+        fn();
+        return;
+    }
     alarm(CALL_ENDS_PROGRAM_S);
     fn();
     alarm(CALL_ENDS_PROGRAM_S);

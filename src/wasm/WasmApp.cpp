@@ -34,8 +34,10 @@
 #include <mbedtls/sha256.h>
 
 #include "wasm/CardBench.h"
+#include "wasm/CardCalls.h"
 #include "wasm/CardFiles.h"
 #include "wasm/CardGame.h"
+#include "wasm/PieceGame.h"
 #include "wasm/WasmBudget.h"
 #include "wasm/WasmDepth.h"
 #include "wasm/WasmFiles.h"
@@ -320,23 +322,48 @@ WasmGuard::Guard guard_;
  * called with little left runs on the console's stack. */
 constexpr char WENT_TOO_DEEP[] = "the game went too deep";
 
+/* A wasm game's memory, as the console's calls are given it. */
+class WasmGuest : public CardCalls::Guest {
+public:
+    WasmGuest(uint8_t* mem, uint32_t size) : mem_(mem), size_(size) {}
+    uint8_t* memory(uint32_t at, uint32_t n) override { return at <= size_ && n <= size_ - at ? mem_ + at : nullptr; }
+    bool read(uint32_t at, void* dst, uint32_t n) override {
+        const uint8_t* const from = memory(at, n);
+        if (from) memcpy(dst, from, n);
+        return from != nullptr;
+    }
+
+private:
+    uint8_t* mem_;
+    uint32_t size_;
+};
+
 struct HostCall {
-    M3RawCall fn;
-    IM3Runtime rt;
-    IM3ImportContext ctx;
+    const CardCalls::Link* link;
     uint64_t* sp;
     void* mem;
+    uint32_t size;
     const void* result;
 } hostCall_;
 
+/* wasm3 keeps every number in eight bytes, the one that is answered first. */
+const void* callTheConsole(const HostCall& c) {
+    WasmGuest guest(static_cast<uint8_t*>(c.mem), c.size);
+    const bool answers = c.link->sig[0] == 'i';
+    int32_t numbers[CardCalls::MOST_NUMBERS] = {};
+    const uint64_t* from = c.sp + (answers ? 1 : 0);
+    for (const char* p = c.link->sig + 2; *p == 'i'; ++p) numbers[p - c.link->sig - 2] = static_cast<int32_t>(*from++);
+    const int32_t said = c.link->fn(guest, numbers);
+    if (guest.stopped()) return guest.stopped();
+    if (answers) memcpy(c.sp, &said, sizeof(said));
+    return m3Err_none;
+}
+
 m3ApiRawFunction(guarded) {
     if (guard_.hostCall(millis())) m3ApiTrap(m3Err_trapAbort);
-    const M3RawCall real = reinterpret_cast<M3RawCall>(const_cast<void*>(_ctx->userdata));
-    if (WasmStack::left() >= WasmDepth::HOST_ROOM) return real(runtime, _ctx, _sp, _mem);
-    hostCall_ = {real, runtime, _ctx, _sp, _mem, nullptr};
-    WasmStack::onConsole([] {
-        hostCall_.result = hostCall_.fn(hostCall_.rt, hostCall_.ctx, hostCall_.sp, hostCall_.mem);
-    });
+    hostCall_ = {static_cast<const CardCalls::Link*>(_ctx->userdata), _sp, _mem, m3_GetMemorySize(runtime), nullptr};
+    if (WasmStack::left() >= WasmDepth::HOST_ROOM) return callTheConsole(hostCall_);
+    WasmStack::onConsole([] { hostCall_.result = callTheConsole(hostCall_); });
     return hostCall_.result;
 }
 
@@ -362,10 +389,15 @@ M3Result runGuarded(void (*job)()) {
 }  // namespace
 
 void WasmRun::cardWork(void (*fn)()) {
+    const uint32_t t0 = micros();
     guard_.waitBegins(millis());
     WasmStack::onCard(fn);
     guard_.waitEnds(millis());
+    PieceGame::waited(micros() - t0);
 }
+
+void* WasmRun::takeMemory(size_t bytes) { return m3_Malloc(bytes); }
+void WasmRun::giveMemory(void* p) { m3_FreeImpl(p); }
 
 namespace {
 
@@ -413,6 +445,8 @@ void dropModule() {
 }
 
 void unload() {
+    run.album = nullptr;
+    PieceGame::close();
     if (run.rt) m3_FreeRuntime(run.rt);   // frees the module loaded into it
     else if (run.mod) m3_FreeModule(run.mod);
     if (run.env) m3_FreeEnvironment(run.env);
@@ -421,7 +455,7 @@ void unload() {
     run.env = nullptr;
     run.fnFrame = nullptr;
     run.fnRedraw = nullptr;
-    if (run.image) m3_FreeImpl(run.image);
+    if (run.image) giveMemory(run.image);
     run.image = nullptr;
     run.ok = false;
     WasmStack::release();
@@ -431,7 +465,7 @@ void unload() {
 /* The game's memory goes back, and the log says how much it was. A game that
  * was refused has given its back by the time the screen is left. */
 void giveBack() {
-    if (!run.nativeStack && !run.image && !run.env) return;
+    if (!run.nativeStack && !run.image && !run.env && !PieceGame::isOpen()) return;
     if (run.nativeStack) {
         const uint32_t spare = WasmStack::untouched();
         logLine("native stack: deepest use %u of %u B", static_cast<unsigned>(run.nativeStack - spare),
@@ -440,6 +474,35 @@ void giveBack() {
     logHeap("before unload");
     unload();
     logHeap("after unload");
+}
+
+/* A game in pieces is ended by its machine, which says why; the two reasons a
+ * player is told in the console's own words are the ones wasm3's have. */
+void failInPieces(const char* where, const char* why) {
+    if (why == PieceGame::TOO_LONG) run.ended = Ended::TooLong;
+    if (why == PieceGame::NO_ROOM) run.ended = Ended::TooBig;
+    /* A game in pieces notices before the runtime's next look (CARD_ASK_MS). */
+    if (why == PieceGame::NOT_THERE && !WasmFiles::stillThere(appName)) run.ended = Ended::CardGone;
+    fail(where, why);
+}
+
+/* Whether these are the bytes the listing names, if it names any, and the
+ * ones the administrator gave (CardGrant::Approvals): discovery checked both
+ * as the card was read, but a card can be swapped between that look and a tap
+ * on the tile, and pulled halfway through a copy. */
+bool fileMayRun(Board& board, const char* name, const char* wantHash, const uint8_t (&digest)[CardGrant::HASH_BYTES]) {
+    if (wantHash[0] != 0) {
+        if (!CardGrant::sameHex(wantHash, digest)) {
+            fail("check", "the game's file is not the one its listing describes");
+            return false;
+        }
+        logLine("sha256 matches the listing");
+    }
+    if (!WasmShelf::fileGiven(board, name, digest)) {
+        fail("check", "the game's file is not the one the administrator gave");
+        return false;
+    }
+    return true;
 }
 
 /* The app's area: the whole panel below the top bar, which is drawn on the
@@ -480,6 +543,7 @@ WasmApp::Stopped WasmApp::takeStopped() {
     return was == Ended::TooLong   ? Stopped::TooLong
            : was == Ended::TooDeep ? Stopped::TooDeep
            : was == Ended::TooBig  ? Stopped::TooBig
+           : was == Ended::CardGone ? Stopped::CardGone
                                    : Stopped::No;
 }
 
@@ -570,10 +634,17 @@ void WasmApp::start(AppContext& host) {
         if (asked < memoryCap) memoryCap = asked;
     }
 
-    logLine("---- %s.wasm, runtime wasm3 %s, area %dx%d", open_, M3_VERSION, run.aw, run.ah);
+    const bool pieces = PieceGame::BUILT && WasmFiles::inPieces(open_);
+    if (pieces) logLine("---- %s/game.rv, area %dx%d", open_, run.aw, run.ah);
+    else logLine("---- %s.wasm, runtime wasm3 %s, area %dx%d", open_, M3_VERSION, run.aw, run.ah);
     logHeap("before load");
     restWifi(host);
     readBest();
+    if (pieces) {
+        startInPieces(host, wantHash);
+        markFullDirty();
+        return;
+    }
     /* The stack first, while the heap still has its one large block. How
      * much is WasmDepth::stackFor()'s, by what is free now: with the Wi-Fi
      * station stopped (restWifi() above) and the file freed once it is
@@ -608,7 +679,7 @@ void WasmApp::start(AppContext& host) {
         markFullDirty();
         return;
     }
-    run.image = static_cast<uint8_t*>(m3_Malloc(static_cast<size_t>(size)));
+    run.image = static_cast<uint8_t*>(takeMemory(static_cast<size_t>(size)));
     const int32_t bytes = run.image ? WasmFiles::read(open_, run.image, static_cast<uint32_t>(size)) : -1;
     const uint32_t readUs = micros() - t;
     logLine("read from %s", WasmFiles::lastReadFrom());
@@ -620,24 +691,9 @@ void WasmApp::start(AppContext& host) {
         markFullDirty();
         return;
     }
-    /* The file is the one its listing describes, or it is not run: a card
-     * that was pulled halfway through a copy, or a file swapped under a
-     * listing, stops here. */
     uint8_t digest[CardGrant::HASH_BYTES];
     mbedtls_sha256(run.image, static_cast<size_t>(bytes), digest, 0);
-    if (wantHash[0] != 0) {
-        if (!CardGrant::sameHex(wantHash, digest)) {
-            fail("check", "the game's file is not the one its listing describes");
-            markFullDirty();
-            return;
-        }
-        logLine("sha256 matches the listing");
-    }
-    /* And it is the file the administrator gave (CardGrant::Approvals):
-     * discovery checked it as the card was read, but a card can be swapped
-     * between that look and a tap on the tile. */
-    if (!WasmShelf::fileGiven(static_cast<GameHost&>(host).board(), open_, digest)) {
-        fail("check", "the game's file is not the one the administrator gave");
+    if (!fileMayRun(static_cast<GameHost&>(host).board(), open_, wantHash, digest)) {
         markFullDirty();
         return;
     }
@@ -696,10 +752,9 @@ void WasmApp::start(AppContext& host) {
     if (!enoughLeft(WasmBudget::KEEP_LOADING)) { fail("budget", OUT_OF_MEMORY); markFullDirty(); return; }
 
     t = micros();
-    for (size_t i = 0; i < DRAW_LINK_COUNT + PLAY_LINK_COUNT; ++i) {
-        const Link& l = i < DRAW_LINK_COUNT ? DRAW_LINKS[i] : PLAY_LINKS[i - DRAW_LINK_COUNT];
-        r = m3_LinkRawFunctionEx(run.mod, "braino", l.name, l.sig, &guarded,
-                                 reinterpret_cast<const void*>(l.fn));
+    for (size_t i = 0; i < CardCalls::COUNT; ++i) {
+        const CardCalls::Link& l = CardCalls::CALLS[i];
+        r = m3_LinkRawFunctionEx(run.mod, "braino", l.name, l.sig, &guarded, &l);
         if (r && r != m3Err_functionLookupFailed) { fail("link", r); markFullDirty(); return; }
     }
     const uint32_t linkUs = micros() - t;
@@ -713,7 +768,7 @@ void WasmApp::start(AppContext& host) {
     if (r) { fail("compile", r); markFullDirty(); return; }
     /* Every function is compiled, and wasm3 copied every name it keeps, so
      * nothing reads the file any more: the bytes go back to the heap. */
-    m3_FreeImpl(run.image);
+    giveMemory(run.image);
     run.image = nullptr;
     stageHeap("freeing the file");
     if (!enoughLeft(WasmBudget::KEEP_FREE)) { fail("budget", OUT_OF_MEMORY); markFullDirty(); return; }
@@ -764,6 +819,28 @@ void WasmApp::start(AppContext& host) {
     run.skipInterval = true;
     writeLog(false);
     markFullDirty();
+}
+
+void WasmApp::startInPieces(AppContext& host, const char* wantHash) {
+    const uint32_t heap0 = ESP.getFreeHeap(), t0 = micros();
+    uint8_t digest[CardGrant::HASH_BYTES];
+    if (const char* why = PieceGame::open(open_, digest)) return failInPieces("read", why);
+    logLine("read from %s", WasmFiles::lastReadFrom());
+    if (!fileMayRun(static_cast<GameHost&>(host).board(), open_, wantHash, digest)) return;
+    if (const char* why = PieceGame::start()) return failInPieces("start", why);
+    run.album = PieceGame::album();
+    run.ok = true;
+    const char* why = PieceGame::init();
+    settleRequests();
+    if (why) return failInPieces("init", why);
+    run.picture.begin(run.aw, run.ah);
+    run.heapAfterLoad = ESP.getFreeHeap();
+    logLine("load: file=%ld B total=%.1fms", static_cast<long>(WasmFiles::size(open_)), (micros() - t0) / 1000.0f);
+    logLine("memory: %ld B of the heap", static_cast<long>(heap0) - static_cast<long>(run.heapAfterLoad));
+    logHeap("after load");
+    run.startedMs = millis();
+    run.skipInterval = true;
+    writeLog(false);
 }
 
 void WasmApp::update(AppContext& host, const TouchPoint& touch) {
@@ -834,17 +911,23 @@ void WasmApp::renderDynamic(AppContext& host) {
 
     /* Told if it asked to be, before the frame it then draws; watched if it
      * did not, or could not have (WasmPicture.h). */
+    const bool pieces = PieceGame::isOpen();
     M3Result r = m3Err_none;
     if (cleared_) {
         cleared_ = false;
-        if (run.fnRedraw) r = callOnStack(run.fnRedraw);
+        if (pieces && PieceGame::hasRedraw()) r = PieceGame::redraw();
+        else if (run.fnRedraw) r = callOnStack(run.fnRedraw);
         else run.picture.lost(millis());
     }
-    if (!r) r = callOnStack(run.fnFrame, static_cast<int32_t>(millis()));
+    if (!r) {
+        const int32_t now = static_cast<int32_t>(millis());
+        r = pieces ? PieceGame::frame(now) : callOnStack(run.fnFrame, now);
+    }
     const uint32_t frameUs = micros() - start;
     settleRequests();
     if (r) {
-        fail("frame", r);
+        if (pieces) failInPieces("frame", r);
+        else fail("frame", r);
         return;
     }
     if (run.picture.frameDone(millis())) startOver_ = true;

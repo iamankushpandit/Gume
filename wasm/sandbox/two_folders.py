@@ -11,6 +11,9 @@
 
     python3 wasm/sandbox/two_folders.py <braino built with -DBRAINO_CARD_GAMES=ON -DBRAINO_TEST_HOOKS=ON> [<work folder>]
 
+Twice: with a game.wasm, and with a game in pieces, one file game.rv made here
+from wasm/rv/tests.c.
+
 Starts the PC build with BRAINO_APPS naming two folders, "first" and
 "second", each with the same game -- one that stores something every frame --
 and fails unless
@@ -43,6 +46,7 @@ GAME = "sbxtwice"
 # Score 7 and sixteen bytes, every frame: a game with something to save at
 # the moment its card goes.
 CODE = make.module(make.DRAW_IMPORTS, b"", make.KEEP)
+FILE = "game.wasm"
 # The runtime asks whether an open game's card is still there every ten
 # seconds (CARD_ASK_MS in AppRuntimeWasm.cpp).
 GONE_WITHIN = 60
@@ -51,10 +55,10 @@ GONE_WITHIN = 60
 def put_game(apps):
     folder = os.path.join(apps, GAME)
     os.makedirs(folder)
-    with open(os.path.join(folder, "game.wasm"), "wb") as f:
+    with open(os.path.join(folder, FILE), "wb") as f:
         f.write(CODE)
     with open(os.path.join(folder, "game.txt"), "w", encoding="utf-8", newline="\n") as f:
-        f.write("format = 1\napi = 1\nid = %s\ntitle = Twice\nsubtitle = It is on two cards.\n"
+        f.write("format = 1\napi = 3\nid = %s\ntitle = Twice\nsubtitle = It is on two cards.\n"
                 "blurb = A bench for two cards.\nsha256 = %s\n" % (GAME, hashlib.sha256(CODE).hexdigest()))
 
 
@@ -79,12 +83,23 @@ def saves_of(apps):
 
 
 def main():
+    global CODE, FILE
     if len(sys.argv) not in (2, 3):
         sys.stderr.write(__doc__)
         return 2
     program = os.path.abspath(sys.argv[1])
     work = os.path.abspath(sys.argv[2] if len(sys.argv) == 3 else "two-folders-run")
     shutil.rmtree(work, ignore_errors=True)
+    failed = play(program, os.path.join(work, "wasm"))
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+    sys.path.insert(0, os.path.join(root, "tools"))
+    import pack_rv
+    CODE = pack_rv.pack(pack_rv.compiled([os.path.join(root, "wasm", "rv", "tests.c")], ["-DTEST_TWICE"]))
+    FILE = "game.rv"
+    return play(program, os.path.join(work, "pieces")) or failed
+
+
+def play(program, work):
     first, second = (os.path.join(work, card, "apps") for card in ("first", "second"))
     for apps in (first, second):
         put_game(apps)
@@ -219,7 +234,7 @@ def main():
         f.write(text + "\n")
     for p in problems:
         print("PROBLEM:", p)
-    print("two folders: %d problems; log and pictures in %s" % (len(problems), work))
+    print("two folders, %s: %d problems; log and pictures in %s" % (FILE, len(problems), work))
     return 1 if problems else 0
 
 
