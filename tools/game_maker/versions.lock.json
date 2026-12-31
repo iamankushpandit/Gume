@@ -55,7 +55,8 @@
   },
   {
    "name": "Whisper base",
-   "version": "full",
+   "version": "5359861c739e",
+   "note": "On ARM the same model in fewer bits: heard in half the time there, with no more words missed. On an Intel or AMD processor the full one is the faster.",
    "group": "voice",
    "into": "hearing-model",
    "licence": "MIT",
@@ -65,6 +66,11 @@
      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin",
      "size": 147951465,
      "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
+    },
+    "Linux-aarch64": {
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base-q5_1.bin",
+     "size": 59707625,
+     "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"
     }
    }
   },

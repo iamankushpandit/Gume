@@ -213,6 +213,12 @@ def test_the_engines_reporting_is_switched_off_before_it_is_loaded():
         < child.index("import piper_tts")
 
 
+def test_arm_hears_with_the_smaller_model():
+    for c in COMPUTERS:
+        (_p, f), = parts.folders("voice", c)["hearing-model"]
+        assert f["url"].endswith("/ggml-base-q5_1.bin" if c == "Linux-aarch64" else "/ggml-base.bin"), c
+
+
 def test_another_hearing_model_can_be_tried():
     import os
     os.environ["BRAINO_HEARING_MODEL"] = "base.en-q5_1"

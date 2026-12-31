@@ -78,10 +78,11 @@ def window(seconds):
 
 # While somebody speaks, a piece is heard as soon as this many seconds wait,
 # cut at the quietest tenth of a second between these two; when the button is
-# let go only the rest is left. Measured on the maintainer's laptop, 30
-# December 2026: a long idea's words 0.8 s after letting go, 1.8 when all of
-# it was heard at once.
-WAITS_S, CUT_FROM_S, CUT_TO_S = 3.5, 1.7, 2.9
+# let go only the rest is left. Eight seconds fill the smallest window, so
+# anything shorter takes as long to hear; cut every three seconds, words were
+# lost at the cuts and nothing was gained (GitHub's computers, 31 December
+# 2026). Most turns are shorter and are never cut.
+WAITS_S, CUT_FROM_S, CUT_TO_S = 8.0, 5.0, 7.5
 BEFORE = 150                    # letters of what was already heard, told with the next piece
 
 

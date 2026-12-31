@@ -207,7 +207,7 @@ def test_a_turn_can_come_in_pieces():
 
 
 def test_whisper_is_told_how_much_to_look_at():
-    assert hear.window(1.2) == hear.CTX_LEAST == 512 and hear.window(25) == 1346
+    assert hear.window(1.2) == hear.window(hear.WAITS_S + 0.25) == hear.CTX_LEAST == 512 and hear.window(25) == 1346
     assert hear.window(29) == hear.CTX_MOST
     sent = []
 
@@ -235,7 +235,7 @@ def test_a_long_turn_is_heard_while_it_is_said():
     try:
         # A letter is a hundredth of a second; the spaces are the quietest.
         said = "".join("%-100s" % (w * 12) for w in ("one ", "two ", "six ", "ten ", "red ", "sun "))
-        whole = stand_ins.as_sound(said * 2)
+        whole = stand_ins.as_sound(said * 3)
         del asked[:]
         for at in range(0, len(whole), 16000):
             assert ear.feed(bytearray(whole[at:at + 16000])) is True
@@ -243,10 +243,10 @@ def test_a_long_turn_is_heard_while_it_is_said():
         while ear._worker and time.time() < end:
             time.sleep(0.01)
         ahead = len(asked)
-        assert ahead >= 3, "nothing was heard before the button was let go"
+        assert ahead >= 2, "nothing was heard before the button was let go"
         assert asked[0][2] == "" and "one" in asked[1][2], "a piece is not told what came before"
         got = ear.done(("Rocks",)).text
-        assert len(asked) == ahead + 1 and asked[-1][1] < 4 * 32000, "the rest was not only the rest"
+        assert len(asked) == ahead + 1 and asked[-1][1] < 9 * 32000, "the rest was not only the rest"
         for w in ("one", "two", "six", "ten", "red", "sun"):
             assert w in got, got
         assert not any(ear._held) and ear._got == []
