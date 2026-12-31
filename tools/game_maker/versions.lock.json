@@ -276,8 +276,8 @@
   "older_than_glibc": "2.38",
   "file": "llama-b13171-bin-debian12-arm64.tar.gz",
   "url": "",
-  "size": 0,
-  "sha256": ""
+  "size": 9246107,
+  "sha256": "a0a7464317c7638f6bf2a766cd1eb42386f132f1337162d90c4e0888619c3720"
  },
  "windows_runtime": {
   "name": "Microsoft Visual C++ Redistributable (x64)",
