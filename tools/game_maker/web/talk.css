@@ -47,7 +47,8 @@ input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--act-edge)}
 
 header.top{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
 .name{font-size:18px;font-weight:750;letter-spacing:-.01em;white-space:nowrap}
-.mark{background:#12141a;color:#ffd600;font-weight:800;border-radius:8px;padding:4px 9px;margin-right:4px}
+.name{display:flex;align-items:center;gap:9px}
+.mark{display:block;flex:none;height:44px;width:auto;background:#12141a;border-radius:9px;padding:3px 9px}
 .gap{flex:1}
 #lost{background:var(--bad-soft);color:var(--bad);padding:10px 20px;font-weight:650}
 
@@ -213,8 +214,8 @@ dialog>header{display:flex;gap:12px;align-items:flex-start;justify-content:space
   .strip{grid-template-columns:repeat(2,1fr)} #told{bottom:8px}
 }
 
-@media (max-width:480px){ .pick{font-size:14px;padding:5px} .pick.word{font-size:16px} header.top .name{font-size:15px} .mark{padding:3px 6px;margin-right:1px} header.top .btn{padding:4px 8px;font-size:13px;line-height:1.1;white-space:normal;max-width:76px}
+@media (max-width:480px){ .pick{font-size:14px;padding:5px} .pick.word{font-size:16px} header.top .name{font-size:15px} .name{gap:6px} .mark{height:38px;padding:3px 7px} header.top .btn{padding:4px 8px;font-size:13px;line-height:1.1;white-space:normal;max-width:76px}
   #picks.large .pick canvas,#picks.large .pick .show{width:120px} dialog{padding:14px} }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (forced-colors:active){.pick[aria-pressed=true],.frame[aria-expanded=true],.chip[aria-expanded=true]{outline:3px solid Highlight}}
-@media (max-width:350px){ header.top .name{font-size:0} header.top .mark{font-size:15px} }
+@media (max-width:350px){ header.top .name{font-size:0} }

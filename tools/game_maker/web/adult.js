@@ -64,7 +64,7 @@ const parts = {
       return h("li", {class: model ? "model" : null}, h("span", {}, model ? h("span", {class: "dot", role: "img", "aria-label": W.model}) : null, " ", x.text), w?.by.endsWith("adult") ? h("span", {class: "small muted"}, " ✓ " + A.words.read) : null, box);
     }))])];
   },
-  plays: () => [h("p", {}, S.budget?.plays), gauge()],
+  plays: () => gauge(),
   kept: () => h("dl", {class: "facts"}, A.kept.rows.flatMap(([a, b]) => [h("dt", {}, a), h("dd", {}, b)])),
   console: () => h("p", {}, A.console.text)
 };

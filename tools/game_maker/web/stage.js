@@ -86,7 +86,7 @@ export function setup({onUndo, onRedo}) {
   }, 1000);
 }
 
-const dimmed = () => shape.how === "keys" && (game?.trace || game?.move?.steer === "follow finger");
+const dimmed = () => (shape.lacks || []).includes(game?.trace ? "drawing" : game?.move?.steer === "follow finger" ? "dragging" : "");
 
 function fit() {
   const wide = matchMedia("(min-width:900px)").matches, room = $("stage").clientWidth - (wide ? 46 : 24);

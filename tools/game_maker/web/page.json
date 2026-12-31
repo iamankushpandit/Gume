@@ -40,8 +40,8 @@
   {"key": "large", "name": "4-inch board", "w": 480, "h": 280, "bar": 40, "how": "touch"},
   {"key": "upright", "name": "Held upright", "w": 240, "h": 290, "bar": 30, "how": "touch"},
   {"key": "tablet", "name": "Tablet", "w": 512, "h": 336, "bar": 48, "how": "touch"},
-  {"key": "hand", "name": "Handheld with keys", "w": 320, "h": 210, "bar": 30, "how": "keys"},
-  {"key": "tv", "name": "Television", "w": 426, "h": 210, "bar": 30, "how": "keys"}
+  {"key": "hand", "name": "Handheld with keys", "w": 320, "h": 210, "bar": 30, "how": "keys", "lacks": ["drawing", "dragging"]},
+  {"key": "tv", "name": "Television", "w": 426, "h": 210, "bar": 30, "how": "keys", "lacks": ["dragging"]}
  ],
  "keys_only": "This console has keys and no touch, so it shows this game dimmed.",
  "hints": {
@@ -130,7 +130,7 @@
  },
  "gate": {
   "title": "First, a word to the adult",
-  "lead": "You make a game for Braino here together: the young player has the ideas, and you run it.",
+  "lead": "Here you two make a game for Braino. The young player has the ideas, and you run it.",
   "facts": [
    "A computer program with a small AI writes parts of the game. It can be wrong, and it does not replace you.",
    "You read every word it writes before the game goes on a card.",
@@ -145,7 +145,7 @@
  },
  "strip": {
   "title": "For the adult", "here": "An adult is here", "leave": "I am leaving",
-  "more": "Every word, and what is kept",
+  "more": "Every word in the game",
   "waiting": ["The AI wrote 1 line. Please read it.", "The AI wrote {n} lines. Please read them."], "rest": "and {n} more, after these",
   "tick": "I have read it", "change": "Change it", "left": ["1 line left to read.", "{n} lines left to read."], "all": "Every word is read.", "most": 3
  },
@@ -154,7 +154,7 @@
   "lead": "You are the editor of everything a young player will read.",
   "order": ["words", "plays", "kept", "console"],
   "words": {"title": "Every word a player will read", "none": "The AI wrote none of it.", "count": ["The AI wrote 1 line that no adult has read yet.", "The AI wrote {n} lines that no adult has read yet."], "read": "Read by an adult", "groups": {"names": "On the console's home screen", "pages": "On the screens", "parts": "In the game"}},
-  "plays": {"title": "Where it plays, and the room it takes", "room": "Room on the smallest board"},
+  "plays": {"title": "Where it plays", "room": "Room on the smallest board"},
   "kept": {"title": "What this computer kept, and what it did not", "rows": [["Kept", "the game and each of its versions, on this computer only."], ["Not kept", "any sound; anything that was said or typed in the talk; any name, age, school or place."], ["Sent anywhere", "nothing. The page answers on this computer alone."]]},
   "console": {"title": "The card and the console", "text": "The game goes onto a microSD card as one small folder. On the console, the administrator gives a card's game to a player in that player's games list, behind the PIN. Guest is given none."}
  },

@@ -244,9 +244,10 @@ const sections = {
   look: () => h("div", {class: "box"}, h("h3", {}, PAGE.titles.look), h("div", {class: "rows"}, PAGE.look.map(f => h("div", {class: "set"}, h("span", {}, f.label), h("span", {class: "small"}, at(game, f.path)), h("div", {class: "wide"}, swatches(f.label, PAGE.colours.map(c => [c.name, c]), at(game, f.path), v => edit([{set: f.path, to: v}], f.path + v), f.path)))))),
   sounds: () => h("div", {class: "box"}, h("h3", {}, PAGE.titles.sounds), h("div", {class: "rows"}, PAGE.sounds.rows.map(f => setting({...f, of: PAGE.sounds.of})))),
   versions: () => h("div", {class: "box"}, h("h3", {}, W.versions), h("ul", {class: "chips"}, versions.map(v => h("li", {}, h("button", {type: "button", class: "chip", "data-key": "v" + v.n, "aria-current": v.n === now ? "true" : null, onclick: () => post("/api/talk/press", {what: "version " + v.n})}, `${v.n} ${v.label}`))))),
-  plays: () => budget ? h("div", {class: "box"}, h("h3", {}, PAGE.titles.plays), h("p", {}, budget.plays), gauge()) : null
+  plays: () => budget ? h("div", {class: "box"}, h("h3", {}, PAGE.titles.plays), gauge()) : null
 };
-export const gauge = () => budget ? h("div", {}, h("p", {class: "small", style: "margin-top:8px"}, PAGE.adult.plays.room), h("div", {class: "gauge", role: "meter", "aria-label": PAGE.adult.plays.room, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.min(100, budget.room)}, h("div", {style: `width:${Math.min(100, budget.room)}%`})), h("p", {class: "small muted"}, budget.words)) : null;
+/* Where it plays, in words; and how full the smallest board is, once that is measured. */
+export const gauge = () => budget ? h("div", {}, h("p", {}, budget.plays), typeof budget.room !== "number" ? null : [h("p", {class: "small", style: "margin-top:8px"}, PAGE.adult.plays.room), h("div", {class: "gauge", role: "meter", "aria-label": PAGE.adult.plays.room, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.min(100, budget.room)}, h("div", {style: `width:${Math.min(100, budget.room)}%`})), h("p", {class: "small muted"}, budget.words)]) : null;
 
 function pagePanel() {
   const k = +open.key.slice(7), p = game.pages[k], d = open.draft, f = {key: "picture", label: PAGE.parts.trace.lists[0].fields[2].label, may: true};

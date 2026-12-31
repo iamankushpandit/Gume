@@ -183,9 +183,8 @@ class Replay(Talk):
         if not self.versions:
             return None
         g, p = self._game(), self.data["plays"]
-        finger = "trace" in g or g["move"]["steer"] == "follow finger"
-        return {"fits": True, "room": 86 if "trace" in g else 78, "words": p["room"],
-                "plays": p["touch" if finger else "keys"]}
+        needs = "drawing" if "trace" in g else "dragging" if g["move"]["steer"] == "follow finger" else "keys"
+        return {"fits": False, "plays": p[needs]}
 
     # --- saying things, in their time -----------------------------------------------
 

@@ -133,6 +133,7 @@ let shots = 0, width = 0;
 async function screen(name) {
   await wait(250);
   for (const b of await js(`(${LOOK})(${width})`)) fail(`${name}: ${b}`);
+  if (!await js(`(m => m?.checkVisibility() && m.naturalWidth > 0 && m.getBoundingClientRect().height > 20 && m.alt === "Braino!")(document.querySelector("header.top .mark"))`)) fail(`${name}: no Braino! mark in the header`);
   // What a screen reader is given, not what the page meant to give it.
   for (const n of (await send("Accessibility.getFullAXTree")).nodes)
     if (!n.ignored && /^(button|link|checkbox|radio|slider|combobox|textbox|searchbox|application|dialog|meter|radiogroup)$/.test(n.role?.value) && !n.name?.value?.trim()) fail(`${name}: a ${n.role.value} has no name for a screen reader`);

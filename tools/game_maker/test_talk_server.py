@@ -17,6 +17,7 @@ taken out. walk_page.js is the same talk pressed in a browser.
 
 import http.client
 import json
+import re
 import sys
 import threading
 import time
@@ -77,6 +78,18 @@ class WhoIsAnswered(Base):
         self.assertIn(b"Braino", page)
         self.assertIn("default-src 'self'", headers["Content-Security-Policy"])
         self.assertIsNone(headers["Access-Control-Allow-Origin"])
+
+    def test_the_mark_is_the_projects_own(self):
+        """The header shows Braino! as it is drawn, with its exclamation mark."""
+        page = self.ask("GET", "/")[1].decode()
+        self.assertRegex(page, r'<h1[^>]*><img class="mark" src="/mark.svg" alt="Braino!"> Game Maker</h1>')
+        self.assertIn("<title>Braino! Game Maker</title>", page)
+        drawn = re.findall(r' d="([^"]+)"', (HERE.parent / "braino-badge.svg").read_text(encoding="utf-8"))
+        self.assertTrue(drawn)
+        for path in ("/mark.svg", "/icon.svg"):
+            code, art, headers = self.ask("GET", path)
+            self.assertEqual((code, headers["Content-Type"]), (200, "image/svg+xml"))
+            self.assertEqual(re.findall(r' d="([^"]+)"', art.decode()), drawn, path)
 
     def test_another_name_for_this_computer_is_refused(self):
         for host in ("braino.example", "braino.example:%d" % self.port, "127.0.0.1", "127.0.0.1:1", ""):
@@ -229,6 +242,16 @@ class ATalk(Base):
         self.assertEqual(self.game(), dict(g, written_by={"/title": "model, read by an adult"}))
         self.assertEqual(self.post("/api/card", at=card["at"])["at"], "apps/" + g["id"])
         self.assertTrue(self.post("/api/card", at="Z:")["refused"])
+
+    def test_no_word_comes_before_its_answer(self):
+        self.post("/api/talk/text", text="A dragon who catches stars!")
+        self.until("question", id="steer")
+        self.assertNotIn("rain", json.dumps([self.game()[k] for k in ("subtitle", "blurb", "pages", "move")]).lower())
+        self.post("/api/talk/pick", question="steer", pick="side")
+        self.until("question", id="danger")
+        self.post("/api/talk/pick", question="danger", pick="rain")
+        self.until("question", id="win")
+        self.assertIn("rain", self.game()["subtitle"])
 
     def test_every_answer_leads_to_a_whole_game(self):
         for name, talk in self.server.talk.data["talks"].items():
