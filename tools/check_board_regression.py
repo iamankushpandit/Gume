@@ -19,9 +19,10 @@ A good one must come out clean with every setting as it was; and one that
 loses memory, restarts, stays off its network, stays awake, takes no setting,
 has no card or stops answering must each be named for what it is. One whose USB
 port holds lines back is a good board, and the report says that of its port. A
-PIN that is refused is sent once, the PIN file stays out of the repository, and
-a port in use is not taken while another one is. What stands
-beside the last version is tried too, and that nothing a console says of
+board found in its screen saver is a good one too, though it sleeps the moment
+it is told to. A PIN that is refused is sent once, the PIN file stays out of
+the repository, and a port in use is not taken while another one is. What
+stands beside the last version is tried too, and that nothing a console says of
 itself, its network or its PIN gets into the log or the report.
 
 The lines it waits for must be the firmware's own: each is looked for in the
@@ -81,14 +82,15 @@ class Clock:
 class Pretend:
     """A board as the cable sees it. `fault` is what is wrong with it."""
 
-    def __init__(self, fault=None):
+    def __init__(self, fault=None, saver_up=False):
         self.fault, self.clock = fault, Clock()
         self.out, self.later = [], []
         self.was = {"brightness": "80", "beacon": "off", "nearby": "off", "ntp": "on", "wakelock": "on",
-                    "idle": "saver-then-sleep", "saver": "120", "theme": "dark"}
+                    "idle": "saver" if saver_up else "saver-then-sleep", "saver": "300", "sleep": "60", "theme": "dark"}
         self.is_ = dict(self.was)
         self.free, self.opened, self.open = 120000, 0, False
         self.asleep, self.touched, self.logged = False, self.clock.now, self.clock.now
+        self.saver_at = self.clock.now - 4000 if saver_up else None    # when the saver came up
         self.locked, self.dead, self.slept = True, False, 0.0
         self.offs, self.commands, self.pins = 0, 0, 0
         self.hold, self.stuck = False, []
@@ -111,11 +113,18 @@ class Pretend:
             return
         if now - self.logged >= 30:
             self.logged = now
-            self.put("[wdt] up=99s frames=9 worst=21ms heap=%d min=%d ctx='Launcher'"
-                            % (self.free, self.free - 30000))
-        if (not self.asleep and self.is_["idle"] == "sleep" and self.fault != "awake"
-                and now - self.touched > float(self.is_["saver"])):
-            self.asleep, self.slept = True, now
+            self.put("[wdt] up=99s frames=9 worst=%dms heap=%d min=%d ctx='Launcher'"
+                            % (1352 if self.offs else 836, self.free, self.free - 30000))
+        # As AppRuntime.cpp does: a saver that is up looks at nothing but
+        # saver-then-sleep, and no command but opening a game is a touch.
+        dark = False
+        if not self.asleep and self.saver_at is not None:
+            dark = self.is_["idle"] == "saver-then-sleep" and now - self.saver_at > float(self.is_["sleep"])
+        elif not self.asleep and now - self.touched > float(self.is_["saver"]):
+            dark = self.is_["idle"] == "sleep"
+            self.saver_at = None if dark else now
+        if dark and self.fault != "awake":
+            self.asleep, self.slept, self.saver_at = True, now, None
             self.put("[display] sleep #1 at 5ms")
             if self.fault != "no network":
                 self.say("[wifi] station stopped", 300)
@@ -164,8 +173,6 @@ class Pretend:
         if self.fault == "deaf" and key == "brightness":
             return
         self.is_[key] = value
-        if key == "saver":
-            self.touched = self.clock.now
         if key == "beacon" and value == "off":
             self.is_["nearby"] = "off"
             self.offs += 1
@@ -178,7 +185,6 @@ class Pretend:
             self.say("[ble] advertising started as Braino-%s (31 byte payload)" % TAG, 0.1)
 
     def wasm(self, words):
-        self.touched = self.clock.now
         if not words:
             if self.fault != "no card":
                 self.say('ok app="tapsquare" bytes="2670"')
@@ -195,6 +201,7 @@ class Pretend:
             self.say("err hidden tapsquare was not opened for the player using the console")
         else:
             self.opened += 1
+            self.touched, self.saver_at = self.clock.now, None
             if self.asleep:
                 self.asleep = False
                 self.say("[display] wake #1 at 9ms after 9ms, panel delay 120ms")
@@ -209,9 +216,9 @@ class Pretend:
             self.say('ok running="tapsquare"', 0.2)
 
 
-def tried(fault, only=None, pin=PIN):
+def tried(fault, only=None, pin=PIN, saver_up=False):
     """(the board, its result, its log) of a run on a board with this fault."""
-    pretend, log = Pretend(fault), io.StringIO()
+    pretend, log = Pretend(fault, saver_up), io.StringIO()
     opts = SimpleNamespace(only=only, commit=None, game="tapsquare", times=50, wifi_times=5, radio_times=10)
     board = run.Board(pretend, "E32R28T-1", pin, log, pretend.clock)
     return pretend, run.run_board(board, opts, say=lambda *a, **k: None), log.getvalue()
@@ -329,6 +336,17 @@ def main():
                          % (fault, {k: v for k, v in pretend.is_.items() if v != pretend.was[k]}))
         if not pretend.dead and not pretend.locked:
             wrong.append("a board with %r is left unlocked" % fault)
+    if good["figures"].get("slowest_ms") != 1352:
+        wrong.append("the slowest frame is not the most the board said: %s" % good["figures"].get("slowest_ms"))
+    for fault, begins in ((None, "ok"), ("no card", "not tried: it went to sleep")):
+        pretend, result, _ = tried(fault, only=["sleep", "long-sleep"], saver_up=True)
+        if not all(said.startswith(begins) for said in result["steps"].values()):
+            wrong.append("a good board found in its saver, %s: %s" % (fault or "with a card", result["steps"]))
+        if pretend.is_ != pretend.was:
+            wrong.append("a board found in its saver keeps a setting of the run")
+    asked = "the run's own question"
+    if asked not in run.report({"b": tried("no card")[1]}, {})[0].lower() or asked in text.lower():
+        wrong.append("the report does not say, of a board with no card alone, what its slowest frame may be")
     pretend, held, _ = tried("holds")
     if any(said != "ok" for said in held["steps"].values()) or not held["held"]:
         wrong.append("a good board whose port holds lines back is not good: %s" % held)
@@ -349,6 +367,8 @@ def main():
         wrong.append("5 KB less free memory than the last version is not worse")
     if not beside(idle_free=free + 5000)[1] or "| better |" not in beside(idle_free=free + 5000)[0]:
         wrong.append("5 KB more free memory than the last version is not better")
+    if beside(slowest_ms=1352 + 400)[1] or "the slowest frame" not in beside()[0]:
+        wrong.append("a frame 0.4 s slower than the last version's is not worse, or is not in the table")
     if not beside(idle_free=free - 200)[1]:
         wrong.append("200 bytes less is called worse")
     if run.report({"b": good}, {"b": good, "c": good})[1]:

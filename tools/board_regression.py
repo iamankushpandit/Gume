@@ -117,6 +117,7 @@ FIGURES = {
     "fifty_lost": ("memory gone after fifty openings", "KB", False, CHANCE),
     "join_ms": ("the longest wait for the network", "ms", False, 3000),
     "wifi_gives": ("memory Wi-Fi gives back", "KB", True, 2048),
+    "slowest_ms": ("the slowest frame since the board started", "ms", False, 150),
     "stalls": ("times the loop stood still", "", False, 0),
 }
 
@@ -132,6 +133,7 @@ BY_HAND = (
 RESTART = re.compile(r"^\[boot\] board=|^rst:0x|Guru Meditation|^abort\(\) was called|Task watchdog got")
 STALL = re.compile(r"^\[wdt\] STALL")
 HEAP = re.compile(r"\bheap=(\d+) min=(\d+)")
+WORST = re.compile(r"^\[wdt\] up=.* worst=(\d+)ms")
 LOADING = re.compile(r"heap before load: free=(\d+) .*largest=(\d+)")
 UNLOADED = re.compile(r"heap after unload: free=(\d+) .*largest=(\d+)")
 # The second form of each is 5.16's.
@@ -182,7 +184,7 @@ class Board:
     def __init__(self, port, name, pin, log, clock=time):
         self.port, self.name, self.pin, self.log, self.clock = port, name, pin, log, clock
         self.lines, self.changed, self.figures = [], {}, {}
-        self.stalls, self.least = 0, None
+        self.stalls, self.least, self.slowest = 0, None, None
         self.held = 0                    # lines the port held back
         self.refused = False             # the PIN was not taken: never sent again
         self.dark_at = None              # the line that said the panel sleeps
@@ -201,6 +203,9 @@ class Board:
         if heap:
             low = int(heap.group(2))
             self.least = low if self.least is None else min(self.least, low)
+        worst = WORST.search(line)
+        if worst:
+            self.slowest = max(self.slowest or 0, int(worst.group(1)))
         if line.startswith("[display] sleep #"):
             self.dark_at = len(self.lines) - 1
         elif line.startswith("[display] wake #"):
@@ -459,10 +464,15 @@ def asleep(b, opts, until_wifi):
         elif b.dark_at is None:
             raise NotTried("it was asleep before the run, and %s to wake it: touch it first" % why)
     if b.dark_at is None:
+        # Through the saver, because it may be up already, and one that is up
+        # sleeps only by this rule. It may then sleep at once, among the
+        # answers here: so what is said is looked at from before the first.
+        since = len(b.lines)
         b.set("wakelock", "off")
-        b.set("idle", "sleep")
+        b.set("sleep", "15")
         b.set("saver", "30")
-        if b.wait(r"^\[display\] sleep #", 100) is None:
+        b.set("idle", "saver-then-sleep")
+        if b.sure(r"^\[display\] sleep #", 100, since) is None:
             raise Broken("the panel did not go to sleep by itself")
     b.rest(1)
     if until_wifi and b.wait(AWAY, until_wifi, b.dark_at) is None:
@@ -548,6 +558,8 @@ def run_board(b, opts, say=print):
         steps.setdefault(name, "not tried: the board stopped answering before it")
     if b.least is not None:
         b.figures["least_free"] = b.least
+    if b.slowest is not None:
+        b.figures["slowest_ms"] = b.slowest
     b.figures["stalls"] = b.stalls
     try:
         b.ask("lock")
@@ -602,6 +614,9 @@ def report(now, kept):
         if result.get("held"):
             out += ["Its USB port held a line back, times: %d. The board ran on meanwhile and was asked again: "
                     "this is no fault of Braino's." % result["held"], ""]
+        if any("no card" in said for said in result["steps"].values()) and "slowest_ms" in result["figures"]:
+            out += ["There was no card. The run's own question for one then holds the loop for about 1.4 seconds, "
+                    "so the slowest frame may be that: compare it only with another run without a card.", ""]
     order = ("broken", "worse", "not tried", "better", "new", "same")
     out += ["| Board | What | Verdict | |", "|---|---|---|---|"]
     for row in sorted(rows, key=lambda r: (order.index(r[2]), r[0])):
