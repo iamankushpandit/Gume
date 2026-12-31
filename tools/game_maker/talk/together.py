@@ -54,9 +54,9 @@ class Together:
         n, step = len(self.items(game)), self.step
         more = "next" if self.enough(game) else "more"
         if self.part == "choose" and step == "ask":
-            return ("ours_ask_first", {}) if not n else ("ours_ask_" + more, {"n": n})
+            return ("ours_ask_first", {}) if not n else ("ours_ask_" + more, {"n": "%d question%s" % (n, "" if n == 1 else "s")})
         if self.part == "cards" and step == "a":
-            return ("ours_a_first", {}) if not n else ("ours_a_" + more, {"n": n})
+            return ("ours_a_first", {}) if not n else ("ours_a_" + more, {"n": "%d pair%s" % (n, "" if n == 1 else "s")})
         if step == "thing":
             return "ours_thing", {"place": self.places[self._place(game)]}
         return "ours_" + step, {}
