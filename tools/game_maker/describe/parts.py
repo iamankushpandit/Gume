@@ -36,13 +36,15 @@ FINISHES = {"choose", "trace", "board", "cards", "story", "sort"}
 
 # How a thing can be met, by the way the player steers. A thing that cannot be
 # met does nothing: a still one is out of reach of a player who only goes from
-# side to side along the foot of the screen.
+# side to side along the foot of the screen. Things lie on the ground only
+# where there is one: under a player who jumps.
+JUMP = "tap to jump"
 MEETS = {"side to side": {"falls", "rises", "chases"}, "follow finger": {"still", "falls", "rises", "across", "chases"},
-         "tap to rise": {"across", "chases"}}
+         "tap to rise": {"across", "chases"}, JUMP: {"along", "across"}}
 STEERS = {"side to side": "goes from side to side", "follow finger": "follows a finger",
-          "tap to rise": "rises at a tap"}
+          "tap to rise": "rises at a tap", JUMP: "jumps at a tap"}
 MOVES = {"player": "is the player", "still": "stands still", "falls": "falls", "rises": "rises", "across": "goes across",
-         "chases": "chases the player"}
+         "chases": "chases the player", "along": "comes along the ground"}
 
 
 def of(game):
@@ -57,8 +59,13 @@ HURTS = ("a thing that hurts", "a danger on the board", "a thing that must not g
 
 
 def gives(thing, what):
-    """Does this thing give a point or a power, touched or hit?"""
-    return what in (thing["touch"], thing.get("hit"))
+    """Does this thing give a point or a power: touched, hit, or jumped over?"""
+    return what in (thing["touch"], thing.get("hit"), thing.get("away"))
+
+
+def comes(steer, touch="point"):
+    """How a thing had better move, to be met by a player who steers so."""
+    return "across" if steer == "tap to rise" or steer == JUMP and touch != "life" else "along" if steer == JUMP else "falls"
 
 
 def takes_hearts(game):

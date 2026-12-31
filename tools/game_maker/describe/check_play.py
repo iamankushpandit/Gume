@@ -14,14 +14,13 @@ be told apart, and that it holds what it says it holds. check.py runs these."""
 import re
 
 from . import colours, parts, pictures, ready, strokes
-from .check_parts import Fault
+from .check_parts import TOLD, Fault
 from .words import place, up
 
 SOON = 10              # seconds: a clock shorter than this is over before anybody has looked
 CROWD = 12             # things that hurt, by how big they are, across a screen of 20
 # The least seconds one of each takes somebody quick.
 TAKES = {"choose": 2, "sort": 2, "trace": 2, "cards": 3, "move": 1, "beat": 0.5}
-TOLD = 1.5             # contrast below which a colour is lost on its ground
 
 
 def faults(game):
@@ -34,11 +33,15 @@ def faults(game):
 def _by_itself(game):
     """Things that win for the player, or that nobody could get past."""
     out, things, n = [], game["move"]["things"], game["numbers"]
+    danger = any(t["moves"] == "along" and t["touch"] == "life" for t in things)
     for i, t in enumerate(things):
         if t["moves"] == "chases" and t["touch"] in ("point", "win", "power"):
             out.append(Fault("/move/things/%d/moves" % i, "%s comes after the player, so it is caught without doing anything."
-                             % t["name"], [{"set": "/move/things/%d/moves" % i, "to":
-                                            "across" if game["move"]["steer"] == "tap to rise" else "falls"}]))
+                             % t["name"], [{"set": "/move/things/%d/moves" % i, "to": parts.comes(game["move"]["steer"])}]))
+        elif t["moves"] == "along" and (t["touch"] in ("point", "power") and not danger or
+                                        t["touch"] == "win" and not (danger and t.get("rare"))):
+            out.append(Fault("/move/things/%d/moves" % i, "%s comes along the ground to the player, so it is caught without doing anything."
+                             % t["name"], [{"set": "/move/things/%d/moves" % i, "to": "across"}]))
     hurt = [(i, t) for i, t in enumerate(things) if t["touch"] == "life"]
     if sum(t["many"] * t.get("big", 1) for _i, t in hurt) > CROWD:
         out.append(Fault("/move/things", "There is so much that hurts that nobody could get past it.",

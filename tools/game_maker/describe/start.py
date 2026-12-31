@@ -10,7 +10,8 @@
 """A whole game to begin with, for any part, from the few words that are known.
 
     game(main, also, title=, player=, others=[{"name", "is"}], topic=, words=,
-         numbers={"lives": 5}, tables=[6, 7], examples=["b", "d"], by=)
+         numbers={"lives": 5}, tables=[6, 7], examples=["b", "d"], by=,
+         steer="tap to jump")
 
 What nobody has said yet is something that works: the game this gives passes
 check.py as it is, can be played at once and is what every question of the talk
@@ -92,6 +93,23 @@ def _own_letters(examples, words):
     return {"hand": hand, "guide": "dots", "care": 2, "round": min(5, len(found)), "items": [{"glyph": g} for g in found]} if found else None
 
 
+JUMPS = ("Tap to jump.", "Jump over what comes along the ground.")
+
+
+def _jump(cast):
+    """The player on the ground, what to jump over, and good things in the air."""
+    if not any(c[2] == "bad" for c in cast):
+        cast = cast[:1] + [("Puddle", "puddle", "bad") if "puddle" not in [c[1] for c in cast] else ("Rock", "rock", "bad")] + \
+            cast[1:]
+    how = {"good": ("across", "point", 1), "bad": ("along", "life", 2), "place": ("along", "win", 1)}
+    things = [{"name": cast[0][0], "picture": cast[0][1], "moves": "player", "touch": "nothing", "many": 1, "big": 2}]
+    for name, pic, what in cast[1:6]:
+        moves, touch, many = how[what]
+        things.append(dict({"name": name, "picture": pic, "moves": moves, "touch": touch, "many": many, "big": 2 if what == "bad" else 1},
+                           **({"away": "point"} if what == "bad" else {"rare": True} if what == "place" else {})))
+    return {"steer": parts.JUMP, "ground": "leaf", "things": things}
+
+
 def _move(cast):
     how = {"good": ("falls", "point", 3), "bad": ("falls", "life", 2), "place": ("still", "win", 1)}
     things = [{"name": cast[0][0], "picture": cast[0][1], "moves": "player", "touch": "nothing", "many": 1, "big": 2}]
@@ -157,10 +175,11 @@ def _seen(block):
     return [name for path, name in check.strings(block) if path.rsplit("/", 1)[1] in ("picture", "a_picture", "b_picture")]
 
 
-def game(main, also=(), title="", player="", others=(), topic="", words="", by="model", numbers=None, tables=(), examples=()):
+def game(main, also=(), title="", player="", others=(), topic="", words="", by="model", numbers=None, tables=(), examples=(), steer=None):
     """A game that passes. `words`: what the person said, for the ready sets;
     `by`: who wrote the title and the names. `numbers` are what somebody asked
-    for: one this game cannot have is left as it was."""
+    for: one this game cannot have is left as it was. `steer`: "tap to jump" for
+    a player who jumps over things; any other is a change like the rest."""
     chosen = list(dict.fromkeys([main] + list(also)))[:3]
     cast = _cast(player, others)
     out, used = {}, None
@@ -178,17 +197,18 @@ def game(main, also=(), title="", player="", others=(), topic="", words="", by="
             used = used or mine
             out[part] = copy.deepcopy(mine.blocks[part])
         else:
-            out[part] = {"move": _move, "board": _board, "story": _story}[part](cast) if part != "beat" else \
+            out[part] = {"move": _jump if steer == parts.JUMP else _move, "board": _board, "story": _story}[part](cast) if part != "beat" else \
                 {"pattern": "x...x...x.x.x...", "tempo": 90, "quicken": True}
+    says = JUMPS if main == "move" and steer == parts.JUMP else SAYS[main]
     title = _fit(title, 23)
-    title = title if len(title) > 1 else (used.title if used else SAYS[main][0].rstrip("."))[:23]
+    title = title if len(title) > 1 else (used.title if used else says[0].rstrip("."))[:23]
     asked, numbers = numbers or {}, dict(parts.IDLE)
     uses = set().union(*(parts.USES[p] for p in chosen))
     if "move" in chosen or "beat" in chosen:
         numbers["speed"] = 2
-        if "beat" in chosen or any(t["touch"] == "point" for t in out["move"]["things"]):
+        if "beat" in chosen or any(parts.gives(t, "point") for t in out["move"]["things"]):
             numbers["goal"] = 10 if len(chosen) > 1 else 20
-    game_ = {"braino_game": 1, "id": name_of(title), "title": title, "subtitle": SAYS[main][0], "blurb": SAYS[main][1],
+    game_ = {"braino_game": 1, "id": name_of(title), "title": title, "subtitle": says[0], "blurb": says[1],
              "letters": "plain", "look": {"ground": "night", "ink": "white", "accent": "sun"},
              "parts": {"main": main, "also": chosen[1:]}, "pages": [], "numbers": numbers, "sounds": dict(SOUNDS),
              "pictures": {}, **out, "written_by": {}, "fits": {"how": "yes"}}

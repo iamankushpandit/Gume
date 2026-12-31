@@ -15,12 +15,14 @@ import re
 import unicodedata
 from collections import namedtuple
 
-from . import letters, parts, ready, strokes
+from . import colours, letters, parts, ready, strokes
+from .words import up
 
 # path: where; why: a sentence; fix: edits that settle it, or []; warn: said, not refused.
 Fault = namedtuple("Fault", "path why fix warn", defaults=([], False))
 
 MOST_ON_SCREEN = 24    # what the engine moves at once
+TOLD = 1.5             # contrast below which a colour is lost on its ground
 SUM = re.compile(r"(\d{1,4}) ?([-+x*/]) ?(\d{1,4})(?: ?=)? ?\??")
 
 
@@ -134,13 +136,15 @@ def move(game, block):
             if t["many"] != 1:
                 out.append(Fault(where + "/many", "%s is the player, so there is one." % t["name"],
                                  [{"set": where + "/many", "to": 1}]))
+        elif steer == parts.JUMP or t["moves"] == "along":
+            out += _jumped(steer, t, where)
         elif {t["touch"], t.get("hit", "nothing"), t.get("away", "nothing")} == {"nothing"}:
             out.append(Fault(where + "/touch", "Nothing happens when the player touches %s." % t["name"]))
         elif t["touch"] != "nothing" and t["moves"] not in parts.MEETS[steer]:
             out.append(Fault(where + "/moves", "%s %s, and a player who %s would never meet it."
                              % (t["name"], parts.MOVES[t["moves"]], parts.STEERS[steer]),
-                             [{"set": where + "/moves", "to": "across" if steer == "tap to rise" else "falls"}]))
-    out += _thrown(block, players)
+                             [{"set": where + "/moves", "to": parts.comes(steer)}]))
+    out += _ground(game, block) + _thrown(block, players)
     others = [t for i, t in enumerate(things) if i not in players]
     if game["numbers"]["goal"] and not any(parts.gives(t, "point") for t in others) and len(parts.of(game)) == 1:
         out.append(Fault("/numbers/goal", "%d are needed to win, and nothing in the game counts." % game["numbers"]["goal"],
@@ -151,6 +155,45 @@ def move(game, block):
     if many > MOST_ON_SCREEN:
         out.append(Fault("/move/things", "There are %d things at once, and there is room for %d." % (many, MOST_ON_SCREEN)))
     return out + _twice(things, "/move/things", lambda t: same(t["name"]), lambda t: t["name"])
+
+
+def _ground(game, block):
+    """The ground a player jumps from: there, and seen."""
+    jumps, ground = block["steer"] == parts.JUMP, block.get("ground")
+    behind = game["look"]["ground"]
+    if ground and not jumps:
+        return [Fault("/move/ground", "There is ground only for a player who jumps from it.", [{"remove": "/move/ground"}])]
+    if not jumps or ground and colours.contrast(ground, behind) >= TOLD:
+        return []
+    fix = [{"set": "/move/ground", "to": next(c for c in ("leaf", "tan", "night") if colours.contrast(c, behind) >= TOLD)}]
+    return [Fault("/move/ground", "%s cannot be told from the %s behind it." % (up(ground), behind) if ground else
+                  "A player who jumps needs ground to stand on, and no colour is said for it.", fix)]
+
+
+def _jumped(steer, t, where):
+    """One thing of a game where the player jumps."""
+    name, moves, touch, away = t["name"], t["moves"], t["touch"], t.get("away", "nothing")
+    if steer != parts.JUMP:
+        return [Fault(where + "/moves", "%s comes along the ground, and there is ground only for a player who jumps." % name,
+                      [{"set": where + "/moves", "to": parts.comes(steer)}])]
+    if moves not in parts.MEETS[steer]:
+        return [Fault(where + "/moves", "%s %s, and a player who jumps meets only what comes along the ground or across the air."
+                      % (name, parts.MOVES[moves]), [{"set": where + "/moves", "to": parts.comes(steer, touch)}])]
+    if touch == "wall":
+        return [Fault(where + "/touch", "%s is a wall, and a player who jumps cannot walk round it." % name,
+                      [{"set": where + "/moves", "to": "along"}, {"set": where + "/touch", "to": "life"}])]
+    if moves == "across" and touch == "life":
+        return [Fault(where + "/moves", "%s takes a heart in the air, where a player who has jumped cannot turn away." % name,
+                      [{"set": where + "/moves", "to": "along"}])]
+    if away == "life":
+        return [Fault(where + "/away", "%s takes a heart when it gets by, and with one jump at a time nobody stops them all." % name,
+                      [{"remove": where + "/away"}])]
+    if away == "point" and touch in ("point", "nothing"):
+        return [Fault(where + "/away", "%s gives a point whatever the player does." % name,
+                      [{"remove": where + "/away"}] if touch == "point" else [{"set": where + "/touch", "to": "life"}])]
+    if touch == "nothing":
+        return [Fault(where + "/touch", "Nothing happens when the player touches %s." % name)]
+    return []
 
 
 def _thrown(block, players):
@@ -167,7 +210,10 @@ def _thrown(block, players):
         if t.get("hit", "nothing") != "nothing" and not thrown:
             out.append(Fault(where + "/hit", "%s is to be hit, and the player throws nothing." % t["name"],
                              [{"remove": where + "/hit"}] if t["touch"] != "nothing" else []))
-        if t.get("away") == "life":
+        if t.get("away") == "point" and t["moves"] != "along":
+            out.append(Fault(where + "/away", "%s gives a point when it has been jumped over, and it does not come along the ground."
+                             % t["name"], [{"remove": where + "/away"}]))
+        if t.get("away") == "life" and block["steer"] != parts.JUMP:
             if t["moves"] not in ("falls", "rises", "across"):
                 out.append(Fault(where + "/away", "%s %s, so it never gets away." % (t["name"], parts.MOVES[t["moves"]]),
                                  [{"remove": where + "/away"}]))
@@ -177,9 +223,9 @@ def _thrown(block, players):
         if t.get("rare") and t["many"] != 1:
             out.append(Fault(where + "/many", "%s comes now and then, so one at a time." % t["name"],
                              [{"set": where + "/many", "to": 1}]))
-    if thrown and block["steer"] == "tap to rise":
-        out.append(Fault("/move/throw", "A player who rises at a tap has no tap left to throw with.",
-                         [{"set": "/move/steer", "to": "side to side"}]))
+    if thrown and block["steer"] in ("tap to rise", parts.JUMP):
+        out.append(Fault("/move/throw", "A player who %s has no tap left to throw with." % parts.STEERS[block["steer"]],
+                         [{"set": "/move/steer", "to": "side to side"}] if block["steer"] == "tap to rise" else [{"remove": "/move/throw"}]))
     if thrown and thrown["way"] == "right" and block["steer"] == "side to side":
         out.append(Fault("/move/throw/way", "A player who goes from side to side throws up or down.",
                          [{"set": "/move/throw/way", "to": "down" if "rises" in [t["moves"] for t in things] else "up"}]))
