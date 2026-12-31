@@ -246,8 +246,11 @@ def run(argv, folder, stdin=None):
     said, group = folder.parent / "said.txt", {}
     argv = [str(a) for a in argv]
     if not local.IS_WINDOWS:
+        # The clock below ends it and says so. The kernel's own limit is for a
+        # maker that died meanwhile, and at the same second it sometimes won,
+        # which left an end with no reason given.
         argv = ["/bin/sh", "-c", 'ulimit -c 0; ulimit -t %d; ulimit -v %d 2>/dev/null; exec "$@"'
-                % (SECONDS_MOST, 4 * MEMORY_MOST // 1024), "sh"] + argv
+                % (SECONDS_MOST + 5, 4 * MEMORY_MOST // 1024), "sh"] + argv
         group = {"start_new_session": True}
     with open(said, "wb") as out, open(stdin or os.devnull, "rb") as given:
         proc = subprocess.Popen(argv, stdin=given, stdout=out, stderr=out, cwd=str(folder),
