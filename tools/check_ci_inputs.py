@@ -35,6 +35,10 @@ Markdown, because no job runs it.
 
 It also holds every workflow to actions that run on a Node.js GitHub still
 has (ACTIONS): one that GitHub stops running stops every job that uses it.
+And a change to what every console stands on, its radios and what plays a game
+from a card, starts everything that could show it broken (PLATFORM): by hand,
+because no step names those files, and because a board or an image that is
+left out is skipped, and a skip counts as a pass.
 And no run but a push to main or dev may save the toolchains or the compiled
 objects: a pull request's copy is one only it can read, and at a gigabyte each
 they push out the ones every run reads.
@@ -101,6 +105,31 @@ EXCEPT = {
     ("qemu", "host/CMakeLists.txt"):
         "read for the games a Linux image leaves out, and the ESP32's driver asks about the boards",
 }
+
+# What must be started by a change to the platform, one file at a time, in a
+# pull request. Some of these files are not there yet or will go: the rule is
+# about the place, so that a new file in it is covered from its first day.
+#   boards   every board's build, so the emulator too
+#   linux    the PC build with its host tests, both walks and Android
+#   cards    the RG40XX V's image and both Raspberry Pi's
+PLATFORM = (
+    ("what plays a game from a card", "boards linux cards",
+     ("src/vm/Rv32.cpp", "src/vm/Pages.h", "src/vm/Window.h", "src/wasm/CardCalls.cpp",
+      "src/wasm/WasmApp.cpp", "src/wasm/WasmDraw.cpp", "src/engine/AppRuntimeWasm.cpp",
+      "wasm/braino.h")),
+    ("the radios and sleep", "boards linux cards",
+     ("src/hal/BleBeacon.cpp", "src/hal/BleScanner.h", "src/hal/BoardNetwork.cpp",
+      "src/hal/BoardRadioDuty.cpp", "src/hal/SleepPower.h", "src/hal/RadioRest.h",
+      "src/hal/WifiAway.h", "src/hal/JoinAgain.h", "include/BoardProfile.h")),
+    ("the boards' own half", "boards",
+     ("src/hal/SleepPowerEsp32.cpp", "src/wasm/WasmFilesEsp32.cpp",
+      "src/wasm/WasmStackEsp32.cpp", "partitions.csv")),
+    ("the libraries and the flags", "boards linux", ("platformio.ini",)),
+    ("Linux's and Android's half", "linux cards",
+     ("host/src/HostSleepPower.cpp", "host/cmake/BrainoSources.cmake")),
+    ("the card games and what packs them", "linux",
+     ("tools/pack_card_games.py", "wasm/tapsquare/tapsquare.c", "wasm/likho/likho.c")),
+)
 
 # Tools whose code names files to say something about them, not to read them.
 LISTS = ("tools/envs.py", "tools/card_inputs.py", "tools/third_party.py")
@@ -355,9 +384,29 @@ def saved_caches(texts):
     return problems
 
 
+def platform():
+    """What a change to one file of PLATFORM leaves out and must not."""
+    boards = [env for env, kind in KINDS.items() if kind in envs.FIRMWARE_KINDS]
+    starts = {
+        "boards": (("every board", lambda path: sorted(environments(path)) == sorted(boards)),
+                   ("the emulator", SWITCHES["qemu"])),
+        "linux": (("the PC build and Android", SWITCHES["host"]),
+                  ("both walks, whole",
+                   lambda path: choose_tests.walk([path], LIBRARIES)[0] == choose_tests.ALL)),
+        "cards": (("the RG40XX V's image",
+                   lambda path: card_inputs.matches(card_inputs.PULL_REQUEST_PATHS, path)),
+                  ("the Raspberry Pi's images",
+                   lambda path: card_inputs.matches(card_inputs.PI_PULL_REQUEST_PATHS, path))),
+    }
+    return ["a pull request with %s alone (%s) does not start %s" % (path, what, name)
+            for what, wanted, paths in PLATFORM for path in paths
+            for kind in wanted.split() for name, asks in starts[kind] if not asks(path)]
+
+
 def main():
     used, count = set(), 0
     table, problems = skippable()
+    problems += platform()
     problems += old_actions()
     problems += saved_caches({path: read(path) for path in FILES
                               if path.startswith(".github/workflows/")})

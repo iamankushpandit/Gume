@@ -20,8 +20,8 @@ name: Walk
 # Twice, each a job of the caller's: as the desktop program is built, and
 # with card games on (card-games: true, BRAINO_CARD_GAMES), as every Linux
 # card image is built. The second puts a card game in the walk's apps folder
-# -- wasm/tapsquare/, the starting game the game maker makes, compiled here
-# from its source -- and fails unless the administrator's launcher offers it
+# -- wasm/tapsquare/, the starting game the game maker makes, packed here from
+# its source by the tool that packs a release's -- and fails unless the administrator's launcher offers it
 # and it opens and is left like any other game, and unless Guest's and a
 # player's do not.
 #
@@ -106,14 +106,13 @@ jobs:
             -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
           cmake --build build/walk -j "$(nproc)"
 
-      # As a card holds it: apps/<game>/game.txt and game.wasm.
+      # As a card holds it, and by the tool a release packs it with: what is
+      # walked here is the folder people copy to their card.
       - name: Put a card game in the walk's apps folder
         if: inputs.card-games
         run: |
-          sh wasm/tapsquare/build.sh
-          mkdir -p "$RUNNER_TEMP/apps/tapsquare"
-          cp wasm/tapsquare/game.txt "$RUNNER_TEMP/apps/tapsquare/game.txt"
-          cp wasm/tapsquare/tapsquare.wasm "$RUNNER_TEMP/apps/tapsquare/game.wasm"
+          python3 tools/pack_card_games.py --out "$RUNNER_TEMP/pack"
+          mv "$RUNNER_TEMP/pack/apps" "$RUNNER_TEMP/apps"
 
       # Every screen walked with a remote's keys, the consoles that are not
       # like this PC, what a phone may do, and with card games on the games

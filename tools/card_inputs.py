@@ -278,6 +278,8 @@ CONTENT = (
 #                     what is only the other images', Android's, the browser's
 #                     or CONTENT
 #   src/hal/**, include/**   the interfaces each platform answers
+#   src/vm/**, src/wasm/**, wasm/braino.h   what plays a game from a card: one
+#                     of the images is 32-bit, which no other build here is
 #   the wasm3 patch, and the scripts and the workflow that build an image
 # Every file here is in the longer list above; tools/check_card_inputs.py
 # holds that, and that whatever is only in the longer one is built or read by
@@ -285,7 +287,11 @@ CONTENT = (
 PULL_REQUEST_PATHS = (
     "host/**",
     "src/hal/**",
+    "src/vm/**",
+    "src/wasm/**",
+    "src/engine/AppRuntimeWasm*",
     "include/**",
+    "wasm/braino.h",
     "tools/wasm3_patch.py",
     "tools/card_inputs.py",
     "tools/find_os_base.py",
@@ -303,7 +309,11 @@ PULL_REQUEST_PATHS = (
 PI_PULL_REQUEST_PATHS = (
     "host/**",
     "src/hal/**",
+    "src/vm/**",
+    "src/wasm/**",
+    "src/engine/AppRuntimeWasm*",
     "include/**",
+    "wasm/braino.h",
     "tools/wasm3_patch.py",
     "tools/pi_qemu_smoke.sh",
     "tools/driver_pi.py",
