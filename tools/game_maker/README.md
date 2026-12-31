@@ -467,6 +467,9 @@ And on 2026-12-29, on the same laptop, with the page as it is now:
   tested with stand-ins (`test_talk_live.py`), and `voice/try_parts.py` makes the
   same downloads, checks them and hears and speaks with them in GitHub Actions.
 - **An installed copy has no writing model** and no button that fetches one.
+- **A small ESP32 board plays none of the talking page's games.** The smallest of
+  the examples needs over two and a half times the memory it has
+  (`test_pack.py` prints each); the page says so for every game.
 
 - **The FydeOS installer has not been run on FydeOS or ChromeOS.** WSL's
   Ubuntu and, in Actions, Debian containers are the nearest things here.
