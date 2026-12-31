@@ -84,6 +84,10 @@ class Recursive(Exception):
     pass
 
 
+class Unreadable(Exception):
+    """Good WebAssembly that wasm3 does not read."""
+
+
 class _Reader:
     def __init__(self, data, at, end):
         self.d, self.at, self.end = data, at, end
@@ -300,7 +304,8 @@ def _walk(game, index, depth_of):
                 calls(CALL * FRAME + deep, (callee,) + way, nargs)
         elif op == 0x11:                                # call_indirect
             kind = r.leb()
-            r.leb()
+            if r.byte() > 1:        # wasm3 takes a table's number in one byte
+                raise Unreadable("call_indirect")
             best = (0, ())
             if now is not None:
                 shape = game.types[kind]
@@ -387,6 +392,9 @@ def problem(data):
     except Recursive as why:
         return ("A function of the game calls itself (%s). The console's stack is too small for that: "
                 "use a loop." % why)
+    except Unreadable:
+        return ("No console can read this file: its compiler wrote a call through a pointer to a function "
+                "in a newer way. Compile it with -mcpu=mvp -msign-ext -mmutable-globals.")
     if got["bytes"] <= GAME_DEPTH:
         return None
     return ("The game goes too deep: %s() needs %d bytes of the console's stack and a game may use %d. "
@@ -410,7 +418,7 @@ def main():
             got = measure(data)
             print("%s: %d of %d bytes of stack, in %s%s" % (path, got["bytes"], GAME_DEPTH, got["entry"] or "nothing",
                                                             "".join(" > " + w for w in got["way"])))
-        except Recursive:
+        except (Recursive, Unreadable):
             pass
         if said:
             print("  " + said)

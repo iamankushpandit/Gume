@@ -375,6 +375,22 @@ def test_the_brief_names_only_real_calls():
         assert cue in header, "%s is not in wasm/braino.h" % cue
 
 
+
+def test_a_call_no_console_can_read_is_refused():
+    """The table's number of call_indirect in five bytes, as a newer clang
+    writes it: wasm3 says "LEB encoded value overflow" and plays nothing."""
+    def section(kind, body):
+        return bytes([kind, len(body)]) + body
+
+    def module(table):
+        code = b"\x00\x41\x00\x11\x00" + table + b"\x0b"
+        return b"\0asm\1\0\0\0" + section(1, b"\1\x60\0\0") + section(3, b"\2\0\0") + section(4, b"\1\x70\0\1") \
+            + section(7, b"\1\5frame\0\0") + section(9, b"\1\0\x41\0\x0b\1\1") \
+            + section(10, b"\2" + bytes([len(code)]) + code + b"\2\0\x0b")
+    assert wasm_depth.problem(module(b"\0")) is None
+    assert "No console can read this file" in wasm_depth.problem(module(b"\x80\x80\x80\x80\0"))
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_"):

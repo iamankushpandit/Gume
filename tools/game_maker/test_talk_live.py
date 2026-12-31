@@ -220,6 +220,10 @@ class ATalk(Served):
             self.assertEqual(code, 200)
             self.assertIn(json.loads(game)["move"]["steer"], ("side to side", "follow finger", "tap to rise"))
         self.assertEqual(self.ask("GET", "/api/game/any/pick-9/description.json")[0], 404)
+        # Asked for before it is ready, as a quick page does: waited for.
+        late = self.talk.picks.pop("3")
+        threading.Timer(.3, self.talk.picks.__setitem__, ("3", late)).start()
+        self.assertEqual(self.ask("GET", "/api/game/any/pick-3/description.json")[0], 200)
 
     def test_a_change_undone_and_done_again(self):
         self.whole()

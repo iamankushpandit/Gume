@@ -41,6 +41,11 @@ import wasm_budget     # noqa: E402
 import wasm_depth      # noqa: E402
 
 SOURCE = ROOT / "wasm" / "engine"
+# What wasm3 reads, whichever clang builds it. A newer one's own choice writes
+# the table's number in call_indirect as five bytes, which wasm3 refuses
+# ("LEB encoded value overflow"): every image built with Emscripten's clang was
+# one that no console plays, while Ubuntu's older clang made good ones.
+CPU = ["-mcpu=mvp", "-msign-ext", "-mmutable-globals"]
 PARTS = ("choose", "trace", "move", "board", "cards", "story", "beat", "sort")   # pack.h, BGE_P_*
 SHARED = ("core", "text", "pic", "deck")
 MOST = 3
@@ -80,7 +85,7 @@ class Builder:
         self.clang = clang or os.environ.get("CLANG") or shutil.which("clang")
         if not self.clang:
             raise SystemExit("clang is not here: the engine is built with clang and wasm-ld")
-        self.compile_flags = [f for f in card.FLAGS if not f.startswith("-Wl,")] + ["-std=c17"] + card.WARNINGS
+        self.compile_flags = [f for f in card.FLAGS if not f.startswith("-Wl,")] + CPU + ["-std=c17"] + card.WARNINGS
         self.link_flags = [f for f in card.FLAGS if f.startswith("-Wl,") or f in ("--target=wasm32", "-nostdlib")]
         self.objects = {}
 

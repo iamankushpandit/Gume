@@ -126,6 +126,7 @@ async function open(port) {
           if (m.id) { const w = waiting.get(m.id); waiting.delete(m.id); if (w) m.error ? w.no(Error(w.method + ": " + m.error.message)) : w.ok(m.result); }
           else if (m.method === "Debugger.paused") stack = m.params.callFrames.map(f => `${f.functionName || "?"} ${f.url}:${f.location.lineNumber + 1}:${f.location.columnNumber}`).join("\n    ");
           else if (m.method === "Runtime.exceptionThrown") faults.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+          else if (m.method === "Runtime.consoleAPICalled" && /^(warning|error)$/.test(m.params.type)) console.log("  the page says: " + m.params.args.map(a => a.value ?? a.description).join(" ").slice(0, 400));
           else if (m.method === "Log.entryAdded" && m.params.entry.level === "error") faults.push(m.params.entry.text + " " + (m.params.entry.url || ""));
           else if (m.method === "Network.requestWillBeSent" && !m.params.request.url.startsWith(base) && !/^(data|blob):/.test(m.params.request.url)) others.push(m.params.request.url);
         };

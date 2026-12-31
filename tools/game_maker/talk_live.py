@@ -356,9 +356,19 @@ class Live(Talk):
                 self._files.popitem(last=False)
         return made
 
+    def _picked(self, pick):
+        """The game an answer would make. A question is shown and said before
+        the last of these is ready, so one that belongs to it is waited for:
+        without that its button had no picture on a quick computer."""
+        until = time.monotonic() + 3
+        while pick not in self.picks and time.monotonic() < until \
+                and any(p["id"] == pick for p in (self.talk._put or {}).get("picks", ())):
+            time.sleep(.02)
+        return self.picks.get(pick)
+
     def game_file(self, game, version, name):
         if version.startswith("pick-"):
-            found = self.picks.get(version[5:])
+            found = self._picked(version[5:])
         else:
             found = next((v.game for v in self.talk.table.versions if v.n == int(version)), None)
         if not found:                   # its name may have been changed since: the number is enough
