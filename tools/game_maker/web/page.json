@@ -10,6 +10,7 @@
   "mic_rest": "The talk button rests for this one question. It is back for the next.",
   "type": "Or type it here", "send": "Send",
   "kept": "Nothing you say is kept, and nothing leaves this computer.",
+  "kept_ours": "What you say now goes into the game. Nothing leaves this computer.",
   "heard": "I heard", "fix": "Not what you said? Change it", "cut": "left out",
   "says": "The maker says",
   "not_sure": "Not sure? Tap a picture.",

@@ -29,13 +29,16 @@ $("typed").placeholder = W.type;
 
 /* ---- the turn: what was heard, and what the maker says to it ---- */
 
+// The two are saying the game's own questions: every line goes in as it comes.
+const ours = () => S.state === "asking" && S.question?.id === "ours";
 function heard() {
   const t = S.heard?.text;
   if (!t) return null;
   const marks = (S.heard.marks || []).map(m => m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const bits = t.split(new RegExp(`(█+${marks.length ? "|\\b(?:" + marks.join("|") + ")\\b" : ""})`, "gi"));
   return h("div", {class: "p"}, h("b", {}, W.heard), bits.map((b, i) => !b ? null : b[0] === "█" ? h("span", {class: "cut", role: "img", "aria-label": W.cut}, b) : i % 2 ? h("mark", {}, b) : b),
-    h("button", {type: "button", onclick: () => { $("typed").value = t.includes("█") ? "" : t; $("typed").focus(); }}, W.fix));
+    // Sent again there it would be the next line, not this one mended: "Not that, again" is on the page.
+    ours() ? null : h("button", {type: "button", onclick: () => { $("typed").value = t.includes("█") ? "" : t; $("typed").focus(); }}, W.fix));
 }
 function guess() {
   if (!S.guess?.sure || !["understanding", "asking"].includes(S.state) || S.versions.length > 1) return null;
@@ -45,7 +48,7 @@ const making = () => S.state === "making" && steps.length ? h("ul", {class: "ste
 let shown = [];
 function turn() {
   // Lines that stand stay, so that a screen reader reads only the new one.
-  const el = $("turn"), key = JSON.stringify([S.heard, S.says[0]?.n]);
+  const el = $("turn"), key = JSON.stringify([S.heard, S.says[0]?.n, ours()]);
   if (el.dataset.turn !== key) { el.replaceChildren(...[heard()].filter(Boolean)); el.dataset.turn = key; shown = []; }
   for (const s of S.says) if (!shown.includes(s.n)) { shown.push(s.n); el.append(h("p", {class: "m"}, h("b", {}, W.says), s.text)); }
   el.querySelectorAll(".sure,.steps,.asked").forEach(x => x.remove());
@@ -80,7 +83,7 @@ function picks() {
   const all = q?.picks || [];
   el.className = (S.state === "not understood" && S.n > 1 || S.away > 2) && all.some(p => p.show) ? "large" : ["", "", "two", "", "four"][all.length] || "";
   el.setAttribute("aria-label", q?.text || W.not_sure);
-  el.replaceChildren(...(S.state === "welcome" ? [h("p", {}, W.not_sure)] : S.state === "asking" ? [h("p", {class: "muted"}, W.ask_player)] : []), ...all.map(p => {
+  el.replaceChildren(...(S.state === "welcome" ? [h("p", {}, W.not_sure)] : S.state === "asking" && !ours() ? [h("p", {class: "muted"}, W.ask_player)] : []), ...all.map(p => {
     const look = show(p);
     return h("button", {type: "button", class: "pick" + (look ? "" : " word"), "aria-pressed": "false", onclick: e => {
       if (pressed === q.id) return;
@@ -102,8 +105,8 @@ const ACTIONS = {
   storyboard: () => [button(W.make, make, true)],
   playing: () => [button(W.card, press("card"), true)],
   card: () => [button(W.back, press("back"))],
-  asking: () => [button(W.show_me, press("show me"))],
-  "not understood": () => S.n > 1 ? [] : [button(W.show_me, press("show me"))]
+  asking: () => S.game ? [button(W.show_me, press("show me"))] : [],
+  "not understood": () => S.n > 1 || !S.game ? [] : [button(W.show_me, press("show me"))]
 };
 
 /* ---- a replayed talk says so, and says what to press ---- */
@@ -141,8 +144,9 @@ function draw() {
   if (care) untell();
   turn(); picks();
   redraw($("actions"), (ACTIONS[S.state] || (() => []))());
-  $("new").hidden = !S.game || care;
+  $("new").hidden = !S.game && S.state === "welcome" || care;
   $("kept").hidden = !["welcome", "asking", "understanding"].includes(S.state);
+  $("kept").textContent = ours() ? W.kept_ours : W.kept;
   const rests = S.state === "not understood" && S.n > 1;
   voice.allow(S.replay && !S.hearing ? () => { const t = S.replay.says[0]; if (t) post("/api/talk/text", {text: t.text ?? t}); } : S.hearing, rests);
   board.update(S); adult.update(S); card.update(S);
