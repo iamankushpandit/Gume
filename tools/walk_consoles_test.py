@@ -156,7 +156,7 @@ class Start(Walk):
     def said(self) -> str:
         """Everything drawn since listen(), as one line: a sentence the
         screen wrapped is whole again."""
-        return " ".join(self.c.words)
+        return " ".join(" ".join(self.c.words).split())
 
     def listen(self):
         self.c.words.clear()
@@ -346,6 +346,34 @@ class Start(Walk):
                     "that it listens again, by itself")
         self.not_for_a_player(answer, off, count)
 
+    def give(self, player: str, app: str) -> bool:
+        """The administrator ticks an app in a player's list in Profiles: the
+        console's `game` knows the games alone."""
+        self.be("Admin", admin=True)
+        pencil = self.pencil(player) if self.picker() else None
+        if pencil is None:
+            self.fail(f"no pencil beside {player} ({self.names()})")
+            return False
+        self.choose(pencil)
+        self.edit_pin()
+        self.choose("Games")
+        for _ in range(30):
+            # A tick's box has no words in it: they are beside it, drawn in
+            # the boxes' order, and the last of them before Prev.
+            ticks = sorted((x["b"] for x in self.boxes if not x["n"] and not x["h"]), key=lambda at: at[1])
+            words = self.c.words[:]
+            last = len(words) - 1 - words[::-1].index("Prev") if "Prev" in words else 0
+            rows = words[max(0, last - len(ticks)):last]
+            if app in rows and len(rows) == len(ticks):
+                self.choose(ticks[rows.index(app)])
+                self.home()
+                return True
+            self.listen()
+            if not self.choose("Next") or not self.wait(lambda: "Prev" in self.c.words, 3):
+                break
+        self.fail(f"no {app} in {player}'s list")
+        return False
+
     def not_for_a_player(self, answer: Path, off: str, count):
         """Android's location page leads on to all of its settings, and Nearby
         can be given to any player: Ann reads what is wrong and who can put it
@@ -373,7 +401,9 @@ class Start(Walk):
                 self.choose(f"Sharing: {now}")
                 self.expect(self.wait(lambda: self.find(f"Sharing: {then}") >= 0, 5), True, f"Sharing: {then}")
 
-        self.cable("profile-add Ann", "game 1 nearby on")
+        self.cable("profile-add Ann")
+        if not self.give("Ann", "Nearby"):
+            return
         for player, admin in (("Admin", True), ("Ann", False)):
             answer.write_text("", encoding="utf-8")
             self.be(player, admin=admin)
