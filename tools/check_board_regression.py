@@ -17,7 +17,10 @@ board good would be worse than none. `Pretend` below stands in for a board: it
 answers the console and says what the firmware logs, on a clock of its own.
 A good one must come out clean with every setting as it was; and one that
 loses memory, restarts, stays off its network, stays awake, takes no setting,
-has no card or stops answering must each be named for what it is. What stands
+has no card or stops answering must each be named for what it is. One whose USB
+port holds lines back is a good board, and the report says that of its port. A
+PIN that is refused is sent once, the PIN file stays out of the repository, and
+a port in use is not taken while another one is. What stands
 beside the last version is tried too, and that nothing a console says of
 itself, its network or its PIN gets into the log or the report.
 
@@ -29,6 +32,7 @@ import io
 import os
 import re
 import sys
+import tempfile
 from types import SimpleNamespace
 
 import board_regression as run
@@ -86,7 +90,17 @@ class Pretend:
         self.free, self.opened, self.open = 120000, 0, False
         self.asleep, self.touched, self.logged = False, self.clock.now, self.clock.now
         self.locked, self.dead, self.slept = True, False, 0.0
-        self.offs = 0
+        self.offs, self.commands, self.pins = 0, 0, 0
+        self.hold, self.stuck = False, []
+
+    def put(self, line):
+        """Out of the port, or kept in it until the board writes again."""
+        if self.hold:
+            self.hold = False
+            self.stuck.append(line)
+        else:
+            self.out += self.stuck + [line]
+            self.stuck = []
 
     def say(self, line, after=0.0):
         self.later.append((self.clock.now + after, line))
@@ -97,15 +111,16 @@ class Pretend:
             return
         if now - self.logged >= 30:
             self.logged = now
-            self.out.append("[wdt] up=99s frames=9 worst=21ms heap=%d min=%d ctx='Launcher'"
+            self.put("[wdt] up=99s frames=9 worst=21ms heap=%d min=%d ctx='Launcher'"
                             % (self.free, self.free - 30000))
         if (not self.asleep and self.is_["idle"] == "sleep" and self.fault != "awake"
                 and now - self.touched > float(self.is_["saver"])):
             self.asleep, self.slept = True, now
-            self.out.append("[display] sleep #1 at 5ms")
+            self.put("[display] sleep #1 at 5ms")
             if self.fault != "no network":
                 self.say("[wifi] station stopped", 300)
-        self.out += [line for at, line in self.later if at <= now]
+        for line in [line for at, line in self.later if at <= now]:
+            self.put(line)
         self.later = [(at, line) for at, line in self.later if at > now]
 
     def readline(self):
@@ -120,9 +135,12 @@ class Pretend:
 
     def write(self, text):
         words = text.split()
-        if self.dead:
+        if self.dead or not words:       # the console says nothing to an empty line
             return
+        self.commands += words[0] != "identify"
+        self.hold = self.fault == "holds" and self.commands % 7 == 0 and words[0] != "identify"
         if words[0] == "unlock":
+            self.pins += 1
             self.locked = words[1] != PIN
             self.say("err pin wrong" if self.locked else 'ok unlocked="120"')
         elif words[0] == "lock":
@@ -130,6 +148,8 @@ class Pretend:
             self.say('ok locked="1"')
         elif words[0] == "identify":
             self.say('ok v="1" device="R28T-9F3A2C71" board="E32R28T-1" version="5.17.0+e32r28t1" build="dev @ 1a2b3c4"')
+        elif words[0] == "power":
+            self.say('ok source="gauge" state="%s"' % ("Asleep W" if self.asleep else "Bright 80"))
         elif words[0] == "get":
             self.say('ok key="%s" value="%s" values="..."' % (words[1], self.is_[words[1]]))
         elif self.locked:
@@ -189,11 +209,11 @@ class Pretend:
             self.say('ok running="tapsquare"', 0.2)
 
 
-def tried(fault, only=None):
+def tried(fault, only=None, pin=PIN):
     """(the board, its result, its log) of a run on a board with this fault."""
     pretend, log = Pretend(fault), io.StringIO()
     opts = SimpleNamespace(only=only, commit=None, game="tapsquare", times=50, wifi_times=5, radio_times=10)
-    board = run.Board(pretend, "E32R28T-1", PIN, log, pretend.clock)
+    board = run.Board(pretend, "E32R28T-1", pin, log, pretend.clock)
     return pretend, run.run_board(board, opts, say=lambda *a, **k: None), log.getvalue()
 
 
@@ -208,11 +228,66 @@ FAULTS = (
     ("awake", "sleep", "broken: the panel did not go to sleep"),
     ("no card", "wifi", "not tried: no card"),
     ("no card", "fifty", "not tried: no card"),
-    ("no card", "sleep", "not tried: no card"),
+    ("no card", "sleep", "not tried: it went to sleep by itself; waking was not tried: no card"),
+    ("no card", "long-sleep", "not tried: it went to sleep and put Wi-Fi away; waking was not tried: no card"),
     ("no network", "wifi", "not tried: Wi-Fi was not on"),
     ("no network", "long-sleep", "not tried: Wi-Fi was not put away"),
     ("not given", "fifty", "not tried: the player"),
 )
+
+
+def refused(work, *args):
+    """What a call that must exit says, or None when it does not."""
+    try:
+        work(*args)
+    except SystemExit as why:
+        return str(why)
+    return None
+
+
+def on_the_bench(wrong):
+    """The PIN file and the locks, in a folder of their own."""
+    ways = run.bench.lock_path
+    with tempfile.TemporaryDirectory() as folder:
+        run.bench.lock_path = lambda: os.path.join(folder, "shared", "gume-board.lock")
+        os.mkdir(os.path.join(folder, "shared"))
+        try:
+            with tempfile.TemporaryDirectory() as apart:
+                path = os.path.join(apart, "pins.txt")
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write("# mine\ncom8 %s\n* 0000\n" % PIN)
+                if run.pins(path, ["COM8", "COM9"]) != {"COM8": PIN, "COM9": "0000"}:
+                    wrong.append("the PIN file is not read as a line a port")
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write("COM8 %s\n" % PIN)
+                if "COM9" not in (refused(run.pins, path, ["COM9"]) or ""):
+                    wrong.append("a port the PIN file leaves out is not said")
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write("COM8 %s7\n" % PIN)
+                said = refused(run.pins, path, ["COM8"])
+                if said is None or PIN in said:
+                    wrong.append("a bad line of the PIN file is taken, or printed")
+            for inside in (os.path.join(ROOT, "README.md"), os.path.join(folder, "pins.txt")):
+                if "inside the repository" not in (refused(run.pins, inside, ["COM8"]) or ""):
+                    wrong.append("a PIN file inside the repository is read")
+
+            def take(*ports):
+                with run.bench.port_locks(ports, "test"):
+                    pass
+            with run.board_lock():               # somebody builds
+                if refused(take, "COM8"):
+                    wrong.append("a build elsewhere keeps a board from being read")
+                if refused(lambda: run.board_lock().__enter__()) is None:
+                    wrong.append("two write a build at once")
+            with run.bench.port_locks(["COM8"], "test"):
+                if refused(take, "COM9"):
+                    wrong.append("one port in use keeps another from being read")
+                if refused(take, "COM7", "COM8") is None:
+                    wrong.append("a port in use is taken")
+            if os.listdir(os.path.join(folder, "shared")):
+                wrong.append("a lock is left behind")
+        finally:
+            run.bench.lock_path = ways
 
 
 def read(path):
@@ -254,6 +329,15 @@ def main():
                          % (fault, {k: v for k, v in pretend.is_.items() if v != pretend.was[k]}))
         if not pretend.dead and not pretend.locked:
             wrong.append("a board with %r is left unlocked" % fault)
+    pretend, held, _ = tried("holds")
+    if any(said != "ok" for said in held["steps"].values()) or not held["held"]:
+        wrong.append("a good board whose port holds lines back is not good: %s" % held)
+    if "held a line back" not in run.report({"b": held}, {"b": good})[0] or good["held"]:
+        wrong.append("the report does not say that a port held a line back, or says it of one that did not")
+    pretend, result, _ = tried(None, pin="0001")
+    if pretend.pins != 1 or "not tried: the PIN" not in result["steps"]["settings"]:
+        wrong.append("a PIN that is refused is sent %d times: three lock the console" % pretend.pins)
+    on_the_bench(wrong)
     _, stalls, _ = tried("stalls")
     if run.report({"b": stalls}, {"b": good})[1]:
         wrong.append("a loop that stood still, and did not before, is not worse")

@@ -323,9 +323,10 @@ def main():
                                                time.strftime("%Y-%m-%dT%H:%M:%S")))
     failures = 0
     try:
-        for port, reply in targets:
-            print("\n=== %s  %s  %s" % (port, reply.get("board"), reply.get("device")))
-            failures += configure(port, cfg, pin)
+        with ib.port_locks([port for port, _ in targets], "configure"):
+            for port, reply in targets:
+                print("\n=== %s  %s  %s" % (port, reply.get("board"), reply.get("device")))
+                failures += configure(port, cfg, pin)
     finally:
         if lock and os.path.exists(lock):
             os.remove(lock)
