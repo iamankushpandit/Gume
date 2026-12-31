@@ -56,6 +56,20 @@ def test_the_engine_that_reports_home_is_not_raised():
     assert ort["version"].startswith("1.28."), "read what it sends first (piper_child.py)"
 
 
+def test_everybody_is_credited():
+    sys.path.insert(0, str(HERE.parent))
+    import third_party
+    notice = " ".join((HERE.parent.parent / "NOTICE.md").read_text(encoding="utf-8").split())
+    notice = notice[notice.index("**The game maker fetches"):]
+    called = {"Whisper base, 5-bit": "**Whisper**'s base model"}
+    for name, version, _licence, _by in third_party.maker_fetches():
+        if name.startswith("Piper voice"):
+            assert name.split(",")[0].split()[-1] in notice, name
+            continue
+        assert called.get(name, name) in notice, "NOTICE.md does not name " + name
+        assert name in called or version in notice, "NOTICE.md has another version of " + name
+
+
 def packed(name):
     """A small archive under the name a real one has."""
     out = io.BytesIO()

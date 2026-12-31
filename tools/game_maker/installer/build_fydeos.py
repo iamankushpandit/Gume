@@ -74,7 +74,7 @@ def python_pin():
     return release, ver
 
 
-def payload(ref, version, commit, when):
+def payload(ref, version, commit, when, platform="fydeos"):
     """The repository at ref, without build.LEFT_OUT, plus the marker, as one
     .tar.gz. Read from git's own tar, so every file keeps the mode git has for
     it whatever this computer's file system can hold."""
@@ -82,7 +82,7 @@ def payload(ref, version, commit, when):
     tree = subprocess.run(["git", "archive", "--format=tar", ref, "--", *spec], cwd=ROOT,
                           capture_output=True, check=True).stdout
     release, py_ver = python_pin()
-    marker = json.dumps({"version": version, "commit": commit, "platform": "fydeos",
+    marker = json.dumps({"version": version, "commit": commit, "platform": platform,
                          "python": "%s+%s" % (py_ver, release)}, indent=1).encode() + b"\n"
     out = io.BytesIO()
     count = 0

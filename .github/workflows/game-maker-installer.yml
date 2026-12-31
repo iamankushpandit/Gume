@@ -262,6 +262,29 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The package for people who have Node: built, then installed, started,
+  # updated and uninstalled with npx, npm offline and the pinned Python
+  # fetched. It is published nowhere, and package.json says "private".
+  npm:
+    if: ${{ !inputs.held-back }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, windows-2022]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Use the package with npx
+        run: python -B tools/game_maker/test_npm.py --fetch
+
   # What either installer's first start fetches, run where a player would.
   parts:
     if: ${{ !inputs.held-back }}
