@@ -100,6 +100,7 @@ class Player:
                 self.kinds.append(kind)
                 if kind in ended or VICTORY in self.heard or GAME_OVER in self.heard:
                     return ended.get(kind, kind), self.r.now / 1000
+                self.r.frames(30)                       # a page takes no press at first
                 self.press(self.r.buttons()[-1].middle())
                 continue
             part = self.parts[self.kinds.count("between") % len(self.parts)]
@@ -288,6 +289,22 @@ def every_game_that_can_be_lost_is():
             how, seconds = Player(name, SHAPES[0], good=0).play()
             print("  %-15s %s after %.1f s" % (name, how, seconds))
             assert how == "lost" and seconds > 3, (name, how, seconds)
+
+
+def a_press_meant_for_the_game_is_not_the_pages():
+    """Pressing on as the last page comes up does not start the game again unseen."""
+    p = Player("drumbeat", SHAPES[0], good=0)
+    p.frame()
+    p.press(p.r.buttons()[0].middle())
+    while p.page() != "lost":
+        p.at_beat()
+    again = p.r.buttons()[-1].middle()
+    for _ in range(4):
+        p.press(again)
+        assert p.page() == "lost"
+    p.r.frames(30)
+    p.press(again)
+    assert p.page() is None, p.r.lines()
 
 
 def nobody_playing_is_not_a_quick_end():

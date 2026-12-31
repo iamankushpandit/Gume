@@ -112,10 +112,16 @@ class Screen:
         if self.keys:
             if not last:
                 self.key(luck.choice(("left", "right", "up", "down")))
+                self.look()
+                if self.page():
+                    return
             self.key("a")
             self.look()
             return
         stops = self.stops()
+        self.look()
+        if not last and self.page():
+            return                    # it came up meanwhile, and is to be seen before it is pressed
         self.press(stops[-1] if last else luck.choice(stops)) if stops else self.look()
 
     def mark(self):

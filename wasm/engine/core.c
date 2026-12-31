@@ -20,6 +20,7 @@
 #define FOOT 40             /* a row of buttons */
 #define PAUSE 700           /* how long an answer stands before what follows */
 #define PAGE_STANDS 1600    /* a page with no button goes on by itself */
+#define PRESS_AFTER 500     /* and one that came up in play takes no press before this */
 
 /* What follows the pause. */
 enum { NOTHING, GO_ON, SHOW_RIGHT, SHOW_WRONG, ROUND_OVER, LOST };
@@ -350,11 +351,15 @@ static void go(int32_t where) {
     }
 }
 
+/* A page that came up in the middle of play takes no press at first: one meant
+ * for the game would be Again, and the page never seen. */
 static void page_frame(void) {
-    int32_t where = button_pressed(page);
+    int32_t where;
+    if (wait > 0) wait -= bge.dt;
+    if (wait > PAGE_STANDS - PRESS_AFTER && page->kind != BGE_START) return;
+    where = button_pressed(page);
     if (where < 0 && !page->button[0].label) {
-        wait -= bge.dt;
-        if (bge.tap || (wait < 0 && page->kind != BGE_START && page->kind < BGE_END)) where = BGE_GO_PLAY;
+        if (bge.tap || (wait <= 0 && page->kind != BGE_START && page->kind < BGE_END)) where = BGE_GO_PLAY;
     }
     if (where < 0) return;
     braino_sound(BRAINO_SELECT);
