@@ -39,7 +39,7 @@ from test_engine import Player    # noqa: E402
 
 RUNS = (("lying", "320x240", "horizontal", False), ("upright", "320x240", "vertical", False),
         ("large", "960x600", "horizontal", False), ("keys", "320x240", "horizontal", True))
-SECONDS = 240
+SECONDS = 480
 CARD = 5             # games on one card; a console lists no more than eight (WasmFiles::MAX_FOUND)
 
 
@@ -134,7 +134,8 @@ class Screen:
     def press_any(self, luck, last=False):
         """One of the buttons there are; with keys, the one an arrow leads to."""
         if self.keys:
-            self.key("down" if last else luck.choice(("left", "right", "up", "down")))
+            for _ in range(1 if last else luck.randint(1, 4)):
+                self.key("down" if last else luck.choice(("left", "right", "up", "down")))
             for _ in range(5):
                 if self.on_the_game():
                     break
