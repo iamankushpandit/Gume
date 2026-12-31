@@ -48,7 +48,7 @@ void restoreClock() {
 namespace {
 std::atomic<uint32_t> refused_{0};
 
-/* The three the core does not ask again after (WiFiGeneric.cpp,
+/* The one the core does not ask again after (WiFiGeneric.cpp,
  * _isReconnectableReason()). After any other it does so itself, and a second
  * voice would only break off its try. */
 void countRefusals() {
@@ -56,10 +56,7 @@ void countRefusals() {
     if (listening) return;
     listening = true;
     WiFi.onEvent([](arduino_event_id_t, arduino_event_info_t info) {
-        const uint8_t why = info.wifi_sta_disconnected.reason;
-        if (why == WIFI_REASON_AUTH_FAIL || why == WIFI_REASON_ASSOC_FAIL || why == WIFI_REASON_CONNECTION_FAIL) {
-            refused_.fetch_add(1);
-        }
+        if (info.wifi_sta_disconnected.reason == WIFI_REASON_AUTH_FAIL) refused_.fetch_add(1);
     }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
 }
 }  // namespace

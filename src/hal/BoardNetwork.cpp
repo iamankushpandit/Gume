@@ -155,9 +155,8 @@ void Board::clearWifiCredentials() {
  * network outlives this one -- and the setup that came next said "No network
  * yet" of a console that was connected.
  *
- * The station stays up: disconnect(true, ...) takes the driver down, and
- * beside a live Bluetooth controller that is the teardown that has panicked
- * this device (BleBeacon.cpp). The second argument has the driver drop the
+ * The station stays up: disconnect(true, ...) takes the driver down with no
+ * rest after the stop (RadioRest.h). The second argument has the driver drop the
  * name and the password it holds. On a computer, whose Wi-Fi is the system's,
  * HostWifiOs gives up a join of ours and leaves the link alone. */
 void Board::leaveWifi() {
@@ -255,6 +254,7 @@ bool Board::mayAskInternet() {
 void Board::stopTimeSync() {
     if (sntp_enabled()) sntp_stop();
     sntpConfigured_ = false;
+    joinAgain_.stop();   // only the time wanted the network
     timeSyncState_ = TimeSyncState::Idle;
     lastSyncAttemptMs_ = 0;
 }
@@ -573,12 +573,33 @@ void Board::beginTimeSync() {
     timeSyncState_ = TimeSyncState::Connecting;
 }
 
+/* THE WI-FI SCREEN'S SCAN STARTS FROM A STATION JUST STARTED. Stopped, a rest,
+ * the driver down, a rest, and up again (RadioRest.h). Stopping it stops the
+ * time client too, so it counts as not set up: left as it was, a console that
+ * had looked for networks once never asked for the time again. Where an
+ * operating system has the radio its own scan sees to it, and a station
+ * stopped here would only be a link lost. */
+void Board::freshStation() {
+    WiFi.persistent(false);
+    if (SleepPower::joinNeedsAskingAgain()) {
+        joinAgain_.stop();
+        sntpConfigured_ = false;
+        if (SleepPower::stopStation()) delay(RadioRest::REST_MS);
+    }
+    WiFi.mode(WIFI_OFF);
+    delay(RadioRest::REST_MS);
+    /* The station restarts here, and a restart is where the core hands the
+     * interface its name. */
+    applyWifiHostname();
+    WiFi.mode(WIFI_STA);
+}
+
 void Board::joinChosenNetwork() {
-    timeSyncState_ = TimeSyncState::Idle;   // so that the wake below joins nothing itself
+    timeSyncState_ = TimeSyncState::Idle;
     lastSyncAttemptMs_ = 0;
     if (wifiResting()) {
         if (!RadioDuty::stationOnDemand()) return;
-        wakeWifi(WifiAway::Any);
+        startStationAgain(WifiAway::Any);
     }
     const uint32_t now = millis();
     radioUpSinceMs_ = now;
@@ -982,8 +1003,8 @@ void Board::putWifiAwayNow() {
     }
 }
 
-void Board::wakeWifi(WifiAway::Why why) {
-    if (!wifiAway_.over(why)) return;
+bool Board::startStationAgain(WifiAway::Why why) {
+    if (!wifiAway_.over(why)) return false;
     lastWifiBeginMs_ = 0;
     {
         /* A station that was stopped goes back on the air, whichever step it
@@ -996,6 +1017,11 @@ void Board::wakeWifi(WifiAway::Why why) {
         if (!started) Serial.println("[wifi] station did not start");
     }
     logNetworkActivity("WiFi started");
+    return true;
+}
+
+void Board::wakeWifi(WifiAway::Why why) {
+    if (!startStationAgain(why)) return;
     if (timeSyncState_ != TimeSyncState::Synced) {
         timeSyncState_ = TimeSyncState::Idle;
         lastSyncAttemptMs_ = 0;

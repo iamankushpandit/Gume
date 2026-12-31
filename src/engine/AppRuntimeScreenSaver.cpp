@@ -205,8 +205,7 @@ void BrainoApp::exitScreenSaver() {
  * up. It used to open its game under whatever was covering the screens. On a
  * console asleep the game ran behind a dark panel, at the lowered clock, and
  * where the sleep had already stopped the Wi-Fi station nothing started it
- * again: a card game puts back only a station it stopped itself, and the wake
- * that would have started this one never came. Over the saver and the lock
+ * again: the wake that would have never came. Over the saver and the lock
  * screen it was a way round the hold.
  *
  * So the way out of each is the one a touch takes, with all that goes with

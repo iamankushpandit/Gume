@@ -832,8 +832,10 @@ after the stop it logs `timeout when WiFi un-init, type=4` and loses 48 bytes
 each time, because its timer for sharing the antenna is still running; with
 100 ms between, 200 of 200 rounds were clean, 50 ms was not enough. The first
 step is `restWifi()`'s, the second `tickTimeSync()`'s a rest later. Only a card
-game waits for it (`putWifiAwayNow()`), under its opening screen. `runScan()`
-on the Wi-Fi screen takes the same two steps. What the driver takes and gives
+game waits for it (`putWifiAwayNow()`), under its opening screen. `freshStation()`,
+for the scan on the Wi-Fi screen, takes the same two steps and rests again
+before the start; it marks the time client as not set up, because stopping the
+station stops it. What the driver takes and gives
 back is counted out of the screens' heap comparison
 (`Watchdog::heldOutsideScreens()`).
 

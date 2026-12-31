@@ -14,8 +14,6 @@
 #include "hal/Board.h"
 #include "hal/Clock.h"
 #include "hal/PhoneLink.h"
-#include "hal/RadioRest.h"
-#include "hal/SleepPower.h"
 #include "ui/Lang.h"
 #include "hal/Watchdog.h"
 
@@ -77,7 +75,7 @@ void WifiApp::end(GameHost& host) {
     board.holdWifi(false);   // RadioDuty: the scan and join are done
 }
 
-void WifiApp::runScan() {
+void WifiApp::runScan(Board& board) {
     /* THIS BLOCKS FOR ABOUT FOUR AND A HALF SECONDS, ON PURPOSE.
      *
      * A 300ms-per-channel active scan is roughly four seconds, and the mode
@@ -97,14 +95,7 @@ void WifiApp::runScan() {
      * take one. This is the last place that blocked for seconds without it. */
     const Watchdog::Pause wdtPause;
 
-    WiFi.persistent(false);
-    /* Stopped, a rest, and only then the driver down (RadioRest.h). */
-    if (SleepPower::stopStation()) delay(RadioRest::REST_MS);
-    WiFi.mode(WIFI_OFF);
-    /* The station restarts here, and a restart is where the core hands the
-     * interface its name. See Board::applyWifiHostname(). */
-    Board::applyWifiHostname();
-    WiFi.mode(WIFI_STA);
+    board.freshStation();
 
     /* MODEM SLEEP MUST STAY ON WHILE THE BLUETOOTH CONTROLLER IS UP.
      *
@@ -192,12 +183,12 @@ void WifiApp::runScan() {
     markFullDirty();
 }
 
-void WifiApp::checkScan() {
+void WifiApp::checkScan(Board& board) {
     // Runs one tick after startScan(), so the "Scanning..." screen is visible
     // before we block.
     if (scanPending_) {
         scanPending_ = false;
-        runScan();
+        runScan(board);
     }
 }
 

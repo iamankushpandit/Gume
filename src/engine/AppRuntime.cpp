@@ -238,8 +238,8 @@ void BrainoApp::loop() {
      * below, so it is asked here as last frame left it; the release it
      * makes is seen a frame late, which is one frame of a second. */
     board_.tickLevels(nowMs, LevelSlide::pressing(rawTouch.down, selectorPressing()));
-    /* Releases the BLE controller once Wi-Fi is down, when switching the
-     * beacon off had to leave it up to avoid a coexistence-teardown panic. */
+    /* Gives the BLE controller back a rest after the beacon was switched off
+     * (RadioRest.h). */
     BleBeacon::tickRadio();
     board_.tickAudio();
     NearbyPlay::tick(board_);

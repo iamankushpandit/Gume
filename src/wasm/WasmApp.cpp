@@ -565,17 +565,15 @@ void WasmApp::start(AppContext& host) {
     logLine("---- %s.wasm, runtime wasm3 %s, area %dx%d", open_, M3_VERSION, run.aw, run.ah);
     logHeap("before load");
     /* No game can reach the internet, and the memory Wi-Fi holds is the game's:
-     * away until it closes, whatever covers it meanwhile (WifiAway.h). The
-     * tenth of a second this waits is under the opening screen. */
+     * away until it closes, whatever covers it meanwhile (WifiAway.h). It
+     * takes a quarter of a second, under the opening screen. */
     Board& board = static_cast<GameHost&>(host).board();
     board.restWifi(WifiAway::CardGame);
     board.putWifiAwayNow();
     logHeap("wifi away");
     readBest();
     /* The stack first, while the heap still has its one large block. How
-     * much is WasmDepth::stackFor()'s, by what is free now: with the Wi-Fi
-     * station away (above) and the file freed once it is
-     * compiled, the 4-inch board has about 39 to 47 KB here. */
+     * much is WasmDepth::stackFor()'s, by what is free now, Wi-Fi away. */
     uint32_t nativeStack = 0;
     for (uint32_t want = nativeStack_ ? nativeStack_ : WasmDepth::stackFor(ESP.getFreeHeap());
          want >= WasmDepth::STACK_MIN && !nativeStack; want -= 1024) {
