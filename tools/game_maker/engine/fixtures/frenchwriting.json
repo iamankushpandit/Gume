@@ -1,0 +1,314 @@
+{
+ "braino_game": 1,
+ "letters": "latin",
+ "id": "frenchwriting",
+ "title": "French Writing",
+ "subtitle": "Trace the letters.",
+ "blurb": "Trace small letters and accents, each with a word.",
+ "look": {
+  "ground": "sand",
+  "ink": "ink",
+  "accent": "blue"
+ },
+ "parts": {
+  "main": "trace",
+  "also": []
+ },
+ "pages": [
+  {
+   "kind": "start",
+   "picture": "plane",
+   "words": [
+    "French Writing",
+    "a b c é ç"
+   ],
+   "buttons": [
+    {
+     "label": "Start",
+     "goes": "play"
+    }
+   ]
+  },
+  {
+   "kind": "play",
+   "words": [
+    "Follow the dots"
+   ],
+   "buttons": []
+  },
+  {
+   "kind": "right",
+   "words": [
+    "Bravo !"
+   ],
+   "buttons": [
+    {
+     "label": "Next",
+     "goes": "play"
+    }
+   ]
+  },
+  {
+   "kind": "end",
+   "words": [
+    "Bravo !",
+    "{score} letters traced"
+   ],
+   "buttons": [
+    {
+     "label": "Again",
+     "goes": "again"
+    }
+   ]
+  }
+ ],
+ "numbers": {
+  "lives": 0,
+  "seconds": 0,
+  "goal": 0,
+  "stages": 1,
+  "speed": 1,
+  "harder": "none"
+ },
+ "sounds": {
+  "good": "correct",
+  "bad": "wrong",
+  "win": "victory",
+  "lose": "game over"
+ },
+ "pictures": {
+  "plane": {
+   "grid": [
+    "................",
+    "................",
+    "................",
+    ".f.......2......",
+    ".ff......22.....",
+    ".222......22....",
+    ".2222222222222..",
+    "2222222222299222",
+    ".222222222222222",
+    "....222222222...",
+    ".......222......",
+    "......222.......",
+    ".....222........",
+    "................",
+    "................",
+    "................"
+   ]
+  },
+  "ball": {
+   "grid": [
+    "................",
+    ".....55555......",
+    "....5555555.....",
+    "...555255555....",
+    "...552555555....",
+    "...552555555....",
+    "...555555555....",
+    "...555555555....",
+    "....5555555.....",
+    ".....55555......",
+    "......555.......",
+    ".......f........",
+    "......f.........",
+    ".......f........",
+    "........f.......",
+    "................"
+   ]
+  },
+  "sun": {
+   "grid": [
+    "................",
+    ".......3........",
+    "..3....3....3...",
+    "...3.......3....",
+    ".....33333......",
+    "....3333333.....",
+    "...333333333....",
+    "33.333333333.33.",
+    "...333333333....",
+    "....3333333.....",
+    ".....33333......",
+    "...3.......3....",
+    "..3....3....3...",
+    ".......3........",
+    "................",
+    "................"
+   ]
+  },
+  "star": {
+   "grid": [
+    "................",
+    ".......33.......",
+    ".......33.......",
+    "......3333......",
+    "......3333......",
+    "3333333333333333",
+    ".33333333333333.",
+    "..333333333333..",
+    "...3333333333...",
+    "....33333333....",
+    "....33333333....",
+    "...3333..3333...",
+    "...333....333...",
+    "..33........33..",
+    "................",
+    "................"
+   ]
+  }
+ },
+ "trace": {
+  "hand": "cursive",
+  "guide": "dots",
+  "care": 1,
+  "round": 5,
+  "items": [
+   {
+    "glyph": "a",
+    "word": "avion",
+    "picture": "plane"
+   },
+   {
+    "glyph": "b",
+    "word": "ballon",
+    "picture": "ball"
+   },
+   {
+    "glyph": "c",
+    "word": "chat"
+   },
+   {
+    "glyph": "d",
+    "word": "dauphin"
+   },
+   {
+    "glyph": "e",
+    "word": "escargot"
+   },
+   {
+    "glyph": "f",
+    "word": "fleur"
+   },
+   {
+    "glyph": "g",
+    "word": "gâteau"
+   },
+   {
+    "glyph": "h",
+    "word": "hibou"
+   },
+   {
+    "glyph": "i",
+    "word": "igloo"
+   },
+   {
+    "glyph": "j",
+    "word": "jardin"
+   },
+   {
+    "glyph": "k",
+    "word": "koala"
+   },
+   {
+    "glyph": "l",
+    "word": "lune"
+   },
+   {
+    "glyph": "m",
+    "word": "maison"
+   },
+   {
+    "glyph": "n",
+    "word": "nuage"
+   },
+   {
+    "glyph": "o",
+    "word": "oiseau"
+   },
+   {
+    "glyph": "p",
+    "word": "pomme"
+   },
+   {
+    "glyph": "q",
+    "word": "quatre"
+   },
+   {
+    "glyph": "r",
+    "word": "robot"
+   },
+   {
+    "glyph": "s",
+    "word": "soleil",
+    "picture": "sun"
+   },
+   {
+    "glyph": "t",
+    "word": "tortue"
+   },
+   {
+    "glyph": "u",
+    "word": "usine"
+   },
+   {
+    "glyph": "v",
+    "word": "vélo"
+   },
+   {
+    "glyph": "w",
+    "word": "wagon"
+   },
+   {
+    "glyph": "x",
+    "word": "xylophone"
+   },
+   {
+    "glyph": "y",
+    "word": "yaourt"
+   },
+   {
+    "glyph": "z",
+    "word": "zèbre"
+   },
+   {
+    "glyph": "é",
+    "word": "étoile",
+    "picture": "star"
+   },
+   {
+    "glyph": "è",
+    "word": "mère"
+   },
+   {
+    "glyph": "ê",
+    "word": "fête"
+   },
+   {
+    "glyph": "à",
+    "word": "voilà"
+   },
+   {
+    "glyph": "ç",
+    "word": "garçon"
+   },
+   {
+    "glyph": "î",
+    "word": "île"
+   },
+   {
+    "glyph": "ô",
+    "word": "hôtel"
+   },
+   {
+    "glyph": "ù",
+    "word": "où"
+   },
+   {
+    "glyph": "œ",
+    "word": "œuf"
+   }
+  ]
+ },
+ "written_by": {}
+}
