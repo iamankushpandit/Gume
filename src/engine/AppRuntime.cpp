@@ -134,7 +134,6 @@ void BrainoApp::begin() {
     content_.begin(board_);
     Clock::begin();
     logBootBanner();
-    board_.beginTimeSync();
     /* After Board::begin(), which is what brings the beacon up: Nearby play
      * rides on that radio and must not try to arm itself before it exists. */
     NearbyPlay::begin(board_);
@@ -182,6 +181,12 @@ void BrainoApp::begin() {
         (ScreenPin::owned() || board_.screenPinChoice() == ScreenPin::Choice::Yes)) {
         ScreenPin::pin(true);
     }
+
+    /* After everything that takes memory and keeps it: what is taken once the
+     * Wi-Fi driver is in lies behind it, and stays there in the middle of the
+     * memory a card game gets when the driver is put away
+     * (Board::takeWifiRoomEarly()). */
+    board_.beginTimeSync();
 
     /* The console introduces itself. Synthesised from a phoneme table in
      * BoardAudio.cpp rather than played from a clip -- there is no audio file
