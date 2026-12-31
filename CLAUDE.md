@@ -3050,7 +3050,9 @@ src/ui/                   Renderer, TftRenderer, Type (the type scale:
 src/vm/                   the runner for card games in pieces, which no image
                           uses yet: Rv32 (a RISC-V machine), Pages (the
                           512-byte pieces of a game that are in memory),
-                          Window (how many a console has room for), Vm.h (what
+                          Window (how many a console has room for), GameFile
+                          (game.rv, the one file a game is: its head, its
+                          pictures and a sum for every piece), Vm.h (what
                           the console lends it), Picture (a picture from the
                           game's file, row by row), Shapes (a list of them,
                           filled); pure, host-tested against a
@@ -3085,6 +3087,7 @@ src/wasm/                 games from a card (behind GUME_CARD_GAMES):
                           card game's tile; the header's is a sign,
                           src/ui/HeaderSigns), ExpansionsApp, CardScores
 wasm/                     braino.h, the API a card game is written against,
+                          rv/ (what is linked into every game.rv),
                           and example card games
 lang/                     the translations, one .po a language; every entry
                           marked fuzzy is a machine draft nobody has read
@@ -3303,7 +3306,8 @@ tools/                    gen_screens.py + header_signs.txt (the header's
                           and keeps its log),
                           pack_release.py, pack_card_games.py (the card
                           games a release ships, built from wasm/ and
-                          zipped as apps/), split_render.py,
+                          zipped as apps/), pack_rv.py (a game.rv from a
+                          game's C, its pictures and its sums), split_render.py,
                           fetch_release_firmware.py (past releases, for the
                           installer's version picker),
                           configure_boards.py + bench_config.example.json

@@ -531,6 +531,11 @@ wrong underneath. Named here so this page lists every one.
   damaged and random programs; nothing in a file makes it read or write
   outside the game, or go on for ever; and a console opens a game only with
   room left for itself.
+- `vm_game_file_test.cpp`: the one file such a game is. A byte wrong anywhere
+  in its head, its program or its sums and it is not opened; anywhere else and
+  that piece is never handed out; nor is a piece of another card put in the
+  middle of a game. Cut short, too long, from a later Braino, a card that goes
+  or memory that ends at any point, and 60,000 heads made to do harm.
 - `card_picture_test.cpp`: a picture a card game asks for is on the panel
   whole, or the whole of its place is the console's "Picture not found" --
   missing, damaged at any byte, or with no memory for it -- compared pixel by

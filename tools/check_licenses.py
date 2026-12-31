@@ -138,6 +138,8 @@ STYLES = {
     # PowerShell: the RG40XX V's card writer for Windows.
     ".ps1": HASH,
     ".cmd": (":: ", None, None),
+    # A linker script: where a game from a card lies (wasm/rv/).
+    ".ld": ("   ", "/*", "*/"),
     # gettext's translations (lang/).
     ".po": HASH,
 }

@@ -35,7 +35,9 @@ enum class Shown : int8_t { Whole = 1, NoSuch = 0, Damaged = -1, NoMemory = -2 }
 /* The pictures of the game that is open. read() gives bytes already held to
  * their sums, or answers false. */
 struct Album : PieceSource {
-    /* Where in the file the one of this size is, or else the drawing; 0 = none. */
+    /* Where in the file the one of this size is, or else the drawing; 0 = none,
+     * LOST = the list itself could not be read. */
+    static constexpr uint32_t LOST = 0xFFFFFFFFu;
     virtual uint32_t find(int32_t number, int32_t w, int32_t h) = 0;
     virtual Env& env() = 0;
 };
@@ -71,6 +73,7 @@ public:
         if (w <= 0 || h <= 0 || w > MOST_W || h > MOST_H) return Shown::NoSuch;
         const uint32_t at = from.find(number, w, h);
         if (!at) return Shown::NoSuch;
+        if (at == Album::LOST) return Shown::Damaged;
         from_ = &from;
         env_ = &from.env();
         to_ = &to;
