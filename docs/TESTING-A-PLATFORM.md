@@ -97,7 +97,9 @@ starts the PC build with that console's profile, on a panel of its size.
 
 Before a platform's first release a person plays it by hand as well. No
 emulator shows the real panel and its colours, how the touch feels, the
-sound, Wi-Fi and Bluetooth, the battery or the real speed.
+sound, Wi-Fi and Bluetooth, the battery or the real speed. On the ESP32
+boards `tools/board_regression.py` does what a cable can of that, on several at
+once, before every tag and after a change to the platform.
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

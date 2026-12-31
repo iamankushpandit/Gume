@@ -462,6 +462,12 @@ Check three things before tagging:
    the image, so a figure measured on a topic branch is a few bytes out on
    `main` -- measure with `GITHUB_REF_NAME=main pio run -e app`.
 
+Run `python tools/board_regression.py --ports <ports> --run <CI run>` on the
+boards: before every tag, and after a change to the platform (the radios,
+memory, sleep, or what plays a game from a card). It says what is the same,
+better, worse or broken beside the last version, and what a person still has
+to try. A step it could not try has not passed.
+
 Say too whether the release needs a person to try the hardware, and what. After
 the tag, the last job of the Pages run checks the live website, and
 `CLAUDE.md`'s "After a release" lists what is left for a person.

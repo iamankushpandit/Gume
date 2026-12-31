@@ -3187,7 +3187,10 @@ Bluetooth, no battery, no SD card. The RG40XX V's card is built and not
 started. A Raspberry Pi card is started, and its console tried over the
 serial port, but the emulator has no television, Wi-Fi or sound for it.
 Android's emulator is not the Portal+ or the Tab A: no Bluetooth, no sound,
-no turning. All of them are checked on the devices before a release.
+no turning. All of them are checked on the devices before a release. For the
+ESP32 boards `python tools/board_regression.py` does the part a cable can, on
+all of them side by side: Bluetooth and Wi-Fi away and back, sleep, and a card
+game opened fifty times, beside the figures of the last version.
 
 ## Layout of the code
 
@@ -3534,6 +3537,7 @@ docs/
   BLE_BEACON_SPEC.md    what the beacon broadcasts, and why that is checkable
   DATA-FLOWS.md         every flow of data off the device, with code references
   TESTS.md              every promise made to players, and what proves it
+  REGRESSION-5.17.md    what 5.17's change of platform can break, and what would notice
   RESEARCH.md           the learning research behind the shared engine
   STANDARDS-ALIGNMENT.md  self-assessed, intended alignment to standards
   CERTIFICATION.md      what certification programs ask for, and what is missing
