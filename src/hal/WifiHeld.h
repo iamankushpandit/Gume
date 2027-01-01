@@ -27,9 +27,11 @@
  * none there was nothing to learn from; one that would not go is still held.
  * Each call answers by how much the count changes.
  *
- * NOT COUNTED: what a join takes after WiFi.begin(), about 1 KB, until the
- * driver has gone; and the driver taken down and up again for the scan on the
- * Wi-Fi screen (Board::freshStation()).
+ * NOT COUNTED: what a join takes after WiFi.begin(), at least about 1 KB,
+ * until the driver has gone; and the driver taken down and up again for the
+ * scan on the Wi-Fi screen (Board::freshStation()). Where that scan was the
+ * first start of Wi-Fi, its memory was never counted, so the figure learned
+ * as kept for good is too low until the console starts again.
  *
  * Pure, so a host test can hold it: test/host/wifi_held_test.cpp. That Board
  * says each step is internet_requests_test.cpp's. */
