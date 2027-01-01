@@ -33,9 +33,11 @@ Rect ProfileApp::giveRect(bool give, int16_t screenW, int16_t screenH) const {
                 static_cast<int16_t>(screenH - MARGIN - BUTTON_H), w, BUTTON_H};
 }
 
-/* A tick in the games list turned over. */
+/* A tick in the games list turned over, by whoever may edit a player
+ * (PickerEdit.h). */
 void ProfileApp::tickGame(GameHost& host, const AppDefinition& app) {
     Board& board = host.board();
+    if (!editAllowed(board)) return;
     const bool show = !board.gameVisibleFor(app.visibilityKey(), menuFor_, app.defaultVisible());
     const Giving may = show ? host.mayGive(app) : Giving::Yes;
     if (may == Giving::No) {   // a notice says why
