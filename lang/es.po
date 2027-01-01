@@ -2133,8 +2133,8 @@ msgstr "Cada juego tiene su botón. Pulsa uno para jugar. Los atenuados no se ju
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
-msgid "Every game has a tile. Press one to play it."
-msgstr "Cada juego tiene su botón. Pulsa uno para jugar."
+msgid "Press a game's tile to play it."
+msgstr "Pulsa el botón de un juego para jugar."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy

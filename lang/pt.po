@@ -2133,8 +2133,8 @@ msgstr "Cada jogo tem um botão. Aperte um para jogar. Os apagados não funciona
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
-msgid "Every game has a tile. Press one to play it."
-msgstr "Cada jogo tem um botão. Aperte um para jogar."
+msgid "Press a game's tile to play it."
+msgstr "Aperte o botão de um jogo para jogar."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy

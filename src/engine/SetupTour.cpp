@@ -64,14 +64,15 @@ int16_t lineH() { return max<int16_t>(18, static_cast<int16_t>(Lang::lineHeight(
 
 /* A page's words, in English. A page that says more on some consoles than on
  * others has a sentence for each, whole, so that each can be translated and
- * measured whole: a dimmed tile only where the launcher shows one, and a card's games
+ * measured whole: a dimmed tile only where the launcher shows one -- with such
+ * games hidden not every game has a tile, and it does not say so -- and a card's games
  * only where a card can bring any. */
 const char* pageWords(TourPage page, Board& board) {
     switch (page) {
         case TourPage::Tiles:
             return playableHereCount() < playableAppCount() && board.unplayableShown()
                 ? Lang::key("Every game has a tile. Press one to play it. A dimmed one cannot be played here: press it to see why.")
-                : Lang::key("Every game has a tile. Press one to play it.");
+                : Lang::key("Press a game's tile to play it.");
         case TourPage::Group:
             return Lang::key("Group games: the whole room plays together, each on their own phone.");
         case TourPage::Pages:
