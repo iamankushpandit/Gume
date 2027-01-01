@@ -17,6 +17,7 @@ by side, over the cable, and the figures beside those of the last version.
     python tools/board_regression.py --ports COM8,COM9 --keep
     python tools/board_regression.py --ports COM8,COM9 --pin-file <a file outside the repository>
     python tools/board_regression.py --compare <results.json> [--beside <results.json>]
+    python tools/board_regression.py --ports COM8 --put-back
 
 Run it before every tag, and after a change to the platform: the radios,
 memory, sleep, or what plays a game from a card. No emulator has a radio, a
@@ -56,7 +57,19 @@ because the console says nothing to one, and it is the board's own next line
 that lets the held one go. How often that was needed is in the report.
 
 A restart at any moment fails the step it happened in. Every setting that was
-changed is put back, also when a step fails, and the console is left locked.
+changed is put back and the console is left locked, also when a step fails,
+when the cable is lost and comes back, and on Ctrl+C: that stops the steps, and
+the run ends by itself once each board is as it was. Where a board no longer
+answers, the report names the settings that stayed changed and what they were.
+They are in build/board-regression/left-<board>.json from before the first
+change until they are back, for a window that was closed or a computer that
+went off: the next run on that board refuses to start until --put-back has
+been run.
+
+WHO PLAYS. A card's game opens for a player it was given to, so leave such a
+player chosen. The administrator will not do: the console makes them Guest as
+it goes idle or starts again, and Guest is given no game. The lock after sleep
+is switched off for the steps that open a game, or the saver would bring it.
 
 A STEP THAT COULD NOT BE TRIED IS NOT A STEP THAT PASSED. No card in the slot,
 no network set up, a game the player at the console may not open: it says
@@ -99,12 +112,16 @@ from check_identifiers import mask_log   # noqa: E402
 
 KEPT = os.path.join(HERE, "board_regression_kept.json")
 OUT = os.path.join(ROOT, "build", "board-regression")
+STOP = threading.Event()                 # Ctrl+C: every board is put back, and the run ends
+STOPPED = "the run was stopped"
 
 JOIN_S = 60            # a console is on its network again by then
 SETTLED = 10           # openings after which the memory has settled
 CHANCE = 512           # bytes: what may be missing after a step and be chance
 GONE = 2048            # bytes: more than this gone is a fault, whatever was before
 QUIET_S = 2            # a console answers well within this
+REOPEN = 5             # times a lost port is tried again, and
+REOPEN_S = 3           # the seconds before each
 ASK_AGAIN = 3          # times it is asked for another line before it is called silent
 
 # What a figure is, for a reader: words, unit, whether more is better, and how
@@ -115,6 +132,8 @@ FIGURES = {
     "bluetooth_lost": ("memory gone after the beacon off and on", "KB", False, CHANCE),
     "game_free": ("free memory just before a game loads", "KB", True, 1024),
     "game_largest": ("its largest piece then", "KB", True, 2048),
+    "game_free_away": ("free memory once Wi-Fi is away for the game", "KB", True, 1024),
+    "game_largest_away": ("its largest piece then", "KB", True, 2048),
     "game_open_ms": ("time to open the game", "ms", False, 150),
     "fifty_lost": ("memory gone after fifty openings", "KB", False, CHANCE),
     "join_ms": ("the longest wait for the network", "ms", False, 3000),
@@ -137,6 +156,7 @@ STALL = re.compile(r"^\[wdt\] STALL")
 HEAP = re.compile(r"\bheap=(\d+) min=(\d+)")
 WORST = re.compile(r"^\[wdt\] up=.* worst=(\d+)ms")
 LOADING = re.compile(r"heap before load: free=(\d+) .*largest=(\d+)")
+AWAY_FOR_IT = re.compile(r"heap wifi away: free=(\d+) .*largest=(\d+)")      # from 5.17 on
 UNLOADED = re.compile(r"heap after unload: free=(\d+) .*largest=(\d+)")
 # The second form of each is 5.16's.
 GAVE = re.compile(r"^\[wifi\] put away, heap (\d+) -> (\d+)|wifi: station stopped for the app, heap (\d+) -> (\d+)")
@@ -153,6 +173,10 @@ class Broken(Exception):
 
 class NotTried(Exception):
     """The step needs something this board has not got just now."""
+
+
+class Stopped(Exception):
+    """Somebody pressed Ctrl+C."""
 
 
 # ---- one board -------------------------------------------------------------
@@ -186,8 +210,12 @@ class Port:
 
 
 class Board:
-    def __init__(self, port, name, pin, log, clock=time):
+    def __init__(self, port, name, pin, log, clock=time, again=None, note=None):
         self.port, self.name, self.pin, self.log, self.clock = port, name, pin, log, clock
+        self.again = again               # opens its port anew
+        self.note = note or (lambda changed: None)      # writes down what is to be put back
+        self.tidying = False             # putting things back: not to be stopped
+        self.playing = False             # a card game was opened and not closed
         self.lines, self.changed, self.figures = [], {}, {}
         self.stalls, self.least, self.slowest = 0, None, None
         self.held = 0                    # lines the port held back
@@ -199,6 +227,8 @@ class Board:
     def next(self):
         """One line of the board, looked at on its way past, so that a restart
         is found whatever the step is waiting for."""
+        if STOP.is_set() and not self.tidying:
+            raise Stopped()
         line = self.port.readline()
         if line is None:
             self.clock.sleep(0.01)
@@ -216,6 +246,8 @@ class Board:
             self.dark_at = len(self.lines) - 1
         elif line.startswith("[display] wake #"):
             self.dark_at = None
+        elif line.startswith("[boot] board="):
+            self.dark_at, self.playing = None, False      # it starts awake, with nothing open
         if STALL.search(line):
             self.stalls += 1
         if RESTART.search(line) and not self.starting:
@@ -291,16 +323,37 @@ class Board:
             return
         self.unlock()
         self.changed.setdefault(key, was)
+        self.note(self.changed)          # before it is changed, for a run that is ended outright
         self.must("set %s %s" % (key, value))
         if self.get(key) != value:
             raise Broken("%s was set and reads as it was" % key)
 
     def put_back(self):
-        """Every setting as it was. Nearby needs the beacon, so that first."""
-        for key in sorted(self.changed, key=lambda k: k != "beacon"):
-            self.unlock()
-            self.must("set %s %s" % (key, self.changed[key]))
-            del self.changed[key]
+        """Every setting as it was, and nothing stops it half way."""
+        was, self.tidying = self.tidying, True
+        try:
+            for key in sorted(self.changed):
+                self.unlock()
+                self.must("set %s %s" % (key, self.changed[key]))
+                del self.changed[key]
+                self.note(self.changed)
+        finally:
+            self.tidying = was
+
+    def reopen(self):
+        """The port opened anew after the cable was lost."""
+        for _ in range(REOPEN if self.again else 0):
+            try:
+                self.port.close()
+            except Exception:            # it is gone already
+                pass
+            self.clock.sleep(REOPEN_S)
+            try:
+                self.port = self.again()
+                return
+            except OSError:
+                pass
+        raise Broken("its port did not come back")
 
 
 # ---- the steps -------------------------------------------------------------
@@ -336,9 +389,7 @@ def idle(b, opts):
 
 
 def bluetooth(b, opts):
-    nearby = b.get("nearby")
-    b.set("beacon", "on")
-    b.changed["nearby"] = nearby             # goes off with the beacon
+    b.set("beacon", "on")                    # Nearby's own choice stays as it is stored
     b.rest(3)
     first = free_now(b)
     for _ in range(opts.radio_times):
@@ -373,6 +424,7 @@ def has_card(b, opts):
     why = no_card(b, opts)
     if why:
         raise NotTried(why)
+    b.set("wakelock", "off")                 # or the lock screen is up where the saver was
 
 
 def opened(b, opts):
@@ -381,18 +433,21 @@ def opened(b, opts):
     began = b.clock.time()
     said = b.ask("wasm " + opts.game, 20)
     if said.startswith("err hidden"):
-        raise NotTried("the player at the console may not open %s: give it to them, or play as the administrator"
+        raise NotTried("the player at the console may not open %s: give it to a player, and leave that player "
+                       "chosen. The administrator is made Guest when the console goes idle or starts again"
                        % opts.game)
     if said.startswith("err lockscreen"):
         raise NotTried("the lock screen is up: hold its button")
     if not said.startswith("ok running"):
         raise Broken("%s did not open: %s" % (opts.game, said))
+    b.playing = True
     return int((b.clock.time() - began) * 1000)
 
 
 def closed(b):
     b.unlock()
     b.must("wasm stop", 10)
+    b.playing = False
 
 
 def joined(b, since, began):
@@ -464,13 +519,14 @@ def stays(b, opts, since):
 
 def fifty(b, opts):
     has_card(b, opts)
-    took, room, freed = [], [], []
+    took, room, away, freed = [], [], [], []
     for n in range(1, opts.times + 1):
         since = len(b.lines)
         took.append(opened(b, opts))
         loading = b.wait(LOADING, 1, since)
         if loading:
             room.append(tuple(int(v) for v in loading.groups()))
+        away += [tuple(int(v) for v in found.groups()) for found in map(AWAY_FOR_IT.search, b.lines[since:]) if found]
         b.rest(0.3)
         closed(b)
         left = b.sure(UNLOADED, 3, since)
@@ -487,6 +543,9 @@ def fifty(b, opts):
     if room:
         figures["game_free"] = min(free for free, _ in room)
         figures["game_largest"] = min(piece for _, piece in room)
+    if away:
+        figures["game_free_away"] = min(free for free, _ in away)
+        figures["game_largest_away"] = min(piece for _, piece in away)
     return figures
 
 
@@ -494,17 +553,18 @@ def asleep(b, opts, until_wifi):
     """The console put to sleep by its own clock. Why it cannot be woken again
     over the cable, or None."""
     why = no_card(b, opts)
+    since = len(b.lines)
+    b.set("wakelock", "off")                 # before any waking: a game does not open over the lock screen
     if 'state="Asleep' in b.must("power"):
         if why is None:
             woken(b, opts, None)
+            since = len(b.lines)
         elif b.dark_at is None:
             raise NotTried("it was asleep before the run, and %s to wake it: touch it first" % why)
     if b.dark_at is None:
         # Through the saver, because it may be up already, and one that is up
         # sleeps only by this rule. It may then sleep at once, among the
         # answers here: so what is said is looked at from before the first.
-        since = len(b.lines)
-        b.set("wakelock", "off")
         b.set("sleep", "15")
         b.set("saver", "30")
         b.set("idle", "saver-then-sleep")
@@ -552,15 +612,40 @@ STEPS = (("start", start), ("settings", settings), ("idle", idle), ("bluetooth",
          ("wifi", wifi), ("fifty", fifty), ("sleep", sleep), ("long-sleep", long_sleep))
 
 
-def back_again(b):
-    """After a fault: the board is given the time to start, and must answer."""
-    b.starting = True
+def back_again(b, lost_cable):
+    """After a fault: the board is given the time to start, and must answer.
+    Whether it did, and is as it was."""
+    b.starting = b.tidying = True
     try:
+        if lost_cable:
+            b.reopen()
         b.rest(12)
         b.must("identify", 20)
+        b.put_back()
+        return True
+    except (Broken, NotTried, OSError):
+        return False
     finally:
-        b.starting = False
-    b.put_back()
+        b.starting = b.tidying = False
+
+
+def let_go(b):
+    """Ctrl+C: the game closed and the settings put back, at once. Whether it
+    could be done."""
+    b.tidying = True
+    try:
+        if b.playing:
+            closed(b)
+        b.put_back()
+        return True
+    except (Broken, NotTried, OSError):
+        return False
+    finally:
+        b.tidying = False
+
+
+def were(changed):
+    return ", ".join("%s (was %s)" % pair for pair in sorted(changed.items()))
 
 
 def run_board(b, opts, say=print):
@@ -581,29 +666,36 @@ def run_board(b, opts, say=print):
             steps[name] = "ok"
         except NotTried as why:
             steps[name] = "not tried: %s" % why
-        except Broken as why:
-            steps[name] = "broken: %s" % why
-            try:
-                back_again(b)
-            except (Broken, NotTried):
+        except Stopped:
+            steps[name] = "not tried: " + STOPPED
+            lost = True
+            let_go(b)
+        except Exception as why:             # pyserial's are OSErrors: the cable. Any other is this program's
+            steps[name] = "broken: %s" % (why if isinstance(why, Broken) else "%s (%s)" % (
+                "the cable" if isinstance(why, OSError) else "this program", type(why).__name__))
+            if not back_again(b, isinstance(why, OSError)):
                 lost = True
-                steps[name] += ("; it did not answer afterwards"
-                                + (", so these are not put back: %s" % ", ".join(sorted(b.changed)) if b.changed else ""))
+                steps[name] += "; it did not answer afterwards"
+        if lost and b.changed:
+            steps[name] += "; not put back: " + were(b.changed)
         say("%-20s %-10s %s" % (b.name, name, steps[name]), flush=True)
         if lost:
             break
     for name, _ in wanted:
-        steps.setdefault(name, "not tried: the board stopped answering before it")
+        steps.setdefault(name, "not tried: %s" % (
+            STOPPED if STOP.is_set() else "the board stopped answering before it"))
     if b.least is not None:
         b.figures["least_free"] = b.least
     if b.slowest is not None:
         b.figures["slowest_ms"] = b.slowest
     b.figures["stalls"] = b.stalls
+    b.tidying = True
     try:
         b.ask("lock")
-    except Broken:
+    except (Broken, OSError):                # it locks itself two minutes after the last command
         pass
-    return dict(facts, steps=steps, figures=b.figures, held=b.held, stays=b.stays)
+    return dict(facts, steps=steps, figures=b.figures, held=b.held, stays=b.stays, left=dict(b.changed),
+                stopped=STOP.is_set())
 
 
 # ---- beside the last version -------------------------------------------------
@@ -633,7 +725,7 @@ def compare(now, kept):
             verdict = "same" if abs(gain) <= chance else "better" if gain > 0 else "worse"
             rows.append((board, words, verdict, "%s, was %s" % (shown(value, unit), shown(was, unit))))
         for name in sorted(set(before.get("figures", {})) - set(result["figures"])):
-            if result.get("stays") and name in ("join_ms", "wifi_gives"):
+            if result.get("stays") and name in ("join_ms", "wifi_gives", "game_free_away", "game_largest_away"):
                 rows.append((board, FIGURES[name][0], "new", "Wi-Fi stays on while a card game is open"))
                 continue
             rows.append((board, FIGURES[name][0], "not tried", "measured last time"))
@@ -652,6 +744,9 @@ def report(now, kept):
         was = kept.get(board, {}).get("version")
         out += ["**%s**: %s, %s" % (board, result.get("version", "?"),
                                     "beside %s" % was if was else "with nothing kept to compare it with"), ""]
+        if result.get("left"):
+            out += ["**SETTINGS LEFT CHANGED on it: %s.** Once it answers again, `--ports <its port> --put-back` "
+                    "puts them back." % were(result["left"]), ""]
         if result.get("held"):
             out += ["Its USB port held a line back, times: %d. The board ran on meanwhile and was asked again: "
                     "this is no fault of Braino's." % result["held"], ""]
@@ -708,7 +803,7 @@ def found_boards(py, ports):
 
 def put_build(py, rows, folder):
     """The build on every board, side by side. The board lock and the ports'
-    are held already."""
+    are held already. {board: why} for one that has it and does not start."""
     esptool = bench.esptool_py()
     commands = [flash_command(py, esptool, folder, r["env"], r["port"]) for r in rows]
     for r in rows:
@@ -725,6 +820,18 @@ def put_build(py, rows, folder):
     if failed:
         sys.exit("the build was not written on %s" % ", ".join(failed))
     time.sleep(bench.BOOT_WAIT_S + 5)
+    stuck = {}
+    for r in rows:
+        if (bench.query_board(py, r["port"], 3.0) or bench.query_board(py, r["port"], 3.0)
+                or not bench.ROM_LOOP_RE.search(bench.listen(py, r["port"]))):
+            continue
+        print("%-20s is in its boot loop after the write, as an E32R40T can be: bringing it back" % r["board"],
+              flush=True)
+        if not bench.recover_rom_loop(py, esptool, r["port"]):
+            stuck[r["board"]] = ("it is in its boot loop and dark. The build is in it whole: unplug its USB and its "
+                                 "battery, plug them in again, and run this once more without --run")
+            print("%-20s %s" % (r["board"], stuck[r["board"]]), flush=True)
+    return stuck
 
 
 @contextlib.contextmanager
@@ -766,6 +873,38 @@ def pins(path, ports):
     return {port: known.get(port.upper(), known.get("*")) for port in ports}
 
 
+def left_path(board):
+    return os.path.join(OUT, "left-%s.json" % re.sub(r"[^A-Za-z0-9-]+", "_", board))
+
+
+def note_left(r, changed):
+    """What is to be put back on this board, on the disk before it is changed;
+    gone once there is nothing. Settings and their values, and no more."""
+    path = left_path(r["board"])
+    if changed:
+        write_json(path + ".new", {"board": r["board"], "port": r["port"], "settings": changed})
+        for again in range(20):
+            try:
+                os.replace(path + ".new", path)
+                break
+            except PermissionError:      # Windows: something is reading the old one just now
+                if again == 19:
+                    raise
+                time.sleep(0.05)
+    elif os.path.exists(path):
+        os.remove(path)
+
+
+def left_over(rows):
+    """{board: {setting: what it was}} that an earlier run did not put back."""
+    left = {}
+    for r in rows:
+        if os.path.exists(left_path(r["board"])):
+            with open(left_path(r["board"]), encoding="utf-8") as f:
+                left[r["board"]] = json.load(f)["settings"]
+    return left
+
+
 def downloaded(run, rows):
     folder = os.path.join(OUT, "build-%s" % run)
     for env in sorted({r["env"] for r in rows}):
@@ -790,10 +929,14 @@ def arguments(argv=None):
     ap.add_argument("--compare", metavar="RESULTS", help="no board: a run's results beside what is kept")
     ap.add_argument("--beside", metavar="RESULTS", help="compare with this run's results, not with what is kept")
     ap.add_argument("--pin-file", help="a line a port, `COM8 0000`; outside the repository")
+    ap.add_argument("--put-back", action="store_true",
+                    help="no step: only the settings a run that was ended outright left changed")
     args = ap.parse_args(argv)
     unknown = set(args.only or ()) - {name for name, _ in STEPS}
     if unknown:
         ap.error("no such step: %s" % ", ".join(sorted(unknown)))
+    if args.put_back and (args.run or args.build or args.only or args.keep or args.compare):
+        ap.error("--put-back goes with --ports alone")
     if not args.ports and not args.compare:
         ap.error("--ports: say which boards, once nobody else is using them")
     return args
@@ -808,31 +951,66 @@ def on_boards(args, ports, out):
     rows = found_boards(py, ports)
     if len({r["board"] for r in rows}) != len(rows):
         sys.exit("two boards of one model: figures are kept by model, so run one at a time")
+    left = left_over(rows)
+    if left and not args.put_back:
+        sys.exit("\n".join(["an earlier run was ended before it put everything back:"] + [
+            "  %s: %s" % (board, were(changed)) for board, changed in sorted(left.items())] + [
+            "Run this with --put-back first. If it was another board of that model, delete %s." % ", ".join(
+                left_path(board) for board in sorted(left))]))
+    if args.put_back:
+        rows = [r for r in rows if r["board"] in left]
+        if not rows:
+            return {}
     if not args.pin_file:
         pin = dict.fromkeys(ports, admin_pin())
     folder = downloaded(args.run, rows) if args.run else args.build
     if folder:
         with board_lock():
-            put_build(py, rows, folder)
-    now = {}
+            stuck = put_build(py, rows, folder)
+        rows = [r for r in rows if r["board"] not in stuck]
+        now = {board: {"steps": {"start": "broken: " + why}, "figures": {}} for board, why in stuck.items()}
+    else:
+        now = {}
 
     def one(r):
+        b = None
         try:
-            port = Port(r["port"])
-            try:
-                with open(os.path.join(out, r["board"] + ".log"), "w", encoding="utf-8") as log:
-                    now[r["board"]] = run_board(Board(port, r["board"], pin[r["port"]], log), args)
-            finally:
-                port.close()
-        except Exception as why:   # one board's cable must not end the others' run
-            now[r["board"]] = {"steps": {"start": "broken: the cable (%s)" % type(why).__name__}, "figures": {}}
+            with open(os.path.join(out, r["board"] + ".log"), "w", encoding="utf-8") as log:
+                b = Board(Port(r["port"]), r["board"], pin[r["port"]], log, again=lambda: Port(r["port"]),
+                          note=lambda changed: note_left(r, changed))
+                if args.put_back:
+                    b.changed = dict(left[r["board"]])
+                    now[r["board"]] = {"back": let_go(b), "left": dict(b.changed)}
+                    b.tidying = True
+                    b.ask("lock")
+                else:
+                    now[r["board"]] = run_board(b, args)
+        except Exception as why:   # one board must not end the others' run
+            now.setdefault(r["board"], {"steps": {"start": "broken: the cable (%s)" % type(why).__name__},
+                                        "figures": {}})
+        finally:
+            if b is not None:
+                b.port.close()
 
-    threads = [threading.Thread(target=one, args=(r,)) for r in rows]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join()
+    side_by_side([threading.Thread(target=one, args=(r,)) for r in rows])
     return now
+
+
+def side_by_side(threads):
+    """All of them to their end. Ctrl+C only asks them to end: each puts its
+    board back first, and the ports stay locked until the last one has."""
+    waiting = list(threads)
+    while waiting:
+        try:
+            while waiting and waiting[0].ident is None:
+                waiting[0].start()
+                waiting.append(waiting.pop(0))
+            waiting[0].join(0.2)         # a wait without an end is deaf to Ctrl+C on Windows
+            waiting = [t for t in waiting if t.ident is None or t.is_alive()]
+        except KeyboardInterrupt:
+            STOP.set()
+            print("\nStopping. Every setting is being put back: keep the boards plugged in and this window open.",
+                  flush=True)
 
 
 def write_json(path, what):
@@ -844,6 +1022,7 @@ def write_json(path, what):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     args = arguments()
+    STOP.clear()
     kept = {}
     if args.beside or os.path.exists(KEPT):
         with open(args.beside or KEPT, encoding="utf-8") as f:
@@ -857,6 +1036,13 @@ def main():
         os.makedirs(out, exist_ok=True)
         with bench.port_locks(ports, "board-regression"):
             now = on_boards(args, ports, out)
+        if args.put_back:
+            for board, result in sorted(now.items()):
+                print("%s: %s" % (board, "everything is as it was" if result.get("back") else
+                                  "not put back: %s" % (were(result.get("left", {})) or "the cable")))
+            if not now:
+                print("No earlier run left a setting changed on these boards.")
+            return 0 if all(result.get("back") for result in now.values()) else 1
         write_json(os.path.join(out, "results.json"), now)
     text, clean = report(now, kept)
     if not args.compare:
@@ -864,6 +1050,9 @@ def main():
             f.write(text)
     print("\n" + text)
     if args.keep:
+        if any(r.get("stopped") for r in now.values()):
+            print("Not kept: " + STOPPED + ".")
+            return 1
         if args.only or any(said.startswith("broken") for r in now.values() for said in r["steps"].values()):
             print("Not kept: only a whole run with nothing broken in it is something to compare with.")
             return 1
