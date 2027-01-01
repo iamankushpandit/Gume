@@ -127,6 +127,7 @@ if(BRAINO_TEST_HOOKS)
     target_include_directories(sign_check PRIVATE "${REPO_ROOT}/test/host/keys" "${CMAKE_CURRENT_SOURCE_DIR}/shim" "${REPO_ROOT}/src"
       "${REPO_ROOT}/include")
     target_compile_definitions(sign_check PRIVATE GUME_CARD_GAMES=1)
+    target_link_options(sign_check PRIVATE -Wl,--wrap=calloc)   # memory that runs out, on purpose
   endif()
   message(STATUS "Braino: a test build, which reads the variables a test sets -- never an image")
 endif()

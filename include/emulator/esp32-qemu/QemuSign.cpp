@@ -15,6 +15,19 @@
  *                 `ok signature 1 0 heap=N left=N stack=N ms=N` -- the two
  *                 answers, the heap one check takes at its most, the heap it
  *                 did not give back, and the stack.
+ *   signature range
+ *                 r and s of 0 and of the curve's order, and a key that is no
+ *                 point of the curve: `ok signature 0 0 0 0 2`, CardSign::Held
+ *                 for each.
+ *   signature memory N
+ *                 the good one with no memory for its Nth allocation, and then
+ *                 for none from the Nth on: `ok signature 2 2 of=N`, the two
+ *                 answers and how many allocations the last one asked for. 0
+ *                 is with all the memory there is, and adds `other=`: which of
+ *                 them were not for the limbs of a number, a few among
+ *                 thousands, and each in another part of the library with an
+ *                 error of its own. One at a time, because the console's loop
+ *                 waits for it.
  *
  * QEMU has no card slot, so nothing in this image ever checks one by itself.
  * It runs on a task with the card watcher's stack (WasmFilesEsp32.cpp), since
@@ -25,6 +38,10 @@
 #include <esp_heap_caps.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
+extern "C" {
+#include <esp_mem.h>   // says nothing of C++ itself
+}
+#include <mbedtls/platform.h>
 #include <mbedtls/sha256.h>
 
 #include "QemuFiles.h"
@@ -88,9 +105,93 @@ void check(void* given) {
     vTaskDelete(nullptr);
 }
 
+const uint8_t ORDER[32] = {0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff,
+                           0xff, 0xff, 0xff, 0xff, 0xff, 0xbc, 0xe6, 0xfa, 0xad, 0xa7, 0x17,
+                           0x9e, 0x84, 0xf3, 0xb9, 0xca, 0xc2, 0xfc, 0x63, 0x25, 0x51};
+
+struct More {
+    TaskHandle_t asked;
+    long at;    // the allocation that fails; below 0, the ranges
+    char answer[200];
+};
+
+uint32_t others[24];
+uint8_t otherCount;
+uint32_t allocations, failFrom, failUpTo;
+
+void* counted(size_t n, size_t size) {
+    ++allocations;
+    if (size != sizeof(uint32_t) && otherCount < sizeof(others) / sizeof(others[0])) others[otherCount++] = allocations;
+    if (allocations >= failFrom && allocations <= failUpTo) return nullptr;
+    return heap_caps_calloc(n, size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+}
+
+int ask(const uint8_t (&point)[65], const uint8_t (&signature)[64]) {
+    uint8_t hash[32];
+    mbedtls_sha256_ret(reinterpret_cast<const unsigned char*>("sample"), 6, hash, 0);
+    return static_cast<int>(SignCheck::holds(hash, point, signature));
+}
+
+void more(void* given) {
+    More& run = *static_cast<More*>(given);
+    if (run.at < 0) {
+        int said[5];
+        uint8_t wrong[64];
+        for (uint8_t i = 0; i < 4; ++i) {    // r, s as nought, then as the order
+            memcpy(wrong, SIGNATURE, sizeof(wrong));
+            uint8_t* const half = wrong + (i % 2 ? 32 : 0);
+            if (i < 2) memset(half, 0, 32);
+            else memcpy(half, ORDER, 32);
+            said[i] = ask(POINT, wrong);
+        }
+        uint8_t broken[65];
+        memcpy(broken, POINT, sizeof(broken));
+        broken[64] ^= 1;
+        said[4] = ask(broken, SIGNATURE);
+        snprintf(run.answer, sizeof(run.answer), "ok signature %d %d %d %d %d", said[0], said[1], said[2], said[3],
+                 said[4]);
+    } else {
+        mbedtls_platform_set_calloc_free(counted, heap_caps_free);
+        int said[2];
+        for (const bool on : {false, true}) {
+            allocations = otherCount = 0;
+            failFrom = run.at == 0 ? UINT32_MAX : static_cast<uint32_t>(run.at);
+            failUpTo = on ? UINT32_MAX - 1 : failFrom;
+            if (run.at == 0) failUpTo = 0;
+            said[on] = ask(POINT, SIGNATURE);
+        }
+        mbedtls_platform_set_calloc_free(esp_mbedtls_mem_calloc, esp_mbedtls_mem_free);
+        snprintf(run.answer, sizeof(run.answer), "ok signature %d %d of=%lu", said[0], said[1],
+                 static_cast<unsigned long>(allocations));
+        for (uint8_t i = 0; run.at == 0 && i < otherCount; ++i) {
+            const size_t n = strlen(run.answer);
+            snprintf(run.answer + n, sizeof(run.answer) - n, "%s%lu", i ? "," : " other=",
+                     static_cast<unsigned long>(others[i]));
+        }
+    }
+    xTaskNotifyGive(run.asked);
+    vTaskDelete(nullptr);
+}
+
+bool startMore(long at, void (*say)(const char*)) {
+    static More run;
+    run = More();
+    run.at = at;
+    run.asked = xTaskGetCurrentTaskHandle();
+    if (xTaskCreatePinnedToCore(more, "qemu-sign", STACK, &run, 1, nullptr, xPortGetCoreID()) != pdPASS) {
+        say("err signature: no memory for a task");
+        return true;
+    }
+    ulTaskNotifyTake(pdFALSE, portMAX_DELAY);
+    say(run.answer);
+    return true;
+}
+
 }  // namespace
 
 bool GumeQemu::signCommand(const char* line, void (*say)(const char*)) {
+    if (strcmp(line, "signature range") == 0) return startMore(-1, say);
+    if (strncmp(line, "signature memory ", 17) == 0) return startMore(atol(line + 17), say);
     if (strcmp(line, "signature") != 0) return false;
     static Run run;
     run = Run();

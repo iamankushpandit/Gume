@@ -20,6 +20,7 @@
 // number 7 and, retired, as number 8. No Braino key is here, and none was made for it.
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <initializer_list>
 
@@ -32,6 +33,43 @@ using CardSign::Mark;
 
 using CardSign::KEYS;
 static const char* const POINT = CardSign::EXAMPLE;
+
+/* Every calloc() of this program comes here (the linker's --wrap, set in
+ * host/CMakeLists.txt), so that memory can run out at any of them. */
+static long allocations = 0, failFrom = 0, failUpTo = 0;
+extern "C" void* __real_calloc(size_t n, size_t size);
+extern "C" void* __wrap_calloc(size_t n, size_t size);
+extern "C" void* __wrap_calloc(size_t n, size_t size) {
+    ++allocations;
+    return allocations >= failFrom && allocations <= failUpTo ? nullptr : __real_calloc(n, size);
+}
+
+/* A good signature with each allocation failing in turn, that one alone and
+ * that one and all after it: signed or not known, never changed. */
+static int withoutMemory(const uint8_t (&hash)[32], const uint8_t (&key)[65], const uint8_t (&signature)[64]) {
+    allocations = 0;
+    const bool good = SignCheck::holds(hash, key, signature) == Held::Yes;
+    const long all = allocations;
+    int failures = good && all > 0 ? 0 : 1, unknown = 0;
+    for (long at = 1; at <= all; ++at) {
+        for (const long upTo : {at, all}) {
+            allocations = 0;
+            failFrom = at;
+            failUpTo = upTo;
+            const Held held = SignCheck::holds(hash, key, signature);
+            failFrom = failUpTo = 0;
+            unknown += held == Held::CouldNot;
+            if (held == Held::No) {
+                std::printf("FAILED called changed with allocation %ld of %ld failing\n", at, all);
+                ++failures;
+            }
+        }
+    }
+    if (unknown == 0) ++failures;    // nothing ran out: this tried nothing
+    std::printf("sign_check: %ld allocations, each failing in turn: %d times not known, %d failures\n", all, unknown,
+                failures);
+    return failures;
+}
 
 static int vectors() {
     struct Case { const char* text; const char* r; const char* s; Held want; };
@@ -64,7 +102,8 @@ static int vectors() {
             ++failures;
         }
     }
-    /* A key that is no point of the curve, and one that is not written as one. */
+    /* A key of ours that is no point of the curve, and one that is not written
+     * as one: that says nothing of the game. */
     mbedtls_sha256(reinterpret_cast<const unsigned char*>("sample"), 6, hash, 0);
     CardSign::unhex(R, 64, signature, 32);
     CardSign::unhex(S, 64, signature + 32, 32);
@@ -73,11 +112,12 @@ static int vectors() {
         std::memcpy(broken, key, sizeof(key));
         broken[at] ^= 1;
         ++tried;
-        if (SignCheck::holds(hash, broken, signature) != Held::No) {
+        if (SignCheck::holds(hash, broken, signature) != Held::CouldNot) {
             std::printf("FAILED key with byte %u changed\n", static_cast<unsigned>(at));
             ++failures;
         }
     }
+    failures += withoutMemory(hash, key, signature);
     std::printf("sign_check: %d vectors, %d failures\n", tried, failures);
     return failures ? 1 : 0;
 }

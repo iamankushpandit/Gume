@@ -15,11 +15,15 @@
  * (host/cmake/BrainoSources.cmake). The calls used are the same in its
  * versions 2.28 and 3.6, so one file serves them all.
  *
- * Anything that is not a valid signature does not hold, malformed input
- * included. CouldNot is a console with no memory for it just then: nothing
- * is known, so nothing is said against the game. Mbed TLS takes heap while it works and gives it all back; so it
- * is asked only where a card's folder is read and hashed (WasmFiles.cpp),
- * never while a screen is drawn. On the ESP32 that is 5 KB for about as long
+ * No is the library saying that the signature does not match, and nothing
+ * else. CouldNot is every other way it can end: no memory just then, or a key
+ * in CardKeys.h that is not one. Nothing is known then, so nothing is said
+ * against the game.
+ *
+ * Mbed TLS takes heap while it works and gives it back, so it is asked only
+ * where a card's folder is read and hashed, and once as a game is opened,
+ * before the game has any memory (WasmFiles::signedBy()); never while a
+ * screen is drawn. On the ESP32 that is 5 KB for about as long
  * as the check lasts, 2.7 KB of stack, and 212 bytes that stay from the first
  * one on, the lock of the chip's big-number unit (esp32_qemu.py storage). */
 

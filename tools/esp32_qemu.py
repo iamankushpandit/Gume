@@ -851,6 +851,32 @@ def check_signature(port):
         "%d kept after the first and none after that, %d of stack, %d ms in QEMU"
         % (cost["heap"], first, cost["stack"], cost["ms"]))
 
+    # CardSign::Held: 0 no, 1 yes, 2 not known. Only the library saying that it
+    # does not match may be a no; no memory, and a key of ours that is none, not.
+    said = port.files("signature range")
+    if said != ["0", "0", "0", "0", "2"]:
+        fail("r and s out of range and a broken key were said to be %s" % " ".join(said))
+    said = port.files("signature memory 0")
+    of = int(said[2].split("=")[1])
+    if said[:2] != ["1", "1"] or of < 1:
+        fail("a good signature, its allocations counted, was said to be %s" % " ".join(said))
+    # Thousands are for numbers; the few that are not, the random source's the
+    # library seeds among them, each have an error of their own.
+    other = {int(at) for at in said[3].split("=")[1].split(",")} if len(said) > 3 else set()
+    if not other:
+        fail("no allocation but for numbers was found, so the random source's is not tried")
+    tried = sorted(set(range(1, min(of, 40) + 1)) | set(range(1, of + 1, max(1, of // 20))) | {of} | other)
+    unknown = 0
+    for at in tried:
+        said = port.files("signature memory %d" % at)
+        if "0" in said[:2]:
+            fail("a good signature was called changed with no memory for allocation %d of %d" % (at, of))
+        unknown += said[:2].count("2")
+    if not unknown:
+        fail("memory never ran out, so nothing was tried")
+    say("PASS: a signature is never called changed for want of memory: %d of its %d allocations failed in turn, "
+        "%d answers of %d were 'not known'" % (len(tried), of, unknown, 2 * len(tried)))
+
 
 def check_storage(binary, image):
     """Fill the data storage of the console, and write once more."""

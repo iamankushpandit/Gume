@@ -25,8 +25,8 @@ Held holds(const uint8_t (&hash)[32], const uint8_t (&point)[65], const uint8_t 
     mbedtls_ecp_point_init(&key);
     mbedtls_mpi_init(&r);
     mbedtls_mpi_init(&s);
-    /* A point that is not on the curve is refused before it is used, and r
-     * and s outside 1..n-1 by the check itself. */
+    /* A point that is not on the curve is never used, and r and s outside
+     * 1..n-1 are refused by the check itself. */
     int said = mbedtls_ecp_group_load(&curve, MBEDTLS_ECP_DP_SECP256R1);
     if (said == 0) said = mbedtls_ecp_point_read_binary(&curve, &key, point, sizeof(point));
     if (said == 0) said = mbedtls_ecp_check_pubkey(&curve, &key);
@@ -38,7 +38,11 @@ Held holds(const uint8_t (&hash)[32], const uint8_t (&point)[65], const uint8_t 
     mbedtls_ecp_point_free(&key);
     mbedtls_ecp_group_free(&curve);
     if (said == 0) return Held::Yes;
-    return said == MBEDTLS_ERR_MPI_ALLOC_FAILED || said == MBEDTLS_ERR_ECP_ALLOC_FAILED ? Held::CouldNot : Held::No;
+    /* The one answer that speaks against the signature, r or s out of range
+     * included. Everything else -- no memory, in whichever part of the library
+     * it ran out, or a key of ours that cannot be read -- is the console's
+     * trouble and not the game's. */
+    return said == MBEDTLS_ERR_ECP_VERIFY_FAILED ? Held::No : Held::CouldNot;
 }
 
 }  // namespace SignCheck
