@@ -20,10 +20,12 @@
  * One line a key:
  *   number   what a listing names it by, `publisher = braino-<number>`. 1 to
  *            255, never used again for another key. 0 is an empty place.
- *   use      Signs, or Retired: a later version retires a key that is lost or
- *            no longer used. Its games then count as not signed: they get the
- *            question, they are not refused, and a game that was given stays
- *            given.
+ *   use      Signs, or Retired: a later version retires a key that somebody
+ *            else may have got hold of, or one given up on purpose. Its games
+ *            then count as not signed: they get the question, they are not
+ *            refused, and a game that was given stays given. A key that is
+ *            only LOST stays at Signs: nobody can sign with it any more, and
+ *            retiring it would take the mark from every game it signed.
  *   point    the key itself: 130 lower-case hex digits, 04 and then X and Y
  *            on the curve P-256.
  *
