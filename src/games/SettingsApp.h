@@ -102,6 +102,7 @@ private:
     Rect gridCell(uint8_t row, uint8_t col) const;   // col 0/1
     Rect gridWide(uint8_t row) const;                // spans both columns
     Rect gridThird(uint8_t row, uint8_t col) const;  // col 0..2, for short labels
+    Rect gridTwoThirds(uint8_t row) const;           // its second and third
 
     Rect tabRect(uint8_t index) const;
     Rect tabRectFor(Tab tab) const;
@@ -132,6 +133,7 @@ private:
     Rect wifiRect() const;
     Rect languageRect() const;
     Rect lettersRect() const;
+    Rect unplayableRect() const;   // empty where every game is played
     Rect ntpSyncRect() const;
     Rect resetRect() const;
     Rect brightRect() const;
@@ -262,6 +264,7 @@ private:
     Rect dirtyRect_{0, 0, 0, 0};
     /* HearNearby::now() while Nearby play is on, as the tab last showed it. */
     HearNearby::Can shownHear_ = HearNearby::Can::Hear;
+    bool unplayable_ = false;   // there are games this console cannot play
     /* The live picture of the chosen saver on the Power tab. It moves every
      * frame, so a frame that changes nothing else asks for a render that
      * draws the preview and nothing more (previewOnly_). */

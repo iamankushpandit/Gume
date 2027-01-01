@@ -62,7 +62,7 @@ private:
     /* How many screens every page takes now, into screens_, and where the
      * one being read starts. */
     uint8_t measure(Ui::Renderer& tft, Board& board);
-    void renderIntro(Flow& f);
+    void renderIntro(Flow& f, Board& board);
     void renderGames(Ui::Renderer& tft, int16_t w);
     void drawGameSentence(Ui::Renderer& tft, const char* text, int16_t x, int16_t y,
                           int16_t maxW);

@@ -217,8 +217,9 @@ named("the last line of an About page", 1, WIDE,
       "The check sends nothing about\nthis device -- not even its version.")
 named("the Scores footer", 1, 76, "Profiles", "Back")
 named("a Settings tab", 1, 54, "Device", "Nearby", "Power", "Sound", "Admin")
-named("a Settings button", 1, HALF, "Network", "Reset device", "Tap to ERASE", "Test sound",
-      "Say hello", "Auto", "Who is here")
+named("a Settings button", 1, HALF, "Network", "Test sound", "Say hello", "Auto", "Who is here")
+# Beside Unplayable games, which is on every board.
+named("a Settings button", 1, THIRD, "Reset device", "Tap to ERASE")
 named("the Settings footnotes", 1, 304, "Settings locked. Only Admin can change.",
       "Erases scores, names, Wi-Fi and settings", "Volume is capped for young ears.",
       "Every sound is made by the device, not a file.",
@@ -291,6 +292,8 @@ COMPOSED = [
     ("a Settings button", 1, WIDE, "Who is playing what: %s", ("On", "Off")),
     ("Settings' Letter search button, two thirds of a row", 1, 188, "Letter search: %s",
      ("On", "Off")),
+    ("Settings' Unplayable games button, two thirds of a row", 1, 188, "Unplayable games: %s",
+     ("Dimmed", "Hidden")),
     ("a Settings button", 1, WIDE, "When idle: %s",
      ("Saver then sleep", "Sleep only", "Saver only")),
     ("a Settings button", 1, HALF, "Sleep: %s", ("at idle", "never")),
@@ -443,7 +446,7 @@ def _tour_numbers():
 def tour_pages():
     """{page: [its sentences, in English]}, as pageWords() has them."""
     text = catalog.without_comments(_source("src", "engine", "SetupTour.cpp"))
-    body = re.search(r"\bpageWords\(TourPage page\) \{(.*?)\n\}", text, re.S).group(1)
+    body = re.search(r"\bpageWords\(TourPage page[^)]*\) \{(.*?)\n\}", text, re.S).group(1)
     pages = {}
     for page, said in re.findall(r"case TourPage::(\w+):(.*?)(?=\bcase\b|\bdefault:|\Z)", body, re.S):
         pages[page] = catalog.literals(said)

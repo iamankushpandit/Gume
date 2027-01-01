@@ -267,7 +267,7 @@ void AboutApp::update(GameHost& host, const TouchPoint& touch) {
  * intro page is the one screen an owner reads to learn either. Braino! is the
  * console; GoodTime Micro Company still owns it. Both come from AppVersion.h --
  * this page must not be where either gets re-typed. */
-void AboutApp::renderIntro(Flow& f) {
+void AboutApp::renderIntro(Flow& f, Board& board) {
     Ui::Renderer& tft = f.tft;
     /* The brain sits in the corner the text does not reach, beside the first
      * rows rather than above or below them: it costs the page no rows, which
@@ -314,8 +314,9 @@ void AboutApp::renderIntro(Flow& f) {
     if (here < all) {
         snprintf(line, sizeof(line), tr("%u of %u games play on this console."), here, all);
         f.para(line, Ui::text(), 8, Ui::Type::Text);
-        f.para(tr("Dimmed on the home screen: press one to see why."), Ui::muted(), 0,
-               Ui::Type::Caption);
+        f.para(board.unplayableShown() ? tr("Dimmed on the home screen: press one to see why.")
+                                       : tr("The others are hidden from the home screen."),
+               Ui::muted(), 0, Ui::Type::Caption);
     } else {
         snprintf(line, sizeof(line), tr("%u games built in"), here);
         f.para(line, Ui::text(), 8, Ui::Type::Text);
@@ -830,7 +831,7 @@ uint8_t AboutApp::layOut(Ui::Renderer& tft, Board& board, uint8_t page, uint8_t 
      * inside it, and under it are Prev, Next and the counter. */
     Flow f(tft, draw, first, static_cast<int16_t>(panel.y + panel.h - 2));
     if (page == PAGE_INTRO) {
-        renderIntro(f);
+        renderIntro(f, board);
     /* Ahead of the game-page range, which is "everything below PAGE_RADIOS"
      * and would otherwise swallow this one. */
     } else if (CONTROLS_PAGES != 0 && page == PAGE_CONTROLS) {

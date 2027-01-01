@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**233 promises: 193 proved by a test, 20 only by hand, 20 open.**
+**234 promises: 194 proved by a test, 20 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -520,6 +520,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 232 | A game from a card gives back the memory it took, however often it is opened | source | `wasm/sandbox/fifty.py`: the game a release ships, opened and closed fifty times on the PC build, the same picture each time and nothing left behind; `wasm/stuck/on_chip.py`: the same on the ESP32's own code, as much free and in as large a piece | PC, ESP32 | walk-cards, esp32-qemu | test |
 | 233 | On a real board Wi-Fi and Bluetooth go away and come back, the panel sleeps and wakes, and memory stays as it was | README | By hand: `tools/board_regression.py`, before every tag and after a change to the platform; it does the list itself and says what it could not try. [REGRESSION-5.17.md](REGRESSION-5.17.md) lists what only it can show | ESP32 | — | hand |
+
+## Games a console cannot play, hidden
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 234 | The administrator can hide the games a console cannot play: they leave the home screen, its letters, its pages and its search, and stay in the players' lists as they were; a console that plays every game is not offered it | README | `unplayable_games_test.cpp`: what is listed on each kind of console, shown and hidden. `walk_consoles_test.py`: on the Raspberry Pi and the RG40XX V, hidden by keys and shown again by a finger, with every tile, letter, page, a search, the player's ticks and About read each time, and a card's game among them; on the start with no profile, no button and the cable's key refused | source, PC | host, walk, walk-cards | test |
 
 ## Checks and tests that guard how it works
 

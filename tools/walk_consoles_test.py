@@ -24,7 +24,11 @@ that turns and takes cards. This makes short starts of the others:
     Settings lost the control. The setup asks no orientation, Settings offers
     none, the cable's console refuses both, it is drawn landscape and what
     was stored is still there. A game it does not play has a tile with no
-    colour in it, which opens the table of what the game needs;
+    colour in it, which opens the table of what the game needs. Settings
+    hides those games by keys and shows them again by a finger (issue 465):
+    hidden, they are off the launcher, its letters and its search, a card's
+    game among them on the RG40XX V, and still ticked in the players' lists.
+    The start with no profile plays them all and is offered no such button;
   * the Anbernic RG40XX V, on a panel of its size. No emulator has that
     machine, so this is the test of it: its card holds the same program,
     built for its processor. Its screen turns, and the five games it does not
@@ -97,6 +101,7 @@ STORED_KEYS = ("layoutMode", "screenFlip")
 # What a console in use has not stored when it is given this program: the
 # setup's step, which came later, and the two levels nobody ever changed.
 NEVER_STORED = ("setupStage", "sndVol", "bright")
+UNPLAYABLE = "Unplayable games: "     # Settings' button for the games not played here
 # What each place says of games from a card, and says nowhere else.
 TOUR_CARDS = ("Expansions lists what a card brought.", "A card's games start unticked.")
 ABOUT_CARDS = "Games from a card"
@@ -147,6 +152,7 @@ class Start(Walk):
     def __init__(self, console: Console, shots: Path | None, name: str, turns: bool, cards: bool, titles: dict[str, str]):
         super().__init__(console, shots)
         self.name, self.turns, self.cards, self.titles = name, turns, cards, titles
+        self.unplayed: tuple[str, ...] = ()   # the games it does not play
         self.put_card_in = None   # called once the list of games is open: the card comes then
 
     def at(self, where: str):
@@ -526,6 +532,7 @@ class Start(Walk):
             if not any(n.startswith("Light: ") for n in seen):
                 self.fail(f"Settings' controls were not read ({seen})")
             self.expect(any(n.strip("< >") in WAYS_UP for n in seen), self.turns, "the orientation control")
+            self.expect(any(n.startswith(UNPLAYABLE) for n in seen), bool(self.unplayed), "the games it cannot play")
             self.c.shot(f"{self.name}, Settings", self.shots)
         self.home()
         if not self.turns:
@@ -537,6 +544,11 @@ class Start(Walk):
         said = self.launcher_says()
         for title in ("Expansions", *self.titles.values()):
             self.expect(title in said, self.cards, f"{title} on the administrator's launcher")
+        if not self.unplayed:
+            self.unlock()
+            if not self.c.ask("set unplayable hidden").startswith("err refused"):
+                self.fail(f"a console that plays every game takes a setting for the others: {self.c.reply!r}")
+            self.c.ask("lock")
         if not self.cards and self.titles:
             self.at("giving a player a game from a card, over the cable")
             self.unlock()
@@ -653,6 +665,122 @@ class Start(Walk):
         self.choose("OK")
         if not self.wait_screen("Launcher"):
             self.fail("OK does not go home")
+
+    # --------------------------------------------- those games hidden, issue 465
+    def rail(self) -> list[dict]:
+        """The stops beside the tiles: the search, the letters and the apps'."""
+        right = max(box[2] for _, box in self.tiles())
+        return [b for b in self.boxes if not b["h"] and b["b"][0] > right and b["n"] not in ("Prev", "Next")]
+
+    def listed(self) -> tuple[list[str], int, list[str]]:
+        """The launcher's tiles in their order, its pages and its letters."""
+        names, pages = [], 0
+        for _, tiles in self.pages():
+            names += [n for n, _ in tiles]
+            pages += 1
+        return names, pages, sorted(b["n"] for b in self.rail() if b["n"])
+
+    def switch_unplayable(self, way: str, now: str, then: str) -> bool:
+        """Settings' button pressed once, by the remote or by a finger."""
+        self.home()
+        self.choose("gear", True)
+        if not self.wait_screen("Settings") or self.find(f"{UNPLAYABLE}{now}") < 0:
+            self.fail(f"Settings has no {UNPLAYABLE}{now} ({self.names(False)})")
+            return False
+        self.press_box(way, self.boxes[self.find(f"{UNPLAYABLE}{now}")]["b"])
+        if not self.wait(lambda: self.find(f"{UNPLAYABLE}{then}") >= 0, 5):
+            self.fail(f"by {way}, the button does not go from {now} to {then} ({self.names(False)})")
+            return False
+        self.c.shot(f"{self.name}, Settings, {then}", self.shots)
+        if f'value="{then.lower()}"' not in self.c.ask("get unplayable"):
+            self.fail(f"after {then}, the cable reads {self.c.reply!r}")
+        return True
+
+    def search_finds(self, words: str) -> list[str]:
+        """What the launcher's search has beside its keypad for these words."""
+        for _ in self.pages():
+            break
+        self.choose(min((b["b"] for b in self.rail() if not b["n"]), key=lambda box: (box[0], box[1])))
+        if not self.wait_screen("Search") or not walk_test.search_type(self, words):
+            return ["no search"]
+        self.c.settle(0.4)
+        found = [b["n"] for b in self.boxes if not b["h"] and b["n"] not in walk_test.KEYPAD_KEYS]
+        self.home()
+        return found
+
+    def hidden(self, apps: Path | None):
+        """The games it does not play, hidden and shown again. `apps` is a
+        watched card's folder, for a game of its own that is not played here."""
+        self.at("the games it cannot play, hidden")
+        unplayed = self.unplayed
+        if apps is not None:
+            made = apps / "quickcard"
+            shutil.copytree(apps / next(iter(self.titles)), made)
+            told = (made / "game.txt").read_text(encoding="utf-8")
+            told = re.sub(r"(?m)^id = .*$", "id = quickcard", told)
+            told = re.sub(r"(?m)^title = .*$", "title = Quick Card", told)
+            (made / "game.txt").write_text(told + "needs = quick-taps\n", encoding="utf-8")
+            unplayed += ("Quick Card",)
+            self.home()
+            both = f"[wasm] shelf: {len(self.titles) + 1} app(s)"
+            if not self.wait(lambda: any(l.startswith(both) for l in list(self.c.lines)), 20):
+                self.fail("the card's new game is not seen")
+            self.c.settle(1.0)
+
+        from app_registry_parser import playable_apps, system_apps
+        titles = {a.id: a.title for a in playable_apps() + system_apps()}
+
+        def title(name: str) -> str:
+            """A tile is named by the first words on it, and some icons are letters."""
+            return titles.get(self.ids.get(name), name)
+
+        def gone(name: str) -> bool:
+            return title(name).startswith(unplayed)
+        def lists() -> str:
+            """The games left out of the player's list, by the cable."""
+            self.unlock()
+            said = self.c.ask("games 1")
+            self.c.ask("lock")
+            return said
+        ticks = lists()
+        if not ticks.startswith("ok"):
+            self.fail(f"the player's list is not read: {ticks!r}")
+        names, pages, letters = self.listed()
+        if sum(map(gone, names)) != len(unplayed):
+            self.fail(f"not a dimmed tile each for {unplayed} on the launcher: {names}")
+        if self.search_finds("maze") != ["Maze"]:
+            self.fail("the search does not find a dimmed game")
+        if not self.switch_unplayable("keys", "Dimmed", "Hidden"):
+            return
+        fewer, less, left = self.listed()
+        if fewer != [n for n in names if not gone(n)]:
+            self.fail(f"hidden, the launcher has {fewer}, and had {names}")
+        self.expect(less < pages or len(unplayed) < 6, True, "a page fewer")
+        want = sorted({title(n)[0] for n in fewer[:list(map(title, fewer)).index("About")]})     # the games
+        if left != want:
+            self.fail(f"hidden, the letters are {left}, and the games begin with {want}")
+        for letter in left:
+            for _ in self.pages():
+                break
+            self.choose(letter)
+            if not self.wait(lambda: any(title(n).startswith(letter) for n, _ in self.tiles()), 3):
+                self.fail(f"hidden, {letter} leads to no game that begins with it")
+        self.home()
+        self.c.shot(f"{self.name}, launcher, hidden", self.shots)
+        if self.search_finds("maze"):
+            self.fail("the search finds a hidden game")
+        self.at("what is said while they are hidden")
+        if lists() != ticks:
+            self.fail(f"hiding them changed the player's ticks: {ticks!r}, and now {self.c.reply!r}")
+        words = self.about()
+        self.expect("The others are hidden from the home screen." in words, True, "About's line about them")
+        self.expect("Dimmed on the home screen" in words, False, "About's line about dimmed tiles")
+        self.at("the games it cannot play, shown again")
+        if self.switch_unplayable("touch", "Hidden", "Dimmed") and self.listed() != (names, pages, letters):
+            self.fail(f"shown again, the launcher is not as it was: {self.listed()}, and was {(names, pages, letters)}")
+        if apps is not None:
+            shutil.rmtree(made)
+        self.home()
 
     def no_colour(self, dimmed: list, live: list):
         """A dimmed tile is black, white and grey (issue 148), and the
@@ -867,6 +995,7 @@ def main() -> int:
             try:
                 console = Console(args.binary, data, "640x480" if profile == RG40 else PANEL, extra=extra)
                 walk = Start(console, args.shots, name, turns, cards, titles)
+                walk.unplayed = DIMMED.get(profile, ())
                 walk.put_card_in = put_card_in if late else None
                 if profile and not any(l.startswith("[console] ") and str(profile) in l and "not used" not in l
                                        for l in console.lines):
@@ -875,6 +1004,7 @@ def main() -> int:
                 walk.screens()
                 if profile in DIMMED:
                     walk.dimmed(DIMMED[profile])
+                    walk.hidden(data / "apps" if titles and profile == RG40 else None)
                 if profile == PI:
                     walk.remote_unlocks()
                 if cards and name != "no profile":

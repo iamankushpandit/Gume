@@ -148,15 +148,15 @@ strings of the system screens:
 
 | | Bytes | For each byte of English |
 |---|---:|---:|
-| The English (already in the source) | 22,172 | 1.00 |
-| Spanish | 23,849 | 1.08 |
-| French | 23,950 | 1.08 |
-| Hindi | 20,673 | 0.93 |
-| Russian | 21,674 | 0.98 |
-| Portuguese | 23,631 | 1.07 |
-| The hashes, shared by all five | 4,720 | |
+| The English (already in the source) | 22,247 | 1.00 |
+| Spanish | 23,925 | 1.08 |
+| French | 24,019 | 1.08 |
+| Hindi | 20,737 | 0.93 |
+| Russian | 21,736 | 0.98 |
+| Portuguese | 23,713 | 1.07 |
+| The hashes, shared by all five | 4,736 | |
 | The letters: 128 characters and 136 Hindi shapes, at three sizes | 15,360 | |
-| **All five languages** | **133,857** | |
+| **All five languages** | **134,226** | |
 
 **Why not a partition of their own?** It was the alternative, and it buys
 nothing. The bytes are the same wherever they sit. A fifth part to flash is a

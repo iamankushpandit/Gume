@@ -3470,7 +3470,11 @@ def settings_device(position="Landscape"):
     button(d, (216, 92, 96, 30), "Light: On")
     button(d, (8, 126, 96, 30), "Sync: 6h")
     button(d, (112, 126, 200, 30), "Letter search: On")
-    button(d, (8, 160, 304, 30), "Reset device", shade(ERROR, 70), on_fill(shade(ERROR, 70)))
+    # Every board leaves games out, so Reset shares its row with the button
+    # that shows or hides them; a console that plays every game has no such
+    # button, and there Reset has the row.
+    button(d, (8, 160, 96, 30), "Reset device", shade(ERROR, 70), on_fill(shade(ERROR, 70)))
+    button(d, (112, 160, 200, 30), "Unplayable games: Dimmed")
     d.text((8, 194), "Brightness", font=F1, fill=MUTED)
     d.text((312 - d.textlength("80%", font=F1), 194), "80%", font=F1, fill=MUTED)
     settings_level(d, (8, 204, 304, 32), (80 - 25) / 75)

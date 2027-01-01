@@ -86,7 +86,8 @@ struct AppDefinition {
     bool availableTo(Board& board) const;
     /** Whether this platform gives what the game needs (GameNeeds.h). A
      *  system app always is. A game that is not played here keeps its tile,
-     *  dimmed, and its tick in a player's list; opening it shows the
+     *  dimmed -- or has none, where the administrator hides those games
+     *  (Board::unplayableShown()) -- and its tick in a player's list; opening it shows the
      *  Compatibility screen instead of the game. About and Scores list the
      *  games that are played here. */
     bool playableHere() const;
@@ -135,6 +136,9 @@ uint8_t appVisibleCount(Board& board);
  * drag, tap quickly or type (hal/PlayAbilities.h). */
 uint8_t playableHereCount();
 const AppDefinition& playableHereAt(uint8_t index);
+/* Whether there is any game this console cannot play, built in or on the
+ * card: where there is none, Settings has nothing to show or hide. */
+bool anyUnplayable();
 /* What the admin can tick for a player in Profiles: every game, played here
  * or not, in registry order, then the system apps that are not the admin's
  * alone (About, Nearby, Profiles, Scores), then the games from a card that may
@@ -146,5 +150,6 @@ uint8_t playerChoosableCount();
 bool neverATile(const AppDefinition& app);
 const AppDefinition& playerChoosableAt(uint8_t index);
 /* The launcher's apps in the order it shows them: by title, A to Z, skipping
- * any this player does not see. */
+ * any this player does not see, and the games this console cannot play where
+ * those are hidden. */
 const AppDefinition& appVisibleAt(Board& board, uint8_t filteredIndex);

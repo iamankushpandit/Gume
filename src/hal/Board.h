@@ -592,6 +592,11 @@ public:
      * paint and press asks it. */
     bool lettersShown();
     void setLettersShown(bool shown);
+    /* Whether the launcher shows the games this console cannot play, dimmed
+     * (issue 465). On by default; off, they have no tile. The console's, and
+     * RAM-mirrored because the launcher asks it of every entry. */
+    bool unplayableShown();
+    void setUnplayableShown(bool shown);
     /* Which screen saver runs: a Savers::Style, stored as its number. Global
      * and RAM-mirrored like the rest of the idle settings; Board does not
      * know the styles, so it stores whatever it is given and Savers decides
@@ -1102,6 +1107,8 @@ private:
     bool cachedWakeLock_ = true;
     bool lettersCached_ = false;
     bool cachedLetters_ = true;
+    bool unplayableCached_ = false;
+    bool cachedUnplayable_ = true;
     bool deepSleepCached_ = false;
     bool cachedDeepSleep_ = false;
     bool screenPinCached_ = false;

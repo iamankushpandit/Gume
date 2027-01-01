@@ -10,6 +10,7 @@
 #include "engine/AppRegistry.h"
 #include "GameBuild.h"
 #include "engine/GameNeeds.h"
+#include "engine/UnplayableGames.h"
 #include "engine/GroupGames.h"
 
 #include "games/GameInstances.h"
@@ -529,6 +530,34 @@ void orderAll() {
 }  // namespace
 #endif
 
+namespace {
+UnplayableGames::Known<APP_REGISTRY_COUNT> s_unplayable;
+
+const UnplayableGames::Known<APP_REGISTRY_COUNT>& unplayable() {
+    s_unplayable.learn([](uint8_t i) { return APP_REGISTRY[i].playableHere(); });
+    return s_unplayable;
+}
+
+/* What the launcher lists for the active player: what they see, less the
+ * games this console cannot play where the administrator hides those. */
+bool onLauncher(Board& board, const AppDefinition& app) {
+    const bool builtIn = &app >= APP_REGISTRY && &app < APP_REGISTRY + APP_REGISTRY_COUNT;
+    const bool played = builtIn ? !unplayable().holds(static_cast<uint8_t>(&app - APP_REGISTRY))
+                                : app.playableHere();
+    return UnplayableGames::listed(played, board.unplayableShown()) && app.visible(board);
+}
+}  // namespace
+
+bool anyUnplayable() {
+    if (unplayable().any()) return true;
+#if GUME_CARD_GAMES
+    for (uint8_t i = 0; i < WasmShelf::count(); ++i) {
+        if (!WasmShelf::at(i).playableHere()) return true;
+    }
+#endif
+    return false;
+}
+
 /* The group games' tile is before them all, whoever is playing. */
 uint8_t appVisibleCount(Board& board) {
     uint8_t count = GroupGames::tile() != nullptr ? 1 : 0;
@@ -536,13 +565,13 @@ uint8_t appVisibleCount(Board& board) {
     orderAll();
     if (s_all != nullptr) {
         for (uint8_t k = 0; k < s_allCount; ++k) {
-            if (s_all[k]->visible(board)) ++count;
+            if (onLauncher(board, *s_all[k])) ++count;
         }
         return count;
     }
 #endif
     for (uint8_t i = 0; i < APP_REGISTRY_COUNT; ++i) {
-        if (APP_REGISTRY[i].visible(board)) {
+        if (onLauncher(board, APP_REGISTRY[i])) {
             ++count;
         }
     }
@@ -558,7 +587,7 @@ const AppDefinition& appVisibleAt(Board& board, uint8_t filteredIndex) {
     orderAll();
     uint8_t seen = 0;
     for (uint8_t k = 0; s_all != nullptr && k < s_allCount; ++k) {
-        if (!s_all[k]->visible(board)) continue;
+        if (!onLauncher(board, *s_all[k])) continue;
         if (seen == filteredIndex) return *s_all[k];
         ++seen;
     }
@@ -567,7 +596,7 @@ const AppDefinition& appVisibleAt(Board& board, uint8_t filteredIndex) {
     uint8_t visibleIndex = 0;
     for (uint8_t k = 0; k < APP_REGISTRY_COUNT; ++k) {
         const AppDefinition& app = APP_REGISTRY[order[k]];
-        if (!app.visible(board)) {
+        if (!onLauncher(board, app)) {
             continue;
         }
         if (visibleIndex == filteredIndex) {

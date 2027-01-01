@@ -64,12 +64,12 @@ int16_t lineH() { return max<int16_t>(18, static_cast<int16_t>(Lang::lineHeight(
 
 /* A page's words, in English. A page that says more on some consoles than on
  * others has a sentence for each, whole, so that each can be translated and
- * measured whole: a dimmed tile only where there is one, and a card's games
+ * measured whole: a dimmed tile only where the launcher shows one, and a card's games
  * only where a card can bring any. */
-const char* pageWords(TourPage page) {
+const char* pageWords(TourPage page, Board& board) {
     switch (page) {
         case TourPage::Tiles:
-            return playableHereCount() < playableAppCount()
+            return playableHereCount() < playableAppCount() && board.unplayableShown()
                 ? Lang::key("Every game has a tile. Press one to play it. A dimmed one cannot be played here: press it to see why.")
                 : Lang::key("Every game has a tile. Press one to play it.");
         case TourPage::Group:
@@ -193,7 +193,7 @@ Rect SetupScreen::tourCard(GameHost& host) const {
     if (sideways) cardW = static_cast<int16_t>(t.x - RING - 4 - EDGE);
     char lines[MAX_LINES][Ui::WRAP_LINE_MAX];
     const uint8_t n = TourCard::linesShown(
-        Ui::wrapLines(tft, tr(pageWords(tourPage_)), static_cast<int16_t>(cardW - 2 * PAD),
+        Ui::wrapLines(tft, tr(pageWords(tourPage_, host.board())), static_cast<int16_t>(cardW - 2 * PAD),
                       Ui::Type::Text, lines, MAX_LINES));
     const int16_t cardH = TourCard::height(n, lineH());
     const int16_t headerH = LauncherLayout::headerHeight(host.board().layoutMode());
@@ -250,7 +250,7 @@ void SetupScreen::drawTourWords(GameHost& host) {
     }
     char lines[MAX_LINES][Ui::WRAP_LINE_MAX];
     const uint8_t n = TourCard::linesShown(
-        Ui::wrapLines(tft, tr(pageWords(tourPage_)), static_cast<int16_t>(c.w - 2 * PAD),
+        Ui::wrapLines(tft, tr(pageWords(tourPage_, host.board())), static_cast<int16_t>(c.w - 2 * PAD),
                       Ui::Type::Text, lines, MAX_LINES));
     tft.setTextColor(Ui::text(), Ui::surface());
     tft.setTextDatum(TL_DATUM);

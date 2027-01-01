@@ -2243,6 +2243,11 @@ msgstr "Apagados na tela inicial: aperte para ver por quê."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
+msgid "The others are hidden from the home screen."
+msgstr "Os outros estão ocultos na tela inicial."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
 msgid "%u games built in"
 msgstr "%u jogos incluídos"
 
@@ -37749,6 +37754,21 @@ msgstr "Hora: %uh"
 #, fuzzy
 msgid "Letter search: %s"
 msgstr "Busca por letra: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Unplayable games: %s"
+msgstr "Jogos que não rodam: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Dimmed"
+msgstr "Apagados"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Hidden"
+msgstr "Ocultos"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy

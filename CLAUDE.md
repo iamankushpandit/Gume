@@ -1749,7 +1749,8 @@ and it is the same guard, not a second one: it sleeps through the ordinary
 - **Profile scoping is automatic and invisible to games.** `Board::scopedKey()` is **private**; it prefixes `p{N}_` and translates plain game keys into compact app-scoped leaves inside `getScore` / `setScore` / `saveBestScore` / `worstScore` / `loadBlob` / `saveBlob`. `BoardStorage.cpp` owns the schema-versioned migrator from the older key format; `BoardStorageMaintenance.cpp` owns NVS usage telemetry and profile deletion: removing a player clears that slot's `pN_` keys, shifts later slots down with their own persisted data, and clears the old last slot; where the storage takes no change it removes nobody and answers false, before any player's file has gone. Just call the storage API with a plain key and per-profile behaviour comes for free. Guest (`GUEST_INDEX == 5`) silently **drops all writes** — that is what makes it a guest rather than a sixth player. The one exception is the state of a game being played against another console, which is the console's and not a player's (`saveConsoleBlob()`, see below); the card games the administrator approved, with their files' hashes, are kept there too.
 - **Device settings are global, not per-profile**: theme, language, layout, screen flip, brightness,
   sound on/off, volume, the set of sounds (not on the ESP32 boards), Wi-Fi credentials, NTP, NTP resync interval, timezone,
-  deep sleep, keeping a tablet on Braino, the launcher's letters.
+  deep sleep, keeping a tablet on Braino, the launcher's letters, whether
+  the games this console cannot play are dimmed or hidden.
   Sound belongs on that list for a reason worth stating: the speaker belongs to
   whoever is in the room, and a console that came back loud because a different
   player picked it up is a poor thing to hand a young player in a quiet house. Per-profile: scores, mastery blobs, game visibility, course levels.
@@ -1941,7 +1942,7 @@ and it is the same guard, not a second one: it sleeps through the ordinary
     (`SetupFlow::cardsTaken()` into `SetupFlow::Facts::cards`). So does the
     sentence that says a card's games start unticked, on the page about a
     player's list; what a dimmed tile means is on the first page, where a
-    game is dimmed on this console.
+    game is dimmed on this console and those games are not hidden.
   - **A page of the tour says no more than its card has room for, in any
     language.** The card is as tall as its words, so a long sentence covers
     the thing it is about: in French, upright, the one about Expansions
@@ -2092,7 +2093,17 @@ and it is the same guard, not a second one: it sleeps through the ordinary
   two). A game whose needs are not met is **never entered** --
   `BrainoApp::launch()` is the one door and it opens the Compatibility
   screen instead -- but it is shown (the owner's decision, 2026-12-21, which
-  replaced leaving it out): its launcher tile is drawn through `Ui::GreyRenderer`
+  replaced leaving it out) **unless the administrator hides them** (issue
+  465, the owner's decision of 2026-12-31): *Unplayable games* on Settings'
+  Device tab and `set unplayable`, `Board::unplayableShown()`, RAM-mirrored,
+  the console's, dimmed by default. Hidden, they are left out by
+  `appVisibleAt()`, the launcher's list alone (`onLauncher()`, over
+  `src/engine/UnplayableGames.h`, pure,
+  `test/host/unplayable_games_test.cpp`), and so out of its letters, its
+  pages and its search; `visible()` does not move, so a player's list goes
+  on naming them with their ticks. Built-in and card games alike, and where
+  a console has none of either (`anyUnplayable()`) the button is not drawn
+  and the key is refused. Shown, its launcher tile is drawn through `Ui::GreyRenderer`
   (`src/ui/GreyRenderer.h`), which turns every colour into its grey on the way
   to the panel, so no icon, mark or picture on it can keep a colour and none
   has to know (the owner's decision, 2026-12-24;
@@ -2809,6 +2820,9 @@ src/engine/               Game, LauncherApp, GameCatalog, AppRegistry,
                           GameSets (what one press gives a player: never a
                           game from a card; pure, host-tested),
                           GameNeeds (what a game needs beyond pressing),
+                          UnplayableGames (which are not played here, and
+                          whether the launcher lists them; pure,
+                          host-tested),
                           GroupGames (+GroupGamesEsp32: the group games'
                           tile, on a console with HDMI and no board),
                           Compatibility (the words for each need and the
