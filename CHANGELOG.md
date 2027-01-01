@@ -176,11 +176,9 @@ In development on `dev`. Nothing here has shipped; the version carries the
   of who is here, what the beacon does in two lines, and the four characters
   this console goes by. The Device page has fewer buttons for it, and Reset
   device has a row of its own.
-- **Letters in Settings is Letter search now**, which says what it switches: the
-  A to Z letters beside the games. A new Attaky Core starts with it off; a
-  console in use keeps what it has.
-- **Games a console cannot play can be hidden** from the home screen: in
-  Settings, *Unplayable games*. They start dimmed.
+- **Letters in Settings is Letter search now**: the A to Z letters beside the
+  games. A new Attaky Core starts with it off.
+- **Games a console cannot play can be hidden**: in Settings, *Unplayable games*.
 - **With a remote or keys, you start on the button you most likely want.** In
   Settings, Wi-Fi, the players' screens and the PIN pad, in the ways to play a
   game, on its result and at "Carry on?", OK goes on; back from a screen, you
