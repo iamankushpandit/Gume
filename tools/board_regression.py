@@ -99,6 +99,7 @@ import glob
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -998,17 +999,21 @@ def on_boards(args, ports, out):
 
 def side_by_side(threads):
     """All of them to their end. Ctrl+C only asks them to end: each puts its
-    board back first, and the ports stay locked until the last one has."""
-    waiting = list(threads)
-    while waiting:
-        try:
-            while waiting and waiting[0].ident is None:
-                waiting[0].start()
-                waiting.append(waiting.pop(0))
-            waiting[0].join(0.2)         # a wait without an end is deaf to Ctrl+C on Windows
-            waiting = [t for t in waiting if t.ident is None or t.is_alive()]
-        except KeyboardInterrupt:
-            STOP.set()
+    board back first, and the ports stay locked until the last one has.
+
+    It is taken by a handler, because a KeyboardInterrupt is raised wherever
+    this thread is: pressed twice, the second came out of the answer to the
+    first, and the locks went while the boards were still being put back. It
+    stays until main() has let the ports go and written what was found."""
+    signal.signal(signal.SIGINT, lambda *_: STOP.set())
+    said = False
+    for t in threads:
+        t.start()
+    while any(t.is_alive() for t in threads):
+        for t in threads:
+            t.join(0.2)                  # a wait without an end is deaf to Ctrl+C on Windows
+        if STOP.is_set() and not said:
+            said = True
             print("\nStopping. Every setting is being put back: keep the boards plugged in and this window open.",
                   flush=True)
 
@@ -1034,8 +1039,14 @@ def main():
         ports = [port.strip() for port in args.ports.split(",")]
         out = os.path.join(OUT, "-".join(re.sub(r"[^A-Za-z0-9]+", "_", port).strip("_") for port in ports))
         os.makedirs(out, exist_ok=True)
-        with bench.port_locks(ports, "board-regression"):
-            now = on_boards(args, ports, out)
+        ctrl_c = signal.getsignal(signal.SIGINT)
+        try:
+            with bench.port_locks(ports, "board-regression"):
+                now = on_boards(args, ports, out)
+            if not args.put_back:
+                write_json(os.path.join(out, "results.json"), now)
+        finally:
+            signal.signal(signal.SIGINT, ctrl_c)
         if args.put_back:
             for board, result in sorted(now.items()):
                 print("%s: %s" % (board, "everything is as it was" if result.get("back") else
@@ -1043,7 +1054,6 @@ def main():
             if not now:
                 print("No earlier run left a setting changed on these boards.")
             return 0 if all(result.get("back") for result in now.values()) else 1
-        write_json(os.path.join(out, "results.json"), now)
     text, clean = report(now, kept)
     if not args.compare:
         with open(os.path.join(out, "report.md"), "w", encoding="utf-8", newline="\n") as f:
