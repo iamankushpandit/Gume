@@ -96,6 +96,32 @@ def cases():
         ("a number past 255", by(b"braino-263"), "not-signed"),
         ("no number", by(b"braino-"), "not-signed"),
         ("somebody else", by(b"another-7"), "not-signed"),
+        ("a NUL after the publisher", by(b"braino-7\0"), "wrong"),
+        # No console plays these, whoever signed them.
+        ("a line with no =", GOOD.replace(b"needs = quick-taps", b"needs quick-taps"), "refused"),
+        ("a need nobody knows", GOOD.replace(b"quick-taps", b"a-mouse"), "refused"),
+        ("a second need nobody knows", GOOD.replace(b"quick-taps", b"quick-taps  a-mouse"), "refused"),
+        ("a newer api", GOOD.replace(b"api = 1", b"api = 99"), "refused"),
+        ("an api that is no number", GOOD.replace(b"api = 1", b"api = one"), "refused"),
+        ("its sha256 in capitals", GOOD.replace(b"7ad4329bf", b"7AD4329BF"), "refused"),
+        ("a sha256 cut short", GOOD.replace(b"9b28\n", b"9b2\n"), "refused"),
+        ("a newer format", GOOD.replace(b"format = 1", b"format = 9"), "refused"),
+        ("no format", GOOD.replace(b"format = 1\n", b""), "refused"),
+        ("a second format, newer", b"format = 9\n" + GOOD, "refused"),
+        ("no memory", GOOD.replace(b"title", b"memory = 0\ntitle"), "refused"),
+        ("more memory than can be said", GOOD.replace(b"title", b"memory = 65536\ntitle"), "refused"),
+        ("a version past 255", GOOD.replace(b"title", b"version = 999\ntitle"), "refused"),
+        ("no id", GOOD.replace(b"id = snake\n", b""), "refused"),
+        ("another id", GOOD.replace(b"id = snake", b"id = snaky"), "refused"),
+        ("an id too long", GOOD.replace(b"id = snake", b"id = snakesnakesnake1"), "refused"),
+        ("an id in capitals", GOOD.replace(b"id = snake", b"id = Snake"), "refused"),
+        ("no title", GOOD.replace(b"title = Snake\n", b""), "refused"),
+        ("an empty title", GOOD.replace(b"title = Snake\n", b"title =\n"), "refused"),
+        ("a title that is a NUL", GOOD.replace(b"title = Snake\n", b"title = \0\n"), "refused"),
+        # Passed over by both: taken as it is, and so only changed since.
+        ("no api", GOOD.replace(b"api = 1\n", b""), "wrong"),
+        ("a better-with nobody knows", GOOD.replace(b"title", b"better-with = a-mouse\ntitle"), "wrong"),
+        ("a line of a later format", GOOD.replace(b"title", b"colour-of = red\ntitle"), "wrong"),
         # Too long for a console to read.
         ("too long", b"# " + b"x" * 1024 + b"\n" + GOOD, "refused"),
     ]
@@ -117,8 +143,12 @@ def main():
         (folder / "game.wasm").write_bytes(GAME)
         for name, raw, want in cases():
             (folder / "game.txt").write_bytes(raw)
-            # The hash's own case is about the signature; the file's is below.
-            got = card_sign.judge(raw, KNOWN)[0] if "hash" in name else card_sign.check_folder(folder, KNOWN)[0]
+            # sign_check reads the listing alone, and so does this; the file
+            # it names is held below.
+            got = "refused" if card_sign.refusal(raw, "snake") else card_sign.judge(raw, KNOWN)[0]
+            whole = card_sign.check_folder(folder, KNOWN)[0]
+            if "hash" not in name and whole != got:
+                found.append("card_sign.py says '%s' of a folder whose listing has %s, not '%s'" % (whole, name, got))
             if got != want:
                 found.append("card_sign.py says '%s' of a listing with %s, not '%s'" % (got, name, want))
             if against:
@@ -132,6 +162,36 @@ def main():
         (folder / "game.wasm").write_bytes(GAME)
         if card_sign.check_folder(folder, {})[0] != "not-signed":
             found.append("with no keys a signed game is not simply 'not signed'")
+        for size in (0, card_sign.CODE_MAX + 1):
+            (folder / "game.wasm").write_bytes(b"x" * size)
+            if card_sign.check_folder(folder, KNOWN)[0] != "refused":
+                found.append("a game.wasm of %d bytes is not refused" % size)
+        (folder / "game.wasm").write_bytes(GAME)
+        # What no console plays is not signed, and the key is not even asked.
+        asked, real, listed_keys = [], card_sign.ask_windows, card_sign.keys
+        card_sign.ask_windows = lambda *_: asked.append(1) or (POINT, (R + S).decode())
+        card_sign.keys = lambda: KNOWN
+        for name, raw, want in cases():
+            (folder / "game.txt").write_bytes(raw)
+            if want != "refused" or "sha256" in name:    # its sha256 line is written afresh
+                continue
+            try:
+                card_sign.sign_folder(folder, "no key is asked", 7)
+                found.append("a listing with %s was signed" % name)
+            except card_sign.SignError as why:
+                if "no console would play it" not in str(why):
+                    found.append("signing a listing with %s says: %s" % (name, why))
+        if asked:
+            found.append("the key was asked to sign what no console plays")
+        # And what one does play reaches the key, and comes out as it was signed.
+        (folder / "game.txt").write_bytes(GOOD)
+        try:
+            card_sign.sign_folder(folder, "the example", 7)
+            if not asked or (folder / "game.txt").read_bytes() != GOOD:
+                found.append("a listing signed again is not the one the example signature was made for")
+        except card_sign.SignError as why:
+            found.append("a good listing could not be signed: %s" % why)
+        card_sign.ask_windows, card_sign.keys = real, listed_keys
         # Signing, as far as the refusal.
         before = (folder / "game.txt").read_bytes()
         for number, name in [(250, "no such number")] + [(n, "no such key") for n in listed if not listed[n][0]]:

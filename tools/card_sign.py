@@ -8,7 +8,7 @@
 # author, and stay under the same licence with corresponding source
 # offered. See LICENSE and NOTICE.md.
 
-"""Sign a card game's folder, and check one exactly as the console does.
+"""Sign a card game's folder, and check one as the console does.
 
     python tools/card_sign.py check apps/snake
     python tools/card_sign.py sign apps/snake --key "<name>" --number 1
@@ -22,8 +22,9 @@ to sign a hash with the key of that name, which stays where it is -- by
 default in the computer's security chip, which gives no private key out.
 Nothing here makes, reads, prints, exports or writes one. It refuses when
 there is no key of that name, when the key is not the public one that
-src/wasm/CardKeys.h has under that number, and when what it wrote does not
-check.
+src/wasm/CardKeys.h has under that number, when what it wrote does not
+check, and when the folder is one that no console would play: refusal() holds
+it to what CardGame::parse() and the look at a card refuse.
 
 Checking the mathematics is OpenSSL's, which Linux and Git for Windows both
 have; the console's is Mbed TLS. tools/check_card_sign.py holds the two to
@@ -41,7 +42,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PREFIX = b"braino-card-game-1\n"
-LISTING_MAX = 1024
 CHIP = "Microsoft Platform Crypto Provider"
 
 
@@ -61,6 +61,71 @@ def keys(text=None):
             raise SignError("src/wasm/CardKeys.h: key %s is not written as its head says" % number)
         found[int(number)] = (use == "Retired", point)
     return found
+
+
+def header(name):
+    return (ROOT / "src" / "wasm" / name).read_text(encoding="utf-8")
+
+
+def number_in(name, what):
+    """A number the console is built with, so that it is written once."""
+    return eval(re.search(r"constexpr \w+ %s = ([0-9 *]+);" % what, header(name)).group(1))
+
+
+LISTING_MAX = number_in("CardGame.h", "LISTING_MAX")
+CODE_MAX = number_in("WasmFiles.h", "CODE_MAX")
+FORMAT = number_in("CardGame.h", "FORMAT")
+API = number_in("CardGame.h", "API")
+ID_MAX = number_in("CardGame.h", "ID_MAX")
+NEEDS = {word.encode() for word in re.findall(r'same\(w, n, "([a-z-]+)"\)', header("CardGame.h"))}
+PUBLISHER_MAX = int(re.search(r"char publisher\[(\d+)\]", header("CardGame.h")).group(1)) - 1
+
+
+def text_of(value, most):
+    """A value as the console keeps it: cut to fit, and ended by a NUL."""
+    return value[:most].split(b"\0")[0]
+
+
+def refusal(raw, folder):
+    """Why no console takes this listing, found in a folder of that name, or
+    None: CardGame::parse(), line for line. It stops at the first thing wrong."""
+    def number(value, least, most):
+        return re.fullmatch(rb"[0-9]{1,6}", value) is not None and least <= int(value) <= most
+    if len(raw) > LISTING_MAX:
+        return "game.txt is longer than a console reads"
+    said = {}
+    for line in raw.split(b"\n"):
+        line = line.strip(b" \t\r")
+        if not line or line.startswith(b"#"):
+            continue
+        key, equals, value = (part.strip(b" \t\r") for part in line.partition(b"="))
+        if not equals:
+            return "a line of its listing has no = in it"
+        if key == b"format" and not number(value, 1, FORMAT):
+            return "its format is not one this version reads"
+        if key == b"api" and not number(value, 0, API):
+            return "its api is not one this version has"
+        if key == b"id" and len(value) > ID_MAX:
+            return "its id is longer than %d characters" % ID_MAX
+        if key == b"needs" and not set(re.split(rb"[ \t\r]+", value)) <= NEEDS | {b""}:
+            return "it needs something this version has no word for"
+        if key == b"memory" and not number(value, 1, 0xFFFF):
+            return "its memory is not a number of KB"
+        if key == b"version" and not number(value, 1, 0xFF):
+            return "its version is not a number from 1 to 255"
+        if key == b"sha256" and not re.fullmatch(rb"[0-9a-f]{64}", value):
+            return "its sha256 is not 64 lower-case hex digits"
+        said[key] = value
+    if b"format" not in said:
+        return "its listing has no format line that a console can read"
+    name = text_of(said.get(b"id", b""), ID_MAX)
+    if not re.fullmatch(rb"[a-z0-9]+", name):
+        return "its id is not small letters and digits"
+    if name != folder.encode():
+        return "its id is not its folder's name"
+    if not text_of(said.get(b"title", b""), 1):
+        return "it has no title"
+    return None
 
 
 def lines_of(raw):
@@ -117,7 +182,7 @@ def judge(raw, known):
     kind, _, digits = value.partition(b" ")
     if kind != b"1":
         return "not-signed", "its signature is of a kind this version does not know"
-    named = publishers[-1][3] if publishers else b""
+    named = text_of(publishers[-1][3], PUBLISHER_MAX) if publishers else b""
     match = re.fullmatch(rb"braino-([1-9][0-9]{0,2})", named)
     key = known.get(int(match.group(1))) if match else None
     if key is None or key[0]:
@@ -133,21 +198,20 @@ def judge(raw, known):
     return "signed", "signed by Braino, key %d" % int(match.group(1))
 
 
+def code_refusal(folder):
+    size = (folder / "game.wasm").stat().st_size
+    return None if 0 < size <= CODE_MAX else "its game.wasm is empty, or larger than a console reads"
+
+
 def check_folder(folder, known=None):
     """What the console makes of apps/<id>/."""
     folder = Path(folder).resolve()
     raw = (folder / "game.txt").read_bytes()
-    if len(raw) > LISTING_MAX:
-        return "refused", "game.txt is longer than a console reads"
-    lines = {line[2]: line[3] for line in lines_of(raw)}
-    for key in (b"format", b"api", b"id", b"title"):
-        if not lines.get(key):
-            return "refused", "its listing has no %s line that a console can read" % key.decode()
-    if lines[b"id"] != folder.name.encode():
-        return "refused", "its id is not its folder's name"
+    why = refusal(raw, folder.name) or code_refusal(folder)
+    if why:
+        return "refused", why
     named = [line[3] for line in lines_of(raw) if line[2] == b"sha256"]
-    is_ = hashlib.sha256((folder / "game.wasm").read_bytes()).hexdigest()
-    if named and named[-1].decode("ascii", "replace").lower() != is_:
+    if named and named[-1].decode("ascii") != hashlib.sha256((folder / "game.wasm").read_bytes()).hexdigest():
         return "refused", "its sha256 line is not its game.wasm's"
     return judge(raw, keys() if known is None else known)
 
@@ -196,19 +260,21 @@ def unsigned(raw, digest):
 
 
 def sign_folder(folder, name, number, store=CHIP):
-    folder = Path(folder)
+    folder = Path(folder).resolve()
     known = keys()
     if number not in known or known[number][0]:
         raise SignError("src/wasm/CardKeys.h has no key %d that signs, so no console would know it" % number)
     listing = folder / "game.txt"
     raw = unsigned(listing.read_bytes(), hashlib.sha256((folder / "game.wasm").read_bytes()).hexdigest())
     raw += b"publisher = braino-%d\n" % number
+    # Asked with a signature's length there, and before the key is.
+    why = refusal(raw + b"signature = 1 " + b"0" * 128 + b"\n", folder.name) or code_refusal(folder)
+    if why:
+        raise SignError("no console would play it: " + why)
     point, signature = ask_windows(name, store, hashlib.sha256(PREFIX + raw).digest())
     if point != known[number][1]:
         raise SignError("the key '%s' is not the one src/wasm/CardKeys.h has as %d" % (name, number))
     raw += b"signature = 1 " + signature.encode("ascii") + b"\n"
-    if len(raw) > LISTING_MAX:
-        raise SignError("game.txt would be %d bytes, and a console reads %d" % (len(raw), LISTING_MAX))
     mark, why = judge(raw, known)
     if mark != "signed":
         raise SignError("what was signed does not check: " + why)
