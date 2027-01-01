@@ -14,9 +14,8 @@ This page lists what can break and the test that would notice. One of five words
 stands in the last column:
 
 - **CI**: a test on every pull request that reaches the code.
-- **branch**: the test is written, on the branch that brings the change, and
-  counts once that is merged.
-- **on hold**: the same, on the branch of the new runner.
+- **on hold**: the test is written, on the branch of the new runner, and counts
+  once that is merged.
 - **board**: only a real board can show it; `tools/board_regression.py` does.
 - **hand**: only a person can.
 - **GAP**: nothing would notice today.
@@ -28,9 +27,9 @@ stands in the last column:
 
 | What can break | What would notice | |
 |---|---|---|
-| The rest of 100 ms before Wi-Fi or Bluetooth is taken down is dropped, and a board crashes | `radio_rest_test.cpp`: the order and the waiting. That a board does not crash: `board_regression.py`, `bluetooth` and `wifi` | branch, board |
-| A refused join is not asked again, and the console is off its network for hours | `join_again_test.cpp`, `internet_requests_test.cpp`; on the air, `board_regression.py`, `wifi`: back within a minute, or, on a board with extra memory, never off it for a game | branch, board |
-| Wi-Fi comes back under a game still open, or never, after sleep, the saver or a game that failed | `wifi_away_test.cpp`: every order of reasons; `wifi_rest_test.cpp` until it is merged | branch |
+| The rest of 100 ms before Wi-Fi or Bluetooth is taken down is dropped, and a board crashes | `radio_rest_test.cpp`: the order and the waiting. That a board does not crash: `board_regression.py`, `bluetooth` and `wifi` | CI, board |
+| A refused join is not asked again, and the console is off its network for hours | `join_again_test.cpp`, `internet_requests_test.cpp`; on the air, `board_regression.py`, `wifi`: back within a minute, or, on a board with extra memory, never off it for a game | CI, board |
+| Wi-Fi comes back under a game still open, or never, after sleep, the saver or a game that failed | `wifi_away_test.cpp`: every order of reasons | CI |
 | Memory lost each time a radio comes back | `board_regression.py`, `bluetooth` and `fifty`. No emulator has a radio | board |
 | Sleep: Wi-Fi not put away after five minutes, or not back | `board_regression.py`, `long-sleep` | board |
 | A request the console did not make before, or one with no network set up | `internet_requests_test.cpp`, `check_privacy.py` | CI |
@@ -61,6 +60,7 @@ None of this is in Braino, but for the last line.
 |---|---|---|
 | A card from 5.16, with its `game.wasm`, no longer plays | The walk with card games opens one; `fifty.py` and `on_chip.py` open it fifty times | CI |
 | A file cut short, changed, replaced, or from a later Braino | `vm_game_file_test.cpp` for the reader; `wasm/rv/check.py`: none of them is played | on hold |
+| A card that is not FAT32 is taken for an empty slot, or mounted again and again | `card_format_test.cpp`: telling the two apart. The mount itself: by hand, with such a card | CI, hand |
 | A card taken out while a piece is needed | `vm_rv32_test.cpp`: the runner ends the game. The console around it: to be added to `wasm/rv/check.py`. On a board, "Put the card back in": by hand | on hold, GAP, hand |
 | A damaged picture is shown, or ends the game | `card_picture_test.cpp`, `wasm/rv/check.py`'s `rvshows`: "Picture not found" in its place, and the game goes on | on hold |
 | Two cards hold a game of one name, and it reads from the wrong one | `wasm/sandbox/two_folders.py` | CI |
@@ -154,7 +154,7 @@ them, so nothing that opens a game has been tried yet. What came of it:
   `--pin-file`, because boards have different ones.
 
 **A board with extra memory keeps Wi-Fi on while a card game is open** (the
-Freenove FNK0104B and the Attaky Core), from the radios' branch on. There is no
+Freenove FNK0104B and the Attaky Core), from 5.17 on. There is no
 return to time there: the run opens the game six times, the console says at
 each whether it is on its network, and once it is not, the board is broken. A
 network lost and found again between two openings is not seen. This part has run
