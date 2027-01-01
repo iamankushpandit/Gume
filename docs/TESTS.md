@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**234 promises: 194 proved by a test, 20 only by hand, 20 open.**
+**235 promises: 195 proved by a test, 20 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -526,6 +526,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 234 | The administrator can hide the games a console cannot play: they leave the home screen, its letters, its pages and its search, and stay in the players' lists as they were; a console that plays every game is not offered it | README | `unplayable_games_test.cpp`: what is listed on each kind of console, shown and hidden. `walk_consoles_test.py`: on the Raspberry Pi and the RG40XX V, hidden by keys and shown again by a finger, with every tile, letter, page, a search, the player's ticks and About read each time, and a card's game among them; on the start with no profile, no button and the cable's key refused | source, PC | host, walk, walk-cards | test |
+
+## Memory that Wi-Fi gives back
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 235 | The memory that Wi-Fi's driver takes and gives back is counted out of the comparison that names a screen which kept some, at every step of putting Wi-Fi away and bringing it back, so that what a screen kept is not hidden by it | source | `wifi_held_test.cpp`: a thousand rounds come to nothing, what stays for good is learned only from a driver that was there and has gone, and a screen that keeps memory is still short by it; `internet_requests_test.cpp`: `Board` itself says every step, over card games, sleeps, a wake within the rest, Wi-Fi that comes only after a sleep without it, and a driver that will not go. Not counted: a join's own memory and the Wi-Fi screen's scan | source | host | test |
 
 ## Checks and tests that guard how it works
 

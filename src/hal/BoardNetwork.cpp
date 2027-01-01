@@ -629,7 +629,7 @@ void Board::takeWifiRoomEarly() {
     applyWifiHostname();
     const uint32_t before = ESP.getFreeHeap();
     WiFi.mode(WIFI_STA);
-    Watchdog::heldOutsideScreens(static_cast<int32_t>(before - ESP.getFreeHeap()));
+    Watchdog::heldOutsideScreens(wifiHeld_.started(before, ESP.getFreeHeap()));
     restWifi(WifiAway::Any);
     putWifiAwayNow();
     wifiAway_.over(WifiAway::Any);
@@ -651,7 +651,7 @@ void Board::joinSavedNetwork(uint32_t now) {
         if (WiFi.getMode() == WIFI_OFF) gap.reserve(6 * 1024);
         WiFi.mode(WIFI_STA);
     }
-    Watchdog::heldOutsideScreens(static_cast<int32_t>(before - ESP.getFreeHeap()));
+    Watchdog::heldOutsideScreens(wifiHeld_.started(before, ESP.getFreeHeap()));
     wifiRest_.started();
     const String ssid = wifiSsid();
     const String pass = wifiPassword();
@@ -976,7 +976,9 @@ void Board::restWifi(WifiAway::Why why) {
     }
     {
         const Watchdog::Pause wdtPause;
+        const uint32_t before = ESP.getFreeHeap();
         const bool stopped = SleepPower::stopStation();
+        Watchdog::heldOutsideScreens(wifiHeld_.stopped(before, ESP.getFreeHeap()));
         /* Whether the station stopped or not: the time client did, first. */
         sntpConfigured_ = sntpConfigured_ && sntp_enabled();
         if (!stopped) return;
@@ -994,10 +996,11 @@ void Board::restWifi(WifiAway::Why why) {
 void Board::tickWifiAway(uint32_t now) {
     if (!wifiAway_.away() || !wifiRest_.mayGiveBack(now)) return;
     const Watchdog::Pause wdtPause;
+    const bool was = SleepPower::stationDriverHeld();
     const uint32_t before = ESP.getFreeHeap();
     SleepPower::giveBackStation();
     const uint32_t after = ESP.getFreeHeap();
-    Watchdog::heldOutsideScreens(static_cast<int32_t>(before - after));
+    Watchdog::heldOutsideScreens(wifiHeld_.gone(before, after, was, SleepPower::stationDriverHeld()));
     wifiRest_.givenBack(millis());
     Serial.printf("[wifi] put away, heap %lu -> %lu\n", static_cast<unsigned long>(before),
                   static_cast<unsigned long>(after));
@@ -1020,7 +1023,9 @@ bool Board::startStationAgain(WifiAway::Why why) {
          * the driver is gone this does nothing, and the join starts it. */
         const Watchdog::Pause wdtPause;
         applyWifiHostname();
+        const uint32_t before = ESP.getFreeHeap();
         const bool started = SleepPower::startStation();
+        Watchdog::heldOutsideScreens(wifiHeld_.started(before, ESP.getFreeHeap()));
         if (wifiRest_.stage() == RadioRest::Stage::Quiet) wifiRest_.started();
         if (!started) Serial.println("[wifi] station did not start");
     }

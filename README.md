@@ -101,8 +101,8 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 56 |
-| Flash | 3,592,617 / 3,670,016 bytes of the app partition (**97.9%**) |
-| RAM | 98,692 / 327,680 bytes (**30.1%**) |
+| Flash | 3,592,913 / 3,670,016 bytes of the app partition (**97.9%**) |
+| RAM | 98,700 / 327,680 bytes (**30.1%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -3375,6 +3375,7 @@ src/
     CardProbe.h         what is in the slot, asked before a card is mounted
     CardProbeEsp32.cpp  the boards' answer
     WifiAway.h          who wants Wi-Fi away: sleep, a card game (pure, host-tested)
+    WifiHeld.h          how much memory Wi-Fi holds just now (pure, host-tested)
     JoinAgain.h         a refused join asked for again (pure, host-tested)
     BoardRadioDuty.cpp  Wi-Fi on demand: up for the time and the update check only
     BoardUpdate.cpp     is a newer firmware available (a notice, not an OTA)

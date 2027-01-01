@@ -43,6 +43,7 @@ bool stopStation() {
 /* The interface is down and that is all of it: an operating system keeps its
  * driver, and joins again by itself. */
 void giveBackStation() {}
+bool stationDriverHeld() { return true; }
 void waitForRadio() {}
 bool joinNeedsAskingAgain() { return false; }
 uint32_t joinsRefused() { return 0; }
