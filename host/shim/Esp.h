@@ -20,7 +20,11 @@
 class EspClass {
 public:
     uint32_t getHeapSize() { return 327680; }
+#ifdef BRAINO_TEST_HEAP
+    uint32_t getFreeHeap();   // a host test with a heap of its own
+#else
     uint32_t getFreeHeap() { return 200000; }
+#endif
     uint32_t getMinFreeHeap() { return 200000; }
     uint32_t getMaxAllocHeap() { return 110000; }
     uint32_t getPsramSize() { return 0; }

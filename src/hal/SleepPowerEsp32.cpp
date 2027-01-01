@@ -78,6 +78,11 @@ bool stopStation() {
  * that is stopped, and then takes it down. */
 void giveBackStation() { WiFi.mode(WIFI_OFF); }
 
+bool stationDriverHeld() {
+    wifi_mode_t mode = WIFI_MODE_NULL;
+    return esp_wifi_get_mode(&mode) == ESP_OK;   // not initialised: there is none
+}
+
 bool startStation() {
     /* STA_START, which this raises, is where the core re-applies modem sleep
      * (WiFi.setSleep()'s stored choice) and resets the status to

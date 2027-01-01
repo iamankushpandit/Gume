@@ -70,6 +70,9 @@ void restoreClock();
 bool stopStation();
 void giveBackStation();
 bool startStation();
+/* Whether the driver and its memory are there, on the air or stopped. An
+ * operating system always keeps its own. */
+bool stationDriverHeld();
 /* A moment of the rest, where it has to be waited for. */
 void waitForRadio();
 

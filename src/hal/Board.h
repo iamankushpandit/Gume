@@ -18,6 +18,7 @@
 #include "JoinAgain.h"
 #include "RadioRest.h"
 #include "WifiAway.h"
+#include "WifiHeld.h"
 #include "BoardConfig.h"
 #include "hal/GameVisibility.h"
 #include "hal/HeldControls.h"
@@ -979,6 +980,7 @@ private:
     uint32_t lastWifiBeginMs_ = 0;   // throttles our own WiFi.begin()
     WifiAway wifiAway_;              // who wants the station away just now
     RadioRest wifiRest_;             // how far putting it away has got
+    WifiHeld wifiHeld_;              // what its driver holds of the heap just now
     JoinAgain joinAgain_;            // a join the router refused, asked for again
     bool rejoinDue_ = false;         // woken within the rest: join after it
     void tickWifiAway(uint32_t now);
