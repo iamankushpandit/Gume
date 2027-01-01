@@ -642,7 +642,12 @@ def let_go(b):
     could be done."""
     b.tidying = True
     try:
-        b.must("identify")                   # after it, no answer still on its way is taken for a later one's
+        # After its answer, none still on its way is taken for a later one's. Any
+        # other is passed over, an `err` too: it may be a game that was refused.
+        since = len(b.lines)
+        b.port.write("identify\n")
+        if b.sure(r'^ok v="', QUIET_S, since) is None:
+            return False
         if b.playing:
             closed(b)
         b.put_back()

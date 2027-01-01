@@ -254,6 +254,9 @@ class Pretend:
             self.say('ok stopped="yes"')
             if self.fault not in ("off the network", "no network") and not self.keeps:
                 self.say("[time] wifi up, ip=%s rssi=-50" % ADDRESS, 2.0)
+        elif self.fault == "stopped as refused":
+            self.ctrl_c()
+            self.say("err hidden tapsquare was not opened for the player using the console")
         elif self.fault == "not given":
             self.say("err hidden tapsquare was not opened for the player using the console")
         elif self.is_["wakelock"] == "on" and (self.asleep or self.saver_at is not None):
@@ -384,6 +387,33 @@ def on_the_bench(wrong):
                 wrong.append("a lock is left behind")
         finally:
             run.bench.lock_path = ways
+
+
+def the_port(wrong):
+    """The real Port, over a pyserial that is made up: a board that takes
+    nothing in, and one that an opening would reset."""
+    class Serial:
+        write_timeout, dtr, rts = None, True, True
+
+        def open(self):
+            if self.dtr or self.rts:
+                wrong.append("a port is opened with DTR or RTS high, which resets the board")
+
+        def write(self, data):
+            if not self.write_timeout:
+                wrong.append("a board that takes nothing in is waited for without end")
+            raise OSError("write timeout")       # pyserial's own is one
+
+    was = sys.modules.get("serial")
+    sys.modules["serial"] = types.SimpleNamespace(Serial=Serial)
+    try:
+        run.Port("COM8").write("identify\n")
+    except OSError:
+        pass
+    finally:
+        del sys.modules["serial"]
+        if was is not None:
+            sys.modules["serial"] = was
 
 
 ESPTOOL = """import sys
@@ -532,7 +562,8 @@ def as_typed(wrong):
             expect("--put-back with nothing left", 0, "No earlier run", *one, "--put-back")
 
             # Ctrl+C, and again while the boards are put back; and as a game opens.
-            for fault, beacon, times in (("stopped", "off", 2), ("stopped", "on", 2), ("stopped opening", "off", 1)):
+            for fault, beacon, times in (("stopped", "off", 2), ("stopped", "on", 2), ("stopped opening", "off", 1),
+                                         ("stopped as refused", "off", 1)):
                 faults["COM8"] = fault
                 has["beacon"] = beacon
                 expect("a run that is stopped", 1, "not tried | " + run.STOPPED, *both, "--keep")
@@ -566,7 +597,8 @@ def as_typed(wrong):
                 write(path, what)
             faults.clear()
             for where, name, late in ((bench, "port_locks", pressed_late), (run, "write_json", pressed_writing)):
-                os.remove(results)
+                if os.path.exists(results):
+                    os.remove(results)
                 usual = getattr(where, name)
                 setattr(where, name, late)
                 try:
@@ -688,6 +720,7 @@ def main():
     if pretend.pins != 1 or "not tried: the PIN" not in result["steps"]["settings"]:
         wrong.append("a PIN that is refused is sent %d times: three lock the console" % pretend.pins)
     on_the_bench(wrong)
+    the_port(wrong)
     as_typed(wrong)
     _, stalls, _ = tried("stalls")
     if run.report({"b": stalls}, {"b": good})[1]:
