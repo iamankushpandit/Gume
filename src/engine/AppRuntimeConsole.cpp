@@ -315,8 +315,10 @@ void BrainoApp::cmdUnlock(int, char** argv, Print& out) {
     out.println("err pin wrong PIN");
 }
 
+#if GUME_CARD_GAMES
 /* For a row that answers anybody and says more to the administrator. */
 bool BrainoApp::cableUnlocked() { return unlocked && before(millis(), unlockedUntilMs); }
+#endif
 
 void BrainoApp::cmdLock(int, char**, Print& out) {
     unlocked = false;
