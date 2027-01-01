@@ -2243,6 +2243,11 @@ msgstr "Atenuados en inicio: pulsa uno y verás por qué."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
+msgid "The others are hidden from the home screen."
+msgstr "Los demás están ocultos en inicio."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
 msgid "%u games built in"
 msgstr "%u juegos incluidos"
 
@@ -37749,6 +37754,21 @@ msgstr "Hora: %u h"
 #, fuzzy
 msgid "Letter search: %s"
 msgstr "Buscar por letra: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Unplayable games: %s"
+msgstr "Juegos no jugables: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Dimmed"
+msgstr "Atenuados"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Hidden"
+msgstr "Ocultos"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy

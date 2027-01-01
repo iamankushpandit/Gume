@@ -2243,6 +2243,11 @@ msgstr "В меню они тусклые: нажми, чтобы узнать �
 
 #: src/games/AboutApp.cpp
 #, fuzzy
+msgid "The others are hidden from the home screen."
+msgstr "Остальные скрыты из меню."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
 msgid "%u games built in"
 msgstr "Игр внутри: %u"
 
@@ -37749,6 +37754,21 @@ msgstr "Время: %u ч"
 #, fuzzy
 msgid "Letter search: %s"
 msgstr "Поиск по буквам: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Unplayable games: %s"
+msgstr "Недоступные игры: %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Dimmed"
+msgstr "Тусклые"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Hidden"
+msgstr "Скрыты"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy

@@ -580,7 +580,11 @@ game a console does not play keeps its tile, dimmed to black, white and grey
 with no colour left in it. Pressing it opens the
 **Compatibility** screen: a table with what the game needs in one column and
 whether this console has it in the other, a tick or a cross beside each Yes or
-No, and under it the kinds of console that do play it.
+No, and under it the kinds of console that do play it. The administrator can
+hide those games instead: **Settings → Device → Unplayable games** goes from
+*Dimmed* to *Hidden*, and they leave the home screen, its letters and its
+search, games from a card among them. The players' lists of games stay as they
+were, and a console that plays every game has no such button.
 
 | Game | Needs | Not played on |
 |---|---|---|
@@ -1003,7 +1007,7 @@ else made, from a microSD card, with nothing installed and no restart:
   administrator. A game that needs something the
   console does not have (a touchscreen on a console with only buttons, say)
   is shown dimmed, and pressing it says what it needs and which consoles
-  play it.
+  play it; or it is hidden, if the administrator hides those games.
 - **Only a game in its own folder is played.** A game is its folder and its
   listing; a loose `.wasm` file with neither is ignored.
 - **A game comes with its data and leaves with it.** Scores and progress are
@@ -2138,7 +2142,7 @@ Five more screens, all of them ordinary `Game` subclasses like everything else:
   state and the advertised name from `BleBeacon`. It cannot drift out of date.
   Its first page says how many of the games play on this console, and, where
   some do not, that they are dimmed on the home screen and say why when
-  pressed.
+  pressed, or that they are hidden.
   On a console where phones can join (an HDMI socket: a Raspberry Pi, the
   RG40XX V), the Wi-Fi line names the phones beside the clock and the daily
   update check,
@@ -3256,6 +3260,8 @@ src/
     GroupGamesEsp32.cpp   a board's answer: there is none
     GameNeeds.cpp       what a game needs beyond pressing (drawing, dragging,
                         quick taps, typing, colour, a fast screen)
+    UnplayableGames.h   which games this console cannot play, and whether the
+                        launcher lists them; pure, host-tested
     Compatibility.h     the words for each need and the consoles that give
                         them; pure, host-tested
     CompatibilityScreen.cpp  what a dimmed tile opens: needs, this console's

@@ -415,7 +415,7 @@ private:
         bool button = false;
         int32_t x = 0, y = 0, w = 0, h = 0;
         int16_t fx0 = 0, fy0 = 0, fx1 = 0, fy1 = 0;
-        char label[24] = {0};     // the first words drawn inside it
+        char label[32] = {0};     // the first words drawn inside it
         int16_t radius = 0;       // the outline's corner radius
         uint16_t fill = 0, outline = 0;
     };

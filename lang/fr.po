@@ -2243,6 +2243,11 @@ msgstr "En gris à l'accueil : touche pour voir pourquoi."
 
 #: src/games/AboutApp.cpp
 #, fuzzy
+msgid "The others are hidden from the home screen."
+msgstr "Les autres sont cachés à l'accueil."
+
+#: src/games/AboutApp.cpp
+#, fuzzy
 msgid "%u games built in"
 msgstr "%u jeux inclus"
 
@@ -37752,8 +37757,23 @@ msgstr "Recherche ABC : %s"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy
+msgid "Unplayable games: %s"
+msgstr "Jeux injouables : %s"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Dimmed"
+msgstr "En gris"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
+msgid "Hidden"
+msgstr "Cachés"
+
+#: src/games/SettingsPanels.cpp
+#, fuzzy
 msgid "Tap to ERASE"
-msgstr "Touche : EFFACE"
+msgstr "Oui, EFFACER"
 
 #: src/games/SettingsPanels.cpp
 #, fuzzy

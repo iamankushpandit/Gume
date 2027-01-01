@@ -770,6 +770,20 @@ void Board::setLettersShown(bool shown) {
     lettersCached_ = true;
 }
 
+bool Board::unplayableShown() {
+    if (!unplayableCached_) {
+        cachedUnplayable_ = prefs_.getBool("unplayable", true);
+        unplayableCached_ = true;
+    }
+    return cachedUnplayable_;
+}
+
+void Board::setUnplayableShown(bool shown) {
+    prefs_.putBool("unplayable", shown);
+    cachedUnplayable_ = shown;
+    unplayableCached_ = true;
+}
+
 bool Board::deepSleepEnabled() {
     if (!deepSleepCached_) {
         cachedDeepSleep_ = prefs_.getBool("deepSleep", false);

@@ -75,6 +75,8 @@ Single source of truth for the launchable app list. Each playable game's listing
 
 If you add a playable game, update `PLAYABLE_APP_COUNT`, put the listing, with its launcher index, icon and default visibility, in `../catalog/GameListings.cpp`, add the class to the arena's list in `../games/GameInstances.h`, and add the `Seat<>` accessor and the `metadataCatalogApp(...AppMetadata(), instance)` line at the matching registry position. `tools/check_catalog.py` checks that indices stay contiguous, icon pairing still matches the app id, playable apps subclass `AppGame`, and system apps declare capabilities.
 
+`appVisibleCount()` and `appVisibleAt()` are the launcher's list and nothing else's: what the player sees (`visible()`), less the games this console cannot play where the administrator hides those (`Board::unplayableShown()`). Which those are is worked out once for the registry (`UnplayableGames::Known`), because the launcher asks for every entry of every tile. The letters, the page count and the search read this list; a player's games list, a notice and an invitation do not, and must not.
+
 ## NearbyPlay.{h,cpp} + NearbySession.cpp + NearbyPlayState.h
 
 `NearbyPlay.cpp` is the score exchange and the notifications; `NearbySession.cpp`

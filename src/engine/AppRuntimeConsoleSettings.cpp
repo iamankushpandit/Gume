@@ -343,6 +343,18 @@ const BrainoApp::ConsoleSetting* BrainoApp::consoleSettings(size_t& count) {
              a.board_.setLettersShown(on);
              return nullptr;
          }},
+        /* The games this console cannot play, as Settings' button. */
+        {"unplayable", "dimmed|hidden", nullptr,
+         [](BrainoApp& a, char* o, size_t n) {
+             snprintf(o, n, "%s", a.board_.unplayableShown() ? "dimmed" : "hidden");
+         },
+         [](BrainoApp& a, const char* v) -> const char* {
+             const bool shown = strcasecmp(v, "dimmed") == 0;
+             if (!shown && strcasecmp(v, "hidden") != 0) return "range unplayable is dimmed|hidden";
+             if (!anyUnplayable()) return "refused this console plays every game";
+             a.board_.setUnplayableShown(shown);
+             return nullptr;
+         }},
         {"light", "on|off", nullptr,
          [](BrainoApp& a, char* o, size_t n) { onOff(o, n, a.board_.rgbEnabled()); },
          [](BrainoApp& a, const char* v) -> const char* {

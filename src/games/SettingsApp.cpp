@@ -9,6 +9,7 @@
 
 #include "SettingsApp.h"
 
+#include "engine/AppRegistry.h"
 #include "engine/NearbyPlay.h"
 #include "hal/Board.h"
 #include "hal/DevicePose.h"
@@ -87,6 +88,7 @@ void SettingsApp::begin(GameHost& host) {
     pinTyped_ = false;
     pinTask_ = PinTask::None;
     pendingPin_ = 0;
+    unplayable_ = anyUnplayable();
     Ui::setTheme(static_cast<Ui::Theme>(host.board().themeMode()));
     markFullDirty();
 }
@@ -451,6 +453,9 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
     }
     if (lettersRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         board.setLettersShown(!board.lettersShown()); markControl(lettersRect()); return;
+    }
+    if (unplayableRect().w > 0 && unplayableRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
+        board.setUnplayableShown(!board.unplayableShown()); markControl(unplayableRect()); return;
     }
     if (resetRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         if (confirmReset_) {

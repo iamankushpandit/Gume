@@ -112,6 +112,13 @@ Rect SettingsApp::gridThird(uint8_t row, uint8_t col) const {
                 colW, gridRowHeight()};
 }
 
+/* The second and the third of them as one. */
+Rect SettingsApp::gridTwoThirds(uint8_t row) const {
+    const Rect from = gridThird(row, 1);
+    const Rect to = gridThird(row, 2);
+    return Rect{from.x, from.y, static_cast<int16_t>(to.x + to.w - from.x), from.h};
+}
+
 /* Where the screen cannot turn -- the console under a television
  * (hal/ScreenTurns.h) -- there is no orientation to offer: the theme takes
  * the whole top row and the layout control is an empty rect, which nothing
@@ -126,12 +133,12 @@ Rect SettingsApp::wifiRect()    const { return gridThird(1, 0); }
 Rect SettingsApp::languageRect() const { return gridThird(1, 1); }
 Rect SettingsApp::lightRect()   const { return gridThird(1, 2); }
 Rect SettingsApp::ntpSyncRect() const { return gridThird(2, 0); }
-Rect SettingsApp::lettersRect()  const {
-    const Rect from = gridThird(2, 1);
-    const Rect to = gridThird(2, 2);
-    return Rect{from.x, from.y, static_cast<int16_t>(to.x + to.w - from.x), from.h};
+Rect SettingsApp::lettersRect()  const { return gridTwoThirds(2); }
+/* Shares Reset's row, and only where there is a game to show or hide. */
+Rect SettingsApp::unplayableRect() const {
+    return unplayable_ ? gridTwoThirds(3) : Rect{0, 0, 0, 0};
 }
-Rect SettingsApp::resetRect()   const { return gridWide(3); }
+Rect SettingsApp::resetRect()   const { return unplayable_ ? gridThird(3, 0) : gridWide(3); }
 
 /* Nearby tab: the beacon and what rides on it, then what to do about the
  * consoles that are here, and the sentences under them. */
@@ -393,6 +400,12 @@ void SettingsApp::renderDeviceTab(GameHost& host) {
     snprintf(label, sizeof(label), tr("Letter search: %s"), board.lettersShown() ? tr("On") : tr("Off"));
     Ui::drawButton(tft, lettersRect(), label,
                    admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
+    if (unplayableRect().w > 0) {
+        snprintf(label, sizeof(label), tr("Unplayable games: %s"),
+                 board.unplayableShown() ? tr("Dimmed") : tr("Hidden"));
+        Ui::drawButton(tft, unplayableRect(), label,
+                       admin ? Ui::panel() : Ui::surface(), Ui::outline(), admin ? Ui::text() : Ui::muted(), false, Ui::Type::Text);
+    }
     const uint16_t resetFill = admin
         ? (confirmReset_ ? Ui::error() : Ui::shade(Ui::error(), 70))
         : Ui::shade(Ui::panel(), 80);
