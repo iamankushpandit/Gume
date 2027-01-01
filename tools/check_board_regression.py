@@ -458,7 +458,7 @@ def as_typed(wrong):
             try:
                 with contextlib.redirect_stdout(out):
                     code = run.main()
-            except (Exception, SystemExit) as why:     # whatever ends it is what is looked for
+            except (Exception, SystemExit, KeyboardInterrupt) as why:     # whatever ends it is what is looked for
                 code = "%s, at line %d" % (repr(why), traceback.extract_tb(why.__traceback__)[-1].lineno)
             out.flush()
             return code, out.buffer.getvalue().decode("utf-8")
@@ -531,6 +531,31 @@ def as_typed(wrong):
                 wrong.append("Ctrl+C was not tried twice")
             if [name for name in os.listdir(at("out")) if name.startswith("left-")]:
                 wrong.append("a board that is as it was is still written down as changed")
+
+            # Ctrl+C once the boards are done: as the ports are let go, and as the results are written.
+            locks, write = bench.port_locks, run.write_json
+
+            @contextlib.contextmanager
+            def pressed_late(*args):
+                with locks(*args):
+                    yield
+                    _thread.interrupt_main()
+
+            def pressed_writing(path, what):
+                if path == results:
+                    _thread.interrupt_main()
+                write(path, what)
+            faults.clear()
+            for where, name, late in ((bench, "port_locks", pressed_late), (run, "write_json", pressed_writing)):
+                os.remove(results)
+                usual = getattr(where, name)
+                setattr(where, name, late)
+                try:
+                    expect("a run with Ctrl+C after its last step", 0, "CLEAN", *both)
+                finally:
+                    setattr(where, name, usual)
+                if not os.path.exists(results):
+                    wrong.append("Ctrl+C after the last step, in %s, loses the results" % name)
 
             # The boot loop an E32R40T can be in after a write.
             faults.clear()

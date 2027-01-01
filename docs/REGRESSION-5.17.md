@@ -1,10 +1,14 @@
 # What 5.17's change of platform can break, and what would catch it
 
-5.17 changes what is under every game. Wi-Fi and Bluetooth are really put
-away when they are not needed, and brought back. A game from a card is a
-`game.rv`, run by a small RISC-V runner that reads the program from the card
-in pieces, in place of WebAssembly. A fault there can show anywhere: in a
-game nobody touched, on one board of six, or after a night.
+5.17 changes what is under every game: Wi-Fi and Bluetooth are really put
+away when they are not needed, and brought back. A fault there can show
+anywhere: in a game nobody touched, on one board of six, or after a night.
+
+**A game from a card is a `game.wasm`, run by WebAssembly, as in 5.16.** A
+runner of Braino's own, which would read a game's program from the card in
+pieces, is written on a branch and on hold. It is not in Braino, and nothing
+here says when it will be. What it could break is listed all the same, each
+time as *on hold*, so that it is not worked out a second time.
 
 This page lists what can break and the test that would notice. One of five words
 stands in the last column:
@@ -12,6 +16,7 @@ stands in the last column:
 - **CI**: a test on every pull request that reaches the code.
 - **branch**: the test is written, on the branch that brings the change, and
   counts once that is merged.
+- **on hold**: the same, on the branch of the new runner.
 - **board**: only a real board can show it; `tools/board_regression.py` does.
 - **hand**: only a person can.
 - **GAP**: nothing would notice today.
@@ -33,34 +38,36 @@ stands in the last column:
 | Consoles no longer hear each other once a radio has been away | By hand: two boards, a poke each way after a card game and after a sleep | hand |
 | Phones lose a Raspberry Pi's or an RG40XX V's network over a card game | `phone_guard_test.py` and `own_network_join_test.cpp` hold the network; none opens a card game meanwhile | GAP |
 
-## The runner
+## The new runner, on hold
+
+None of this is in Braino, but for the last line.
 
 | What can break | What would notice | |
 |---|---|---|
-| An instruction computes something else than the processor's own rules say | `vm_rv32_test.cpp`: every instruction, against a second machine | branch |
+| An instruction computes something else than the processor's own rules say | `vm_rv32_test.cpp`: every instruction, against a second machine | on hold |
 | The same, on a 32-bit ARM or an ESP32 only | The Raspberry Pi Zero W's image starts in QEMU, but no game is run there. The runner's own test built for those processors | GAP |
-| A piece is thrown out while it is in use, or the wrong one read | `vm_rv32_test.cpp`: random reads through every size of window | branch |
-| A damaged piece is taken for a good one | `vm_rv32_test.cpp` | branch |
-| The window is chosen larger than the memory allows | `vm_window_test.cpp`; on a board, `board_regression.py`: the least free memory | branch, board |
-| A game reaches outside its own memory, or has the console write into its program | `vm_rv32_test.cpp`; in the console `wasm/rv/check.py`, games `rvoutside`, `rvpointer` and `rvcalls` | branch |
-| A game that never returns, or calls itself for ever, keeps the console | `vm_rv32_test.cpp`; in the console `wasm/rv/check.py`, `rvnever` and `rvdeep`. On the ESP32's own code `wasm/stuck/on_chip.py` has such games for WebAssembly only | branch, GAP |
-| A call is missing from the one table, or stands at another number than the game maker's header says | `check_privacy.py`, as that branch has it: the same calls, in the same order | branch |
-| A game gives another sum on one console than on the others | `wasm/rv/check.py`'s `rvsums` works its sums out and says "all well", on the PC. The same game played by the emulated ESP32, Android's emulator and the Pi's image: nothing yet | branch, GAP |
-| Memory is lost at each opening | `wasm/sandbox/fifty.py` on the PC, `wasm/stuck/on_chip.py` on the ESP32's own code: fifty openings, of a `game.wasm` until the packer and the boards change over; `board_regression.py`, `fifty` | CI, board |
+| A piece is thrown out while it is in use, or the wrong one read | `vm_rv32_test.cpp`: random reads through every size of window | on hold |
+| A damaged piece is taken for a good one | `vm_rv32_test.cpp` | on hold |
+| The window is chosen larger than the memory allows | `vm_window_test.cpp`; on a board, `board_regression.py`: the least free memory | on hold, board |
+| A game reaches outside its own memory, or has the console write into its program | `vm_rv32_test.cpp`; in the console `wasm/rv/check.py`, games `rvoutside`, `rvpointer` and `rvcalls` | on hold |
+| A game that never returns, or calls itself for ever, keeps the console | `vm_rv32_test.cpp`; in the console `wasm/rv/check.py`, `rvnever` and `rvdeep`. On the ESP32's own code `wasm/stuck/on_chip.py` has such games for WebAssembly, which is what plays a card's games now | on hold, GAP |
+| A call is missing from the one table, or stands at another number than the game maker's header says | `check_privacy.py`, as that branch has it: the same calls, in the same order | on hold |
+| A game gives another sum on one console than on the others | `wasm/rv/check.py`'s `rvsums` works its sums out and says "all well", on the PC. The same game played by the emulated ESP32, Android's emulator and the Pi's image: nothing yet | on hold, GAP |
+| Memory is lost at each opening | `wasm/sandbox/fifty.py` on the PC, `wasm/stuck/on_chip.py` on the ESP32's own code: fifty openings, of a `game.wasm`; `board_regression.py`, `fifty` | CI, board |
 
 ## The card
 
 | What can break | What would notice | |
 |---|---|---|
-| An old card, with `game.wasm`, is neither played nor refused in words | Nothing yet. It still plays today; the refusal comes as WebAssembly goes, with a test that reads its words | GAP |
-| A file cut short, changed, replaced, or from a later Braino | `vm_game_file_test.cpp` for the reader; `wasm/rv/check.py`: none of them is played | branch |
-| A card taken out while a piece is needed | `vm_rv32_test.cpp`: the runner ends the game. The console around it: to be added to `wasm/rv/check.py`. On a board, "Put the card back in": by hand | branch, GAP, hand |
-| A damaged picture is shown, or ends the game | `card_picture_test.cpp`, `wasm/rv/check.py`'s `rvshows`: "Picture not found" in its place, and the game goes on | branch |
-| Two cards hold a game of one name, and it reads from the wrong one | `wasm/sandbox/two_folders.py` for `game.wasm`; to be added to `wasm/rv/check.py` | GAP |
-| A file nobody approved is played | `card_grant_test.cpp` for the rule; `wasm/rv/check.py`: another game under an approved one's name is not played | CI, branch |
+| A card from 5.16, with its `game.wasm`, no longer plays | The walk with card games opens one; `fifty.py` and `on_chip.py` open it fifty times | CI |
+| A file cut short, changed, replaced, or from a later Braino | `vm_game_file_test.cpp` for the reader; `wasm/rv/check.py`: none of them is played | on hold |
+| A card taken out while a piece is needed | `vm_rv32_test.cpp`: the runner ends the game. The console around it: to be added to `wasm/rv/check.py`. On a board, "Put the card back in": by hand | on hold, GAP, hand |
+| A damaged picture is shown, or ends the game | `card_picture_test.cpp`, `wasm/rv/check.py`'s `rvshows`: "Picture not found" in its place, and the game goes on | on hold |
+| Two cards hold a game of one name, and it reads from the wrong one | `wasm/sandbox/two_folders.py` | CI |
+| A file nobody approved is played | `card_grant_test.cpp` for the rule; `wasm/rv/check.py`: another game under an approved one's name is not played | CI, on hold |
 | A save is lost, or written over by nothing | `card_writes_test.cpp`, `card_best_score_test.cpp`, `card_saves_test.cpp` | CI |
 | What the packer makes, no console plays | The walk with card games opens what `tools/pack_card_games.py` packed, the tool a release uses | CI |
-| A new card in an older console | By hand, with 5.16.0 on one board | hand |
+| A card made for the new runner in an older console | By hand, with 5.16.0 on one board | on hold, hand |
 
 ## Everything else
 
@@ -68,17 +75,16 @@ stands in the last column:
 |---|---|---|
 | A built-in game or a screen, from less memory or changed drawing | Both walks, `env:qemu`'s walk of every screen, `check_frame_rules.py` | CI |
 | The program no longer fits, or an update moves a player's settings | The builds; `check_docs.py`. An update over 5.16.0 with players on it: by hand | CI, hand |
-| WebAssembly left behind in an image, a licence or a sentence | `check_credits.py --map` for the libraries. The sentences only by reading | CI, hand |
 | Speed: a dot traced from a card, a frame, the sound during a read | `board_regression.py` measures only how long a game takes to open | GAP, hand |
 | A board that loses a little every hour | `board_regression.py` for minutes. A night: by hand | hand |
-| The game maker makes a file no console plays | Its own tests, on its branch | branch |
+| The game maker makes a file no console plays | Its own tests, on the new runner's branch | on hold |
 
 ## A skipped job looks like a passed one
 
 `verify` takes a job that was left out for one that passed. So a change to the
 runner, the radios, the calls or the packers has to start every job, and
 `tools/check_ci_inputs.py` holds that: its table `PLATFORM` names the folders,
-`src/vm/` among them before it exists, and fails when a change to one would
+the new runner's `src/vm/` among them, which does not exist here, and fails when a change to one would
 leave out a board, the walks, the emulator, Android or a card image. With the
 lists as they were before, it found 41 such holes: a change to the runner
 built one board and no card image.
