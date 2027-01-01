@@ -1089,6 +1089,16 @@ def signed_run(program, work):
         """Those words drawn since the last mark, as the log of words has them."""
         return any(words in line for line in c.seen[at:])
 
+    def tile():
+        """Whether the game has a tile, on any page of the administrator's launcher."""
+        for _ in range(16):
+            c.tap("Prev", hold=120)
+        found = False
+        for _ in range(16):
+            found = found or bool({"Signed", "Asigned"} & set(c.names()))
+            c.tap("Next", hold=120)
+        return found
+
     put(SIGNED.replace(b"braino-7", b"braino-8"))
     seed(work, ["Admin", "Tester"], 1, {}, None)
     c = Console(program, work, BRAINO_WALK_LOG="1", BRAINO_WORDS_LOG="1")
@@ -1118,6 +1128,18 @@ def signed_run(program, work):
     c.host("@shot changed")
     c.host("@key home 100")
     c.wait_screen("Launcher")
+
+    # Hidden with the games this console cannot play are the refused ones, and
+    # never one for being unsigned.
+    expect("changed, it has a tile, dimmed", tile(), c.names())
+    said = c.ask("set unplayable hidden")
+    c.turn()
+    expect("and none where such games are hidden", bool(said) and said.startswith("ok") and not tile(), said)
+    put(SIGNED.replace(b"braino-7", b"braino-8"))
+    said = look()
+    expect("not signed, it has its tile there", 'signed="0"' in said and tile(), said)
+    said = c.ask("game 1 asigned on")
+    expect("and is asked about", refused(said, "unsigned"), said)
 
     put(SIGNED)
     said = look()

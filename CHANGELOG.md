@@ -127,9 +127,7 @@ In development on `dev`. Nothing here has shipped; the version carries the
   was**, and one that is allowed wakes a console that sleeps or shows its
   screen saver first. It never opens a game over the lock screen.
 - **Before a card game that Braino has not signed is given to a player, the
-  administrator is told and asked**. Games can be signed
-  by Braino from now on, and the console checks it without the internet; none
-  is signed yet.
+  administrator is asked**. Braino can sign games now; none is yet.
 - **A game from a card that the console has no room to remember is refused as
   it is ticked, with the reason.**
 - **On an Anbernic, a Raspberry Pi or a tablet whose storage is full, adding a
