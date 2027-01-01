@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-97.8%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-97.9%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -101,8 +101,8 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 56 |
-| Flash | 3,590,781 / 3,670,016 bytes of the app partition (**97.8%**) |
-| RAM | 98,684 / 327,680 bytes (**30.1%**) |
+| Flash | 3,591,425 / 3,670,016 bytes of the app partition (**97.9%**) |
+| RAM | 98,708 / 327,680 bytes (**30.1%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -613,7 +613,7 @@ needs a small program of its own on the board, about 81 KB, and the only way
 to find that room is for the board's image to carry fewer built-in games. So
 the ESP32 images leave out **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
-and the card-game program in, the image is 97.8% of its space. All five games are still listed on those boards:
+and the card-game program in, the image is 97.9% of its space. All five games are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
 says the game is not on this console, that it was removed to optimize it, and
 which consoles it is now available on. US States, the third of the set, stays

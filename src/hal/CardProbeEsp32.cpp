@@ -24,9 +24,7 @@ CardFormat::Slot CardProbe::look(SPIClass& bus, int8_t cs, uint32_t hz) {
     CardFormat::Slot slot = CardFormat::Slot::Empty;
     if ((disk_initialize(drive) & STA_NOINIT) == 0) {
         uint8_t sector[CardFormat::SECTOR];
-        const bool ok = CardFormat::readable(
-            sector, [drive](uint32_t at, uint8_t* out) { return sd_read_raw(drive, out, at); });
-        slot = ok ? CardFormat::Slot::Readable : CardFormat::Slot::Unreadable;
+        slot = CardFormat::look(sector, [drive](uint32_t at, uint8_t* out) { return sd_read_raw(drive, out, at); });
     }
     sdcard_uninit(drive);
     return slot;

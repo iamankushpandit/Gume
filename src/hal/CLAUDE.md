@@ -366,7 +366,10 @@ what the last look found, not a mount.
   `sdHold()` mounts only what `CardFormat.h` finds a FAT file system on; one
   that will not mount all the same is left alone until it is taken out. The
   probe costs nothing while a good card is in: that one is mounted unasked.
-  `Board::sdUnreadable()` is what the launcher's notice and System Info say.
+  Neither is said at once (`CardFormat::History`): a card that is going in
+  answers with half a contact, so it takes two looks, two seconds apart, to
+  call it not FAT32, and three to say that it cannot be read.
+  `Board::sdFault()` is what the launcher's notice and System Info say.
 - **A hold blocks**, tens of milliseconds for a mount, so it belongs in a
   screen's `begin()` or on a task (`WasmFiles`' look, every ten seconds
   while the launcher is up or the setup gives players their games, on a
@@ -822,8 +825,9 @@ processor to 80 MHz (`lowerClock()` / `restoreClock()`) and has the calls that
 put Wi-Fi away and start it (`stopStation()`, `giveBackStation()`,
 `startStation()`); the host's answers no, since `HostSleep` does the Linux
 equivalent. The runtime decides when (`enterSleep()`, `tickStationRest()`,
-`wakeFromSleep()`), and so does a game from a card, which has Wi-Fi's memory
-for as long as it is open (`WasmApp::load()` and `end()`; see "Games from a
+`wakeFromSleep()`), and on a board without extra
+memory so does a game from a card, which has Wi-Fi's memory for as long as it
+is open (`stationRestsForCardGames()`; `WasmApp::start()` and `end()`; see "Games from a
 card" in the root CLAUDE.md). `Board::restWifi()` / `wakeWifi()` keep the time
 sync state machine still while it is away and set it going again after.
 

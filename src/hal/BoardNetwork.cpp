@@ -976,9 +976,11 @@ void Board::restWifi(WifiAway::Why why) {
     }
     {
         const Watchdog::Pause wdtPause;
-        if (!SleepPower::stopStation()) return;
+        const bool stopped = SleepPower::stopStation();
+        /* Whether the station stopped or not: the time client did, first. */
+        sntpConfigured_ = sntpConfigured_ && sntp_enabled();
+        if (!stopped) return;
     }
-    sntpConfigured_ = sntpConfigured_ && sntp_enabled();
     rejoinDue_ = false;
     wifiAway_.want(why);
     wifiRest_.quiet(millis());
