@@ -1207,11 +1207,6 @@ msgstr "Cartão ilegível: tem de ser FAT32."
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
-msgid "The card could not be read."
-msgstr "Não foi possível ler o cartão."
-
-#: src/engine/AppRuntimeWasm.cpp
-#, fuzzy
 msgid "Reading the card..."
 msgstr "Lendo o cartão..."
 
@@ -41946,11 +41941,6 @@ msgstr "Cartão SD"
 #, fuzzy
 msgid "Not FAT32"
 msgstr "Não é FAT32"
-
-#: src/games/SystemInfoApp.cpp
-#, fuzzy
-msgid "Not readable"
-msgstr "Ilegível"
 
 #: src/games/SystemInfoApp.cpp src/hal/modules/Modules.cpp src/wasm/WasmApp.cpp
 #, fuzzy

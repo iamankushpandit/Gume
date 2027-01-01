@@ -1207,11 +1207,6 @@ msgstr "कार्ड पढ़ा नहीं गया: FAT32 चाहि�
 
 #: src/engine/AppRuntimeWasm.cpp
 #, fuzzy
-msgid "The card could not be read."
-msgstr "कार्ड पढ़ा नहीं जा सका।"
-
-#: src/engine/AppRuntimeWasm.cpp
-#, fuzzy
 msgid "Reading the card..."
 msgstr "कार्ड पढ़ा जा रहा है..."
 
@@ -41946,11 +41941,6 @@ msgstr "SD कार्ड"
 #, fuzzy
 msgid "Not FAT32"
 msgstr "FAT32 नहीं"
-
-#: src/games/SystemInfoApp.cpp
-#, fuzzy
-msgid "Not readable"
-msgstr "पढ़ा नहीं गया"
 
 #: src/games/SystemInfoApp.cpp src/hal/modules/Modules.cpp src/wasm/WasmApp.cpp
 #, fuzzy

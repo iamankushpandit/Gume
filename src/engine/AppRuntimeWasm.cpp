@@ -557,8 +557,7 @@ void BrainoApp::tickWasmShelf(uint32_t nowMs) {
         toldUnreadable = false;
     } else if (onLauncher && !toldUnreadable) {
         toldUnreadable = true;
-        showBenchNotice(Board::sdFault() == CardFormat::Fault::NotFat ? Lang::tr("Card not readable: it must be FAT32.")
-                                                                      : Lang::tr("The card could not be read."), RESULT_MS);
+        showBenchNotice(Lang::tr("Card not readable: it must be FAT32."), RESULT_MS);
     }
 
     /* Else the list is taken only while the launcher is the screen that is up, or
