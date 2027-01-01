@@ -41,6 +41,7 @@ import re
 import signal
 import sys
 import tempfile
+import time
 import traceback
 import types
 
@@ -115,6 +116,7 @@ class Pretend:
         self.gone_at = None              # when the sleep takes Wi-Fi away
         self.hold, self.stuck = False, []
         self.stops = 0                   # Ctrl+C pressed
+        self.waiting, self.waited_for = lambda: True, True       # its port is still locked while it is put back
         self.looks = lambda key: None    # asked as a setting is about to change
 
     def put(self, line):
@@ -205,6 +207,12 @@ class Pretend:
         elif words[0] == "wasm":
             self.wasm(words[1:])
 
+    def ctrl_c(self):
+        self.stops += 1
+        run.STOP.clear()
+        _thread.interrupt_main()
+        run.STOP.wait(30)
+
     def set(self, key, value):
         if key == "nearby" and value == "on" and self.is_["beacon"] == "off":
             self.say("err refused the beacon is off")
@@ -212,11 +220,11 @@ class Pretend:
         if key == "beacon":
             self.beacons += 1
             self.cut = self.cut or (self.fault or "").startswith("cable") and self.beacons == 5
-        if key == "beacon" and self.fault == "stopped" and (self.beacons == 4 or self.beacons > 4 and value == "off"):
-            self.stops += 1
-            run.STOP.clear()
-            _thread.interrupt_main()
-            run.STOP.wait(30)
+        if key == "beacon" and self.fault == "stopped" and self.beacons in (5, 6):     # in the step; being put back
+            self.ctrl_c()
+            if self.beacons == 6:
+                time.sleep(1)                # a slow board, which main() has to wait for
+                self.waited_for = self.waiting()
         if value != self.was[key]:
             self.looks(key)
         self.say('ok %s="%s"' % (key, value))
@@ -252,6 +260,9 @@ class Pretend:
             self.say("err lockscreen tapsquare was not opened: hold the lock screen's button, then send this again")
         else:
             self.opened += 1
+            self.open = True
+            if self.fault == "stopped opening":
+                self.ctrl_c()
             self.touched, self.saver_at = self.clock.now, None
             if self.asleep:
                 self.asleep = False
@@ -388,12 +399,14 @@ def as_typed(wrong):
     pyserial is an empty module: CI's Python has none, and nothing here may
     open a port."""
     names = {"COM8": "E32R28T-1", "COM9": "E32R40T"}
-    faults, opened, boards = {}, [], {}
+    faults, opened, boards, has = {}, [], {}, {}
 
     def port(name):
         opened.append(name)
         if name not in boards:
-            boards[name] = Pretend(faults.get(name), name=names[name])
+            boards[name] = Pretend(faults.get(name), name=names[name], has=has)
+            boards[name].waiting = lambda: os.path.exists(os.path.join(
+                os.path.dirname(run.bench.lock_path()), "gume-port-%s.lock" % name))
             boards[name].looks = lambda key: written_down(name, key)
         if boards[name].cut:
             raise OSError("no such port")
@@ -518,19 +531,25 @@ def as_typed(wrong):
                 wrong.append("--put-back leaves the board as the lost run did, or unlocked")
             expect("--put-back with nothing left", 0, "No earlier run", *one, "--put-back")
 
-            # Ctrl+C, and again while the boards are put back.
-            faults["COM8"] = "stopped"
-            expect("a run that is stopped", 1, "not tried | " + run.STOPPED, *both, "--keep")
-            if left(run.KEPT) != before:
-                wrong.append("a run that was stopped is kept")
-            for name, pretend in boards.items():
-                if pretend.is_ != pretend.was or not pretend.locked or pretend.open:
-                    wrong.append("Ctrl+C leaves %s changed, unlocked or with a game open: %s" % (
-                        name, {k: v for k, v in pretend.is_.items() if v != pretend.was[k]}))
-            if boards["COM8"].stops != 2:
-                wrong.append("Ctrl+C was not tried twice")
-            if [name for name in os.listdir(at("out")) if name.startswith("left-")]:
-                wrong.append("a board that is as it was is still written down as changed")
+            # Ctrl+C, and again while the boards are put back; and as a game opens.
+            for fault, beacon, times in (("stopped", "off", 2), ("stopped", "on", 2), ("stopped opening", "off", 1)):
+                faults["COM8"] = fault
+                has["beacon"] = beacon
+                expect("a run that is stopped", 1, "not tried | " + run.STOPPED, *both, "--keep")
+                what = "Ctrl+C (%s, the beacon %s before)" % (fault, beacon)
+                if left(run.KEPT) != before:
+                    wrong.append("%s: the run is kept" % what)
+                for name, pretend in boards.items():
+                    if pretend.is_ != pretend.was or not pretend.locked or pretend.open:
+                        wrong.append("%s leaves %s changed, unlocked or with a game open: %s" % (
+                            what, name, {k: v for k, v in pretend.is_.items() if v != pretend.was[k]}))
+                if "COM8" not in boards or boards["COM8"].stops != times:
+                    wrong.append("%s was not tried %d times" % (what, times))
+                elif not boards["COM8"].waited_for:
+                    wrong.append("%s: the ports are let go while a board is being put back" % what)
+                if [name for name in os.listdir(at("out")) if name.startswith("left-")]:
+                    wrong.append("%s: a board that is as it was is still written down as changed" % what)
+            has.clear()
 
             # Ctrl+C once the boards are done: as the ports are let go, and as the results are written.
             locks, write = bench.port_locks, run.write_json
@@ -624,6 +643,12 @@ def main():
                          % (fault, {k: v for k, v in pretend.is_.items() if v != pretend.was[k]}))
         if not pretend.dead and not pretend.cut and not pretend.locked:
             wrong.append("a board with %r is left unlocked" % fault)
+    # The same faults where the beacon was on before the run, so that the run is what switched it off.
+    for fault, left in (("cable", {}), ("panic", {}), ("cable gone", {"beacon": "on"})):
+        pretend, result, _ = tried(fault, has={"beacon": "on"})
+        gone = {k: pretend.was[k] for k, v in pretend.is_.items() if v != pretend.was[k]}
+        if not result["steps"]["bluetooth"].startswith("broken") or result["left"] != left or gone != left:
+            wrong.append("a board whose beacon was on, with %r: left changed %s, said %s" % (fault, gone, result["left"]))
     cable = tried("cable")[1]
     if [step for step, said in cable["steps"].items() if said != "ok"] != ["bluetooth"]:
         wrong.append("a cable that comes back costs more than its step: %s" % cable["steps"])
