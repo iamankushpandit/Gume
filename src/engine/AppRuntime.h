@@ -111,6 +111,7 @@ private:
     void settleCardGames();
     /* The notice that says why a game from a card was not given. */
     void sayNoRoom(const AppDefinition& app, CardGrant::Room room);
+    CardGrant::Told told_;   // the game the administrator is asked about: mayGive()
     /* `wasm stop` with the dark panel, the saver or the lock screen over the
      * screens: the card game under it ends, and what covers it stays. */
     void endCoveredCardGame();
@@ -209,7 +210,9 @@ public:
     void openSearch() override;
     void showCompatibilityFrom(const AppDefinition& app) override;
 #if GUME_CARD_GAMES
-    bool mayGive(const AppDefinition& app) override;   // AppRuntimeWasm.cpp
+    Giving mayGive(const AppDefinition& app) override;   // AppRuntimeWasm.cpp
+    const AppDefinition* askedToGive() override;
+    void answerGive(bool yes) override { told_.answer(yes); }
 #endif
     const char* headerNotice() override { return headerNotice_; }
     void openWifi() override;

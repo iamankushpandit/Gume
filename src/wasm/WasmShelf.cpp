@@ -353,6 +353,36 @@ CardGrant::Room roomFor(const AppDefinition& app) {
     return i < 0 ? CardGrant::Room::Yes : CardGrant::roomFor(made()->holds[i], made()->kept, made()->places);
 }
 
+CardSign::Mark markOf(const AppDefinition& app) {
+    (void)app;
+    return CardSign::Mark::NotSigned;   // no signature is checked yet
+}
+
+namespace {
+
+const uint8_t* hashAt(int i) {
+    return i >= 0 && made()->file[i].hashed ? made()->file[i].hash : nullptr;
+}
+
+}  // namespace
+
+Giving giving(const AppDefinition& app, const CardGrant::Told& told) {
+    const int i = indexOf(app);
+    if (i < 0) return Giving::Yes;
+    return CardGrant::giving(roomFor(app), made()->holds[i], markOf(app) == CardSign::Mark::Braino,
+                             told.yes(made()->file[i].name, hashAt(i)));
+}
+
+void askAbout(const AppDefinition& app, CardGrant::Told& told) {
+    const int i = indexOf(app);
+    told.ask(i >= 0 ? made()->file[i].name : nullptr, hashAt(i));
+}
+
+bool stillAbout(const AppDefinition& app, const CardGrant::Told& told) {
+    const int i = indexOf(app);
+    return i >= 0 && told.about(made()->file[i].name, hashAt(i));
+}
+
 const char* whyNoRoom(CardGrant::Room room) {
     static_assert(CardGrant::APPROVED_MAX == 32, "the words below say how many");
     return room == CardGrant::Room::Full ? "32 games from cards are given already; take one back first, with its card in"

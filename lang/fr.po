@@ -1090,7 +1090,7 @@ msgstr "Jouer à %s ?"
 msgid "Join"
 msgstr "Rejoindre"
 
-#: src/engine/AppRuntimeKeep.cpp src/games/WifiConnect.cpp host/src/HostPhonesMove.cpp
+#: src/engine/AppRuntimeKeep.cpp src/engine/SetupPlayers.cpp src/games/ProfileGive.cpp src/games/WifiConnect.cpp host/src/HostPhonesMove.cpp
 #, fuzzy
 msgid "Not now"
 msgstr "Plus tard"
@@ -1836,6 +1836,11 @@ msgstr "Retirer"
 msgid "Keep"
 msgstr "Garder"
 
+#: src/engine/SetupPlayers.cpp src/games/ProfileGive.cpp
+#, fuzzy
+msgid "Give it"
+msgstr "Le donner"
+
 #: src/engine/SetupPlayers.cpp
 #, fuzzy
 msgid "One by one"
@@ -2285,6 +2290,11 @@ msgstr "Maintenant : aucun venant d'une carte"
 #, fuzzy
 msgid "Now: none here to play"
 msgstr "Maintenant : aucun ici pour jouer"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: %u from a card, %u waiting, %u not signed"
+msgstr "Ici : %u de carte, %u en attente, %u non signés"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -43394,6 +43404,21 @@ msgstr "Sa fiche est abîmée"
 #, fuzzy
 msgid "Its file is not the one its listing names"
 msgstr "Son fichier n'est pas celui que nomme sa fiche"
+
+#: src/wasm/CardSign.h
+#, fuzzy
+msgid "Signed by Braino"
+msgstr "Signé par Braino"
+
+#: src/wasm/CardSign.h
+#, fuzzy
+msgid "Not signed by Braino"
+msgstr "Non signé par Braino"
+
+#: src/wasm/CardSign.h
+#, fuzzy
+msgid "Not signed by Braino. Give it only if you trust where it came from. It may not run well on this console. You do this at your own risk."
+msgstr "Non signé par Braino. Donne-le seulement si tu te fies à son origine. Il peut mal marcher sur cette console. Tu le fais à tes risques."
 
 #: src/wasm/ExpansionsApp.cpp
 #, fuzzy

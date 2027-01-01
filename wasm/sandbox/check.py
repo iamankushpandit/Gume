@@ -59,6 +59,15 @@ so the folder that is moving is the game that is running.
     * a folder named to share a given game's key cannot be given in its place,
       does not get it taken back, and is not read for players;
     * a given game whose file changed is taken back.
+  asked/    The administrator, before a game that Braino has not signed is a
+            player's:
+    * `game 1 <game> on` answers `err unsigned` and gives nothing until the
+      word `unsigned` is added;
+    * its tick in Profiles and in the first setup's One by one asks first, by
+      a finger and by the remote's keys: Not now, Home, or the file changed
+      under the question leave nobody the game, and Give it gives that file;
+    * a file given already, before this was asked included, goes to another
+      player unasked, and a changed one is asked about again.
   full/     The administrator, on a console that remembers as many given games
             as it can, 32, most of them from cards that are not in:
     * one more is refused with the reason, by the cable (`err limit`) and in
@@ -141,6 +150,7 @@ visibility_key = make.visibility_key
 
 GUEST = 5              # Board::GUEST_INDEX
 APPROVED_MAX = 32      # CardGrant::APPROVED_MAX, the games given that a console remembers
+SETUP_GAMES = 11       # SetupFlow::Step::Games
 LOOK_SECONDS = 4.0     # the apps folder is looked at every two while watched
 ASKED_SECONDS = 12.0   # an open card game is asked about every ten
 
@@ -181,7 +191,7 @@ def nvs_keys(work):
         return set()
 
 
-def seed(work, names, active, given, approvals=None):
+def seed(work, names, active, given, approvals=None, setup=0xFF):
     """A console past its first-time setup: its players, slot 0 the
     administrator with the public default PIN 0000, the one who is playing,
     and the games each has been given.
@@ -194,7 +204,8 @@ def seed(work, names, active, given, approvals=None):
     administrator would have left it -- p<N>_gvis, GameVisibility's blob of
     SLOTS two-byte entries, each a game's key with the shown bit -- and with
     no approvals stored, the console takes them for given before it kept any.
-    `approvals` is a stored blob (approved())."""
+    `approvals` is a stored blob (approved()). `setup` is the step a first
+    setup stands at, and 0xFF one that is over."""
     with open(os.path.join(work, "nvs.txt"), "w", encoding="utf-8") as f:
         def put(key, kind, value):
             f.write("cydkids\t%s\t%s\t%s\n" % (key, kind, value))
@@ -204,7 +215,7 @@ def seed(work, names, active, given, approvals=None):
             put("pname%d" % slot, "21", who.encode().hex() + "00")
         put("admin_idx", "01", "00")
         put("profile", "01", "%02x" % active)
-        put("setupStage", "01", "ff")
+        put("setupStage", "01", "%02x" % setup)
         put("idleSecs", "02", "ffff")   # nothing here waits for the saver
         for slot, gids in given.items():
             shown = b"".join(struct.pack("<H", make.visibility_key(g) | SHOWN_BIT) for g in gids)
@@ -451,7 +462,7 @@ def edges(program, work, bench):
         problems.append("the PC build did not start")
     c.host("@open sbx-none")   # reads the apps folder; no such game
     for gid in list(games) + (list(bare) if bench else []):
-        said = c.ask("game 1 %s on" % gid)
+        said = c.ask("game 1 %s on unsigned" % gid)
         if not said or not said.startswith("ok"):
             problems.append("%s: not given to the player (%s)" % (gid, said))
 
@@ -700,7 +711,7 @@ def player_run(program, work):
     time.sleep(3.0)
     expect("taken out of the player's list during its splash, a game does not open",
            not c.said("[wasm] load:", mark) and c.wait_screen("Launcher", 1), (said, c.screen))
-    said = c.ask("game 1 %s on" % spare)
+    said = c.ask("game 1 %s on unsigned" % spare)
     expect("and it can be given back", said is not None and said.startswith("ok"), said)
 
     # ---- a game open --------------------------------------------------------
@@ -828,11 +839,13 @@ def given_to_tester(c):
     return said.group(1).split(",") if said else []
 
 
-def press_last_in_profiles(c, expect):
+def press_last_in_profiles(c, expect, answer="Give it"):
     """The administrator, at the launcher, opens that player's games list in
     Profiles, turns to its last page and presses the last game's tick. Its row
     is found in the picture: with fewer than four on the page, the d-pad's
-    selector stops on none and they are in no [walk] line."""
+    selector stops on none and they are in no [walk] line. Where the console
+    then asks about a game Braino has not signed, `answer` is pressed, or
+    nothing for None."""
     c.tap("name", header=True)
     c.wait_screen("Profiles")
     c.tap("", beside="Tester")
@@ -859,6 +872,171 @@ def press_last_in_profiles(c, expect):
         c.host("@tap %d %d 300" % ((x0 + x1) // 2, (y0 + y1) // 2))
         time.sleep(0.5)
         c.turn()
+        if answer is not None and "Give it" in c.names():
+            c.tap(answer)
+
+
+def chosen(c):
+    """The name of the control the remote's ring is on."""
+    at = c.on_screen.get("sel", -1)
+    return c.on_screen["boxes"][at]["n"] if at >= 0 else None
+
+
+def asked_run(program, work):
+    """What the administrator is asked before a game Braino has not signed is
+    anybody's: by the cable, in Profiles and in the first setup, by a finger
+    and by the remote's keys; once for each exact file."""
+    expect = Expect("asked")
+    card = Card(work, 2)
+    old, new = card.order
+    for gid, title in ((old, "Old"), (new, "New")):
+        card.write(gid, title)
+    before = approved(card.apps, [old])
+    seed(work, ["Admin", "Tester", "Second"], 1, {1: [old]}, before)
+
+    c = Console(program, work, BRAINO_WALK_LOG="1")
+    expect("the PC build starts", c.ask("unlock 0000", 90) is not None)
+    c.wait_screen("Profiles")
+    c.host("@open none")
+    c.turn()
+    expect("Admin and the PIN make the administrator", c.administrator(), c.screen)
+    time.sleep(LOOK_SECONDS)
+    c.turn()
+    start = c.mark()
+
+    def mine():
+        return new in given_to_tester(c)
+
+    # ---- the cable ------------------------------------------------------------
+    c.ask("unlock 0000")
+    said = c.ask("game 2 %s on" % old)
+    expect("a game given before this was asked goes to another player unasked", bool(said) and said.startswith("ok"), said)
+    said = c.ask("game 1 %s on" % new)
+    expect("a new one answers `err unsigned`, with what the administrator answers for and the word to add",
+           refused(said, "unsigned") and "not signed by Braino" in said and "own risk" in said and
+           said.endswith("game 1 %s on unsigned" % new), said)
+    said = c.ask("game all %s on" % new)
+    expect("for everybody at once as well", refused(said, "unsigned"), said)
+    said = c.ask("game 1 %s on yes" % new)
+    expect("another word is not the word", refused(said, "usage"), said)
+    said = c.ask("games 1")
+    expect("the list says which of a player's games are not signed", 'unsigned="%s"' % old in (said or ""), said)
+    expect("and the new one is nobody's", not mine(), c.ask("games 1"))
+
+    # ---- Profiles, by a finger ------------------------------------------------
+    press_last_in_profiles(c, expect, None)
+    expect("its tick in Profiles asks first", {"Not now", "Give it"} <= set(c.names()), c.names())
+    c.host("@shot asked")
+    expect("and gives nothing meanwhile", not mine())
+    c.tap("Not now")
+    expect("Not now goes back to the list", "Give it" not in c.names() and "Prev" in c.names(), c.names())
+    expect("and gives nothing", not mine())
+    c.host("@key home 100")
+    c.wait_screen("Launcher")
+    press_last_in_profiles(c, expect, None)
+    expect("it asks again the next time", "Give it" in c.names(), c.names())
+    c.host("@key home 100")
+    c.wait_screen("Launcher")
+    expect("Home while it asks gives nothing", not mine())
+    expect("no file was approved by any of it", not c.said("approved with its file", start),
+           c.said("approved with its file", start))
+    # No look at the card is made while Profiles is up, so a file changed under
+    # the question is found at the next one, and the yes was not for it.
+    press_last_in_profiles(c, expect, None)
+    mark = c.mark()
+    card.write(new, "New", mark="changed while it asked")
+    c.tap("Give it")
+    c.host("@key home 100")
+    c.wait_screen("Launcher")
+    expect("a file changed under the question is taken back at the next look",
+           c.wait(lambda l: "'%s' is not the file that was given: taken back" % new in l, 15, mark) is not None)
+    expect("and is not the player's", not mine())
+
+    # ---- Profiles, by the remote's keys ---------------------------------------
+    c.host("@key down 120")          # the ring is up from here on
+    c.turn()
+    press_last_in_profiles(c, expect, None)
+    c.host("@key down 120")
+    c.turn()
+    for _ in range(4):
+        if chosen(c) == "Not now":
+            break
+        c.host("@key left 120")
+        c.turn()
+    expect("the keys reach Not now", chosen(c) == "Not now", chosen(c))
+    c.host("@key right 120")
+    c.turn()
+    expect("and Give it beside it", chosen(c) == "Give it", chosen(c))
+    mark = c.mark()
+    c.host("@key a 120")
+    c.turn()
+    expect("which gives it, approved with its file", mine() and
+           c.wait(lambda l: "'%s' approved with its file" % new in l, 10, mark) is not None, c.names())
+    said = c.ask("game 2 %s on" % new)
+    expect("the same file is not asked about again for another player", bool(said) and said.startswith("ok"), said)
+
+    # ---- a changed file, and Expansions ----------------------------------------
+    c.host("@key home 100")
+    c.wait_screen("Launcher")
+    mark = c.mark()
+    card.write(new, "New", mark="a later version")
+    c.wait(lambda l: "'%s' is not the file that was given" % new in l, 15, mark)
+    said = c.ask("game 1 %s on" % new)
+    expect("a changed file is asked about again", refused(said, "unsigned"), said)
+    c.host("@open expansions")
+    c.turn()
+    c.host("@shot expansions")
+    problems = c.quit(os.path.join(work, "run.log"))
+
+    # ---- the first setup, One by one --------------------------------------------
+    for how in ("finger", "keys"):
+        folder = os.path.join(work, how)
+        os.makedirs(folder)
+        shutil.copytree(card.apps, os.path.join(folder, "apps"))
+        seed(folder, ["Admin", "Tester"], 0, {}, None, setup=SETUP_GAMES)
+        c = Console(program, folder, BRAINO_WALK_LOG="1")
+        expect("the setup opens at the games, %s" % how, c.ask("unlock 0000", 90) is not None and c.wait_screen("Setup"),
+               c.screen)
+        time.sleep(LOOK_SECONDS)
+        c.turn()
+        rows = sorted((b["b"] for b in c.on_screen["boxes"] if re.fullmatch(r"\d+ of \d+", b["n"])), key=lambda b: b[1])
+        x0, y0, x1, y1 = rows[-1]            # the player's, under the administrator's
+        c.host("@tap %d %d 300" % ((x0 + x1) // 2, (y0 + y1) // 2))
+        time.sleep(0.5)
+        c.turn()
+        c.tap("One by one")
+        time.sleep(LOOK_SECONDS)
+        c.turn()
+        for _ in range(16):
+            if "New" in c.names():
+                break
+            c.tap(">", hold=120)
+        expect("the card's games are on the setup's list", "New" in c.names(), c.names())
+        mark = c.mark()
+        c.tap("New")
+        expect("a tick there asks first", "Give it" in c.names() and new not in given_to_tester(c), c.names())
+        c.host("@shot asked")
+        if how == "finger":
+            c.tap("Not now")
+            expect("Not now goes back to the same page", "New" in c.names() and new not in given_to_tester(c), c.names())
+            c.tap("New")
+            c.tap("Give it")
+        else:
+            c.host("@key down 120")
+            c.turn()
+            for _ in range(4):
+                if chosen(c) == "Give it":
+                    break
+                c.host("@key right 120" if chosen(c) == "Not now" else "@key up 120")
+                c.turn()
+            expect("the keys reach Give it", chosen(c) == "Give it", chosen(c))
+            c.host("@key a 120")
+            c.turn()
+        expect("Give it gives it, and the page is the same", given_to_tester(c) == [new] and "New" in c.names(),
+               (c.ask("games 1"), c.names()))
+        expect("approved with its file", bool(c.said("'%s' approved with its file" % new, mark)))
+        problems += c.quit(os.path.join(folder, "run.log"))
+    return expect.problems + problems
 
 
 def giving_run(program, work):
@@ -892,13 +1070,13 @@ def giving_run(program, work):
     there = given()
     expect("the games approved with their files are still the player's, and it is not",
            sorted(there) == sorted([real, changing, kept]), there)
-    said = c.ask("game 1 %s on" % cut)
+    said = c.ask("game 1 %s on unsigned" % cut)
     expect("given again, it is approved with the file it has",
            said is not None and said.startswith("ok") and
            c.wait(lambda l: "'%s' approved with its file" % cut in l, 10, mark) is not None, said)
 
     # ---- a game the console refuses ---------------------------------------------
-    said = c.ask("game 1 %s on" % wrong)
+    said = c.ask("game 1 %s on unsigned" % wrong)
     expect("a game whose file is not its listing's cannot be given by the cable", refused(said, "refused"), said)
     press_last_in_profiles(c, expect)
     there = given()
@@ -912,7 +1090,7 @@ def giving_run(program, work):
     c.turn()
     expect("its listing put right, it is given to nobody", wrong not in given() and
            not c.said("'%s' approved" % wrong, mark), given())
-    said = c.ask("game 1 %s on" % wrong)
+    said = c.ask("game 1 %s on unsigned" % wrong)
     expect("and can be given now, which approves the file it has", said is not None and said.startswith("ok") and
            c.wait(lambda l: "'%s' approved with its file" % wrong in l, 10, mark) is not None, said)
 
@@ -982,7 +1160,7 @@ def full_run(program, work):
 
     # ---- one more ---------------------------------------------------------------
     c.ask("unlock 0000")
-    said = c.ask("game 1 %s on" % new)
+    said = c.ask("game 1 %s on unsigned" % new)
     expect("one more answers `err limit`, with how many there are",
            refused(said, "limit") and "%d games" % APPROVED_MAX in said, said)
     mark = c.mark()
@@ -1010,13 +1188,13 @@ def full_run(program, work):
     said = c.ask("game 1 %s off" % old)
     expect("one is taken back", said is not None and said.startswith("ok"), said)
     mark = c.mark()
-    said = c.ask("game 1 %s on" % new)
+    said = c.ask("game 1 %s on unsigned" % new)
     expect("which makes room for the new one, approved with the file it has",
            said is not None and said.startswith("ok") and
            c.wait(lambda l: "'%s' approved with its file" % new in l, 10, mark) is not None, said)
     there = given_to_tester(c)
     expect("and it is the player's", there == [new], there)
-    said = c.ask("game 1 %s on" % old)
+    said = c.ask("game 1 %s on unsigned" % old)
     expect("now the old one is the one too many", refused(said, "limit"), said)
     return expect.problems + c.quit(os.path.join(work, "run.log"))
 
@@ -1131,7 +1309,7 @@ def unkept_run(program, work):
     c.turn()
 
     with shut(folder):
-        said = cable("game 1 %s on" % new)
+        said = cable("game 1 %s on unsigned" % new)
         expect("a game cannot be given: `err limit`", refused(said, "limit"), said)
         there = given_to_tester(c)
         expect("and the player has what they had", sorted(there) == sorted([kept, changing]), there)
@@ -1185,7 +1363,7 @@ def unkept_run(program, work):
     expect("Admin and the PIN again", c.administrator(), c.screen)
     expect("the changed one is taken back",
            c.wait(lambda l: "'%s' is not the file that was given: taken back" % changing in l, 15, mark) is not None)
-    said = cable("game 1 %s on" % new)
+    said = cable("game 1 %s on unsigned" % new)
     expect("and the new one can be given, approved with the file it has",
            said is not None and said.startswith("ok") and
            c.wait(lambda l: "'%s' approved with its file" % new in l, 10, mark) is not None, said)
@@ -1531,7 +1709,7 @@ def main():
     os.makedirs(work)
     problems = edges(program, work, bench)
     if not bench:
-        for name, run in (("player", player_run), ("guest", guest_run), ("giving", giving_run),
+        for name, run in (("player", player_run), ("guest", guest_run), ("giving", giving_run), ("asked", asked_run),
                           ("full", full_run), ("unkept", unkept_run), ("covered", covered_run),
                           ("files", files_run)):
             print("-- %s" % name, flush=True)

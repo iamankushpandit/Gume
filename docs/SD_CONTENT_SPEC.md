@@ -65,6 +65,12 @@ the first-time setup or over the cable, with the reason, and so is a game
 whose approval the console's storage has no room for. Taking a game back from
 every player who has it makes room; its card has to be in for that.
 
+Before a game that Braino has not signed is given for the first time, the
+administrator is asked: it is not signed, and whether to trust where it came
+from and whether it runs well on this console is theirs to answer. They are
+asked once for each exact file; the approval is what remembers the answer.
+No game is signed yet, so every game asks.
+
 A file is approved as the administrator gives the game, and in no other way.
 A game a player is found to have been given with no approval kept for it --
 the power went between the two -- is taken back, to be given again. A game

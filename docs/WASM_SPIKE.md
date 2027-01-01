@@ -701,7 +701,7 @@ card images and the Android build now set. What the owner decided on
 | A card taken out mid-game: home, with a notice | yes, asked every 10 s; on an ESP32 board not while the game leaves no free block of 24 KB, which asking takes (below) | `BrainoApp::tickWasmShelf()`, `WasmFiles::stillThere()` |
 | ESP32 looks for a card every 10 s | yes, on a board whose profile has a slot; one without takes no cards | `WasmFilesEsp32.cpp`, `CardLook.h` |
 | Expansions: a list of what the card brought, launching nothing | yes | `src/wasm/ExpansionsApp.*` |
-| Signing | the listing carries `publisher` and `signature`; nothing checks them | `CardGame.h` |
+| Signing | the listing carries `publisher` and `signature`; nothing checks them, so every game is *Not signed by Braino* and asks before it is given | `CardGame.h`, `CardSign.h`, `CardGrant::giving()` |
 | Bluetooth through the nearby service, no internet | as the spike had it | `WasmPlay.cpp` |
 
 **In the card images.** The RG40XX V's and the Raspberry Pi's images build

@@ -66,9 +66,9 @@ public:
      * launcher yet. On the list itself a row is a game's file about to be
      * approved, so there a card's games may arrive and never change. */
     bool givesGames() const {
-        return onStep(Step::Games) || pane_ == Pane::PlayerGames || pane_ == Pane::GameList;
+        return onStep(Step::Games) || pane_ == Pane::PlayerGames || listsGames();
     }
-    bool listsGames() const { return pane_ == Pane::GameList; }
+    bool listsGames() const { return pane_ == Pane::GameList || pane_ == Pane::Give; }
 
     const char* title() const override { return "Setup"; }
     void begin(GameHost& host) override;
@@ -100,6 +100,7 @@ private:
         Remove,       // are you sure
         PlayerGames,  // one player: games by subject
         GameList,     // one player: game by game
+        Give,         // a game from a card that Braino has not signed: give it?
         Gate,         // the PIN, to carry on a first run
     };
 
@@ -243,6 +244,8 @@ private:
     void playerWords(GameHost& host, Words& out);
     bool playerCell(GameHost& host, uint8_t i, Cell& out);
     void playerPress(GameHost& host, uint8_t i);
+    void tickGame(GameHost& host, const AppDefinition& app);
+    void backToList();
 
     /* ---- SetupTour.cpp ---- */
     // The tour's pages are SetupFlow::TourPage; tourPage_ is the one up.
@@ -264,6 +267,8 @@ private:
     uint8_t page_ = 0;              // of the list that is up
     SetupFlow::TourPage tourPage_ = SetupFlow::TourPage::Tiles;
     uint8_t player_ = 0;            // whose pane is up
+    uint8_t ticked_ = 0xFF;         // the list's cell the selector goes back to
+    uint8_t tickedPage_ = 0;
     uint8_t nameFor_ = NO_PLAYER;   // NO_PLAYER: somebody new
     /* The cell of the minus or the plus held down, NO_CELL for none. */
     static constexpr uint8_t NO_CELL = 0xFF;

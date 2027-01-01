@@ -74,7 +74,15 @@ struct ListCtx {
 
 void listOne(const char* name, uint32_t bytes, void* ctx) {
     ListCtx& c = *static_cast<ListCtx*>(ctx);
-    c.out->printf("ok app=\"%s\" bytes=\"%lu\"\n", name, static_cast<unsigned long>(bytes));
+    /* Only a game on the shelf says who signed it: the folder is listed for
+     * anybody, and the shelf is what has been read (CardSign.h). */
+    const char* mark = "";
+    for (uint8_t i = 0; i < WasmShelf::count(); ++i) {
+        const AppDefinition& app = WasmShelf::at(i);
+        if (strcmp(WasmShelf::fileOf(app), name) != 0) continue;
+        mark = WasmShelf::markOf(app) == CardSign::Mark::Braino ? " signed=\"1\"" : " signed=\"0\"";
+    }
+    c.out->printf("ok app=\"%s\" bytes=\"%lu\"%s\n", name, static_cast<unsigned long>(bytes), mark);
     ++c.count;
 }
 
@@ -427,12 +435,22 @@ void BrainoApp::settleCardGames() {
     if (whose != nullptr) sayNoRoom(*whose, room);
 }
 
-bool BrainoApp::mayGive(const AppDefinition& app) {
+Giving BrainoApp::mayGive(const AppDefinition& app) {
+    const Giving answer = WasmShelf::giving(app, told_);
+    if (answer != Giving::No) {
+        if (answer == Giving::Ask) WasmShelf::askAbout(app, told_);
+        else told_ = CardGrant::Told();      // a yes is good for one tick
+        return answer;
+    }
     const CardGrant::Room room = WasmShelf::roomFor(app);
-    if (room == CardGrant::Room::Yes) return true;
     Serial.printf("[wasm] card: '%s' not given: %s\n", app.id(), WasmShelf::whyNoRoom(room));
     sayNoRoom(app, room);
-    return false;
+    return answer;
+}
+
+const AppDefinition* BrainoApp::askedToGive() {
+    const AppDefinition* app = WasmShelf::forFile(told_.id());
+    return app != nullptr && WasmShelf::stillAbout(*app, told_) ? app : nullptr;
 }
 
 /* "Games from a card: Max 32", or "Not kept: Tap Square. Storage". Made of

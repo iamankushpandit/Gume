@@ -31,6 +31,7 @@
 #include <stdint.h>
 
 #include "engine/AppRegistry.h"
+#include "wasm/CardSign.h"
 #include "wasm/WasmFiles.h"
 
 namespace WasmShelf {
@@ -134,6 +135,14 @@ const AppDefinition& givableAt(uint8_t i);
  * console's `game`. And why not, in English, for the log and that console. */
 CardGrant::Room roomFor(const AppDefinition& app);
 const char* whyNoRoom(CardGrant::Room room);
+/* Who signed it (CardSign.h), and so whether a tick gives it now or the
+ * administrator is asked first: CardGrant::giving(), Yes for anything that is
+ * no game from a card. askAbout() notes the game and its file as the one being
+ * asked about; stillAbout() is whether the file here is still that one. */
+CardSign::Mark markOf(const AppDefinition& app);
+Giving giving(const AppDefinition& app, const CardGrant::Told& told);
+void askAbout(const AppDefinition& app, CardGrant::Told& told);
+bool stillAbout(const AppDefinition& app, const CardGrant::Told& told);
 /* For the administrator's Expansions: a game with no approval that holds
  * -- one nobody was given, or whose file changed since -- waits for the
  * administrator. */

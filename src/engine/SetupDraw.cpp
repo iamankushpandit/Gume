@@ -181,7 +181,8 @@ const char* SetupScreen::heading() const {
         case Pane::Player:
         case Pane::Remove:      return Lang::key("Players");
         case Pane::PlayerGames:
-        case Pane::GameList:    return Lang::key("Games");
+        case Pane::GameList:
+        case Pane::Give:        return Lang::key("Games");
         case Pane::Gate:
             return mode_ == SetupFlow::Mode::Again ? Lang::key("Set up again")
                                                    : Lang::key("Carry on setting up");
@@ -373,8 +374,10 @@ void SetupScreen::nameNextStop(GameHost& host) {
     } else if (onPad()) {
         const uint8_t key = padNextKey();
         if (key != NO_KEY && cell(host, key, c)) to = c.r;
-    } else if (pane_ == Pane::Leave || pane_ == Pane::KeepPin || pane_ == Pane::Remove) {
-        to = firstCell(Style::Chosen);             // Carry on, Choose a PIN, Keep
+    } else if (pane_ == Pane::Leave || pane_ == Pane::KeepPin || pane_ == Pane::Remove || pane_ == Pane::Give) {
+        to = firstCell(Style::Chosen);             // Carry on, Choose a PIN, Keep, Not now
+    } else if (pane_ == Pane::GameList && ticked_ != NO_CELL && page_ == tickedPage_ && cell(host, ticked_, c)) {
+        to = c.r;                                  // the game just asked about
     }
     Ui::setNextStop(to);
 }

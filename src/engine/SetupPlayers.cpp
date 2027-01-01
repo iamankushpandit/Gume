@@ -96,6 +96,14 @@ void SetupScreen::playerWords(GameHost& host, Words& out) {
         case Pane::GameList:
             snprintf(out.headline, sizeof(out.headline), tr("Games for %s: tick to show"), name);
             return;
+#if GUME_CARD_GAMES
+        case Pane::Give: {
+            const AppDefinition* app = host.askedToGive();      // the maker's own word, as written
+            snprintf(out.headline, sizeof(out.headline), "%s", app != nullptr ? app->title() : "");
+            out.text[0] = tr(CardSign::warning());
+            return;
+        }
+#endif
         default:
             snprintf(out.headline, sizeof(out.headline), "%s",
                      step_ == Step::Players ? tr("Who will play?") : tr("Choose games for a player"));
@@ -140,6 +148,12 @@ bool SetupScreen::playerCell(GameHost& host, uint8_t i, Cell& out) {
             out.r = gridRect(w, h, 1, 0, 2, i);
             out.style = i == 0 ? Style::Chosen : Style::Stop;
             snprintf(out.text, sizeof(out.text), "%s", i == 0 ? tr("Keep") : tr("Remove"));
+            return true;
+        case Pane::Give:
+            if (i > 1) return false;
+            out.r = gridRect(w, h, 1, 0, 2, i);
+            out.style = i == 0 ? Style::Chosen : Style::Plain;
+            snprintf(out.text, sizeof(out.text), "%s", i == 0 ? tr("Not now") : tr("Give it"));
             return true;
         case Pane::PlayerGames: {
             if (i >= SET_CELLS) return false;
@@ -210,6 +224,29 @@ bool SetupScreen::playerCell(GameHost& host, uint8_t i, Cell& out) {
     return true;
 }
 
+/* A game's tick turned over, or the question first (wasm/CardSign.h). */
+void SetupScreen::tickGame(GameHost& host, const AppDefinition& app) {
+    Board& board = host.board();
+    const bool give = !board.gameVisibleFor(app.visibilityKey(), player_, app.defaultVisible());
+    const Giving may = give ? host.mayGive(app) : Giving::Yes;
+    if (may == Giving::Ask) {
+        show(Pane::Give);
+        return;
+    }
+    if (may == Giving::No) {        // a notice says why
+        board.beepError();
+        return;
+    }
+    if (!board.setGameVisibleFor(app.visibilityKey(), player_, give)) board.beepError();
+    markDirty();
+}
+
+/* From the question to the page of the list it was asked on. */
+void SetupScreen::backToList() {
+    show(Pane::GameList);
+    page_ = tickedPage_;
+}
+
 void SetupScreen::playerPress(GameHost& host, uint8_t i) {
     Board& board = host.board();
     host.playSound(Sound::Tap);
@@ -236,6 +273,7 @@ void SetupScreen::playerPress(GameHost& host, uint8_t i) {
             return;
         case Pane::PlayerGames:
             if (i == SET_EACH) {
+                ticked_ = NO_CELL;
                 show(Pane::GameList);
                 return;
             }
@@ -253,14 +291,16 @@ void SetupScreen::playerPress(GameHost& host, uint8_t i) {
                 turnPage(host, i == perPage + 2, choosable(board, player_), perPage);
                 return;
             }
-            const AppDefinition& app = playerChoosableAt(static_cast<uint8_t>(page_ * perPage + i));
-            const bool show = !board.gameVisibleFor(app.visibilityKey(), player_, app.defaultVisible());
-            if (show && !host.mayGive(app)) {   // a notice says why
-                board.beepError();
-                return;
-            }
-            if (!board.setGameVisibleFor(app.visibilityKey(), player_, show)) board.beepError();
-            markDirty();
+            ticked_ = i;
+            tickedPage_ = page_;
+            tickGame(host, playerChoosableAt(static_cast<uint8_t>(page_ * perPage + i)));
+            return;
+        }
+        case Pane::Give: {
+            const AppDefinition* app = host.askedToGive();
+            host.answerGive(i == 1);
+            backToList();
+            if (i == 1 && app != nullptr) tickGame(host, *app);
             return;
         }
         default:

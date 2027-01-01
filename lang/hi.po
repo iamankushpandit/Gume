@@ -1090,7 +1090,7 @@ msgstr "%s खेलें?"
 msgid "Join"
 msgstr "खेलो"
 
-#: src/engine/AppRuntimeKeep.cpp src/games/WifiConnect.cpp host/src/HostPhonesMove.cpp
+#: src/engine/AppRuntimeKeep.cpp src/engine/SetupPlayers.cpp src/games/ProfileGive.cpp src/games/WifiConnect.cpp host/src/HostPhonesMove.cpp
 #, fuzzy
 msgid "Not now"
 msgstr "अभी नहीं"
@@ -1836,6 +1836,11 @@ msgstr "हटाओ"
 msgid "Keep"
 msgstr "रखो"
 
+#: src/engine/SetupPlayers.cpp src/games/ProfileGive.cpp
+#, fuzzy
+msgid "Give it"
+msgstr "दे दो"
+
 #: src/engine/SetupPlayers.cpp
 #, fuzzy
 msgid "One by one"
@@ -2285,6 +2290,11 @@ msgstr "अभी: कार्ड से कोई नहीं"
 #, fuzzy
 msgid "Now: none here to play"
 msgstr "अभी: यहाँ खेलने को कोई नहीं"
+
+#: src/games/AboutApp.cpp
+#, fuzzy
+msgid "Now: %u from a card, %u waiting, %u not signed"
+msgstr "अभी: कार्ड से %u, %u इंतज़ार में, %u बिना हस्ताक्षर"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -43394,6 +43404,21 @@ msgstr "इसकी सूची खराब है"
 #, fuzzy
 msgid "Its file is not the one its listing names"
 msgstr "इसकी फ़ाइल वह नहीं जो इसकी सूची बताती है"
+
+#: src/wasm/CardSign.h
+#, fuzzy
+msgid "Signed by Braino"
+msgstr "Braino के हस्ताक्षर हैं"
+
+#: src/wasm/CardSign.h
+#, fuzzy
+msgid "Not signed by Braino"
+msgstr "Braino के हस्ताक्षर नहीं"
+
+#: src/wasm/CardSign.h
+#, fuzzy
+msgid "Not signed by Braino. Give it only if you trust where it came from. It may not run well on this console. You do this at your own risk."
+msgstr "इस पर Braino के हस्ताक्षर नहीं हैं। तभी दो जब भरोसा हो कि यह कहाँ से आया। शायद यहाँ ठीक न चले। जोखिम तुम्हारा है।"
 
 #: src/wasm/ExpansionsApp.cpp
 #, fuzzy

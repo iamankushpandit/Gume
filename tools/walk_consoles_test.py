@@ -469,6 +469,11 @@ class Start(Walk):
             for app in ("About", "Expansions", *self.titles.values()):
                 if self.find(app) >= 0:
                     self.choose(app)
+                    # A game from a card that Braino has not signed asks first.
+                    self.expect(self.find("Give it") >= 0, app in self.titles.values(),
+                                f"the question before {app} is given")
+                    if self.find("Give it") >= 0:
+                        self.choose("Give it")
             if self.find(">") < 0 or not self.choose(">") or self.names(False) == page:
                 break
         self.expect("About" in listed, True, "About in a player's list")
@@ -556,7 +561,7 @@ class Start(Walk):
             self.at("giving a player a game from a card, over the cable")
             self.unlock()
             for folder in self.titles:
-                if self.c.ask(f"game 1 {folder} on") != "err range unknown game id":
+                if self.c.ask(f"game 1 {folder} on unsigned") != "err range unknown game id":
                     self.fail(f"{folder} is not unknown to the console: {self.c.reply!r}")
             self.c.ask("lock")
 

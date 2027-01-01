@@ -191,6 +191,10 @@ void SetupScreen::goBack(GameHost& host) {
         case Pane::GameList:
             show(Pane::PlayerGames);
             return;
+        case Pane::Give:
+            host.answerGive(false);
+            backToList();
+            return;
         case Pane::Step:
             break;
     }
@@ -222,7 +226,7 @@ void SetupScreen::pressLeave(GameHost& host) {
 
 bool SetupScreen::onPlayers() const {
     return pane_ == Pane::Player || pane_ == Pane::Remove || pane_ == Pane::PlayerGames ||
-           pane_ == Pane::GameList || onStep(Step::Players) || onStep(Step::Games);
+           listsGames() || onStep(Step::Players) || onStep(Step::Games);
 }
 
 bool SetupScreen::onPad() const {
@@ -356,6 +360,11 @@ void SetupScreen::update(GameHost& host, const TouchPoint& touch) {
     if (onStep(Step::NearbyNames)) {
         watchPeers(host);
         if (step_ != Step::NearbyNames) return;     // gone on: a press was for what was there
+    }
+    /* The card the question is about was changed: there is nothing to give. */
+    if (pane_ == Pane::Give && host.askedToGive() == nullptr) {
+        backToList();
+        return;
     }
     if (holdSlider(host, touch)) return;
     if (!touch.justPressed) return;

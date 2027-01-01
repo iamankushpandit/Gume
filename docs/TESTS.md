@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**234 promises: 194 proved by a test, 20 only by hand, 20 open.**
+**235 promises: 195 proved by a test, 20 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -526,6 +526,12 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 234 | The administrator can hide the games a console cannot play: they leave the home screen, its letters, its pages and its search, and stay in the players' lists as they were; a console that plays every game is not offered it | README | `unplayable_games_test.cpp`: what is listed on each kind of console, shown and hidden. `walk_consoles_test.py`: on the Raspberry Pi and the RG40XX V, hidden by keys and shown again by a finger, with every tile, letter, page, a search, the player's ticks and About read each time, and a card's game among them; on the start with no profile, no button and the cable's key refused | source, PC | host, walk, walk-cards | test |
+
+## A game Braino has not signed
+
+| # | Promise | Said in | Proved by | Platforms | CI job | Status |
+|---|---|---|---|---|---|---|
+| 235 | Before a card game that Braino has not signed is a player's, the administrator is told and asked, once for each exact file, in Profiles, the setup and over the cable; *Not now*, Home and no answer give nothing, nothing is blocked, and a game given before stays given | README, site | `card_sign_test.cpp`: every case of the decision, and a yes good for that game and file alone; `wasm/sandbox/check.py` (`asked`): `err unsigned` without the word, both games lists by a finger and by the remote's keys, a second player unasked, a file changed before and under the question | source, PC | host, walk-cards | test |
 
 ## Checks and tests that guard how it works
 

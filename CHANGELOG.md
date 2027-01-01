@@ -126,9 +126,10 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **A command for a card game that is refused leaves the open game as it
   was**, and one that is allowed wakes a console that sleeps or shows its
   screen saver first. It never opens a game over the lock screen.
+- **Before a card game that Braino has not signed is given to a player, the
+  administrator is told and asked**, once for each file.
 - **A game from a card that the console has no room to remember is refused as
-  it is ticked, with the reason**: because 32 are given already, or because
-  its storage is full. A full storage no longer lets a changed file through.
+  it is ticked, with the reason.**
 - **On an Anbernic, a Raspberry Pi or a tablet whose storage is full, adding a
   player or giving a game is refused**, instead of being forgotten at the next
   start.
