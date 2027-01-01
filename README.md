@@ -134,8 +134,8 @@ dual-USB CYD variant whose colours come out inverted has been verified on
 hardware (see
 [ESP32-2432S028 dual-USB](#esp32-2432s028-dual-usb-inverted-panel)); its
 ST7789 twin was written from its owner's report in
-[issue 200](https://github.com/iamankushpandit/Gume/issues/200) and is being
-confirmed by them (see
+[issue 200](https://github.com/iamankushpandit/Gume/issues/200), and its
+picture, touch and rotations have been confirmed by them on hardware (see
 [ESP32-2432S028 dual-USB, ST7789](#esp32-2432s028-dual-usb-st7789-panel)). A board
 that is not in that list becomes supported when someone who owns one runs
 it -- that report is the single most useful thing you can send, and the

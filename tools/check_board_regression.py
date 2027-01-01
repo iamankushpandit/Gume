@@ -17,7 +17,9 @@ board good would be worse than none. `Pretend` below stands in for a board: it
 answers the console and says what the firmware logs, on a clock of its own.
 A good one must come out clean with every setting as it was; and one that
 loses memory, restarts, stays off its network, stays awake, takes no setting,
-has no card or stops answering must each be named for what it is. One whose USB
+has no card or stops answering must each be named for what it is. One whose
+cable is lost must be as it was once the cable is back, and named with what it
+was where it is not; Ctrl+C puts every board back before the run ends. One whose USB
 port holds lines back is a good board, and the report says that of its port. A
 board found in its screen saver is a good one too, though it sleeps the moment
 it is told to. A PIN that is refused is sent once, the PIN file stays out of
@@ -31,10 +33,12 @@ The lines it waits for must be the firmware's own: each is looked for in the
 source here, so a line put into other words fails this and not a board.
 """
 
+import _thread
 import contextlib
 import io
 import os
 import re
+import signal
 import sys
 import tempfile
 import traceback
@@ -60,6 +64,7 @@ SAID = (
     ('logHeap("after unload")', "src/wasm/WasmApp.cpp"),
     ('ok apps=\\"%u\\"', "src/engine/AppRuntimeWasm.cpp"),
     ('ok running=\\"%s\\"', "src/engine/AppRuntimeWasm.cpp"),
+    ("refused the beacon is off", "src/engine/AppRuntimeConsoleSettings.cpp"),
     ("err hidden %s", "src/engine/AppRuntimeWasm.cpp"),
     ("err lockscreen %s", "src/engine/AppRuntimeWasm.cpp"),
 )
@@ -72,6 +77,7 @@ EITHER = (
 )
 # A line that comes with a change on its way: once the first is there, so is the second.
 WITH = (
+    ("restWifi(WifiAway::CardGame)", 'logHeap("wifi away")', "src/wasm/WasmApp.cpp"),
     ("restWifi(WifiAway::CardGame)", "[wifi] kept on for the game, joined=%d", "src/wasm/WasmApp.cpp"),
 )
 
@@ -90,7 +96,7 @@ class Clock:
 class Pretend:
     """A board as the cable sees it. `fault` is what is wrong with it."""
 
-    def __init__(self, fault=None, saver_up=False, name="E32R28T-1"):
+    def __init__(self, fault=None, saver_up=False, name="E32R28T-1", has=()):
         self.name = name
         self.fault, self.clock = fault, Clock()
         self.keeps = (fault or "").startswith("keeps")     # extra memory: Wi-Fi stays for a game
@@ -98,7 +104,9 @@ class Pretend:
         self.out, self.later = [], []
         self.was = {"brightness": "80", "beacon": "off", "nearby": "off", "ntp": "on", "wakelock": "on",
                     "idle": "saver" if saver_up else "saver-then-sleep", "saver": "300", "sleep": "60", "theme": "dark"}
+        self.was.update(has)
         self.is_ = dict(self.was)
+        self.cut, self.beacons = False, 0                  # the cable is out; times the beacon was set
         self.free, self.opened, self.open = 120000, 0, False
         self.asleep, self.touched, self.logged = False, self.clock.now, self.clock.now
         self.saver_at = self.clock.now - 4000 if saver_up else None    # when the saver came up
@@ -106,6 +114,8 @@ class Pretend:
         self.offs, self.commands, self.pins = 0, 0, 0
         self.gone_at = None              # when the sleep takes Wi-Fi away
         self.hold, self.stuck = False, []
+        self.stops = 0                   # Ctrl+C pressed
+        self.looks = lambda key: None    # asked as a setting is about to change
 
     def put(self, line):
         """Out of the port, or kept in it until the board writes again."""
@@ -148,8 +158,17 @@ class Pretend:
     def close(self):
         pass
 
+    def again(self):
+        """Its port opened anew."""
+        if self.fault == "cable gone":
+            raise OSError("no such port")
+        self.cut, self.out = False, []
+        return self
+
     def readline(self):
         self.tick()
+        if self.cut:
+            raise OSError("the device is not there")
         return self.out.pop(0) if self.out else None
 
     def restart(self):
@@ -160,6 +179,8 @@ class Pretend:
 
     def write(self, text):
         words = text.split()
+        if self.cut:
+            raise OSError("the device is not there")
         if self.dead or not words:       # the console says nothing to an empty line
             return
         self.commands += words[0] != "identify"
@@ -185,13 +206,25 @@ class Pretend:
             self.wasm(words[1:])
 
     def set(self, key, value):
+        if key == "nearby" and value == "on" and self.is_["beacon"] == "off":
+            self.say("err refused the beacon is off")
+            return
+        if key == "beacon":
+            self.beacons += 1
+            self.cut = self.cut or (self.fault or "").startswith("cable") and self.beacons == 5
+        if key == "beacon" and self.fault == "stopped" and (self.beacons == 4 or self.beacons > 4 and value == "off"):
+            self.stops += 1
+            run.STOP.clear()
+            _thread.interrupt_main()
+            run.STOP.wait(30)
+        if value != self.was[key]:
+            self.looks(key)
         self.say('ok %s="%s"' % (key, value))
         if self.fault == "deaf" and key == "brightness":
             return
         self.is_[key] = value
         if key == "beacon" and value == "off":
-            self.is_["nearby"] = "off"
-            self.offs += 1
+            self.offs += 1                   # Nearby's own choice stays stored, as BoardFeedback.cpp leaves it
             self.say("[ble] advertising stopped", 0.1)
             if self.fault == "panic" and self.offs == 4:
                 self.restart()
@@ -215,6 +248,8 @@ class Pretend:
                 self.say("[time] wifi up, ip=%s rssi=-50" % ADDRESS, 2.0)
         elif self.fault == "not given":
             self.say("err hidden tapsquare was not opened for the player using the console")
+        elif self.is_["wakelock"] == "on" and (self.asleep or self.saver_at is not None):
+            self.say("err lockscreen tapsquare was not opened: hold the lock screen's button, then send this again")
         else:
             self.opened += 1
             self.touched, self.saver_at = self.clock.now, None
@@ -231,7 +266,9 @@ class Pretend:
                 self.kept()
             elif self.fault != "no network":
                 self.say("[wifi] put away, heap %d -> %d" % (self.free, self.free + 34000))
-            self.say("[wasm] heap before load: free=%d min=9 largest=91000 stack_left=9" % (self.free + 34000))
+            self.say("[wasm] heap before load: free=%d min=9 largest=91000 stack_left=9" % self.free)
+            if not self.keeps:
+                self.say("[wasm] heap wifi away: free=%d min=9 largest=99000 stack_left=9" % (self.free + 34000))
             self.say('ok running="tapsquare"', 0.2)
 
     def kept(self):
@@ -249,17 +286,19 @@ class Pretend:
             self.say("[time] wifi up, ip=%s rssi=-50" % ADDRESS, 0.1)
 
 
-def tried(fault, only=None, pin=PIN, saver_up=False):
+def tried(fault, only=None, pin=PIN, saver_up=False, has=()):
     """(the board, its result, its log) of a run on a board with this fault."""
-    pretend, log = Pretend(fault, saver_up), io.StringIO()
+    pretend, log = Pretend(fault, saver_up, has=has), io.StringIO()
     opts = types.SimpleNamespace(only=only, commit=None, game="tapsquare", times=50, wifi_times=5, radio_times=10)
-    board = run.Board(pretend, "E32R28T-1", pin, log, pretend.clock)
+    board = run.Board(pretend, "E32R28T-1", pin, log, pretend.clock, pretend.again)
     return pretend, run.run_board(board, opts, say=lambda *a, **k: None), log.getvalue()
 
 
 # A fault, the steps it must show in and the word it is called there.
 FAULTS = (
     ("leak", "fifty", "broken: 4"),
+    ("cable", "bluetooth", "broken: the cable (OSError)"),
+    ("cable gone", "bluetooth", "broken: the cable (OSError); it did not answer afterwards; not put back: beacon (was off)"),
     ("beacon leak", "bluetooth", "broken: "),
     ("panic", "bluetooth", "broken: the board restarted"),
     ("off the network", "wifi", "broken: not on its network"),
@@ -337,7 +376,7 @@ def on_the_bench(wrong):
 
 
 ESPTOOL = """import sys
-with open(sys.argv[0] + ".log", "a") as f:
+with open(sys.argv[0] + "." + sys.argv[sys.argv.index("--port") + 1], "a") as f:   # two run at once
     f.write(" ".join(sys.argv[1:]) + "\\n")
 print("Hash of data verified.")
 """
@@ -349,15 +388,39 @@ def as_typed(wrong):
     pyserial is an empty module: CI's Python has none, and nothing here may
     open a port."""
     names = {"COM8": "E32R28T-1", "COM9": "E32R40T"}
-    faults, opened = {}, []
+    faults, opened, boards = {}, [], {}
 
     def port(name):
         opened.append(name)
-        return Pretend(faults.get(name), name=names[name])
+        if name not in boards:
+            boards[name] = Pretend(faults.get(name), name=names[name])
+            boards[name].looks = lambda key: written_down(name, key)
+        if boards[name].cut:
+            raise OSError("no such port")
+        return boards[name]
+
+    def written_down(name, key):
+        """A setting about to be changed is on the disk, for a window that is closed."""
+        if '"%s"' % key not in left(run.left_path(names[name])):
+            wrong.append("%s is changed before what it was is written down" % key)
+
+    def left(path):
+        return read(path) if os.path.exists(path) else ""
+
+    def in_its_loop(name):
+        return name in looping and os.path.exists(run.bench.esptool_py() + "." + name)      # once written
+
+    def brought_back(py, esptool, name):
+        if comes_back:
+            looping.discard(name)
+        return bool(comes_back)
 
     def query(py, name, seconds=0):
+        if in_its_loop(name):
+            return None
         return {"board": names[name], "device": "R28T-9F3A2C71"}
 
+    looping, comes_back = set(), []
     bench, board = run.bench, run.Board
     with tempfile.TemporaryDirectory() as folder:
         at = lambda *parts: os.path.join(folder, *parts)
@@ -373,19 +436,23 @@ def as_typed(wrong):
                 f.write(text)
         instead = (
             (run, "KEPT", at("kept.json")), (run, "OUT", at("out")), (run, "Port", port),
-            (run, "Board", lambda cable, name, pin, log: board(cable, name, pin, log, cable.clock)),
+            (run, "Board", lambda cable, name, pin, log, **more: board(cable, name, pin, log, cable.clock, **more)),
             (bench, "REGISTRY", at("registry.json")), (bench, "lock_path", lambda: at("repo", "shared", "gume-board.lock")),
             (bench, "pio_python", lambda: sys.executable), (bench, "esptool_py", lambda: at("esptool.py")),
             (bench, "list_ports", lambda py: [[name, "", ""] for name in names]), (bench, "query_board", query),
-            (bench, "BOOT_WAIT_S", -5),
+            (bench, "BOOT_WAIT_S", -5), (bench, "recover_rom_loop", brought_back),
+            (bench, "listen", lambda py, name: "invalid header: 0xffffffff" if in_its_loop(name) else ""),
         )
         was = [(where, name, getattr(where, name)) for where, name, _ in instead]
         typed = sys.argv
+        ctrl_c = signal.signal(signal.SIGINT, signal.default_int_handler)    # a shell's background job has none
         modules = {name: sys.modules.pop(name, None) for name in ("serial", "wasm_bench")}
         sys.modules["serial"] = types.ModuleType("serial")
 
         def main_of(*words):
             """(its exit code, all it printed)."""
+            if "--put-back" not in words:
+                boards.clear()
             out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
             sys.argv = ["board_regression.py"] + list(words)
             try:
@@ -405,9 +472,6 @@ def as_typed(wrong):
                 if secret in text:
                     wrong.append("%s prints what names a console, a network or a PIN" % what)
 
-        def left(path):
-            return read(path) if os.path.exists(path) else ""
-
         both = ("--ports", "COM8,COM9", "--pin-file", at("pins.txt"))
         results = at("out", "COM8-COM9", "results.json")
         try:
@@ -416,7 +480,7 @@ def as_typed(wrong):
             expect("a first run", 0, "with nothing kept", *both)
             expect("a run that is kept", 0, "Kept in", *both, "--keep")
             expect("a run beside the kept one", 0, "beside 5.17.0", *both, "--build", at("build"))
-            wrote = left(at("esptool.py.log")).splitlines()
+            wrote = [line for name in names for line in left(at("esptool.py." + name)).splitlines()]
             if sorted(line.split("--port ")[1].split()[0] for line in wrote) != ["COM8", "COM9"]:
                 wrong.append("a build is not written once on each board: %s" % wrote)
             for name in ("results.json", "report.md", "E32R28T-1.log", "E32R40T.log"):
@@ -438,10 +502,51 @@ def as_typed(wrong):
                 wrong.append("a run with a fault is kept")
             expect("one board beside a run's results", 1, "beside 5.17.0", "--ports", "COM8", "--pin-file",
                    at("pins.txt"), "--beside", results)
+
+            # A lost cable: what was changed is known, and the next run does not take it for the board's own.
+            one = ("--ports", "COM8", "--pin-file", at("pins.txt"))
+            faults.clear()
+            faults["COM8"] = "cable gone"
+            expect("a run whose cable is lost", 1, "SETTINGS LEFT CHANGED on it: beacon (was off)", *one)
+            said, _ = main_of(*one)
+            if "beacon (was off)" not in str(said) or "--put-back" not in str(said):
+                wrong.append("a run on a board with settings left changed goes on: %s" % said)
+            boards["COM8"] = Pretend(name=names["COM8"])
+            boards["COM8"].is_["beacon"] = "on"
+            expect("--put-back", 0, "everything is as it was", *one, "--put-back")
+            if boards["COM8"].is_ != boards["COM8"].was or not boards["COM8"].locked:
+                wrong.append("--put-back leaves the board as the lost run did, or unlocked")
+            expect("--put-back with nothing left", 0, "No earlier run", *one, "--put-back")
+
+            # Ctrl+C, and again while the boards are put back.
+            faults["COM8"] = "stopped"
+            expect("a run that is stopped", 1, "not tried | " + run.STOPPED, *both, "--keep")
+            if left(run.KEPT) != before:
+                wrong.append("a run that was stopped is kept")
+            for name, pretend in boards.items():
+                if pretend.is_ != pretend.was or not pretend.locked or pretend.open:
+                    wrong.append("Ctrl+C leaves %s changed, unlocked or with a game open: %s" % (
+                        name, {k: v for k, v in pretend.is_.items() if v != pretend.was[k]}))
+            if boards["COM8"].stops != 2:
+                wrong.append("Ctrl+C was not tried twice")
+            if [name for name in os.listdir(at("out")) if name.startswith("left-")]:
+                wrong.append("a board that is as it was is still written down as changed")
+
+            # The boot loop an E32R40T can be in after a write.
+            faults.clear()
+            for back, code, words in ((True, 0, "is in its boot loop after the write"), (False, 1, "plug them in again")):
+                for name in names:
+                    if os.path.exists(at("esptool.py." + name)):
+                        os.remove(at("esptool.py." + name))
+                looping.add("COM9")
+                comes_back[:] = [True] if back else []
+                expect("a board in its boot loop", code, words, *both, "--build", at("build"))
             if os.listdir(at("repo", "shared")):
                 wrong.append("a run leaves a lock behind")
         finally:
             sys.argv = typed
+            run.STOP.clear()
+            signal.signal(signal.SIGINT, ctrl_c)
             for name, module in modules.items():
                 sys.modules.pop(name, None)
                 if module is not None:
@@ -485,13 +590,26 @@ def main():
         said = result["steps"][step]
         if not said.startswith(begins):
             wrong.append("a board with %r: %s says %r, not %r" % (fault, step, said, begins))
+        if result["left"] != {k: pretend.was[k] for k, v in pretend.is_.items() if v != pretend.was[k]} and not pretend.dead:
+            wrong.append("a board with %r: what is left changed is said to be %s" % (fault, result["left"]))
         if run.report({"E32R28T-1": result}, {})[1]:
             wrong.append("a board with %r comes out clean" % fault)
-        if not pretend.dead and fault != "deaf" and pretend.is_ != pretend.was:
+        if not pretend.dead and not pretend.cut and pretend.is_ != pretend.was:
             wrong.append("a board with %r keeps a setting of the run: %s"
                          % (fault, {k: v for k, v in pretend.is_.items() if v != pretend.was[k]}))
-        if not pretend.dead and not pretend.locked:
+        if not pretend.dead and not pretend.cut and not pretend.locked:
             wrong.append("a board with %r is left unlocked" % fault)
+    cable = tried("cable")[1]
+    if [step for step, said in cable["steps"].items() if said != "ok"] != ["bluetooth"]:
+        wrong.append("a cable that comes back costs more than its step: %s" % cable["steps"])
+    for what, has in (("Nearby stored on and the beacon off", {"nearby": "on"}),
+                      ("a saver of a minute and the lock screen", {"saver": "60"}),
+                      ("the beacon and Nearby on", {"nearby": "on", "beacon": "on"})):
+        pretend, result, _ = tried(None, has=has)
+        if any(said != "ok" for said in result["steps"].values()) or pretend.is_ != pretend.was:
+            wrong.append("a good board with %s is not good: %s" % (what, result["steps"]))
+    if good["figures"]["game_free_away"] - good["figures"]["game_free"] != 34000:
+        wrong.append("the memory a game gets is not read once Wi-Fi is away: %s" % good["figures"])
     if good["figures"].get("slowest_ms") != 1352:
         wrong.append("the slowest frame is not the most the board said: %s" % good["figures"].get("slowest_ms"))
     for fault, begins in ((None, "ok"), ("no card", "not tried: it went to sleep")):

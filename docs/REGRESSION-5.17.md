@@ -99,6 +99,7 @@ was broken, its test was red, and it was put back:
 | 16 bytes lost at each opening | `check_on_chip_send.py`, over a stand-in for the chip |
 | The board run told to overlook lost memory | `check_board_regression.py` |
 | The board run cannot start: one name for two things, which stopped it on a real board while the check was green | `check_board_regression.py`, which now runs it as it is typed |
+| The board run calls a good board broken: one with Nearby chosen and its beacon off, or one whose saver or lock screen is up; or it leaves a setting changed and does not say so, when the cable is lost, on Ctrl+C or when its window is closed | `check_board_regression.py` |
 | A board that keeps Wi-Fi on for a game and loses its network there, or stops Wi-Fi after all, or is not back after sleep | `check_board_regression.py` |
 | A quiet port not asked again, or asked with an empty line; a console in its saver, or asleep at once, called broken; a refused PIN sent again; one lock for every board; a console that was not woken called fine | `check_board_regression.py` |
 
@@ -152,6 +153,22 @@ return to time there: the run opens the game six times, the console says at
 each whether it is on its network, and once it is not, the board is broken. A
 network lost and found again between two openings is not seen. This part has run
 on a made-up board only.
+
+**Nothing is left changed unsaid.** A lost cable is tried again for a quarter
+of a minute, and Ctrl+C puts every board back before the run ends. Where that
+cannot be done the report names each setting and what it was. The same is
+written to `build/board-regression/left-<board>.json` before the first change,
+because a closed window gives no chance to do anything: the next run on that
+board stops and asks for `--put-back` first.
+
+**Who plays:** a player the game was given to. The administrator is made Guest
+when the console goes idle or starts again, and Guest is given no game. A board
+that stays in its boot loop after a build is written, as the E32R40T can, is
+brought back as the flashing tool does it; where that fails the report says so
+and what to do.
+
+None of this has run on a real board yet. The figures are two more: the memory
+a game has once Wi-Fi is away for it, which 5.16 does not say.
 
 No figures are kept in the repository yet: those would be 5.16.0's, the version
 that is out, and it has not been run. Two runs are compared with `--compare`
