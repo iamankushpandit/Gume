@@ -190,6 +190,7 @@ class Port:
         import serial
         self.s = serial.Serial()
         self.s.port, self.s.baudrate, self.s.timeout = name, 115200, 0.1
+        self.s.write_timeout = 5         # a board that takes nothing in is a lost cable, not a wait without end
         self.s.dtr = self.s.rts = False
         self.s.open()
         self.held = b""
@@ -322,12 +323,18 @@ class Board:
         was = self.get(key)
         if was == value:
             return
-        self.unlock()
-        self.changed.setdefault(key, was)
-        self.note(self.changed)          # before it is changed, for a run that is ended outright
-        self.must("set %s %s" % (key, value))
+        self.switch(key, value)
         if self.get(key) != value:
             raise Broken("%s was set and reads as it was" % key)
+
+    def switch(self, key, value):
+        """The one way a step sends a setting: what it was is known first, also
+        where the value is the one it had."""
+        self.unlock()
+        if key not in self.changed:
+            self.changed[key] = self.get(key)
+            self.note(self.changed)      # before it is changed, for a run that is ended outright
+        self.must("set %s %s" % (key, value))
 
     def put_back(self):
         """Every setting as it was, and nothing stops it half way."""
@@ -396,8 +403,7 @@ def bluetooth(b, opts):
     for _ in range(opts.radio_times):
         for value, words in (("off", r"^\[ble\] advertising stopped"), ("on", r"^\[ble\] advertising started as ")):
             since = len(b.lines)
-            b.unlock()
-            b.must("set beacon " + value)
+            b.switch("beacon", value)
             if b.sure(words, 10, since) is None:
                 raise Broken("the beacon did not go %s" % value)
             b.rest(0.5)
@@ -432,7 +438,9 @@ def opened(b, opts):
     """The card game open; how long it took, in ms."""
     b.unlock()
     began = b.clock.time()
+    b.playing = True                         # from the asking on: it may be stopped before the answer
     said = b.ask("wasm " + opts.game, 20)
+    b.playing = said.startswith("ok running")
     if said.startswith("err hidden"):
         raise NotTried("the player at the console may not open %s: give it to a player, and leave that player "
                        "chosen. The administrator is made Guest when the console goes idle or starts again"
@@ -441,7 +449,6 @@ def opened(b, opts):
         raise NotTried("the lock screen is up: hold its button")
     if not said.startswith("ok running"):
         raise Broken("%s did not open: %s" % (opts.game, said))
-    b.playing = True
     return int((b.clock.time() - began) * 1000)
 
 
@@ -635,6 +642,7 @@ def let_go(b):
     could be done."""
     b.tidying = True
     try:
+        b.must("identify")                   # after it, no answer still on its way is taken for a later one's
         if b.playing:
             closed(b)
         b.put_back()
