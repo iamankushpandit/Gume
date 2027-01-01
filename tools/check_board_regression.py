@@ -38,7 +38,7 @@ import re
 import sys
 import tempfile
 import traceback
-from types import SimpleNamespace
+import types
 
 import board_regression as run
 
@@ -252,7 +252,7 @@ class Pretend:
 def tried(fault, only=None, pin=PIN, saver_up=False):
     """(the board, its result, its log) of a run on a board with this fault."""
     pretend, log = Pretend(fault, saver_up), io.StringIO()
-    opts = SimpleNamespace(only=only, commit=None, game="tapsquare", times=50, wifi_times=5, radio_times=10)
+    opts = types.SimpleNamespace(only=only, commit=None, game="tapsquare", times=50, wifi_times=5, radio_times=10)
     board = run.Board(pretend, "E32R28T-1", pin, log, pretend.clock)
     return pretend, run.run_board(board, opts, say=lambda *a, **k: None), log.getvalue()
 
@@ -345,7 +345,9 @@ print("Hash of data verified.")
 
 def as_typed(wrong):
     """main() itself, from the command line to the exit code. What is made up
-    is the cable, what is plugged in, esptool, and where files are left."""
+    is the cable, what is plugged in, esptool, and where files are left.
+    pyserial is an empty module: CI's Python has none, and nothing here may
+    open a port."""
     names = {"COM8": "E32R28T-1", "COM9": "E32R40T"}
     faults, opened = {}, []
 
@@ -379,6 +381,8 @@ def as_typed(wrong):
         )
         was = [(where, name, getattr(where, name)) for where, name, _ in instead]
         typed = sys.argv
+        modules = {name: sys.modules.pop(name, None) for name in ("serial", "wasm_bench")}
+        sys.modules["serial"] = types.ModuleType("serial")
 
         def main_of(*words):
             """(its exit code, all it printed)."""
@@ -438,6 +442,10 @@ def as_typed(wrong):
                 wrong.append("a run leaves a lock behind")
         finally:
             sys.argv = typed
+            for name, module in modules.items():
+                sys.modules.pop(name, None)
+                if module is not None:
+                    sys.modules[name] = module
             for where, name, value in was:
                 setattr(where, name, value)
 
