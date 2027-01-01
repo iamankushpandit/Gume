@@ -13,6 +13,7 @@
 #include <stdint.h>
 
 #include "wasm/CardGrant.h"
+#include "wasm/CardSign.h"
 
 /* WebAssembly apps as files -- the SPIKE's one platform interface.
  *
@@ -168,6 +169,15 @@ uint32_t listedFor();
 /* Inside a forEach() visit: fills `f` for the app being visited, reading
  * and judging its listing. Shared by every platform's discovery. */
 void describe(Found& f, const char* name, uint32_t bytes);
+/* Who signed a listing that CardGame::parse() took. `said` is room for
+ * CardSign::PREFIX and then the very text that was parsed. Asked as a folder
+ * is looked at and again as its game is opened, because a card can be
+ * changed in between. Shared by every platform. */
+CardSign::Mark signedBy(const char* name, const CardGame::Listing& listing, char* said);
+/* SignCheck::holds(), by the platform's own way to it: a board asks it, since
+ * it looks at a card once; Linux and Android look every two seconds on the
+ * loop, and keep the answer (host/src/HostSignature.cpp). */
+CardSign::Held signatureHolds(const uint8_t (&hash)[32], const uint8_t (&point)[65], const uint8_t (&signature)[64]);
 void watch(bool on);
 /* The watching over and its task's memory given back before this returns: a
  * quarter of a second as a rule, `most` at the longest, when a look at the

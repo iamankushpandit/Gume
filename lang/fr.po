@@ -43427,6 +43427,11 @@ msgstr "Non signé par Braino"
 
 #: src/wasm/CardSign.h
 #, fuzzy
+msgid "Ask the administrator."
+msgstr "Demande à l'administrateur."
+
+#: src/wasm/CardSign.h
+#, fuzzy
 msgid "Not signed by Braino. Give it only if you trust where it came from. It may not run well on this console. You do this at your own risk."
 msgstr "Non signé par Braino. Donne-le seulement si tu te fies à son origine. Il peut mal marcher sur cette console. Tu le fais à tes risques."
 

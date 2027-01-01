@@ -327,9 +327,9 @@ uint8_t AppDefinition::needs() const {
     return metadata == nullptr ? 0 : GameNeeds::of(id());
 }
 
-const char* AppDefinition::refusal() const {
+const char* AppDefinition::refusal([[maybe_unused]] bool administrator) const {
 #if GUME_CARD_GAMES
-    if (WasmShelf::holds(*this)) return WasmShelf::refusalOf(*this);
+    if (WasmShelf::holds(*this)) return WasmShelf::refusalOf(*this, administrator);
 #endif
     if (!built()) return Lang::key("It was removed to optimize this console.");
     return nullptr;

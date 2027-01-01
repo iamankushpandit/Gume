@@ -996,12 +996,12 @@ else made, from a microSD card, with nothing installed and no restart:
   pictures or questions in files of its own, `data1.bin` and on, names them in
   its `game.wasm`, so the same approval covers them: with one of them changed
   or missing the game does not start.
-- **A game Braino has not signed asks first.** Nobody at Braino has looked at
-  such a game, so before it is a player's the console tells the
-  administrator: it is not signed, give it only if you trust where it came
+- **A game Braino has not signed asks first.** Before such a game is a
+  player's, the console tells the administrator: Braino has not signed it, give it only if you trust where it came
   from, it may not run well on this console, and it is at your own risk.
-  *Not now* gives nothing; *Give it* gives it, and that file is not asked
-  about again, for another player either. A changed file is. Nothing is
+  *Not now* gives nothing; *Give it* gives it, and while any
+  player has it, that file is given to another without asking. A changed file
+  asks again, and so does one that was taken back from every player. Nothing is
   blocked, and a player is never asked. Expansions goes on showing the
   administrator, for each game, *Signed by Braino* or *Not signed by Braino*.
   No game is signed yet, so today every game from a card asks. A game given

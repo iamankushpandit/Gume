@@ -315,6 +315,9 @@ void BrainoApp::cmdUnlock(int, char** argv, Print& out) {
     out.println("err pin wrong PIN");
 }
 
+/* For a row that answers anybody and says more to the administrator. */
+bool BrainoApp::cableUnlocked() { return unlocked && before(millis(), unlockedUntilMs); }
+
 void BrainoApp::cmdLock(int, char**, Print& out) {
     unlocked = false;
     out.println("ok locked=\"1\"");

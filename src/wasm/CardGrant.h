@@ -248,10 +248,10 @@ constexpr Room roomFor(bool approved, bool kept, uint8_t places) {
  * (CardSign.h). Every door that ticks a game from a card asks this one: both
  * games lists through GameHost::mayGive(), and the serial console's `game`.
  *
- * Asked once for each exact file, and the approval is what remembers it: a
- * file approved already, before this question existed included, is given to
- * another player without it, and a changed one is not approved, so it asks
- * again. `told`: the administrator has just said yes to this file (Told). */
+ * The approval is what remembers the answer: a file approved already, before
+ * this question existed included, is given to another player without it. A
+ * changed file is not approved, and nor is one taken back from every player
+ * (Approvals::keepOnly()), so both ask again. `told`: the administrator has just said yes to this file (Told). */
 constexpr Giving giving(Room room, bool approved, bool isSigned, bool told) {
     return room != Room::Yes ? Giving::No : approved || isSigned || told ? Giving::Yes : Giving::Ask;
 }

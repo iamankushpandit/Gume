@@ -156,6 +156,8 @@ ALSO = {
     "trace": ("consoles", "player-games"),
     "cursive": ("consoles", "player-games"),
     "crossword": ("consoles",),
+    # Up while a card is changed, since nobody looks at the card from a game.
+    "maze": ("sandbox",),
 }
 
 

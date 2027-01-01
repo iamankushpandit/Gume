@@ -67,8 +67,10 @@ every player who has it makes room; its card has to be in for that.
 
 Before a game that Braino has not signed is given for the first time, the
 administrator is asked: it is not signed, and whether to trust where it came
-from and whether it runs well on this console is theirs to answer. They are
-asked once for each exact file; the approval is what remembers the answer.
+from and whether it runs well on this console is theirs to answer. The
+approval is what remembers the answer: while a player has the game, another
+can be given that exact file without asking. A changed file asks again, and so
+does a game that was taken back from every player.
 No game is signed yet, so every game asks.
 
 A signed game's listing ends with two lines, after its `sha256` line:

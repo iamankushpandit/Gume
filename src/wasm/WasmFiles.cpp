@@ -17,9 +17,26 @@
 #include "wasm/CardGame.h"
 #include "wasm/CardGrant.h"
 #include "wasm/CardSign.h"
-#include "wasm/SignCheck.h"
 
+#include <Arduino.h>
 #include <mbedtls/sha256.h>
+
+/* Who signed the listing in `said`, which stands after room for PREFIX: what
+ * was parsed, and what a signature is checked over, are the same bytes. */
+CardSign::Mark WasmFiles::signedBy(const char* name, const CardGame::Listing& listing, char* said) {
+    return CardSign::judge(
+        listing, said + CardSign::PREFIX_BYTES, CardSign::KEYS, CardSign::KEYS_MAX,
+        [name, said](size_t bytes, const uint8_t(&point)[65], const uint8_t(&signature)[64]) {
+            memcpy(said, CardSign::PREFIX, CardSign::PREFIX_BYTES);
+            uint8_t hash[32];
+            mbedtls_sha256(reinterpret_cast<const unsigned char*>(said), CardSign::PREFIX_BYTES + bytes, hash, 0);
+            const CardSign::Held held = signatureHolds(hash, point, signature);
+            if (held == CardSign::Held::CouldNot) {
+                Serial.printf("[wasm] the signature of '%s' could not be checked just now: not signed\n", name);
+            }
+            return held;
+        });
+}
 
 /* What discovery knows of one app, the same on every platform: the name and
  * size the platform found, and what the folder's listing says. */
@@ -35,9 +52,7 @@ void WasmFiles::describe(Found& f, const char* name, uint32_t bytes) {
      * a folder a look may open, so nothing is read that was not already. */
     f.hashed = codeHash(f.hash);
 
-    /* Read once: what is parsed, and what a signature is checked over, are
-     * the same bytes. They stand after CardSign::PREFIX, which is hashed
-     * with them. */
+    /* Read once, for the parser and for signedBy(). */
     char said[CardSign::PREFIX_BYTES + CardGame::LISTING_MAX + 1];
     char* const text = said + CardSign::PREFIX_BYTES;
     const int32_t len = listingRead(text, CardGame::LISTING_MAX + 1);
@@ -54,14 +69,7 @@ void WasmFiles::describe(Found& f, const char* name, uint32_t bytes) {
         f.verdict = static_cast<uint8_t>(CardGame::Verdict::WrongFile);
         return;
     }
-    const CardSign::Mark mark = CardSign::judge(
-        listing, text, CardSign::KEYS, CardSign::KEYS_MAX,
-        [&said](size_t bytes, const uint8_t(&point)[65], const uint8_t(&signature)[64]) {
-            memcpy(said, CardSign::PREFIX, CardSign::PREFIX_BYTES);
-            uint8_t hash[32];
-            mbedtls_sha256(reinterpret_cast<const unsigned char*>(said), CardSign::PREFIX_BYTES + bytes, hash, 0);
-            return SignCheck::holds(hash, point, signature);
-        });
+    const CardSign::Mark mark = signedBy(name, listing, said);
     if (CardSign::refuses(mark)) {
         f.verdict = static_cast<uint8_t>(CardGame::Verdict::BadSignature);
         f.mark = static_cast<uint8_t>(mark);

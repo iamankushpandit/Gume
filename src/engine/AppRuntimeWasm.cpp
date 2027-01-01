@@ -70,14 +70,16 @@ const AppDefinition WASM_APP{nullptr, "wasm", "Wasm", "An app from the card.",
 struct ListCtx {
     Print* out;
     uint8_t count;
+    bool unlocked;
 };
 
 void listOne(const char* name, uint32_t bytes, void* ctx) {
     ListCtx& c = *static_cast<ListCtx*>(ctx);
-    /* Only a game on the shelf says who signed it: the folder is listed for
-     * anybody, and the shelf is what has been read (CardSign.h). */
+    /* The folder is listed for anybody. Who signed a game is the
+     * administrator's to know (CardSign.h), so that is said only after the
+     * PIN, and of a game on the shelf, which has been read. */
     const char* mark = "";
-    for (uint8_t i = 0; i < WasmShelf::count(); ++i) {
+    for (uint8_t i = 0; c.unlocked && i < WasmShelf::count(); ++i) {
         const AppDefinition& app = WasmShelf::at(i);
         if (strcmp(WasmShelf::fileOf(app), name) != 0) continue;
         mark = WasmShelf::markOf(app) == CardSign::Mark::Braino ? " signed=\"1\"" : " signed=\"0\"";
@@ -146,7 +148,7 @@ void BrainoApp::cmdWasm(int argc, char** argv, Print& out) {
         return;
     }
     if (argc == 0) {
-        ListCtx ctx{&out, 0};
+        ListCtx ctx{&out, 0, cableUnlocked()};
         WasmFiles::forEach(listOne, &ctx);
         out.printf("ok apps=\"%u\" where=\"%s\"\n", ctx.count, WasmFiles::where());
         return;

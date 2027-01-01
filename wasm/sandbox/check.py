@@ -1070,9 +1070,13 @@ def signed_run(program, work):
         c.turn()
         return c.ask("wasm") or ""
 
+    def read(words):
+        """Those words drawn since the last mark, as the log of words has them."""
+        return any(words in line for line in c.seen[at:])
+
     put(SIGNED.replace(b"braino-7", b"braino-8"))
     seed(work, ["Admin", "Tester"], 1, {}, None)
-    c = Console(program, work, BRAINO_WALK_LOG="1")
+    c = Console(program, work, BRAINO_WALK_LOG="1", BRAINO_WORDS_LOG="1")
     expect("the PC build starts", c.ask("unlock 0000", 90) is not None)
     expect("the check works on this console", c.said("signatures: the check works", 0))
     c.wait_screen("Profiles")
@@ -1086,13 +1090,16 @@ def signed_run(program, work):
     expect("and is asked about like any other", refused(said, "unsigned"), said)
 
     for what, listing in (("a word of its listing changed", SIGNED.replace(b"Tap the square.\nblurb", b"Tap a square.\nblurb")),
-                          ("a line put after its signature", SIGNED + b"needs = touch\n")):
+                          ("a line put after its signature", SIGNED + b"version = 2\n")):
         put(listing)
         look()
         said = c.ask("game 1 asigned on unsigned")
-        expect("with %s it cannot be given, asked or not" % what, refused(said, "refused"), said)
+        expect("with %s it cannot be given, asked or not" % what,
+               refused(said, "refused") and "Changed after it was signed" in said, said)
+    at = c.mark()
     c.host("@open expansions")
     c.turn()
+    expect("and Expansions says so to the administrator", read("Changed after it was signed"))
     c.host("@shot changed")
     c.host("@key home 100")
     c.wait_screen("Launcher")
@@ -1110,6 +1117,70 @@ def signed_run(program, work):
     said = c.ask("games 1")
     expect("and is not in the list of a player's games that are not signed",
            "asigned" not in re.sub(r'.*unsigned="([^"]*)".*', r"\1", said or "asigned"), said)
+
+    # The cable says who signed a game only to who has the PIN.
+    c.ask("lock")
+    said = c.ask("wasm") or ""
+    expect("without the PIN the list names the game and not who signed it", "asigned" in said and "signed=\"" not in said, said)
+    c.ask("unlock 0000")
+    said = c.ask("wasm") or ""
+    expect("and with it, it does", 'signed="1"' in said, said)
+
+    # The card changed after the look that found the game signed, and before it
+    # is opened. Maze is up meanwhile, where nobody looks at the card.
+    changed = SIGNED.replace(b"Tap the square.\nblurb", b"Tap a square.\nblurb")
+    refuses = "Changed after it was signed"
+    said = c.ask("wasm asigned")
+    expect("as it was signed it opens", bool(said) and said.startswith("ok"), said)
+    c.ask("wasm stop")
+
+    def swapped_open():
+        put(SIGNED)
+        look()
+        c.host("@open maze")
+        c.turn()
+        expect("Maze is up", c.screen == "Maze", c.screen)
+        time.sleep(LOOK_SECONDS + 1)
+        put(changed)
+        return c.ask("wasm asigned")
+
+    at = c.mark()
+    said = swapped_open()
+    expect("changed since the look, it is not started", refused(said, "failed") and refuses in said, said)
+    c.turn()
+    expect("and the administrator reads why", read(refuses))
+    c.host("@shot administrator")
+    c.ask("wasm stop")
+    c.host("@key home 100")
+    c.wait_screen("Launcher")
+
+    # The same for the player who was given it: the game's file is the one that
+    # was given, so the tile stays, and no word of a signature is for them.
+    put(SIGNED)
+    look()
+    c.tap("name", header=True)
+    c.wait_screen("Profiles")
+    c.tap("Tester")
+    expect("the player is at the console", c.wait_screen("Launcher") and c.box("gear", header=True) is None, c.screen)
+    at = c.mark()
+    said = swapped_open()
+    expect("for the player it is not started either", refused(said, "failed"), said)
+    c.turn()
+    expect("and they are told to ask the administrator", read("Ask the administrator."))
+    c.host("@shot player")
+    c.ask("wasm stop")
+    c.host("@key home 100")
+    c.wait_screen("Launcher")
+    look()
+    c.host("@open asigned")
+    c.turn()
+    expect("from its tile, once the look has seen it, the screen that says it cannot be played",
+           "OK" in c.names(), (c.screen, c.names()))
+    c.host("@shot tile")
+    drawn = [line for line in c.seen[at:] if "[words]" in line]
+    told = [line for line in drawn if re.search("signed by|after it was signed|signature", line, re.I)]
+    expect("and nothing the player read speaks of a signature",
+           bool(drawn) and not told, told[:3])
     return expect.problems + c.quit(os.path.join(work, "run.log"))
 
 

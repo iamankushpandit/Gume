@@ -11,10 +11,11 @@
 
 /* WHO SIGNED A GAME FROM A CARD, AND WHAT IS SAID OF IT (the owner's decision,
  * 2027-01-01): warn, never block. A game without Braino's signature plays like
- * any other once the administrator gives it. They are told first, once for
- * each exact file (CardGrant::giving()), and Expansions goes on saying it. A
- * player is never told: what a game is good for is the administrator's to
- * answer.
+ * any other once the administrator gives it. They are told first, and not
+ * again for that exact file while some player has it (CardGrant::giving()),
+ * and Expansions goes on saying it. A player is never told: what a game is
+ * good for is the administrator's to answer, so to anybody else a game
+ * refused for its signature says forPlayer().
  *
  * WHAT A SIGNATURE IS. The last line of game.txt is `signature = 1 <128 hex>`:
  * 1 is the kind, and the digits are r and s of an ECDSA P-256 signature over
@@ -47,7 +48,7 @@ enum class Mark : uint8_t {
     Wrong,       // names one of Braino's keys, and the signature does not hold
 };
 
-/* What the library says of a signature. */
+/* What the library says of a signature (SignCheck.h). */
 enum class Held : uint8_t { No, Yes, CouldNot };
 
 /* THE POLICY FOR A WRONG ONE, in this one place: the game is refused, with
@@ -111,7 +112,7 @@ Mark judge(const CardGame::Listing& listing, const char* text, const Key* keys, 
     if (!whole) return Mark::Wrong;
     switch (holds(static_cast<size_t>(listing.signedBytes), point, signature)) {
         case Held::Yes: return Mark::Braino;
-        case Held::CouldNot: return Mark::NotSigned;    // no memory just then: never called a changed one
+        case Held::CouldNot: return Mark::NotSigned;    // nothing is known: never called a changed one
         default: return Mark::Wrong;
     }
 }
@@ -121,6 +122,10 @@ constexpr const char* words(Mark m) {
     if (m == Mark::Wrong) return Lang::key("Changed after it was signed");
     return m == Mark::Braino ? Lang::key("Signed by Braino") : Lang::key("Not signed by Braino");
 }
+
+/* What anybody but the administrator reads of a game refused for its
+ * signature, under the words that it cannot be played. */
+constexpr const char* forPlayer() { return Lang::key("Ask the administrator."); }
 
 /* What the administrator reads before giving a game that is not signed. */
 constexpr const char* warning() {

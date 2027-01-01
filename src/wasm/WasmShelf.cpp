@@ -209,11 +209,12 @@ uint8_t needsOf(const AppDefinition& app) {
     return i >= 0 ? made()->file[i].needs : 0;
 }
 
-const char* refusalOf(const AppDefinition& app) {
+const char* refusalOf(const AppDefinition& app, bool administrator) {
     const int i = indexOf(app);
     if (i < 0) return nullptr;
     if (made()->clash[i] || made()->taken[i]) return Lang::key("A game here already has its name");
     const CardGame::Verdict v = static_cast<CardGame::Verdict>(made()->file[i].verdict);
+    if (v == CardGame::Verdict::BadSignature && !administrator) return CardSign::forPlayer();
     return v == CardGame::Verdict::Ok ? nullptr : CardGame::why(v);
 }
 

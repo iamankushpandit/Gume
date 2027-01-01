@@ -64,7 +64,7 @@ uint8_t needsOf(const AppDefinition& app);
 /* Why it is not to be run at all, in English, or nullptr: its listing was
  * refused (CardGame::why()), or its name is a game's already here -- the
  * console's own, or another from a card. */
-const char* refusalOf(const AppDefinition& app);
+const char* refusalOf(const AppDefinition& app, bool administrator = true);
 /* Whether its place in a player's list is another game's: it has the name of
  * one, or shares the 14 bits of it that a list keeps. Ticking it, or
  * unticking it, would do so for the other game. */

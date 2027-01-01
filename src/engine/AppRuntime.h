@@ -105,6 +105,7 @@ private:
 #if GUME_CARD_GAMES
     // AppRuntimeWasm.cpp: the WebAssembly spike's apps on the card
     void cmdWasm(int argc, char** argv, Print& out);
+    static bool cableUnlocked();   // the PIN was given and has not run out
     void cmdWasmPut(int argc, char** argv, Print& out);
     /* Discovery: a card's apps arriving on the launcher, with a notice. */
     void tickWasmShelf(uint32_t nowMs);
