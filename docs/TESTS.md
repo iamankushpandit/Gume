@@ -512,7 +512,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 230 | No quiz offers the same word on two of its four answers in any language, and a baby animal is asked about only in a language that has a name for it | source | `answers_whole_test.cpp`: every question of Animals, Botany, Space and Human Body in six languages, its four answers compared; `mix_bag_test.cpp`: questions of every other quiz at every level, compared the same way | source | host | test |
-| 231 | An ESP32 board tells a card that is not FAT32 from an empty slot and says so, and never mounts one again and again | README | `card_format_test.cpp`: FAT16 and FAT32 with and without a table, exFAT, NTFS, nothing written, a card that cannot be read; a good card put in slowly is not called wrong, and one that will not mount is tried three times. The mount itself is the board's alone | source | host | test |
+| 231 | An ESP32 board tells a card that is not FAT32 from an empty slot and says so, and never mounts one again and again | README | `card_format_test.cpp`: FAT16 and FAT32 with and without a table, exFAT, NTFS, nothing written, a card that cannot be read. The mount itself is the board's alone | source | host | test |
 
 ## Checks and tests that guard how it works
 

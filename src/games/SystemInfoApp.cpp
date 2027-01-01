@@ -741,9 +741,7 @@ void SystemInfoApp::buildAppStateRows(GameHost& host) {
     rows_.addRow("Saver", deviceText);
     rows_.addRow("Profile", board.shownProfileName(board.activeProfile()));
     rows_.addRow("Touch cal", board.hasTouchCalibration() ? tr("Calibrated") : tr("Uncalibrated"));
-    const CardFormat::Fault card = Board::sdFault();
-    rows_.addRow("SD card", board.sdReady() ? tr("Ready") : card == CardFormat::Fault::NotFat ? tr("Not FAT32")
-                            : card == CardFormat::Fault::NotRead ? tr("Not readable") : tr("Not found"));
+    rows_.addRow("SD card", board.sdReady() ? tr("Ready") : Board::sdUnreadable() ? tr("Not FAT32") : tr("Not found"));
     rows_.addRow("Wi-Fi creds", board.hasWifiCredentials() ? tr("Stored") : tr("Not set"));
     rows_.addRow("NTP enabled", board.ntpEnabled() ? tr("Yes") : tr("No"));
 

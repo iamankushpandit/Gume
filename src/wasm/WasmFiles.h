@@ -178,7 +178,7 @@ void stopWatching(uint32_t most = 600);
  * is done -- and gives its stack back. Where there is no such task (Linux
  * looks on the loop) it is always false. */
 bool looking();
-/* A card is in and cannot be used (Board::sdFault() says why).
+/* A card is in and has no file system this console can read (CardProbe.h).
  * False where an operating system mounts the cards: it says nothing of one it
  * could not. */
 bool unreadable();

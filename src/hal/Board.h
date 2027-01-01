@@ -19,7 +19,6 @@
 #include "RadioRest.h"
 #include "WifiAway.h"
 #include "BoardConfig.h"
-#include "CardFormat.h"
 #include "hal/GameVisibility.h"
 #include "hal/HeldControls.h"
 #include "hal/LevelSlide.h"
@@ -179,8 +178,8 @@ public:
 
     /* Whether a card answered the last time the slot was looked at. */
     bool sdReady() const;
-    /* What is wrong with the card in the slot, once that is sure. */
-    static CardFormat::Fault sdFault();
+    /* Whether it found a card with no file system Braino can read. */
+    static bool sdUnreadable();
     /* Looks at the slot once, at boot: mounts the card and gives it back. */
     bool mountSd();
     /* The card, mounted for one piece of work and given back after it. A
