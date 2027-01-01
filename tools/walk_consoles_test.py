@@ -101,7 +101,10 @@ STORED_KEYS = ("layoutMode", "screenFlip")
 # What a console in use has not stored when it is given this program: the
 # setup's step, which came later, and the two levels nobody ever changed.
 NEVER_STORED = ("setupStage", "sndVol", "bright")
-UNPLAYABLE = "Unplayable games: "     # Settings' button for the games not played here
+UNPLAYABLE = "Unplayable games: "
+# The tour's first page where a tile is dimmed, and where none is: with those
+# games hidden, "every game has a tile" would not be true.
+EVERY_TILE, ANY_TILE = "Every game has a tile.", "Press a game's tile to play it."     # Settings' button for the games not played here
 # What each place says of games from a card, and says nowhere else.
 TOUR_CARDS = ("Expansions lists what a card brought.", "A card's games start unticked.")
 ABOUT_CARDS = "Games from a card"
@@ -221,7 +224,7 @@ class Start(Walk):
             self.fail(f"the setup took {pressed['n']} presses of the remote's keys, more than {most}")
         self.expect(ORIENTATION in met, self.turns, "the step about which way up the screen is")
         self.expect(GAMES in met, True, "the step about the players' games")
-        if "Every game has a tile." not in tour:
+        if (EVERY_TILE if self.unplayed else ANY_TILE) not in tour:
             self.fail(f"the tour's own words were not read ({tour[:200]!r})")
         for words in TOUR_CARDS:
             self.expect(words in tour, self.cards, f"{words!r} in the tour")
@@ -696,6 +699,54 @@ class Start(Walk):
             self.fail(f"after {then}, the cable reads {self.c.reply!r}")
         return True
 
+    def reset_lets_go(self):
+        """Reset device, pressed once, asks to be pressed again. A press on any
+        button beside it is not that, and takes the question away."""
+        self.home()
+        self.choose("gear", True)
+        for label in ("Light: ", "Letter search: ", UNPLAYABLE):
+            for _ in range(2):                  # there, and back to what it was
+                self.choose("Reset device")
+                if not self.wait(lambda: self.find("Tap to ERASE") >= 0, 5):
+                    self.fail(f"Reset device does not ask for a second press ({self.names(False)})")
+                    return
+                name = next((n for n in self.names(False) if n.startswith(label)), None)
+                if name is None or not self.choose(name):
+                    self.fail(f"Settings has no {label} ({self.names(False)})")
+                    return
+                if not self.wait(lambda: self.find("Reset device") >= 0 and self.find(name) < 0, 5):
+                    self.fail(f"after a press on {name}, Reset device still waits for the second "
+                              f"press, or {name} did not change ({self.names(False)})")
+                    return
+        self.home()
+
+    def tour_while_hidden(self):
+        """The tour's first page says nothing of tiles that are not there."""
+        self.home()
+        self.choose("gear", True)
+        self.at("the tour while they are hidden")
+        for _ in range(5):                      # Admin is the last tab
+            if self.find("Take the tour") >= 0:
+                break
+            self.c.press("tab")
+            self.c.settle(0.3)
+        self.listen()
+        if not self.choose("Take the tour") or not self.wait_screen("Setup"):
+            self.fail(f"Settings does not open the tour ({self.names(False)})")
+            return
+        said = ""
+        for _ in range(4):                      # the group games' page may come first
+            self.c.settle(0.4)
+            said = self.said()
+            if ANY_TILE in said or EVERY_TILE in said or not self.choose("Next"):
+                break
+        self.c.shot(f"{self.name}, tour, hidden", self.shots)
+        self.expect(ANY_TILE in said, True, "the tour's words about a tile")
+        self.expect(EVERY_TILE in said, False, "'every game has a tile', with some hidden,")
+        self.choose("End tour")
+        self.c.settle(0.5)
+        self.be("Admin", admin=True)
+
     def search_finds(self, words: str) -> list[str]:
         """What the launcher's search has beside its keypad for these words."""
         for _ in self.pages():
@@ -775,6 +826,9 @@ class Start(Walk):
         words = self.about()
         self.expect("The others are hidden from the home screen." in words, True, "About's line about them")
         self.expect("Dimmed on the home screen" in words, False, "About's line about dimmed tiles")
+        self.tour_while_hidden()
+        self.at("Reset device, and the buttons beside it")
+        self.reset_lets_go()
         self.at("the games it cannot play, shown again")
         if self.switch_unplayable("touch", "Hidden", "Dimmed") and self.listed() != (names, pages, letters):
             self.fail(f"shown again, the launcher is not as it was: {self.listed()}, and was {(names, pages, letters)}")

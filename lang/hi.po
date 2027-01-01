@@ -2133,8 +2133,8 @@ msgstr "हर खेल का एक बटन है। खेलने क�
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
-msgid "Every game has a tile. Press one to play it."
-msgstr "हर खेल का एक बटन है। खेलने के लिए उसे छुओ।"
+msgid "Press a game's tile to play it."
+msgstr "खेलने के लिए किसी खेल का बटन छुओ।"
 
 #: src/engine/SetupTour.cpp
 #, fuzzy

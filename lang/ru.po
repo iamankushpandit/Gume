@@ -2133,8 +2133,8 @@ msgstr "У каждой игры своя плитка. Нажми и играй
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
-msgid "Every game has a tile. Press one to play it."
-msgstr "У каждой игры своя плитка. Нажми и играй."
+msgid "Press a game's tile to play it."
+msgstr "Нажми на плитку игры и играй."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy

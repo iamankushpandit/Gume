@@ -369,6 +369,14 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
         return;
     }
 
+    /* A press anywhere but on Reset device lets go of it, and that CHANGES
+     * its button: it goes from "Tap to ERASE" back to "Reset device". Done
+     * before any control is looked for, because each of them returns. The
+     * whole-body repaint used to cover the button by accident; a clipped one
+     * does not. */
+    const bool armed = confirmReset_;
+    if (armed) { confirmReset_ = false; markControl(resetRect()); }
+
     if (themeRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         /* One button, two directions: the left half steps back, the right
          * half steps forward.
@@ -458,11 +466,10 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
         board.setUnplayableShown(!board.unplayableShown()); markControl(unplayableRect()); return;
     }
     if (resetRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
-        if (confirmReset_) {
+        if (armed) {
             /* The PIN before anything is erased, 0000 too: being the
              * administrator is no evidence of who is holding the console now,
              * and this is the one change nothing can take back. */
-            confirmReset_ = false;
             pinTask_ = PinTask::Erase;
             keypad_.begin();
             enteredPin_ = 0;
@@ -475,10 +482,6 @@ void SettingsApp::updateControls(GameHost& host, const TouchPoint& touch) {
         confirmReset_ = true;
         markControl(resetRect()); return;
     }
-    /* A tap anywhere else disarms the reset, and that CHANGES the reset row:
-     * it goes from "Tap to ERASE" back to "Reset device". The whole-body
-     * repaint used to cover this by accident; a clipped one will not. */
-    if (confirmReset_) { confirmReset_ = false; markControl(resetRect()); }
     if (wifiRect().contains(touch.x, touch.y, TOUCH_HIT_SLOP)) {
         host.openWifi(); return;
     }

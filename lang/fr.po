@@ -2133,8 +2133,8 @@ msgstr "Chaque jeu a sa case. Touche-la pour jouer. Un jeu grisé ne se joue pas
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
-msgid "Every game has a tile. Press one to play it."
-msgstr "Chaque jeu a sa case. Touche-la pour jouer."
+msgid "Press a game's tile to play it."
+msgstr "Touche la case d'un jeu pour jouer."
 
 #: src/engine/SetupTour.cpp
 #, fuzzy
