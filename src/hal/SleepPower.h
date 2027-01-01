@@ -80,7 +80,7 @@ bool joinNeedsAskingAgain();
 uint32_t joinsRefused();
 
 /* Whether a game from a card keeps the station away for as long as it is
- * open (WasmApp::load(), for the memory the station holds), so that the
+ * open (WasmApp::start(), for the memory the station holds), so that the
  * clock and the update check wait for the game to close. Read by About's
  * page on games from a card, which says so only where this is true. True on
  * the ESP32 boards. False on Linux and Android: the handheld, the PC and a

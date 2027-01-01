@@ -578,7 +578,7 @@ exactly these places, each with a comment at the site saying why:
   and its control block). It is the one thing here made and freed over and
   over outside a game: `WasmFiles::watch()` makes it each time the launcher
   comes up, and deletes it from the loop once the launcher has gone, so a
-  card game has those bytes (`WasmApp::load()` waits for that,
+  card game has those bytes (`WasmApp::start()` waits for that,
   `stopWatching()`: left there it splits the largest free piece in two). Not on a board that takes no cards.
 - `WasmStackEsp32.cpp`: `heap_caps_malloc` for the game's own native stack,
   taken first when a game opens, while the heap still has one large block,
@@ -1377,11 +1377,11 @@ The same reasoning applies to any lock PlatformIO itself leaves in `~/.platformi
 
 ### Shared budgets
 
-Flash is global and nearly the binding constraint (3,590,781 / 3,670,016 bytes,
-**97.8%**, with the card-game runtime and without State Flags, State Maps, Mix Bag, Body Systems and Likho, which no ESP32 image carries; NimBLE plus the BT controller account for ~130 KB of that, five
+Flash is global and nearly the binding constraint (3,591,425 / 3,670,016 bytes,
+**97.9%**, with the card-game runtime and without State Flags, State Maps, Mix Bag, Body Systems and Likho, which no ESP32 image carries; NimBLE plus the BT controller account for ~130 KB of that, five
 languages of the system screens for 131 KB, and the games' `Lang::tr()` calls
 for about 19 KB although the boards draw the games in English). RAM sits
-at 98,684 / 327,680 (30.1%) -- higher than it was, deliberately: RowList holds
+at 98,708 / 327,680 (30.1%) -- higher than it was, deliberately: RowList holds
 its rows in fixed buffers, wide enough for Hindi at two bytes a letter, for zero
 heap traffic, storage diagnostics keep their
 profile-move buffers static, and the console's reply and the `[power]` line

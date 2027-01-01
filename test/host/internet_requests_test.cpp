@@ -89,6 +89,7 @@ struct Radio {
     int refuse = 0;          // so many joins to come are refused
     uint32_t refusals = 0;   // SleepPower::joinsRefused()
     int stops = 0;           // the station taken off the network
+    bool stopFails = false;  // and the driver says no
     int gone = 0;            // and the driver given back
     bool driver = true;
     bool up = true;            // the interface, where an operating system has it
@@ -324,6 +325,7 @@ bool SleepPower::stopStation() {
     ++radio.stops;
     radio.up = false;
     if (radio.board) sntpRunning = false;
+    if (radio.stopFails) return false;
     if (radio.board) radio.on.clear();
     return true;
 }
@@ -688,6 +690,35 @@ void awayAndBack() {
         wait(board, 5);
         check(radio.on == "a" && sntpRunning, "the Wi-Fi screen left: the time client runs again");
         timeAnswers = false;
+    }
+    /* A driver that will not stop: Wi-Fi stays, and the time client, which
+     * went first, is set up again at the next sync. */
+    {
+        console(true, true, Picked);
+        radio.board = true;
+        timeAnswers = true;
+        Board board;
+        wait(board, 5);
+        radio.stopFails = true;
+        board.restWifi(WifiAway::CardGame);
+        check(!board.wifiResting() && !sntpRunning, "the station would not stop, and the time client has");
+        wait(board, 2 * 24 * 60 * 60);
+        check(sntpRunning, "it runs again within two days");
+        timeAnswers = false;
+    }
+    /* Started and put away once as the console starts: nothing is joined or
+     * asked by it, and the first join comes as if it had not been. */
+    {
+        console(true, true, Picked);
+        radio.board = true;
+        radio.on.clear();
+        Board board;
+        board.takeWifiRoomEarly();
+        check(radio.stops == 1 && radio.gone == 1 && !radio.driver, "the driver is put away again");
+        check(!board.wifiResting() && radio.on.empty(), "nothing is left waiting, and nothing was joined");
+        board.beginTimeSync();
+        wait(board, 5);
+        check(radio.on == "a", "and the first join comes after it");
     }
     /* On a Raspberry Pi the same scan leaves the link as it is. */
     {

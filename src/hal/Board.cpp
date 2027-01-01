@@ -290,15 +290,14 @@ std::recursive_mutex& sdLock() {
 uint8_t sdDepth = 0;       // holds outstanding, under sdLock()
 bool sdSeen = false;       // what the last look at the slot found
 bool sdBusUp = false;
-bool sdBad = false;        // a card is in, and nothing Braino can read on it
-bool sdFailed = false;     // this card looked right and would not mount: left alone until it is out
+CardFormat::History sdHistory;   // what the looks at the slot have found
 }  // namespace
 
 bool Board::sdReady() const {
     return sdSeen;
 }
 
-bool Board::sdUnreadable() { return sdBad; }
+CardFormat::Fault Board::sdFault() { return sdHistory.fault(); }
 
 bool Board::sdHold() {
     if (SD_CS == PIN_NONE) return false;
@@ -325,13 +324,9 @@ bool Board::sdHold() {
     constexpr uint8_t SD_MAX_OPEN_FILES = 2;
     /* Asked before it is mounted, unless it was good the last time: a mount
      * that fails is not safe to make again and again (CardProbe.h). */
-    const bool knownGood = sdSeen;
-    const CardFormat::Slot slot = knownGood ? CardFormat::Slot::Readable : CardProbe::look(bus, SD_CS, SD_HZ);
-    if (slot == CardFormat::Slot::Empty) sdFailed = false;
-    const bool mount = slot == CardFormat::Slot::Readable && !sdFailed;
+    const bool mount = sdHistory.good() || sdHistory.mayMount(CardProbe::look(bus, SD_CS, SD_HZ), millis());
     sdSeen = mount && SD.begin(SD_CS, bus, SD_HZ, SD_ROOT, SD_MAX_OPEN_FILES);
-    if (mount && !sdSeen && !knownGood) sdFailed = true;   // a good card that fails was taken out
-    sdBad = slot == CardFormat::Slot::Unreadable || sdFailed;
+    if (mount) sdHistory.mounted(sdSeen, millis());
     if (!sdSeen) {
         SD.end();
         sdLock().unlock();

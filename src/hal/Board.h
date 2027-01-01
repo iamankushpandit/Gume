@@ -19,6 +19,7 @@
 #include "RadioRest.h"
 #include "WifiAway.h"
 #include "BoardConfig.h"
+#include "CardFormat.h"
 #include "hal/GameVisibility.h"
 #include "hal/HeldControls.h"
 #include "hal/LevelSlide.h"
@@ -178,8 +179,8 @@ public:
 
     /* Whether a card answered the last time the slot was looked at. */
     bool sdReady() const;
-    /* Whether it found a card with no file system Braino can read. */
-    static bool sdUnreadable();
+    /* What is wrong with the card in the slot, once that is sure. */
+    static CardFormat::Fault sdFault();
     /* Looks at the slot once, at boot: mounts the card and gives it back. */
     bool mountSd();
     /* The card, mounted for one piece of work and given back after it. A
@@ -787,6 +788,7 @@ public:
     void putWifiAwayNow();
     void wakeWifi(WifiAway::Why why);
     bool wifiResting() const { return wifiAway_.away(); }
+    void takeWifiRoomEarly();
     /* RadioDuty (hal/RadioDuty.h): where the station is on demand, start it
      * for the time sync and the update check and stop it again once they
      * are done (BoardRadioDuty.cpp). Once per frame from the runtime; returns
@@ -925,7 +927,6 @@ private:
      * station named first. Shared by beginTimeSync() and the wake from a
      * station rest. */
     void joinSavedNetwork(uint32_t now);
-    void takeWifiRoomEarly();
     bool startStationAgain(WifiAway::Why why);   // wakeWifi() without the join
     void tickPendingJoin(uint32_t now);
     void dropPendingJoin();

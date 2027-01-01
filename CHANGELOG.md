@@ -55,6 +55,7 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **Naming a console nearby takes a few presses, not forty.** Pick one of twelve
   ready-made names, or type one on a keyboard laid out for a remote: the arrows
   go round its edges, and Delete and OK are always near.
+- **On a phone the website shows its whole menu.**
 - **Pin drop shows its map on the phones again.** The map was sent damaged, so a
   player's phone had nothing to tap.
 - **Draw and guess goes on until you end it.** The players draw in turn, again and
@@ -84,6 +85,7 @@ In development on `dev`. Nothing here has shipped; the version carries the
 - **A low battery reads "7!" and no longer "!7".** The exclamation mark stands
   behind the number.
 - **A button half under the edge of a list can be pressed** with a remote.
+- **Which is more? keeps its dots off the figures.**
 - **Joining a Wi-Fi network no longer throws the phones out unasked.** With
   phones on the console's own network, picking another one or pressing Forget
   asks first, on the television and on the phone that is the remote. The
