@@ -55,7 +55,9 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "game_maker"))
 import card            # noqa: E402  tools/game_maker/card.py
+import card_sign       # noqa: E402
 import check_licenses  # noqa: E402
+import release_ready   # noqa: E402
 import wasm_depth      # noqa: E402
 
 WASM = ROOT / "wasm"
@@ -163,8 +165,28 @@ def build_all(out, log=print):
             problems.append("%s: game.txt with its notice is longer than a console reads" % rel)
             continue
         (dest / "game.txt").write_text(listing, encoding="utf-8", newline="\n")
+        why = sign(folder, dest)
+        if why and release_ready.REQUIRE_SIGNED_CARD_GAMES:
+            problems.append("%s: %s" % (rel, why))
+            continue
+        log("%-16s %s" % (folder.name, "not signed: " + why if why else "signed by Braino"))
         packed.append(dest)
     return problems, packed
+
+
+def sign(folder, dest):
+    """Put the signed listing kept beside the source in the packed one's
+    place, where its signature holds for the file just built; or say why not."""
+    kept = folder / "game.signed.txt"
+    if not kept.exists():
+        return "there is no %s/game.signed.txt" % folder.name
+    plain = (dest / "game.txt").read_bytes()
+    (dest / "game.txt").write_bytes(kept.read_bytes())
+    mark, why = card_sign.check_folder(dest)
+    if mark != "signed":
+        (dest / "game.txt").write_bytes(plain)
+        return "game.signed.txt: " + why
+    return None
 
 
 def zip_apps(out, packed, name):

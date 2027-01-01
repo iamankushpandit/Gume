@@ -71,6 +71,31 @@ from and whether it runs well on this console is theirs to answer. They are
 asked once for each exact file; the approval is what remembers the answer.
 No game is signed yet, so every game asks.
 
+A signed game's listing ends with two lines, after its `sha256` line:
+
+```text
+publisher = braino-1
+signature = 1 <128 lower-case hex digits>
+```
+
+`braino-1` is which of Braino's public keys (`src/wasm/CardKeys.h`), and the
+`1` before the digits is the kind of signature: ECDSA on the curve P-256, r
+and then s. What is signed is the SHA-256 of `braino-card-game-1` and a line
+feed, followed by every byte of `game.txt` before the signature's line,
+exactly as they lie on the card: line ends, comments and all. So the
+signature is the last line, with nothing after it but its line end, and a
+signed listing is never edited again: sign it again instead.
+
+| The listing | The console |
+|---|---|
+| no signature, a kind or a key it does not know, or a key that was retired | the game is not signed by Braino, and the administrator is asked |
+| one of Braino's keys, and the signature holds | signed by Braino: nothing is asked |
+| one of Braino's keys, and it does not hold; or a second `publisher`, `sha256` or `signature` line, no `sha256` line, or anything after the signature | the game is not played: *Changed after it was signed. Copy it again.* |
+
+`python tools/card_sign.py check <folder>` says which. `card_sign.py sign`
+writes the lines, on Windows, with a key that stays in Windows' own key
+store; it makes no key and refuses without one.
+
 A file is approved as the administrator gives the game, and in no other way.
 A game a player is found to have been given with no approval kept for it --
 the power went between the two -- is taken back, to be given again. A game

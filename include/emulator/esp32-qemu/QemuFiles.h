@@ -18,4 +18,7 @@ namespace GumeQemu {
  * of them. What it answers goes through say(). */
 bool fileCommand(const char* line, void (*say)(const char*));
 
+/* `signature`: what checking a card game's signature costs (QemuSign.cpp). */
+bool signCommand(const char* line, void (*say)(const char*));
+
 }  // namespace GumeQemu

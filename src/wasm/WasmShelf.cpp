@@ -354,8 +354,8 @@ CardGrant::Room roomFor(const AppDefinition& app) {
 }
 
 CardSign::Mark markOf(const AppDefinition& app) {
-    (void)app;
-    return CardSign::Mark::NotSigned;   // no signature is checked yet
+    const int i = indexOf(app);
+    return i >= 0 ? static_cast<CardSign::Mark>(made()->file[i].mark) : CardSign::Mark::NotSigned;
 }
 
 namespace {

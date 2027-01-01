@@ -43405,6 +43405,16 @@ msgstr "Её описание повреждено"
 msgid "Its file is not the one its listing names"
 msgstr "Её файл не тот, что назван в описании"
 
+#: src/wasm/CardGame.h
+#, fuzzy
+msgid "Changed after it was signed. Copy it again."
+msgstr "Изменено после подписи. Скопируйте ещё раз."
+
+#: src/wasm/CardSign.h
+#, fuzzy
+msgid "Changed after it was signed"
+msgstr "Изменено после подписи"
+
 #: src/wasm/CardSign.h
 #, fuzzy
 msgid "Signed by Braino"

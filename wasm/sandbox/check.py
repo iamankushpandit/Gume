@@ -1039,6 +1039,80 @@ def asked_run(program, work):
     return expect.problems + problems
 
 
+# A listing signed once with the example key of RFC 6979 A.2.5, which everybody
+# has and a test build alone knows, as number 7 (test/host/keys/). Its game is
+# 5.16.0's Tap Square, kept in wasm/stuck/released/ and never built again.
+SIGNED_GAME = os.path.join(os.path.dirname(HERE), "stuck", "released", "tapsquare-5.16.0.wasm")
+SIGNED = (b"format = 1\napi = 1\nid = asigned\ntitle = Signed\nsubtitle = Tap the square.\n"
+          b"blurb = Tap the square.\n"
+          b"sha256 = 4bd060466ecbda85f11e9d1bf9b55f76521dde64a2af0c5e42952bc00e7ec4a6\n"
+          b"publisher = braino-7\n"
+          b"signature = 1 3194ce7ba1c4e3e3e919fd5251ae37f82c2c11f86e562d9618f0ffe6521181d4"
+          b"517e0098f1a7088d63f92a9e3fafe858b7b621ddab547b4b7b1fc4dc6c69c310\n")
+
+
+def signed_run(program, work):
+    """A game Braino signed is given with no question; one changed since is
+    refused, in words; one whose key was retired is simply not signed."""
+    expect = Expect("signed")
+    apps = os.path.join(work, "apps")
+    folder = os.path.join(apps, "asigned")
+
+    def put(listing):
+        os.makedirs(os.path.join(folder, "saves"), exist_ok=True)
+        shutil.copyfile(SIGNED_GAME, os.path.join(folder, "game.wasm"))
+        with open(os.path.join(folder, "new"), "wb") as out:
+            out.write(listing)
+        os.replace(os.path.join(folder, "new"), os.path.join(folder, "game.txt"))
+
+    def look():
+        time.sleep(LOOK_SECONDS + 1)
+        c.turn()
+        return c.ask("wasm") or ""
+
+    put(SIGNED.replace(b"braino-7", b"braino-8"))
+    seed(work, ["Admin", "Tester"], 1, {}, None)
+    c = Console(program, work, BRAINO_WALK_LOG="1")
+    expect("the PC build starts", c.ask("unlock 0000", 90) is not None)
+    expect("the check works on this console", c.said("signatures: the check works", 0))
+    c.wait_screen("Profiles")
+    c.host("@open none")
+    c.turn()
+    expect("Admin and the PIN make the administrator", c.administrator(), c.screen)
+    c.ask("unlock 0000")
+    said = look()
+    expect("one signed with a retired key is not signed", 'signed="0"' in said, said)
+    said = c.ask("game 1 asigned on")
+    expect("and is asked about like any other", refused(said, "unsigned"), said)
+
+    for what, listing in (("a word of its listing changed", SIGNED.replace(b"Tap the square.\nblurb", b"Tap a square.\nblurb")),
+                          ("a line put after its signature", SIGNED + b"needs = touch\n")):
+        put(listing)
+        look()
+        said = c.ask("game 1 asigned on unsigned")
+        expect("with %s it cannot be given, asked or not" % what, refused(said, "refused"), said)
+    c.host("@open expansions")
+    c.turn()
+    c.host("@shot changed")
+    c.host("@key home 100")
+    c.wait_screen("Launcher")
+
+    put(SIGNED)
+    said = look()
+    expect("as it was signed it is signed", 'signed="1"' in said, said)
+    c.host("@open expansions")
+    c.turn()
+    c.host("@shot expansions")
+    c.host("@key home 100")
+    c.wait_screen("Launcher")
+    said = c.ask("game 1 asigned on")
+    expect("and is given with no question", bool(said) and said.startswith("ok"), said)
+    said = c.ask("games 1")
+    expect("and is not in the list of a player's games that are not signed",
+           "asigned" not in re.sub(r'.*unsigned="([^"]*)".*', r"\1", said or "asigned"), said)
+    return expect.problems + c.quit(os.path.join(work, "run.log"))
+
+
 def giving_run(program, work):
     """The administrator gives, and takes back."""
     expect = Expect("giving")
@@ -1709,7 +1783,7 @@ def main():
     os.makedirs(work)
     problems = edges(program, work, bench)
     if not bench:
-        for name, run in (("player", player_run), ("guest", guest_run), ("giving", giving_run), ("asked", asked_run),
+        for name, run in (("player", player_run), ("guest", guest_run), ("giving", giving_run), ("asked", asked_run), ("signed", signed_run),
                           ("full", full_run), ("unkept", unkept_run), ("covered", covered_run),
                           ("files", files_run)):
             print("-- %s" % name, flush=True)

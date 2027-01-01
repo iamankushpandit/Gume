@@ -31,7 +31,7 @@ BRAINO_LICENSE = GPL-3.0-or-later, GPL-3.0-or-later WITH Font-exception-2.0 (Fre
 BRAINO_LICENSE_FILES = LICENSE NOTICE.md host/fonts/COPYING host/third_party/stb/stb_truetype.h
 # The libraries are packages of their own (package/braino-*), so they
 # are fetched and listed in legal-info like everything else.
-BRAINO_DEPENDENCIES = sdl2 libcurl braino-tft-espi braino-arduinojson braino-map-n-flag braino-wasm3
+BRAINO_DEPENDENCIES = sdl2 libcurl braino-tft-espi braino-arduinojson braino-map-n-flag braino-wasm3 mbedtls
 
 BRAINO_CONF_OPTS = \
 	-DFETCHCONTENT_FULLY_DISCONNECTED=ON \
@@ -40,6 +40,7 @@ BRAINO_CONF_OPTS = \
 	-DFETCHCONTENT_SOURCE_DIR_MAP_N_FLAG=$(BRAINO_MAP_N_FLAG_DIR) \
 	-DFETCHCONTENT_SOURCE_DIR_WASM3=$(BRAINO_WASM3_DIR) \
 	-DBRAINO_CARD_GAMES=ON \
+	-DBRAINO_SYSTEM_MBEDTLS=ON \
 	-DBRAINO_HOST_DRM=ON \
 	-DBRAINO_HOST_BATTERY=ON \
 	-DBRAINO_HOST_STRICT_SECRETS=ON \

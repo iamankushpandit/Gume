@@ -16,6 +16,10 @@
 
 #include "wasm/CardGame.h"
 #include "wasm/CardGrant.h"
+#include "wasm/CardSign.h"
+#include "wasm/SignCheck.h"
+
+#include <mbedtls/sha256.h>
 
 /* What discovery knows of one app, the same on every platform: the name and
  * size the platform found, and what the folder's listing says. */
@@ -31,8 +35,12 @@ void WasmFiles::describe(Found& f, const char* name, uint32_t bytes) {
      * a folder a look may open, so nothing is read that was not already. */
     f.hashed = codeHash(f.hash);
 
-    char text[CardGame::LISTING_MAX + 1];
-    const int32_t len = listingRead(text, sizeof(text));
+    /* Read once: what is parsed, and what a signature is checked over, are
+     * the same bytes. They stand after CardSign::PREFIX, which is hashed
+     * with them. */
+    char said[CardSign::PREFIX_BYTES + CardGame::LISTING_MAX + 1];
+    char* const text = said + CardSign::PREFIX_BYTES;
+    const int32_t len = listingRead(text, CardGame::LISTING_MAX + 1);
     if (len < 0) return;    // a bare <name>.wasm: nothing to judge
     f.folder = true;
     CardGame::Listing listing;
@@ -46,6 +54,20 @@ void WasmFiles::describe(Found& f, const char* name, uint32_t bytes) {
         f.verdict = static_cast<uint8_t>(CardGame::Verdict::WrongFile);
         return;
     }
+    const CardSign::Mark mark = CardSign::judge(
+        listing, text, CardSign::KEYS, CardSign::KEYS_MAX,
+        [&said](size_t bytes, const uint8_t(&point)[65], const uint8_t(&signature)[64]) {
+            memcpy(said, CardSign::PREFIX, CardSign::PREFIX_BYTES);
+            uint8_t hash[32];
+            mbedtls_sha256(reinterpret_cast<const unsigned char*>(said), CardSign::PREFIX_BYTES + bytes, hash, 0);
+            return SignCheck::holds(hash, point, signature);
+        });
+    if (CardSign::refuses(mark)) {
+        f.verdict = static_cast<uint8_t>(CardGame::Verdict::BadSignature);
+        f.mark = static_cast<uint8_t>(mark);
+        return;
+    }
+    f.mark = static_cast<uint8_t>(mark == CardSign::Mark::Braino ? mark : CardSign::Mark::NotSigned);
     f.needs = listing.needs;
     f.betterWith = listing.betterWith;
     f.version = listing.version;

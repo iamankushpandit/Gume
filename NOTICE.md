@@ -141,6 +141,9 @@ licences:**
 - **wasm3** 0.5.0, the WebAssembly interpreter that runs games from a card,
   copyright Steven Massey and Volodymyr Shymanskyy, MIT. Every ESP32 product
   image, the Linux card images and the Android build.
+- **Mbed TLS** 3.6.7, copyright the Mbed TLS Contributors, Apache-2.0 or
+  GPL-2.0-or-later at your choice: checks whether a game from a card is
+  signed. The Linux card images and the Android build.
 - **stb_truetype** 1.26, by Sean Barrett, public domain or MIT at your
   choice. The Linux and Android builds.
 - **flag-icons** at commit 293bf30c, copyright Panayiotis Lipiridis, MIT: the

@@ -17,6 +17,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <string>
 
 #include "wasm/CardGrant.h"
 #include "wasm/CardSign.h"
@@ -29,6 +30,11 @@
             ++failures;                                                 \
         }                                                               \
     } while (0)
+
+/* RFC 6979's published example key, A.2.5. */
+static const char* const POINT =
+    "0460fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb6"
+    "7903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299";
 
 static int checks = 0;
 static int failures = 0;
@@ -82,10 +88,52 @@ int main() {
     using CardSign::Mark;
     CHECK(std::strcmp(CardSign::words(Mark::Braino), "Signed by Braino") == 0);
     CHECK(std::strcmp(CardSign::words(Mark::NotSigned), "Not signed by Braino") == 0);
+    CHECK(std::strcmp(CardSign::words(Mark::Wrong), "Changed after it was signed") == 0);
     CHECK(std::strstr(CardSign::warning(), "Not signed by Braino") != nullptr);
     CHECK(std::strstr(CardSign::warning(), "where it came from") != nullptr);
     CHECK(std::strstr(CardSign::warning(), "this console") != nullptr);
     CHECK(std::strstr(CardSign::warning(), "own risk") != nullptr);
+
+    /* What each answer of the library becomes. The mathematics and the many
+     * ways a listing is spoiled are tools/check_card_sign.py's. */
+    {
+        using CardSign::Held;
+        static const CardSign::Key keys[] = {{7, CardSign::Use::Signs, POINT}, {8, CardSign::Use::Retired, POINT}};
+        const std::string body = "format = 1\napi = 1\nid = snake\ntitle = Snake\nsubtitle = Eat.\nblurb = Eat.\n"
+                                 "sha256 = " + std::string(64, 'a') + "\npublisher = braino-7\n";
+        const std::string text = body + "signature = 1 " + std::string(127, '0') + "1\n";
+        int asked = 0;
+        const auto judged = [&](const std::string& said, Held answer, const CardSign::Key* known, size_t count) {
+            CardGame::Listing listing;
+            CHECK(CardGame::parse(said.data(), said.size(), "snake", listing) == CardGame::Verdict::Ok);
+            return CardSign::judge(listing, said.data(), known, count,
+                                   [&](size_t bytes, const uint8_t(&point)[65], const uint8_t(&signature)[64]) {
+                                       ++asked;
+                                       CHECK(bytes == said.find("signature"));
+                                       CHECK(point[0] == 4 && point[1] == 0x60 && point[64] == 0x99);
+                                       CHECK(signature[0] == 0 && signature[63] == 1);
+                                       return answer;
+                                   });
+        };
+        CHECK(judged(text, Held::Yes, keys, 2) == Mark::Braino && asked == 1);
+        CHECK(judged(text, Held::No, keys, 2) == Mark::Wrong);
+        CHECK(judged(text, Held::CouldNot, keys, 2) == Mark::NotSigned);    // no memory: nothing is said against it
+        asked = 0;
+        CHECK(judged(body, Held::Yes, keys, 2) == Mark::NotSigned);
+        CHECK(judged(text, Held::Yes, keys, 0) == Mark::NotSigned);
+        CHECK(judged(text, Held::Yes, keys + 1, 1) == Mark::NotSigned);
+        CHECK(judged(text + "\n", Held::Yes, keys, 2) == Mark::Wrong);
+        CHECK(asked == 0);                                                  // none of those needs the library
+        /* The list this version is built with: a place is empty or whole. */
+        for (const CardSign::Key& key : CardSign::KEYS) {
+            uint8_t point[65];
+            CHECK(key.number == 0 ? key.point[0] == '\0'
+                                  : CardSign::unhex(key.point, std::strlen(key.point), point, 65) && point[0] == 4);
+            CHECK(judged(text, Held::Yes, &key, 1) == Mark::NotSigned || key.number == 7);
+        }
+        /* One policy, in one place: only a wrong one is refused. */
+        CHECK(CardSign::refuses(Mark::Wrong) && !CardSign::refuses(Mark::NotSigned) && !CardSign::refuses(Mark::Braino));
+    }
 
     std::printf("card_sign_test: %d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;

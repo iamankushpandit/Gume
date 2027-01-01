@@ -159,4 +159,43 @@ function(braino_card_games target)
   # The ESP32's 1 KB code pages, so the load log counts what a board needs.
   target_compile_definitions(${target} PRIVATE GUME_CARD_GAMES=1 d_m3CodePageAlignSize=1024)
   set_source_files_properties(${WASM3_SOURCES} PROPERTIES COMPILE_OPTIONS "-O3;-w")
+
+  # Mbed TLS, which checks whether a card game is signed (src/wasm/SignCheck.h)
+  # and does nothing else here: no HTTPS, no hashing. A card image has it
+  # already, for curl, and links that one (host/buildroot/package/braino).
+  # The PC and Android have none, so they build the same version from its
+  # release, pinned by its hash, with the curve P-256 and nothing more
+  # (host/mbedtls_config.h). SignCheck.cpp alone sees its headers:
+  # host/shim/mbedtls/sha256.h has a name of theirs.
+  if(BRAINO_SYSTEM_MBEDTLS)
+    find_path(MBEDTLS_HEADERS mbedtls/ecdsa.h REQUIRED)
+    find_library(MBEDCRYPTO_LIBRARY mbedcrypto REQUIRED)
+    target_link_libraries(${target} PRIVATE "${MBEDCRYPTO_LIBRARY}")
+    set(MBEDTLS_SOURCES)
+  else()
+    if(POLICY CMP0135)
+      cmake_policy(SET CMP0135 NEW)    # a file from the archive is as new as its unpacking
+    endif()
+    FetchContent_Declare(mbedtls
+      URL https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.7/mbedtls-3.6.7.tar.bz2
+      URL_HASH SHA256=a7e8bcbec0e6f761b4af24f25677626b35f762f68eef79c08677a363212d11f6
+      SOURCE_SUBDIR none)
+    FetchContent_MakeAvailable(mbedtls)
+    set(MBEDTLS_HEADERS "${mbedtls_SOURCE_DIR}/include")
+    set(MBEDTLS_SOURCES)
+    foreach(part ecdsa ecp ecp_curves ecp_curves_new bignum bignum_core bignum_mod bignum_mod_raw
+                 constant_time platform platform_util asn1parse asn1write)
+      list(APPEND MBEDTLS_SOURCES "${mbedtls_SOURCE_DIR}/library/${part}.c")
+    endforeach()
+    target_sources(${target} PRIVATE ${MBEDTLS_SOURCES})
+    set_source_files_properties(${MBEDTLS_SOURCES} PROPERTIES
+      INCLUDE_DIRECTORIES "${MBEDTLS_HEADERS};${mbedtls_SOURCE_DIR}/library"
+      COMPILE_DEFINITIONS "MBEDTLS_CONFIG_FILE=\"${BRAINO_HOST_DIR}/mbedtls_config.h\""
+      COMPILE_OPTIONS "-O2;-w")
+    set_source_files_properties("${REPO_ROOT}/src/wasm/SignCheck.cpp" PROPERTIES
+      COMPILE_DEFINITIONS "MBEDTLS_CONFIG_FILE=\"${BRAINO_HOST_DIR}/mbedtls_config.h\"")
+  endif()
+  set_source_files_properties("${REPO_ROOT}/src/wasm/SignCheck.cpp" PROPERTIES
+    INCLUDE_DIRECTORIES "${MBEDTLS_HEADERS}")
+  set(BRAINO_MBEDTLS_SOURCES "${MBEDTLS_SOURCES}" PARENT_SCOPE)
 endfunction()

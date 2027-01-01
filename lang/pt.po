@@ -43405,6 +43405,16 @@ msgstr "A ficha dele está estragada"
 msgid "Its file is not the one its listing names"
 msgstr "O arquivo não é o que a ficha diz"
 
+#: src/wasm/CardGame.h
+#, fuzzy
+msgid "Changed after it was signed. Copy it again."
+msgstr "Mudou depois de assinado. Copie de novo."
+
+#: src/wasm/CardSign.h
+#, fuzzy
+msgid "Changed after it was signed"
+msgstr "Mudou depois de assinado"
+
 #: src/wasm/CardSign.h
 #, fuzzy
 msgid "Signed by Braino"

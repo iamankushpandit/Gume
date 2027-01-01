@@ -825,6 +825,33 @@ STORAGE_RESERVE = 8
 STORAGE_RECORDS = 80
 
 
+# The most of the card watcher's 6 KB stack (WasmFilesEsp32.cpp) that checking
+# a signature may take: the listing it was read from lies on that stack too.
+SIGNATURE_STACK = 3072
+
+
+def check_signature(port):
+    """A card game's signature checked on the ESP32's own Mbed TLS, and what
+    that takes (QemuSign.cpp)."""
+    # The first time, the chip's own big-number unit is given its lock, which
+    # stays; after that a check gives back all it took.
+    first = None
+    for _ in range(3):
+        said = port.files("signature")
+        cost = {name: int(value) for name, value in (word.split("=") for word in said[2:])}
+        if said[:2] != ["1", "0"]:
+            fail("a good signature was said to be %s and a changed one %s" % tuple(said[:2]))
+        first = cost["left"] if first is None else first
+    if cost["left"] != 0 or first > 512:
+        fail("checking a signature kept %d bytes of heap the first time and %d the third" % (first, cost["left"]))
+    if cost["stack"] > SIGNATURE_STACK:
+        fail("checking a signature takes %d bytes of stack, and the card watcher has %d for it"
+             % (cost["stack"], SIGNATURE_STACK))
+    say("PASS: a signature is checked, and a changed one refused: %d bytes of heap while it does, "
+        "%d kept after the first and none after that, %d of stack, %d ms in QEMU"
+        % (cost["heap"], first, cost["stack"], cost["ms"]))
+
+
 def check_storage(binary, image):
     """Fill the data storage of the console, and write once more."""
     work = tempfile.mkdtemp(prefix="esp32-qemu-")
@@ -902,6 +929,7 @@ def check_storage(binary, image):
         record("p0-first", "kept")
         ask(run, "identify", IDENTIFY, "identify")
         say("PASS: the record whose successor was cut short is whole still")
+        check_signature(port)
         return True
     except Failed as why:
         say("FAIL: %s" % why)

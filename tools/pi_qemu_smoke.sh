@@ -126,7 +126,7 @@ echo "---- serial (last 80 lines) ----"
 tail -n 80 "$LOG"
 echo "--------------------------------"
 ok=1
-for want in "braino: system up" "braino: starting Braino"; do
+for want in "braino: system up" "braino: starting Braino" "signatures: the check works"; do
     if seen "$want"; then echo "seen:     $want"; else echo "NOT SEEN: $want"; ok=; fi
 done
 seen "data partition unusable\|no data partition" && echo "the data partition did not mount" && ok=

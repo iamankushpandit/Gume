@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**235 promises: 195 proved by a test, 20 only by hand, 20 open.**
+**236 promises: 196 proved by a test, 20 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -532,6 +532,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 | # | Promise | Said in | Proved by | Platforms | CI job | Status |
 |---|---|---|---|---|---|---|
 | 235 | Before a card game that Braino has not signed is a player's, the administrator is told and asked, once for each exact file, in Profiles, the setup and over the cable; *Not now*, Home and no answer give nothing, nothing is blocked, and a game given before stays given | README, site | `card_sign_test.cpp`: every case of the decision, and a yes good for that game and file alone; `wasm/sandbox/check.py` (`asked`): `err unsigned` without the word, both games lists by a finger and by the remote's keys, a second player unasked, a file changed before and under the question | source, PC | host, walk-cards | test |
+| 236 | A card game counts as signed by Braino only if one of Braino's keys signed every byte of its listing and the file it names; one changed since is not played, and a signature or key a console does not know makes it not signed, never an error | README, SD_CONTENT_SPEC | `check_card_sign.py`: a listing signed with a published example key and some forty ways of spoiling it, asked of the tools and, in the card build, of the console's own code and its own Mbed TLS (`sign_check.cpp`, with published vectors, zero, out of range and broken keys); `card_sign_test.cpp`: what each answer becomes, and no memory for the check never called a changed game; `esp32_qemu.py storage`: the ESP32's own library, the heap it takes and gives back, its stack; `pi_qemu_smoke.sh` and every other run: the line each Linux and Android console says as it starts | source, PC, ESP32, Pi, Android | plan, walk-cards, esp32-qemu | test |
 
 ## Checks and tests that guard how it works
 

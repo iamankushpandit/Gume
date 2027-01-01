@@ -1006,6 +1006,14 @@ else made, from a microSD card, with nothing installed and no restart:
   administrator, for each game, *Signed by Braino* or *Not signed by Braino*.
   No game is signed yet, so today every game from a card asks. A game given
   before this was added stays with its players, unasked.
+- **What a signature says.** It covers every word of the game's listing, and
+  through the SHA-256 in it the game's file, so neither can be changed
+  afterwards. The console checks it by itself, with the public keys in
+  [`src/wasm/CardKeys.h`](src/wasm/CardKeys.h), and asks nobody on the
+  internet. A game that says Braino signed it and was changed since is not
+  played: *Changed after it was signed. Copy it again.* A signature this
+  version does not know is not an error: the game is *Not signed by Braino*.
+  There is no key yet; two come first, one of them a spare.
 - **A console remembers 32 games given from cards.** One more is refused as
   the administrator ticks it, and a notice says why, until one of them is
   taken back from the players who have it, with its card in the console. A
@@ -2723,6 +2731,7 @@ the list does not have:
 | `bblanchon/ArduinoJson` | Optional SD content configs | Every build |
 | `h2zero/NimBLE-Arduino` | BLE beacon -- ~130 KB for host plus controller, with the parts that connect left out, against several times that for the core's Bluedroid stack | ESP32 images |
 | [`map-n-flag`](https://github.com/iamankushpandit/map-n-flag) | Flag, outline and ASL hand artwork | Every build |
+| [`Mbed TLS`](https://github.com/Mbed-TLS/mbedtls) 3.6.7 | Checks whether a game from a card is signed by Braino, and nothing else | The Linux card images (Buildroot's own, which curl uses too), the Android build, and a PC build with card games. The ESP32 has the 2.28.7 of its platform |
 | [`wasm3`](https://github.com/wasm3/wasm3) | Games from a card: the WebAssembly interpreter that runs them | Every ESP32 product image, the Linux card images, the Android build, and a PC build that asks for it |
 | `stb_truetype` | Draws the font on the PC, handheld and Android builds | Linux and Android builds |
 | `flag-icons` | The country flags, drawn large | Linux and Android builds |
@@ -3318,6 +3327,8 @@ src/
     CardGame.h          a card game's folder and its listing (pure, host-tested)
     CardSign.h          who signed a card game, and what the administrator is
                         told of one Braino has not signed (pure, host-tested)
+    CardKeys.h          the public keys a signed card game is checked with
+    SignCheck.cpp       does a signature hold: Mbed TLS, on every platform
     CardLook.h          when an ESP32 board lists its card again (pure, host-tested)
     WasmShelf.cpp       the card's games as launcher tiles
     ExpansionsApp.cpp   Expansions: what the card brought, and whether it plays here
@@ -3627,6 +3638,7 @@ them; it licenses *this* work. The libraries, and who holds each:
 | [map-n-flag](https://github.com/iamankushpandit/map-n-flag) | pinned commit | iamankushpandit | MIT |
 | [NimBLE-Arduino](https://github.com/h2zero/NimBLE-Arduino) | 1.4.3 | h2zero; the NimBLE stack it carries, the Apache Software Foundation | Apache-2.0, which is GPLv3-compatible |
 | [wasm3](https://github.com/wasm3/wasm3) | 0.5.0 | Steven Massey, Volodymyr Shymanskyy | MIT |
+| [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) (Linux and Android; the ESP32's own is below) | 3.6.7 | the Mbed TLS Contributors | Apache-2.0 or GPL-2.0-or-later, at your choice |
 | [stb_truetype](https://github.com/nothings/stb) (Linux and Android) | 1.26 | Sean Barrett | Public domain or MIT, at your choice |
 | [flag-icons](https://github.com/lipis/flag-icons) (its flags, Linux and Android) | 293bf30c | Panayiotis Lipiridis | MIT |
 | [curl](https://curl.se) (Android) | 8.11.1 | Daniel Stenberg, and the curl contributors | curl, an MIT-style licence |

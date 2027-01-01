@@ -70,7 +70,10 @@ int main() {
     CHECK(l.version == 3);
     CHECK(hash == l.sha256);
     CHECK(std::strcmp(l.publisher, "0123abcd") == 0);
-    CHECK(l.isSigned);
+    CHECK(l.signatures == 1 && l.publishers == 1 && l.hashes == 1);
+    CHECK(good.compare(l.signedBytes, 12, "signature = ") == 0);        // what was signed ends there
+    CHECK(good.compare(l.signatureAt, l.signatureLen, "ff00") == 0);
+    CHECK(!l.signatureLast);                                            // two lines stand after it
     CHECK(why(Verdict::Ok)[0] == '\0');
     /* parse() never answers WrongFile -- it cannot see the file; discovery
      * does, once it has hashed it -- but a refusal still says why. */
@@ -81,7 +84,7 @@ int main() {
     CHECK(read("format = 1\nid = a\ntitle = A\n", "a", m) == Verdict::Ok);
     CHECK(m.needs == 0 && m.betterWith == 0 && m.memoryKb == MEMORY_DEFAULT_KB);
     CHECK(m.version == 0);   // none stated: none is shown
-    CHECK(m.sha256[0] == '\0' && !m.isSigned);
+    CHECK(m.sha256[0] == '\0' && m.signatures == 0);
     CHECK(read("format = 1\nid = a\ntitle = A", nullptr, m) == Verdict::Ok);
 
     /* Each refusal, and that it has words to show. */

@@ -286,7 +286,8 @@ UNSIGNED = ("Not signed by Braino. Give it only if you trust where it came from.
 named("the question about a game not signed", 2, 304, UNSIGNED, lines=5)
 named("the question about a game not signed, held upright", 2, UPRIGHT - 16, UNSIGNED, lines=7)
 named("the answers under it, held upright", 2, (UPRIGHT - 24) // 2 - 8, "Not now", "Give it")
-named("the line under a game in Expansions", 2, UPRIGHT - 32, "Signed by Braino", "Not signed by Braino")
+named("the line under a game in Expansions", 2, UPRIGHT - 32, "Signed by Braino", "Not signed by Braino",
+      "Changed after it was signed")
 named("the count on About's page about cards", 1, WIDE, "Now: %u from a card, %u waiting, %u not signed")
 # Its narrowest place, the launcher's page number's on a panel 320 wide, less
 # the bell (NoticePlace.h, Ui::drawNoticeBox()).
