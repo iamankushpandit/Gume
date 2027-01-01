@@ -122,7 +122,8 @@ void noteScreenLeft(const char* screen, uint32_t heapAtEntry);
  * the card watcher's task, made while the launcher is up and ended by the
  * loop once the launcher has gone, and the heap made once for the console's
  * life -- the watcher's list, the shelf of card games, the data partition's
- * mount.
+ * mount. And Wi-Fi's driver, which is put away and brought back under
+ * whatever screen is up (WifiHeld.h).
  *
  * The comparison above counts it out, because the screen it happened under
  * did not take it. Without this every return to the launcher logged "left

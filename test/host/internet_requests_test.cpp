@@ -29,11 +29,15 @@
  * or given up on: the radio holds it back, and each case says what becomes of
  * it.
  *
+ * And each step in which Wi-Fi takes memory or gives it back is said to the
+ * watchdog, which would name the screen that was up for it otherwise
+ * (WifiHeld.h).
+ *
  * And the check mark beside the clock: a console that has a time from before
  * it was started has no mark until a time server has answered (issue
  * 352).
  *
- *   g++ -std=c++17 -O2 -Wall -Wextra -Wno-format-truncation -ffunction-sections -Wl,--gc-sections -I test/host/net -I host -I host/shim -I include -I src -I src/hal -DGUME_BOARD_HEADER='"boards/host.h"' -DBOARD_NAME='"host"' test/host/internet_requests_test.cpp src/hal/BoardNetwork.cpp src/hal/BoardUpdate.cpp src/hal/BoardTraffic.cpp src/hal/TrafficLog.cpp src/hal/Clock.cpp src/hal/BoardStorage.cpp src/hal/SecretStoreEsp32.cpp -o internet_requests_test && ./internet_requests_test
+ *   g++ -std=c++17 -O2 -Wall -Wextra -Wno-format-truncation -ffunction-sections -Wl,--gc-sections -I test/host/net -I host -I host/shim -I include -I src -I src/hal -DGUME_BOARD_HEADER='"boards/host.h"' -DBOARD_NAME='"host"' -DBRAINO_TEST_HEAP test/host/internet_requests_test.cpp src/hal/BoardNetwork.cpp src/hal/BoardUpdate.cpp src/hal/BoardTraffic.cpp src/hal/TrafficLog.cpp src/hal/Clock.cpp src/hal/BoardStorage.cpp src/hal/SecretStoreEsp32.cpp -o internet_requests_test && ./internet_requests_test
  */
 
 #include <cstdio>
@@ -95,6 +99,19 @@ struct Radio {
     bool up = true;            // the interface, where an operating system has it
 } radio;
 
+/* An ESP32's memory, as Wi-Fi moves it: 16,000 bytes of the first start never
+ * come back. And what the watchdog was told is held outside the screens. */
+struct Heap {
+    static constexpr uint32_t ALL = 150000;
+    uint32_t free = ALL;
+    int32_t told = 0;
+    bool driver = false;
+    bool started = false;      // once, ever
+    bool onAir = false;
+    bool stays = false;        // the driver will not go
+    uint32_t screens() const { return free + told; }   // Watchdog::screenHeap()
+} heap;
+
 bool sntpRunning = false;
 bool timeAnswers = false;                            // a time server is there to answer
 uint32_t nowMs = 1000;
@@ -146,6 +163,20 @@ HardwareSerial Serial;
 EspClass ESP;
 SPIClass SPI;
 SDFS SD;
+
+uint32_t EspClass::getFreeHeap() { return heap.free; }
+bool WiFiClass::mode(wifi_mode_t m) {
+    mode_ = m;
+    if (m == WIFI_OFF) {
+        if (!heap.driver || heap.stays) return !heap.stays;
+        heap.free += heap.onAir ? 35000 : 31000;
+        heap.driver = heap.onAir = false;
+    } else if (!heap.driver) {
+        heap.free -= heap.started ? 35000 : 51000;
+        heap.driver = heap.started = heap.onAir = true;
+    }
+    return true;
+}
 
 wl_status_t WiFiClass::begin(const char* ssid, const char*) {
     ++radio.joins;
@@ -320,21 +351,31 @@ void Watchdog::keepRecordThrough(void (*erase)()) {
     erase();
     if (record && flashOpen) flash.insert("cydwdt");
 }
-void Watchdog::heldOutsideScreens(int32_t) {}
+void Watchdog::heldOutsideScreens(int32_t bytes) { heap.told += bytes; }
 bool SleepPower::stopStation() {
     ++radio.stops;
     radio.up = false;
     if (radio.board) sntpRunning = false;
     if (radio.stopFails) return false;
     if (radio.board) radio.on.clear();
+    if (heap.onAir) {
+        heap.free += 4000;
+        heap.onAir = false;
+    }
     return true;
 }
 void SleepPower::giveBackStation() {
     ++radio.gone;
     radio.driver = false;
+    WiFi.mode(WIFI_OFF);
 }
+bool SleepPower::stationDriverHeld() { return heap.driver; }
 bool SleepPower::startStation() {
     radio.up = true;
+    if (heap.driver && !heap.onAir) {
+        heap.free -= 4000;
+        heap.onAir = true;
+    }
     return true;
 }
 void SleepPower::waitForRadio() { nowMs += 5; }
@@ -352,6 +393,7 @@ void console(bool network, bool timeOn, Zone zone) {
     store.clear();
     asked = Asked();
     radio = Radio();
+    heap = Heap();
     flash = {"cydkids", "cydwdt", "nvs.net80211", "phy"};
     flashOpen = true;
     files = true;
@@ -744,6 +786,103 @@ void awayAndBack() {
 
 }  // namespace
 
+/* What Wi-Fi takes and gives back is nobody's who has a screen up. Free memory
+ * and what the watchdog was told come to the same after every step. */
+void nobodyIsBlamedForWifi() {
+    auto even = [](const char* what) {
+        if (heap.screens() != Heap::ALL) std::printf("  free %u, told %d\n", static_cast<unsigned>(heap.free), static_cast<int>(heap.told));
+        check(heap.screens() == Heap::ALL, what);
+    };
+    for (bool early : {true, false}) {
+        console(true, true, Picked);
+        radio.board = true;
+        radio.on.clear();
+        Board board;
+        if (early) board.takeWifiRoomEarly();
+        even("the start of the console");
+        board.beginTimeSync();
+        wait(board, 5);
+        check(radio.on == "a" && heap.driver, "on its network");
+        even("the first join");
+        for (int round = 0; round < 5; ++round) {
+            board.restWifi(WifiAway::CardGame);
+            even("the station stopped for a card game");
+            board.putWifiAwayNow();
+            check(!heap.driver, "the driver has gone");
+            even("and given back");
+            board.restWifi(WifiAway::Sleep);
+            board.wakeWifi(WifiAway::Sleep);
+            board.wakeWifi(WifiAway::CardGame);
+            wait(board, 3);
+            check(heap.onAir, "back after the game");
+            even("back after the game, nobody is short");
+            board.restWifi(WifiAway::Sleep);
+            nowMs += 20;
+            board.wakeWifi(WifiAway::Sleep);
+            check(heap.onAir, "woken before the driver went");
+            even("woken before the driver went, nobody is short");
+            wait(board, 3);
+            board.restWifi(WifiAway::Sleep);
+            wait(board, 3);
+            check(!heap.driver && heap.told == 16000, "asleep: what stays for good, and no more");
+            even("asleep");
+            board.wakeWifi(WifiAway::Sleep);
+            wait(board, 3);
+        }
+    }
+    /* The time is off, so Wi-Fi is not started: asleep twice with no driver,
+     * and only then is the time switched on. */
+    {
+        console(true, false, Picked);
+        radio.board = true;
+        radio.on.clear();
+        Board board;
+        board.takeWifiRoomEarly();
+        for (int i = 0; i < 2; ++i) {
+            board.restWifi(WifiAway::Sleep);
+            wait(board, 3);
+            board.wakeWifi(WifiAway::Sleep);
+            wait(board, 3);
+        }
+        check(!heap.started && heap.told == 0, "the time off: no driver, and nothing said");
+        board.setNtpEnabled(true);
+        board.beginTimeSync();
+        wait(board, 5);
+        check(heap.onAir, "the time switched on: joined");
+        for (int round = 0; round < 3; ++round) {
+            board.restWifi(WifiAway::Sleep);
+            wait(board, 3);
+            check(!heap.driver, "asleep again");
+            even("Wi-Fi came after a sleep without it, and nobody is short");
+            board.wakeWifi(WifiAway::Sleep);
+            wait(board, 3);
+            even("and back");
+        }
+    }
+    /* A driver that will not go, and goes the next time. */
+    {
+        console(true, true, Picked);
+        radio.board = true;
+        radio.on.clear();
+        Board board;
+        board.takeWifiRoomEarly();
+        board.beginTimeSync();
+        wait(board, 5);
+        heap.stays = true;
+        board.restWifi(WifiAway::CardGame);
+        board.putWifiAwayNow();
+        check(heap.driver, "the driver would not go");
+        even("nobody is blamed for it");
+        heap.stays = false;
+        board.wakeWifi(WifiAway::CardGame);
+        wait(board, 3);
+        board.restWifi(WifiAway::CardGame);
+        board.putWifiAwayNow();
+        check(!heap.driver, "it went the next time");
+        even("and nobody is short");
+    }
+}
+
 /* Before anything else: the mark is this start's, and a test is one start. */
 void markWaitsForAnAnswer() {
     console(true, true, Picked);
@@ -771,6 +910,7 @@ void markWaitsForAnAnswer() {
 
 int main() {
     markWaitsForAnAnswer();
+    nobodyIsBlamedForWifi();
 
     /* Everything on: each kind of request is made, so each counter works,
      * and the zone is asked once however long the console runs. */

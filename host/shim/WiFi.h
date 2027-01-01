@@ -58,7 +58,11 @@ public:
     /* With eraseap, as the core has it, what the radio knows of the network goes
      * too. That is all Braino asks of it (HostWifiOs::forget()). */
     bool disconnect(bool wifioff = false, bool eraseap = false);
+#ifdef BRAINO_TEST_HEAP
+    bool mode(wifi_mode_t m);   // a host test whose driver takes memory
+#else
     bool mode(wifi_mode_t m) { mode_ = m; return true; }
+#endif
     wifi_mode_t getMode() { return mode_; }
     void persistent(bool) {}
     bool setSleep(bool) { return true; }
