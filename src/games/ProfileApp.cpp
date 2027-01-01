@@ -430,7 +430,8 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
                     return;
                 }
                 tickedRow_ = row;
-                tickGame(host, playerChoosableAt(gi));
+                const AppDefinition& app = playerChoosableAt(gi);
+                tickGame(host, app, !board.gameVisibleFor(app.visibilityKey(), menuFor_, app.defaultVisible()));
                 return;
             }
         }

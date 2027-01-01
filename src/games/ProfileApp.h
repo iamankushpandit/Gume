@@ -139,7 +139,7 @@ private:
 
     /* Ticking a game for the player, and the question before one from a card
      * that Braino has not signed (ProfileGive.cpp). */
-    void tickGame(GameHost& host, const AppDefinition& app);
+    void tickGame(GameHost& host, const AppDefinition& app, bool show);
     bool updateGive(GameHost& host, const TouchPoint& touch);
     void renderGive(GameHost& host);
     Rect giveRect(bool give, int16_t screenW, int16_t screenH) const;

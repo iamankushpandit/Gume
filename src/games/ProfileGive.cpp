@@ -33,12 +33,11 @@ Rect ProfileApp::giveRect(bool give, int16_t screenW, int16_t screenH) const {
                 static_cast<int16_t>(screenH - MARGIN - BUTTON_H), w, BUTTON_H};
 }
 
-/* A tick in the games list turned over, by whoever may edit a player
+/* A game given to the player or taken back, by whoever may edit a player
  * (PickerEdit.h). */
-void ProfileApp::tickGame(GameHost& host, const AppDefinition& app) {
+void ProfileApp::tickGame(GameHost& host, const AppDefinition& app, bool show) {
     Board& board = host.board();
     if (!editAllowed(board)) return;
-    const bool show = !board.gameVisibleFor(app.visibilityKey(), menuFor_, app.defaultVisible());
     const Giving may = show ? host.mayGive(app) : Giving::Yes;
     if (may == Giving::No) {   // a notice says why
         board.beepError();
@@ -63,7 +62,8 @@ bool ProfileApp::updateGive(GameHost& host, const TouchPoint& touch) {
         if (!give && !giveRect(false, W, H).contains(touch.x, touch.y, TOUCH_HIT_SLOP)) return false;
         phase_ = Phase::Games;
         host.answerGive(give);
-        if (give) tickGame(host, *app);
+        /* Given, and not turned over: the cable may have given it meanwhile. */
+        if (give) tickGame(host, *app, true);
     } else {
         phase_ = Phase::Games;
     }

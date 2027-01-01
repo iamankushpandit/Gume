@@ -224,10 +224,10 @@ bool SetupScreen::playerCell(GameHost& host, uint8_t i, Cell& out) {
     return true;
 }
 
-/* A game's tick turned over, or the question first (wasm/CardSign.h). */
-void SetupScreen::tickGame(GameHost& host, const AppDefinition& app) {
+/* A game given to the player or taken back, or the question first
+ * (wasm/CardSign.h). */
+void SetupScreen::tickGame(GameHost& host, const AppDefinition& app, bool give) {
     Board& board = host.board();
-    const bool give = !board.gameVisibleFor(app.visibilityKey(), player_, app.defaultVisible());
     const Giving may = give ? host.mayGive(app) : Giving::Yes;
     if (may == Giving::Ask) {
         show(Pane::Give);
@@ -293,14 +293,16 @@ void SetupScreen::playerPress(GameHost& host, uint8_t i) {
             }
             ticked_ = i;
             tickedPage_ = page_;
-            tickGame(host, playerChoosableAt(static_cast<uint8_t>(page_ * perPage + i)));
+            const AppDefinition& app = playerChoosableAt(static_cast<uint8_t>(page_ * perPage + i));
+            tickGame(host, app, !board.gameVisibleFor(app.visibilityKey(), player_, app.defaultVisible()));
             return;
         }
         case Pane::Give: {
             const AppDefinition* app = host.askedToGive();
             host.answerGive(i == 1);
             backToList();
-            if (i == 1 && app != nullptr) tickGame(host, *app);
+            /* Given, and not turned over: the cable may have given it meanwhile. */
+            if (i == 1 && app != nullptr) tickGame(host, *app, true);
             return;
         }
         default:

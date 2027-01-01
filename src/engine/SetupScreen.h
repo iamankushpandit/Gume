@@ -244,7 +244,7 @@ private:
     void playerWords(GameHost& host, Words& out);
     bool playerCell(GameHost& host, uint8_t i, Cell& out);
     void playerPress(GameHost& host, uint8_t i);
-    void tickGame(GameHost& host, const AppDefinition& app);
+    void tickGame(GameHost& host, const AppDefinition& app, bool give);
     void backToList();
 
     /* ---- SetupTour.cpp ---- */

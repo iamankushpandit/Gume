@@ -952,6 +952,19 @@ def asked_run(program, work):
            c.wait(lambda l: "'%s' is not the file that was given: taken back" % new in l, 15, mark) is not None)
     expect("and is not the player's", not mine())
 
+    # Given over the cable while the screen asks: a change from there puts
+    # Profiles back to its players, so nobody can answer after it. The setup
+    # stays at its question, and is tried below.
+    press_last_in_profiles(c, expect, None)
+    said = c.ask("game 1 %s on unsigned" % new)
+    expect("the cable gives it under the question", bool(said) and said.startswith("ok") and mine(), said)
+    c.turn()
+    expect("which is gone then", "Give it" not in c.names() and "Add Player" in c.names(), c.names())
+    c.ask("game 1 %s off" % new)
+    expect("taken back, for what follows", not mine())
+    c.host("@key home 100")
+    c.wait_screen("Launcher")
+
     # ---- Profiles, by the remote's keys ---------------------------------------
     c.host("@key down 120")          # the ring is up from here on
     c.turn()
@@ -1020,6 +1033,8 @@ def asked_run(program, work):
             c.tap("Not now")
             expect("Not now goes back to the same page", "New" in c.names() and new not in given_to_tester(c), c.names())
             c.tap("New")
+            said = c.ask("game 1 %s on unsigned" % new)   # and Give it, pressed after, leaves it given
+            expect("the cable gives it under the question", bool(said) and said.startswith("ok"), said)
             c.tap("Give it")
         else:
             c.host("@key down 120")
