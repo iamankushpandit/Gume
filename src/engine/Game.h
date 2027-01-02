@@ -17,6 +17,7 @@
  * first. BoardConfig.h is the board profile and its checks; no driver. */
 #include "BoardConfig.h"
 #include "engine/AppCapabilities.h"
+#include "engine/Giving.h"
 #include "engine/PlayRecord.h"
 #include "engine/PracticeLog.h"
 #include "hal/Sound.h"
@@ -309,11 +310,19 @@ public:
      * from a card can have no room (CardGrant::roomFor()): its tick would be
      * taken back a moment later, and the runtime has said why in a notice.
      * The administrator's own list has no game from a card in it, on either
-     * screen, so nothing is refused there. */
-    virtual bool mayGive(const AppDefinition& app) {
+     * screen, so nothing is refused there.
+     *
+     * Ask: Braino has not signed it. The screen shows UnsignedCard, and the
+     * press on it goes to answerGive(); after a yes, mayGive() is asked again
+     * and says Yes, once. */
+    virtual Giving mayGive(const AppDefinition& app) {
         (void)app;
-        return true;
+        return Giving::Yes;
     }
+    /* The game that question is about, while its file is still the one asked
+     * about; nullptr when there is none, or the card was changed meanwhile. */
+    virtual const AppDefinition* askedToGive() { return nullptr; }
+    virtual void answerGive(bool yes) { (void)yes; }
     /* The notice a screen with a place of its own for one is to draw there
      * (Game::noticeRect()), or nullptr. On any other screen the runtime puts
      * it in the top bar, and this is nullptr. */

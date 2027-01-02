@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-97.9%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-98.1%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -101,8 +101,8 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 56 |
-| Flash | 3,592,913 / 3,670,016 bytes of the app partition (**97.9%**) |
-| RAM | 98,700 / 327,680 bytes (**30.1%**) |
+| Flash | 3,600,409 / 3,670,016 bytes of the app partition (**98.1%**) |
+| RAM | 98,780 / 327,680 bytes (**30.1%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
 Contribution workflow lives in [CONTRIBUTING.md](CONTRIBUTING.md), alongside
@@ -617,7 +617,7 @@ needs a small program of its own on the board, about 81 KB, and the only way
 to find that room is for the board's image to carry fewer built-in games. So
 the ESP32 images leave out **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
-and the card-game program in, the image is 97.9% of its space. All five games are still listed on those boards:
+and the card-game program in, the image is 98.1% of its space. All five games are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
 says the game is not on this console, that it was removed to optimize it, and
 which consoles it is now available on. US States, the third of the set, stays
@@ -996,6 +996,24 @@ else made, from a microSD card, with nothing installed and no restart:
   pictures or questions in files of its own, `data1.bin` and on, names them in
   its `game.wasm`, so the same approval covers them: with one of them changed
   or missing the game does not start.
+- **A game Braino has not signed asks first.** Before such a game is a
+  player's, the console tells the administrator: Braino has not signed it, give it only if you trust where it came
+  from, it may not run well on this console, and it is at your own risk.
+  *Not now* gives nothing; *Give it* gives it, and while any
+  player has it, that file is given to another without asking. A changed file
+  asks again, and so does one that was taken back from every player. Nothing is
+  blocked, and a player is never asked. Expansions goes on showing the
+  administrator, for each game, *Signed by Braino* or *Not signed by Braino*.
+  No game is signed yet, so today every game from a card asks. A game given
+  before this was added stays with its players, unasked.
+- **What a signature says.** It covers every word of the game's listing, and
+  through the SHA-256 in it the game's file, so neither can be changed
+  afterwards. The console checks it by itself, with the public keys in
+  [`src/wasm/CardKeys.h`](src/wasm/CardKeys.h), and asks nobody on the
+  internet. A game that says Braino signed it and was changed since is not
+  played: *Changed after it was signed. Copy it again.* A signature this
+  version does not know is not an error: the game is *Not signed by Braino*.
+  There is no key yet; two come first, one of them a spare.
 - **A console remembers 32 games given from cards.** One more is refused as
   the administrator ticks it, and a notice says why, until one of them is
   taken back from the players who have it, with its card in the console. A
@@ -1035,7 +1053,8 @@ else made, from a microSD card, with nothing installed and no restart:
   it.
 
 <p>
-  <img src="docs/screens/expansions.png" width="280" alt="Expansions as the administrator sees it: the card's games, each with Plays here in green, Not here in red or Waiting in yellow, and Prev and Next under the list">
+  <img src="docs/screens/expansions.png" width="280" alt="Expansions as the administrator sees it: the card's games, each with Plays here in green, Not here in red or Waiting in yellow, with Not signed by Braino under its name, and Prev and Next under the list">
+  <img src="docs/screens/give-card-game.png" width="280" alt="Profiles asks before Tap Square is given: not signed by Braino, give it only if you trust where it came from, it may not run well on this console, at your own risk; Not now and Give it">
   <img src="docs/screens/about-cards.png" width="280" alt="About's page on games from a card: somebody else's program, run shut in; how many are in; on a board, that Wi-Fi is off while one is open; what it cannot reach">
 </p>
 
@@ -1460,7 +1479,8 @@ how far along it is:
    science, Puzzles, Board games), or one by one. Scores, About, Nearby and
    Profiles can be given to a player there too. A game from a card is given
    one by one only, by its name, because giving it is also the
-   administrator's approval of that game. With the card in, its games are in
+   administrator's approval of that game, and one that Braino has not signed
+   asks first. With the card in, its games are in
    that list from the first setup on;
 8. nearby play, which uses Bluetooth and stays off unless it is switched on.
    Switched on, the next question offers to name the consoles in the room
@@ -2711,6 +2731,7 @@ the list does not have:
 | `bblanchon/ArduinoJson` | Optional SD content configs | Every build |
 | `h2zero/NimBLE-Arduino` | BLE beacon -- ~130 KB for host plus controller, with the parts that connect left out, against several times that for the core's Bluedroid stack | ESP32 images |
 | [`map-n-flag`](https://github.com/iamankushpandit/map-n-flag) | Flag, outline and ASL hand artwork | Every build |
+| [`Mbed TLS`](https://github.com/Mbed-TLS/mbedtls) 3.6.7 | Checks whether a game from a card is signed by Braino, and nothing else | The Linux card images (Buildroot's own, which curl uses too), the Android build, and a PC build with card games. The ESP32 has the 2.28.7 of its platform |
 | [`wasm3`](https://github.com/wasm3/wasm3) | Games from a card: the WebAssembly interpreter that runs them | Every ESP32 product image, the Linux card images, the Android build, and a PC build that asks for it |
 | `stb_truetype` | Draws the font on the PC, handheld and Android builds | Linux and Android builds |
 | `flag-icons` | The country flags, drawn large | Linux and Android builds |
@@ -2897,7 +2918,7 @@ PIN: after `unlock <PIN>`,
 | Settings | `set <key> <value>` for every setting the Settings and Wi-Fi screens offer: theme, language, brightness, layout, flip, letters, unplayable (`dimmed` or `hidden`; only where a game is not played), sound, volume, sound_set (not on the ESP32 boards), saver, saver_style, sleep, idle, wakelock, deep_sleep (only where the device can suspend), kiosk (only on Android), light, beacon, nearby, ntp, ntp_hours, timezone |
 | Wi-Fi | `wifi "<network>" "<password>"`, `wifi clear` |
 | Players | `profiles` (list), `profile-add "<name>"`, `profile-rename <slot> "<name>"`, `profile-remove <slot>`. `err limit`: the storage did not take the change, and the players are who they were |
-| Games per player | `games` (every game id), `games <slot>` (which are switched off), `game <slot\|all> <game-id> on\|off`. A game from a card is given only as Profiles gives one. `err refused`: the console refuses the game, cannot tell its id from another's, or finds it new while the administrator is not the player using the console. `err limit`: 32 games from cards are given already, or the storage has no room to keep its approval, and nothing is ticked; or, for the profile it names, the storage did not take the change |
+| Games per player | `games` (every game id), `games <slot>` (which are switched off), `game <slot\|all> <game-id> on\|off`. A game from a card is given only as Profiles gives one. `err unsigned`: Braino has not signed it and this file was never given before; the answer says what the administrator answers for, and adding the word `unsigned` after `on` gives it. `games <slot>` names the player's unsigned ones. `err refused`: the console refuses the game, cannot tell its id from another's, or finds it new while the administrator is not the player using the console. `err limit`: 32 games from cards are given already, or the storage has no room to keep its approval, and nothing is ticked; or, for the profile it names, the storage did not take the change |
 | A player's look | `look <slot>` (their theme and saver, or `console`), `look <slot> theme <name>`, `look <slot> saver <key>`, `look <slot> console` (back to the console's). Not for the administrator or Guest, who see the console's |
 | A notice | `notice "<words>"` shows the words as a [notice](#notices) for six seconds, to look at one on a panel; `notice ""` takes it down |
 | Levels | `level <game-id>` (the level the player in use has reached in that game; 0 if never set), `level <game-id> <1-63>` (put them on that level), `level <game-id>:<track> [<level>]` for a game that keeps more than one, tracks 0-3 |
@@ -3304,6 +3325,10 @@ src/
   wasm/                 games from a card: WebAssembly games run by wasm3
                         (GUME_CARD_GAMES) -- see docs/WASM_SPIKE.md
     CardGame.h          a card game's folder and its listing (pure, host-tested)
+    CardSign.h          who signed a card game, and what the administrator is
+                        told of one Braino has not signed (pure, host-tested)
+    CardKeys.h          the public keys a signed card game is checked with
+    SignCheck.cpp       does a signature hold: Mbed TLS, on every platform
     CardLook.h          when an ESP32 board lists its card again (pure, host-tested)
     WasmShelf.cpp       the card's games as launcher tiles
     ExpansionsApp.cpp   Expansions: what the card brought, and whether it plays here
@@ -3614,6 +3639,7 @@ them; it licenses *this* work. The libraries, and who holds each:
 | [map-n-flag](https://github.com/iamankushpandit/map-n-flag) | pinned commit | iamankushpandit | MIT |
 | [NimBLE-Arduino](https://github.com/h2zero/NimBLE-Arduino) | 1.4.3 | h2zero; the NimBLE stack it carries, the Apache Software Foundation | Apache-2.0, which is GPLv3-compatible |
 | [wasm3](https://github.com/wasm3/wasm3) | 0.5.0 | Steven Massey, Volodymyr Shymanskyy | MIT |
+| [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) (Linux and Android; the ESP32's own is below) | 3.6.7 | the Mbed TLS Contributors | Apache-2.0 or GPL-2.0-or-later, at your choice |
 | [stb_truetype](https://github.com/nothings/stb) (Linux and Android) | 1.26 | Sean Barrett | Public domain or MIT, at your choice |
 | [flag-icons](https://github.com/lipis/flag-icons) (its flags, Linux and Android) | 293bf30c | Panayiotis Lipiridis | MIT |
 | [curl](https://curl.se) (Android) | 8.11.1 | Daniel Stenberg, and the curl contributors | curl, an MIT-style licence |

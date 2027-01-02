@@ -202,6 +202,18 @@ LIBRARIES = (
                 "c67aa5c0d77ea831c9a9a025fcbdb69d8241da5d7c673243ae34b1a660afcda2"),),
         texts_from="PlatformIO's wasm3/Wasm3@0.5.0"),
     Library(
+        # The ESP32's is its platform's own, 2.28.7, in ESP32_PARTS below.
+        name="Mbed TLS", version="3.6.7",
+        url="https://github.com/Mbed-TLS/mbedtls",
+        licence="Apache-2.0 or GPL-2.0-or-later",
+        holders=("the Mbed TLS Contributors",),
+        reaches=(LINUX, ANDROID),
+        pio=None, pio_dir=None,
+        buildroot=None, fetch="mbedtls", vendored=None,
+        texts=(("LICENSE",
+                "9b405ef4c89342f5eae1dd828882f931747f71001cfba7d114801039b52ad09b"),),
+        texts_from="LICENSE in mbedtls-3.6.7.tar.bz2, Mbed TLS's own release"),
+    Library(
         name="stb_truetype", version="1.26",
         url="https://github.com/nothings/stb",
         licence="public domain or MIT",

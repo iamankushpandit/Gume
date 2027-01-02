@@ -80,7 +80,8 @@ void doors() {
     const std::string pin = read("src/games/ProfilePin.cpp");
     const std::string ren = read("src/games/ProfileRename.cpp");
     const std::string look = read("src/games/ProfileLook.cpp");
-    CHECK(!app.empty() && !draw.empty() && !pin.empty() && !ren.empty() && !look.empty(),
+    const std::string give = read("src/games/ProfileGive.cpp");
+    CHECK(!give.empty() && !app.empty() && !draw.empty() && !pin.empty() && !ren.empty() && !look.empty(),
           "the picker's sources are not where they were (run from the repository's top)");
 
     const std::string pick = body(app, "void ProfileApp::updatePick(");
@@ -95,9 +96,11 @@ void doors() {
           "update() reaches the menu, rename, games or look without asking allowed()");
     CHECK(has(up, "removePlayer") && has(body(app, "bool ProfileApp::mayRemove("), "editAllowed("),
           "Remove does not ask allowed()");
-    const size_t tick = up.find("setGameVisibleFor");
-    CHECK(tick != std::string::npos && up.rfind("editAllowed(", tick) != std::string::npos,
+    const std::string turn = body(give, "void ProfileApp::tickGame(");
+    const size_t tick = turn.find("setGameVisibleFor");
+    CHECK(tick != std::string::npos && turn.rfind("editAllowed(", tick) != std::string::npos,
           "a game's tick changes without asking allowed()");
+    CHECK(!has(app, "setGameVisibleFor"), "a tick is changed past tickGame()");
 
     const std::string accept = body(ren, "void ProfileApp::applyRenameKey(");
     const size_t add = accept.find("addPlayer");

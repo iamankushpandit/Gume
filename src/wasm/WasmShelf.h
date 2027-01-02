@@ -31,6 +31,7 @@
 #include <stdint.h>
 
 #include "engine/AppRegistry.h"
+#include "wasm/CardSign.h"
 #include "wasm/WasmFiles.h"
 
 namespace WasmShelf {
@@ -63,7 +64,7 @@ uint8_t needsOf(const AppDefinition& app);
 /* Why it is not to be run at all, in English, or nullptr: its listing was
  * refused (CardGame::why()), or its name is a game's already here -- the
  * console's own, or another from a card. */
-const char* refusalOf(const AppDefinition& app);
+const char* refusalOf(const AppDefinition& app, bool administrator = true);
 /* Whether its place in a player's list is another game's: it has the name of
  * one, or shares the 14 bits of it that a list keeps. Ticking it, or
  * unticking it, would do so for the other game. */
@@ -134,6 +135,14 @@ const AppDefinition& givableAt(uint8_t i);
  * console's `game`. And why not, in English, for the log and that console. */
 CardGrant::Room roomFor(const AppDefinition& app);
 const char* whyNoRoom(CardGrant::Room room);
+/* Who signed it (CardSign.h), and so whether a tick gives it now or the
+ * administrator is asked first: CardGrant::giving(), Yes for anything that is
+ * no game from a card. askAbout() notes the game and its file as the one being
+ * asked about; stillAbout() is whether the file here is still that one. */
+CardSign::Mark markOf(const AppDefinition& app);
+Giving giving(const AppDefinition& app, const CardGrant::Told& told);
+void askAbout(const AppDefinition& app, CardGrant::Told& told);
+bool stillAbout(const AppDefinition& app, const CardGrant::Told& told);
 /* For the administrator's Expansions: a game with no approval that holds
  * -- one nobody was given, or whose file changed since -- waits for the
  * administrator. */

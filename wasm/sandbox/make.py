@@ -38,9 +38,12 @@ says. twin_of() finds an id a player's games list cannot tell from another's
 wasm/sandbox/check.py runs them on the PC build.
 """
 
+import ctypes
 import hashlib
 import os
+import shutil
 import sys
+import tempfile
 
 
 def leb(n):
@@ -231,20 +234,41 @@ def teller(data):
     return wasm + section(0, name("braino.files") + hashlib.sha256(data).digest())
 
 
+def put(apps, gid, files):
+    """A game's folder with these files ({name: bytes}) and what it had in
+    saves/, put in place in one step: a console that looks at the card finds
+    the game as it was or the new one whole, as on a card taken out and
+    changed elsewhere. Linux alone has the call for it."""
+    d = os.path.join(apps, gid)
+    new = tempfile.mkdtemp(prefix="new-", dir=os.path.dirname(os.path.abspath(apps)))
+    os.chmod(new, 0o755)
+    for name, data in files.items():
+        with open(os.path.join(new, name), "wb") as f:
+            f.write(data)
+    if os.path.isdir(os.path.join(d, "saves")):
+        shutil.copytree(os.path.join(d, "saves"), os.path.join(new, "saves"))
+    else:
+        os.makedirs(os.path.join(new, "saves"))
+    if not os.path.isdir(d):
+        os.makedirs(apps, exist_ok=True)
+        os.rename(new, d)
+        return
+    here, exchange = -100, 2    # AT_FDCWD, RENAME_EXCHANGE
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.renameat2(here, os.fsencode(new), here, os.fsencode(d), exchange) != 0:
+        raise OSError(ctypes.get_errno(), "the folder could not be put in place", d)
+    shutil.rmtree(new)
+
+
 def game(apps, gid, title, wasm, needs=None, sha256=None):
     """A game's folder as a card holds it. `sha256` is what its listing says
     of its file: the truth, unless another is given."""
-    d = os.path.join(apps, gid)
-    os.makedirs(os.path.join(d, "saves"), exist_ok=True)
-    with open(os.path.join(d, "game.wasm"), "wb") as f:
-        f.write(wasm)
     listing = ("format = 1\napi = 1\nid = %s\ntitle = %s\nsubtitle = It tries to get out.\n"
                "blurb = A bench for the sandbox's edges.\n" % (gid, title))
     if needs:
         listing += "needs = %s\n" % needs
     listing += "sha256 = %s\n" % (sha256 or hashlib.sha256(wasm).hexdigest())
-    with open(os.path.join(d, "game.txt"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(listing)
+    put(apps, gid, {"game.wasm": wasm, "game.txt": listing.encode()})
 
 
 # src/hal/GameVisibility.h: ID_BITS and keyOf(), the 14-bit FNV-1a fold of a

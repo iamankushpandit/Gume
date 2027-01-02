@@ -143,7 +143,10 @@ def fetched():
             text = handle.read()
         for match in re.finditer(r"FetchContent_Declare\(\s*(\w+)([^)]*)\)",
                                  text):
-            tag = re.search(r"\bGIT_TAG\s+(\S+)", match.group(2))
+            # A commit or tag, or a release's archive pinned by its hash.
+            tag = (re.search(r"\bGIT_TAG\s+(\S+)", match.group(2))
+                   or re.search(r"\bURL\s+\S+?-(\d[\d.]*\d)\.tar\.\w+\s+URL_HASH\s+SHA256=[0-9a-f]{64}",
+                                match.group(2)))
             found[match.group(1)] = tag.group(1) if tag else None
     return found
 

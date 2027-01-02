@@ -166,7 +166,7 @@ class Console:
         self.send("@open wake-none")   # reads the apps folder; no such game
         self.wait("[host] @open", 30)
         for gid in ids:                # and so approves the file it has now
-            self.send("game 1 %s on" % gid)
+            self.send("game 1 %s on unsigned" % gid)
             said = self.reply()
             if not said or not said.startswith("ok"):
                 self.problems.append("%s: not given to the player (%s)" % (gid, said))

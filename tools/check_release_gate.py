@@ -139,6 +139,7 @@ import sys
 
 import live_site
 import pc_tests
+import card_sign  # noqa: E402
 import release_ready  # the one switch for the game maker
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -725,6 +726,7 @@ HELD_TESTS = (
     ("cards", "wasm/sandbox/fifty.py", "{apps}/tapsquare"),
     ("cards", "wasm/stuck/check.py", ""),
     ("cards", "wasm/stuck/no_memory.py", ""),
+    ("cards", "tools/check_card_sign.py", "--against"),
 )
 
 
@@ -917,6 +919,24 @@ def check_maker_words(problems):
                         "notes are lifted from it" % version)
 
 
+def check_signed_games(problems):
+    """REQUIRE_SIGNED_CARD_GAMES is obeyed where the games are packed, and is
+    not on before there is a key to sign with."""
+    if not re.search(r"^\s+if why and release_ready\.REQUIRE_SIGNED_CARD_GAMES:\n\s+problems\.append\(",
+                     read("tools", "pack_card_games.py"), re.M):
+        problems.append("tools/pack_card_games.py: a card game with no signature is packed whatever "
+                        "REQUIRE_SIGNED_CARD_GAMES in tools/release_ready.py says")
+    if release_ready.REQUIRE_SIGNED_CARD_GAMES:
+        try:
+            signs = [n for n, (retired, _) in card_sign.keys(read("src", "wasm", "CardKeys.h")).items() if not retired]
+        except card_sign.SignError as why:
+            signs = [str(why)]
+            problems.append(str(why))
+        if not signs:
+            problems.append("tools/release_ready.py: REQUIRE_SIGNED_CARD_GAMES is on, and src/wasm/CardKeys.h "
+                            "has no key, so no release could ship a card game")
+
+
 def names_game_maker(version):
     """How often a version's CHANGELOG section says "game maker"."""
     section = re.search(r"^## %s\b.*?\n(.*?)(?=^## |\Z)" % re.escape(version),
@@ -1047,6 +1067,7 @@ def main():
     problems = flow_problems()
     check_pc_tests(problems)
     check_maker_words(problems)
+    check_signed_games(problems)
     tried = 0
     if not problems:
         tried, missed = notices()

@@ -156,6 +156,15 @@ void ProfileApp::drawTitleWords(GameHost& host) {
         tft.drawString(board.shownProfileName(menuFor_), mid, 8, Ui::Type::Display);
     } else if (phase_ == Phase::Look) {
         tft.drawString(board.profileName(menuFor_), mid, 8, Ui::Type::Display);
+    } else if (phase_ == Phase::Give) {
+        /* The maker's own word, drawn as written. */
+        const AppDefinition* app = host.askedToGive();
+        const char* name = app != nullptr ? app->title() : "";
+        const int16_t room = static_cast<int16_t>(tft.width() - 16);
+        const uint8_t type = tft.textWidth(name, Ui::Type::Display) <= room ? Ui::Type::Display : Ui::Type::Text;
+        char shown[64];
+        Ui::fitInto(tft, name, shown, sizeof(shown), room, type);
+        tft.drawString(shown, mid, 8, type);
     } else if (phase_ == Phase::PinEntry) {
         tft.drawString(tr("Enter Admin PIN"), mid, 6, Ui::Type::Text);
     } else {
@@ -189,6 +198,8 @@ void ProfileApp::drawTitle(GameHost& host) {
         box[0] = Rect{x, 0, static_cast<int16_t>(W - x), 28};
     } else if (phase_ == Phase::Rename) {
         box[0] = Rect{0, 0, W, 27};
+    } else if (phase_ == Phase::Give) {
+        box[0] = Rect{0, 0, W, 36};
     } else {
         const Rect back = gamesBackRect(W);
         const int16_t under = static_cast<int16_t>(back.y + back.h + Ui::BUTTON_SHADOW_DY);
@@ -475,7 +486,10 @@ void ProfileApp::nameNextStop(int16_t W, int16_t H) {
             to = keypad_.hidden() ? Ui::Typing::acceptRect(W, H) : keyRect(0, 0, W, H);
             break;
         case Phase::Games:
-            to = gameCheckRect(0, W);
+            to = gameCheckRect(from == Phase::Give ? tickedRow_ : 0, W);
+            break;
+        case Phase::Give:
+            to = giveRect(false, W, H);      // Not now: the one that changes nothing
             break;
         case Phase::Look:
             to = lookArrowRect(0, true, W, H);
@@ -511,6 +525,11 @@ void ProfileApp::renderDynamic(GameHost& host) {
     Ui::clearBoardStops();
     if (phase_ == Phase::GuestNote) {
         renderGuestNote(host);
+        return;
+    }
+
+    if (phase_ == Phase::Give) {
+        renderGive(host);
         return;
     }
 

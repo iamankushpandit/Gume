@@ -119,6 +119,9 @@ TESTS = [test for build, extra in ((PLAIN, POSE), (CARDS, APPS)) for test in (
     # seconds and the console go home and still answer. This is the one test
     # that wasm3 was really patched (tools/wasm3_patch.py).
     ("stuck", CARDS, 1, "wasm/stuck/check.py", "{braino} {out}"),
+    # Whether a card game's signature holds, asked of the console's own code
+    # and its own Mbed TLS: every way of spoiling a signed listing.
+    ("signatures", CARDS, 1, "tools/check_card_sign.py", "--against {braino_dir}/sign_check"),
     # A game that runs out of memory at any point of loading: the PC build has
     # memory for every game, so wasm3 is built again with one that can fail.
     ("no-memory", CARDS, 1, "wasm/stuck/no_memory.py", "{braino} {out}"),
@@ -153,6 +156,8 @@ ALSO = {
     "trace": ("consoles", "player-games"),
     "cursive": ("consoles", "player-games"),
     "crossword": ("consoles",),
+    # Up while a card is changed, since nobody looks at the card from a game.
+    "maze": ("sandbox",),
 }
 
 
@@ -233,7 +238,7 @@ def main():
             print(line, flush=True)
 
     with tempfile.TemporaryDirectory(prefix="braino-tests-") as out:
-        tests = [Test(name, [script] + [word.format(braino=os.path.abspath(args.binary), games=args.games,
+        tests = [Test(name, [script] + [word.format(braino=os.path.abspath(args.binary), braino_dir=os.path.dirname(os.path.abspath(args.binary)), games=args.games,
                                                     out=os.path.join(out, name + str(turn)),
                                                     apps=os.path.abspath(args.apps or "")) for word in given.split()])
                  for turn in range(args.repeat)

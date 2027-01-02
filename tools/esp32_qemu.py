@@ -825,6 +825,59 @@ STORAGE_RESERVE = 8
 STORAGE_RECORDS = 80
 
 
+# The most of the card watcher's 6 KB stack (WasmFilesEsp32.cpp) that checking
+# a signature may take: the listing it was read from lies on that stack too.
+SIGNATURE_STACK = 3072
+
+
+def check_signature(port):
+    """A card game's signature checked on the ESP32's own Mbed TLS, and what
+    that takes (QemuSign.cpp)."""
+    # The first time, the chip's own big-number unit is given its lock, which
+    # stays; after that a check gives back all it took.
+    first = None
+    for _ in range(3):
+        said = port.files("signature")
+        cost = {name: int(value) for name, value in (word.split("=") for word in said[2:])}
+        if said[:2] != ["1", "0"]:
+            fail("a good signature was said to be %s and a changed one %s" % tuple(said[:2]))
+        first = cost["left"] if first is None else first
+    if cost["left"] != 0 or first > 512:
+        fail("checking a signature kept %d bytes of heap the first time and %d the third" % (first, cost["left"]))
+    if cost["stack"] > SIGNATURE_STACK:
+        fail("checking a signature takes %d bytes of stack, and the card watcher has %d for it"
+             % (cost["stack"], SIGNATURE_STACK))
+    say("PASS: a signature is checked, and a changed one refused: %d bytes of heap while it does, "
+        "%d kept after the first and none after that, %d of stack, %d ms in QEMU"
+        % (cost["heap"], first, cost["stack"], cost["ms"]))
+
+    # CardSign::Held: 0 no, 1 yes, 2 not known. Only the library saying that it
+    # does not match may be a no; no memory, and a key of ours that is none, not.
+    said = port.files("signature range")
+    if said != ["0", "0", "0", "0", "2"]:
+        fail("r and s out of range and a broken key were said to be %s" % " ".join(said))
+    said = port.files("signature memory 0")
+    of = int(said[2].split("=")[1])
+    if said[:2] != ["1", "1"] or of < 1:
+        fail("a good signature, its allocations counted, was said to be %s" % " ".join(said))
+    # Thousands are for numbers; the few that are not, the random source's the
+    # library seeds among them, each have an error of their own.
+    other = {int(at) for at in said[3].split("=")[1].split(",")} if len(said) > 3 else set()
+    if not other:
+        fail("no allocation but for numbers was found, so the random source's is not tried")
+    tried = sorted(set(range(1, min(of, 40) + 1)) | set(range(1, of + 1, max(1, of // 20))) | {of} | other)
+    unknown = 0
+    for at in tried:
+        said = port.files("signature memory %d" % at)
+        if "0" in said[:2]:
+            fail("a good signature was called changed with no memory for allocation %d of %d" % (at, of))
+        unknown += said[:2].count("2")
+    if not unknown:
+        fail("memory never ran out, so nothing was tried")
+    say("PASS: a signature is never called changed for want of memory: %d of its %d allocations failed in turn, "
+        "%d answers of %d were 'not known'" % (len(tried), of, unknown, 2 * len(tried)))
+
+
 def check_storage(binary, image):
     """Fill the data storage of the console, and write once more."""
     work = tempfile.mkdtemp(prefix="esp32-qemu-")
@@ -902,6 +955,7 @@ def check_storage(binary, image):
         record("p0-first", "kept")
         ask(run, "identify", IDENTIFY, "identify")
         say("PASS: the record whose successor was cut short is whole still")
+        check_signature(port)
         return True
     except Failed as why:
         say("FAIL: %s" % why)

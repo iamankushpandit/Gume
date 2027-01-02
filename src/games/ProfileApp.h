@@ -84,7 +84,7 @@ public:
     uint8_t theme(Board& board) const;
 
 private:
-    enum class Phase : uint8_t { Pick, Menu, Rename, Games, PinEntry, Look, GuestNote };
+    enum class Phase : uint8_t { Pick, Menu, Rename, Games, PinEntry, Look, GuestNote, Give };
 
     /* What a successful PIN entry should do. Both routes into the admin
      * profile are gated: switching to it, and opening its Edit menu (which
@@ -136,6 +136,14 @@ private:
     void renderGuestNote(GameHost& host);
     bool guestTold_ = false;
     uint8_t noteLines_ = 1;    // the lines the note about Guest last drew its sentence in
+
+    /* Ticking a game for the player, and the question before one from a card
+     * that Braino has not signed (ProfileGive.cpp). */
+    void tickGame(GameHost& host, const AppDefinition& app, bool show);
+    bool updateGive(GameHost& host, const TouchPoint& touch);
+    void renderGive(GameHost& host);
+    Rect giveRect(bool give, int16_t screenW, int16_t screenH) const;
+    uint8_t tickedRow_ = 0;    // where the selector goes back to
 
     void beginPinEntry(uint8_t profile, PinPurpose purpose);
     void appendPinDigit(uint8_t digit);

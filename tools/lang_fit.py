@@ -278,6 +278,17 @@ named("the middle of the tour's card", 1, 48, "End tour")
 # parser leaves out, and its title is ExpansionsApp.h's.
 named("a launcher tile", 2, 78, "Expansions")
 named("a launcher tile held upright", 1, 85, "Games from a card.", lines=2)
+# A game from a card that Braino has not signed: the question before it is
+# given (ProfileGive.cpp, and the setup's, with room for five lines lying down
+# and more upright), and what stays under its name in Expansions.
+UNSIGNED = ("Not signed by Braino. Give it only if you trust where it came from. "
+            "It may not run well on this console. You do this at your own risk.")
+named("the question about a game not signed", 2, 304, UNSIGNED, lines=5)
+named("the question about a game not signed, held upright", 2, UPRIGHT - 16, UNSIGNED, lines=7)
+named("the answers under it, held upright", 2, (UPRIGHT - 24) // 2 - 8, "Not now", "Give it")
+named("the line under a game in Expansions", 2, UPRIGHT - 32, "Signed by Braino", "Not signed by Braino",
+      "Changed after it was signed")
+named("the count on About's page about cards", 1, WIDE, "Now: %u from a card, %u waiting, %u not signed")
 # Its narrowest place, the launcher's page number's on a panel 320 wide, less
 # the bell (NoticePlace.h, Ui::drawNoticeBox()).
 named("a notice", 1, 114, "Battery empty - plug in the charger", "Battery low - time to charge",

@@ -118,6 +118,17 @@ if(BRAINO_TEST_HOOKS)
     message(FATAL_ERROR "BRAINO_TEST_HOOKS is for a PC test build; a cross-compiled build is an image somebody is given")
   endif()
   target_compile_definitions(braino PRIVATE GUME_HOST_TEST_HOOKS=1)
+  # A list of keys with one everybody has, so that a signed game can be tried,
+  # and the check of a signature on its own (test/host/keys/, sign_check.cpp).
+  if(BRAINO_CARD_GAMES)
+    target_include_directories(braino BEFORE PRIVATE "${REPO_ROOT}/test/host/keys")
+    add_executable(sign_check "${REPO_ROOT}/test/host/sign_check.cpp" "${REPO_ROOT}/src/wasm/SignCheck.cpp"
+      "${CMAKE_CURRENT_SOURCE_DIR}/src/HostSha256.cpp" ${BRAINO_MBEDTLS_SOURCES})
+    target_include_directories(sign_check PRIVATE "${REPO_ROOT}/test/host/keys" "${CMAKE_CURRENT_SOURCE_DIR}/shim" "${REPO_ROOT}/src"
+      "${REPO_ROOT}/include")
+    target_compile_definitions(sign_check PRIVATE GUME_CARD_GAMES=1)
+    target_link_options(sign_check PRIVATE -Wl,--wrap=calloc)   # memory that runs out, on purpose
+  endif()
   message(STATUS "Braino: a test build, which reads the variables a test sets -- never an image")
 endif()
 

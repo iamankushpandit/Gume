@@ -27,6 +27,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "engine/Giving.h"
 #include "hal/GameVisibility.h"
 #include "wasm/CardGame.h"
 
@@ -172,6 +173,35 @@ struct Given {
  * ticked (roomFor()). */
 constexpr uint8_t HASH_BYTES = 32;
 
+/* THE FILE THE ADMINISTRATOR IS BEING ASKED ABOUT, and their yes. The card
+ * can be changed while the question is up, and the shelf puts another game in
+ * the same place, so the question and its answer are kept with the game's
+ * name and its file's SHA-256: a yes is good for that file and no other, and
+ * for one tick. RAM alone; the approval is what is stored. */
+class Told {
+  public:
+    void ask(const char* id, const uint8_t* hash) {
+        *this = Told();
+        if (hash == nullptr || !copyId(id, id_)) return;
+        memcpy(hash_, hash, HASH_BYTES);
+        asked_ = true;
+    }
+    void answer(bool yes) {
+        if (yes && asked_) yes_ = true;
+        else *this = Told();
+    }
+    const char* id() const { return asked_ ? id_ : ""; }
+    bool about(const char* id, const uint8_t* hash) const {
+        return asked_ && id != nullptr && hash != nullptr && sameId(id, id_) && memcmp(hash, hash_, HASH_BYTES) == 0;
+    }
+    bool yes(const char* id, const uint8_t* hash) const { return yes_ && about(id, hash); }
+
+  private:
+    bool asked_ = false, yes_ = false;
+    char id_[ID_BYTES] = {};
+    uint8_t hash_[HASH_BYTES] = {};
+};
+
 enum class Seal : uint8_t {
     None,       // no approval is kept for it
     Before,     // approved before approvals covered the file: see Approvals::upgrade()
@@ -212,6 +242,18 @@ constexpr Act settle(Who who, bool given, bool seenUngiven, bool approvable, Sea
 enum class Room : uint8_t { Yes, Full, NoStorage };
 constexpr Room roomFor(bool approved, bool kept, uint8_t places) {
     return approved ? Room::Yes : !kept ? Room::NoStorage : places == 0 ? Room::Full : Room::Yes;
+}
+
+/* WHETHER A TICK GIVES THE GAME NOW, OR THE ADMINISTRATOR IS ASKED FIRST
+ * (CardSign.h). Every door that ticks a game from a card asks this one: both
+ * games lists through GameHost::mayGive(), and the serial console's `game`.
+ *
+ * The approval is what remembers the answer: a file approved already, before
+ * this question existed included, is given to another player without it. A
+ * changed file is not approved, and nor is one taken back from every player
+ * (Approvals::keepOnly()), so both ask again. `told`: the administrator has just said yes to this file (Told). */
+constexpr Giving giving(Room room, bool approved, bool isSigned, bool told) {
+    return room != Room::Yes ? Giving::No : approved || isSigned || told ? Giving::Yes : Giving::Ask;
 }
 
 /* Whether 64 lower-case hex digits (a listing's sha256) name `hash`. */

@@ -316,7 +316,7 @@ def as_player(console, game_id, timeout=20):
     # has, the console does not know the game's id.
     end = time.time() + timeout
     while True:
-        reply = console.command("game %d %s on" % (slot, game_id)) or ""
+        reply = console.command("game %d %s on unsigned" % (slot, game_id)) or ""
         if reply.startswith("ok"):
             return slot, None
         if time.time() > end or "unknown game id" not in reply:

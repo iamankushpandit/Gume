@@ -98,7 +98,7 @@ namespace {
 constexpr size_t LINE_CAP = 128;             // `wifi "<32>" "<63>"` fits
 constexpr int CONSOLE_BYTES_PER_FRAME = 64;
 constexpr size_t CONSOLE_REPLY_CAP = 1024;    // `power`, the longest reply, in one write (ConsoleReply.h)
-constexpr size_t MAX_ARGS = 4;
+constexpr size_t MAX_ARGS = 5;
 constexpr uint32_t UNLOCK_MS = 120000;
 constexpr size_t SSID_MAX = 32;              // 802.11
 // Not PASS_MAX: POSIX reserves that name for getpass(), and Android's
@@ -158,8 +158,9 @@ const BrainoApp::ConsoleCommand* BrainoApp::consoleTable(size_t& count) {
          APP_CAP_PROFILES, 1, 1, &BrainoApp::cmdProfileRemove},
         {"games", "games [slot]", "every game id; with a slot, the ones that player has off",
          APP_CAP_PROFILES, 0, 1, &BrainoApp::cmdGames},
-        {"game", "game <slot|all> <game-id> on|off", "show or hide a game for a player",
-         APP_CAP_PROFILES, 3, 3, &BrainoApp::cmdGame},
+        {"game", "game <slot|all> <game-id> on|off [unsigned]",
+         "show or hide a game for a player; unsigned gives one from a card that Braino has not signed",
+         APP_CAP_PROFILES, 3, 4, &BrainoApp::cmdGame},
         {"look", "look <slot> [theme|saver <name>|console]",
          "a player's own theme and saver; console for the console's",
          APP_CAP_PROFILES, 1, 3, &BrainoApp::cmdLook},
@@ -313,6 +314,11 @@ void BrainoApp::cmdUnlock(int, char** argv, Print& out) {
     tries.wrong(now);
     out.println("err pin wrong PIN");
 }
+
+#if GUME_CARD_GAMES
+/* For a row that answers anybody and says more to the administrator. */
+bool BrainoApp::cableUnlocked() { return unlocked && before(millis(), unlockedUntilMs); }
+#endif
 
 void BrainoApp::cmdLock(int, char**, Print& out) {
     unlocked = false;

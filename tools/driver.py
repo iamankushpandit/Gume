@@ -103,7 +103,7 @@ JOINED = re.compile(r'^\[.*[^=]"((?:ok|err) .*)$')
 
 # What ends a run wherever it is said: a sanitizer's report, a C++ program's
 # last words, a chip's.
-TROUBLE = ("ERROR: AddressSanitizer", "runtime error:", "pure virtual", "terminate called",
+TROUBLE = ("THE CHECK DOES NOT WORK", "ERROR: AddressSanitizer", "runtime error:", "pure virtual", "terminate called",
            "Guru Meditation", "abort() was called")
 
 

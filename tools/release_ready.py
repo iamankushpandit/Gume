@@ -68,6 +68,17 @@ PI_CARDS_FROM = (5, 16, 0)
 # (MAKER_WORDS there); change them in the commit that changes this.
 PUBLISH_GAME_MAKER = False
 
+# Whether a release's card games must be signed by Braino (src/wasm/CardSign.h).
+#
+# THE ONE SWITCH. False: a game is packed unsigned, as all are today, because
+# no key has been made. True: tools/pack_card_games.py, which release.yml
+# runs, packs nothing that has no signature that holds. The signing is done
+# by hand on the maintainer's computer (tools/card_sign.py), never in a
+# workflow: what is packed is the signed listing kept beside the game's
+# source, wasm/<id>/game.signed.txt, and it has to name the very file built.
+# check_release_gate.py refuses True while src/wasm/CardKeys.h has no key.
+REQUIRE_SIGNED_CARD_GAMES = False
+
 
 def app_version():
     """BRAINO_VERSION, as include/AppVersion.h states it."""

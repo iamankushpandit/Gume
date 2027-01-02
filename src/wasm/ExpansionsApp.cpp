@@ -25,22 +25,28 @@ namespace {
 
 constexpr int16_t MARGIN = 8;
 constexpr int16_t LIST_Y = TOP_BAR_HEIGHT + 6;
-constexpr int16_t ROW_H = 30;
 constexpr int16_t ROW_GAP = 4;
 constexpr int16_t PAGER_H = 26;
 constexpr int16_t PAGER_W = 74;
 constexpr int16_t STATE_W = 96;
 
+/* Two lines: a game's name, and who signed it. Four to a page on the smallest
+ * panel, and fewer in a language whose lines are taller. */
+int16_t rowH() {
+    const int16_t tall = static_cast<int16_t>(2 * Lang::lineHeight(Ui::Type::Text) + 3);
+    return tall > 37 ? tall : 37;
+}
+
 /* How many rows fit above the pager on a panel this tall. */
 uint8_t rowsPerPage(int16_t h) {
     const int16_t room = static_cast<int16_t>(h - LIST_Y - PAGER_H - 2 * MARGIN);
-    const int16_t n = static_cast<int16_t>((room + ROW_GAP) / (ROW_H + ROW_GAP));
+    const int16_t n = static_cast<int16_t>((room + ROW_GAP) / (rowH() + ROW_GAP));
     return static_cast<uint8_t>(n < 1 ? 1 : n);
 }
 
 Rect rowRect(int16_t w, uint8_t row) {
-    return Rect{MARGIN, static_cast<int16_t>(LIST_Y + row * (ROW_H + ROW_GAP)),
-                static_cast<int16_t>(w - 2 * MARGIN), ROW_H};
+    return Rect{MARGIN, static_cast<int16_t>(LIST_Y + row * (rowH() + ROW_GAP)),
+                static_cast<int16_t>(w - 2 * MARGIN), rowH()};
 }
 
 Rect prevRect(int16_t h) {
@@ -164,8 +170,15 @@ void ExpansionsApp::renderStatic(GameHost& host) {
          * it is drawn as written. */
         tft.setTextColor(Ui::text(), Ui::panel());
         tft.setTextDatum(ML_DATUM);
-        tft.drawString(app.title(),
-                       static_cast<int16_t>(r.x + 8), static_cast<int16_t>(r.y + r.h / 2), 2);
+        /* Who signed it stands under the name for as long as the game is on the
+         * card, and for the administrator alone (CardSign.h). */
+        const int16_t nameY = static_cast<int16_t>(admin ? r.y + r.h / 4 + 1 : r.y + r.h / 2);
+        tft.drawString(app.title(), static_cast<int16_t>(r.x + 8), nameY, 2);
+        if (admin) {
+            tft.setTextColor(Ui::readOn(Ui::muted(), Ui::panel()), Ui::panel());
+            tft.drawString(tr(CardSign::words(WasmShelf::markOf(app))), static_cast<int16_t>(r.x + 8),
+                           static_cast<int16_t>(r.y + 3 * r.h / 4), 2);
+        }
         /* The administrator sees every game the card brought, and which of
          * them wait to be given: a new one, or one whose file changed since
          * it was given (CardGrant::Approvals), which is new again. */
@@ -174,7 +187,7 @@ void ExpansionsApp::renderStatic(GameHost& host) {
         tft.setTextColor(Ui::readOn(!plays ? Ui::error() : waits ? Ui::warning() : Ui::success(), Ui::panel()), Ui::panel());
         tft.setTextDatum(MR_DATUM);
         tft.drawString(!plays ? tr("Not here") : waits ? tr("Waiting") : tr("Plays here"),
-                       static_cast<int16_t>(r.x + r.w - 8), static_cast<int16_t>(r.y + r.h / 2), 2);
+                       static_cast<int16_t>(r.x + r.w - 8), nameY, 2);
         tft.setTextDatum(TL_DATUM);
     }
 

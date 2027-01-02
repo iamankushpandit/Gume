@@ -4739,19 +4739,23 @@ def expansions(games=(("Tap Square", True), ("Runaway", False), ("Spinner", None
     Compatibility screen for that game.
 
     The geometry is that file's constants on the live panel: rows from 6
-    under the top bar, 30 high with 4 between, 8 in from each side, as many
+    under the top bar, 37 high with 4 between, 8 in from each side, as many
     as fit above the pager (four on a 240px panel); the pager 74 by 26, 8 in
     from the bottom corners, with the page between. The titles are the
     examples in wasm/; which ones play is illustrative, and None is a game
-    waiting for the administrator to give it to somebody."""
+    waiting for the administrator to give it to somebody. Who signed it stands
+    under the name for the administrator, and no game is signed today
+    (wasm/CardSign.h)."""
     im, d = blank(); topbar(d, "Expansions")
-    margin, list_y, row_h, gap, pager_h, pager_w = 8, 30 + 6, 30, 4, 26, 74
+    margin, list_y, row_h, gap, pager_h, pager_w = 8, 30 + 6, 37, 4, 26, 74
     per_page = max(1, (H - list_y - pager_h - 2 * margin + gap) // (row_h + gap))
     for row, (title, plays) in enumerate(games[:per_page]):
         x, y, w = margin, list_y + row * (row_h + gap), W - 2 * margin
         d.rounded_rectangle([x, y, x + w - 1, y + row_h - 1], RADIUS, fill=PANEL, outline=OUTLINE)
-        cy = y + row_h / 2 - F2.size / 2 - 1
+        cy = y + row_h // 4 + 1 - F2.size / 2 - 1
         d.text((x + 8, cy), title, font=F2, fill=TEXT)
+        d.text((x + 8, y + 3 * row_h // 4 - F2.size / 2 - 1), "Not signed by Braino", font=F2,
+               fill=read_on(MUTED, PANEL))
         word, ink = {True: ("Plays here", SUCCESS), False: ("Not here", ERROR),
                      None: ("Waiting", WARN)}[plays]
         d.text((x + w - 8 - d.textlength(word, font=F2), cy), word, font=F2,
@@ -4764,6 +4768,32 @@ def expansions(games=(("Tap Square", True), ("Runaway", False), ("Spinner", None
         where = "1/%d" % pages
         d.text((W / 2 - d.textlength(where, font=F2) / 2, py + pager_h / 2 - F2.size / 2 - 1),
                where, font=F2, fill=MUTED)
+    return im
+
+
+def _unsigned():
+    """What is asked before such a game is given: the words in CardSign.h."""
+    source = (ROOT / "src" / "wasm" / "CardSign.h").read_text(encoding="utf-8")
+    said = source[source.index("warning()"):]
+    return "".join(re.findall(r'"([^"]*)"', said[:said.index(";")]))
+
+
+def give_card_game(w=W, h=H):
+    """A tick in Profiles for a game from a card that Braino has not signed:
+    the question before it is given (ProfileGive.cpp). Its name, the words of
+    wasm/CardSign.h a third of the way down the room, and two buttons 34 high,
+    8 from the edges and each other."""
+    im, d = blank(w, h)
+    _centred(d, "Tap Square", w // 2, 21, F4, TEXT)
+    lines = _quiz_wrap(d, _unsigned(), w - 16, F2)
+    by = h - 8 - 34
+    y = 42 + max(0, (by - 8 - 42 - 18 * len(lines)) // 3)
+    for line in lines:
+        _centred(d, line, w // 2, y + 8, F2, TEXT)
+        y += 18
+    bw = (w - 24) // 2
+    button(d, (8, by, bw, 34), "Not now", fill=ACCENT, tc=on_fill(ACCENT))
+    button(d, (16 + bw, by, bw, 34), "Give it", fill=PANEL, tc=TEXT)
     return im
 
 
@@ -8194,7 +8224,7 @@ def about_cards():
     d.text((14, 44), "Games from a card", font=F2, fill=TEXT)
     for y, text, colour in ((74, "Somebody else's program, run shut in.", MUTED),
                             (88, "Only the administrator finds new ones.", MUTED),
-                            (106, "Now: 5 games from a card", TEXT),
+                            (106, "Now: 5 from a card, 1 waiting, 5 not signed", TEXT),
                             (124, "It cannot reach the internet, the settings", MUTED),
                             (138, "or a player's name; Wi-Fi is off while it runs.", MUTED),
                             (156, "Its scores stay on its own card.", MUTED),
@@ -10466,7 +10496,7 @@ def _say(text):
             (ROOT / "src" / "engine" / n).read_text(encoding="utf-8")
             for n in ("SetupScreen.cpp", "SetupDraw.cpp", "SetupSteps.cpp", "SetupEntry.cpp",
                       "SetupPlayers.cpp", "SetupTour.cpp", "GameSubjects.cpp",
-                      "Savers.cpp", "../games/ProfileLook.cpp"))
+                      "Savers.cpp", "../games/ProfileLook.cpp")) + '"%s"' % _unsigned()
     if '"%s"' % text not in _SETUP_SOURCE:
         raise SystemExit("gen_screens.py: the setup no longer says \"%s\"" % text)
     return text
@@ -10880,6 +10910,16 @@ def setup_game_list(w=W, h=H):
     return im
 
 
+def setup_give(w=W, h=H):
+    """One by one: the same question as Profiles asks (give_card_game())."""
+    im, d = _setup_frame(w, h, "Games", 10, leave=False, forward=None)
+    row = _setup_grid(w, h, 1, 0, 2, 0)
+    _setup_words(d, w, row[1], "Tap Square", [_unsigned()], literal=True)
+    _setup_button(d, row, _say("Not now"), "chosen")
+    _setup_button(d, _setup_grid(w, h, 1, 0, 2, 1), _say("Give it"))
+    return im
+
+
 def setup_nearby(w=W, h=H):
     im, d = _setup_frame(w, h, "Nearby play", 11, skip=True)
     row = _setup_grid(w, h, 1, 0, 2, 0)
@@ -11186,6 +11226,7 @@ SETUP_SCREENS = [
     ("setup-games-for", setup_games_for, "First-time setup: whose games"),
     ("setup-games", setup_games, "First-time setup: a player's games, a set at a time"),
     ("setup-game-list", setup_game_list, "First-time setup: a player's games, one by one"),
+    ("setup-give", setup_give, "First-time setup: a game from a card that Braino has not signed"),
     ("setup-nearby", setup_nearby, "First-time setup: nearby play"),
     ("setup-name-nearby", setup_name_nearby, "First-time setup: naming the consoles nearby"),
     ("setup-name-nearby-waiting", setup_name_nearby_waiting,
@@ -11230,6 +11271,8 @@ SETUP_TALL_SCREENS = [(name, _setup_tall(fn), what) for name, fn, what in [
     ("setup-games-for-tall", setup_games_for, "First-time setup: whose games, Tall layout"),
     ("setup-games-tall", setup_games, "First-time setup: a player's games, a set at a time, Tall layout"),
     ("setup-game-list-tall", setup_game_list, "First-time setup: a player's games, one by one, Tall layout"),
+    ("setup-give-tall", setup_give, "First-time setup: a game from a card that Braino has not signed, Tall layout"),
+    ("give-card-game-tall", give_card_game, "Profiles: a game from a card that Braino has not signed, Tall layout"),
     ("setup-nearby-tall", setup_nearby, "First-time setup: nearby play, Tall layout"),
     ("setup-name-nearby-tall", setup_name_nearby,
      "First-time setup: naming the consoles nearby, Tall layout"),
@@ -11292,7 +11335,8 @@ EXTRA_SCREENS = [
     ("math-words", math_words, "Math: a word problem"),
     ("carry-on", carry_on, "Carry on? -- the question on the way back into a game"),
     ("compatibility", compatibility, "Compatibility -- why this console does not play a game"),
-    ("expansions", expansions, "Expansions -- what the card brought, and whether each plays here"),
+    ("expansions", expansions, "Expansions -- what the card brought, whether each plays here and who signed it"),
+    ("give-card-game", give_card_game, "Profiles: asked before a game from a card that Braino has not signed is given"),
     ("search", search, "Search -- type a few letters, open a game from what is found"),
     ("game-splash", game_splash, "A game's splash: its icon, title and subtitle as it opens"),
     ("notice", notice, "A notice: in the title's place in the top bar, over nothing else"),

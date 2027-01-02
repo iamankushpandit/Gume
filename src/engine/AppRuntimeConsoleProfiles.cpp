@@ -246,11 +246,25 @@ void BrainoApp::cmdGames(int argc, char** argv, Print& out) {
             first = false;
         }
     }
+    out.print("\" unsigned=\"");      // of those, the ones Braino has not signed
+    first = true;
+    for (uint8_t i = 0; i < WasmShelf::count(); ++i) {
+        const AppDefinition& app = WasmShelf::at(i);
+        if (WasmShelf::nameTaken(app) || WasmShelf::markOf(app) == CardSign::Mark::Braino) continue;
+        if (!board_.gameVisibleFor(app.visibilityKey(), slot, false)) continue;
+        if (!first) out.print(',');
+        out.print(app.id());
+        first = false;
+    }
 #endif
     out.println('"');
 }
 
-void BrainoApp::cmdGame(int, char** argv, Print& out) {
+namespace {
+bool saysUnsigned(const char* word) { return strcasecmp(word, "unsigned") == 0; }
+}   // namespace
+
+void BrainoApp::cmdGame(int argc, char** argv, Print& out) {
     const uint8_t n = board_.playerCount();
     const bool all = strcasecmp(argv[0], "all") == 0;
     uint8_t slot = 0;
@@ -267,7 +281,12 @@ void BrainoApp::cmdGame(int, char** argv, Print& out) {
     const AppDefinition* app = playableById(argv[1]);
     if (!app) { out.println("err range unknown game id"); return; }
     bool on = false;
-    if (!parseOnOff(argv[2], on)) { out.println("err usage game <slot|all> <game-id> on|off"); return; }
+    /* The word that answers for a game Braino has not signed. */
+    const bool answered = argc > 3 && saysUnsigned(argv[3]);
+    if (!parseOnOff(argv[2], on) || (argc > 3 && !answered)) {
+        out.println("err usage game <slot|all> <game-id> on|off [unsigned]");
+        return;
+    }
     const uint8_t from = all ? 0 : slot;
     const uint8_t to = all ? n : static_cast<uint8_t>(slot + 1);
 #if GUME_CARD_GAMES
@@ -293,6 +312,16 @@ void BrainoApp::cmdGame(int, char** argv, Print& out) {
         const CardGrant::Room room = WasmShelf::roomFor(*app);
         if (gives && room != CardGrant::Room::Yes) {
             out.printf("err limit %s not given: %s\n", app->id(), WasmShelf::whyNoRoom(room));
+            return;
+        }
+        /* What a screen asks with two buttons is asked here with a word. */
+        CardGrant::Told told;
+        WasmShelf::askAbout(*app, told);
+        told.answer(answered);
+        if (gives && WasmShelf::giving(*app, told) != Giving::Yes) {
+            out.printf("err unsigned %s is not signed by Braino. Give it only if you trust where it came from. It may "
+                       "not run well on this console. You do this at your own risk: game %s %s on unsigned\n",
+                       app->id(), argv[0], app->id());
             return;
         }
     }

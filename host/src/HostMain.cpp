@@ -18,6 +18,7 @@
 #include <Arduino.h>
 #include <NimBLEDevice.h>
 #include <mbedtls/sha256.h>
+#include "wasm/SignCheck.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -61,6 +62,28 @@ bool sha256SelfTest() {
     mbedtls_sha256(reinterpret_cast<const unsigned char*>("abc"), 3, out, 0);
     return std::memcmp(out, expected, sizeof(out)) == 0;
 }
+
+#if GUME_CARD_GAMES
+/* The library that checks a card game's signature, tried on RFC 6979's own
+ * example (A.2.5, "sample") and on that with one bit changed: a card image
+ * has Buildroot's copy, Android its own, and each says here that it works.
+ * tools/driver_pi.py and the other platforms' runs look for the line. */
+void signaturesSelfTest() {
+    static const char* const point =
+        "04" "60fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb6"
+        "7903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299";
+    static const char* const signature =
+        "efd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0ea84eaf3716"
+        "f7cb1c942d657c41d436c7a1b6e29f65f3e900dbb9aff4064dc4ab2f843acda8";
+    uint8_t key[65], signedBy[64], hash[32];
+    bool works = CardSign::unhex(point, 130, key, 65) && CardSign::unhex(signature, 128, signedBy, 64);
+    mbedtls_sha256(reinterpret_cast<const unsigned char*>("sample"), 6, hash, 0);
+    works = works && SignCheck::holds(hash, key, signedBy) == CardSign::Held::Yes;
+    hash[31] ^= 1;
+    works = works && SignCheck::holds(hash, key, signedBy) == CardSign::Held::No;
+    std::printf("[host] signatures: %s\n", works ? "the check works" : "THE CHECK DOES NOT WORK");
+}
+#endif
 
 /* "@open <id>" (HostCommands.h): open the app as its tile would, between
  * two of the runtime's frames. openApp() is the launcher's own way in --
@@ -108,6 +131,9 @@ int hostMain(int argc, char** argv) {
         std::fprintf(stderr, "[host] SHA-256 self-test failed\n");
         return 1;
     }
+#if GUME_CARD_GAMES
+    signaturesSelfTest();
+#endif
     /* braino --splash <file.bmp> [width height [progress [glow]]]: write the
      * boot splash and exit, without opening a window. A handheld's packaging
      * calls this; progress is 0..1, or negative (the default) for no bar, and

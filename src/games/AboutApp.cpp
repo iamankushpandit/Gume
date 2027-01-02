@@ -446,18 +446,21 @@ void AboutApp::renderCards(Flow& f, Board& board) {
      * changed since it was given, which is new again (CardGrant::Approvals).
      * Read from the shelf, like the count. The shelf can hold one while
      * somebody else plays, too: a changed file is found by reading it. */
-    unsigned waiting = 0, given = 0;
+    unsigned waiting = 0, given = 0, notSigned = 0;
     for (uint8_t i = 0; i < WasmShelf::count(); ++i) {
         const AppDefinition& app = WasmShelf::at(i);
         if (!WasmShelf::onCard(app)) continue;
+        if (WasmShelf::markOf(app) != CardSign::Mark::Braino) ++notSigned;
         if (!WasmShelf::waiting(app)) ++given;
         else if (app.playableHere()) ++waiting;
     }
-    char now[64];
+    char now[96];
     if ((admin ? onCard : given) == 0) {
         snprintf(now, sizeof(now), "%s", admin ? tr("Now: none from a card") : tr("Now: none here to play"));
     } else if (admin) {
-        if (waiting > 0) {
+        if (notSigned > 0) {       // theirs to answer for, so they are told (CardSign.h)
+            snprintf(now, sizeof(now), tr("Now: %u from a card, %u waiting, %u not signed"), onCard, waiting, notSigned);
+        } else if (waiting > 0) {
             snprintf(now, sizeof(now), tr("Now: %u from a card, %u waiting"), onCard, waiting);
         } else {
             snprintf(now, sizeof(now), onCard == 1 ? tr("Now: %u game from a card")

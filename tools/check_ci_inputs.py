@@ -94,6 +94,10 @@ EXCEPT = {
         "run by a build that leaves games out, and no card image does",
     ("pi-image", "tools/game_libs.py"):
         "run by a build that leaves games out, and no card image does",
+    ("card-image", "test/host/sign_check.cpp"):
+        "built by a PC test build, which no card image is",
+    ("pi-image", "test/host/sign_check.cpp"):
+        "built by a PC test build, which no card image is",
     ("card-image", "tools/card_notes.py"):
         "words a release's notes, once the image is built",
     ("pi-image", "tools/card_notes.py"):

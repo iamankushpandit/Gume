@@ -167,7 +167,7 @@ def run(program, work, games):
     send("@open stuck-none")   # reads the apps folder; no such game
     wait_for(lambda l: l.startswith("[host] @open"), 30)
     for gid in games:
-        send("game 1 %s on" % gid)
+        send("game 1 %s on unsigned" % gid)
         said = wait_for(lambda l: l.startswith("ok") or l.startswith("err "), 10)
         if not said or not said.startswith("ok"):
             problems.append("%s: not given to the player (%s)" % (gid, said))

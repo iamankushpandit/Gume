@@ -469,6 +469,11 @@ class Start(Walk):
             for app in ("About", "Expansions", *self.titles.values()):
                 if self.find(app) >= 0:
                     self.choose(app)
+                    # A game from a card that Braino has not signed asks first.
+                    self.expect(self.find("Give it") >= 0, app in self.titles.values(),
+                                f"the question before {app} is given")
+                    if self.find("Give it") >= 0:
+                        self.choose("Give it")
             if self.find(">") < 0 or not self.choose(">") or self.names(False) == page:
                 break
         self.expect("About" in listed, True, "About in a player's list")
@@ -556,7 +561,7 @@ class Start(Walk):
             self.at("giving a player a game from a card, over the cable")
             self.unlock()
             for folder in self.titles:
-                if self.c.ask(f"game 1 {folder} on") != "err range unknown game id":
+                if self.c.ask(f"game 1 {folder} on unsigned") != "err range unknown game id":
                     self.fail(f"{folder} is not unknown to the console: {self.c.reply!r}")
             self.c.ask("lock")
 
@@ -823,6 +828,17 @@ class Start(Walk):
         self.at("what is said while they are hidden")
         if lists() != ticks:
             self.fail(f"hiding them changed the player's ticks: {ticks!r}, and now {self.c.reply!r}")
+        if apps is not None:
+            # Braino has not signed it: the question is asked where a game is
+            # given, on the launcher or not, and given it is still not there.
+            self.unlock()
+            for line, want in (("on", "err unsigned"), ("on unsigned", "ok"), ("off", "ok")):
+                if not self.c.ask(f"game 1 quickcard {line}").startswith(want):
+                    self.fail(f"hidden, `game 1 quickcard {line}` answers {self.c.reply!r}, not {want}")
+                if line == "on unsigned" and "Quick Card" in self.listed()[0]:
+                    self.fail("given while hidden, the card's game is on the launcher")
+            self.c.ask("lock")
+            self.home()
         words = self.about()
         self.expect("The others are hidden from the home screen." in words, True, "About's line about them")
         self.expect("Dimmed on the home screen" in words, False, "About's line about dimmed tiles")

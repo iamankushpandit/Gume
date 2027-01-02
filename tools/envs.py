@@ -164,7 +164,10 @@ WALK_INPUTS = ("tools/pc_tests.py", "tools/walk_test.py", "tools/walk_consoles_t
                ".github/workflows/walk.yml",
                "wasm/", "tools/pack_card_games.py", "tools/game_maker/card.py", "tools/game_maker/local.py",
                "tools/wasm_depth.py", "tools/wasm_budget.py",
-               "tools/wasm_bench.py", "tools/check_identifiers.py")
+               "tools/wasm_bench.py", "tools/check_identifiers.py",
+               # the check of a card game's signature, by the console's own code
+               "tools/check_card_sign.py", "tools/card_sign.py", "test/host/sign_check.cpp",
+               "test/host/keys/", "tools/release_ready.py")
 
 # What the walks' scripts use in turn, and the two other workflows whose own
 # steps compile the PC build: ci.yml's `host` job, and Android's.

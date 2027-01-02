@@ -209,11 +209,12 @@ uint8_t needsOf(const AppDefinition& app) {
     return i >= 0 ? made()->file[i].needs : 0;
 }
 
-const char* refusalOf(const AppDefinition& app) {
+const char* refusalOf(const AppDefinition& app, bool administrator) {
     const int i = indexOf(app);
     if (i < 0) return nullptr;
     if (made()->clash[i] || made()->taken[i]) return Lang::key("A game here already has its name");
     const CardGame::Verdict v = static_cast<CardGame::Verdict>(made()->file[i].verdict);
+    if (v == CardGame::Verdict::BadSignature && !administrator) return CardSign::forPlayer();
     return v == CardGame::Verdict::Ok ? nullptr : CardGame::why(v);
 }
 
@@ -351,6 +352,36 @@ const AppDefinition& givableAt(uint8_t i) {
 CardGrant::Room roomFor(const AppDefinition& app) {
     const int i = indexOf(app);
     return i < 0 ? CardGrant::Room::Yes : CardGrant::roomFor(made()->holds[i], made()->kept, made()->places);
+}
+
+CardSign::Mark markOf(const AppDefinition& app) {
+    const int i = indexOf(app);
+    return i >= 0 ? static_cast<CardSign::Mark>(made()->file[i].mark) : CardSign::Mark::NotSigned;
+}
+
+namespace {
+
+const uint8_t* hashAt(int i) {
+    return i >= 0 && made()->file[i].hashed ? made()->file[i].hash : nullptr;
+}
+
+}  // namespace
+
+Giving giving(const AppDefinition& app, const CardGrant::Told& told) {
+    const int i = indexOf(app);
+    if (i < 0) return Giving::Yes;
+    return CardGrant::giving(roomFor(app), made()->holds[i], markOf(app) == CardSign::Mark::Braino,
+                             told.yes(made()->file[i].name, hashAt(i)));
+}
+
+void askAbout(const AppDefinition& app, CardGrant::Told& told) {
+    const int i = indexOf(app);
+    told.ask(i >= 0 ? made()->file[i].name : nullptr, hashAt(i));
+}
+
+bool stillAbout(const AppDefinition& app, const CardGrant::Told& told) {
+    const int i = indexOf(app);
+    return i >= 0 && told.about(made()->file[i].name, hashAt(i));
 }
 
 const char* whyNoRoom(CardGrant::Room room) {

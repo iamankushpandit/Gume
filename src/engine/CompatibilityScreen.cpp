@@ -15,6 +15,7 @@
 #include "engine/AppRegistry.h"
 #include "engine/Compatibility.h"
 #include "engine/GameNeeds.h"
+#include "hal/Board.h"
 #include "hal/PlayAbilities.h"
 #include "ui/Lang.h"
 
@@ -159,7 +160,7 @@ void CompatibilityScreen::renderStatic(GameHost& host) {
      * listing, or one made for a newer Braino -- or one left out of this
      * image has no needs to answer: it says why, and that is all, but for the
      * one left out, which other consoles have. */
-    const char* const refusal = app_->refusal();
+    const char* const refusal = app_->refusal(host.board().isAdminProfile(host.board().activeProfile()));
 
     /* Where it does play: every kind of console that gives all of it, a line
      * each. A game every kind plays has no list worth reading. */

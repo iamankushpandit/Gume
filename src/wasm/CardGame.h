@@ -38,8 +38,9 @@
  *   memory = 64                 KB of memory it asks for; the console's cap
  *                               still applies
  *   sha256 = <64 hex digits>    of game.wasm; checked before it is run
- *   publisher = <hex>           who made it. Kept, not yet checked
- *   signature = <hex>           over the lines above. Kept, not yet checked
+ *   publisher = braino-<n>      which of Braino's keys signed it (CardKeys.h)
+ *   signature = 1 <128 hex>     the LAST line: a signature of kind 1 over
+ *                               every byte before this line (CardSign.h)
  *
  * `needs` and `better-with` take the words a console profile's `plays`
  * takes (host/consoles/) and three more: drawing dragging quick-taps typing
@@ -47,9 +48,11 @@
  * it cannot meet, so the listing is refused; an unknown better-with is
  * passed over.
  *
- * publisher and signature are here so that signing can arrive without a new
- * format (the owner's decision, 2026-12-21): today they are read and
- * carried, and nothing trusts them.
+ * What is signed is the listing's own bytes, exactly as they lie on the card,
+ * and its sha256 line ties the game's file to them. So the signature is
+ * judged from the very text parsed here, read once: parse() notes where the
+ * signature line begins and how often each of the three lines stands, and
+ * CardSign::judge() says what it is worth.
  *
  * Pure: no Arduino, no allocation. test/host/card_game_test.cpp.
  */
@@ -84,7 +87,11 @@ struct Listing {
     uint8_t version = 0;        // 0: the listing states none
     char sha256[65] = "";       // lower-case hex, or empty: no check asked for
     char publisher[33] = "";
-    bool isSigned = false;      // a signature line was there; not verified
+    /* The signature line, for CardSign::judge() and nobody else. */
+    uint8_t publishers = 0, hashes = 0, signatures = 0;    // how many such lines
+    bool signatureLast = false;     // nothing stands after it but one line end
+    uint16_t signedBytes = 0;       // what stands before its line: what was signed
+    uint16_t signatureAt = 0, signatureLen = 0;            // its value, in the text
 };
 
 enum class Verdict : uint8_t {
@@ -100,6 +107,7 @@ enum class Verdict : uint8_t {
     BadHash,        // `sha256` is not 64 hex digits
     BadLine,        // a line that is neither blank, a comment nor key = value
     WrongFile,      // `sha256` is not game.wasm's: judged by discovery, which reads the file
+    BadSignature,   // says one of Braino's keys signed it, and that does not hold: CardSign::refuses()
 };
 
 /* English; a screen draws it through Lang::tr(). */
@@ -117,6 +125,7 @@ constexpr const char* why(Verdict v) {
         case Verdict::BadHash: return Lang::key("Its listing is damaged");
         case Verdict::BadLine: return Lang::key("Its listing is damaged");
         case Verdict::WrongFile: return Lang::key("Its file is not the one its listing names");
+        case Verdict::BadSignature: return Lang::key("Changed after it was signed. Copy it again.");
     }
     return "";
 }
@@ -202,6 +211,7 @@ inline Verdict parse(const char* text, size_t len, const char* folder, Listing& 
     while (at < len) {
         size_t end = at;
         while (end < len && text[end] != '\n') ++end;
+        const size_t line = at;
         size_t a = at, b = end;
         at = end + 1;
         while (a < b && blank(text[a])) ++a;
@@ -253,10 +263,16 @@ inline Verdict parse(const char* text, size_t len, const char* folder, Listing& 
                 if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return Verdict::BadHash;
             }
             take(out.sha256, sizeof(out.sha256), val, vn);
+            if (out.hashes < 0xFF) ++out.hashes;
         } else if (same(key, kn, "publisher")) {
             take(out.publisher, sizeof(out.publisher), val, vn);
+            if (out.publishers < 0xFF) ++out.publishers;
         } else if (same(key, kn, "signature")) {
-            out.isSigned = vn > 0;
+            if (out.signatures < 0xFF) ++out.signatures;
+            out.signedBytes = static_cast<uint16_t>(line);
+            out.signatureAt = static_cast<uint16_t>(vs);
+            out.signatureLen = static_cast<uint16_t>(vn);
+            out.signatureLast = end + 1 >= len;
         }
         /* A key this console does not know is a later format's, and is
          * passed over: `format` is what refuses a file it cannot read. */

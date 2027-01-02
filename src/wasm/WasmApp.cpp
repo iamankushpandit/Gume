@@ -38,6 +38,7 @@
 #include "wasm/CardBench.h"
 #include "wasm/CardFiles.h"
 #include "wasm/CardGame.h"
+#include "wasm/CardSign.h"
 #include "wasm/WasmBudget.h"
 #include "wasm/WasmDepth.h"
 #include "wasm/WasmFiles.h"
@@ -515,6 +516,7 @@ void WasmApp::start(AppContext& host) {
     startOver_ = false;
     run.ended = Ended::No;
     run.error[0] = 0;
+    run.plainly = nullptr;
     run.haveMark = false;
     run.totalFrames = 0;
     run.host = &host;
@@ -525,6 +527,8 @@ void WasmApp::start(AppContext& host) {
      * this is the one door every way of starting an app comes through. */
     uint32_t memoryCap = MEMORY_MAX;
     char wantHash[65] = "";
+    static char said[CardSign::PREFIX_BYTES + CardGame::LISTING_MAX + 1];    // as WasmFiles::signedBy() wants it
+    CardGame::Listing listing;
     WasmFiles::opening(open_);
     /* A bench's log starts afresh with every load, so it holds this run's
      * and never more than WasmLog::FILE_MAX. A product keeps none. */
@@ -545,9 +549,8 @@ void WasmApp::start(AppContext& host) {
         snprintf(run.device, sizeof(run.device), "%s", board.deviceId());
         run.guest = board.isGuest();
         run.player = board.playerCardId(board.activeProfile());
-        static char text[CardGame::LISTING_MAX + 1];
-        const int32_t len = WasmFiles::listingOf(open_, text, sizeof(text));
-        CardGame::Listing listing;
+        char* const text = said + CardSign::PREFIX_BYTES;
+        const int32_t len = WasmFiles::listingOf(open_, text, CardGame::LISTING_MAX + 1);
         const CardGame::Verdict v =
             CardGame::parse(text, len > 0 ? static_cast<size_t>(len) : 0, open_, listing);
         if (v != CardGame::Verdict::Ok) {
@@ -578,6 +581,16 @@ void WasmApp::start(AppContext& host) {
     } else if (board.hasWifiCredentials()) {
         /* tools/board_regression.py reads this line. */
         Serial.printf("[wifi] kept on for the game, joined=%d\n", board.isWifiConnected() ? 1 : 0);
+    }
+    /* Who signed it, asked of the text just parsed and not of what the last
+     * look found: the card may be another by now. Here, because the game has
+     * taken nothing yet and Wi-Fi and the card's watcher are gone, so what
+     * the check takes is free and is back before the game wants it. */
+    if (run.cardKept && CardSign::refuses(WasmFiles::signedBy(open_, listing, said))) {
+        fail("listing", CardGame::why(CardGame::Verdict::BadSignature));
+        if (!board.isAdminProfile(board.activeProfile())) run.plainly = CardSign::forPlayer();
+        markFullDirty();
+        return;
     }
     readBest();
     /* The stack first, while the heap still has its one large block. How
@@ -820,7 +833,8 @@ void WasmApp::renderDynamic(AppContext& host) {
             d.setTextDatum(TL_DATUM);
             d.setTextColor(Ui::text(), Ui::bg(), true);
             d.drawString(Lang::tr("This game could not start:"), 8, run.oy + 8, 2);
-            d.drawString(run.error[0] ? run.error : Lang::tr("Not found"), 8, run.oy + 30, 1);
+            if (run.plainly) d.drawString(Lang::tr(run.plainly), 8, run.oy + 30, 2);
+            else d.drawString(run.error[0] ? run.error : Lang::tr("Not found"), 8, run.oy + 30, 1);
         }
         return;
     }

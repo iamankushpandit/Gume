@@ -96,8 +96,10 @@ struct AppDefinition {
     uint8_t needs() const;
     /** Why it cannot be run on any console as it stands, in English -- a
      * card game whose listing is damaged or made for a newer Braino -- or
-     * nullptr. Always nullptr for a built-in game. */
-    const char* refusal() const;
+     * nullptr. Always nullptr for a built-in game. What only the
+     * administrator is told (CardSign.h) is a plain sentence for anybody
+     * else. */
+    const char* refusal(bool administrator = true) const;
     /** Whether this image carries the app's code (include/GameBuild.h). A
      *  game left out is still listed, and refusal() says why it cannot be
      *  opened. */

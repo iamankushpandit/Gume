@@ -39,6 +39,7 @@
 #include "wasm/CardFiles.h"
 #include "wasm/CardGame.h"
 #include "wasm/CardSaves.h"
+#include "wasm/SignCheck.h"
 
 #include <Arduino.h>
 #include <freertos/FreeRTOS.h>
@@ -346,6 +347,11 @@ bool WasmFiles::codeHash(uint8_t (&out)[CardGrant::HASH_BYTES]) {
     OpenFile f(path, O_RDONLY);
     uint8_t buf[256];
     return f.fd >= 0 && hashFile(f, size, buf, sizeof(buf), out);
+}
+
+CardSign::Held WasmFiles::signatureHolds(const uint8_t (&hash)[32], const uint8_t (&point)[65],
+                                         const uint8_t (&signature)[64]) {
+    return SignCheck::holds(hash, point, signature);
 }
 
 namespace {

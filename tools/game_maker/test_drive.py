@@ -176,7 +176,7 @@ class FakeConsole:
         if word == "profiles":
             return 'ok count="%d" active="%s" admin="0"' % (len(self.players), self.active)
         if word == "game":
-            _w, slot, gid, on = line.split()
+            _w, slot, gid, on, _unsigned = line.split()
             if self.shelf_ready_after > 0:
                 self.shelf_ready_after -= 1
                 return "err range unknown game id"

@@ -164,8 +164,9 @@ void obey(const char* cmd) {
             }
         }
         reply("ok go");
-    } else if (cmd[0] != 0 && !GumeQemu::keyCommand(cmd, reply) && !GumeQemu::fileCommand(cmd, reply)) {
-        reply("err unknown: tap, hold, down, move, up, turn, still, key, keydown, keyup, record, has, fill, empty");
+    } else if (cmd[0] != 0 && !GumeQemu::keyCommand(cmd, reply) && !GumeQemu::fileCommand(cmd, reply) &&
+               !GumeQemu::signCommand(cmd, reply)) {
+        reply("err unknown: tap, hold, down, move, up, turn, still, key, keydown, keyup, record, has, fill, empty, signature");
     }
 }
 

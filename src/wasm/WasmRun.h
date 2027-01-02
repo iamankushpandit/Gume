@@ -63,6 +63,9 @@ enum class Ended : uint8_t { No, TooLong, TooDeep, TooBig };
 struct Run {
     bool ok = false;
     char error[96] = "";
+    /* Said in place of `error` to a player, where the reason is the
+     * administrator's alone (CardSign.h); nullptr as a rule. */
+    const char* plainly = nullptr;
     CardSaves::Slots slots;   // what could not be read, and so is not written
     CardSaves::Best best;     // the player's, held until it is on the card
     IM3Environment env = nullptr;

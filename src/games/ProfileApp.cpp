@@ -70,7 +70,7 @@ bool ProfileApp::editAllowed(Board& board) const {
 
 bool ProfileApp::editPhase() const {
     return phase_ == Phase::Menu || phase_ == Phase::Rename || phase_ == Phase::Games ||
-           phase_ == Phase::Look;
+           phase_ == Phase::Look || phase_ == Phase::Give;
 }
 
 /* The menu, or a new player's name, for the administrator who has given the
@@ -312,6 +312,11 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
         return;
     }
     const char typed = hostTypedChar(host);
+    /* Every frame, because the card it is about may be taken out. */
+    if (phase_ == Phase::Give && host.askedToGive() == nullptr) {
+        (void)updateGive(host, touch);
+        return;
+    }
     if (!touch.justPressed && typed == 0) return;
     if (!host.requireCapability(APP_CAP_PROFILES, "manage profiles")) {
         return;
@@ -424,16 +429,17 @@ void ProfileApp::update(GameHost& host, const TouchPoint& touch) {
                     board.beepError();
                     return;
                 }
+                tickedRow_ = row;
                 const AppDefinition& app = playerChoosableAt(gi);
-                const bool show = !board.gameVisibleFor(app.visibilityKey(), menuFor_, app.defaultVisible());
-                if (show && !host.mayGive(app)) {   // a notice says why
-                    board.beepError();
-                    return;
-                }
-                if (!board.setGameVisibleFor(app.visibilityKey(), menuFor_, show)) board.beepError();
-                markFullDirty(); return;
+                tickGame(host, app, !board.gameVisibleFor(app.visibilityKey(), menuFor_, app.defaultVisible()));
+                return;
             }
         }
+        return;
+    }
+
+    if (phase_ == Phase::Give) {
+        (void)updateGive(host, touch);
         return;
     }
 

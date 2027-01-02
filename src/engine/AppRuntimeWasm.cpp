@@ -70,11 +70,21 @@ const AppDefinition WASM_APP{nullptr, "wasm", "Wasm", "An app from the card.",
 struct ListCtx {
     Print* out;
     uint8_t count;
+    bool unlocked;
 };
 
 void listOne(const char* name, uint32_t bytes, void* ctx) {
     ListCtx& c = *static_cast<ListCtx*>(ctx);
-    c.out->printf("ok app=\"%s\" bytes=\"%lu\"\n", name, static_cast<unsigned long>(bytes));
+    /* The folder is listed for anybody. Who signed a game is the
+     * administrator's to know (CardSign.h), so that is said only after the
+     * PIN, and of a game on the shelf, which has been read. */
+    const char* mark = "";
+    for (uint8_t i = 0; c.unlocked && i < WasmShelf::count(); ++i) {
+        const AppDefinition& app = WasmShelf::at(i);
+        if (strcmp(WasmShelf::fileOf(app), name) != 0) continue;
+        mark = WasmShelf::markOf(app) == CardSign::Mark::Braino ? " signed=\"1\"" : " signed=\"0\"";
+    }
+    c.out->printf("ok app=\"%s\" bytes=\"%lu\"%s\n", name, static_cast<unsigned long>(bytes), mark);
     ++c.count;
 }
 
@@ -138,7 +148,7 @@ void BrainoApp::cmdWasm(int argc, char** argv, Print& out) {
         return;
     }
     if (argc == 0) {
-        ListCtx ctx{&out, 0};
+        ListCtx ctx{&out, 0, cableUnlocked()};
         WasmFiles::forEach(listOne, &ctx);
         out.printf("ok apps=\"%u\" where=\"%s\"\n", ctx.count, WasmFiles::where());
         return;
@@ -427,12 +437,22 @@ void BrainoApp::settleCardGames() {
     if (whose != nullptr) sayNoRoom(*whose, room);
 }
 
-bool BrainoApp::mayGive(const AppDefinition& app) {
+Giving BrainoApp::mayGive(const AppDefinition& app) {
+    const Giving answer = WasmShelf::giving(app, told_);
+    if (answer != Giving::No) {
+        if (answer == Giving::Ask) WasmShelf::askAbout(app, told_);
+        else told_ = CardGrant::Told();      // a yes is good for one tick
+        return answer;
+    }
     const CardGrant::Room room = WasmShelf::roomFor(app);
-    if (room == CardGrant::Room::Yes) return true;
     Serial.printf("[wasm] card: '%s' not given: %s\n", app.id(), WasmShelf::whyNoRoom(room));
     sayNoRoom(app, room);
-    return false;
+    return answer;
+}
+
+const AppDefinition* BrainoApp::askedToGive() {
+    const AppDefinition* app = WasmShelf::forFile(told_.id());
+    return app != nullptr && WasmShelf::stillAbout(*app, told_) ? app : nullptr;
 }
 
 /* "Games from a card: Max 32", or "Not kept: Tap Square. Storage". Made of
