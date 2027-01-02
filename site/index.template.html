@@ -1335,6 +1335,7 @@ diskutil eject /dev/diskN</code></pre></details>
      * counter's own script counts it. That script loads late, so the first tab
      * waits for it. */
     var counting = null;
+    var unsupported = false;
     function countTab(panel) {
       counting = panel.id === 'panel-home' ? null : {
         path: location.pathname + '#' + panel.id.slice(6),
@@ -1342,6 +1343,10 @@ diskutil eject /dev/diskN</code></pre></details>
       };
       if (counting && window.alsoCount) { window.alsoCount('tab-' + panel.id.slice(6)); }
       sendTab();
+      if (panel.id === 'panel-install' && !('serial' in navigator) && !unsupported && window.countBoth) {
+        unsupported = true;
+        window.countBoth('install-unsupported');
+      }
     }
     function sendTab() {
       if (counting && window.goatcounter && window.goatcounter.count) {
@@ -1621,9 +1626,13 @@ diskutil eject /dev/diskN</code></pre></details>
       go.textContent = '';
       readyAt = readyAt || Date.now() + WAIT_MS;
       ask.showModal();
+      if (window.countBoth) { window.countBoth('ask-shown-' + what); }
       document.getElementById('ask-title').focus();
       tick();
     }, true);
+    ask.addEventListener('close', function () {
+      if (!asked && window.countBoth) { window.countBoth('ask-closed-' + what); }
+    });
     go.addEventListener('click', function () {
       asked = true;
       ask.close();
@@ -1643,6 +1652,7 @@ diskutil eject /dev/diskN</code></pre></details>
           if (node.nodeName !== 'EWT-INSTALL-DIALOG') { return; }
           node.addEventListener('closed', function () {
             var state = node._installState;
+            if (window.countBoth) { window.countBoth('install-result-' + ((state && state.state) || 'not-started')); }
             if (state && state.state === 'finished') {
               setTimeout(function () { done.showModal(); }, 0);
             }

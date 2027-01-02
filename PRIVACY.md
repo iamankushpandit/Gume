@@ -281,8 +281,10 @@ does; see GitHub's privacy statement. The *Install* button's code is
 loaded from the `unpkg.com` content network, at one fixed version. YouTube
 videos load from `youtube-nocookie.com` only when a visitor clicks one. The
 site counts visits, which pages and tabs are opened, which links and buttons
-are pressed, what is chosen in its lists, which parts are read, and how long a
-page is in use. It does not read anything typed, and it stores nothing in the
+are pressed, what is chosen in its lists, which parts are read, how long a
+page is in use and what was being read when it was left, that something was
+copied or printed, and whether an install on a board finished. It does not read
+anything typed or copied, and it stores nothing in the
 browser. Three services do the counting, so their figures can be compared.
 GoatCounter's script loads from `gc.zgo.at` and reports to `goatcounter.com`.
 Umami gets the same counts; its script loads from `cloud.umami.is` and reports
