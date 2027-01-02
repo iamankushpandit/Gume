@@ -314,6 +314,16 @@ class Console:
         head = "[host] " + line.split()[0]
         return self.wait(lambda l: l.startswith(head), timeout, at)
 
+    def cards(self):
+        """All the bare `wasm` answers: a line a game, and how many there are
+        last. ask() would stop at the first, and the next question would then
+        take the last for its own answer."""
+        at = self.mark()
+        self.send("wasm")
+        last = self.wait(lambda l: l.startswith("ok apps=") or l.startswith("err "), 10, at)
+        with self.news:
+            return "" if last is None else "\n".join(l for l in self.seen[at:] if l.startswith(("ok app", "err ")))
+
     def listed(self):
         """The bare `wasm`'s games, in the order the card holds them, or
         None if it did not finish."""
@@ -1071,19 +1081,15 @@ def signed_run(program, work):
     refused, in words; one whose key was retired is simply not signed."""
     expect = Expect("signed")
     apps = os.path.join(work, "apps")
-    folder = os.path.join(apps, "asigned")
 
     def put(listing):
-        os.makedirs(os.path.join(folder, "saves"), exist_ok=True)
-        shutil.copyfile(SIGNED_GAME, os.path.join(folder, "game.wasm"))
-        with open(os.path.join(folder, "new"), "wb") as out:
-            out.write(listing)
-        os.replace(os.path.join(folder, "new"), os.path.join(folder, "game.txt"))
+        with open(SIGNED_GAME, "rb") as game:
+            make.put(apps, "asigned", {"game.wasm": game.read(), "game.txt": listing})
 
     def look():
         time.sleep(LOOK_SECONDS + 1)
         c.turn()
-        return c.ask("wasm") or ""
+        return c.cards()
 
     def read(words):
         """Those words drawn since the last mark, as the log of words has them."""
@@ -1157,10 +1163,10 @@ def signed_run(program, work):
 
     # The cable says who signed a game only to who has the PIN.
     c.ask("lock")
-    said = c.ask("wasm") or ""
+    said = c.cards()
     expect("without the PIN the list names the game and not who signed it", "asigned" in said and "signed=\"" not in said, said)
     c.ask("unlock 0000")
-    said = c.ask("wasm") or ""
+    said = c.cards()
     expect("and with it, it does", 'signed="1"' in said, said)
 
     # The card changed after the look that found the game signed, and before it
