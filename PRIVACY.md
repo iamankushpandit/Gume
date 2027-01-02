@@ -295,7 +295,9 @@ any web server does, and learns the country, the browser, the screen size and
 the page the visitor came from; Umami also learns the browser's language, the
 region and the city. GoatCounter and Umami turn the IP address and browser
 details into a scrambled code on their own servers, to tell one visit from
-another. GoatCounter keeps it for hours, and Umami changes it every month. It
+another. Until 10 January 2027 Umami is also sent the message and the place in
+the code when one of the website's own scripts fails, to find browsers the
+installer does not work in. GoatCounter keeps the scrambled code for hours, and Umami changes it every month. It
 is not stored in the browser, and none of them is told a name. These counters are on the website only; no Braino device
 contains them. There are no
 cookies, no ad trackers and no third-party fonts.

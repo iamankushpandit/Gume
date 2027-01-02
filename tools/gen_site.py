@@ -996,6 +996,7 @@ GOATCOUNTER_CODE = "braino"
 #   CLOUDFLARE_TOKEN  the token in Web Analytics' snippet. It counts visits
 #                     and load times, and has no way to count a click
 UMAMI_ID = "5ab0f974-e51a-4411-b6b6-409760c682f1"
+UMAMI_ERRORS_UNTIL = "2027-01-10"
 CLOUDFLARE_TOKEN = "a591207ddcbb4c1aa8bfdd4282262b18"
 
 
@@ -1259,7 +1260,13 @@ def counter_script():
     if UMAMI_ID:
         tags.append('<script defer src="https://cloud.umami.is/script.js" '
                     'data-website-id="%s" data-domains="iamankushpandit.github.io" '
-                    'data-exclude-hash="true"></script>' % UMAMI_ID)
+                    'data-exclude-hash="true" data-errors="true"></script>' % UMAMI_ID)
+        # Umami hears of the page's own script errors until this day, to find a
+        # browser the installer fails on. The tag is deferred, so it reads its
+        # attributes after this line has run.
+        tags.append("<script>if (Date.now() >= Date.parse('%s')) { "
+                    "document.querySelector('script[data-website-id]').removeAttribute('data-errors'); }"
+                    "</script>" % UMAMI_ERRORS_UNTIL)
     if CLOUDFLARE_TOKEN:
         tags.append('<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" '
                     'data-cf-beacon=\'{"token": "%s"}\'></script>' % CLOUDFLARE_TOKEN)
