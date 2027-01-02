@@ -43477,6 +43477,11 @@ msgstr "Расширения"
 
 #: src/wasm/WasmApp.cpp
 #, fuzzy
+msgid "This game was made for an earlier Braino."
+msgstr "Эта игра сделана для прежнего Braino."
+
+#: src/wasm/WasmApp.cpp
+#, fuzzy
 msgid "This game could not start:"
 msgstr "Игра не запустилась:"
 

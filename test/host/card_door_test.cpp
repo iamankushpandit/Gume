@@ -193,6 +193,8 @@ int main() {
     everyPlaceOfEveryCall();
     nobodyNearby();
     theFiguresOfTheCalls();
+    CHECK(CardCalls::fromEarlier("missing imported function") && CardCalls::fromEarlier("function signature mismatch"));
+    CHECK(!CardCalls::fromEarlier("unknown opcode") && !CardCalls::fromEarlier(nullptr));
     if (failures) { std::printf("card_door: %d of %d FAILED\n", failures, checks); return 1; }
     std::printf("card_door: all %d good\n", checks);
     return 0;

@@ -143,6 +143,7 @@ void logHeap(const char* when) {
 constexpr char OUT_OF_MEMORY[] = "out of memory";
 
 void fail(const char* step, const char* what) {
+    if (CardCalls::fromEarlier(what)) run.plainly = Lang::key("This game was made for an earlier Braino.");
     snprintf(run.error, sizeof(run.error), "%s: %s", step, what ? what : "?");
     if (run.rt) {
         M3ErrorInfo info;
@@ -844,8 +845,10 @@ void WasmApp::renderDynamic(AppContext& host) {
             d.setTextDatum(TL_DATUM);
             d.setTextColor(Ui::text(), Ui::bg(), true);
             d.drawString(Lang::tr("This game could not start:"), 8, run.oy + 8, 2);
-            if (run.plainly) d.drawString(Lang::tr(run.plainly), 8, run.oy + 30, 2);
-            else d.drawString(run.error[0] ? run.error : Lang::tr("Not found"), 8, run.oy + 30, 1);
+            if (run.plainly) {
+                logLine("in plain words: %s", run.plainly);
+                d.drawString(Lang::tr(run.plainly), 8, run.oy + 30, 2);
+            } else d.drawString(run.error[0] ? run.error : Lang::tr("Not found"), 8, run.oy + 30, 1);
         }
         return;
     }
