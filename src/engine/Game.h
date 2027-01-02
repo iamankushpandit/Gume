@@ -230,12 +230,12 @@ public:
     virtual bool nearbyTakeJoin(NearbySeat& out) = 0;
     /* Publish our latest move and keep it on the air until it is replaced.
      * Cheap to call every frame: unchanged values do not touch the radio. */
-    virtual void nearbyPublish(uint8_t session, uint8_t ply, uint8_t from,
+    virtual bool nearbyPublish(uint8_t session, uint8_t ply, uint8_t from,
                                uint8_t to, uint8_t ack) = 0;
     /* Tell the other seat we are stopping. Arrives as NearbyTurn::ended, and
      * like a move it stays on the air until something replaces it, so it
      * cannot be the one message that goes missing. */
-    virtual void nearbyEnd(uint8_t session, uint8_t ply, uint8_t ack) = 0;
+    virtual bool nearbyEnd(uint8_t session, uint8_t ply, uint8_t ack) = 0;
     /** Stop advertising a game. */
     virtual void nearbyStop() = 0;
     /* For a game that is OVER and is being left: its last move or its ending

@@ -13,6 +13,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 /* EVERY CALL A CARD GAME CAN MAKE, IN ONE TABLE.
  *
@@ -88,13 +89,16 @@ struct Link {
     const char* sig;
     int32_t (*fn)(Guest& g, const int32_t* a);
     Kind kind;
+    int8_t no = 0;   // what a Nearby one answers a game that may not ask
 };
 
 constexpr int MOST_NUMBERS = 7;
 
 /* Makes the call, once every place it was handed is the game's own. What it
- * answers means nothing when g.stopped(). */
-int32_t make(const Link& call, Guest& g, const int32_t* a);
+ * answers means nothing when g.stopped(). `nearby`: the game's listing says
+ * that it plays with consoles nearby. One that does not say so is told that
+ * there is nobody, and sends nothing. */
+int32_t make(const Link& call, Guest& g, const int32_t* a, bool nearby);
 
 /* The call's shape with every number an i, which is all an interpreter
  * needs to know: "v(iiiii)". */
@@ -103,6 +107,13 @@ int plain(const Link& call, char (&out)[PLAIN]);   // and how many numbers
 
 extern const Link CALLS[];
 extern const size_t COUNT;
+
+/* Whether wasm3's error says that a game.wasm asks for a call as it was in an
+ * earlier Braino: one taken out, or one that takes other numbers now. Its
+ * listing has been read by then, so it is not one from a later. */
+inline bool fromEarlier(const char* error) {
+    return error && (!strcmp(error, "missing imported function") || !strcmp(error, "function signature mismatch"));
+}
 
 }  // namespace CardCalls
 
@@ -129,18 +140,20 @@ int32_t call_mark(CardCalls::Guest& g, const int32_t* a);
 int32_t call_file_read(CardCalls::Guest& g, const int32_t* a);
 int32_t call_store_load(CardCalls::Guest& g, const int32_t* a);
 int32_t call_store_save(CardCalls::Guest& g, const int32_t* a);
-int32_t call_console_load(CardCalls::Guest& g, const int32_t* a);
-int32_t call_console_save(CardCalls::Guest& g, const int32_t* a);
-int32_t call_console_clear(CardCalls::Guest& g, const int32_t* a);
+int32_t call_table_load(CardCalls::Guest& g, const int32_t* a);
+int32_t call_table_save(CardCalls::Guest& g, const int32_t* a);
+int32_t call_table_clear(CardCalls::Guest& g, const int32_t* a);
 int32_t call_score_get(CardCalls::Guest& g, const int32_t* a);
 int32_t call_score_best(CardCalls::Guest& g, const int32_t* a);
 int32_t call_sound(CardCalls::Guest& g, const int32_t* a);
 int32_t call_light(CardCalls::Guest& g, const int32_t* a);
 int32_t call_random(CardCalls::Guest& g, const int32_t* a);
-int32_t call_battery_low(CardCalls::Guest& g, const int32_t* a);
 int32_t call_go_home(CardCalls::Guest& g, const int32_t* a);
 int32_t call_near_count(CardCalls::Guest& g, const int32_t* a);
 int32_t call_near_seat(CardCalls::Guest& g, const int32_t* a);
+int32_t call_near_label(CardCalls::Guest& g, const int32_t* a);
+int32_t call_near_seed(CardCalls::Guest& g, const int32_t* a);
+int32_t call_near_table(CardCalls::Guest& g, const int32_t* a);
 int32_t call_near_invite(CardCalls::Guest& g, const int32_t* a);
 int32_t call_near_invite_for_us(CardCalls::Guest& g, const int32_t* a);
 int32_t call_near_take_join(CardCalls::Guest& g, const int32_t* a);
@@ -151,7 +164,6 @@ int32_t call_near_stop_later(CardCalls::Guest& g, const int32_t* a);
 int32_t call_near_turn_from(CardCalls::Guest& g, const int32_t* a);
 int32_t call_near_silent_ms(CardCalls::Guest& g, const int32_t* a);
 int32_t call_near_away_ms(CardCalls::Guest& g, const int32_t* a);
-int32_t call_near_self(CardCalls::Guest& g, const int32_t* a);
 int32_t call_near_fresh_session(CardCalls::Guest& g, const int32_t* a);
 int32_t call_picture(CardCalls::Guest& g, const int32_t* a);
 int32_t call_fill_shapes(CardCalls::Guest& g, const int32_t* a);

@@ -2333,8 +2333,8 @@ msgstr "वह इंटरनेट, सेटिंग या खिलाड�
 
 #: src/games/AboutApp.cpp
 #, fuzzy
-msgid "Its scores stay on its own card.\nWith Nearby on, it can send moves."
-msgstr "उसके अंक उसी के कार्ड पर रहते हैं।\nपास में चालू हो तो चालें भेज सकता है।"
+msgid "Its card keeps its scores, and the ID of a\nconsole it plays. With Nearby, it sends moves."
+msgstr "अंक और साथ खेले कंसोल की ID उसी के कार्ड पर।\nपास में चालू हो तो चालें भेज सकता है।"
 
 #: src/games/AboutApp.cpp
 #, fuzzy
@@ -43474,6 +43474,11 @@ msgstr "यहाँ चलता है"
 #, fuzzy
 msgid "Expansions"
 msgstr "विस्तार"
+
+#: src/wasm/WasmApp.cpp
+#, fuzzy
+msgid "This game was made for an earlier Braino."
+msgstr "यह गेम पुराने Braino के लिए बना था।"
 
 #: src/wasm/WasmApp.cpp
 #, fuzzy

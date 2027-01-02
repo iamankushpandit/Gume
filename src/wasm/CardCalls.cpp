@@ -41,29 +41,30 @@ const Link CALLS[] = {
     {"file_read", "i(iiw1#<4096)", &WasmRun::call_file_read, Kind::OwnFiles},
     {"store_load", "i(iw1#<512)", &WasmRun::call_store_load, Kind::OwnFiles},
     {"store_save", "v(ir1#<512)", &WasmRun::call_store_save, Kind::OwnFiles},
-    {"console_load", "i(w1#<512)", &WasmRun::call_console_load, Kind::OwnFiles},
-    {"console_save", "v(r1#<512)", &WasmRun::call_console_save, Kind::OwnFiles},
-    {"console_clear", "v()", &WasmRun::call_console_clear, Kind::OwnFiles},
+    {"table_load", "i(w1#<512)", &WasmRun::call_table_load, Kind::OwnFiles},
+    {"table_save", "v(ir1#<512)", &WasmRun::call_table_save, Kind::OwnFiles},
+    {"table_clear", "v()", &WasmRun::call_table_clear, Kind::OwnFiles},
     {"score_get", "i()", &WasmRun::call_score_get, Kind::OwnFiles},
     {"score_best", "i(ii)", &WasmRun::call_score_best, Kind::OwnFiles},
     {"sound", "v(i)", &WasmRun::call_sound, Kind::Feedback},
     {"light", "v(ii)", &WasmRun::call_light, Kind::Feedback},
     {"random", "i(i)", &WasmRun::call_random, Kind::AboutTheConsole},
-    {"battery_low", "i()", &WasmRun::call_battery_low, Kind::AboutTheConsole},
     {"go_home", "v()", &WasmRun::call_go_home, Kind::AboutTheConsole},
     {"near_count", "i()", &WasmRun::call_near_count, Kind::Nearby},
-    {"near_seat", "i(iw16)", &WasmRun::call_near_seat, Kind::Nearby},
-    {"near_invite", "i(r4i)", &WasmRun::call_near_invite, Kind::Nearby},
-    {"near_invite_for_us", "i(w16)", &WasmRun::call_near_invite_for_us, Kind::Nearby},
-    {"near_take_join", "i(w16)", &WasmRun::call_near_take_join, Kind::Nearby},
-    {"near_publish", "v(iiiii)", &WasmRun::call_near_publish, Kind::Nearby},
-    {"near_end", "v(iii)", &WasmRun::call_near_end, Kind::Nearby},
+    {"near_seat", "i(iw8)", &WasmRun::call_near_seat, Kind::Nearby},
+    {"near_label", "v(iiiiii)", &WasmRun::call_near_label, Kind::Nearby},
+    {"near_seed", "i(ii)", &WasmRun::call_near_seed, Kind::Nearby},
+    {"near_table", "i()", &WasmRun::call_near_table, Kind::Nearby, -1},
+    {"near_invite", "i(ii)", &WasmRun::call_near_invite, Kind::Nearby, -1},
+    {"near_invite_for_us", "i(w8)", &WasmRun::call_near_invite_for_us, Kind::Nearby},
+    {"near_take_join", "i(w8)", &WasmRun::call_near_take_join, Kind::Nearby},
+    {"near_publish", "i(iiiii)", &WasmRun::call_near_publish, Kind::Nearby},
+    {"near_end", "i(iii)", &WasmRun::call_near_end, Kind::Nearby},
     {"near_stop", "v()", &WasmRun::call_near_stop, Kind::Nearby},
     {"near_stop_later", "v()", &WasmRun::call_near_stop_later, Kind::Nearby},
-    {"near_turn_from", "i(r4iw8)", &WasmRun::call_near_turn_from, Kind::Nearby},
-    {"near_silent_ms", "i(r4)", &WasmRun::call_near_silent_ms, Kind::Nearby},
-    {"near_away_ms", "i(r4)", &WasmRun::call_near_away_ms, Kind::Nearby},
-    {"near_self", "i(w4)", &WasmRun::call_near_self, Kind::Nearby},
+    {"near_turn_from", "i(iiw8)", &WasmRun::call_near_turn_from, Kind::Nearby},
+    {"near_silent_ms", "i(i)", &WasmRun::call_near_silent_ms, Kind::Nearby, -1},
+    {"near_away_ms", "i(i)", &WasmRun::call_near_away_ms, Kind::Nearby, -1},
     {"near_fresh_session", "i(ii)", &WasmRun::call_near_fresh_session, Kind::Nearby},
     {"picture", "i(iiiiii)", &WasmRun::call_picture, Kind::Draw},
     {"fill_shapes", "v(r12#<4096)", &WasmRun::call_fill_shapes, Kind::Draw},
@@ -95,7 +96,7 @@ int plain(const Link& call, char (&out)[PLAIN]) {
     return n;
 }
 
-int32_t make(const Link& call, Guest& g, const int32_t* a) {
+int32_t make(const Link& call, Guest& g, const int32_t* a, bool nearby) {
     int i = 0;
     for (const char* p = call.sig + 2; *p && *p != ')'; ++i) {
         const char way = *p++;
@@ -112,6 +113,7 @@ int32_t make(const Link& call, Guest& g, const int32_t* a) {
         }
         if (n && !(way == 'w' ? g.memory(at, n) != nullptr : g.holds(at, n))) return g.outside();
     }
+    if (call.kind == Kind::Nearby && !nearby) return call.no;
     return call.fn(g, a);
 }
 

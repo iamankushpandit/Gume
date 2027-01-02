@@ -53,7 +53,10 @@ same job but not shipped.
 
 The card's games keep their saves on the card, and each console and each
 player on it has their own there: a game played on a Pi starts afresh on a
-board, and its scores are there again when the card goes back to the Pi. An
+board, and its scores are there again when the card goes back to the Pi. A
+game between two consoles keeps the other console's four-character ID with its
+save, to find it again: the ID every console in range hears, never a player's
+name or what the administrator calls that console. An
 Android tablet keeps them on the card too, but in its own folder there,
 `Android/data/io.github.iamankushpandit.braino/apps/<game>/saves`, because
 Android lets an app write nowhere else on a card. Uninstalling Braino from

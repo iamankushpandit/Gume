@@ -20,8 +20,10 @@ here:
   - every number that is a place in the game is written with how much lies
     there and which way the bytes go, as wasm/braino.h declares it: nothing
     but whole numbers and such places may pass;
-  - words go only to the calls that show or note them, and a console's tag to
-    the nearby ones, so that no call can be handed the name of a file;
+  - words go only to the calls that show or note them, so that no call can be
+    handed the name of a file;
+  - no structure a game is given has letters in it, and the calls give a game
+    neither who a console nearby is nor what it is called;
   - no call is named after something a game is never given;
   - the files the calls are in include nothing of the console's storage.
 
@@ -42,7 +44,7 @@ CALL_FILES = ("CardCalls.cpp", "CardCalls.h", "WasmDraw.cpp", "WasmPlay.cpp")
 STORAGE = re.compile(r'#\s*include\s*[<"](?:hal/Board\w*\.h|Preferences\.h|nvs\w*\.h|hal/DataFiles\.h|'
                      r'hal/SecretStore\.h)[>"]')
 # The structures wasm/braino.h lays out, in bytes.
-SIZES = {"braino_rect": 12, "braino_shape": 12, "braino_touch": 12, "braino_seat": 16, "braino_turn": 8,
+SIZES = {"braino_rect": 12, "braino_shape": 12, "braino_touch": 12, "braino_seat": 8, "braino_turn": 8,
          "uint16_t": 2, "char": 1, "void": 1}
 WORDS_TAKEN = {"text", "log", "mark"}
 NEVER = {"name", "names", "path", "folder", "level", "setting", "settings", "language", "theme", "profile", "player",
@@ -53,7 +55,7 @@ ONE = re.compile(r"i|[rw](\d+)(?:#<(\d+)|(@))?")
 def rows(text: str) -> list[dict]:
     table = re.search(r"const\s+Link\s+CALLS\[\]\s*=\s*\{(.*?)\};", text, re.S)
     found = []
-    for m in re.finditer(r'\{\s*"(\w+)"\s*,\s*"([^"]*)"\s*,\s*&[\w:]+\s*(?:,\s*([\w:]+)\s*)?\}', table.group(1) if table else ""):
+    for m in re.finditer(r'\{\s*"(\w+)"\s*,\s*"([^"]*)"\s*,\s*&[\w:]+\s*(?:,\s*([\w:]+)\s*(?:,\s*-?\d+\s*)?)?\}', table.group(1) if table else ""):
         found.append({"name": m[1], "shape": m[2], "kind": (m[3] or "").split("::")[-1]})
     return found
 
@@ -124,11 +126,16 @@ def wrong_with(row: dict, given: list[tuple[str, str]] | None, said: dict[str, s
             problems.append(f"has the bytes at `{called}` going the other way than wasm/braino.h")
         elif base not in SIZES:
             problems.append(f"passes a {base}, whose size this checker does not know")
-        elif SIZES[base] != int(much) and not (base == "char" and much == "4" and row["kind"] == "Nearby"):
+        elif SIZES[base] != int(much):
             problems.append(f"says {much} bytes at `{called}`, and a {base} is {SIZES[base]}")
         elif base == "char" and letter == "r" and much == "1" and name not in WORDS_TAKEN:
             problems.append(f"is handed words at `{called}`: a game names no file and no thing of the console's")
     return problems
+
+
+def who_is_told(given: str) -> bool:
+    """Whether a line hands a game a console's characters or its name."""
+    return bool(re.search(r"\bchar\b(?!\s*\*>)|idOf|deviceId|partner|SelfId|consoleName|peerName|\bname\b", given))
 
 
 TRIED = (
@@ -172,6 +179,17 @@ def main() -> int:
         for number, line in enumerate((folder / name).read_text(encoding="utf-8").splitlines(), 1):
             if STORAGE.search(line):
                 problems.append(f"src/wasm/{name}:{number}: a card game's calls include {line.split()[-1]}")
+    for layout in re.findall(r"typedef struct \{(.*?)\}", (ROOT / "wasm" / "braino.h").read_text(encoding="utf-8"), re.S):
+        if re.search(r"\bchar\b", layout):
+            problems.append("wasm/braino.h gives a game a structure with letters in it")
+    play = (folder / "WasmPlay.cpp").read_text(encoding="utf-8")
+    for given in re.findall(r"\b(?:game|g)\.(?:write|memory)\([^;]*;|struct Guest\w+ \{.*?\};", play, re.S):
+        if who_is_told(given):
+            problems.append("src/wasm/WasmPlay.cpp gives a game who a console is: " + " ".join(given.split())[:70])
+    for given, refused in (("g.write(out, run.seats.idOf(a[0]), 4);", True), ("g.write(out, &seat, sizeof(seat));", False),
+                           ("struct GuestSeat { char id[4]; };", True), ("struct GuestSeat { uint8_t seat; };", False)):
+        if who_is_told(given) != refused:
+            problems.append(f"this checker does not hold {given}")
     for row, given, refused in TRIED:
         if bool(wrong_with(row, given, {row["name"]: row["kind"]})) != refused:
             problems.append(f"this checker no longer {'refuses' if refused else 'takes'} {row}")

@@ -30,6 +30,8 @@
 #include "m3_env.h"   // M3Runtime::memoryLimit, m3_Malloc
 
 #include "engine/NearbyPlay.h"
+#include "engine/PeerNames.h"
+#include "hal/PlayAbilities.h"
 #include "ui/Renderer.h"
 #include "ui/Lang.h"
 #include "ui/Ui.h"
@@ -76,22 +78,17 @@ void sayLine(bool last, const char* fmt, va_list ap) {
     line[n++] = '\n';
     line[n] = 0;
     Serial.write(reinterpret_cast<const uint8_t*>(tagged), TAG_LEN + static_cast<size_t>(n));
-    if (!run.log.keeps()) return;
-    char stamped[212];
-    const int stamp = snprintf(stamped, 12, "%8lu ", static_cast<unsigned long>(millis()));
-    memcpy(stamped + stamp, line, static_cast<size_t>(n));
-    run.log.add(stamped, static_cast<size_t>(stamp + n), last);
+    run.notes.keep(line, static_cast<size_t>(n), last);
 }
 
-void lastLine(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+}  // namespace
+
 void lastLine(const char* fmt, ...) {
     va_list ap;
     va_start(ap, fmt);
     sayLine(true, fmt, ap);
     va_end(ap);
 }
-
-}  // namespace
 
 void logLine(const char* fmt, ...) {
     va_list ap;
@@ -100,22 +97,8 @@ void logLine(const char* fmt, ...) {
     va_end(ap);
 }
 
-void closeMark() {
-    if (!run.haveMark) return;
-    const Mark& m = run.mark;
-    if (m.frames == 0) return;
-    const uint32_t ms = millis() - m.startMs;
-    const float avgFps = m.intervals ? 1e6f * m.intervals / static_cast<float>(m.sumIntervalUs) : 0.0f;
-    const float minFps = m.maxIntervalUs ? 1e6f / m.maxIntervalUs : 0.0f;
-    const float avgFrame = m.sumFrameUs / 1000.0f / m.frames;
-    const float native = m.sumFrameUs ? 100.0f * m.sumNativeUs / m.sumFrameUs : 0.0f;
-    logLine("mark %-11s %5lums frames=%lu fps_avg=%.1f fps_min=%.1f frame_ms_avg=%.2f "
-            "frame_ms_max=%.2f native=%.0f%% calls/frame=%lu free=%u largest=%u stack_deepest=%u",
-            m.name, static_cast<unsigned long>(ms), static_cast<unsigned long>(m.frames), avgFps,
-            minFps, avgFrame, m.maxFrameUs / 1000.0f, native,
-            static_cast<unsigned long>(m.calls / m.frames), static_cast<unsigned>(ESP.getFreeHeap()),
-            static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)),
-            static_cast<unsigned>(run.nativeStack ? run.nativeStack - WasmStack::untouched() : 0));
+const char* consoleName(const char* id) {
+    return PeerNames::of(static_cast<GameHost*>(run.host)->board().peerName(id), id);
 }
 
 }  // namespace WasmRun
@@ -144,16 +127,11 @@ using WasmBudget::MEMORY_MAX;
  * app whose calls are a few deep; 4 KB, then 2, were tried first and the heap
  * could not spare it beside the compiled code. */
 constexpr uint32_t STACK_BYTES = 1024;
-/* On a bench, the log's buffer to <name>.log when WasmLog::Book says it is
- * due: between frames (`playing`) only now and then, at the end of loading
- * and at close whatever is waiting. A product never writes one. */
-bool writeLog(bool playing) {
-    const uint32_t now = millis();
-    if (!run.log.due(now, playing)) return false;
-    WasmFiles::appendLog(appName, run.log.data(), run.log.size());
-    run.log.written(now);   // written or not: a failed write is not tried again every frame
-    return true;
-}
+/* How much of the interpreter's own stack the game has used at the most. */
+uint32_t stackUsed() { return run.nativeStack ? run.nativeStack - WasmStack::untouched() : 0; }
+
+/* The time as the game is told it: since it was opened. */
+int32_t sinceOpened() { return static_cast<int32_t>(millis() - run.openedMs); }
 
 void logHeap(const char* when) {
     logLine("heap %s: free=%u min=%u largest=%u stack_left=%u", when,
@@ -165,6 +143,7 @@ void logHeap(const char* when) {
 constexpr char OUT_OF_MEMORY[] = "out of memory";
 
 void fail(const char* step, const char* what) {
+    if (CardCalls::fromEarlier(what)) run.plainly = Lang::key("This game was made for an earlier Braino.");
     snprintf(run.error, sizeof(run.error), "%s: %s", step, what ? what : "?");
     if (run.rt) {
         M3ErrorInfo info;
@@ -355,7 +334,7 @@ const void* callTheConsole(const HostCall& c) {
     char shape[CardCalls::PLAIN];
     const int given = CardCalls::plain(*c.link, shape);
     for (int i = 0; i < given; ++i) numbers[i] = static_cast<int32_t>(from[i]);
-    const int32_t said = CardCalls::make(*c.link, guest, numbers);
+    const int32_t said = CardCalls::make(*c.link, guest, numbers, run.nearby);
     if (guest.stopped()) return guest.stopped();
     if (answers) memcpy(c.sp, &said, sizeof(said));
     return m3Err_none;
@@ -546,7 +525,6 @@ void WasmApp::start(AppContext& host) {
     run.ended = Ended::No;
     run.error[0] = 0;
     run.plainly = nullptr;
-    run.haveMark = false;
     run.totalFrames = 0;
     run.host = &host;
     run.homePending = false;
@@ -559,12 +537,13 @@ void WasmApp::start(AppContext& host) {
     static char said[CardSign::PREFIX_BYTES + CardGame::LISTING_MAX + 1];    // as WasmFiles::signedBy() wants it
     CardGame::Listing listing;
     WasmFiles::opening(open_);
-    /* A bench's log starts afresh with every load, so it holds this run's
-     * and never more than WasmLog::FILE_MAX. A product keeps none. */
-    if (CardBench::keepsLog()) WasmFiles::removeLog(open_);
-    run.log.begin(CardBench::keepsLog(), millis());
+    run.notes.begin(millis());
     run.cardKept = WasmFiles::hasFolder(open_);
     run.files = 0;
+    run.nearby = !run.cardKept;   // a bench's bare file has no listing to say it
+    run.seats = CardSeats::Table();
+    run.used = CardBudget::Used();
+    run.saying = false;
     /* A bare <name>.wasm -- no folder, no listing, nothing checked -- is a
      * bench's alone (CardBench.h). A product does not list one, and this
      * is the door a name typed on the serial console comes through too. */
@@ -588,6 +567,7 @@ void WasmApp::start(AppContext& host) {
             return;
         }
         snprintf(title_, sizeof(title_), "%s", listing.title);
+        run.nearby = ((listing.needs | listing.betterWith) & PlayAbilities::NEARBY) != 0;
         snprintf(wantHash, sizeof(wantHash), "%s", listing.sha256);
         const uint32_t asked = static_cast<uint32_t>(listing.memoryKb) * 1024u;
         if (asked < memoryCap) memoryCap = asked;
@@ -622,6 +602,7 @@ void WasmApp::start(AppContext& host) {
         return;
     }
     readBest();
+    readTable();
     /* The stack first, while the heap still has its one large block. How
      * much is WasmDepth::stackFor()'s, by what is free now, Wi-Fi away. */
     uint32_t nativeStack = 0;
@@ -786,8 +767,9 @@ void WasmApp::start(AppContext& host) {
 
     run.ok = true;
     t = micros();
+    run.openedMs = millis();
     r = callOnStack(fnInit);
-    settleRequests();
+    run.notes.settle(millis(), stackUsed());
     const uint32_t initUs = micros() - t;
     if (r) { fail("init", r); markFullDirty(); return; }
     run.picture.begin(run.aw, run.ah);
@@ -808,8 +790,8 @@ void WasmApp::start(AppContext& host) {
             static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)));
     logHeap("after load");
     run.startedMs = millis();
-    run.skipInterval = true;
-    writeLog(false);
+    run.notes.skipFrame();
+    run.notes.write(false);
     markFullDirty();
 }
 
@@ -834,7 +816,7 @@ void WasmApp::update(AppContext& host, const TouchPoint& touch) {
     /* On a bench the log may be written here, between frames -- once in
      * WasmLog::WRITE_GAP_MS at most, never every frame -- and the frame
      * after it is not counted: a write is not the app's cost. */
-    if (writeLog(true)) run.skipInterval = true;
+    if (run.notes.write(true)) run.notes.skipFrame();
     markDirty();
 }
 
@@ -850,7 +832,7 @@ void WasmApp::renderStatic(AppContext& host) {
     Ui::clear(host.display());
     host.drawTopBar(title());
     run.gfx->fillRect(run.ox, run.oy, run.aw, run.ah, 0x0000);
-    run.skipInterval = true;
+    run.notes.skipFrame();
 }
 
 void WasmApp::renderDynamic(AppContext& host) {
@@ -863,22 +845,15 @@ void WasmApp::renderDynamic(AppContext& host) {
             d.setTextDatum(TL_DATUM);
             d.setTextColor(Ui::text(), Ui::bg(), true);
             d.drawString(Lang::tr("This game could not start:"), 8, run.oy + 8, 2);
-            if (run.plainly) d.drawString(Lang::tr(run.plainly), 8, run.oy + 30, 2);
-            else d.drawString(run.error[0] ? run.error : Lang::tr("Not found"), 8, run.oy + 30, 1);
+            if (run.plainly) {
+                logLine("in plain words: %s", run.plainly);
+                d.drawString(Lang::tr(run.plainly), 8, run.oy + 30, 2);
+            } else d.drawString(run.error[0] ? run.error : Lang::tr("Not found"), 8, run.oy + 30, 1);
         }
         return;
     }
     const uint32_t start = micros();
-    if (!run.skipInterval) {
-        const uint32_t interval = start - run.lastStartUs;
-        run.mark.sumIntervalUs += interval;
-        if (interval > run.mark.maxIntervalUs) run.mark.maxIntervalUs = interval;
-        ++run.mark.intervals;
-    }
-    run.skipInterval = false;
-    run.lastStartUs = start;
-    run.nativeUs = 0;
-    run.calls = 0;
+    run.notes.frameBegins(start);
 
     /* Told if it asked to be, before the frame it then draws; watched if it
      * did not, or could not have (WasmPicture.h). */
@@ -888,25 +863,20 @@ void WasmApp::renderDynamic(AppContext& host) {
         if (run.fnRedraw) r = callOnStack(run.fnRedraw);
         else run.picture.lost(millis());
     }
-    if (!r) r = callOnStack(run.fnFrame, static_cast<int32_t>(millis()));
+    if (!r) r = callOnStack(run.fnFrame, sinceOpened());
     const uint32_t frameUs = micros() - start;
-    settleRequests();
+    run.notes.settle(millis(), stackUsed());
     if (r) {
         fail("frame", r);
         return;
     }
     if (run.picture.frameDone(millis())) startOver_ = true;
-    Mark& m = run.mark;
-    ++m.frames;
-    m.sumFrameUs += frameUs;
-    if (frameUs > m.maxFrameUs) m.maxFrameUs = frameUs;
-    m.sumNativeUs += run.nativeUs;
-    m.calls += run.calls;
+    run.notes.frameEnds(frameUs);
     ++run.totalFrames;
 }
 
 void WasmApp::end(AppContext& host) {
-    closeMark();
+    run.notes.sayMark(millis(), stackUsed());
     if (run.startedMs) {
         logLine("ran %lu frames in %lums", static_cast<unsigned long>(run.totalFrames),
                 static_cast<unsigned long>(millis() - run.startedMs));
@@ -915,16 +885,7 @@ void WasmApp::end(AppContext& host) {
     writeBest();      // the first moment a small board has room for it
     /* After both: starting takes memory the game had. */
     static_cast<GameHost&>(host).board().wakeWifi(WifiAway::CardGame);
-    if (run.log.appUnheard()) {
-        logLine("app: %lu more lines not heard (%u a second at most)",
-                static_cast<unsigned long>(run.log.appUnheard()),
-                static_cast<unsigned>(WasmLog::APP_LINES_PER_SECOND));
-    }
-    if (run.log.notKept()) {
-        lastLine("log: %lu lines not kept (%u B at most)", static_cast<unsigned long>(run.log.notKept()),
-                 static_cast<unsigned>(WasmLog::FILE_MAX));
-    }
-    writeLog(false);
+    run.notes.close();
     WasmFiles::opening(nullptr);   // Scores reads this game from where it is now
     run.startedMs = 0;
 }

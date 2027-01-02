@@ -1034,7 +1034,7 @@ _CARD_CALL_FILES = {
         "wasm/CardCalls.h", "wasm/NoPicture.h", "wasm/WasmClip.h", "wasm/WasmRun.h"},
 }
 _CARD_HOST_CALLS = {
-    "playSound", "pulseRgb", "batteryLow",
+    "playSound", "pulseRgb",
     "nearbySeatCount", "nearbySeatAt", "nearbyInvite", "nearbyInviteForUs",
     "nearbyTakeJoin", "nearbyPublish", "nearbyEnd", "nearbyStop",
     "nearbyStopLater", "nearbyTurnFrom", "nearbyPeerSilentMs",
@@ -1042,7 +1042,7 @@ _CARD_HOST_CALLS = {
 _CARD_OUT_OF_REACH = re.compile(
     # `name` of anything at all, whatever the seat is called, but for the mark
     # a game gives its own picture (run.mark).
-    r"(?<!\brun\.mark)(?:\.|->)\s*name\b|\bpartnerName\b|"
+    r"(?:\.|->)\s*name\b|\bpartnerName\b|"
     r"\breinterpret_cast\s*<\s*[^*<>]*>|"
     r"\b(?:Board|BOARD|Preferences|nvs_\w+|WiFi|SSID|ESP|getenv|fopen|opendir|SD|LittleFS|"
     r"u?intptr_t|DataFiles|loadBlob|saveBlob|loadConsoleBlob|profileName|activeProfile)\b")

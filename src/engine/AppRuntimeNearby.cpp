@@ -47,13 +47,13 @@ bool BrainoApp::nearbyInviteForUs(NearbySeat& out) {
     return NearbyPlay::inviteForUs(board_, out);
 }
 
-void BrainoApp::nearbyPublish(uint8_t session, uint8_t ply, uint8_t from,
+bool BrainoApp::nearbyPublish(uint8_t session, uint8_t ply, uint8_t from,
                               uint8_t to, uint8_t ack) {
-    NearbyPlay::publishTurn(session, ply, from, to, ack);
+    return NearbyPlay::publishTurn(session, ply, from, to, ack);
 }
 
-void BrainoApp::nearbyEnd(uint8_t session, uint8_t ply, uint8_t ack) {
-    NearbyPlay::publishEnd(session, ply, ack);
+bool BrainoApp::nearbyEnd(uint8_t session, uint8_t ply, uint8_t ack) {
+    return NearbyPlay::publishEnd(session, ply, ack);
 }
 
 void BrainoApp::nearbyStop() {

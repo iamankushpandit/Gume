@@ -49,11 +49,11 @@ void drew(int32_t x, int32_t y, int32_t w, int32_t h, int32_t colour) {
     else run.picture.drew(x, y, w, h);
 }
 
+/* On a bench, how long the console's own half of a call took. */
 struct NativeTimer {
-    uint32_t t0 = micros();
+    uint32_t t0 = CardBench::ON ? micros() : 0;
     ~NativeTimer() {
-        run.nativeUs += micros() - t0;
-        ++run.calls;
+        if (CardBench::ON) run.notes.drew(micros() - t0);
     }
 };
 
@@ -68,7 +68,7 @@ CARD_CALL(screen_h) {
 }
 
 CARD_CALL(millis) {
-    return static_cast<int32_t>(millis());
+    return static_cast<int32_t>(millis() - run.openedMs);
 }
 
 CARD_CALL(fill_rect) {
@@ -385,28 +385,26 @@ CARD_CALL(fill_shapes) {
     return all ? 0 : g.outside();
 }
 
-CARD_CALL(text) {
-    int32_t x = a[0];
-    int32_t y = a[1];
-    const uint32_t s = static_cast<uint32_t>(a[2]);
-    int32_t len = a[3];
-    int32_t font = a[4];
-    int32_t fg = a[5];
-    int32_t bg = a[6];
-    if (len <= 0 || !WasmClip::sane(x, y)) return 0;
+void write(const char* words, int32_t x, int32_t y, int32_t font, int32_t fg, int32_t bg) {
+    if (!WasmClip::sane(x, y)) return;
     NativeTimer t;
-    char buf[64];
-    const int32_t n = len < static_cast<int32_t>(sizeof(buf)) - 1 ? len : sizeof(buf) - 1;
-    if (!g.read(s, buf, static_cast<uint32_t>(n))) return g.outside();
-    buf[n] = 0;
     run.gfx->setViewport(run.ox, run.oy, run.aw, run.ah, false);
     run.gfx->setTextDatum(TL_DATUM);
     if (bg < 0) run.gfx->setTextColor(static_cast<uint16_t>(fg));
     else run.gfx->setTextColor(static_cast<uint16_t>(fg), static_cast<uint16_t>(bg), true);
-    run.gfx->drawString(buf, run.ox + x, run.oy + y, font == 1 ? 1 : 2);
+    run.gfx->drawString(words, run.ox + x, run.oy + y, font == 1 ? 1 : 2);
     run.gfx->resetViewport();
     /* Near enough: a letter is about 6 by 8 in font 1 and 8 by 16 in font 2. */
-    drew(x, y, n * (font == 1 ? 6 : 8), font == 1 ? 8 : 16, bg < 0 ? 1 : fg | bg);
+    drew(x, y, static_cast<int32_t>(strlen(words)) * (font == 1 ? 6 : 8), font == 1 ? 8 : 16, bg < 0 ? 1 : fg | bg);
+}
+
+CARD_CALL(text) {
+    char buf[64];
+    if (a[3] <= 0) return 0;
+    const int32_t n = a[3] < static_cast<int32_t>(sizeof(buf)) - 1 ? a[3] : sizeof(buf) - 1;
+    if (!g.read(static_cast<uint32_t>(a[2]), buf, static_cast<uint32_t>(n))) return g.outside();
+    buf[n] = 0;
+    write(buf, a[0], a[1], a[4], a[5], a[6]);
     return 0;
 }
 
@@ -423,52 +421,26 @@ CARD_CALL(keys) {
     return static_cast<int32_t>(run.keys);
 }
 
-/* A game's line is heard at most WasmLog::APP_LINES_PER_SECOND times a
- * second; the rest are counted, and the count is said when it closes. Its
- * words are copied printable, so a line stays one line. */
+/* A bench's alone. In any other image both keep their place in the table, so
+ * that a game made on a bench still starts, and do nothing. */
 CARD_CALL(log) {
-    const uint32_t s = static_cast<uint32_t>(a[0]);
-    int32_t len = a[1];
-    if (len < 0) return 0;
-    char line[sizeof(run.appLog)];
-    const int32_t n = len < static_cast<int32_t>(sizeof(line)) ? len : sizeof(line);
-    if (!g.read(s, line, static_cast<uint32_t>(n))) return g.outside();
-    if (!run.log.admitApp(millis())) return 0;
-    WasmLog::copyPrintable(run.appLog, line, static_cast<size_t>(n));
-    run.appLogLen = static_cast<int16_t>(n);
+    if constexpr (CardBench::ON) {
+        char line[Notes::LINE];
+        const int32_t n = a[1] < 0 ? 0 : a[1] < Notes::LINE ? a[1] : Notes::LINE;
+        if (!g.read(static_cast<uint32_t>(a[0]), line, static_cast<uint32_t>(n))) return g.outside();
+        run.notes.log(line, static_cast<size_t>(n), millis());
+    }
     return 0;
 }
 
 CARD_CALL(mark) {
-    const uint32_t s = static_cast<uint32_t>(a[0]);
-    int32_t len = a[1];
-    if (len < 0) return 0;
-    char name[sizeof(run.nextMark)];
-    const int32_t n = len < static_cast<int32_t>(sizeof(name)) - 1 ? len : sizeof(name) - 1;
-    if (!g.read(s, name, static_cast<uint32_t>(n))) return g.outside();
-    WasmLog::copyPrintable(run.nextMark, name, static_cast<size_t>(n));
-    run.nextMark[n] = 0;
-    run.markPending = true;
+    if constexpr (CardBench::ON) {
+        char name[Notes::NAME];
+        const int32_t n = a[1] < 0 ? 0 : a[1] < Notes::NAME ? a[1] : Notes::NAME - 1;
+        if (!g.read(static_cast<uint32_t>(a[0]), name, static_cast<uint32_t>(n))) return g.outside();
+        run.notes.mark(name, static_cast<size_t>(n));
+    }
     return 0;
-}
-
-/* Carry out what the last call asked for (see Run::appLog), on the
- * console's own stack. A new mark starts with the frame that asked for it,
- * whose interval is not counted: entering a workload clears the area. */
-void settleRequests() {
-    if (run.appLogLen >= 0) {
-        logLine("app: %.*s", static_cast<int>(run.appLogLen), run.appLog);
-        run.appLogLen = -1;
-    }
-    if (run.markPending) {
-        run.markPending = false;
-        closeMark();
-        run.mark = Mark{};
-        memcpy(run.mark.name, run.nextMark, sizeof(run.mark.name));
-        run.mark.startMs = millis();
-        run.haveMark = true;
-        run.skipInterval = true;
-    }
 }
 
 }  // namespace WasmRun

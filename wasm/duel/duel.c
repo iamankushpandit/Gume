@@ -18,7 +18,7 @@
  * console's slot, and a best score.
  *
  * It plays itself so two consoles can be tested with nobody holding them:
- * in the lobby the console with the smaller tag invites the other, and on
+ * in the lobby a console invites one that has the game open too, and on
  * its turn a console takes stones after a moment unless a finger picks first
  * (the three buttons). After a game it goes back to the lobby and starts
  * another. Every step is logged, and the console's own log says what each
@@ -50,13 +50,12 @@ typedef struct {
     uint16_t magic;
     uint8_t version;
     uint8_t mode;
-    char opp[4];
+    uint8_t opp;      /* its seat, which is another number the next time: near_table() */
     uint8_t session, plies, myPly, myTake, stones, weFirst, lastAcked, wonByUs;
 } Saved;
 #define SAVE_MAGIC 0xD7E1
 
 static Saved g;          /* the game, exactly as saved */
-static char self[4];
 static uint32_t modeAt, lookedAt, turnAt;
 static int dirty = 1;
 static int32_t wins;
@@ -64,19 +63,6 @@ static char line1[48], line2[48];
 
 /* ---- small things the app has no libc for ---------------------------- */
 
-static int same4(const char* a, const char* b) {
-    return a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3];
-}
-static void copy4(char* to, const char* from) {
-    to[0] = from[0]; to[1] = from[1]; to[2] = from[2]; to[3] = from[3];
-}
-/* Tags are hex; comparing them as text is comparing them as numbers. */
-static int less4(const char* a, const char* b) {
-    for (int i = 0; i < 4; ++i) {
-        if (a[i] != b[i]) return a[i] < b[i];
-    }
-    return 0;
-}
 static char* put(char* p, const char* s) {
     while (*s) *p++ = *s++;
     *p = 0;
@@ -91,11 +77,6 @@ static char* putn(char* p, int32_t v) {
     *p = 0;
     return p;
 }
-static char* put4(char* p, const char* tag) {
-    copy4(p, tag);
-    p[4] = 0;
-    return p + 4;
-}
 static void say(const char* s) { braino_log(s, braino_strlen(s)); }
 
 /* ---- the game --------------------------------------------------------- */
@@ -106,7 +87,7 @@ static int myTurn(void) {
     return g.weFirst ? nextIsOdd : !nextIsOdd;
 }
 
-static void save(void) { braino_console_save(&g, sizeof(g)); }
+static void save(void) { braino_table_save(g.opp, &g, sizeof(g)); }
 
 static void enter(int mode, uint32_t now) {
     g.mode = (uint8_t)mode;
@@ -119,10 +100,10 @@ static void republish(void) {
     else braino_near_publish(g.session, g.myPly, g.myTake, g.stones + TO_MARK, g.plies);
 }
 
-static void start(const char* opp, int session, int weFirst, uint32_t now) {
+static void start(int opp, int session, int weFirst, uint32_t now) {
     g.magic = SAVE_MAGIC;
-    g.version = 1;
-    copy4(g.opp, opp);
+    g.version = 2;
+    g.opp = (uint8_t)opp;
     g.session = (uint8_t)session;
     g.plies = 0;
     g.myPly = 0;
@@ -153,7 +134,7 @@ static void sayEnd(int weWon, const char* why) {
 static void finish(int weWon, const char* why, uint32_t now) {
     g.wonByUs = (uint8_t)weWon;
     enter(OVER, now);
-    braino_console_clear();
+    braino_table_clear();
     /* The move that finished it may not have been heard yet: it is given a
      * minute on the air, as every built-in game gives its last word. */
     braino_near_stop_later();
@@ -226,13 +207,13 @@ static void poll(uint32_t now) {
 /* ---- the lobby -------------------------------------------------------- */
 
 static void accept(const braino_seat* seat, uint32_t now) {
-    start(seat->id, seat->session, (seat->flags & BRAINO_SEAT_WE_MOVE_FIRST) != 0, now);
+    start(seat->seat, seat->session, (seat->flags & BRAINO_SEAT_WE_MOVE_FIRST) != 0, now);
     republish();   /* ply 0, the answer */
     save();
     braino_sound(BRAINO_SELECT);
     char t[40];
-    char* p = put(t, "accepted ");
-    p = put4(p, seat->id);
+    char* p = put(t, "accepted seat ");
+    p = putn(p, seat->seat);
     p = put(p, " session ");
     p = putn(p, seat->session);
     put(p, g.weFirst ? ", we start" : ", they start");
@@ -241,15 +222,15 @@ static void accept(const braino_seat* seat, uint32_t now) {
 
 static void invite(const braino_seat* seat, uint32_t now) {
     const int session = braino_near_fresh_session(0, 0);
-    const int first = braino_near_invite(seat->id, session);
+    const int first = braino_near_invite(seat->seat, session);
     if (first < 0) return;
-    copy4(g.opp, seat->id);
+    g.opp = seat->seat;
     g.session = (uint8_t)session;
     g.weFirst = (uint8_t)first;
     enter(WAITING, now);
     char t[40];
-    char* p = put(t, "invited ");
-    p = put4(p, seat->id);
+    char* p = put(t, "invited seat ");
+    p = putn(p, seat->seat);
     p = put(p, " session ");
     putn(p, session);
     say(t);
@@ -258,11 +239,10 @@ static void invite(const braino_seat* seat, uint32_t now) {
 static void lobby(uint32_t now) {
     if (now - lookedAt < LOBBY_LOOK_MS) return;
     lookedAt = now;
-    if (!braino_near_self(self)) return;   /* the beacon is off */
-    const int n = braino_near_count();
+    if (!braino_near_count()) return;   /* nobody, or the beacon is off */
     braino_seat seat;
     /* An invitation for this game, from anybody, is answered first. */
-    for (int i = 0; i < n; ++i) {
+    for (int i = 0; i < BRAINO_SEATS; ++i) {
         if (!braino_near_seat(i, &seat)) continue;
         if ((seat.flags & BRAINO_SEAT_INVITING) && (seat.flags & BRAINO_SEAT_FOR_THIS_GAME)) {
             accept(&seat, now);
@@ -270,13 +250,13 @@ static void lobby(uint32_t now) {
         }
     }
     if (g.mode != LOBBY || now - modeAt < INVITE_AFTER_MS) return;
-    /* Nobody asked: the smaller tag asks the first free console that has
-     * this game open -- any other Braino in the room would never answer. */
-    for (int i = 0; i < n; ++i) {
+    /* Nobody asked: ask the first free console that has this game open -- any
+     * other Braino in the room would never answer. If both ask at once, the
+     * console says which of the two gives way. */
+    for (int i = 0; i < BRAINO_SEATS; ++i) {
         if (!braino_near_seat(i, &seat)) continue;
         if (!(seat.flags & BRAINO_SEAT_SAME_APP)) continue;
         if (seat.flags & (BRAINO_SEAT_IN_GAME | BRAINO_SEAT_ASKING)) continue;
-        if (!less4(self, seat.id)) continue;
         invite(&seat, now);
         return;
     }
@@ -286,25 +266,18 @@ static void waiting(uint32_t now) {
     braino_turn t;
     if (braino_near_turn_from(g.opp, g.session, &t) && !t.ended) {
         const int weFirst = g.weFirst;
-        char opp[4];
-        copy4(opp, g.opp);
-        start(opp, g.session, weFirst, now);
+        start(g.opp, g.session, weFirst, now);
         save();
         say("they answered");
         return;
     }
-    /* Asked each other at once: the greater tag gives way and accepts. */
+    /* Asked each other at once, and it is this one that gives way. */
     if (now - lookedAt >= LOBBY_LOOK_MS) {
         lookedAt = now;
-        const int n = braino_near_count();
         braino_seat seat;
-        for (int i = 0; i < n; ++i) {
-            if (!braino_near_seat(i, &seat) || !same4(seat.id, g.opp)) continue;
-            if ((seat.flags & BRAINO_SEAT_INVITING) && (seat.flags & BRAINO_SEAT_FOR_THIS_GAME) &&
-                less4(g.opp, self)) {
-                braino_near_stop();
-                accept(&seat, now);
-            }
+        if (braino_near_seat(g.opp, &seat) && (seat.flags & BRAINO_SEAT_GIVE_WAY)) {
+            braino_near_stop();
+            accept(&seat, now);
         }
     }
     if (now - modeAt > 30000) {   /* nobody answered: ask again later */
@@ -340,19 +313,13 @@ static void drawWords(void) {
     switch (g.mode) {
     case LOBBY:
         p = put(p, "Looking for a console...");
-        q = put(q, "This console: ");
-        if (self[0]) put4(q, self);
         break;
     case WAITING:
-        p = put(p, "Asked ");
-        put4(p, g.opp);
+        put(p, "Asked ");
         put(q, "waiting for an answer");
         break;
     case PLAYING:
-        p = put(p, "Against ");
-        p = put4(p, g.opp);
-        p = put(p, "  wins ");
-        putn(p, wins);
+        put(p, "Against ");
         put(q, myTurn() ? (g.lastAcked ? "Your turn: take 1, 2 or 3" : "Your turn (waiting for their ack)")
                         : "Their turn");
         break;
@@ -379,6 +346,7 @@ static void draw(void) {
     braino_fill_rect(0, 0, W, H, BG);
     drawWords();
     braino_text(8, 6, line1, braino_strlen(line1), 2, FG, -1);
+    if (g.mode == WAITING || g.mode == PLAYING) braino_near_label(g.opp, 72, 6, 2, FG, -1);
     braino_text(8, 26, line2, braino_strlen(line2), 1, DIM, -1);
     if (g.mode == PLAYING || g.mode == OVER) {
         for (int i = 0; i < g.stones; ++i) drawStone(i);
@@ -396,8 +364,9 @@ BRAINO_EXPORT("init") void init(void) {
     braino_store_load(0, &wins, sizeof(wins));
     const uint32_t now = (uint32_t)braino_millis();
     /* A game left in the middle is still the console's: carry on with it. */
-    if (braino_console_load(&g, sizeof(g)) == sizeof(g) && g.magic == SAVE_MAGIC &&
-        g.mode == PLAYING) {
+    if (braino_table_load(&g, sizeof(g)) == sizeof(g) && g.magic == SAVE_MAGIC &&
+        g.mode == PLAYING && braino_near_table() >= 0) {
+        g.opp = (uint8_t)braino_near_table();
         modeAt = now;
         turnAt = now;
         republish();

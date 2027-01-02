@@ -36,6 +36,9 @@ Then, with every save taking four seconds (BRAINO_SLOW_CARD_MS):
     wkslow     saves once in a frame: goes on afterwards
     wkgreedy   does nothing but save: stopped, and the console goes home
 
+And two games as an earlier Braino could play them, one with a call that is
+gone and one with a call that has changed: the screen says so in plain words.
+
 Pictures and logs are left in the work folder.
 """
 
@@ -75,7 +78,7 @@ def in_fifth(body):
 # Global 0 is "drawn", global 1 the colour.
 ONCE = (bytes([GLOBAL_GET, 0, IF, VOID, RETURN, END]) + paint(bytes([GLOBAL_GET, 1])) + const(1)
         + bytes([GLOBAL_SET, 0]))
-SAVE = const(16) + const(4) + bytes([CALL, 0])
+SAVE = const(-1) + const(16) + const(4) + bytes([CALL, 0])
 SAVED = store(16, int.from_bytes(b"kept", "little")) + SAVE + const(16) + const(4) + bytes([CALL, 1])
 BUMP = const(16) + const(16) + bytes([I32_LOAD, 2, 0]) + const(1) + bytes([I32_ADD, I32_STORE, 2, 0])
 # Global 0 is "blacked": the whole area, then the field for ever.
@@ -87,7 +90,13 @@ FIELD = (bytes([GLOBAL_GET, 0]) + const(0) + bytes([I32_NE, IF, VOID]) + const(8
 FRAME = (bytes([GLOBAL_GET, 0]) + const(0) + bytes([I32_NE, IF, VOID]) + store(16, 0) + store(20, 420 << 16 | 639)
          + store(24, 7 << 16 | MAGENTA) + const(16) + const(1) + bytes([CALL, 1, RETURN, END])
          + paint(const(MAGENTA)) + const(1) + bytes([GLOBAL_SET, 0]))
-KEEP = [("braino", "console_save", 4), ("braino", "log", 4)]
+# As a game.wasm of Braino 5.16 may ask: a call there is no more, and one that
+# takes other numbers now.
+OLDER = {"wkgone": module([(0, NOTHING, "init"), (1, const(16) + bytes([CALL, 0]), "frame")],
+                          imports=[("braino", "near_self", 1)]),
+         "wkother": module([(0, NOTHING, "init"), (1, const(0) * 4 + bytes([CALL, 0]), "frame")],
+                           imports=[("braino", "near_seat", 3)])}
+KEEP = [("braino", "table_save", 5), ("braino", "log", 4)]
 
 GAMES = {
     "wkonce": module([(0, NOTHING, "init"), (1, ONCE, "frame")], imports=[FILL],
@@ -337,10 +346,15 @@ def slow_card(program, work):
     con = Console(program, work, {gid: (gid, GAMES[gid]) for gid in ("wkslow", "wkgreedy")},
                   {"BRAINO_SLOW_CARD_MS": str(SLOW_MS)})
     if con.open("wkslow"):
-        said = con.wait(("[wasm] app: kept", "stopped answering"), 20)
-        print("wkslow    a save of %d ms: %s" % (SLOW_MS, said))
-        if not said or "kept" not in said:
-            con.problems.append("wkslow: one slow save ended it (%s)" % said)
+        # Its save comes with the fifth frame, and no game's words are heard
+        # on a player's console: what it kept is what shows that it is through.
+        said = con.wait("stopped answering", SLOW_MS / 1000 + 4)
+        kept = [f for root, _, files in os.walk(work) for f in files if f.endswith(".sav")]
+        con.send("get theme")
+        answered = con.reply()
+        print("wkslow    a save of %d ms: %s" % (SLOW_MS, said or "it goes on, %d file(s) kept" % len(kept)))
+        if said or not kept or not answered:
+            con.problems.append("wkslow: one slow save ended it (%s, %s, %s)" % (said, kept, answered))
         con.send("wasm stop")
         con.reply()
     if con.open("wkgreedy"):
@@ -357,6 +371,20 @@ def slow_card(program, work):
     return con.close()
 
 
+def older(program, work):
+    con = Console(program, work, {gid: (gid, OLDER[gid]) for gid in OLDER})
+    for gid in OLDER:
+        con.send("@open %s" % gid)
+        said = con.wait("[wasm] in plain words: ", 20)
+        print("%-9s %s" % (gid, said))
+        if not said or not said.endswith("This game was made for an earlier Braino."):
+            con.problems.append("%s: not told in plain words why it cannot start (%s)" % (gid, said))
+        con.shot(gid)
+        con.send("wasm stop")
+        con.reply()
+    return con.close()
+
+
 def main():
     if len(sys.argv) not in (2, 3, 4):
         sys.stderr.write(__doc__)
@@ -365,6 +393,7 @@ def main():
     work = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else "wake-run")
     shutil.rmtree(work, ignore_errors=True)
     problems = pictures(program, os.path.join(work, "wake"), sys.argv[3] if len(sys.argv) > 3 else None)
+    problems += older(program, os.path.join(work, "older"))
     problems += slow_card(program, os.path.join(work, "slow"))
     for p in problems:
         print("PROBLEM:", p)

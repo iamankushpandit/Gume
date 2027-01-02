@@ -181,7 +181,7 @@ int main() {
     CHECK(again < app.find("appName = open_;", start) && again < reads);
     // Every slot is asked before it is written.
     const std::string play = fileAt("src/wasm/WasmPlay.cpp");
-    const size_t save = play.find("void cardSave()"), asks = play.find("mayWrite(", save),
+    const size_t save = play.find("bool putOnCard("), asks = play.find("mayWrite(", save),
                  puts = play.find("saveWrite(", save);
     CHECK(save != std::string::npos && asks != std::string::npos && asks < puts);
 

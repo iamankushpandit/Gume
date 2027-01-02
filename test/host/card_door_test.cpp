@@ -41,11 +41,11 @@ static int32_t got[MOST_NUMBERS];
 #define STAND_IN(name) int32_t WasmRun::call_##name(Guest&, const int32_t* a) { ++made; which = #name; memcpy(got, a, sizeof(got)); return 7; }
 STAND_IN(screen_w) STAND_IN(screen_h) STAND_IN(millis) STAND_IN(fill_rect) STAND_IN(fill_rects) STAND_IN(button)
 STAND_IN(line) STAND_IN(fill_circle) STAND_IN(blit) STAND_IN(sprite) STAND_IN(text) STAND_IN(touch) STAND_IN(keys)
-STAND_IN(log) STAND_IN(mark) STAND_IN(file_read) STAND_IN(store_load) STAND_IN(store_save) STAND_IN(console_load)
-STAND_IN(console_save) STAND_IN(console_clear) STAND_IN(score_get) STAND_IN(score_best) STAND_IN(sound) STAND_IN(light)
-STAND_IN(random) STAND_IN(battery_low) STAND_IN(go_home) STAND_IN(near_count) STAND_IN(near_seat) STAND_IN(near_invite)
+STAND_IN(log) STAND_IN(mark) STAND_IN(file_read) STAND_IN(store_load) STAND_IN(store_save) STAND_IN(table_load)
+STAND_IN(table_save) STAND_IN(table_clear) STAND_IN(score_get) STAND_IN(score_best) STAND_IN(sound) STAND_IN(light)
+STAND_IN(random) STAND_IN(go_home) STAND_IN(near_count) STAND_IN(near_seat) STAND_IN(near_invite)
 STAND_IN(near_invite_for_us) STAND_IN(near_take_join) STAND_IN(near_publish) STAND_IN(near_end) STAND_IN(near_stop)
-STAND_IN(near_stop_later) STAND_IN(near_turn_from) STAND_IN(near_silent_ms) STAND_IN(near_away_ms) STAND_IN(near_self)
+STAND_IN(near_stop_later) STAND_IN(near_turn_from) STAND_IN(near_silent_ms) STAND_IN(near_away_ms) STAND_IN(near_label) STAND_IN(near_seed) STAND_IN(near_table)
 STAND_IN(near_fresh_session) STAND_IN(picture) STAND_IN(fill_shapes)
 
 /* A game with the two memories of one on a card: fixed data in the file, of
@@ -89,7 +89,7 @@ static std::vector<Place> placesOf(const std::string& sig, int& numbers) {
 static bool goes(const Link& l, const int32_t* a) {
     TwoMemories g;
     made = 0;
-    const int32_t said = make(l, g, a);
+    const int32_t said = make(l, g, a, true);
     CHECK(made == (g.stopped() ? 0 : 1) && !g.fetched);
     if (made) CHECK(said == 7 && !strcmp(which, l.name) && !memcmp(got, a, sizeof(got)));
     return made == 1;
@@ -149,8 +149,32 @@ static void everyPlaceOfEveryCall() {
     std::printf("%d calls, %d places\n", static_cast<int>(COUNT), places);
 }
 
-/* The two figures of the table that only the call itself knows: a piece of a
- * data file, and a console's tag, which has four letters and no end. */
+/* A game whose listing does not say that it plays with consoles nearby: no
+ * such call is made, and it is told that nobody is there. */
+static void nobodyNearby() {
+    int asked = 0;
+    for (size_t k = 0; k < COUNT; ++k) {
+        const Link& l = CALLS[k];
+        now = l.name;
+        const bool gated = !strncmp(l.name, "near_", 5);
+        CHECK(gated == (l.kind == CardCalls::Kind::Nearby));
+        int numbers = 0;
+        int32_t a[MOST_NUMBERS] = {3, 5, 9, 11, 13, 17, 19};
+        for (const Place& p : placesOf(l.sig, numbers)) a[p.at] = static_cast<int32_t>(OWN);
+        TwoMemories g;
+        made = 0;
+        const int32_t said = make(l, g, a, false);
+        CHECK(!g.stopped() && made == (gated ? 0 : 1));
+        if (!gated) continue;
+        ++asked;
+        const bool none = !strcmp(l.name, "near_table") || !strcmp(l.name, "near_invite") || strstr(l.name, "_ms");
+        CHECK(said == (none ? -1 : 0));
+    }
+    now = "";
+    CHECK(asked == 16);
+}
+
+/* The figure of the table that only the call itself knows: a piece of a data file. */
 static void theFiguresOfTheCalls() {
     int found = 0, numbers = 0;
     for (size_t k = 0; k < COUNT; ++k) {
@@ -159,18 +183,18 @@ static void theFiguresOfTheCalls() {
         if (name == "file_read") {
             ++found;
             CHECK(all.size() == 1 && all[0].way == 'w' && all[0].each == 1 && all[0].most == static_cast<uint32_t>(CardFiles::PIECE_MAX));
-        } else if (name == "near_self") {
-            ++found;
-            CHECK(all.size() == 1 && all[0].way == 'w' && all[0].each == 4 && all[0].count < 0);
         }
     }
-    CHECK(found == 2);
+    CHECK(found == 1);
     now = "";
 }
 
 int main() {
     everyPlaceOfEveryCall();
+    nobodyNearby();
     theFiguresOfTheCalls();
+    CHECK(CardCalls::fromEarlier("missing imported function") && CardCalls::fromEarlier("function signature mismatch"));
+    CHECK(!CardCalls::fromEarlier("unknown opcode") && !CardCalls::fromEarlier(nullptr));
     if (failures) { std::printf("card_door: %d of %d FAILED\n", failures, checks); return 1; }
     std::printf("card_door: all %d good\n", checks);
     return 0;

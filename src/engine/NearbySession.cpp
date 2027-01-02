@@ -313,21 +313,22 @@ bool inviteForUs(Board& board, NearbySeat& out) {
     return false;
 }
 
-void publishTurn(uint8_t session, uint8_t ply, uint8_t from, uint8_t to,
+bool publishTurn(uint8_t session, uint8_t ply, uint8_t from, uint8_t to,
                  uint8_t ack) {
     if (!sessionsAllowed()) {
-        return;
+        return false;
     }
     noteOurSession(session);
     BleBeacon::setTurn(session, ply, from, to, ack);
     turnOwner_ = activeGameIndex_;
     stopAtMs_ = 0;
     coinValid_ = false;   // the invitation is answered: its toss is spent
+    return true;
 }
 
-void publishEnd(uint8_t session, uint8_t ply, uint8_t ack) {
+bool publishEnd(uint8_t session, uint8_t ply, uint8_t ack) {
     if (!sessionsAllowed()) {
-        return;
+        return false;
     }
     /* Left on the air like any other turn rather than sent once. The other
      * seat may be anywhere in its scan cycle, and "I am stopping" is precisely
@@ -337,6 +338,7 @@ void publishEnd(uint8_t session, uint8_t ply, uint8_t ack) {
     turnOwner_ = activeGameIndex_;
     stopAtMs_ = 0;
     coinValid_ = false;
+    return true;
 }
 
 void stopTurns() {
