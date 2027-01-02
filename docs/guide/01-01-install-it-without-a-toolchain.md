@@ -18,10 +18,8 @@ screen rather than an error.
 
 ### Which board do you have?
 
-Seven boards are supported. Six have run on hardware -- the Attaky Core
-most recently, on a Cyber Deck Plus; its page says what is still unchecked on
-it -- and the seventh, the ST7789 dual-USB CYD, is being confirmed by its
-owner. Tell them apart by screen size, touch type and USB ports:
+Seven boards are supported, and all seven have run on hardware; the Attaky
+Core's page says what is still unchecked on it. Tell them apart by screen size, touch type and USB ports:
 
 | Screen | Touch | USB | Board | Pick in the installer | Vendor page |
 |---|---|---|---|---|---|
