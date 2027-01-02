@@ -96,6 +96,10 @@ struct Listing {
     uint16_t signatureAt = 0, signatureLen = 0;            // its value, in the text
 };
 
+/* Its listing says that it plays with consoles nearby: only then are the
+ * nearby calls made for it (CardCalls::make()). */
+inline bool playsNearby(const Listing& l) { return ((l.needs | l.betterWith) & PlayAbilities::NEARBY) != 0; }
+
 enum class Verdict : uint8_t {
     Ok,
     TooLong,        // the file is over LISTING_MAX

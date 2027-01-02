@@ -49,8 +49,8 @@ bool seatAt(uint8_t index, Seat& out);
 bool invite(const char* id, uint8_t session, bool& weMoveFirst);
 bool inviteForUs(Seat& out);
 bool takeJoin(Seat& out);
-void publish(const Turn& turn);
-void endTurn(uint8_t session, uint8_t ply, uint8_t ack);
+bool publish(const Turn& turn);      // false: Nearby or the beacon is off
+bool endTurn(uint8_t session, uint8_t ply, uint8_t ack);
 void stop();
 void stopLater();
 bool turnFrom(const char* id, uint8_t session, Turn& out);

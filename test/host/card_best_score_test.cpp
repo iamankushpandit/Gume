@@ -166,8 +166,9 @@ int main() {
     // before the game takes its memory, written once it has given it back and
     // before the Wi-Fi station takes some.
     const std::string app = fileAt("src/wasm/WasmApp.cpp");
-    const size_t start = app.find("void WasmApp::start("), end = app.find("void WasmApp::end(");
-    CHECK(start != std::string::npos && end != std::string::npos);
+    // One close for every way out, and for a game started over.
+    const size_t start = app.find("void WasmApp::start("), end = app.find("void WasmApp::close("), load = app.find("void WasmApp::load(");
+    CHECK(start != std::string::npos && end != std::string::npos && load != std::string::npos);
     const size_t reads = app.find("readBest();", start), stack = app.find("WasmStack::reserve(", start);
     CHECK(reads != std::string::npos && reads < stack);
     const size_t player = app.find("run.player = ", start);
@@ -175,13 +176,14 @@ int main() {
     const size_t frees = app.find("giveBack();", end), writes = app.find("writeBest();", end),
                  station = app.find("wakeWifi(WifiAway::CardGame);", end), leaves = app.find("WasmFiles::opening(nullptr)", end);
     CHECK(station != std::string::npos);
-    CHECK(writes != std::string::npos && frees < writes && writes < station && writes < leaves);
+    CHECK(writes != std::string::npos && frees < writes && writes < station && writes < leaves && leaves < start);
+    CHECK(app.find("{ close(host, true); }", app.find("void WasmApp::end(")) < app.find("\n", app.find("void WasmApp::end(")));
     // And a game started over writes before anything of it is asked again.
-    const size_t again = app.find("writeBest();", start);
-    CHECK(again < app.find("appName = open_;", start) && again < reads);
+    const size_t again = app.find("close(host, false);", load);
+    CHECK(again < app.find("start(host);", load) && app.find("writeBest();", start) == std::string::npos);
     // Every slot is asked before it is written.
     const std::string play = fileAt("src/wasm/WasmPlay.cpp");
-    const size_t save = play.find("void cardSave()"), asks = play.find("mayWrite(", save),
+    const size_t save = play.find("bool putOnCard("), asks = play.find("mayWrite(", save),
                  puts = play.find("saveWrite(", save);
     CHECK(save != std::string::npos && asks != std::string::npos && asks < puts);
 

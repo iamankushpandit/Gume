@@ -57,8 +57,8 @@ static void savedGames() {
     uint8_t head[HEAD_MOST];
     a.sit("AAAA");
     CHECK(a.sit("BEEF") == 1);
-    CHECK(a.head(1, head) == HEAD_MOST && a.partner() == 1 && a.headBytes() == HEAD_MOST);
-    CHECK(head[0] == FORMAT && head[1] == 1 && !std::memcmp(head + 2, "BEEF", 4));
+    CHECK(a.head(1, head) == HEAD_MOST && a.partner() == NOBODY && a.headBytes() == 0);
+    CHECK(head[0] == FORMAT && head[1] == 1 && !std::memcmp(head + 2, "BEEF", 4) && head[6] == NO_NUMBER);
 
     // Opened again: it has a seat before it is heard, and keeps it after.
     Table b;
@@ -77,7 +77,7 @@ static void savedGames() {
     CHECK(b.partner() == NOBODY && b.headBytes() == 2);
 
     // What is no head of ours is not taken for one.
-    const uint8_t cut[] = {FORMAT, 1, 'B', 'E'}, odd[] = {FORMAT, 1, 'B', 'E', 'X', 'F'}, old[] = {0xE1, 0xD7, 1, 2, 3, 4};
+    const uint8_t cut[] = {FORMAT, 1, 'B', 'E'}, odd[] = {FORMAT, 1, 'B', 'E', 'X', 'F', 5}, old[] = {0xE1, 0xD7, 1, 2, 3, 4};
     b.readHead(cut, sizeof(cut));
     CHECK(b.partner() == NOBODY && b.headBytes() == 0);
     b.readHead(odd, sizeof(odd));
@@ -88,6 +88,111 @@ static void savedGames() {
     const uint8_t many[] = {FORMAT, 255, 'B', 'E', 'E', 'F'};
     b.readHead(many, sizeof(many));
     CHECK(b.partner() == NOBODY && b.headBytes() == 0);
+}
+
+/* The numbers a game came by, each with one console. */
+static void numbers() {
+    Table a;
+    a.sit("AAAA");
+    a.sit("BEEF");
+    CHECK(!a.holds(0, 5) && !a.holdsNumber(5) && !a.holds(0, NO_NUMBER) && !a.holdsNumber(NO_NUMBER - 256));
+    a.hold(1, 5);
+    CHECK(a.holds(1, 5) && a.holdsNumber(5) && !a.holds(0, 5) && !a.holds(1, 6) && !a.holds(7, 5) && !a.holds(-1, 5));
+    for (int n : {-1, 64, 255, 1 << 20}) { a.hold(1, n); CHECK(!a.holds(1, n)); }
+    a.hold(5, 7);                       // an empty seat
+    CHECK(!a.holdsNumber(7));
+    a.drew(9);                          // its own, and then with one seat only
+    CHECK(a.holdsNumber(9) && a.holds(0, 9) && !a.holds(1, 9));
+
+    uint8_t head[HEAD_MOST];
+    a.head(1, head);
+    CHECK(head[6] == 5);
+    a.hold(1, 12);
+    a.head(1, head);
+    CHECK(head[6] == 12);               // the newest with that one
+    Table b;
+    b.readHead(head, sizeof(head));
+    CHECK(b.holds(b.partner(), 12) && !b.holds(b.partner(), 5) && !b.holdsNumber(9));
+
+    for (int n = 20; n < 28; ++n) a.hold(1, n);
+    CHECK(!a.holdsNumber(12) && a.holds(1, 20) && a.holds(1, 27));
+    a.hold(1, 20);                      // used again, so 21 is the oldest
+    a.hold(1, 28);
+    CHECK(a.holds(1, 20) && !a.holdsNumber(21));
+
+    // A seat that changes hands takes none of it along.
+    Table c;
+    for (int i = 0; i < SEATS; ++i) c.sit(tag(0x5000 + i).c_str());
+    c.hold(0, 20);
+    c.hold(1, 21);
+    c.look();
+    CHECK(c.sit("6000") == 0 && !c.holds(0, 20) && !c.holdsNumber(20) && c.holds(1, 21));
+}
+
+/* A card: one file, which may refuse a save, and may refuse it and have it. */
+struct Card {
+    std::string file;
+    bool there = false;
+    enum { Takes, Refuses, TakesAndSaysNo } how = Takes;
+    bool write(const uint8_t* head, uint32_t n, const char* game) {
+        if (how != Refuses) {
+            file = std::string(reinterpret_cast<const char*>(head), n) + game;
+            there = true;
+        }
+        return how == Takes;
+    }
+    int32_t read(uint8_t* to, uint32_t most, uint32_t from) const {
+        if (!there) return CardSaves::NOT_THERE;
+        uint32_t n = 0;
+        for (; n < most && from + n < file.size(); ++n) to[n] = static_cast<uint8_t>(file[from + n]);
+        return static_cast<int32_t>(n);
+    }
+};
+
+/* A save the card does not take: the game still gets its own bytes, all of
+ * them and nothing else, and its console is the one in the file. */
+static void refusedSaves() {
+    for (int before : {-1, 0, 1}) {
+        for (int after : {-1, 0, 1}) {
+            for (auto how : {Card::Refuses, Card::TakesAndSaysNo, Card::Takes}) {
+                Card card;
+                Table t;
+                t.sit("BEEF");
+                t.sit("A7F3");
+                t.hold(0, 5);
+                t.hold(1, 6);
+                const auto read = [&](uint8_t* to, uint32_t most, uint32_t from) { return card.read(to, most, from); };
+                CHECK(t.save(before, [&](const uint8_t* h, uint32_t n) { return card.write(h, n, "FIRST GAME"); }));
+                CHECK(t.partner() == before);
+                card.how = how;
+                CHECK(t.save(after, [&](const uint8_t* h, uint32_t n) { return card.write(h, n, "OTHER GAME"); }) == (how == Card::Takes));
+                CHECK(t.partner() == (how == Card::Takes ? after : before));
+                uint8_t game[32] = {};
+                const int32_t got = t.load(game, sizeof(game), read);
+                CHECK(got == 10 && !std::memcmp(game, how == Card::Refuses ? "FIRST GAME" : "OTHER GAME", 10));
+                CHECK(t.partner() == (how == Card::Refuses ? before : after));
+                // And another day.
+                Table u;
+                CHECK(u.load(game, sizeof(game), read) == 10 && !std::memcmp(game, how == Card::Refuses ? "FIRST GAME" : "OTHER GAME", 10));
+            }
+        }
+    }
+    // One that cannot be read just now changes nothing that is known.
+    Card card;
+    Table t;
+    t.sit("BEEF");
+    t.save(0, [&](const uint8_t* h, uint32_t n) { return card.write(h, n, "GAME"); });
+    uint8_t game[8];
+    CHECK(t.load(game, sizeof(game), [](uint8_t*, uint32_t, uint32_t) { return CardSaves::NOT_READ; }) == CardSaves::NOT_READ);
+    CHECK(t.partner() == 0);
+    // Reading an old game again does not make its number the newest.
+    t.hold(0, 5);
+    t.save(0, [&](const uint8_t* h, uint32_t n) { return card.write(h, n, "GAME"); });
+    t.hold(0, 9);
+    t.load(game, sizeof(game), [&](uint8_t* to, uint32_t most, uint32_t from) { return card.read(to, most, from); });
+    uint8_t head[HEAD_MOST];
+    t.head(0, head);
+    CHECK(head[6] == 9);
 }
 
 /* Two consoles that ask each other at once: one of them gives way, and only
@@ -121,6 +226,22 @@ static void seeds() {
 /* A game that asks for each thing in a loop for a minute. */
 static void budgets() {
     using namespace CardBudget;
+    /* The light: never sooner than a third of a second after the last. */
+    for (uint32_t start = 0; start < 64; ++start) {
+        for (uint32_t step : {1u, 7u, 16u, 100u, 333u, 334u}) {
+            Used u;
+            uint32_t last = 0, had = 0;
+            for (uint32_t ms = start; ms < start + 5000; ms += step) {
+                if (!u.take(Light, ms)) continue;
+                CHECK(had == 0 || ms - last >= 334);
+                last = ms;
+                ++had;
+            }
+            CHECK(had >= 7);
+        }
+        Used u;
+        CHECK(u.take(Light, start) && !u.take(Light, start + 333) && u.take(Light, start + 352));
+    }
     for (uint32_t start : {0u, 1u, 0xFFFFF000u}) {
         Used u;
         int had[WHATS] = {};
@@ -128,7 +249,7 @@ static void budgets() {
             for (int w = 0; w < WHATS; ++w) had[w] += u.take(static_cast<What>(w), start + ms);
         }
         CHECK(had[Cue] >= 16 * 59 && had[Cue] <= 16 * 62);
-        CHECK(had[Light] >= 3 * 59 && had[Light] <= 3 * 62);
+        CHECK(had[Light] >= 2 * 60 && had[Light] <= 3 * 60);
         CHECK(had[Move] >= 120 && had[Move] <= 240);
     }
     Used u;      // one sort does not use up another
@@ -140,6 +261,8 @@ static void budgets() {
 int main() {
     seats();
     savedGames();
+    numbers();
+    refusedSaves();
     crossed();
     seeds();
     budgets();

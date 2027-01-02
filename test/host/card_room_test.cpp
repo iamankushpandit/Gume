@@ -92,6 +92,7 @@ decltype(Lang::lineHeight(uint8_t{})) Lang::lineHeight(uint8_t) { return 16; }
 
 /* The card: the files in the one game's saves/. */
 static std::map<std::string, std::vector<uint8_t>> card;
+static enum { Takes, Refuses, TakesAndSaysNo } cardDoes = Takes;
 int32_t WasmFiles::saveRead(const char*, const char* file, uint8_t* out, uint32_t cap, uint32_t from) {
     const auto it = card.find(file);
     if (it == card.end() || it->second.size() <= from) return 0;
@@ -100,10 +101,11 @@ int32_t WasmFiles::saveRead(const char*, const char* file, uint8_t* out, uint32_
     return static_cast<int32_t>(n);
 }
 bool WasmFiles::saveWrite(const char*, const char* file, const uint8_t* data, uint32_t len, const uint8_t* head, uint32_t headLen) {
+    if (cardDoes == Refuses) return false;
     std::vector<uint8_t>& f = card[file];
     f.assign(head, head + headLen);
     f.insert(f.end(), data, data + len);
-    return true;
+    return cardDoes == Takes;
 }
 int32_t WasmFiles::dataRead(const char*, uint8_t, uint32_t, uint8_t*, uint32_t) { return -1; }
 
@@ -126,7 +128,8 @@ static std::string asked;
 
 namespace CardDoor {
 void sound(uint8_t) {}
-void light(uint8_t, uint8_t, uint8_t, uint16_t) {}
+static std::vector<uint32_t> lit;
+void light(uint8_t, uint8_t, uint8_t, uint16_t) { lit.push_back(clockMs); }
 uint8_t seatCount() { return static_cast<uint8_t>(room.size()); }
 bool seatAt(uint8_t i, Seat& out) {
     if (i >= room.size()) return false;
@@ -147,11 +150,20 @@ static bool firstAsking(Seat& out) {
 }
 bool inviteForUs(Seat& out) { return firstAsking(out); }
 bool takeJoin(Seat& out) { return firstAsking(out); }
-void publish(const Turn&) { air = Up::Move; }
-void endTurn(uint8_t, uint8_t, uint8_t) { air = Up::Ending; }
+static bool radio = true;      // Nearby and the beacon are on
+static int sent = 0;
+bool publish(const Turn&) { if (radio) { air = Up::Move; ++sent; } return radio; }
+bool endTurn(uint8_t, uint8_t, uint8_t) { if (radio) air = Up::Ending; return radio; }
 void stop() { air = Up::Nothing; }
 void stopLater() { air = Up::EndingForAWhile; }
-bool turnFrom(const char*, uint8_t session, Turn& out) { out = {session, 3, 4, 5, 2, false}; return true; }
+/* What each console has up: by who it is and a number, as the service has it. */
+static std::map<std::pair<std::string, int>, Turn> said;
+bool turnFrom(const char* id, uint8_t session, Turn& out) {
+    const auto it = said.find({id, session});
+    if (it == said.end()) return false;
+    out = it->second;
+    return true;
+}
 uint32_t silentMs(const char*) { return 7; }
 uint32_t awayMs(const char*) { return 8; }
 uint8_t freshSession(uint8_t, uint8_t) { return 9; }
@@ -315,14 +327,15 @@ static void nothingLeftOnTheAir() {
     const Case cases[] = {
         {"near_count", {}, Up::Nothing, Up::Nothing},
         {"near_invite", {0, 5}, Up::Invitation, Up::Nothing},
-        {"near_publish", {5, 1, 2, 3, 0}, Up::Move, Up::Nothing},
-        {"near_end", {5, 2, 1}, Up::Ending, Up::EndingForAWhile},
+        {"near_publish", {9, 1, 2, 3, 0}, Up::Move, Up::Nothing},
+        {"near_end", {9, 2, 1}, Up::Ending, Up::EndingForAWhile},
     };
     for (const Case& c : cases) {
         air = Up::Nothing;
         open();
         Game g;
         g.call("near_count");
+        g.call("near_fresh_session");
         g.call(c.call, c.a);
         CHECK(air == c.during);
         close();
@@ -333,7 +346,8 @@ static void nothingLeftOnTheAir() {
     open();
     Game g;
     g.call("near_count");
-    g.call("near_publish", {5, 1, 2, 3, 0});
+    g.call("near_fresh_session");
+    g.call("near_publish", {9, 1, 2, 3, 0});
     g.call("near_stop_later");
     close();
     CHECK(air == Up::EndingForAWhile);
@@ -346,7 +360,176 @@ static void nothingLeftOnTheAir() {
     close();
 }
 
+/* What counts against a game's moves, and what it is told. */
+static void whatGoesOut() {
+    self = "C1C6";
+    room = {heard("A7F3")};
+    open();
+    Game g;
+    g.call("near_count");
+    g.call("near_fresh_session");
+    CardDoor::sent = 0;
+    /* The same move again, every frame for a minute, is one move. */
+    for (int i = 0; i < 1000; ++i) CHECK(g.call("near_publish", {9, 0, 2, 3, 0}) == 1);
+    for (int i = 1; i < 120; ++i) CHECK(g.call("near_publish", {9, i, 2, 3, 0}) == 1);
+    const int sent = CardDoor::sent;
+    CHECK(g.call("near_publish", {9, 120, 2, 3, 0}) == 0 && g.call("near_end", {9, 120, 0}) == 0 && g.call("near_invite", {0, 9}) < 0);
+    CHECK(CardDoor::sent == sent && air == Up::Move);
+    CHECK(g.call("near_publish", {9, 119, 2, 3, 0}) == 1);       // what is up stays up
+    clockMs += 61000;
+    CHECK(g.call("near_publish", {9, 120, 2, 3, 0}) == 1);
+    close();
+
+    /* With Nearby or the beacon off nothing is sent, and it is told so. */
+    air = Up::Nothing;
+    open();
+    g.call("near_count");
+    g.call("near_fresh_session");
+    CardDoor::radio = false;
+    CHECK(g.call("near_publish", {9, 1, 2, 3, 0}) == 0 && g.call("near_publish", {9, 1, 2, 3, 0}) == 0);
+    CHECK(g.call("near_end", {9, 1, 0}) == 0 && run.air == WasmRun::Air::Nothing);
+    CardDoor::radio = true;
+    CHECK(g.call("near_publish", {9, 1, 2, 3, 0}) == 1);
+    close();
+    air = Up::Nothing;
+}
+
+/* A table saved on a card that refuses, whoever it was with before and
+ * after: the game gets its own bytes and not a character of a console. */
+static void refusedByTheCard() {
+    self = "C1C6";
+    room = {heard("BEEF"), heard("A7F3")};
+    for (int before : {-1, 0, 1}) {
+        for (int after : {-1, 0, 1}) {
+            for (auto how : {Refuses, TakesAndSaysNo}) {
+                card.clear();
+                open();
+                Game g;
+                g.call("near_count");
+                memcpy(&g.mem[100], "FIRST GAMEOTHER GAME", 20);
+                g.call("table_save", {before, 100, 10});
+                cardDoes = how;
+                g.call("table_save", {after, 110, 10});
+                g.call("table_load", {300, 20});
+                CHECK(!memcmp(&g.mem[300], how == Refuses ? "FIRST GAME\0\0\0\0\0\0\0\0\0\0" : "OTHER GAME\0\0\0\0\0\0\0\0\0\0", 20));
+                CHECK(g.call("near_table") == (how == Refuses ? before : after));
+                /* Nor is it rid of one it could not clear. */
+                if (how == Refuses) {
+                    g.call("table_clear");
+                    CHECK(g.call("near_table") == before);
+                    g.call("table_load", {300, 20});
+                    CHECK(!memcmp(&g.mem[300], "FIRST GAME", 10));
+                }
+                for (const char* id : {"BEEF", "A7F3"}) CHECK(!g.knows(id));
+                close();
+                cardDoes = Takes;
+            }
+        }
+    }
+    card.clear();
+}
+
+/* Its clock starts as it opens, and its light is never a strobe. */
+static void clockAndLight() {
+    open();
+    Game g;
+    CHECK(g.call("millis") == 0);
+    clockMs += 1234;
+    CHECK(g.call("millis") == 1234);
+    CardDoor::lit.clear();
+    for (int i = 0; i < 3000; ++i) {
+        g.call("light", {0xFF0000, 50});
+        ++clockMs;
+    }
+    CHECK(CardDoor::lit.size() >= 8);
+    for (size_t i = 1; i < CardDoor::lit.size(); ++i) CHECK(CardDoor::lit[i] - CardDoor::lit[i - 1] >= 334);
+    close();
+    open();
+    CHECK(g.call("millis") == 0);
+    close();
+}
+
+/* A game hears what was said in its own games and no other's. */
+static void itsOwnGamesOnly() {
+    self = "C1C6";
+    card.clear();
+    CardDoor::said.clear();
+    room = {heard("A7F3"), heard("0B9E")};
+    using CardDoor::said;
+    const uint32_t out = 64;
+
+    /* One game plays console A7F3 under 30, saves and is closed. */
+    open();
+    Game a;
+    a.call("near_count");
+    CHECK(a.call("near_invite", {0, 30}) >= 0);
+    said[{"A7F3", 30}] = {30, 3, 4, 5, 2, false};
+    said[{"0B9E", 30}] = {30, 1, 1, 1, 1, false};
+    CHECK(a.call("near_turn_from", {0, 30, out}) == 1 && a.mem[out + 1] == 3);
+    CHECK(a.call("near_turn_from", {1, 30, out}) == 0);          // not with another console
+    CHECK(a.call("near_publish", {30, 4, 1, 2, 3}) == 1);
+    a.call("table_save", {0, 100, 9});
+    const auto kept = card;
+    close();
+
+    /* Another is opened, and that console still has its move up. */
+    card.clear();
+    open();
+    Game b;
+    b.call("near_count");
+    for (int n = 0; n < 64; ++n) {
+        for (int seat = 0; seat < 8; ++seat) CHECK(b.call("near_turn_from", {seat, n, out}) == 0);
+        air = Up::Nothing;
+        CHECK(b.call("near_publish", {n, 4, 1, 2, 3}) == 0 && b.call("near_end", {n, 4, 3}) == 0 && air == Up::Nothing);
+    }
+    CHECK(b.call("near_fresh_session") == 9 && b.call("near_invite", {0, 9}) >= 0);
+    CHECK(b.call("near_turn_from", {0, 9, out}) == 0);
+    said[{"A7F3", 9}] = {9, 1, 6, 7, 0, false};
+    CHECK(b.call("near_turn_from", {0, 9, out}) == 1 && b.mem[out + 2] == 6);
+    CHECK(b.call("near_turn_from", {0, 30, out}) == 0 && b.call("near_end", {30, 4, 3}) == 0);
+    close();
+
+    /* The first again: the goodbye said meanwhile arrives. */
+    said[{"A7F3", 30}] = {30, 5, 63, 63, 4, true};
+    card = kept;
+    open();
+    Game c;
+    const int32_t with = c.call("near_table");
+    CHECK(c.call("near_turn_from", {with, 30, out}) == 1 && c.mem[out + 5] == 1);
+    CHECK(c.call("near_turn_from", {with, 9, out}) == 0);
+    close();
+
+    /* Asked by another console: shown in its seat, or by either question. */
+    room = {heard("0B9E", 3)};
+    for (const char* how : {"near_seat", "near_invite_for_us", "near_take_join"}) {
+        card.clear();
+        said[{"0B9E", 5}] = {5, 0, 0, 0, 0, false};
+        open();
+        Game d;
+        d.call("near_count");
+        CHECK(d.call("near_turn_from", {0, 5, out}) == 0);
+        if (!strcmp(how, "near_seat")) d.call(how, {0, 200});
+        else d.call(how, {200});
+        CHECK(d.call("near_turn_from", {0, 5, out}) == 1 && d.call("near_publish", {5, 0, 0, 0, 0}) == 1);
+        close();
+    }
+    /* An invitation to another game is not this one's. */
+    room = {heard("0B9E", 1)};
+    open();
+    Game e;
+    e.call("near_count");
+    e.call("near_seat", {0, 200});
+    CHECK(e.call("near_turn_from", {0, 5, out}) == 0);
+    close();
+    said.clear();
+    card.clear();
+}
+
 int main() {
+    whatGoesOut();
+    refusedByTheCard();
+    clockAndLight();
+    itsOwnGamesOnly();
     everyCallAndNoCharacters();
     carriedOnWithTheSame();
     oneGivesWay();

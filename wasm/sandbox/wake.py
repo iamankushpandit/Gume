@@ -36,6 +36,9 @@ Then, with every save taking four seconds (BRAINO_SLOW_CARD_MS):
     wkslow     saves once in a frame: goes on afterwards
     wkgreedy   does nothing but save: stopped, and the console goes home
 
+And two games as an earlier Braino could play them, one with a call that is
+gone and one with a call that has changed: the screen says so in plain words.
+
 Pictures and logs are left in the work folder.
 """
 
@@ -87,6 +90,12 @@ FIELD = (bytes([GLOBAL_GET, 0]) + const(0) + bytes([I32_NE, IF, VOID]) + const(8
 FRAME = (bytes([GLOBAL_GET, 0]) + const(0) + bytes([I32_NE, IF, VOID]) + store(16, 0) + store(20, 420 << 16 | 639)
          + store(24, 7 << 16 | MAGENTA) + const(16) + const(1) + bytes([CALL, 1, RETURN, END])
          + paint(const(MAGENTA)) + const(1) + bytes([GLOBAL_SET, 0]))
+# As a game.wasm of Braino 5.16 may ask: a call there is no more, and one that
+# takes other numbers now.
+OLDER = {"wkgone": module([(0, NOTHING, "init"), (1, const(16) + bytes([CALL, 0]), "frame")],
+                          imports=[("braino", "near_self", 1)]),
+         "wkother": module([(0, NOTHING, "init"), (1, const(0) * 4 + bytes([CALL, 0]), "frame")],
+                           imports=[("braino", "near_seat", 3)])}
 KEEP = [("braino", "table_save", 5), ("braino", "log", 4)]
 
 GAMES = {
@@ -362,6 +371,20 @@ def slow_card(program, work):
     return con.close()
 
 
+def older(program, work):
+    con = Console(program, work, {gid: (gid, OLDER[gid]) for gid in OLDER})
+    for gid in OLDER:
+        con.send("@open %s" % gid)
+        said = con.wait("[wasm] in plain words: ", 20)
+        print("%-9s %s" % (gid, said))
+        if not said or not said.endswith("This game was made for an earlier Braino."):
+            con.problems.append("%s: not told in plain words why it cannot start (%s)" % (gid, said))
+        con.shot(gid)
+        con.send("wasm stop")
+        con.reply()
+    return con.close()
+
+
 def main():
     if len(sys.argv) not in (2, 3, 4):
         sys.stderr.write(__doc__)
@@ -370,6 +393,7 @@ def main():
     work = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else "wake-run")
     shutil.rmtree(work, ignore_errors=True)
     problems = pictures(program, os.path.join(work, "wake"), sys.argv[3] if len(sys.argv) > 3 else None)
+    problems += older(program, os.path.join(work, "older"))
     problems += slow_card(program, os.path.join(work, "slow"))
     for p in problems:
         print("PROBLEM:", p)

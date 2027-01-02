@@ -111,24 +111,15 @@ bool cardFile(char what) {
     return CardGame::saveName(p.file, sizeof(p.file), run.device, run.player, what);
 }
 
-/* Which console the saved game is with, from in front of it. False while
- * that cannot be read: then it may be there. */
-bool headFromCard() {
-    uint8_t raw[CardSeats::HEAD_MOST];
-    const int32_t got = WasmFiles::saveRead(appName, p.file, raw, sizeof(raw));
-    run.slots.loaded(TABLE_SLOT, got);
-    run.seats.readHead(raw, got);
-    return got != CardSaves::NOT_READ;
-}
+/* Which console the saved game is with, from in front of it. */
+int32_t fromFile(uint8_t* to, uint32_t most, uint32_t from) { return WasmFiles::saveRead(appName, p.file, to, most, from); }
+void headFromCard() { run.slots.loaded(TABLE_SLOT, run.seats.look(fromFile)); }
 
 /* Reads p.file, slot p.b, into p.ptr, p.a bytes, zeroes after what was there. */
 void cardLoad() {
-    int32_t got = 0;
-    if (p.b != TABLE_SLOT) got = WasmFiles::saveRead(appName, p.file, static_cast<uint8_t*>(p.ptr), static_cast<uint32_t>(p.a));
-    else if (run.slots.mayWrite(TABLE_SLOT) || headFromCard()) {
-        const uint8_t head = run.seats.headBytes();
-        if (head) got = WasmFiles::saveRead(appName, p.file, static_cast<uint8_t*>(p.ptr), static_cast<uint32_t>(p.a), head);
-    } else got = CardSaves::NOT_READ;
+    uint8_t* const to = static_cast<uint8_t*>(p.ptr);
+    const uint32_t most = static_cast<uint32_t>(p.a);
+    const int32_t got = p.b == TABLE_SLOT ? run.seats.load(to, most, fromFile) : fromFile(to, most, 0);
     run.slots.loaded(static_cast<uint8_t>(p.b), got);
     const int32_t have = got > 0 ? got : 0;
     if (have < p.a) memset(static_cast<uint8_t*>(p.ptr) + have, 0, static_cast<size_t>(p.a - have));
@@ -136,14 +127,14 @@ void cardLoad() {
 
 /* Not over a file that is there and could not be read: the game was told it
  * is empty, so what it saves knows nothing of what is in it. */
-void putOnCard(const uint8_t* head, uint32_t headLen) {
-    if (!run.slots.mayWrite(static_cast<uint8_t>(p.b))) return;
-    WasmFiles::saveWrite(appName, p.file, static_cast<const uint8_t*>(p.ptr), static_cast<uint32_t>(p.a), head, headLen);
+bool putOnCard(const uint8_t* head, uint32_t headLen) {
+    return run.slots.mayWrite(static_cast<uint8_t>(p.b)) &&
+           WasmFiles::saveWrite(appName, p.file, static_cast<const uint8_t*>(p.ptr), static_cast<uint32_t>(p.a), head, headLen);
 }
 
 void cardSave() {
-    uint8_t head[CardSeats::HEAD_MOST];
-    putOnCard(head, p.b == TABLE_SLOT ? run.seats.head(p.c, head) : 0);
+    if (p.b == TABLE_SLOT) run.seats.save(p.c, putOnCard);
+    else putOnCard(nullptr, 0);
 }
 
 void bestFromCard() {
@@ -170,6 +161,8 @@ struct GuestTurn {
 static_assert(sizeof(GuestTurn) == 8, "braino_turn is 8 bytes in wasm/braino.h");
 
 void toGuest(Guest& game, const CardDoor::Seat& s, int32_t seat, uint32_t out) {
+    /* An invitation to this game, shown: its number is this game's too. */
+    if ((s.flags & 3) == 3) run.seats.hold(seat, s.session);
     const bool crossed = (s.flags & 3) == 3 && run.seats.giveWay(seat, CardDoor::selfId());
     const GuestSeat g = {s.silentMs, static_cast<uint8_t>(seat), s.session,
                          static_cast<uint8_t>(s.flags | (crossed ? 128 : 0)), 0};
@@ -216,6 +209,7 @@ void lookRound() {
 int32_t seated(Guest& g, uint32_t out) {
     const int8_t seat = p.result ? run.seats.sit(p.seat.id, true) : CardSeats::NOBODY;
     if (seat < 0) return 0;
+    run.seats.hold(seat, p.seat.session);
     toGuest(g, p.seat, seat, out);
     return 1;
 }
@@ -321,13 +315,12 @@ CARD_CALL(table_save) {
 }
 
 CARD_CALL(table_clear) {
-    run.seats.forget();
     /* An empty file is a cleared one: cardLoad() reads it as zeroes. */
     static const uint8_t none = 0;
     const Lent lent(const_cast<uint8_t*>(&none));
     p.a = 0;
     p.b = TABLE_SLOT;
-    if (cardFile('c')) cardWork([] { putOnCard(nullptr, 0); });
+    if (cardFile('c')) cardWork([] { if (putOnCard(nullptr, 0)) run.seats.forget(); });
     return 0;
 }
 
@@ -452,6 +445,7 @@ CARD_CALL(near_invite) {
     if (p.result >= 0) {
         offTheAir();
         run.air = Air::Invitation;
+        run.seats.hold(a[0], a[1]);
         run.seats.asked(a[0]);
         run.seats.playing(a[0]);
     }
@@ -482,13 +476,15 @@ CARD_CALL(near_publish) {
         to > 63 || ack < 0 || ack > 127 || (from == 63 && to == 63)) {
         return g.stop("a move out of range");
     }
+    if (!run.seats.holdsNumber(session)) return 0;
     const uint32_t move = static_cast<uint32_t>(session | ply << 6 | from << 13 | to << 19) | static_cast<uint32_t>(ack) << 25;
     if (!mayGoOut(run.air == Air::Move && run.said == move)) return 0;
     p.a = session; p.b = ply; p.c = from; p.d = to; p.e = ack;
     WasmStack::onConsole([] {
-        CardDoor::publish({static_cast<uint8_t>(p.a), static_cast<uint8_t>(p.b), static_cast<uint8_t>(p.c),
-                           static_cast<uint8_t>(p.d), static_cast<uint8_t>(p.e), false});
+        p.result = CardDoor::publish({static_cast<uint8_t>(p.a), static_cast<uint8_t>(p.b), static_cast<uint8_t>(p.c),
+                                      static_cast<uint8_t>(p.d), static_cast<uint8_t>(p.e), false}) ? 1 : 0;
     });
+    if (!p.result) return 0;      // Nearby or the beacon is off
     offTheAir();
     run.said = move;
     run.air = Air::Move;
@@ -502,11 +498,13 @@ CARD_CALL(near_end) {
     if (session < 0 || session > 63 || ply < 0 || ply > 127 || ack < 0 || ack > 127) {
         return g.stop("an ending out of range");
     }
+    if (!run.seats.holdsNumber(session)) return 0;
     if (!mayGoOut(false)) return 0;
     p.a = session; p.b = ply; p.c = ack;
     WasmStack::onConsole([] {
-        CardDoor::endTurn(static_cast<uint8_t>(p.a), static_cast<uint8_t>(p.b), static_cast<uint8_t>(p.c));
+        p.result = CardDoor::endTurn(static_cast<uint8_t>(p.a), static_cast<uint8_t>(p.b), static_cast<uint8_t>(p.c)) ? 1 : 0;
     });
+    if (!p.result) return 0;
     offTheAir();
     run.air = Air::Ending;
     return 1;
@@ -524,8 +522,10 @@ CARD_CALL(near_stop_later) {
     return 0;
 }
 
+/* What another game's number was used for is not this game's to hear: the
+ * service finds a move by console and number alone (CardSeats.h). */
 CARD_CALL(near_turn_from) {
-    if (!run.seats.idOf(a[0]) || a[1] < 0 || a[1] > 63) return 0;
+    if (!run.seats.holds(a[0], a[1])) return 0;
     run.seats.playing(a[0]);
     p.a = a[0];
     p.b = a[1];
@@ -559,6 +559,7 @@ CARD_CALL(near_fresh_session) {
     WasmStack::onConsole([] {
         p.result = CardDoor::freshSession(static_cast<uint8_t>(p.a), static_cast<uint8_t>(p.b));
     });
+    run.seats.drew(p.result);
     return p.result;
 }
 

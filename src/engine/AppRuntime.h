@@ -197,9 +197,9 @@ public:
                       bool& weMoveFirst) override;
     bool nearbyInviteForUs(NearbySeat& out) override;
     bool nearbyTakeJoin(NearbySeat& out) override;
-    void nearbyPublish(uint8_t session, uint8_t ply, uint8_t from, uint8_t to,
+    bool nearbyPublish(uint8_t session, uint8_t ply, uint8_t from, uint8_t to,
                        uint8_t ack) override;
-    void nearbyEnd(uint8_t session, uint8_t ply, uint8_t ack) override;
+    bool nearbyEnd(uint8_t session, uint8_t ply, uint8_t ack) override;
     void nearbyStop() override;
     void nearbyStopLater() override;
     void loadConsoleBlob(const char* key, void* dst, size_t len) override;

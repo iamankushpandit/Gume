@@ -43477,6 +43477,11 @@ msgstr "Extensions"
 
 #: src/wasm/WasmApp.cpp
 #, fuzzy
+msgid "This game was made for an earlier Braino."
+msgstr "Ce jeu a été fait pour un ancien Braino."
+
+#: src/wasm/WasmApp.cpp
+#, fuzzy
 msgid "This game could not start:"
 msgstr "Ce jeu n'a pas pu démarrer :"
 

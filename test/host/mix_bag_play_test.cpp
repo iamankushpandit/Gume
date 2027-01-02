@@ -213,8 +213,8 @@ public:
     bool nearbyInvite(const char*, uint8_t, bool&) override { return {}; }
     bool nearbyInviteForUs(NearbySeat&) override { return {}; }
     bool nearbyTakeJoin(NearbySeat&) override { return {}; }
-    void nearbyPublish(uint8_t, uint8_t, uint8_t, uint8_t, uint8_t) override {}
-    void nearbyEnd(uint8_t, uint8_t, uint8_t) override {}
+    bool nearbyPublish(uint8_t, uint8_t, uint8_t, uint8_t, uint8_t) override { return false; }
+    bool nearbyEnd(uint8_t, uint8_t, uint8_t) override { return false; }
     void nearbyStop() override {}
     void nearbyStopLater() override {}
     void loadConsoleBlob(const char*, void*, size_t) override {}

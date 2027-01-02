@@ -50,8 +50,9 @@ COUNT, FRAMES, FOUND, AT, LOOKED = 4096, 4100, 4104, 4108, 4112
 MINE, MINE_BYTES = 8192, 36 * 1024     # what one fills and the next looks through
 
 IMPORTS = [("store_load", 3, 1), ("store_save", 3, 0), ("table_save", 3, 0), ("score_best", 2, 1),
-           ("near_publish", 5, 1), ("sound", 1, 0), ("light", 2, 0), ("go_home", 0, 0), ("touch", 1, 1)]
-LOAD, SAVE, TABLE, SCORE, PUBLISH, SOUND, LIGHT, HOME, TOUCH = range(len(IMPORTS))
+           ("near_publish", 5, 1), ("sound", 1, 0), ("light", 2, 0), ("go_home", 0, 0), ("touch", 1, 1),
+           ("near_fresh_session", 2, 1)]
+LOAD, SAVE, TABLE, SCORE, PUBLISH, SOUND, LIGHT, HOME, TOUCH, FRESH = range(len(IMPORTS))
 
 
 def word(at):
@@ -71,7 +72,7 @@ def dropped(body):
 
 
 INIT = (dropped(call(LOAD, 0, COUNT, 4)) + call(SAVE, 1, make.TEXT_AT, 16) + call(TABLE, -1, make.TEXT_AT, 16)
-        + dropped(call(SCORE, 7, 0)) + dropped(call(PUBLISH, 5, 1, 2, 3, 0)) + call(SOUND, 0)
+        + dropped(call(SCORE, 7, 0)) + dropped(call(FRESH, 0, 0) + call(PUBLISH, 1, 2, 3, 0)) + call(SOUND, 0)
         + call(LIGHT, 0x00FF00, 100) + const(MINE) + const(0xA5) + const(MINE_BYTES) + b"\xfc\x0b\x00")
 LEAVE = more(COUNT) + call(SAVE, 0, COUNT, 4)
 

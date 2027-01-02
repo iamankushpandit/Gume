@@ -66,11 +66,11 @@ bool takeJoin(Seat& out) {
     tell(s, out);
     return true;
 }
-void publish(const Turn& t) {
-    if (console_) console_->nearbyPublish(t.session, t.ply, t.from, t.to, t.ack);
+bool publish(const Turn& t) {
+    return console_ && console_->nearbyPublish(t.session, t.ply, t.from, t.to, t.ack);
 }
-void endTurn(uint8_t session, uint8_t ply, uint8_t ack) {
-    if (console_) console_->nearbyEnd(session, ply, ack);
+bool endTurn(uint8_t session, uint8_t ply, uint8_t ack) {
+    return console_ && console_->nearbyEnd(session, ply, ack);
 }
 void stop() {
     if (console_) console_->nearbyStop();

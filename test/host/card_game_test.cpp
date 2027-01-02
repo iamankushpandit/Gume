@@ -65,7 +65,7 @@ int main() {
     CHECK(std::strcmp(l.subtitle, "Flags of the world.") == 0);
     CHECK(l.needs == (PlayAbilities::COLOUR | PlayAbilities::DRAWING));
     /* Better-with: the unknown word is passed over, a need is not repeated. */
-    CHECK(l.betterWith == PlayAbilities::NEARBY);
+    CHECK(l.betterWith == PlayAbilities::NEARBY && playsNearby(l));
     CHECK(l.memoryKb == 64);
     CHECK(l.version == 3);
     CHECK(hash == l.sha256);
@@ -82,6 +82,7 @@ int main() {
     /* The least a listing may say. */
     Listing m;
     CHECK(read("format = 1\nid = a\ntitle = A\n", "a", m) == Verdict::Ok);
+    CHECK(!playsNearby(m));
     CHECK(m.needs == 0 && m.betterWith == 0 && m.memoryKb == MEMORY_DEFAULT_KB);
     CHECK(m.version == 0);   // none stated: none is shown
     CHECK(m.sha256[0] == '\0' && m.signatures == 0);

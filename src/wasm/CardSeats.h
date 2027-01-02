@@ -14,6 +14,8 @@
 
 #include <initializer_list>
 
+#include "wasm/CardSaves.h"
+
 /* The consoles nearby, as a card game is given them: seats 0 to 7.
  *
  * Every console in range hears the four characters another is known by, and
@@ -28,8 +30,15 @@
  *
  * A game saved between two consoles has to find the same one again, so the
  * console writes that seat's characters in front of what the game saves and
- * never hands them back (head(), readHead()). They are in the file, in the
+ * never hands them back (save(), load()). They are in the file, in the
  * game's own folder on the card, and not in the console.
+ *
+ * A game between two consoles has a number from 0 to 63, and what another
+ * console last said is found by who it is and that number, whichever game it
+ * was said in. So the console also keeps which numbers this game came by: it
+ * invited that seat with it, was shown an invitation or a Join from it, or
+ * has it in its saved game. It hears nothing said under another, and says
+ * nothing under one (hold(), holds()). A new list for each game opened.
  *
  * Pure C++, no Arduino: tested by test/host/card_seats_test.cpp. */
 namespace CardSeats {
@@ -38,10 +47,15 @@ constexpr uint8_t SEATS = 8;
 constexpr uint8_t ID = 4;
 constexpr int8_t NOBODY = -1;
 
-/* The head of a saved game: what it is, how many consoles, and each one's
- * characters. One or none now; a table of more would be a larger count. */
-constexpr uint8_t FORMAT = 0xC1;
-constexpr uint8_t HEAD_MOST = 2 + ID;
+constexpr uint8_t PAIRS = 8;
+constexpr uint8_t NO_NUMBER = 0xFF;
+
+/* The head of a saved game: what it is, how many consoles, and for each its
+ * characters and the number of the game with it. One or none now; a table of
+ * more would be a larger count. */
+constexpr uint8_t FORMAT = 0xC2;
+constexpr uint8_t EACH = ID + 1;
+constexpr uint8_t HEAD_MOST = 2 + EACH;
 
 inline bool isId(const char* s) {
     if (!s) return false;
@@ -85,10 +99,44 @@ public:
             }
         }
         if (seat < 0) return NOBODY;
+        if (memcmp(id_[seat], id, ID) != 0) leave(seat);
         memcpy(id_[seat], id, ID);
         id_[seat][ID] = 0;
         heard_ = static_cast<uint8_t>(heard_ | 1u << seat);
         return seat;
+    }
+
+    /* This game came by this number with that seat. The newest is last, and
+     * with all eight taken the oldest goes. */
+    void hold(int32_t seat, int32_t number) {
+        if (!idOf(seat) || number < 0 || number > 63) return;
+        if (number == fresh_) fresh_ = NO_NUMBER;
+        const Pair one = {static_cast<uint8_t>(seat), static_cast<uint8_t>(number)};
+        drop([&](const Pair& p) { return p.seat == one.seat && p.number == one.number; });
+        if (held_ == PAIRS) {
+            memmove(pairs_, pairs_ + 1, sizeof(Pair) * (PAIRS - 1));
+            --held_;
+        }
+        pairs_[held_++] = one;
+    }
+    /* A number drawn for this game: its own, with the first seat it is used for. */
+    void drew(int32_t number) { fresh_ = number >= 0 && number <= 63 ? static_cast<uint8_t>(number) : NO_NUMBER; }
+    /* May it hear that seat under this number? */
+    bool holds(int32_t seat, int32_t number) {
+        if (!idOf(seat)) return false;
+        if (number == fresh_) hold(seat, number);
+        for (uint8_t i = 0; i < held_; ++i) {
+            if (pairs_[i].seat == seat && pairs_[i].number == number) return true;
+        }
+        return false;
+    }
+    /* May it say anything under this number? */
+    bool holdsNumber(int32_t number) const {
+        if (number == fresh_) return true;
+        for (uint8_t i = 0; i < held_; ++i) {
+            if (pairs_[i].number == number) return true;
+        }
+        return false;
     }
 
     /* The console this game is playing, and the one it has asked to. */
@@ -104,25 +152,62 @@ public:
     }
 
     /* What is written in front of a game saved with this seat. */
-    uint8_t head(int32_t seat, uint8_t (&out)[HEAD_MOST]) {
+    uint8_t head(int32_t seat, uint8_t (&out)[HEAD_MOST]) const {
         const char* id = idOf(seat);
-        partner_ = id ? static_cast<int8_t>(seat) : NOBODY;
         out[0] = FORMAT;
         out[1] = id ? 1 : 0;
-        if (id) memcpy(out + 2, id, ID);
-        return headBytes_ = static_cast<uint8_t>(2 + (id ? ID : 0));
+        if (id) {
+            memcpy(out + 2, id, ID);
+            out[2 + ID] = NO_NUMBER;
+            for (uint8_t i = 0; i < held_; ++i) {
+                if (pairs_[i].seat == seat) out[2 + ID] = pairs_[i].number;
+            }
+        }
+        return static_cast<uint8_t>(2 + (id ? EACH : 0));
+    }
+    /* Saves a game with this seat: write(head, bytes) puts both on the card and
+     * says whether they are there. Until they are, the saved game is with whom
+     * it was before. */
+    template <typename Write>
+    bool save(int32_t seat, Write write) {
+        uint8_t raw[HEAD_MOST];
+        const uint8_t bytes = head(seat, raw);
+        if (!write(raw, bytes)) return false;
+        headBytes_ = bytes;
+        partner_ = raw[1] ? static_cast<int8_t>(seat) : NOBODY;
+        return true;
+    }
+    /* Looks at what is in front of the saved game: read(to, most, from) gives
+     * what CardSaves.h says. One that cannot be read now changes nothing. */
+    template <typename Read>
+    int32_t look(Read read) {
+        uint8_t raw[HEAD_MOST];
+        const int32_t got = read(raw, static_cast<uint32_t>(sizeof(raw)), 0u);
+        if (got != CardSaves::NOT_READ) readHead(raw, got);
+        return got;
+    }
+    /* Reads the game itself. How much is in front of it is asked of the file
+     * each time and not remembered: a card may refuse a save and have taken it
+     * all the same, and what is in front is never the game's to see. */
+    template <typename Read>
+    int32_t load(uint8_t* to, uint32_t most, Read read) {
+        const int32_t got = look(read);
+        if (got == CardSaves::NOT_READ) return got;
+        return headBytes_ ? read(to, most, static_cast<uint32_t>(headBytes_)) : 0;
     }
     /* What was found in front of one: its console has a seat from now on,
      * heard or not. */
     void readHead(const uint8_t* raw, int32_t got) {
         headBytes_ = 0;
         partner_ = NOBODY;
-        if (got < 2 || raw[0] != FORMAT || got < 2 + raw[1] * ID) return;
-        headBytes_ = static_cast<uint8_t>(2 + raw[1] * ID);
+        if (got < 2 || raw[0] != FORMAT || got < 2 + raw[1] * EACH) return;
+        headBytes_ = static_cast<uint8_t>(2 + raw[1] * EACH);
         const char* id = reinterpret_cast<const char*>(raw + 2);
         if (raw[1] == 0 || !isId(id)) return;
         const bool was = find(id) >= 0 && heard(find(id));
         partner_ = sit(id, true);
+        /* Not again: the newest is what the next save is under. */
+        if (!holds(partner_, raw[2 + ID])) hold(partner_, raw[2 + ID]);
         if (!was && partner_ >= 0) heard_ = static_cast<uint8_t>(heard_ & ~(1u << partner_));
     }
     void forget() {
@@ -133,6 +218,19 @@ public:
     uint8_t headBytes() const { return headBytes_; }   // 0: no saved game of ours
 
 private:
+    struct Pair { uint8_t seat, number; };
+    template <typename Which> void drop(Which which) {
+        uint8_t kept = 0;
+        for (uint8_t i = 0; i < held_; ++i) {
+            if (!which(pairs_[i])) pairs_[kept++] = pairs_[i];
+        }
+        held_ = kept;
+    }
+    /* Another console sits here now: what was held with the last one goes. */
+    void leave(int8_t seat) { drop([&](const Pair& p) { return p.seat == seat; }); }
+
+    Pair pairs_[PAIRS] = {};
+    uint8_t held_ = 0, fresh_ = NO_NUMBER;
     char id_[SEATS][ID + 1] = {};
     uint8_t heard_ = 0;
     int8_t partner_ = NOBODY, with_ = NOBODY, asked_ = NOBODY;
