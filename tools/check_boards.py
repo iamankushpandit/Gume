@@ -79,6 +79,7 @@ BOARDLESS_ENVS = ("wifidiag", "s3diag", "diag4", "diag32p", "audiodiag")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pack_release            # noqa: E402  (path set immediately above)
 import envs as env_kinds       # noqa: E402
+import guide                    # noqa: E402
 import repo_files               # noqa: E402
 
 
@@ -266,7 +267,7 @@ def check_no_diagnostics(problems, ini):
                 problems.append(".github/workflows/%s builds `%s`, a "
                                 "diagnostic environment" % (name, env))
 
-    part = re.search(r"^### Diagnostics\n(.*?)(?=^#)", read("README.md"), re.M | re.S)
+    part = re.search(r"^### Diagnostics\n(.*?)(?=^#)", guide.text(), re.M | re.S)
     listed = set()
     for row in re.findall(r"^\| (`[^|]*) \|", part.group(1) if part else "", re.M):
         listed.update(re.findall(r"`([\w-]+)`", row))
