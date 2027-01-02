@@ -703,17 +703,25 @@ def render_not_played(kinds):
     return "\n".join(lines)
 
 
+def count_word(number):
+    """A count as running text says it: a word up to ten, then figures."""
+    words = ("none", "one", "two", "three", "four", "five", "six", "seven",
+             "eight", "nine", "ten")
+    return words[number] if number < len(words) else str(number)
+
+
 def console_tokens(kinds):
     """{{PLAYED_<KEY>}}, {{DIMMED_<KEY>}} and {{LEFT_OUT_<KEY>}} for each kind
     of console, and {{ELSEWHERE_<KEY>}}, the kinds that play every game its
     image leaves out, so no count or list of games or consoles on the page is
-    typed."""
+    typed. {{LEFT_OUT_COUNT_<KEY>}} is how many it leaves out, as a word."""
     tokens = []
     for k in kinds:
         key = k["key"].upper()
         tokens.append(("{{PLAYED_%s}}" % key, str(k["played"])))
         tokens.append(("{{DIMMED_%s}}" % key, escape(console_games.spoken(k["dimmed"]))))
         tokens.append(("{{LEFT_OUT_%s}}" % key, escape(console_games.spoken(k["left_out"]))))
+        tokens.append(("{{LEFT_OUT_COUNT_%s}}" % key, count_word(len(k["left_out"]))))
         elsewhere = [other["name"] for other in kinds
                      if not set(k["left_out"]) & set(other["left_out"] + other["dimmed"])]
         # "Android tablets and the PC build" is one kind and two names.
