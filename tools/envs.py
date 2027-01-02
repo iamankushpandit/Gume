@@ -167,7 +167,7 @@ HOST_JOBS = ("tools/app_registry_parser.py", "wasm/stuck/",
 # emulator starts on what was built.
 BOARD_JOBS = ("tools/build_stamp.py", "tools/games_out.py", "tools/game_libs.py",
               "tools/app_registry_parser.py", "tools/wasm3_patch.py",
-              "tools/check_platforms.py", "tools/check_credits.py",
+              "tools/check_platforms.py", "tools/check_credits.py", "tools/guide.py",
               "tools/pack_release.py", "tools/third_party.py",
               "tools/envs.py", "tools/esp32_qemu.py",
               ".github/workflows/esp32-qemu.yml", ".github/workflows/ci.yml")
