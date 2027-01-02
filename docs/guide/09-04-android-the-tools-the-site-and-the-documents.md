@@ -36,9 +36,7 @@ tools/
   check_screen_art.py   fails if a run would rewrite a picture over nothing
   gen_gameplay.py       plays them: a few seconds of every game, for the site
   gen_board_launch.py   animates the landing page's three boards launching games
-  gen_card_games.py     the pictures on the site's page about games from a card
-  site_card_games.py    what that page reads from the tree: the games that ship,
-                        the consoles that take a card, and the example
+  site_card_games.py    which boards' cards Braino cannot read, for the site
   gen_site.py           builds the GitHub Pages site and its flash manifests
   console_games.py      which games each kind of console plays, from the code
   gen_site_anims.py     draws the site's Privacy and Get started animations
@@ -69,7 +67,6 @@ site/
   experimental.template.html, android.template.html
                         builds waiting for a tester, and Braino on the two
                         Android devices
-  cardgames.template.html  games from a card: put one on, who takes one, write one
 .github/
   workflows/ci.yml      runs checks and builds every firmware on a clean runner
   workflows/pages.yml   publishes the site with the same built firmware

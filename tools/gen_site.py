@@ -26,9 +26,6 @@ Writes, into DIR (default `site/_build`, which is not committed):
     privacy.html, learning.html            PRIVACY.md and docs/RESEARCH.md,
                                            rendered by tools/doc_pages.py into
                                            site/doc.template.html
-    cardgames.html                         games from a card, with what
-                                           tools/site_card_games.py reads out
-                                           of the tree
     featured.html                          the Featured page, from
                                            site/featured.template.html and
                                            site/featured.json
@@ -706,17 +703,25 @@ def render_not_played(kinds):
     return "\n".join(lines)
 
 
+def count_word(number):
+    """A count as running text says it: a word up to ten, then figures."""
+    words = ("none", "one", "two", "three", "four", "five", "six", "seven",
+             "eight", "nine", "ten")
+    return words[number] if number < len(words) else str(number)
+
+
 def console_tokens(kinds):
     """{{PLAYED_<KEY>}}, {{DIMMED_<KEY>}} and {{LEFT_OUT_<KEY>}} for each kind
     of console, and {{ELSEWHERE_<KEY>}}, the kinds that play every game its
     image leaves out, so no count or list of games or consoles on the page is
-    typed."""
+    typed. {{LEFT_OUT_COUNT_<KEY>}} is how many it leaves out, as a word."""
     tokens = []
     for k in kinds:
         key = k["key"].upper()
         tokens.append(("{{PLAYED_%s}}" % key, str(k["played"])))
         tokens.append(("{{DIMMED_%s}}" % key, escape(console_games.spoken(k["dimmed"]))))
         tokens.append(("{{LEFT_OUT_%s}}" % key, escape(console_games.spoken(k["left_out"]))))
+        tokens.append(("{{LEFT_OUT_COUNT_%s}}" % key, count_word(len(k["left_out"]))))
         elsewhere = [other["name"] for other in kinds
                      if not set(k["left_out"]) & set(other["left_out"] + other["dimmed"])]
         # "Android tablets and the PC build" is one kind and two names.
@@ -1029,8 +1034,7 @@ def goatcounter_code():
 # template says {{NAV_CSS}} where they go. They were copied into seven pages
 # once, the copies drifted to three different breakpoints, and at 1024px the
 # nine links pushed Star on GitHub past the edge of the page.
-NAV_TEMPLATES = ("index", "featured", "doc", "experimental", "android", "gamemaker",
-                 "cardgames")
+NAV_TEMPLATES = ("index", "featured", "doc", "experimental", "android", "gamemaker")
 # Nothing in the header may be fixed wider than the narrowest phone the site
 # is checked at; the media query conditions themselves are not lengths of
 # anything, and a pill's border-radius is not a width.
@@ -1156,6 +1160,13 @@ def validate_nav_css():
                 "Star on GitHub off the page" % (selector, declaration))
 
 
+# An address that was a page once, and the page it leads to now.
+MOVED = {"cardgames.html": "index.html"}
+MOVED_PAGE = ('<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n<title>Braino!</title>\n'
+              '<meta name="robots" content="noindex">\n<link rel="canonical" href="{target}">\n'
+              '<meta http-equiv="refresh" content="0; url={target}">\n'
+              '<a href="{target}">Braino!</a>\n</html>\n')
+
 # The header's links, once, for every page: (label, page, section). A link to
 # a section of the home page names it; on the home page itself that section is
 # a tab, and the link is written as one (id tab-<tab>, aria-controls
@@ -1168,7 +1179,6 @@ NAV_LINKS = (
     ("Get started", "index.html", "start", "start"),
     ("Install", "index.html", "flash", "install"),
     ("Games", "index.html", "games", "games"),
-    ("Build your own games", "cardgames.html", None, None),
     ("Game maker", "gamemaker.html", None, None),
     ("Privacy", "privacy.html", None, None),
     ("Learning design", "learning.html", None, None),
@@ -1180,7 +1190,7 @@ NAV_LINKS = (
 # Every page the header is written into, as its file name. A page whose name
 # is not a link's (android.html) marks no link as the current one.
 NAV_PAGES = ("index.html", "featured.html", "experimental.html", "android.html",
-             "gamemaker.html", "cardgames.html", "privacy.html", "learning.html",
+             "gamemaker.html", "privacy.html", "learning.html",
              "design.html")
 
 
@@ -2427,16 +2437,9 @@ def build(out, repo=REPO_URL, pictures=True):
 
     featured = featured_entries()
 
-    # Games from a card. The games, the consoles and the example are read out
-    # of the tree by tools/site_card_games.py; the pictures are
-    # tools/gen_card_games.py's.
+    # Which boards' cards Braino cannot read, out of their profiles.
     try:
         unread_boards = site_card_games.render_unread_boards(supported)
-        card_facts = (
-            ("{{CARD_GAMES}}", site_card_games.render_games(repo)),
-            ("{{CARD_CONSOLES}}", site_card_games.render_takes(supported)),
-            ("{{CARD_NONE}}", site_card_games.render_none(supported)),
-        ) + site_card_games.render_example()
     except site_card_games.CardGamesError as error:
         die(str(error))
 
@@ -2512,14 +2515,17 @@ def build(out, repo=REPO_URL, pictures=True):
     if game_maker_on():
         write_page(GAME_MAKER_PAGE, templates["gamemaker"])
 
-    # Games from a card, on a page of their own.
-    write_page("cardgames.html", templates["cardgames"], *card_facts)
-
     dead = dead_links(pages)
     if dead:
         die("the site has link(s) to a place that is not there:\n  %s"
             % "\n  ".join(dead))
     validate_game_maker(pages)
+    for name, target in MOVED.items():
+        if name in pages or target not in pages:
+            die("MOVED sends %s to %s: the first must be gone and the second a page"
+                % (name, target))
+        with open(os.path.join(out, name), "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(MOVED_PAGE.format(target=escape(target)))
 
     if pictures:
         copy_pictures(out, catalog, pages)

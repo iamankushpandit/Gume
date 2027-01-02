@@ -305,15 +305,14 @@
 
   .builders{padding:14vh var(--gutter)}
   .builders h2{font-size:clamp(44px,7vw,112px);font-weight:900;letter-spacing:-.045em;line-height:.92}
-  .asks{display:flex;flex-wrap:wrap;gap:12px;margin-top:40px}
-  .asks a{flex:1 1 320px;min-width:0;display:block;padding:26px;border-radius:22px;text-decoration:none;min-height:220px}
+  .asks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(320px,40%)),1fr));gap:12px;margin-top:40px}
+  .asks a{min-width:0;display:block;padding:26px;border-radius:22px;text-decoration:none;min-height:220px}
   .asks a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   .asks a>b{display:block;font-size:30px;font-weight:900;letter-spacing:-.03em;line-height:1}
   .asks p{margin-top:12px;font-size:17px;opacity:.9}
   .asks .g{background:var(--green)}
   .asks .p{background:var(--purple)}
   .asks .a{background:var(--amber);color:var(--ink)}
-  .asks .m{background:var(--teal)}
   .asks .t{background:var(--indigo)}
   .ai{margin-top:14vh;display:grid;grid-template-columns:1fr 1fr;gap:var(--gutter);align-items:start}
   .ai h2{font-size:clamp(36px,4.5vw,64px)}
@@ -541,16 +540,6 @@
     <p class="body muted">Dice are never sent. Every console rolls for itself, and checks every move it hears against its own board.</p>
   </div>
   <figure class="tall"><img src="assets/chess-two.jpg" alt="Two Braino consoles playing chess against each other" loading="lazy"></figure>
-</section>
-
-<section class="chapter flip" data-bg="#1c6b45">
-  <div>
-    <h2>Build your<br>own games!</h2>
-    <p class="body">Write a small game, put it on a microSD card, and it is on the home screen among the others. Share it, and it plays on somebody else&rsquo;s Braino too.</p>
-    <p class="body">Take the card out and the game goes with it, scores and all.</p>
-    <div class="cta"><a class="btn btn-ghost" href="cardgames.html">Build your own games</a></div>
-  </div>
-  <figure class="screen wide"><picture><source srcset="assets/cards-play.png" media="(prefers-reduced-motion: reduce)"><img src="assets/cards-play.gif" alt="A card slides into a console, a tile called Tap Square appears on the home screen, and a tap opens the game" loading="lazy"></picture></figure>
 </section>
 
 <section class="featured" id="featured" aria-labelledby="h-featured">
@@ -891,7 +880,7 @@ diskutil eject /dev/diskN</code></pre></details>
   </div>
 
   <h3 class="dev" id="flash-cardgames">Add a game.</h3>
-  <p class="lede2">Yours, or one somebody shared. It goes on a microSD card, with nothing to install.</p>
+  <p class="lede2">It goes on a microSD card, with nothing to install.</p>
   <ol class="how">
     <li><b>Download the games.</b>One small zip, with Tap Square in it. <span class="go"><a class="btn btn-solid" {{DOWNLOAD:cardgames-all-zip}}>The card games</a></span></li>
     <li><b>Unzip it onto a card.</b>A card formatted FAT32, as most of 32&nbsp;GB or less are. Unzip at the top of the card, so that it holds <code>apps/tapsquare</code>. Everything else on it is left alone.</li>
@@ -901,7 +890,7 @@ diskutil eject /dev/diskN</code></pre></details>
   <div class="faq">
     <details><summary>Which slot does the card go in?</summary><p>A board: its own microSD slot. {{CARD_BOARDS_UNREAD}} The Attaky deck: the slot of its Media I/O module. The RG40XX V: its second slot, on the right, marked TF2/EXT. A Raspberry Pi Zero: a USB card reader or stick in its USB port, plugged in before it is switched on.</p></details>
     <details><summary>Where are its scores kept?</summary><p>In its own folder on the card, for each console and each player: on another console it starts afresh, and the scores are there again when the card comes back.</p></details>
-    <details><summary>Is it safe?</summary><p>The game&rsquo;s <code>game.txt</code> names the SHA-256 of its program, and the console checks it before the game runs. Tap Square is built from <a href="{{REPO}}/tree/main/wasm/tapsquare">its source</a> for this release. <a href="cardgames.html">Build your own games</a> says how it all works<!--MAKER-->, and the <a href="gamemaker.html">game maker</a> makes one of your own<!--/MAKER-->.</p></details>
+    <details><summary>Is it safe?</summary><p>The game&rsquo;s <code>game.txt</code> names the SHA-256 of its program, and the console checks it before the game runs. Tap Square is built from <a href="{{REPO}}/tree/main/wasm/tapsquare">its source</a> for this release.</p></details>
   </div>
 
   <!--MAKER-->
@@ -1020,9 +1009,8 @@ diskutil eject /dev/diskN</code></pre></details>
     and three new ones, Mix Bag, Body Systems and Likho, are made for the larger consoles only.
     That space made the console stronger: it has room for six languages, so that
     more parts of the world can use it, and most of the
-    small boards can play <a href="cardgames.html">games from an SD card</a>. You can make
-    <a href="cardgames.html#write">your own games</a> too, and share them with the community. The
-    larger consoles have all four.
+    small boards can play games from an SD card. The
+    larger consoles have all {{LEFT_OUT_COUNT_ESP32}}.
   </p>
 </section>
 
@@ -1063,7 +1051,6 @@ diskutil eject /dev/diskN</code></pre></details>
     <a class="p" href="{{REPO}}/blob/main/docs/PORTING.md"><b>Port a board.</b><p>A new ESP32 board is one header under include/boards and one section in platformio.ini. Nothing under src names a GPIO, so no game changes.</p></a>
     <a class="t" href="{{REPO}}/blob/main/docs/PORTING.md#a-platform-that-is-not-an-esp32"><b>Port to a platform.</b><p>Another handheld, another small computer, another system: each is a set of answers about its screen, buttons, sound and power, and the games stay as they are. Braino only goes where it can be the whole device.</p></a>
     <a class="a" href="{{REPO}}/tree/main/cases"><b>Design a case.</b><p>The 2.8, 3.2 and 4-inch boards have one, and there are two for the Raspberry Pi Zero by other designers. Variants are welcome, with a speaker or without, and so are cases for other boards. Print notes and fastener sizes are as valuable as the mesh.</p></a>
-    <a class="m" href="cardgames.html#write"><b>Build your own game.</b><p>A game from a card is one small C file, and the same compiled game runs on every console that takes a card. There is a whole one to start from. Nothing to flash.<!--MAKER--> Or describe it to the <b>game maker</b>, which writes it with a free coding model on your own computer.<!--/MAKER--></p></a>
   </div>
   <div class="ai">
     <h2>Built with AI.<br>On purpose.</h2>
