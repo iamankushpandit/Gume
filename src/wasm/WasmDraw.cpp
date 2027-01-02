@@ -358,7 +358,11 @@ CARD_CALL(fill_shapes) {
     if (count < 0 || count > 4096) return g.outside();
     NativeTimer t;
     struct Panel {
-        void run(int x, int y, int w, int h, uint16_t colour) { WasmRun::run.gfx->fillRect(WasmRun::run.ox + x, WasmRun::run.oy + y, w, h, colour); }
+        /* Noted run by run, so no more than is painted: a frame is its edge. */
+        void run(int x, int y, int w, int h, uint16_t colour) {
+            WasmRun::run.gfx->fillRect(WasmRun::run.ox + x, WasmRun::run.oy + y, w, h, colour);
+            drew(x, y, w, h, colour);
+        }
     } panel;
     Vm::Shape some[16];
     int32_t at = 0;
@@ -376,16 +380,6 @@ CARD_CALL(fill_shapes) {
             }
             s = some[at++ % 16];
             return true;
-        },
-        [](const Vm::Shape& s, const Vm::Shape* third) {
-            /* As the calls for one shape note it: a line by its ends. */
-            const int32_t half = s.colour ? s.w : s.w * 7 / 10;
-            switch (s.kind) {
-                case Vm::SHAPE_RECT: case Vm::SHAPE_FRAME: drew(s.x, s.y, s.w, s.h, s.colour); break;
-                case Vm::SHAPE_DISC: case Vm::SHAPE_RING: drew(s.x - half, s.y - half, 2 * half + 1, 2 * half + 1, s.colour); break;
-                default: drew(s.x, s.y, 1, 1, s.colour); drew(s.w, s.h, 1, 1, s.colour);
-            }
-            if (third) drew(third->x, third->y, 1, 1, s.colour);
         });
     run.gfx->endWrite();
     return all ? 0 : g.outside();

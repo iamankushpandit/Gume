@@ -24,6 +24,8 @@ must be there again:
     wkevery    draws everything every frame: left alone
     wkfield    colours its whole area once, blacks it, and then paints only a
                field in the middle, every frame: left alone
+    wkframe    colours its whole area once, and then paints only a frame round
+               it, one pixel wide, with fill_shapes(): started again, once
 
 wkonce is also covered by the screen saver, half a minute later. With a
 folder holding Tap Square (its game.txt and game.wasm) its menu goes through
@@ -80,6 +82,11 @@ BUMP = const(16) + const(16) + bytes([I32_LOAD, 2, 0]) + const(1) + bytes([I32_A
 FIELD = (bytes([GLOBAL_GET, 0]) + const(0) + bytes([I32_NE, IF, VOID]) + const(80) + const(20) + const(160)
          + const(120) + const(MAGENTA) + bytes([CALL, 0, RETURN, END]) + paint(const(MAGENTA)) + paint(const(0))
          + const(1) + bytes([GLOBAL_SET, 0]))
+# Global 0 is "drawn": the whole area once, then for ever one shape, a frame (7)
+# of 639 by 420 at 0, 0.
+FRAME = (bytes([GLOBAL_GET, 0]) + const(0) + bytes([I32_NE, IF, VOID]) + store(16, 0) + store(20, 420 << 16 | 639)
+         + store(24, 7 << 16 | MAGENTA) + const(16) + const(1) + bytes([CALL, 1, RETURN, END])
+         + paint(const(MAGENTA)) + const(1) + bytes([GLOBAL_SET, 0]))
 KEEP = [("braino", "console_save", 4), ("braino", "log", 4)]
 
 GAMES = {
@@ -90,6 +97,8 @@ GAMES = {
                      imports=[FILL], globals_=[const(0), const(MAGENTA)]),
     "wkevery": module([(0, NOTHING, "init"), (1, paint(const(MAGENTA)), "frame")], imports=[FILL]),
     "wkfield": module([(0, NOTHING, "init"), (1, FIELD, "frame")], imports=[FILL], globals_=[const(0)]),
+    "wkframe": module([(0, NOTHING, "init"), (1, FRAME, "frame")],
+                      imports=[FILL, ("braino", "fill_shapes", 4)], globals_=[const(0)]),
     "wkslow": module([(0, NOTHING, "init"), (1, in_fifth(SAVED), "frame")], imports=KEEP, globals_=[const(0)]),
     "wkgreedy": module([(0, NOTHING, "init"),
                         (1, in_fifth(bytes([LOOP, VOID]) + BUMP + SAVE + bytes([BR, 0, END])), "frame")],
@@ -266,7 +275,7 @@ class Console:
 
 
 def pictures(program, work, tapsquare):
-    wasm = {gid: (gid, GAMES[gid]) for gid in ("wkonce", "wktold", "wkevery", "wkfield")}
+    wasm = {gid: (gid, GAMES[gid]) for gid in ("wkonce", "wktold", "wkevery", "wkfield", "wkframe")}
     if tapsquare:
         with open(os.path.join(tapsquare, "game.wasm"), "rb") as f:
             wasm["tapsquare"] = ("Tap Square", f.read())
@@ -293,7 +302,7 @@ def pictures(program, work, tapsquare):
         restarts = sum("[wasm] load: file=" in l for l in con.seen[mark:])
         if under[2] == before[2]:
             con.problems.append("%s, %s: nothing covered it, so this shows nothing" % (gid, how))
-        want = 1 if gid == "wkonce" else 0
+        want = 1 if gid in ("wkonce", "wkframe") else 0
         print("%-9s after %-5s picture %s, started again %d time(s)" % (gid, how, "back" if back else "GONE", restarts))
         if not back:
             con.problems.append("%s: its picture is not back after the %s" % (gid, how))

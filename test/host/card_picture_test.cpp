@@ -270,14 +270,11 @@ struct Rows {
     int runs = 0;
     void run(int x, int y, int w, int h, uint16_t c) { ++runs; CHECK(w > 0 && h > 0); p.fillRect(x, y, w, h, c); }
 };
-static int drawn;
 static PanelPixels list(const std::vector<Vm::Shape>& l, int* runs = nullptr) {
     PanelPixels p(100, 80, 0);
     Rows rows{p};
     size_t i = 0;
-    drawn = 0;
-    Vm::drawShapes(100, 80, rows, [&](Vm::Shape& s) { if (i == l.size()) return false; s = l[i++]; return true; },
-                   [](const Vm::Shape&, const Vm::Shape*) { ++drawn; });
+    Vm::drawShapes(100, 80, rows, [&](Vm::Shape& s) { if (i == l.size()) return false; s = l[i++]; return true; });
     CHECK(p.outside == 0);
     if (runs) *runs = rows.runs;
     return p;
@@ -300,7 +297,7 @@ static void shapes() {
     CHECK(disc.at(50, 40) && disc.at(40, 40) && disc.at(60, 40) && disc.at(50, 30) && !disc.at(41, 31));
     CHECK(!ring.at(50, 40) && !ring.at(50, 33) && ring.at(40, 40) && ring.at(50, 50));
     const PanelPixels three = list({{10, 10, 30, 10, 1, Vm::SHAPE_TRIANGLE}, {10, 30, 0, 0, 0, 0}});
-    CHECK(three.at(10, 10) && three.at(30, 10) && three.at(10, 30) && !three.at(30, 30) && drawn == 1);
+    CHECK(three.at(10, 10) && three.at(30, 10) && three.at(10, 30) && !three.at(30, 30));
     CHECK(lit(list({{10, 10, 30, 10, 1, Vm::SHAPE_TRIANGLE}})) == 0);       // its third corner is not there
     CHECK(lit(list({{10, 10, 30, 10, 1, Vm::SHAPE_KINDS}, {0, 0, 9, 9, 1, 65535}})) == 0);
     CHECK(lit(list({{10, 10, -5, -3, 1, Vm::SHAPE_RECT}, {10, 10, -5, -3, 1, Vm::SHAPE_FRAME}, {10, 10, -5, 0, 1, Vm::SHAPE_DISC}})) == 0);
@@ -312,6 +309,22 @@ static void shapes() {
         CHECK(runs <= 4 * 100 * 80 / 16);
         list(std::vector<Vm::Shape>(4096, Vm::Shape{-32768, -32768, 32767, 32767, 1, kind}), &runs);
         CHECK(runs <= 4 * 100 * 80 / 16);
+    }
+    /* And where nothing of it is on the panel: a step of a line, a row of a disc
+     * and a row of a triangle are spent as well, and it stops there. */
+    for (int off : {-32768, 200}) {
+        PanelPixels p(100, 80, 0);
+        Rows rows{p};
+        const auto spent = [&](auto draw) { Vm::Pen<Rows> pen{rows, 0, 0, 100, 80, 50}; draw(pen); return pen.left_; };
+        for (int lean : {0, 9, 20000})
+            for (int thick : {1, 2}) {
+                CHECK(spent([&](auto& pen) { pen.stroke(-32768, off, 32767, off + lean, thick, thick, 1); }) >= -2);
+                CHECK(spent([&](auto& pen) { pen.stroke(off, -32768, off + lean, 32767, thick, thick, 1); }) >= -2);
+            }
+        CHECK(spent([&](auto& pen) { pen.disc(off, off, 32767, 32766, 1); }) >= -60);
+        CHECK(spent([&](auto& pen) { pen.triangle(200, -32768, 300, 0, 200, 32767, 1); }) >= -2);
+        CHECK(rows.runs == 0 || off < 0);
+        CHECK(p.outside == 0);
     }
     srand(9);
     for (int n = 0; n < 4000; ++n) {
