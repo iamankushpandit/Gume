@@ -753,8 +753,7 @@ classroom or a reseller.
 ### 6.4 Housekeeping on the tracker
 
 - **Close the issues that are done:** 5, 27, 44 and 50.
-- **Open pull requests** to decide: 228 Sign ABC, 207 the CYD2USB board
-  (waits for its reporter's check on the device), 197 NumberNest, 196 snapshot,
+- **Open pull requests** to decide: 228 Sign ABC, 197 NumberNest, 196 snapshot,
   227 an "In the works" page, 161 the lineup, 176 pounds to dollars.
 - **Open defect:** 8, the battery percentage bouncing.
 - **CI over-building** (issue 89): check what the reworked CI already answers.
