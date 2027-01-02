@@ -66,6 +66,7 @@ import urllib.parse
 from app_registry_parser import playable_apps
 import console_games
 import doc_pages
+import guide
 import release_ready
 import site_card_games
 
@@ -556,7 +557,7 @@ def build_figures():
     They cannot be derived without running a build, and check_docs.py already
     fails if README and CLAUDE.md disagree, so README is the one source.
     """
-    readme = read("README.md")
+    readme = guide.text()
     flash = find(r"\|\s*Flash\s*\|\s*([^|]+?)\s*\|", readme, "the flash figure")
     ram = find(r"\|\s*RAM\s*\|\s*([^|]+?)\s*\|", readme, "the RAM figure")
 
@@ -705,7 +706,7 @@ def readme_game_groups():
     README is where each game's "What it builds" is written, once; the page
     reads it rather than keeping a second copy that would drift from it.
     """
-    readme = read("README.md")
+    readme = guide.text()
     section = find(r"^## The games\n(.*?)(?=^## )", readme,
                    "README's '## The games' section", re.M | re.S).group(1)
     groups = []
@@ -949,6 +950,38 @@ ASSET_DIR = os.path.join(ROOT, "site", "assets")
 # does not carry.
 GOATCOUNTER_CODE = "braino"
 
+# Counters run beside GoatCounter for a while, to compare what each one shows.
+# Each is the site's own public id from that service's dashboard, and empty
+# means that one is off. They are for the website only, like GoatCounter.
+#   UMAMI_ID          the website id, cloud.umami.is > the site > Edit
+#   CLOUDFLARE_TOKEN  the token in Web Analytics' snippet. It counts visits
+#                     and load times, and has no way to count a click
+UMAMI_ID = "5ab0f974-e51a-4411-b6b6-409760c682f1"
+CLOUDFLARE_TOKEN = "a591207ddcbb4c1aa8bfdd4282262b18"
+
+
+def other_counters():
+    """The names of the counters that are on beside GoatCounter. One that is
+    on and that PRIVACY.md does not name stops the build."""
+    found = []
+    for name, value, shape in (
+            ("Umami", UMAMI_ID, r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"),
+            ("Cloudflare Web Analytics", CLOUDFLARE_TOKEN, r"[0-9a-f]{32}")):
+        if not value:
+            continue
+        if not re.fullmatch(shape, value):
+            die("the %s id %r is not one" % (name, value))
+        if name not in read("PRIVACY.md"):
+            die("%s is on, and PRIVACY.md does not name it" % name)
+        found.append(name)
+    return found
+
+
+def counter_names():
+    """GoatCounter and whatever runs beside it, as a sentence lists them."""
+    names = ["GoatCounter"] + other_counters()
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
 
 def goatcounter_code():
     code = GOATCOUNTER_CODE.strip()
@@ -1146,7 +1179,7 @@ def render_nav(page):
     sections = ' aria-label="Sections"' if home else ""
     return ('<nav class="nav" aria-label="Page">\n'
             '  <a class="mark" href="%s"><img src="assets/braino-mark.svg" alt="" '
-            'aria-hidden="true">Braino!</a>\n'
+            'aria-hidden="true">Braino!<sup>&trade;</sup></a>\n'
             '  <ul%s>\n%s\n  </ul>\n'
             '  <a class="star" href="{{REPO}}">Star on GitHub</a>\n'
             '</nav>' % (mark, sections, "\n".join(items)))
@@ -1181,17 +1214,128 @@ def counter_script():
     code = goatcounter_code()
     if not code:
         return ""
-    return ('<script data-goatcounter="https://%s.goatcounter.com/count" '
-            'async src="//gc.zgo.at/count.js"></script>' % code)
+    tags = ['<script data-goatcounter="https://%s.goatcounter.com/count" '
+            'async src="//gc.zgo.at/count.js"></script>' % code]
+    other_counters()
+    if UMAMI_ID:
+        tags.append('<script defer src="https://cloud.umami.is/script.js" '
+                    'data-website-id="%s" data-domains="iamankushpandit.github.io" '
+                    'data-exclude-hash="true"></script>' % UMAMI_ID)
+    if CLOUDFLARE_TOKEN:
+        tags.append('<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" '
+                    'data-cf-beacon=\'{"token": "%s"}\'></script>' % CLOUDFLARE_TOKEN)
+    tags.append(ALSO_COUNT)
+    return "\n".join(tags)
+
+
+# What every page counts besides visits, on the website only: each link and
+# button pressed (a link that asks for a star under click-star-<where>, any
+# other link to the repository under click-repo-<where>; whether a star was
+# given only GitHub knows), each choice made in a list,
+# which headings are read (read-<page>-<part>), and how long the page is in use
+# (time-<page>-10s, -1m, -3m, -10m). GoatCounter and Umami get the same names. The
+# named download, install and tab counts stay as they are: GoatCounter's own
+# script takes those, and Umami is told them from here. Nothing typed is read,
+# nothing is stored in the browser, and no visitor is given a number here. The
+# services tell visits apart on their own servers; PRIVACY.md says how.
+# It listens as the click leaves the page, not as it enters: the message before
+# an install stops the first click, and only the one that goes on is counted.
+ALSO_COUNT = r"""<script>
+(function () {
+  function whenLoaded(tell) {
+    if (document.readyState === 'complete') { tell(); }
+    else { window.addEventListener('load', tell, { once: true }); }
+  }
+  /* Umami cuts a name at fifty characters; keep the end, which tells two apart. */
+  function short(name) { return name.length <= 50 ? name : name.slice(0, 37) + '~' + name.slice(-12); }
+  window.alsoCount = function (name) {
+    whenLoaded(function () {
+      if (window.umami && window.umami.track) { window.umami.track(short(name), { link: name }); }
+    });
+  };
+  function count(name) {
+    whenLoaded(function () {
+      if (window.goatcounter && window.goatcounter.count) {
+        window.goatcounter.count({ path: name, title: '', event: true });
+      }
+    });
+    window.alsoCount(name);
+  }
+  function slug(text) {
+    return (text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-$/, '');
+  }
+  var file = location.pathname.split('/').pop().replace(/\.html$/, '');
+  /* The tab that is open on the home page, or the page itself. */
+  function place() {
+    if (file && file !== 'index') { return slug(file); }
+    var panel = document.querySelector('[role="tabpanel"]:not([hidden])');
+    return panel ? panel.id.replace('panel-', '') : 'home';
+  }
+  function where(node) {
+    var box = node.closest('dialog');
+    if (box) { return { ask: 'before-install', done: 'after-install' }[box.id] || slug(box.id); }
+    if (node.closest('nav.nav')) { return 'header'; }
+    if (node.closest('footer')) { return 'footer'; }
+    return place();
+  }
+  document.addEventListener('click', function (event) {
+    var node = event.target.closest && event.target.closest('a[href],button,summary');
+    if (!node) { return; }
+    var named = node.getAttribute('data-goatcounter-click') || node.getAttribute('data-count');
+    if (named) { window.alsoCount(named); return; }
+    if (node.getAttribute('role') === 'tab') { return; }
+    if (/^https:\/\/github\.com\/[^\/]+\/Gume\/?$/.test(node.href || '')) {
+      count((/\bstar\b/i.test(node.textContent + ' ' + node.getAttribute('aria-label')) ? 'click-star-' : 'click-repo-') + where(node));
+      return;
+    }
+    var picture = node.querySelector('img');
+    var label = slug(node.textContent) || slug(node.getAttribute('aria-label')) || slug(node.title) ||
+      slug(picture && picture.alt);
+    if (label) { count('click-' + where(node) + '-' + label); }
+  });
+  document.addEventListener('change', function (event) {
+    var box = event.target;
+    if (box.nodeName === 'SELECT' && box.id) { count('choose-' + slug(box.id) + '-' + slug(box.value)); }
+  });
+
+  /* Once a second, while the page is in view and somebody has moved, pressed
+   * or scrolled in the last minute: add the second to the page and to the
+   * heading being read, and count each mark once as it is passed. */
+  var MARKS = { 10: '10s', 60: '1m', 180: '3m', 600: '10m' };
+  var spent = {};
+  var active = Date.now();
+  ['scroll', 'pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach(function (kind) {
+    addEventListener(kind, function () { active = Date.now(); }, { passive: true, capture: true });
+  });
+  function add(name, last) {
+    spent[name] = (spent[name] || 0) + 1;
+    if (MARKS[spent[name]] && spent[name] <= last) { count(name + '-' + MARKS[spent[name]]); }
+  }
+  setInterval(function () {
+    var watching = document.activeElement && document.activeElement.nodeName === 'IFRAME';
+    if (document.visibilityState !== 'visible' || (!watching && Date.now() - active > 60000)) { return; }
+    add('time-' + place(), 600);
+    if (document.querySelector('dialog[open]')) { return; }
+    var reading = null;
+    document.querySelectorAll('h1,h2').forEach(function (head) {
+      if (head.offsetParent && !head.closest('dialog') && head.getBoundingClientRect().top < innerHeight * 0.6) { reading = head; }
+    });
+    if (reading) {
+      var part = reading.closest('section[id]');
+      add('read-' + place() + '-' + (part ? part.id : slug(reading.innerText)), 60);
+    }
+  }, 1000);
+})();
+</script>"""
 
 
 def counter_privacy_intro():
     """The Privacy intro's sentence about the website's own counter."""
     if not goatcounter_code():
         return ""
-    return (" This website, not the console, counts visits to its pages and "
-            "tabs, and download clicks, with GoatCounter: no cookies, and nothing about who you "
-            "are.")
+    return (" This website, not the console, counts visits, what is clicked, which "
+            "parts are read and for how long, with %s. It sets no cookies and does "
+            "not ask who you are." % counter_names())
 
 
 def counter_page_requests():
@@ -1200,9 +1344,10 @@ def counter_page_requests():
         return ("Those two are the only requests this page makes on load "
                 "&mdash; no analytics, no ad trackers, no cookies, no fonts "
                 "from anybody else.")
-    return ("Besides those two, GoatCounter counts visits, which tab is opened "
-            "and clicks on the download and install links, with nothing personal &mdash; no ad "
-            "trackers, no cookies, no fonts from anybody else.")
+    return ("Besides those two, this website counts visits, the tabs, links and "
+            "buttons that are pressed, which parts are read and for how long, with "
+            "%s. There are no ad trackers, no cookies and no fonts from anybody else."
+            % counter_names())
 
 
 # What a click on a download or install link is counted as. One scheme on

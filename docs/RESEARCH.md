@@ -244,7 +244,7 @@ the design of the game matters, not the fact that it is a game.
 
 Each example names the game's learning objective and which parts of the
 engine it uses. The full list of games and what each one builds is in the
-[README](../README.md#the-games); intended standards are in
+[README](../docs/guide/02-01-what-each-game-is-and-what-it-builds.md#the-games); intended standards are in
 [STANDARDS-ALIGNMENT.md](STANDARDS-ALIGNMENT.md).
 
 | Game | Learning objective | Engine features used |

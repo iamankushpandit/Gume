@@ -23,7 +23,7 @@ backlight, touch at all four rotations, battery sense and the whole audio path
 were confirmed on hardware. Two peripherals are switched off rather than
 broken: the status LED (a WS2812 pixel on GPIO42, which the firmware does not
 drive) and the SD slot (SDMMC, which the firmware does not speak). Details in
-the README's [FNK0104B section](../../README.md#freenove-fnk0104b-esp32-s3).
+the README's [FNK0104B section](../../docs/guide/01-01-install-it-without-a-toolchain.md#freenove-fnk0104b-esp32-s3).
 
 ## Sources
 

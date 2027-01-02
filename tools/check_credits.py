@@ -74,6 +74,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import envs as env_kinds  # noqa: E402  (path set immediately above)
+import guide  # noqa: E402
 import third_party  # noqa: E402
 
 ROOT = third_party.ROOT
@@ -453,7 +454,7 @@ def main():
             problems.append("tools/third_party.py lists %s, which no build "
                             "compiles in any more" % library.name)
 
-    readme = read("README.md")
+    readme = guide.text()
     notice = read("NOTICE.md")
     places = (
         ("README's dependency table", section(readme, "Build and flash"),
