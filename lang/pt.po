@@ -43372,8 +43372,8 @@ msgstr "A ficha dele não diz o formato"
 
 #: src/wasm/CardGame.h
 #, fuzzy
-msgid "It was made for a newer Braino"
-msgstr "Foi feito para um Braino mais novo"
+msgid "It was made for a newer Braino!"
+msgstr "Foi feito para um Braino! mais novo"
 
 #: src/wasm/CardGame.h
 #, fuzzy
@@ -43477,8 +43477,8 @@ msgstr "Expansões"
 
 #: src/wasm/WasmApp.cpp
 #, fuzzy
-msgid "This game was made for an earlier Braino."
-msgstr "Este jogo foi feito para um Braino anterior."
+msgid "This game was made for an earlier Braino!"
+msgstr "Este jogo foi feito para um Braino! anterior."
 
 #: src/wasm/WasmApp.cpp
 #, fuzzy

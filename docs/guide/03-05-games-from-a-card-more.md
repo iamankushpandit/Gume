@@ -59,7 +59,8 @@ When the console wakes from its screen saver, sleep or the lock screen, the
 game's screen comes back with it. A game says how it draws its screen again
 (`redraw()` in `wasm/braino.h`) and carries on where it was; one that has no
 way to, and leaves its screen empty for a second, is started from the
-beginning.
+beginning. A console that has been asleep for 15 minutes closes the game,
+after letting it save.
 
 On an ESP32 board the card is read and let go each time, never kept open,
 so a card costs the console no memory while it sits in the slot. A card that

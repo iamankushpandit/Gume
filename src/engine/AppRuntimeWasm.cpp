@@ -247,6 +247,15 @@ void BrainoApp::endCoveredCardGame() {
     if (view_ == View::Locked) Ui::setLockStops(lockButtonRect());
 }
 
+void BrainoApp::tickCardGameAsleep(uint32_t nowMs) {
+    if (nowMs - asleepSinceMs_ < WasmApp::CLOSES_AFTER_ASLEEP_MS) return;
+    if (activeGame_ == &wasmApp()) {
+        Serial.printf("[wasm] '%s' closes: asleep for %lu minutes\n", wasmApp().openName(),
+                      static_cast<unsigned long>(WasmApp::CLOSES_AFTER_ASLEEP_MS / 60000UL));
+    }
+    endCoveredCardGame();      // none left to end, from the next poll on
+}
+
 void BrainoApp::cmdWasmPut(int argc, char** argv, Print& out) {
     (void)argc;
     if (!CardBench::takesPut()) {
@@ -533,6 +542,7 @@ void BrainoApp::tickWasmShelf(uint32_t nowMs) {
         }
         if (wasmApp().running() && !WasmFiles::stillThere(wasmApp().openName())) {
             Serial.printf("[wasm] '%s' is gone: its card was taken out\n", wasmApp().openName());
+            wasmApp().cardTaken();
             goHome();
             showBenchNotice(Lang::tr("The card was taken out."), RESULT_MS);
             return;

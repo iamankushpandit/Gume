@@ -725,6 +725,7 @@ HELD_TESTS = (
     ("cards", "wasm/sandbox/two_folders.py", ""),
     ("cards", "wasm/sandbox/wake.py", "{apps}/tapsquare"),
     ("cards", "wasm/sandbox/fifty.py", "{apps}/tapsquare"),
+    ("cards", "wasm/sandbox/room.py", ""),
     ("cards", "wasm/stuck/check.py", ""),
     ("cards", "wasm/stuck/no_memory.py", ""),
     ("cards", "tools/check_card_sign.py", "--against"),

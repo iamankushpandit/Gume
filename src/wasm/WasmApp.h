@@ -61,6 +61,11 @@ public:
      * next time. The runtime then goes home and says why. */
     enum class Stopped : uint8_t { No, TooLong, TooDeep, TooBig };
     Stopped takeStopped();
+    /** Its card is out: it is over, and has nowhere to save a goodbye. */
+    void cardTaken();
+    /** A console left asleep this long with a card game open closes it: nobody
+     * is playing, and the game holds most of a board's memory. */
+    static constexpr uint32_t CLOSES_AFTER_ASLEEP_MS = 15UL * 60UL * 1000UL;
 
     const char* title() const override { return title_; }
     void begin(AppContext& host) override;
@@ -73,6 +78,7 @@ public:
 private:
     void load(AppContext& host);
     void start(AppContext& host);
+    void close(AppContext& host, bool orderly);
 
     char name_[32] = "";   // nothing chosen: begin() finds no file and says so
     char open_[32] = "";   // the one begin() took: name_ may move on under it

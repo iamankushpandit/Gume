@@ -25,7 +25,9 @@ here:
   - no structure a game is given has letters in it, and the calls give a game
     neither who a console nearby is nor what it is called;
   - no call is named after something a game is never given;
-  - the files the calls are in include nothing of the console's storage.
+  - the files the calls are in include nothing of the console's storage, nor
+    its game surface, which has a player's scores and saved games in it:
+    src/wasm/CardDoor.h is all of the console they have.
 
 What those files may include and ask the console for is held, name by name,
 by check_privacy.py. The checker tries itself on made-up calls every time.
@@ -42,7 +44,7 @@ KINDS = ("Draw", "Input", "OwnFiles", "Feedback", "Nearby", "AboutTheConsole", "
 DOC = "docs/CARD-GAME-CALLS.md"
 CALL_FILES = ("CardCalls.cpp", "CardCalls.h", "WasmDraw.cpp", "WasmPlay.cpp")
 STORAGE = re.compile(r'#\s*include\s*[<"](?:hal/Board\w*\.h|Preferences\.h|nvs\w*\.h|hal/DataFiles\.h|'
-                     r'hal/SecretStore\.h)[>"]')
+                     r'hal/SecretStore\.h|engine/Game\.h)[>"]')
 # The structures wasm/braino.h lays out, in bytes.
 SIZES = {"braino_rect": 12, "braino_shape": 12, "braino_touch": 12, "braino_seat": 8, "braino_turn": 8,
          "uint16_t": 2, "char": 1, "void": 1}

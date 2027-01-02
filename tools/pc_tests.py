@@ -115,6 +115,9 @@ TESTS = [test for build, extra in ((PLAIN, POSE), (CARDS, APPS)) for test in (
     # The card game a release ships, opened and closed fifty times: the same
     # picture, no memory kept, nothing lost as the program leaves.
     ("fifty", CARDS, 1, "wasm/sandbox/fifty.py", "{braino} {out} {apps}/tapsquare"),
+    # A game that does all it may, left every way there is: nothing of it is in
+    # the next game's memory, on the air or in the console (issue 441).
+    ("room", CARDS, 3, "wasm/sandbox/room.py", "{braino} {out}"),
     # Games that try to keep the console. Each must be stopped at three
     # seconds and the console go home and still answer. This is the one test
     # that wasm3 was really patched (tools/wasm3_patch.py).

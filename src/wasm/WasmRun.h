@@ -19,16 +19,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "wasm3.h"
-
 #include "hal/TouchTypes.h"
 #include "wasm/CardBudget.h"
 #include "wasm/CardSaves.h"
 #include "wasm/CardSeats.h"
 #include "wasm/WasmNotes.h"
 #include "wasm/WasmPicture.h"
-
-class AppContext;
 
 namespace Ui {
 class Renderer;
@@ -46,7 +42,27 @@ namespace WasmRun {
  * (WasmBudget.h). */
 enum class Ended : uint8_t { No, TooLong, TooDeep, TooBig };
 
-struct Run {
+/* What a game has on the air, which goes when it does. Nothing also after
+ * near_stop_later(): the nearby service takes that one down itself. */
+enum class Air : uint8_t { Nothing, Invitation, Move, Ending };
+
+/* THE ROOM: everything the console holds for the card game that is open. It
+ * is made new, whole, by WasmApp::close(), the one way any run ends, so what
+ * is added here cannot be forgotten there. What a game leaves outside it goes
+ * in the same step: its memory and the interpreter (WasmApp.cpp), the
+ * folder (WasmFiles::opening()), the station (WifiAway.h), what it had on the
+ * air and the calls' own working place (closeCalls()).
+ *
+ * WHAT THE CONSOLE ITSELF MAY KEEP OF A CARD GAME, in its own storage, and
+ * all of it is written by the runtime and never while a call is made:
+ *   - the administrator's approvals: a game's id and its file's hash, 32 at
+ *     the most (CardGrant.h);
+ *   - the tick in a player's games list;
+ *   - the number drawn for a player that names their save files
+ *     (Board::playerCardId()).
+ * Nothing else. test/host/card_room_test.cpp and wasm/sandbox/room.py hold it. */
+struct Container {
+    bool opened = false;      // from load() to close(), whether it started or not
     bool ok = false;
     char error[96] = "";
     /* Said in place of `error` to a player, where the reason is the
@@ -54,15 +70,9 @@ struct Run {
     const char* plainly = nullptr;
     CardSaves::Slots slots;   // what could not be read, and so is not written
     CardSaves::Best best;     // the player's, held until it is on the card
-    IM3Environment env = nullptr;
-    IM3Runtime rt = nullptr;
-    IM3Module mod = nullptr;
-    IM3Function fnFrame = nullptr;
-    IM3Function fnRedraw = nullptr;   // null when the game does not export it
-    uint8_t* image = nullptr;
-    /* The console, as any game is given it. */
-    AppContext* host = nullptr;
     bool homePending = false;   // go_home(), done between frames
+    bool leaving = false;       // in its leave(): it draws nothing any more
+    bool cardGone = false;      // its card was taken out: there is no goodbye
     Ended ended = Ended::No;    // stopped where it stood: the game is over
     /* A game in a folder keeps what it stores in that folder's saves/, not
      * on the console: it comes with its data and leaves with it. These say
@@ -96,13 +106,13 @@ struct Run {
     bool nearby = false;      // its listing says it plays with consoles nearby
     CardSeats::Table seats;   // who they are, which the game is not told
     CardBudget::Used used;
-    uint32_t said = 0;        // its move on the air, and whether there is one
-    bool saying = false;
+    uint32_t said = 0;        // the move on the air, if it is one
+    Air air = Air::Nothing;
 
     Notes notes;   // nothing at all but on a bench
 };
 
-extern Run run;
+extern Container run;
 extern const char* appName;
 
 /* A line for the serial port and, on a bench, the app's log file, stamped
@@ -123,9 +133,8 @@ void readBest();
 void readTable();
 /* Words in the game's area, in font 1 or 2; on nothing with `bg` below 0. */
 void write(const char* words, int32_t x, int32_t y, int32_t font, int32_t fg, int32_t bg);
-/* What a console nearby is called on this one: the administrator's name for
- * it, or its characters. Drawn, never given to a game. */
-const char* consoleName(const char* id);
+/* A game's run is over: what it put on the air comes down. */
+void closeCalls();
 void writeBest();
 
 /* FNV-1a of an app's file name, folded to 16 bits. */

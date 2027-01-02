@@ -96,6 +96,10 @@ struct Listing {
     uint16_t signatureAt = 0, signatureLen = 0;            // its value, in the text
 };
 
+/* Its listing says that it plays with consoles nearby: only then are the
+ * nearby calls made for it (CardCalls::make()). */
+inline bool playsNearby(const Listing& l) { return ((l.needs | l.betterWith) & PlayAbilities::NEARBY) != 0; }
+
 enum class Verdict : uint8_t {
     Ok,
     TooLong,        // the file is over LISTING_MAX
@@ -118,8 +122,8 @@ constexpr const char* why(Verdict v) {
         case Verdict::Ok: return "";
         case Verdict::TooLong: return Lang::key("Its listing is too long");
         case Verdict::NoFormat: return Lang::key("Its listing does not say its format");
-        case Verdict::NewerFormat: return Lang::key("It was made for a newer Braino");
-        case Verdict::NewerApi: return Lang::key("It was made for a newer Braino");
+        case Verdict::NewerFormat: return Lang::key("It was made for a newer Braino!");
+        case Verdict::NewerApi: return Lang::key("It was made for a newer Braino!");
         case Verdict::BadId: return Lang::key("Its listing has no proper name");
         case Verdict::WrongFolder: return Lang::key("Its folder has the wrong name");
         case Verdict::NoTitle: return Lang::key("Its listing has no title");

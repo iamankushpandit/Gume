@@ -20,6 +20,12 @@
  * "braino" and exports two of its own:
  *
  *   void init(void);            once, after the module is loaded
+ *   void leave(void);           (may be left out) once, as the game closes:
+ *                               Home, another game, or the console asleep for
+ *                               a quarter of an hour. Save here: a game is
+ *                               never kept, so what it saved is what it goes
+ *                               on from. Nothing it draws is seen. Not called
+ *                               when the game failed or its card was pulled
  *   void frame(int32_t now);    once per console frame, now = braino_millis()
  *
  * and may export a third, which a console that does not know it ignores:

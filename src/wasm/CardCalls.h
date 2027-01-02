@@ -109,7 +109,7 @@ extern const Link CALLS[];
 extern const size_t COUNT;
 
 /* Whether wasm3's error says that a game.wasm asks for a call as it was in an
- * earlier Braino: one taken out, or one that takes other numbers now. Its
+ * earlier Braino!: one taken out, or one that takes other numbers now. Its
  * listing has been read by then, so it is not one from a later. */
 inline bool fromEarlier(const char* error) {
     return error && (!strcmp(error, "missing imported function") || !strcmp(error, "function signature mismatch"));

@@ -68,8 +68,22 @@ else the console does nothing for that one request, and the game goes on.
 | Invitations, moves and endings on the air | 120 a minute; the same move again is not counted | "not now" |
 | Lines for a bench's log | 4 a second | counted, not written |
 
-The console calls the game too: `init()` once, `frame()` for every frame, and
-`redraw()` when something has drawn over its part of the screen.
+The console calls the game too: `init()` once, `frame()` for every frame,
+`redraw()` when something has drawn over its part of the screen, and `leave()`
+once before it closes, so that it can save.
+
+## When it closes
+
+A card game closes when the player goes home or opens another game, when it
+asks to, when it fails or its card is taken out, and when the console has been
+asleep for a quarter of an hour. Every one of those is the same close: its
+memory goes back, its move or invitation is taken off the air, and all that the
+console noted for it is gone. The next game finds nothing of it. `leave()` is
+not called for a game that failed, or whose card is out.
+
+What it saved stays, in its own folder on the card. In the console itself stay
+the administrator's approval of the game, the tick in a player's games list, and
+the number that names that player's files.
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

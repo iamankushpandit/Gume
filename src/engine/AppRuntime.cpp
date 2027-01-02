@@ -404,6 +404,9 @@ void BrainoApp::loop() {
         if (touch.justPressed || touch.down || keyPress) {
             wakeFromSleep();
         } else {
+#if GUME_CARD_GAMES
+            tickCardGameAsleep(nowMs);   // before the device is stopped with it open
+#endif
             tickStationRest(nowMs);
             tickDeepSleep(nowMs);
         }
