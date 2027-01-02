@@ -602,9 +602,9 @@ When adding support for a new board (e.g., ST7789 variant, 4-inch ST7796), verif
 ## 13. Key Dependencies and Libraries
 
 The libraries this board's image is built with, what each is for and which
-builds have it are the table under [Build and flash](README.md#build-and-flash)
+builds have it are the table under [Build and flash](docs/guide/07-build.md#build-and-flash)
 in the README; the versions, and what the Arduino core brings with it, are
-under its [Credits and licensing](README.md#credits-and-licensing).
+under its [Credits and licensing](docs/guide/12-credits.md#credits-and-licensing).
 
 **NimBLE vs Bluedroid:** NimBLE is ~192 KB; Bluedroid is several times that. Flash is the binding constraint on the 3.5 MB app partition (`partitions.csv`). Do not switch to Bluedroid.
 

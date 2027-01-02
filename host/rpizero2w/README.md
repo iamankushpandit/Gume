@@ -234,7 +234,7 @@ a USB hub takes the reader and a gamepad together. It is the same card an
 ESP32 board takes in its slot: a microSD card formatted FAT32 (exFAT works
 too), with `apps/` at its top and one folder a game in it. A USB stick
 formatted the same way does as well. The README's
-[Putting a game on a card](../../README.md#putting-a-game-on-a-card) has the
+[Putting a game on a card](../../docs/guide/03-how-it-plays.md#putting-a-game-on-a-card) has the
 steps.
 
 - **Plug it in before switching the Pi on.** The Pi reads its card games

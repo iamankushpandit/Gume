@@ -39,7 +39,7 @@ says so rather than stretching one. A code marked `TODO(verify)` was not
 checked and must not be quoted until it is.
 
 The list of games is not restated as a number here: the
-[README's game tables](../README.md#the-games) and the app registry
+[README's game tables](../docs/guide/02-games.md#the-games) and the app registry
 ([src/engine/AppRegistry.cpp](../src/engine/AppRegistry.cpp)) are the source
 of truth, and a game added there needs a row added here.
 

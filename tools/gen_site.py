@@ -66,6 +66,7 @@ import urllib.parse
 from app_registry_parser import playable_apps
 import console_games
 import doc_pages
+import guide
 import release_ready
 import site_card_games
 
@@ -556,7 +557,7 @@ def build_figures():
     They cannot be derived without running a build, and check_docs.py already
     fails if README and CLAUDE.md disagree, so README is the one source.
     """
-    readme = read("README.md")
+    readme = guide.text()
     flash = find(r"\|\s*Flash\s*\|\s*([^|]+?)\s*\|", readme, "the flash figure")
     ram = find(r"\|\s*RAM\s*\|\s*([^|]+?)\s*\|", readme, "the RAM figure")
 
@@ -705,7 +706,7 @@ def readme_game_groups():
     README is where each game's "What it builds" is written, once; the page
     reads it rather than keeping a second copy that would drift from it.
     """
-    readme = read("README.md")
+    readme = guide.text()
     section = find(r"^## The games\n(.*?)(?=^## )", readme,
                    "README's '## The games' section", re.M | re.S).group(1)
     groups = []

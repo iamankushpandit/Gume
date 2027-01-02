@@ -61,7 +61,7 @@ All of this is kept on the device and nowhere else:
 On an ESP32 console these live in the console's own flash memory, and the
 Wi-Fi password is stored there unencrypted. The README explains why and what
 that means in practice:
-[Where the Wi-Fi password is kept](README.md#where-the-wi-fi-password-is-kept-and-what-that-is-worth).
+[Where the Wi-Fi password is kept](docs/guide/06-privacy.md#where-the-wi-fi-password-is-kept-and-what-that-is-worth).
 On the Linux and Android builds they live in a data folder on that
 device, with the Wi-Fi password and PIN sealed. Whatever is changed or erased
 there is written over, but a memory card, like a tablet's own storage, moves
