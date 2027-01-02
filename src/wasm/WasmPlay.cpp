@@ -161,8 +161,9 @@ struct GuestTurn {
 static_assert(sizeof(GuestTurn) == 8, "braino_turn is 8 bytes in wasm/braino.h");
 
 void toGuest(Guest& game, const CardDoor::Seat& s, int32_t seat, uint32_t out) {
-    /* An invitation to this game, shown: its number is this game's too. */
-    if ((s.flags & 3) == 3) run.seats.hold(seat, s.session);
+    /* An invitation to this game, shown: its number may be used by it. One to
+     * another game is shown as well, and its number is not. */
+    if ((s.flags & 3) == 3) run.seats.shown(seat, s.session);
     const bool crossed = (s.flags & 3) == 3 && run.seats.giveWay(seat, CardDoor::selfId());
     const GuestSeat g = {s.silentMs, static_cast<uint8_t>(seat), s.session,
                          static_cast<uint8_t>(s.flags | (crossed ? 128 : 0)), 0};
@@ -209,7 +210,6 @@ void lookRound() {
 int32_t seated(Guest& g, uint32_t out) {
     const int8_t seat = p.result ? run.seats.sit(p.seat.id, true) : CardSeats::NOBODY;
     if (seat < 0) return 0;
-    run.seats.hold(seat, p.seat.session);
     toGuest(g, p.seat, seat, out);
     return 1;
 }

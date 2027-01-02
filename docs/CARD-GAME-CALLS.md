@@ -64,7 +64,7 @@ else the console does nothing for that one request, and the game goes on.
 | One call that paints | about four times the game's part of the screen | the rest is not painted |
 | What it keeps | 512 bytes in each of five places, and a best score | not kept |
 | Sounds | 16 a second | not played |
-| The light | 3 a second, 2 seconds each | not lit |
+| The light | one in a third of a second, 2 seconds each | not lit |
 | Invitations, moves and endings on the air | 120 a minute; the same move again is not counted | "not now" |
 | Lines for a bench's log | 4 a second | counted, not written |
 

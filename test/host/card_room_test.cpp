@@ -449,6 +449,61 @@ static void clockAndLight() {
     close();
 }
 
+/* Two consoles ask each other in the same moment, and the game played is the
+ * one this console asked for: saved, closed and opened again it is carried on
+ * under that number, and not under the one it was shown. Then the same with
+ * this console giving way. */
+static void crossedAndSaved() {
+    const uint32_t out = 64;
+    for (const bool ours : {true, false}) {
+        self = ours ? "1A2B" : "9C9C";
+        const char* them = ours ? "9C9C" : "1A2B";
+        card.clear();
+        CardDoor::said.clear();
+        room = {heard(them)};
+        open();
+        Game g;
+        g.call("near_count");
+        CHECK(g.call("near_invite", {0, 30}) >= 0);
+        /* Theirs is up too, and the game looks round while it waits. */
+        room = {heard(them, 3)};
+        for (int look = 0; look < 20; ++look) {
+            CHECK(g.call("near_turn_from", {0, 30, out}) == 0);
+            CHECK(g.call("near_seat", {0, 200}) == 1 && g.mem[205] == 5);
+            CHECK(((g.mem[206] & 128) == 0) == ours);
+        }
+        const int number = ours ? 30 : 5;
+        CardDoor::said[{them, number}] = {static_cast<uint8_t>(number), 0, 0, 0, 0, false};
+        if (ours) CHECK(g.call("near_turn_from", {0, number, out}) == 1);
+        else g.call("near_stop");
+        CHECK(g.call("near_publish", {number, 0, 0, 0, 0}) == 1);
+        memcpy(&g.mem[100], "the board", 9);
+        g.call("table_save", {0, 100, 9});
+        /* Invited by it again and again while they play, each time anew. */
+        for (int n = 40; n < 60; ++n) {
+            room[0].session = static_cast<uint8_t>(n);
+            g.call("near_seat", {0, 200});
+            clockMs += 1000;
+        }
+        CHECK(g.call("near_turn_from", {0, number, out}) == 1 && g.call("near_publish", {number, 1, 2, 3, 0}) == 1);
+        g.call("near_seat", {0, 200});
+        g.call("table_save", {0, 100, 9});
+        close();
+
+        room = {heard(them)};
+        CardDoor::said[{them, number}] = {static_cast<uint8_t>(number), 2, 8, 9, 1, false};
+        open();
+        Game h;
+        const int32_t with = h.call("near_table");
+        CHECK(with >= 0 && h.call("table_load", {300, 20}) == 20 && !memcmp(&h.mem[300], "the board", 9));
+        CHECK(h.call("near_turn_from", {with, number, out}) == 1 && h.mem[out + 1] == 2);
+        CHECK(h.call("near_publish", {number, 3, 1, 2, 2}) == 1 && h.call("near_end", {number, 4, 2}) == 1);
+        CHECK(h.call("near_turn_from", {with, 59, out}) == 0);
+        close();
+    }
+    card.clear();
+}
+
 /* A game hears what was said in its own games and no other's. */
 static void itsOwnGamesOnly() {
     self = "C1C6";
@@ -518,8 +573,11 @@ static void itsOwnGamesOnly() {
     open();
     Game e;
     e.call("near_count");
-    e.call("near_seat", {0, 200});
-    CHECK(e.call("near_turn_from", {0, 5, out}) == 0);
+    for (const char* how : {"near_seat", "near_invite_for_us"}) {
+        if (!strcmp(how, "near_seat")) e.call(how, {0, 200});
+        else e.call(how, {200});
+        CHECK(e.call("near_turn_from", {0, 5, out}) == 0 && e.call("near_publish", {5, 0, 0, 0, 0}) == 0);
+    }
     close();
     said.clear();
     card.clear();
@@ -530,6 +588,7 @@ int main() {
     refusedByTheCard();
     clockAndLight();
     itsOwnGamesOnly();
+    crossedAndSaved();
     everyCallAndNoCharacters();
     carriedOnWithTheSame();
     oneGivesWay();
