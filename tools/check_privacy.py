@@ -1047,9 +1047,10 @@ _CARD_DOOR_INCLUDES = {
 def _card_door_reaches(code: str) -> list:
     """What CardDoor.cpp asks the console for that is not on the list: of
     the game surface _CARD_HOST_CALLS alone, and of the board the name the
-    administrator gave a console, to be drawn."""
+    administrator gave a console, to be drawn. Where `AppContext* console_`
+    is said to exist is no use of it."""
     asked = [m.group(1) or "itself" for m in re.finditer(
-        r"\bconsole_\s*->\s*(\w+)|\*\s*console_\b", code)
+        r"\bconsole_\s*->\s*(\w+)|(?<!\bAppContext)\*\s*console_\b", code)
         if m.group(1) not in _CARD_HOST_CALLS]
     asked += [m.group(1) for m in re.finditer(r"\bboard\s*\(\s*\)\s*(?:\.\s*(\w+))?", code)
               if m.group(1) != "peerName"]
@@ -1129,7 +1130,8 @@ def check_card_games_read_nothing_of_the_console() -> list:
         for asked in _card_door_reaches(code):
             found.append("%s: a card game's call asks the console for %s" % (_rel(door), asked))
     for sample, refused in (("console_->playSound(cue);", False), ("console_->getScore(0);", True),
-                            ("host(*console_);", True), ("h.board().peerName(id)", False),
+                            ("host(*console_);", True), ("AppContext* console_ = nullptr;", False),
+                            ("h.board().peerName(id)", False),
                             ("h.board().profileName(0)", True)):
         if bool(_card_door_reaches(sample)) != refused:
             found.append("tools/check_privacy.py: _card_door_reaches() is wrong about %s" % sample)
