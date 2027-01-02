@@ -116,6 +116,10 @@ private:
     /* `wasm stop` with the dark panel, the saver or the lock screen over the
      * screens: the card game under it ends, and what covers it stays. */
     void endCoveredCardGame();
+    /* A card game left open on a console that has been asleep for
+     * WasmApp::CLOSES_AFTER_ASLEEP_MS closes, with its goodbye. */
+    void tickCardGameAsleep(uint32_t nowMs);
+    uint32_t asleepSinceMs_ = 0;
     /* The daily update check, told whether a game from a card is open and
      * whether the card watcher runs; it may ask the watcher to stop. */
     void tickCardsUpdateCheck();

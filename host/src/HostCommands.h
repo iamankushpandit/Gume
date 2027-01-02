@@ -23,6 +23,8 @@
  *   @open <game-id>   open that app as its tile would (splash, then game)
  *                     -- a built-in game, or a game from a card; answers
  *                     ok, dimmed (this console does not play it) or unknown
+ *   @later <ms>       the console's clock goes on by that much, between two
+ *                     frames: for what only happens after minutes
  *   @shot <name>      save the panel frame as <data dir>/<name>.bmp
  *   @tap <x> <y> [ms] press the panel at frame (logical) pixels
  *   @key <name> [ms]  hold a key now, through BRAINO_TAPS's own key table:
@@ -48,7 +50,7 @@ bool enabled();
 void push(const char* line);
 
 /* The main thread takes the next command, if there is one. A command that
- * must run between two frames -- open -- is held back for takeBetweenFrames();
+ * must run between two frames -- open, later -- is held back for takeBetweenFrames();
  * the rest come out here, from HostPlatform::service(). */
 bool takeDuringFrame(char* out, size_t cap);
 bool takeBetweenFrames(char* out, size_t cap);

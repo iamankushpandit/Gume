@@ -1016,16 +1016,16 @@ def _wasm_link_issues(lines: list) -> list:
 
 # What the calls linked into a card game may touch of the console. A call can
 # reach a player's name, a setting or the Wi-Fi details only through what its
-# file includes and what it asks of the console (run.host), so both are held
-# to a list: a call added to a game that needs more is a decision to be made
+# file includes, so that is held to a list, and through the one door to the
+# console itself, CardDoor.cpp, where what is asked is held to one: a call added to a game that needs more is a decision to be made
 # here, with README and PRIVACY.md open. The nearby calls carry numbers and
 # consoles' tags; NearbySeat also has the administrator's label for a console
 # in it, which is why its two name fields are refused by name.
 _CARD_CALL_FILES = {
     "CardCalls.cpp": {"string.h", "wasm/CardCalls.h"},
     "WasmPlay.cpp": {
-        "Arduino.h", "stdio.h", "string.h", "engine/Game.h", "hal/Sound.h",
-        "wasm/CardCalls.h", "wasm/CardFiles.h", "wasm/CardGame.h", "wasm/CardSaves.h", "wasm/WasmFiles.h", "wasm/WasmRun.h", "wasm/WasmStack.h",
+        "Arduino.h", "stdio.h", "string.h", "hal/Sound.h",
+        "wasm/CardCalls.h", "wasm/CardDoor.h", "wasm/CardFiles.h", "wasm/CardGame.h", "wasm/CardSaves.h", "wasm/WasmFiles.h", "wasm/WasmRun.h", "wasm/WasmStack.h",
         "../../wasm/braino.h"},
     "WasmDraw.cpp": {
         "Arduino.h", "string.h", "ui/Lang.h", "ui/Renderer.h", "ui/Ui.h", "vm/Picture.h", "vm/Shapes.h",
@@ -1037,6 +1037,23 @@ _CARD_HOST_CALLS = {
     "nearbyTakeJoin", "nearbyPublish", "nearbyEnd", "nearbyStop",
     "nearbyStopLater", "nearbyTurnFrom", "nearbyPeerSilentMs",
     "nearbyPeerAwayMs", "nearbySelfId", "nearbyFreshSession"}
+_CARD_DOOR_INCLUDES = {
+    "wasm/CardDoor.h", "string.h", "engine/Game.h", "engine/PeerNames.h",
+    "hal/Board.h", "hal/Sound.h"}
+
+
+def _card_door_reaches(code: str) -> list:
+    """What CardDoor.cpp asks the console for that is not on the list: of
+    the game surface _CARD_HOST_CALLS alone, and of the board the name the
+    administrator gave a console, to be drawn."""
+    asked = [m.group(1) or "itself" for m in re.finditer(
+        r"\bconsole_\s*->\s*(\w+)|\*\s*console_\b", code)
+        if m.group(1) not in _CARD_HOST_CALLS]
+    asked += [m.group(1) for m in re.finditer(r"\bboard\s*\(\s*\)\s*(?:\.\s*(\w+))?", code)
+              if m.group(1) != "peerName"]
+    return asked
+
+
 _CARD_OUT_OF_REACH = re.compile(
     # `name` of anything at all, whatever the seat is called, but for the mark
     # a game gives its own picture (run.mark).
@@ -1058,8 +1075,8 @@ def check_card_games_read_nothing_of_the_console() -> list:
     README and the site promise it. A game reaches the console through the
     calls linked into it and nothing else, so it is a property of the files
     those calls are in: every link table is in one of _CARD_CALL_FILES; each
-    includes only what is listed there; each asks the console (run.host) only
-    for _CARD_HOST_CALLS; and a file is only ever one of this game's own
+    includes only what is listed there; what CardDoor.cpp asks the console
+    for is on a list too (_card_door_reaches()); and a file is only ever one of this game's own
     saves, `appName` being the folder the runtime opened and p.file a name
     CardGame::saveName() made -- or one of the data files it was packed with,
     known by a number no higher than the count checked as the game opened.
@@ -1082,10 +1099,6 @@ def check_card_games_read_nothing_of_the_console() -> list:
                              "declares" % (_rel(path), name))
         for number, line in _code_only(path):
             code = _STRING_LITERAL.sub('""', line)
-            for call in re.finditer(r"\brun\s*\.\s*host\b\s*(?:->\s*(\w+))?", code):
-                if call.group(1) not in _CARD_HOST_CALLS:
-                    found.append("%s:%d: a card game's call asks the console for %s"
-                                 % (_rel(path), number, call.group(1) or "itself"))
             if not line.lstrip().startswith("#"):
                 m = _CARD_OUT_OF_REACH.search(code)
                 if m:
@@ -1105,7 +1118,20 @@ def check_card_games_read_nothing_of_the_console() -> list:
                                  r"CardGame::saveName\(\s*p\.file$|sizeof\(\s*p\.file$", around):
                     found.append("%s:%d: a card game's file name is made somewhere other than "
                                  "CardGame::saveName()" % (_rel(path), number))
-    for name in _CARD_CALL_FILES:
+    door = folder / "CardDoor.cpp"
+    if door.exists():
+        code = "\n".join(line for _, line in _code_only(door))
+        for name in re.findall(r'#\s*include\s*[<"]([^">]+)[">]', code):
+            if name not in _CARD_DOOR_INCLUDES:
+                found.append("%s includes %s" % (_rel(door), name))
+        for asked in _card_door_reaches(code):
+            found.append("%s: a card game's call asks the console for %s" % (_rel(door), asked))
+    for sample, refused in (("console_->playSound(cue);", False), ("console_->getScore(0);", True),
+                            ("host(*console_);", True), ("h.board().peerName(id)", False),
+                            ("h.board().profileName(0)", True)):
+        if bool(_card_door_reaches(sample)) != refused:
+            found.append("tools/check_privacy.py: _card_door_reaches() is wrong about %s" % sample)
+    for name in list(_CARD_CALL_FILES) + ["CardDoor.cpp"]:
         if not (folder / name).exists():
             found.append("src/wasm/%s is missing: the calls a card game can make can no "
                          "longer be checked" % name)

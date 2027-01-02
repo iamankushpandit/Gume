@@ -28,6 +28,7 @@
 #include <thread>
 #endif
 
+#include "HostClock.h"
 #include "HostCommands.h"
 #include "HostFit.h"
 #include "HostInput.h"
@@ -111,6 +112,11 @@ const AppDefinition* appCalled(const char* id) {
 void openRequested() {
     char line[96];
     while (HostCommands::takeBetweenFrames(line, sizeof(line))) {
+        if (std::strncmp(line, "later ", 6) == 0) {
+            HostClock::later(static_cast<uint32_t>(std::strtoul(line + 6, nullptr, 10)));
+            std::printf("[host] @later %s\n", line + 6);
+            continue;
+        }
         const char* id = line + 5;   // past "open "
         const AppDefinition* found = appCalled(id);
         const char* said = "unknown";

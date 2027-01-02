@@ -105,22 +105,24 @@ def ftype(params, results):
     return b"\x60" + vec([bytes([I32])] * params) + vec([bytes([I32])] * results)
 
 
-def module(imports, init, frame):
+def module(imports, init, frame, leave=None):
     """imports: [(field, params, results)] from module "braino"; init and
-    frame are bodies; frame takes the time. Calls name an import by its
+    frame are bodies, and leave, if it has one; frame takes the time. Calls name an import by its
     index in the list."""
     types = [ftype(0, 0), ftype(1, 0)] + [ftype(p, r) for _, p, r in imports]
     out = b"\x00asm\x01\x00\x00\x00"
     out += section(1, vec(types))
     out += section(2, vec([name("braino") + name(f) + b"\x00" + leb(2 + i)
                            for i, (f, _, _) in enumerate(imports)]))
-    out += section(3, vec([leb(0), leb(1)]))
+    bodies = [init, frame] + ([] if leave is None else [leave])
+    out += section(3, vec([leb(0), leb(1), leb(0)][:len(bodies)]))
     out += section(5, vec([b"\x01" + leb(1) + leb(1)]))
     n = len(imports)
     out += section(7, vec([name("init") + b"\x00" + leb(n), name("frame") + b"\x00" + leb(n + 1),
-                           name("memory") + b"\x02" + leb(0)]))
+                           name("memory") + b"\x02" + leb(0)]
+                          + ([] if leave is None else [name("leave") + b"\x00" + leb(n + 2)])))
     bodies = [leb(len(b"\x00" + body + bytes([END]))) + b"\x00" + body + bytes([END])
-              for body in (init, frame)]
+              for body in bodies]
     out += section(10, vec(bodies))
     pixels = bytes([PAINT & 0xFF, PAINT >> 8]) * 256
     text = b"x" * 64

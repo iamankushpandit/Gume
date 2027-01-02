@@ -37,6 +37,7 @@
 #include "HostBattery.h"
 #include "HostLed.h"
 #include "HostMain.h"
+#include "HostClock.h"
 #include "HostPlatform.h"
 #include "HostSeed.h"
 #include "boards/host.h"
@@ -51,6 +52,13 @@ stats_ lwip_stats{};
 
 namespace {
 const auto bootTime = std::chrono::steady_clock::now();
+
+/* How long the console has been on, and what a test has added to it. */
+std::atomic<int64_t> addedUs{0};
+int64_t onUs() {
+    return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - bootTime).count() +
+           addedUs.load();
+}
 
 std::mt19937& rng() {
     static std::mt19937 gen{HostSeed::of(HostSeed::FIRMWARE)};
@@ -81,22 +89,17 @@ uint32_t HostSeed::of(uint32_t stream) {
 }
 
 uint32_t millis() {
-    return static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
-                                     std::chrono::steady_clock::now() - bootTime)
-                                     .count());
+    return static_cast<uint32_t>(onUs() / 1000);
 }
 
 uint32_t micros() {
-    return static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::microseconds>(
-                                     std::chrono::steady_clock::now() - bootTime)
-                                     .count());
+    return static_cast<uint32_t>(onUs());
 }
 
-int64_t esp_timer_get_time() {
-    return std::chrono::duration_cast<std::chrono::microseconds>(
-               std::chrono::steady_clock::now() - bootTime)
-        .count();
-}
+int64_t esp_timer_get_time() { return onUs(); }
+
+/* "@later <ms>" (HostCommands.h). */
+void HostClock::later(uint32_t ms) { addedUs += static_cast<int64_t>(ms) * 1000; }
 
 /* The runtime sleeps off the rest of each 20ms frame here, so this is where
  * the window gets its events pumped and its picture shown. Off the main

@@ -52,7 +52,7 @@ void push(const char* line) {
     /* Opening an app runs the runtime's own code, which must not happen in
      * the middle of one of its frames; HostPlatform::service() is called from
      * delay(), inside a frame. */
-    if (s.compare(0, 5, "open ") == 0) {
+    if (s.compare(0, 5, "open ") == 0 || s.compare(0, 6, "later ") == 0) {
         betweenFrames.push_back(s);
     } else {
         duringFrame.push_back(s);

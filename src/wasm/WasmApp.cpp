@@ -30,7 +30,6 @@
 #include "m3_env.h"   // M3Runtime::memoryLimit, m3_Malloc
 
 #include "engine/NearbyPlay.h"
-#include "engine/PeerNames.h"
 #include "hal/PlayAbilities.h"
 #include "ui/Renderer.h"
 #include "ui/Lang.h"
@@ -39,6 +38,7 @@
 
 #include "wasm/CardBench.h"
 #include "wasm/CardCalls.h"
+#include "wasm/CardDoor.h"
 #include "wasm/CardFiles.h"
 #include "wasm/CardGame.h"
 #include "wasm/CardSign.h"
@@ -53,7 +53,7 @@
 
 namespace WasmRun {
 
-Run run;
+Container run;
 const char* appName = "stress";
 
 /* ---- the log --------------------------------------------------------- */
@@ -97,15 +97,23 @@ void logLine(const char* fmt, ...) {
     va_end(ap);
 }
 
-const char* consoleName(const char* id) {
-    return PeerNames::of(static_cast<GameHost*>(run.host)->board().peerName(id), id);
-}
-
 }  // namespace WasmRun
 
 using namespace WasmRun;
 
 namespace {
+
+/* The interpreter and the game in it. All of it is the game's memory, given
+ * back by unload(). */
+struct Engine {
+    IM3Environment env = nullptr;
+    IM3Runtime rt = nullptr;
+    IM3Module mod = nullptr;
+    IM3Function fnFrame = nullptr;
+    IM3Function fnRedraw = nullptr;   // null when the game does not export it
+    IM3Function fnLeave = nullptr;    // and this one
+    uint8_t* image = nullptr;
+} engine;
 
 /* The .wasm is read whole and stays in RAM while the app runs: wasm3
  * compiles functions from the bytes and keeps pointing into them. It was a
@@ -144,9 +152,9 @@ constexpr char OUT_OF_MEMORY[] = "out of memory";
 
 void fail(const char* step, const char* what) {
     snprintf(run.error, sizeof(run.error), "%s: %s", step, what ? what : "?");
-    if (run.rt) {
+    if (engine.rt) {
         M3ErrorInfo info;
-        m3_GetErrorInfo(run.rt, &info);
+        m3_GetErrorInfo(engine.rt, &info);
         if (info.message && info.message[0]) {
             const size_t n = strlen(run.error);
             snprintf(run.error + n, sizeof(run.error) - n, " (%s)", info.message);
@@ -238,7 +246,7 @@ bool filesChecked(const char* game, const uint8_t* wasm, uint32_t bytes) {
 void stageHeap(const char* stage) {
     logLine("heap after %s: free=%u usable=%u largest=%u code_pages=%u", stage, static_cast<unsigned>(ESP.getFreeHeap()),
             static_cast<unsigned>(usableHeap()), static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)),
-            static_cast<unsigned>(run.rt ? run.rt->numCodePages : 0));
+            static_cast<unsigned>(engine.rt ? engine.rt->numCodePages : 0));
 }
 
 uint32_t declaredHeapBase(IM3Module mod) {
@@ -333,7 +341,9 @@ const void* callTheConsole(const HostCall& c) {
     char shape[CardCalls::PLAIN];
     const int given = CardCalls::plain(*c.link, shape);
     for (int i = 0; i < given; ++i) numbers[i] = static_cast<int32_t>(from[i]);
-    const int32_t said = CardCalls::make(*c.link, guest, numbers, run.nearby);
+    /* A game that is being closed has nothing to draw on any more. */
+    const bool drawn = !run.leaving || c.link->kind != CardCalls::Kind::Draw;
+    const int32_t said = drawn ? CardCalls::make(*c.link, guest, numbers, run.nearby) : 0;
     if (guest.stopped()) return guest.stopped();
     if (answers) memcpy(c.sp, &said, sizeof(said));
     return m3Err_none;
@@ -342,9 +352,11 @@ const void* callTheConsole(const HostCall& c) {
 m3ApiRawFunction(guarded) {
     if (guard_.hostCall(millis())) m3ApiTrap(m3Err_trapAbort);
     hostCall_ = {static_cast<const CardCalls::Link*>(_ctx->userdata), _sp, _mem, m3_GetMemorySize(runtime), nullptr};
-    if (WasmStack::left() >= WasmDepth::HOST_ROOM) return callTheConsole(hostCall_);
-    WasmStack::onConsole([] { hostCall_.result = callTheConsole(hostCall_); });
-    return hostCall_.result;
+    if (WasmStack::left() >= WasmDepth::HOST_ROOM) hostCall_.result = callTheConsole(hostCall_);
+    else WasmStack::onConsole([] { hostCall_.result = callTheConsole(hostCall_); });
+    const void* const result = hostCall_.result;
+    hostCall_ = HostCall();      // where the game's memory is, is this call's alone
+    return result;
 }
 
 /* Run `job` on the interpreter's stack under both limits. It leaves what it
@@ -389,15 +401,15 @@ M3Result callOnStack(IM3Function fn, int32_t arg) {
 
 /* Loading, where wasm3 runs the app's own code: init expressions, and the
  * start function on the first lookup of an export. */
-void loadModuleJob() { callResult_ = m3_LoadModule(run.rt, run.mod); }
+void loadModuleJob() { callResult_ = m3_LoadModule(engine.rt, engine.mod); }
 /* Compiling runs none of the app's code, but it goes one call deeper for
  * every block inside a block, so it belongs on the stack that is watched.
  * m3_CompileModule() a function at a time, to stop before the last of the
  * memory is gone and not after. */
 void compileJob() {
     callResult_ = m3Err_none;
-    for (u32 i = 0; i < run.mod->numFunctions && !callResult_; ++i) {
-        IM3Function f = &run.mod->functions[i];
+    for (u32 i = 0; i < engine.mod->numFunctions && !callResult_; ++i) {
+        IM3Function f = &engine.mod->functions[i];
         if (!f->wasm || f->compiled) continue;
         callResult_ = CompileFunction(f);
         if (!callResult_ && !enoughLeft(WasmBudget::KEEP_LOADING)) callResult_ = OUT_OF_MEMORY;
@@ -405,7 +417,7 @@ void compileJob() {
 }
 IM3Function* findInto_ = nullptr;
 const char* findName_ = nullptr;
-void findJob() { callResult_ = m3_FindFunction(findInto_, run.rt, findName_); }
+void findJob() { callResult_ = m3_FindFunction(findInto_, engine.rt, findName_); }
 
 M3Result findGuarded(IM3Function* into, const char* name) {
     findInto_ = into;
@@ -415,21 +427,16 @@ M3Result findGuarded(IM3Function* into, const char* name) {
 
 /* A module not loaded into the runtime yet, which freeing that leaves. */
 void dropModule() {
-    m3_FreeModule(run.mod);
-    run.mod = nullptr;
+    m3_FreeModule(engine.mod);
+    engine.mod = nullptr;
 }
 
 void unload() {
-    if (run.rt) m3_FreeRuntime(run.rt);   // frees the module loaded into it
-    else if (run.mod) m3_FreeModule(run.mod);
-    if (run.env) m3_FreeEnvironment(run.env);
-    run.rt = nullptr;
-    run.mod = nullptr;
-    run.env = nullptr;
-    run.fnFrame = nullptr;
-    run.fnRedraw = nullptr;
-    if (run.image) m3_FreeImpl(run.image);
-    run.image = nullptr;
+    if (engine.rt) m3_FreeRuntime(engine.rt);   // frees the module loaded into it
+    else if (engine.mod) m3_FreeModule(engine.mod);
+    if (engine.env) m3_FreeEnvironment(engine.env);
+    if (engine.image) m3_FreeImpl(engine.image);
+    engine = Engine();
     run.ok = false;
     WasmStack::release();
     run.nativeStack = 0;
@@ -438,7 +445,7 @@ void unload() {
 /* The game's memory goes back, and the log says how much it was. A game that
  * was refused has given its back by the time the screen is left. */
 void giveBack() {
-    if (!run.nativeStack && !run.image && !run.env) return;
+    if (!run.nativeStack && !engine.image && !engine.env) return;
     if (run.nativeStack) {
         const uint32_t spare = WasmStack::untouched();
         logLine("native stack: deepest use %u of %u B", static_cast<unsigned>(run.nativeStack - spare),
@@ -502,15 +509,50 @@ void WasmApp::begin(AppContext& host) {
 }
 
 /* A game that does not start holds nothing from here on: one refused for its
- * size has taken nearly all there was, and the radio is still running. */
+ * size has taken nearly all there was, and the radio is still running. Why it
+ * did not is said until the screen is left, and the room closes then. */
 void WasmApp::load(AppContext& host) {
+    close(host, false);      // one started over, or begun again
+    run.opened = true;
+    CardDoor::open(&host);
     start(host);
     if (!run.ok) giveBack();
 }
 
+/* THE ONE CLOSE. Every way a run ends comes here: Home, another game, a
+ * change of player, the card taken out, a game that failed or was stopped,
+ * the fifteen minutes asleep (AppRuntimeWasm.cpp), and a game started over.
+ * `orderly`: the game may say goodbye first, unless it failed, was stopped or
+ * has no card any more. A card game is never kept: what lets a player go on
+ * is what it saved. */
+void WasmApp::close(AppContext& host, bool orderly) {
+    if (!run.opened) return;
+    if (orderly && run.ok && run.ended == Ended::No && !run.cardGone && engine.fnLeave) {
+        Watchdog::Pause slow;    // three seconds, and up to five of waiting for the card
+        run.leaving = true;
+        const M3Result r = callOnStack(engine.fnLeave);
+        logLine("leave: %s", r ? r : "done");
+    }
+    run.notes.sayMark(millis(), stackUsed());
+    if (run.startedMs) {
+        logLine("ran %lu frames in %lums", static_cast<unsigned long>(run.totalFrames),
+                static_cast<unsigned long>(millis() - run.startedMs));
+    }
+    closeCalls();
+    CardDoor::open(nullptr);
+    giveBack();
+    writeBest();      // the first moment a small board has room for it
+    /* After both: starting takes memory the game had. */
+    static_cast<GameHost&>(host).board().wakeWifi(WifiAway::CardGame);
+    run.notes.close();
+    WasmFiles::opening(nullptr);   // Scores reads this game from where it is now
+    callFn_ = nullptr;
+    findInto_ = nullptr;
+    run = Container();
+    shownError_ = cleared_ = startOver_ = false;
+}
+
 void WasmApp::start(AppContext& host) {
-    unload();
-    writeBest();   // a game started over (update()): its memory is free now
     appName = open_;
     /* The name its tile shows (WasmShelf): "ant_storm" -> "Ant storm". */
     snprintf(title_, sizeof(title_), "%s", open_);
@@ -518,15 +560,6 @@ void WasmApp::start(AppContext& host) {
         if (*p == '_' || *p == '-') *p = ' ';
     }
     if (title_[0] >= 'a' && title_[0] <= 'z') title_[0] = static_cast<char>(title_[0] - 'a' + 'A');
-    shownError_ = false;
-    cleared_ = false;
-    startOver_ = false;
-    run.ended = Ended::No;
-    run.error[0] = 0;
-    run.plainly = nullptr;
-    run.totalFrames = 0;
-    run.host = &host;
-    run.homePending = false;
     placeOn(host.display());
 
     /* A game in a folder: its listing is read and judged again here, since
@@ -538,11 +571,7 @@ void WasmApp::start(AppContext& host) {
     WasmFiles::opening(open_);
     run.notes.begin(millis());
     run.cardKept = WasmFiles::hasFolder(open_);
-    run.files = 0;
     run.nearby = !run.cardKept;   // a bench's bare file has no listing to say it
-    run.seats = CardSeats::Table();
-    run.used = CardBudget::Used();
-    run.saying = false;
     /* A bare <name>.wasm -- no folder, no listing, nothing checked -- is a
      * bench's alone (CardBench.h). A product does not list one, and this
      * is the door a name typed on the serial console comes through too. */
@@ -634,14 +663,14 @@ void WasmApp::start(AppContext& host) {
         markFullDirty();
         return;
     }
-    run.image = static_cast<uint8_t*>(m3_Malloc(static_cast<size_t>(size)));
-    const int32_t bytes = run.image ? WasmFiles::read(open_, run.image, static_cast<uint32_t>(size)) : -1;
+    engine.image = static_cast<uint8_t*>(m3_Malloc(static_cast<size_t>(size)));
+    const int32_t bytes = engine.image ? WasmFiles::read(open_, engine.image, static_cast<uint32_t>(size)) : -1;
     const uint32_t readUs = micros() - t;
     logLine("read from %s", WasmFiles::lastReadFrom());
     if (bytes < 0) {
         /* With less than opening a card takes, that is why: the file is
          * already in memory beside it. */
-        const bool room = run.image && usableHeap() >= WasmBudget::CARD;
+        const bool room = engine.image && usableHeap() >= WasmBudget::CARD;
         fail("read", room ? "could not read the file" : OUT_OF_MEMORY);
         markFullDirty();
         return;
@@ -650,7 +679,7 @@ void WasmApp::start(AppContext& host) {
      * that was pulled halfway through a copy, or a file swapped under a
      * listing, stops here. */
     uint8_t digest[CardGrant::HASH_BYTES];
-    mbedtls_sha256(run.image, static_cast<size_t>(bytes), digest, 0);
+    mbedtls_sha256(engine.image, static_cast<size_t>(bytes), digest, 0);
     if (wantHash[0] != 0) {
         if (!CardGrant::sameHex(wantHash, digest)) {
             fail("check", "the game's file is not the one its listing describes");
@@ -668,20 +697,20 @@ void WasmApp::start(AppContext& host) {
         return;
     }
 
-    if (!filesChecked(open_, run.image, static_cast<uint32_t>(bytes))) {
+    if (!filesChecked(open_, engine.image, static_cast<uint32_t>(bytes))) {
         markFullDirty();
         return;
     }
 
-    if (WasmBudget::read(run.image, static_cast<uint32_t>(bytes), parts) && !mayFit(parts, 0, free0)) {
+    if (WasmBudget::read(engine.image, static_cast<uint32_t>(bytes), parts) && !mayFit(parts, 0, free0)) {
         markFullDirty();
         return;
     }
 
     t = micros();
-    run.env = m3_NewEnvironment();
-    run.rt = run.env ? m3_NewRuntime(run.env, STACK_BYTES, nullptr) : nullptr;
-    if (!run.rt) {
+    engine.env = m3_NewEnvironment();
+    engine.rt = engine.env ? m3_NewRuntime(engine.env, STACK_BYTES, nullptr) : nullptr;
+    if (!engine.rt) {
         fail("runtime", OUT_OF_MEMORY);
         markFullDirty();
         return;
@@ -690,25 +719,25 @@ void WasmApp::start(AppContext& host) {
     stageHeap("runtime");
 
     t = micros();
-    M3Result r = m3_ParseModule(run.env, &run.mod, run.image, static_cast<uint32_t>(bytes));
+    M3Result r = m3_ParseModule(engine.env, &engine.mod, engine.image, static_cast<uint32_t>(bytes));
     const uint32_t parseUs = micros() - t;
     if (r) { fail("parse", r); markFullDirty(); return; }
     /* Memory that is the console's to give, not the game's own: there is
      * none, and wasm3 would run the game's first instruction without. */
-    if (run.mod->memoryImported) {
+    if (engine.mod->memoryImported) {
         dropModule();
         fail("parse", "the game brings no memory of its own");
         markFullDirty();
         return;
     }
-    const uint32_t declared = declaredHeapBase(run.mod);
+    const uint32_t declared = declaredHeapBase(engine.mod);
     const uint32_t limit = WasmBudget::memoryFor(declared, memoryCap);
     if (!mayFit(parts, limit, free0)) {
         dropModule();
         markFullDirty();
         return;
     }
-    run.rt->memoryLimit = limit;
+    engine.rt->memoryLimit = limit;
     stageHeap("parse");
 
     t = micros();
@@ -716,7 +745,7 @@ void WasmApp::start(AppContext& host) {
     const uint32_t loadUs = micros() - t;
     if (r) { dropModule(); fail("load", r); markFullDirty(); return; }
     logLine("linear memory %u B (app's __heap_base %u, cap %u)",
-            static_cast<unsigned>(m3_GetMemorySize(run.rt)), static_cast<unsigned>(declared),
+            static_cast<unsigned>(m3_GetMemorySize(engine.rt)), static_cast<unsigned>(declared),
             static_cast<unsigned>(MEMORY_MAX));
     stageHeap("load");
     if (!enoughLeft(WasmBudget::KEEP_LOADING)) { fail("budget", OUT_OF_MEMORY); markFullDirty(); return; }
@@ -726,7 +755,7 @@ void WasmApp::start(AppContext& host) {
         const CardCalls::Link& l = CardCalls::CALLS[i];
         char shape[CardCalls::PLAIN];
         CardCalls::plain(l, shape);
-        r = m3_LinkRawFunctionEx(run.mod, "braino", l.name, shape, &guarded, &l);
+        r = m3_LinkRawFunctionEx(engine.mod, "braino", l.name, shape, &guarded, &l);
         if (r && r != m3Err_functionLookupFailed) { fail("link", r); markFullDirty(); return; }
     }
     const uint32_t linkUs = micros() - t;
@@ -740,13 +769,13 @@ void WasmApp::start(AppContext& host) {
     if (r) { fail("compile", r); markFullDirty(); return; }
     /* Every function is compiled, and wasm3 copied every name it keeps, so
      * nothing reads the file any more: the bytes go back to the heap. */
-    m3_FreeImpl(run.image);
-    run.image = nullptr;
+    m3_FreeImpl(engine.image);
+    engine.image = nullptr;
     stageHeap("freeing the file");
     if (!enoughLeft(WasmBudget::KEEP_FREE)) { fail("budget", OUT_OF_MEMORY); markFullDirty(); return; }
 
     IM3Function fnInit = nullptr;
-    if ((r = findGuarded(&fnInit, "init")) || (r = findGuarded(&run.fnFrame, "frame"))) {
+    if ((r = findGuarded(&fnInit, "init")) || (r = findGuarded(&engine.fnFrame, "frame"))) {
         fail("exports", r);
         markFullDirty();
         return;
@@ -754,13 +783,19 @@ void WasmApp::start(AppContext& host) {
     /* redraw() is the game's to export or not; one of another shape is not
      * it. The lookup runs none of the game's code: the start function ran
      * with the first one. */
-    if (findGuarded(&run.fnRedraw, "redraw") || m3_GetArgCount(run.fnRedraw) != 0 ||
-        m3_GetRetCount(run.fnRedraw) != 0) {
-        run.fnRedraw = nullptr;
-        m3_ResetErrorInfo(run.rt);   // or a later error would name it
+    if (findGuarded(&engine.fnRedraw, "redraw") || m3_GetArgCount(engine.fnRedraw) != 0 ||
+        m3_GetRetCount(engine.fnRedraw) != 0) {
+        engine.fnRedraw = nullptr;
+        m3_ResetErrorInfo(engine.rt);   // or a later error would name it
+    }
+    /* leave(), once, as an orderly close begins: the same rule. */
+    if (findGuarded(&engine.fnLeave, "leave") || m3_GetArgCount(engine.fnLeave) != 0 ||
+        m3_GetRetCount(engine.fnLeave) != 0) {
+        engine.fnLeave = nullptr;
+        m3_ResetErrorInfo(engine.rt);
     }
     uint32_t heapBase = 0;
-    IM3Global g = m3_FindGlobal(run.mod, "__heap_base");
+    IM3Global g = m3_FindGlobal(engine.mod, "__heap_base");
     M3TaggedValue v;
     if (g && m3_GetGlobal(g, &v) == m3Err_none) heapBase = v.value.i32;
 
@@ -781,7 +816,7 @@ void WasmApp::start(AppContext& host) {
             (readUs + newUs + parseUs + loadUs + linkUs + compileUs + initUs) / 1000.0f);
     logLine("memory: linear=%u B (cap %u, app uses %u to __heap_base) wasm_stack=%u B "
             "runtime_heap=%ld B of %u free, %u worked out, largest_block %u -> %u",
-            static_cast<unsigned>(m3_GetMemorySize(run.rt)), static_cast<unsigned>(MEMORY_MAX),
+            static_cast<unsigned>(m3_GetMemorySize(engine.rt)), static_cast<unsigned>(MEMORY_MAX),
             static_cast<unsigned>(heapBase), static_cast<unsigned>(STACK_BYTES),
             static_cast<long>(heap0) - static_cast<long>(run.heapAfterLoad),
             static_cast<unsigned>(free0), static_cast<unsigned>(WasmBudget::playing(parts, limit)),
@@ -795,7 +830,7 @@ void WasmApp::start(AppContext& host) {
 }
 
 void WasmApp::update(AppContext& host, const TouchPoint& touch) {
-    run.host = &host;
+    CardDoor::open(&host);
     if (run.homePending) {
         run.homePending = false;
         host.goHome();
@@ -857,10 +892,10 @@ void WasmApp::renderDynamic(AppContext& host) {
     M3Result r = m3Err_none;
     if (cleared_) {
         cleared_ = false;
-        if (run.fnRedraw) r = callOnStack(run.fnRedraw);
+        if (engine.fnRedraw) r = callOnStack(engine.fnRedraw);
         else run.picture.lost(millis());
     }
-    if (!r) r = callOnStack(run.fnFrame, sinceOpened());
+    if (!r) r = callOnStack(engine.fnFrame, sinceOpened());
     const uint32_t frameUs = micros() - start;
     run.notes.settle(millis(), stackUsed());
     if (r) {
@@ -872,20 +907,9 @@ void WasmApp::renderDynamic(AppContext& host) {
     ++run.totalFrames;
 }
 
-void WasmApp::end(AppContext& host) {
-    run.notes.sayMark(millis(), stackUsed());
-    if (run.startedMs) {
-        logLine("ran %lu frames in %lums", static_cast<unsigned long>(run.totalFrames),
-                static_cast<unsigned long>(millis() - run.startedMs));
-    }
-    giveBack();
-    writeBest();      // the first moment a small board has room for it
-    /* After both: starting takes memory the game had. */
-    static_cast<GameHost&>(host).board().wakeWifi(WifiAway::CardGame);
-    run.notes.close();
-    WasmFiles::opening(nullptr);   // Scores reads this game from where it is now
-    run.startedMs = 0;
-}
+void WasmApp::end(AppContext& host) { close(host, true); }
+
+void WasmApp::cardTaken() { run.cardGone = true; }
 
 /* wasm3's own hook, weak in the library: it is asked before every call an
  * app makes and, with tools/wasm3_patch.py, at every loop's back edge; an

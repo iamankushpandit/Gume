@@ -103,6 +103,9 @@ void BrainoApp::enterSleep() {
     SleepPower::lowerClock();
     Watchdog::setContext("Asleep");
     view_ = View::Asleep;
+#if GUME_CARD_GAMES
+    asleepSinceMs_ = millis();
+#endif
     deepSleepDueMs_ = millis() + SystemSuspend::AFTER_ASLEEP_MS;
     stationRestDueMs_ = millis() + SleepPower::STATION_REST_AFTER_MS;
 }
