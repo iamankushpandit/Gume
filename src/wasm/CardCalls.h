@@ -30,12 +30,22 @@
  * What runs the game is not known to a call. It is handed the numbers the
  * game gave, and the game's memory as a Guest; a number that means a place
  * in the game is only ever used through that. The drawing calls are in
- * WasmDraw.cpp and the rest in WasmPlay.cpp. */
+ * WasmDraw.cpp and the rest in WasmPlay.cpp.
+ *
+ * A row says what kind of call it is, and which of its numbers is a place in
+ * the game, how much lies there and which way the bytes go. make() holds
+ * every such place to the game's own before a line of the call runs, so a
+ * call is checked because of how it is written down and not because whoever
+ * wrote it thought of it. tools/check_card_door.py refuses a row that says
+ * less, and docs/CARD-GAME-CALLS.md says each call in plain words. */
 namespace CardCalls {
 
 class Guest {
 public:
     virtual ~Guest() = default;
+    /* Whether all `n` bytes from `at` are the game's, its fixed data
+     * included. It fetches nothing. */
+    virtual bool holds(uint32_t at, uint32_t n) const = 0;
     /* `n` bytes of the game's, its fixed data included, which may have to be
      * fetched from the card. False if any of them is outside. */
     virtual bool read(uint32_t at, void* dst, uint32_t n) = 0;
@@ -55,13 +65,41 @@ private:
     const char* why_ = nullptr;
 };
 
+/* What a call is for. A call of no kind is refused by check_card_door.py. */
+enum class Kind : uint8_t { Draw, Input, OwnFiles, Feedback, Nearby, AboutTheConsole, Bench };
+
+/* `sig`: v or i for what it answers, then in brackets an i for each number.
+ * A number that is a place in the game is written r (the console reads
+ * there) or w (it writes there) in place of the i, and always with how much:
+ *
+ *   w12        12 bytes
+ *   r12#<4096  12 bytes for each one the NEXT number counts, 4096 at most;
+ *              that next number is the # and has no i of its own
+ *   r2@        2 bytes for each pixel of the two numbers before it, across
+ *              and down
+ *
+ * More than the most is for the call to answer; what is checked is what it
+ * will look at. A w lies in the memory the game can change, and an r there
+ * or among its fixed data, where it may be in two pieces of the file or in
+ * none just now: a call reads it through Guest::read(), a little at a time,
+ * and keeps none of it. */
 struct Link {
     const char* name;
-    const char* sig;   // v or i for what it answers, and an i for each number
+    const char* sig;
     int32_t (*fn)(Guest& g, const int32_t* a);
+    Kind kind;
 };
 
 constexpr int MOST_NUMBERS = 7;
+
+/* Makes the call, once every place it was handed is the game's own. What it
+ * answers means nothing when g.stopped(). */
+int32_t make(const Link& call, Guest& g, const int32_t* a);
+
+/* The call's shape with every number an i, which is all an interpreter
+ * needs to know: "v(iiiii)". */
+constexpr size_t PLAIN = MOST_NUMBERS + 4;
+int plain(const Link& call, char (&out)[PLAIN]);   // and how many numbers
 
 extern const Link CALLS[];
 extern const size_t COUNT;

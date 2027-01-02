@@ -371,7 +371,6 @@ CARD_CALL(near_count) {
 CARD_CALL(near_seat) {
     int32_t index = a[0];
     const uint32_t out = static_cast<uint32_t>(a[1]);
-    if (!g.memory(out, sizeof(GuestSeat))) return g.outside();
     if (index < 0 || index > 255) return 0;
     p.a = index;
     WasmStack::onConsole([] { p.result = run.host->nearbySeatAt(static_cast<uint8_t>(p.a), p.seat) ? 1 : 0; });
@@ -395,7 +394,6 @@ CARD_CALL(near_invite) {
 
 CARD_CALL(near_invite_for_us) {
     const uint32_t out = static_cast<uint32_t>(a[0]);
-    if (!g.memory(out, sizeof(GuestSeat))) return g.outside();
     WasmStack::onConsole([] { p.result = run.host->nearbyInviteForUs(p.seat) ? 1 : 0; });
     if (p.result) toGuest(g, p.seat, out);
     return p.result;
@@ -403,7 +401,6 @@ CARD_CALL(near_invite_for_us) {
 
 CARD_CALL(near_take_join) {
     const uint32_t out = static_cast<uint32_t>(a[0]);
-    if (!g.memory(out, sizeof(GuestSeat))) return g.outside();
     WasmStack::onConsole([] { p.result = run.host->nearbyTakeJoin(p.seat) ? 1 : 0; });
     if (p.result) toGuest(g, p.seat, out);
     return p.result;
@@ -460,7 +457,6 @@ CARD_CALL(near_turn_from) {
     const uint32_t tag = static_cast<uint32_t>(a[0]);
     int32_t session = a[1];
     const uint32_t out = static_cast<uint32_t>(a[2]);
-    if (!g.memory(out, sizeof(GuestTurn))) return g.outside();
     if (!tagFrom(g, tag, p.id) || session < 0 || session > 63) return 0;
     p.a = session;
     WasmStack::onConsole([] { p.result = run.host->nearbyTurnFrom(p.id, static_cast<uint8_t>(p.a), p.turn) ? 1 : 0; });
