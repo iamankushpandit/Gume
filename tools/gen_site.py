@@ -956,10 +956,8 @@ GOATCOUNTER_CODE = "braino"
 #   UMAMI_ID          the website id, cloud.umami.is > the site > Edit
 #   CLOUDFLARE_TOKEN  the token in Web Analytics' snippet. It counts visits
 #                     and load times, and has no way to count a click
-#   RYBBIT_ID         the site id, app.rybbit.io. Its session replay stays off
 UMAMI_ID = ""
 CLOUDFLARE_TOKEN = ""
-RYBBIT_ID = ""
 
 
 def other_counters():
@@ -968,8 +966,7 @@ def other_counters():
     found = []
     for name, value, shape in (
             ("Umami", UMAMI_ID, r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"),
-            ("Cloudflare Web Analytics", CLOUDFLARE_TOKEN, r"[0-9a-f]{32}"),
-            ("Rybbit", RYBBIT_ID, r"[0-9A-Za-z]{1,40}")):
+            ("Cloudflare Web Analytics", CLOUDFLARE_TOKEN, r"[0-9a-f]{32}")):
         if not value:
             continue
         if not re.fullmatch(shape, value):
@@ -1223,25 +1220,21 @@ def counter_script():
     if UMAMI_ID:
         tags.append('<script defer src="https://cloud.umami.is/script.js" '
                     'data-website-id="%s" data-exclude-hash="true"></script>' % UMAMI_ID)
-    if RYBBIT_ID:
-        tags.append('<script defer src="https://app.rybbit.io/api/script.js?siteId=%s" '
-                    'data-replay-sample-rate="0"></script>' % RYBBIT_ID)
     if CLOUDFLARE_TOKEN:
         tags.append('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" '
                     'data-cf-beacon=\'{"token": "%s"}\'></script>' % CLOUDFLARE_TOKEN)
-    if UMAMI_ID or RYBBIT_ID:
+    if UMAMI_ID:
         tags.append(ALSO_COUNT)
     return "\n".join(tags)
 
 
-# The clicks and tabs GoatCounter counts, told to the others by the same name.
+# The clicks and tabs GoatCounter counts, told to Umami by the same name.
 # It listens as the click leaves the page, not as it enters: the message before
 # an install stops the first click, and only the one that goes on is counted.
 ALSO_COUNT = """<script>
   window.alsoCount = function (name) {
     function tell() {
       if (window.umami && window.umami.track) { window.umami.track(name.slice(0, 50), { link: name }); }
-      if (window.rybbit && window.rybbit.event) { window.rybbit.event(name); }
     }
     if (document.readyState === 'complete') { tell(); }
     else { window.addEventListener('load', tell, { once: true }); }
