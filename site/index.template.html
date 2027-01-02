@@ -1581,14 +1581,14 @@ diskutil eject /dev/diskN</code></pre></details>
   (function () {
     var ask = document.getElementById('ask');
     var go = document.getElementById('ask-go');
-    var WAIT_MS = 10000;
+    var WAIT_MS = 15000;
     var held = null;
     var asked = false;
     var readyAt = 0;
     var what = '';
     var ring = document.createElement('span');
     ring.className = 'ring';
-    /* Continue opens ten seconds after the message first appears, by the
+    /* Continue opens fifteen seconds after the message first appears, by the
      * clock: time spent on the page a link opened counts, and closing the
      * message and pressing Install again does not start it over. */
     function tick() {
@@ -1599,7 +1599,9 @@ diskutil eject /dev/diskN</code></pre></details>
         go.textContent = (what === 'install' ? 'Install' : 'Download') + ' button available in';
         go.appendChild(ring);
       }
-      ring.textContent = Math.ceil(left / 1000);
+      var seconds = Math.ceil(left / 1000);
+      /* No animation here shows a thirteen: twelve stays up for two. */
+      ring.textContent = seconds === 12 + 1 ? 12 : seconds;
       ring.style.setProperty('--left', (360 * left / WAIT_MS) + 'deg');
       if (ask.open) { setTimeout(tick, 50); }
     }
