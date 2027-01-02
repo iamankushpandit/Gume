@@ -16,6 +16,11 @@
 
 /* EVERY CALL A CARD GAME CAN MAKE, IN ONE TABLE.
  *
+ * A card game has its own memory and its own folder on the card and nothing
+ * else: whatever more it needs it asks for with one of these calls, and the
+ * console does it and hands back the answer, never a place in the console's
+ * memory, a file's path, a setting, a player's name, the network or the radio.
+ *
  * A call's number is its place here and its place in wasm/braino.h, which
  * is the description a game is written against; tools/check_privacy.py
  * holds the two to each other, name by name and in order. So a new call goes

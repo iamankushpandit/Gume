@@ -1041,8 +1041,9 @@ _CARD_OUT_OF_REACH = re.compile(
     # `name` of anything at all, whatever the seat is called, but for the mark
     # a game gives its own picture (run.mark).
     r"(?<!\brun\.mark)(?:\.|->)\s*name\b|\bpartnerName\b|"
+    r"\breinterpret_cast\s*<\s*[^*<>]*>|"
     r"\b(?:Board|BOARD|Preferences|nvs_\w+|WiFi|SSID|ESP|getenv|fopen|opendir|SD|LittleFS|"
-    r"DataFiles|loadBlob|saveBlob|loadConsoleBlob|profileName|activeProfile)\b")
+    r"u?intptr_t|DataFiles|loadBlob|saveBlob|loadConsoleBlob|profileName|activeProfile)\b")
 
 
 # What h_file_read() asks before a data file is read: a number that is one of
@@ -1062,6 +1063,7 @@ def check_card_games_read_nothing_of_the_console() -> list:
     saves, `appName` being the folder the runtime opened and p.file a name
     CardGame::saveName() made -- or one of the data files it was packed with,
     known by a number no higher than the count checked as the game opened.
+    Nor does a call turn a place in the console's memory into a number.
     """
     found = []
     folder = REPO_ROOT / "src" / "wasm"
