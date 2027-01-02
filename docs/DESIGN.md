@@ -227,7 +227,6 @@ Arduino core. It adapts to the firmware, never the other way round.
 | You want | You change | Everything else stays |
 |---|---|---|
 | A new game | one class in `src/games/`, one listing with its title, icon and blurb | launcher, splash, search, Scores and About find it by themselves |
-| A game with no flashing at all | one C file against `wasm/braino.h`, on a card | the console |
 | A new ESP32 board | one header in `include/boards/`, one section in `platformio.ini` | no line under `src/` names a pin |
 | A new kind of device | one file per interface: screen, power, art, keys, storage | the games and the engine |
 | Sharper pictures where there is room | the platform's `PanelArt` answer, and the outline its generator writes | the boards keep their small ones |
@@ -253,7 +252,6 @@ Nothing is published until all of it has passed.
 
 - [The code](https://github.com/iamankushpandit/Gume), GPL-3.0-or-later
 - [Adding a board](PORTING.md)
-- [Writing a game for a card](WASM_SPIKE.md)
 - [What the beacon sends, byte by byte](BLE_BEACON_SPEC.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
