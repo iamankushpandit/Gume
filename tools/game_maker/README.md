@@ -24,7 +24,7 @@ It is good at **simple games**: a quiz, a counting game, pressing things
 before time runs out, a small board like noughts and crosses. A small local
 model writes a few hundred lines well and cannot hold a big game in its head.
 
-A game from a card is also small by rule ([README](../../docs/guide/03-how-it-plays.md#games-from-a-card),
+A game from a card is also small by rule ([README](../../docs/guide/03-04-games-from-a-card.md#games-from-a-card),
 [docs/WASM_SPIKE.md](../../docs/WASM_SPIKE.md)). The maker reads these
 figures from the firmware's source, never from a copy here:
 
@@ -73,7 +73,7 @@ only in its own folder, so a tablet keeps a game's saves in
 card, where other consoles do not look.
 
 Copy `apps/` to the top of a microSD card formatted FAT32; the README's
-[Putting a game on a card](../../docs/guide/03-how-it-plays.md#putting-a-game-on-a-card) says
+[Putting a game on a card](../../docs/guide/03-06-putting-a-game-on-a-card.md#putting-a-game-on-a-card) says
 where the card goes in each console (on a Raspberry Pi, a USB card reader).
 That is the layout `src/wasm/CardGame.h`
 defines; the listing's `memory` and `sha256` lines are written from the file

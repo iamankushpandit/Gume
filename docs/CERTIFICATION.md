@@ -191,7 +191,7 @@ Reviewer notes:
 - It goes online only if the computer is online and Wi-Fi is set up in
   Braino; see [PRIVACY.md](../PRIVACY.md).
 
-Full details: [README: The Linux build](../docs/guide/07-build.md#the-linux-build-the-card-images-and-a-test-bench)
+Full details: [README: The Linux build](../docs/guide/07-02-the-linux-build.md#the-linux-build-the-card-images-and-a-test-bench)
 and [host/CLAUDE.md](../host/CLAUDE.md).
 
 ### On an Android tablet

@@ -956,7 +956,7 @@ diskutil eject /dev/diskN</code></pre></details>
   <p class="intro" style="margin-top:44px">
     The screens are the board's, drawn from the firmware's own layout and colours.
     Every other screen, including the system apps, is in
-    <a href="{{REPO}}/blob/main/docs/guide/02-games.md#every-game">the guide&rsquo;s gallery</a>.
+    <a href="{{REPO}}/blob/main/docs/guide/02-02-logic-and-the-gallery-numbers-and-early-maths.md#every-game">the guide&rsquo;s gallery</a>.
   </p>
 </section>
 
@@ -1345,6 +1345,7 @@ diskutil eject /dev/diskN</code></pre></details>
     function sendTab() {
       if (counting && window.goatcounter && window.goatcounter.count) {
         window.goatcounter.count(counting);
+        if (window.alsoCount) { window.alsoCount('tab-' + counting.path.split('#')[1]); }
         counting = null;
       }
     }

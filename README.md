@@ -4,12 +4,12 @@
 [![Pages](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml/badge.svg)](https://github.com/iamankushpandit/Gume/actions/workflows/pages.yml)
 [![Flash in browser](https://img.shields.io/badge/flash%20in%20browser-Web%20Serial-6f42c1)](https://iamankushpandit.github.io/Gume/)
 [![Version](https://img.shields.io/badge/version-5.17.0--SNAPSHOT-9a6700)](CHANGELOG.md)
-[![Games](https://img.shields.io/badge/games-56-2d7d9a)](docs/guide/02-games.md#the-games)
+[![Games](https://img.shields.io/badge/games-56-2d7d9a)](docs/guide/02-01-what-each-game-is-and-what-it-builds.md#the-games)
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-98.1%25%20of%203.5%20MB%20app%20partition-yellow)](docs/guide/07-build.md#build-and-flash)
-[![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](docs/guide/06-privacy.md#privacy)
+[![Flash](https://img.shields.io/badge/flash-98.1%25%20of%203.5%20MB%20app%20partition-yellow)](docs/guide/07-01-at-a-glance.md#build-and-flash)
+[![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](docs/guide/06-01-what-the-two-radios-do.md#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
 **A 56-game learning console for young players.** Hand it over and it boots into
@@ -39,10 +39,10 @@ questions, ideas and feedback, in public, where the next person finds them.
 
 | Device | What it is | How to get Braino on it |
 |---|---|---|
-| **ESP32 touchscreen boards** | The Cheap Yellow Display family and its relatives, 2.8 to 4 inch, resistive or capacitive touch | [Install from the browser](https://iamankushpandit.github.io/Gume/), no toolchain. See [Which board do you have?](docs/guide/01-install.md#which-board-do-you-have) |
+| **ESP32 touchscreen boards** | The Cheap Yellow Display family and its relatives, 2.8 to 4 inch, resistive or capacitive touch | [Install from the browser](https://iamankushpandit.github.io/Gume/), no toolchain. See [Which board do you have?](docs/guide/01-01-install-it-without-a-toolchain.md#which-board-do-you-have) |
 | **Attaky Cyber Deck Plus** | Attaky's handheld deck on the ESP32-S3 Attaky Core, with a keyboard and a gamepad | [Attaky's firmware store](https://fwstore.attaky.com/en/), or the [browser installer](https://iamankushpandit.github.io/Gume/) from 5.16.0. See [the Attaky Core](docs/boards/Attaky-Core.md) |
 | **Anbernic RG40XX V** | A handheld games console; Braino replaces its whole system | A card image that boots straight into Braino, from [the releases page](https://github.com/iamankushpandit/Gume/releases). See [the RG40XX V card](host/rg40xxv/README.md) |
-| **Raspberry Pi Zero** | A Zero W, Zero WH or Zero 2 W on a television, with phones in the room as remotes and as buzzers in group games; Braino is the whole card | A card image per board, from [the releases page](https://github.com/iamankushpandit/Gume/releases), and an update that keeps the players. Set up with a TV remote over HDMI-CEC, a USB keyboard, a USB gamepad or a phone. There is a 32-bit image for the Zero W and WH and a 64-bit one for the Zero 2 W. See [A Raspberry Pi Zero, on a television](docs/guide/01-install.md#a-raspberry-pi-zero-on-a-television) |
+| **Raspberry Pi Zero** | A Zero W, Zero WH or Zero 2 W on a television, with phones in the room as remotes and as buzzers in group games; Braino is the whole card | A card image per board, from [the releases page](https://github.com/iamankushpandit/Gume/releases), and an update that keeps the players. Set up with a TV remote over HDMI-CEC, a USB keyboard, a USB gamepad or a phone. There is a 32-bit image for the Zero W and WH and a 64-bit one for the Zero 2 W. See [A Raspberry Pi Zero, on a television](docs/guide/01-04-a-raspberry-pi-zero.md#a-raspberry-pi-zero-on-a-television) |
 
 Braino also runs on two Android devices, the Meta Portal+ and the Samsung
 Galaxy Tab A, as an

@@ -6,21 +6,21 @@
 
 **Board ports.** Braino is developed and tested against the E32R28T-1, and
 every supported board has been run on hardware (see
-[Which board do you have?](01-install.md#which-board-do-you-have)). The Freenove FNK0104B
+[Which board do you have?](01-01-install-it-without-a-toolchain.md#which-board-do-you-have)). The Freenove FNK0104B
 ships with three peripherals switched off (see
-[Freenove FNK0104B](01-install.md#freenove-fnk0104b-esp32-s3)); the 4-inch **E32R40T**
+[Freenove FNK0104B](01-01-install-it-without-a-toolchain.md#freenove-fnk0104b-esp32-s3)); the 4-inch **E32R40T**
 has had its panel, backlight and touch confirmed on hardware but ships with four
-peripherals not yet characterised (see [E32R40T](01-install.md#e32r40t-4-inch-st7796));
+peripherals not yet characterised (see [E32R40T](01-02-e32r40t.md#e32r40t-4-inch-st7796));
 the 3.2-inch **E32R32P** has had its display, touch, battery sense and
 radios confirmed on hardware, with the RGB LED order and the battery
-divider still unverified (see [E32R32P](01-install.md#e32r32p-32-inch-st7789p3)); and one
+divider still unverified (see [E32R32P](01-03-esp32-2432s028-dual-usb.md#e32r32p-32-inch-st7789p3)); and one
 dual-USB CYD variant whose colours come out inverted has been verified on
 hardware (see
-[ESP32-2432S028 dual-USB](01-install.md#esp32-2432s028-dual-usb-inverted-panel)); its
+[ESP32-2432S028 dual-USB](01-02-e32r40t.md#esp32-2432s028-dual-usb-inverted-panel)); its
 ST7789 twin was written from its owner's report in
 [issue 200](https://github.com/iamankushpandit/Gume/issues/200), and its
 picture, touch and rotations have been confirmed by them on hardware (see
-[ESP32-2432S028 dual-USB, ST7789](01-install.md#esp32-2432s028-dual-usb-st7789-panel)). A board
+[ESP32-2432S028 dual-USB, ST7789](01-03-esp32-2432s028-dual-usb.md#esp32-2432s028-dual-usb-st7789-panel)). A board
 that is not in that list becomes supported when someone who owns one runs
 it -- that report is the single most useful thing you can send, and the
 board-port issue form asks for photos of the board and of its screen because
@@ -61,13 +61,13 @@ the most valuable of all.
 
 **Something that needs no hardware at all.** The firmware also builds on a
 Linux computer as a test bench (see
-[The Linux build](07-build.md#the-linux-build-the-card-images-and-a-test-bench)), and the pure logic --
+[The Linux build](07-02-the-linux-build.md#the-linux-build-the-card-images-and-a-test-bench)), and the pure logic --
 courses, chess, Go, Backgammon, Ludo, Mirabble, the synthesiser, the radio
 payload and more -- has host tests in [`test/host/`](../../test/host/) that CI runs on every pull
 request. More of them are always welcome. The rest of what this firmware does
 not do yet is [on the tracker](https://github.com/iamankushpandit/Gume/issues).
 
-**A game of your own.** A [game from a card](03-how-it-plays.md#games-from-a-card) is a small
+**A game of your own.** A [game from a card](03-04-games-from-a-card.md#games-from-a-card) is a small
 program in a folder on a microSD card: nothing is added to the firmware and
 nothing is flashed. It is written in C against
 [`wasm/braino.h`](../../wasm/braino.h); [docs/WASM_SPIKE.md](../../docs/WASM_SPIKE.md)

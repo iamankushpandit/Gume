@@ -130,7 +130,7 @@ and Raspberry Pi card images `/data/braino` on the `BRAINODATA` partition; Andro
 private storage. See [host/src/HostPlatform.cpp](../host/src/HostPlatform.cpp).
 
 On an ESP32 the Wi-Fi password is stored in plain text; the
-[README](../docs/guide/06-privacy.md#where-the-wi-fi-password-is-kept-and-what-that-is-worth)
+[README](../docs/guide/06-02-where-the-wi-fi-password-is-kept.md#where-the-wi-fi-password-is-kept-and-what-that-is-worth)
 explains why. Releases up to 5.10.0 let the Wi-Fi stack store a second copy;
 *Forget* removes that one too ([src/hal/SecretStoreEsp32.cpp](../src/hal/SecretStoreEsp32.cpp)).
 What is removed can be read from the flash until something else is stored
