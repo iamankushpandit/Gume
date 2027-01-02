@@ -5,6 +5,13 @@
 <!-- page, the listing goes on -->
 
 ```
+  vm/                   the runner for card games that are read from the card in
+                        pieces; no image uses it yet (pure, host-tested)
+    Rv32.cpp            the machine: RISC-V, and every read and write kept inside
+                        the game's own memory and program
+    Pages.h             the pieces of a program in memory, each held to its sum
+    Window.h            how many pieces a console has room for
+    Vm.h                what the console lends the runner: memory, a clock
   wasm/                 games from a card: WebAssembly games run by wasm3
                         (GUME_CARD_GAMES) -- see docs/WASM_SPIKE.md
     CardGame.h          a card game's folder and its listing (pure, host-tested)
