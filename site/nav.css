@@ -41,6 +41,7 @@
    artwork with the viewBox cropped above the word. */
 .nav .mark{flex:none;display:inline-flex;align-items:center;gap:11px;font-weight:900;font-size:38px;letter-spacing:-.03em;color:var(--yellow);text-decoration:none}
 .nav .mark img{height:46px;width:auto;display:block}
+.nav .mark sup{align-self:flex-start;margin-left:-9px;font-size:.36em;font-weight:800;line-height:1;letter-spacing:0;padding-top:.5em}
 .nav ul{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-width:0;list-style:none;margin:0;padding:0}
 .nav li a{display:inline-block;padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
 .nav li a:hover,.nav li a:focus-visible{background:rgba(255,255,255,.1)}
