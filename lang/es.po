@@ -43480,6 +43480,11 @@ msgstr "Expansiones"
 msgid "This game could not start:"
 msgstr "Este juego no pudo empezar:"
 
+#: src/wasm/WasmDraw.cpp
+#, fuzzy
+msgid "Picture not found"
+msgstr "Imagen no encontrada"
+
 #: src/wasm/WasmShelf.cpp
 #, fuzzy
 msgid "From the card."

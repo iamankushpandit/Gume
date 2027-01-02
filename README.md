@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-98.1%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-98.3%25%20of%203.5%20MB%20app%20partition-yellow)](#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -101,7 +101,7 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 56 |
-| Flash | 3,600,409 / 3,670,016 bytes of the app partition (**98.1%**) |
+| Flash | 3,608,525 / 3,670,016 bytes of the app partition (**98.3%**) |
 | RAM | 98,780 / 327,680 bytes (**30.1%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
@@ -617,7 +617,7 @@ needs a small program of its own on the board, about 81 KB, and the only way
 to find that room is for the board's image to carry fewer built-in games. So
 the ESP32 images leave out **State Flags** and **State Maps**, whose
 fifty flags and fifty outlines are about 300 KB between them. With them out
-and the card-game program in, the image is 98.1% of its space. All five games are still listed on those boards:
+and the card-game program in, the image is 98.3% of its space. All five games are still listed on those boards:
 the tile is dimmed, and pressing it opens the Compatibility screen, which
 says the game is not on this console, that it was removed to optimize it, and
 which consoles it is now available on. US States, the third of the set, stays
@@ -1056,6 +1056,7 @@ else made, from a microSD card, with nothing installed and no restart:
   <img src="docs/screens/expansions.png" width="280" alt="Expansions as the administrator sees it: the card's games, each with Plays here in green, Not here in red or Waiting in yellow, with Not signed by Braino under its name, and Prev and Next under the list">
   <img src="docs/screens/give-card-game.png" width="280" alt="Profiles asks before Tap Square is given: not signed by Braino, give it only if you trust where it came from, it may not run well on this console, at your own risk; Not now and Give it">
   <img src="docs/screens/about-cards.png" width="280" alt="About's page on games from a card: somebody else's program, run shut in; how many are in; on a board, that Wi-Fi is off while one is open; what it cannot reach">
+  <img src="docs/screens/card-no-picture.png" width="280" alt="A game from a card whose picture could not be had: in its place a frame with a small torn picture and the words Picture not found, and the game goes on">
 </p>
 
 | Console | Where its card games come from | When it looks |
@@ -3322,6 +3323,11 @@ src/
     PlayRecord.cpp      eight weeks of play per game: how many, how right (pure)
     PracticeLog.cpp     thirty days of practice per level: right, wrong, time
     ContentLoader.cpp   optional SD-card config (everything has defaults)
+  vm/                   what the console draws for a card game (pure, host-tested)
+    Picture.h           a picture from a game's own file, row by row
+    Shapes.h            a list of lines, discs, rings and triangles, filled
+    Pages.h             the pieces of a file in memory, each held to its sum
+    Vm.h                what the console lends a game: memory, a clock
   wasm/                 games from a card: WebAssembly games run by wasm3
                         (GUME_CARD_GAMES) -- see docs/WASM_SPIKE.md
     CardGame.h          a card game's folder and its listing (pure, host-tested)
@@ -3338,6 +3344,8 @@ src/
     WasmLog.h           how much an app may make the console log (pure, host-tested)
     WasmClip.h          where an app's drawing may land (pure, host-tested)
     WasmMemory.h        free memory, the chip's own and a board's extra
+    CardCalls.cpp       every call a card game can make, in one table, by number
+    NoPicture.h         "Picture not found", where a card game's picture is missing
     WasmDraw.cpp        the host API's drawing, input and time
     WasmPlay.cpp        the host API's storage, sound and nearby play
     WasmFiles*.cpp      where the games are: the card's /apps, else the data partition's

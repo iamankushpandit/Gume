@@ -247,7 +247,7 @@ def test_data_files_go_with_the_game():
         dest = card.pack({"id": "t", "title": "T", "subtitle": "T.", "blurb": "T."}, wasm, d / "sd",
                          card.data_files(d))
         assert (dest / "data2.bin").read_bytes() == b"two" and "\napi = 1\n" in (dest / "game.txt").read_text()
-        assert card.api_for({"imports": [("braino", "file_read")]}) == 2 == card.limits()["api"]
+        assert card.api_for({"imports": [("braino", "file_read")]}) == 2 <= card.limits()["api"]
         # What the console is tried with has them too.
         was, host.card.folder, host.RUNS = (host.card.folder, host.RUNS), lambda _id: dest, d / "runs"
         try:

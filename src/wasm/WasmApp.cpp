@@ -36,6 +36,7 @@
 #include <mbedtls/sha256.h>
 
 #include "wasm/CardBench.h"
+#include "wasm/CardCalls.h"
 #include "wasm/CardFiles.h"
 #include "wasm/CardGame.h"
 #include "wasm/CardSign.h"
@@ -320,23 +321,48 @@ WasmGuard::Guard guard_;
  * called with little left runs on the console's stack. */
 constexpr char WENT_TOO_DEEP[] = "the game went too deep";
 
+/* A wasm game's memory, as the console's calls are given it. */
+class WasmGuest : public CardCalls::Guest {
+public:
+    WasmGuest(uint8_t* mem, uint32_t size) : mem_(mem), size_(size) {}
+    uint8_t* memory(uint32_t at, uint32_t n) override { return at <= size_ && n <= size_ - at ? mem_ + at : nullptr; }
+    bool read(uint32_t at, void* dst, uint32_t n) override {
+        const uint8_t* const from = memory(at, n);
+        if (from) memcpy(dst, from, n);
+        return from != nullptr;
+    }
+
+private:
+    uint8_t* mem_;
+    uint32_t size_;
+};
+
 struct HostCall {
-    M3RawCall fn;
-    IM3Runtime rt;
-    IM3ImportContext ctx;
+    const CardCalls::Link* link;
     uint64_t* sp;
     void* mem;
+    uint32_t size;
     const void* result;
 } hostCall_;
 
+/* wasm3 keeps every number in eight bytes, the one that is answered first. */
+const void* callTheConsole(const HostCall& c) {
+    WasmGuest guest(static_cast<uint8_t*>(c.mem), c.size);
+    const bool answers = c.link->sig[0] == 'i';
+    int32_t numbers[CardCalls::MOST_NUMBERS] = {};
+    const uint64_t* from = c.sp + (answers ? 1 : 0);
+    for (const char* p = c.link->sig + 2; *p == 'i'; ++p) numbers[p - c.link->sig - 2] = static_cast<int32_t>(*from++);
+    const int32_t said = c.link->fn(guest, numbers);
+    if (guest.stopped()) return guest.stopped();
+    if (answers) memcpy(c.sp, &said, sizeof(said));
+    return m3Err_none;
+}
+
 m3ApiRawFunction(guarded) {
     if (guard_.hostCall(millis())) m3ApiTrap(m3Err_trapAbort);
-    const M3RawCall real = reinterpret_cast<M3RawCall>(const_cast<void*>(_ctx->userdata));
-    if (WasmStack::left() >= WasmDepth::HOST_ROOM) return real(runtime, _ctx, _sp, _mem);
-    hostCall_ = {real, runtime, _ctx, _sp, _mem, nullptr};
-    WasmStack::onConsole([] {
-        hostCall_.result = hostCall_.fn(hostCall_.rt, hostCall_.ctx, hostCall_.sp, hostCall_.mem);
-    });
+    hostCall_ = {static_cast<const CardCalls::Link*>(_ctx->userdata), _sp, _mem, m3_GetMemorySize(runtime), nullptr};
+    if (WasmStack::left() >= WasmDepth::HOST_ROOM) return callTheConsole(hostCall_);
+    WasmStack::onConsole([] { hostCall_.result = callTheConsole(hostCall_); });
     return hostCall_.result;
 }
 
@@ -713,10 +739,9 @@ void WasmApp::start(AppContext& host) {
     if (!enoughLeft(WasmBudget::KEEP_LOADING)) { fail("budget", OUT_OF_MEMORY); markFullDirty(); return; }
 
     t = micros();
-    for (size_t i = 0; i < DRAW_LINK_COUNT + PLAY_LINK_COUNT; ++i) {
-        const Link& l = i < DRAW_LINK_COUNT ? DRAW_LINKS[i] : PLAY_LINKS[i - DRAW_LINK_COUNT];
-        r = m3_LinkRawFunctionEx(run.mod, "braino", l.name, l.sig, &guarded,
-                                 reinterpret_cast<const void*>(l.fn));
+    for (size_t i = 0; i < CardCalls::COUNT; ++i) {
+        const CardCalls::Link& l = CardCalls::CALLS[i];
+        r = m3_LinkRawFunctionEx(run.mod, "braino", l.name, l.sig, &guarded, &l);
         if (r && r != m3Err_functionLookupFailed) { fail("link", r); markFullDirty(); return; }
     }
     const uint32_t linkUs = micros() - t;
