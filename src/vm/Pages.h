@@ -54,7 +54,10 @@ public:
         frames_ = window / PIECE;
         if (frames_ > MOST) frames_ = MOST;
         if (frames_ > pieces_) frames_ = pieces_ < LEAST ? LEAST : pieces_;
-        if (!program || program % PIECE || program > PROGRAM_MAX || !sums || frames_ < LEAST || !atOnce || atOnce > AT_ONCE_MOST) return false;
+        if (!program || program % PIECE || program > PROGRAM_MAX || !sums || frames_ < LEAST || !atOnce || atOnce > AT_ONCE_MOST) {
+            pieces_ = frames_ = 0;
+            return false;
+        }
         /* Two stay where they are, whatever is read. */
         atOnce_ = atOnce > frames_ - 2 ? frames_ - 2 : atOnce;
         source_ = &source;
@@ -84,7 +87,7 @@ public:
         slots_ = nullptr;
         table_ = bounce_ = nullptr;
         env_ = nullptr;
-        pieces_ = 0;
+        pieces_ = frames_ = 0;
         last_[0] = last_[1] = FREE;
     }
 
@@ -101,6 +104,8 @@ public:
             for (uint32_t k = 0; k < frames_; ++k) slots_[k].stamp = 0;
             stamp_ = 0;
         }
+        /* The one left just now was used until now, not when it was come to. */
+        if (last_[data] != FREE) slots_[table_[last_[data]]].stamp = ++stamp_;
         uint8_t i = table_[p];
         if (i == NONE && (i = fetch(p, data)) == NONE) return nullptr;
         slots_[i].stamp = ++stamp_;
@@ -169,11 +174,18 @@ private:
             table_[slots_[first].piece] = NONE;
             slots_[first].piece = FREE;
         }
-        uint8_t* const to = run == 1 ? slots_[first].bytes : bounce_;
-        ++counters_.misses;
+        uint8_t* to = run == 1 ? slots_[first].bytes : bounce_;
         bool right = false;
         for (int tries = 0; tries < 2 && !right; ++tries) {
-            if (!source_->read(p * PIECE, to, run * PIECE)) break;
+            ++counters_.misses;
+            bool came = source_->read(p * PIECE, to, run * PIECE);
+            if (!came && run > 1) {   // it may be one ahead that cannot be read
+                run = 1;
+                to = slots_[first].bytes;
+                ++counters_.misses;
+                came = source_->read(p * PIECE, to, PIECE);
+            }
+            if (!came) break;
             /* Only the one that is wanted decides; one ahead that is wrong is
              * left out, and asked for by itself when its turn comes. */
             right = sumOf(to, PIECE) == sums_[p];
