@@ -74,7 +74,8 @@ languages and the Attaky Cyber Deck Plus. More in
 
 ## Privacy
 
-Braino! collects nothing about the player. Wi-Fi is optional. It fetches the
+There are no accounts, no analytics and no telemetry in Braino!, and it collects
+nothing about the player. Wi-Fi is optional. It fetches the
 time, asks `ip-api.com` once per start for the time zone until you pick one,
 and checks for a newer version without saying anything about the device.
 Bluetooth is off until you turn it on. The details are in
