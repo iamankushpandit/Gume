@@ -220,7 +220,7 @@ three things, and it is worth knowing which of them your change triggers:
 - **When it does build, a pull request builds selectively** -- `app` always,
   plus whatever `tools/envs.py --for-changes` says the diff reaches. The bench
   probes are never built there; if you change one, build it yourself
-  ([README, Diagnostics](README.md#diagnostics)).
+  ([README, Diagnostics](docs/guide/07-build.md#diagnostics)).
   The screen tests are chosen the same way: one game's files play that game
   and the shared screens, anything shared plays everything, and the top of the
   run says what was left out and why (`tools/choose_tests.py`).

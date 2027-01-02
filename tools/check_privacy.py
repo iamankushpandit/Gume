@@ -50,6 +50,7 @@ import sys
 from pathlib import Path
 
 import doc_pages
+import guide
 
 # Define the repository root
 REPO_ROOT = Path(__file__).parent.parent
@@ -329,6 +330,7 @@ def public_docs() -> tuple:
     pages = ["site/" + p.name
              for p in sorted((REPO_ROOT / "site").glob("*.template.html"))]
     pages += [source.replace(os.sep, "/") for _, source, _, _ in doc_pages.PAGES]
+    pages += guide.chapters()
     return PUBLIC_DOCS + tuple(p for p in pages if p not in PUBLIC_DOCS)
 
 
@@ -1412,7 +1414,7 @@ def check_stated_flow_count() -> list:
     count = len(AUTHORIZED_FLOWS)
     leave = re.compile(r"\b(\w+)\s+things\s+leave\s+the\s+device", re.I)
     nth = re.compile(r"\b[Aa]\s+(\w+)\s+outbound\s+flow\s+needs", re.I)
-    for rel in RULEBOOKS:
+    for rel in RULEBOOKS + tuple(guide.chapters()):
         path = REPO_ROOT / rel
         if not path.exists():
             continue

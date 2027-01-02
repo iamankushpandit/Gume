@@ -140,6 +140,7 @@ import sys
 import live_site
 import pc_tests
 import card_sign  # noqa: E402
+import guide
 import release_ready  # the one switch for the game maker
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -905,7 +906,7 @@ def check_maker_words(problems):
     """The documents and the release's notes say what the switch says."""
     on = release_ready.PUBLISH_GAME_MAKER
     for doc in MAKER_DOCS:
-        said = MAKER_WORDS in " ".join(read(doc).split())
+        said = MAKER_WORDS in " ".join((guide.text() if doc == "README.md" else read(doc)).split())
         if said == on:
             problems.append("%s: the game maker is %s (PUBLISH_GAME_MAKER in "
                             "tools/release_ready.py), and this file %s \"%s\""

@@ -125,7 +125,7 @@ The artwork compiled into the firmware is MIT, public domain or CC BY 4.0,
 the letters are under the GPL like the code, and the libraries keep their own
 permissive licences. The full table, including the ODbL data
 (`mledoze/countries`), is in the README's
-[Credits and licensing](README.md#credits-and-licensing) section.
+[Credits and licensing](docs/guide/12-credits.md#credits-and-licensing) section.
 
 **The libraries compiled in are other people's work, under their own
 licences:**

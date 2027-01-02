@@ -41,6 +41,15 @@ build), `AGENTS.md` (agent protocol) and the relevant directory `CLAUDE.md`.
 A README claiming the wrong game count or a stale flash figure is a defect
 belonging to whoever last changed the thing it describes.
 
+**The README is a short page; the rest is the guide.** `README.md` says what
+Braino! is, which device to pick and where each chapter is, and stays about
+that long. Everything else is a chapter in `docs/guide/`, and where a rule
+here or in a checker says "the README", a fact in a chapter counts: the
+checks read both through `tools/guide.py`. Write new detail in its chapter,
+and only a line in the README when a first-time visitor needs it. A new
+chapter goes in the README's list, and `check_docs.py` refuses a chapter that
+is not in it and a link or heading that is not there.
+
 **Run every `python tools/check_*.py` before you commit** (and
 `python tools/run_host_tests.py` when `src/` changed); the table under
 "Which rules a machine checks" below says what each one covers. `check_docs.py`
