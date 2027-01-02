@@ -18,8 +18,7 @@ unless it built (`tools/pack_card_games.py`, `.github/workflows/card-games.yml`)
 Its `game.txt` names the SHA-256 of its `game.wasm`, and a console checks it
 before the game runs. The zip holds an `apps` folder: unzip it at the top
 of the card and step 2 below is done. The other folders under
-`wasm/` are an example to start from (`wasm/hello/`, the one the website
-shows) and test apps for the runtime, not games, and are compiled by the
+`wasm/` are an example to start from (`wasm/hello/`) and test apps for the runtime, not games, and are compiled by the
 same job but not shipped.
 
 1. **Use a microSD card formatted FAT32.** Most cards of 32 GB or less come

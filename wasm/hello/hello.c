@@ -9,8 +9,7 @@
 
 /* A game from a card, as short as one gets: a square that changes colour
  * each time it is pressed. It has no game.txt, so CI compiles it and no
- * release ships it. wasm/tapsquare/ is a whole game, and the one the website
- * explains part by part. */
+ * release ships it. wasm/tapsquare/ is a whole game. */
 
 #include "../braino.h"
 
