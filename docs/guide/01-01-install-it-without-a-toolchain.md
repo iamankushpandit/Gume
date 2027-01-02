@@ -1,6 +1,6 @@
 # Install it, page 1 of 4
 
-[&larr; Back](01-install.md) &middot; [Install it](01-install.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](01-02-e32r40t.md)
+[&larr; Back](01-install.md) &middot; [Install it](01-install.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](01-02-e32r40t.md)
 
 <!-- page -->
 
@@ -91,7 +91,7 @@ record-and-playback microphone test.
 
 ---
 
-[&larr; Back](01-install.md) &middot; [Install it](01-install.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](01-02-e32r40t.md)
+[&larr; Back](01-install.md) &middot; [Install it](01-install.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](01-02-e32r40t.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

@@ -1,6 +1,6 @@
 # Install it
 
-*Chapter 1 of the Braino! guide.* [Contents](../../README.md#the-guide) &middot; [The games &rarr;](02-games.md)
+[Index](../../README.md#index) &middot; [The games &rarr;](02-games.md)
 
 | Page | What is in it |
 |---|---|
@@ -11,7 +11,7 @@
 
 ---
 
-[Contents](../../README.md#the-guide) &middot; [The games &rarr;](02-games.md)
+[Index](../../README.md#index) &middot; [The games &rarr;](02-games.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

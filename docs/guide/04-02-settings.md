@@ -1,6 +1,6 @@
 # The screens, page 2 of 10
 
-[&larr; Back](04-01-the-home-screen.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-03-settings-the-screen-and-the-administrators-tab.md)
+[&larr; Back](04-01-the-home-screen.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-03-settings-the-screen-and-the-administrators-tab.md)
 
 <!-- page -->
 
@@ -79,7 +79,7 @@ board has one today. See [Sound](03-07-sound.md#sound).
 
 ---
 
-[&larr; Back](04-01-the-home-screen.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-03-settings-the-screen-and-the-administrators-tab.md)
+[&larr; Back](04-01-the-home-screen.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-03-settings-the-screen-and-the-administrators-tab.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

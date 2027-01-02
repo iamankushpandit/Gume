@@ -1,6 +1,6 @@
 # Credits and licensing, page 1 of 2
 
-[&larr; Back](12-credits.md) &middot; [Credits and licensing](12-credits.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](12-02-the-notices-and-the-artwork.md)
+[&larr; Back](12-credits.md) &middot; [Credits and licensing](12-credits.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](12-02-the-notices-and-the-artwork.md)
 
 <!-- page -->
 
@@ -84,7 +84,7 @@ every one of those images:
 
 ---
 
-[&larr; Back](12-credits.md) &middot; [Credits and licensing](12-credits.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](12-02-the-notices-and-the-artwork.md)
+[&larr; Back](12-credits.md) &middot; [Credits and licensing](12-credits.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](12-02-the-notices-and-the-artwork.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

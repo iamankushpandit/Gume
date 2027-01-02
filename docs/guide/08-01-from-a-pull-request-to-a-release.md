@@ -1,6 +1,6 @@
 # Checks and releases, page 1 of 3
 
-[&larr; Back](08-releases.md) &middot; [Checks and releases](08-releases.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](08-02-what-runs-on-every-pull-request.md)
+[&larr; Back](08-releases.md) &middot; [Checks and releases](08-releases.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](08-02-what-runs-on-every-pull-request.md)
 
 <!-- page -->
 
@@ -85,7 +85,7 @@ request that changes only documents builds no board.
 
 ---
 
-[&larr; Back](08-releases.md) &middot; [Checks and releases](08-releases.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](08-02-what-runs-on-every-pull-request.md)
+[&larr; Back](08-releases.md) &middot; [Checks and releases](08-releases.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](08-02-what-runs-on-every-pull-request.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

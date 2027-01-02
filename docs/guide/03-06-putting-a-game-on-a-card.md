@@ -1,6 +1,6 @@
 # How it plays, page 6 of 7
 
-[&larr; Back](03-05-games-from-a-card-more.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](03-07-sound.md)
+[&larr; Back](03-05-games-from-a-card-more.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](03-07-sound.md)
 
 <!-- page -->
 
@@ -110,7 +110,7 @@ colours apart, the difference between playable and not.
 
 ---
 
-[&larr; Back](03-05-games-from-a-card-more.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](03-07-sound.md)
+[&larr; Back](03-05-games-from-a-card-more.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](03-07-sound.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

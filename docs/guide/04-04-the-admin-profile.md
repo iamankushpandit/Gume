@@ -1,6 +1,6 @@
 # The screens, page 4 of 10
 
-[&larr; Back](04-03-settings-the-screen-and-the-administrators-tab.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-05-nearby.md)
+[&larr; Back](04-03-settings-the-screen-and-the-administrators-tab.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-05-nearby.md)
 
 <!-- page -->
 
@@ -90,7 +90,7 @@ adversary.
 
 ---
 
-[&larr; Back](04-03-settings-the-screen-and-the-administrators-tab.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-05-nearby.md)
+[&larr; Back](04-03-settings-the-screen-and-the-administrators-tab.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-05-nearby.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

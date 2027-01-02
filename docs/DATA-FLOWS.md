@@ -169,7 +169,9 @@ used again or the card is rewritten.
 | The pages, pictures, video and firmware, from GitHub Pages (`iamankushpandit.github.io`). GitHub sees the visitor's IP address and browser | Page load | [tools/gen_site.py](../tools/gen_site.py) |
 | The *Install* button's code, esp-web-tools, from the `unpkg.com` CDN, at one pinned version. unpkg also serves that script's own dependencies | Page load, on the pages with an installer | `INSTALLER_SCRIPT` in [tools/gen_site.py](../tools/gen_site.py) |
 | YouTube videos, from `youtube-nocookie.com` | Only when a visitor clicks a video | [site/index.template.html](../site/index.template.html) |
-| The visit counter, GoatCounter: its script from `gc.zgo.at`, its count to `goatcounter.com`. It counts page visits, the tabs of the home page that are opened, and clicks on the download and install links, without cookies | Page load, a tab opening, and a click on one of those links | `GOATCOUNTER_CODE` in [tools/gen_site.py](../tools/gen_site.py) |
+| The visit counter, GoatCounter: its script from `gc.zgo.at`, its count to `goatcounter.com`. It counts page visits, tabs opened, links and buttons pressed, choices made in lists, which parts are read and how long the page is in use, without cookies. Nothing typed is read | Page load, a tab, a click, a choice, and a few times while the page is being read | `GOATCOUNTER_CODE` in [tools/gen_site.py](../tools/gen_site.py) |
+| Umami, beside it to compare: its script from `cloud.umami.is`, its count to `gateway.umami.is`. The same counts, without cookies | The same | `UMAMI_ID` in [tools/gen_site.py](../tools/gen_site.py) |
+| Cloudflare Web Analytics, beside it to compare: its script from `static.cloudflareinsights.com`, its count to `cloudflareinsights.com`. Visits and page load times, no clicks, without cookies | Page load, and leaving the page | `CLOUDFLARE_TOKEN` in [tools/gen_site.py](../tools/gen_site.py) |
 
 No cookies, local storage, ad trackers or third-party fonts. The counter is on
 the website only: nothing under `src/`, `include/` or `host/` contains it.

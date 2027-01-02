@@ -3801,8 +3801,8 @@ of them fail in someone else's browser rather than here:
    discussions page, and Continue. It holds the click in the capture phase
    and Continue clicks the same control again, so the installer still gets
    the reader's own press, which Web Serial requires, and GoatCounter counts
-   the install once. It stores nothing and its two links are not counted,
-   because the Privacy text names only installs and downloads. Continue
+   the install once. It stores nothing, and its star and discussion
+   links are counted like every other link on the site. Continue
    opens after fifteen seconds, the maintainer's choice. It may never
    need an account or a star to get past.
    Its pair, `#done` ("Happy learning!"), opens when the installer's window
@@ -3810,8 +3810,11 @@ of them fail in someone else's browser rather than here:
    `_installState`; check it again whenever that pin moves.
 
 7. **Touching the visit counter.** The website -- not the firmware -- may
-   count visits and clicks on its download and install links with
-   GoatCounter, cookie-free. `GOATCOUNTER_CODE` in `gen_site.py` is the one
+   count what its visitors do, cookie-free: visits, tabs, every link and
+   button, which headings are read and for how long (the maintainer's choice
+   on 2 January 2027; `ALSO_COUNT` in `gen_site.py` is the script and says
+   the names). Nothing typed is read, nothing is stored in the browser, no
+   visitor gets an identifier, and none of it may reach `src/`. `GOATCOUNTER_CODE` in `gen_site.py` is the one
    switch: empty emits no script, and setting it adds the script to every
    page *and* the Privacy sentences that describe it, in the same generation,
    so the page never carries a counter it does not mention. Every download

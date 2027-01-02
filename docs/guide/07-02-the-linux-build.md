@@ -1,6 +1,6 @@
 # Build it yourself, page 2 of 3
 
-[&larr; Back](07-01-at-a-glance.md) &middot; [Build it yourself](07-build.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](07-03-diagnostics.md)
+[&larr; Back](07-01-at-a-glance.md) &middot; [Build it yourself](07-build.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](07-03-diagnostics.md)
 
 <!-- page -->
 
@@ -86,7 +86,7 @@ one for the Zero 2 W. [host/rpizerow/README.md](../../host/rpizerow/README.md) a
 
 ---
 
-[&larr; Back](07-01-at-a-glance.md) &middot; [Build it yourself](07-build.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](07-03-diagnostics.md)
+[&larr; Back](07-01-at-a-glance.md) &middot; [Build it yourself](07-build.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](07-03-diagnostics.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

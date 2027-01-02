@@ -1,6 +1,6 @@
 # The games
 
-*Chapter 2 of the Braino! guide.* [&larr; Install it](01-install.md) &middot; [Contents](../../README.md#the-guide) &middot; [How it plays &rarr;](03-how-it-plays.md)
+[&larr; Install it](01-install.md) &middot; [Index](../../README.md#index) &middot; [How it plays &rarr;](03-how-it-plays.md)
 
 | Page | What is in it |
 |---|---|
@@ -11,7 +11,7 @@
 
 ---
 
-[&larr; Install it](01-install.md) &middot; [Contents](../../README.md#the-guide) &middot; [How it plays &rarr;](03-how-it-plays.md)
+[&larr; Install it](01-install.md) &middot; [Index](../../README.md#index) &middot; [How it plays &rarr;](03-how-it-plays.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

@@ -1,6 +1,6 @@
 # Privacy, page 3 of 5
 
-[&larr; Back](06-02-where-the-wi-fi-password-is-kept.md) &middot; [Privacy](06-privacy.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](06-04-the-ble-beacon.md)
+[&larr; Back](06-02-where-the-wi-fi-password-is-kept.md) &middot; [Privacy](06-privacy.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](06-04-the-ble-beacon.md)
 
 <!-- page -->
 
@@ -38,7 +38,7 @@ Portal+ takes no cards and looks at no storage.
 
 ---
 
-[&larr; Back](06-02-where-the-wi-fi-password-is-kept.md) &middot; [Privacy](06-privacy.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](06-04-the-ble-beacon.md)
+[&larr; Back](06-02-where-the-wi-fi-password-is-kept.md) &middot; [Privacy](06-privacy.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](06-04-the-ble-beacon.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

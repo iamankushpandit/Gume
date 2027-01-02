@@ -1,6 +1,6 @@
 # Checks and releases
 
-*Chapter 8 of the Braino! guide.* [&larr; Build it yourself](07-build.md) &middot; [Contents](../../README.md#the-guide) &middot; [The code &rarr;](09-code.md)
+[&larr; Build it yourself](07-build.md) &middot; [Index](../../README.md#index) &middot; [The code &rarr;](09-code.md)
 
 | Page | What is in it |
 |---|---|
@@ -10,7 +10,7 @@
 
 ---
 
-[&larr; Build it yourself](07-build.md) &middot; [Contents](../../README.md#the-guide) &middot; [The code &rarr;](09-code.md)
+[&larr; Build it yourself](07-build.md) &middot; [Index](../../README.md#index) &middot; [The code &rarr;](09-code.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

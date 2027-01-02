@@ -1,6 +1,6 @@
 # Privacy
 
-*Chapter 6 of the Braino! guide.* [&larr; For educators](05-educators.md) &middot; [Contents](../../README.md#the-guide) &middot; [Build it yourself &rarr;](07-build.md)
+[&larr; For educators](05-educators.md) &middot; [Index](../../README.md#index) &middot; [Build it yourself &rarr;](07-build.md)
 
 | Page | What is in it |
 |---|---|
@@ -12,7 +12,7 @@
 
 ---
 
-[&larr; For educators](05-educators.md) &middot; [Contents](../../README.md#the-guide) &middot; [Build it yourself &rarr;](07-build.md)
+[&larr; For educators](05-educators.md) &middot; [Index](../../README.md#index) &middot; [Build it yourself &rarr;](07-build.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

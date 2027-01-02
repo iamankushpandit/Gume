@@ -990,8 +990,8 @@ GOATCOUNTER_CODE = "braino"
 #   UMAMI_ID          the website id, cloud.umami.is > the site > Edit
 #   CLOUDFLARE_TOKEN  the token in Web Analytics' snippet. It counts visits
 #                     and load times, and has no way to count a click
-UMAMI_ID = ""
-CLOUDFLARE_TOKEN = ""
+UMAMI_ID = "5ab0f974-e51a-4411-b6b6-409760c682f1"
+CLOUDFLARE_TOKEN = "a591207ddcbb4c1aa8bfdd4282262b18"
 
 
 def other_counters():
@@ -1248,30 +1248,108 @@ def counter_script():
     other_counters()
     if UMAMI_ID:
         tags.append('<script defer src="https://cloud.umami.is/script.js" '
-                    'data-website-id="%s" data-exclude-hash="true"></script>' % UMAMI_ID)
+                    'data-website-id="%s" data-domains="iamankushpandit.github.io" '
+                    'data-exclude-hash="true"></script>' % UMAMI_ID)
     if CLOUDFLARE_TOKEN:
-        tags.append('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" '
+        tags.append('<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" '
                     'data-cf-beacon=\'{"token": "%s"}\'></script>' % CLOUDFLARE_TOKEN)
-    if UMAMI_ID:
-        tags.append(ALSO_COUNT)
+    tags.append(ALSO_COUNT)
     return "\n".join(tags)
 
 
-# The clicks and tabs GoatCounter counts, told to Umami by the same name.
+# What every page counts besides visits, on the website only: each link and
+# button pressed (a star under click-star-<where>), each choice made in a list,
+# which headings are read (read-<page>-<part>), and how long the page is in use
+# (time-10s, -1m, -3m, -10m). GoatCounter and Umami get the same names. The
+# named download, install and tab counts stay as they are: GoatCounter's own
+# script takes those, and Umami is told them from here. Nothing typed is read,
+# nothing is stored in the browser, and no visitor is given a number.
 # It listens as the click leaves the page, not as it enters: the message before
 # an install stops the first click, and only the one that goes on is counted.
-ALSO_COUNT = """<script>
-  window.alsoCount = function (name) {
-    function tell() {
-      if (window.umami && window.umami.track) { window.umami.track(name.slice(0, 50), { link: name }); }
-    }
+ALSO_COUNT = r"""<script>
+(function () {
+  function whenLoaded(tell) {
     if (document.readyState === 'complete') { tell(); }
     else { window.addEventListener('load', tell, { once: true }); }
+  }
+  window.alsoCount = function (name) {
+    whenLoaded(function () {
+      if (window.umami && window.umami.track) { window.umami.track(name.slice(0, 50), { link: name }); }
+    });
   };
+  function count(name) {
+    whenLoaded(function () {
+      if (window.goatcounter && window.goatcounter.count) {
+        window.goatcounter.count({ path: name, title: '', event: true });
+      }
+    });
+    window.alsoCount(name);
+  }
+  function slug(text) {
+    return (text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-$/, '');
+  }
+  var file = location.pathname.split('/').pop().replace(/\.html$/, '');
+  /* The tab that is open on the home page, or the page itself. */
+  function place() {
+    if (file && file !== 'index') { return slug(file); }
+    var panel = document.querySelector('[role="tabpanel"]:not([hidden])');
+    return panel ? panel.id.replace('panel-', '') : 'home';
+  }
+  function where(node) {
+    var box = node.closest('dialog');
+    if (box) { return { ask: 'before-install', done: 'after-install' }[box.id] || slug(box.id); }
+    if (node.closest('nav.nav')) { return 'header'; }
+    if (node.closest('footer')) { return 'footer'; }
+    return place();
+  }
   document.addEventListener('click', function (event) {
-    var at = event.target.closest && event.target.closest('[data-goatcounter-click],[data-count]');
-    if (at) { window.alsoCount(at.getAttribute('data-goatcounter-click') || at.getAttribute('data-count')); }
+    var node = event.target.closest && event.target.closest('a[href],button,summary');
+    if (!node) { return; }
+    var named = node.getAttribute('data-goatcounter-click') || node.getAttribute('data-count');
+    if (named) { window.alsoCount(named); return; }
+    if (node.getAttribute('role') === 'tab') { return; }
+    if (/^https:\/\/github\.com\/[^\/]+\/Gume\/?$/.test(node.href || '')) {
+      count('click-star-' + where(node));
+      return;
+    }
+    var picture = node.querySelector('img');
+    var label = slug(node.textContent) || slug(node.getAttribute('aria-label')) || slug(node.title) ||
+      slug(picture && picture.alt);
+    if (label) { count('click-' + where(node) + '-' + label); }
   });
+  document.addEventListener('change', function (event) {
+    var box = event.target;
+    if (box.nodeName === 'SELECT' && box.id) { count('choose-' + slug(box.id) + '-' + slug(box.value)); }
+  });
+
+  /* Once a second, while the page is in view and somebody has moved, pressed
+   * or scrolled in the last minute: add the second to the page and to the
+   * heading being read, and count each mark once as it is passed. */
+  var MARKS = { 10: '10s', 60: '1m', 180: '3m', 600: '10m' };
+  var spent = {};
+  var active = Date.now();
+  ['scroll', 'pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach(function (kind) {
+    addEventListener(kind, function () { active = Date.now(); }, { passive: true, capture: true });
+  });
+  function add(name, last) {
+    spent[name] = (spent[name] || 0) + 1;
+    if (MARKS[spent[name]] && spent[name] <= last) { count(name + '-' + MARKS[spent[name]]); }
+  }
+  setInterval(function () {
+    var watching = document.activeElement && document.activeElement.nodeName === 'IFRAME';
+    if (document.visibilityState !== 'visible' || (!watching && Date.now() - active > 60000)) { return; }
+    add('time', 600);
+    if (document.querySelector('dialog[open]')) { return; }
+    var reading = null;
+    document.querySelectorAll('h1,h2').forEach(function (head) {
+      if (head.offsetParent && !head.closest('dialog') && head.getBoundingClientRect().top < innerHeight * 0.6) { reading = head; }
+    });
+    if (reading) {
+      var part = reading.closest('section[id]');
+      add('read-' + place() + '-' + (part ? part.id : slug(reading.innerText)), 60);
+    }
+  }, 1000);
+})();
 </script>"""
 
 
@@ -1279,9 +1357,9 @@ def counter_privacy_intro():
     """The Privacy intro's sentence about the website's own counter."""
     if not goatcounter_code():
         return ""
-    return (" This website, not the console, counts visits to its pages and "
-            "tabs, and download clicks, with %s: no cookies, and nothing about who you "
-            "are." % counter_names())
+    return (" This website, not the console, counts visits, what is clicked, which "
+            "parts are read and for how long, with %s. It sets no cookies and does "
+            "not ask who you are." % counter_names())
 
 
 def counter_page_requests():
@@ -1290,9 +1368,9 @@ def counter_page_requests():
         return ("Those two are the only requests this page makes on load "
                 "&mdash; no analytics, no ad trackers, no cookies, no fonts "
                 "from anybody else.")
-    return ("Besides those two, visits, which tab is opened and clicks on the "
-            "download and install links are counted with %s, with nothing personal "
-            "&mdash; no ad trackers, no cookies, no fonts from anybody else."
+    return ("Besides those two, this website counts visits, the tabs, links and "
+            "buttons that are pressed, which parts are read and for how long, with "
+            "%s. There are no ad trackers, no cookies and no fonts from anybody else."
             % counter_names())
 
 

@@ -1,6 +1,6 @@
 # The screens, page 7 of 10
 
-[&larr; Back](04-06-nearby-more.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-08-lock-now.md)
+[&larr; Back](04-06-nearby-more.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-08-lock-now.md)
 
 <!-- page -->
 
@@ -113,7 +113,7 @@ setting it is global and admin-writable only.
 
 ---
 
-[&larr; Back](04-06-nearby-more.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-08-lock-now.md)
+[&larr; Back](04-06-nearby-more.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-08-lock-now.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

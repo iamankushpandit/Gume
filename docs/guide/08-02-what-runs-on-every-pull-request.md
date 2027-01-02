@@ -1,6 +1,6 @@
 # Checks and releases, page 2 of 3
 
-[&larr; Back](08-01-from-a-pull-request-to-a-release.md) &middot; [Checks and releases](08-releases.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](08-03-the-card-images-and-a-release.md)
+[&larr; Back](08-01-from-a-pull-request-to-a-release.md) &middot; [Checks and releases](08-releases.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](08-03-the-card-images-and-a-release.md)
 
 <!-- page -->
 
@@ -104,7 +104,7 @@
 
 ---
 
-[&larr; Back](08-01-from-a-pull-request-to-a-release.md) &middot; [Checks and releases](08-releases.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](08-03-the-card-images-and-a-release.md)
+[&larr; Back](08-01-from-a-pull-request-to-a-release.md) &middot; [Checks and releases](08-releases.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](08-03-the-card-images-and-a-release.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

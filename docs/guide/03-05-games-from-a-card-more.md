@@ -1,6 +1,6 @@
 # How it plays, page 5 of 7
 
-[&larr; Back](03-04-games-from-a-card.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](03-06-putting-a-game-on-a-card.md)
+[&larr; Back](03-04-games-from-a-card.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](03-06-putting-a-game-on-a-card.md)
 
 <!-- page -->
 
@@ -87,7 +87,7 @@ update check waits until the card game is closed.
 
 ---
 
-[&larr; Back](03-04-games-from-a-card.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](03-06-putting-a-game-on-a-card.md)
+[&larr; Back](03-04-games-from-a-card.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](03-06-putting-a-game-on-a-card.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

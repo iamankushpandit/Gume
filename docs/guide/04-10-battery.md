@@ -1,6 +1,6 @@
 # The screens, page 10 of 10
 
-[&larr; Back](04-09-scores.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](05-educators.md)
+[&larr; Back](04-09-scores.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](05-educators.md)
 
 <!-- page -->
 
@@ -88,7 +88,7 @@ next boot.
 
 ---
 
-[&larr; Back](04-09-scores.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](05-educators.md)
+[&larr; Back](04-09-scores.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](05-educators.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

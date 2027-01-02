@@ -1,6 +1,6 @@
 # The screens, page 8 of 10
 
-[&larr; Back](04-07-screen-saver-and-sleep.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-09-scores.md)
+[&larr; Back](04-07-screen-saver-and-sleep.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-09-scores.md)
 
 <!-- page -->
 
@@ -92,7 +92,7 @@ of the screen does not blink.
 
 ---
 
-[&larr; Back](04-07-screen-saver-and-sleep.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-09-scores.md)
+[&larr; Back](04-07-screen-saver-and-sleep.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-09-scores.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

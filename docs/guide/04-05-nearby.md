@@ -1,6 +1,6 @@
 # The screens, page 5 of 10
 
-[&larr; Back](04-04-the-admin-profile.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-06-nearby-more.md)
+[&larr; Back](04-04-the-admin-profile.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-06-nearby-more.md)
 
 <!-- page -->
 
@@ -67,7 +67,7 @@ every player sees it, on every panel.
 
 ---
 
-[&larr; Back](04-04-the-admin-profile.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-06-nearby-more.md)
+[&larr; Back](04-04-the-admin-profile.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-06-nearby-more.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

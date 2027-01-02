@@ -1,6 +1,6 @@
 # The code, page 2 of 4
 
-[&larr; Back](09-01-include-and-the-engine-and-games-in-src.md) &middot; [The code](09-code.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](09-03-the-hardware-layer-the-screens-and-the-pc-build.md)
+[&larr; Back](09-01-include-and-the-engine-and-games-in-src.md) &middot; [The code](09-code.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](09-03-the-hardware-layer-the-screens-and-the-pc-build.md)
 
 <!-- page, the listing goes on -->
 
@@ -93,7 +93,7 @@
 
 ---
 
-[&larr; Back](09-01-include-and-the-engine-and-games-in-src.md) &middot; [The code](09-code.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](09-03-the-hardware-layer-the-screens-and-the-pc-build.md)
+[&larr; Back](09-01-include-and-the-engine-and-games-in-src.md) &middot; [The code](09-code.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](09-03-the-hardware-layer-the-screens-and-the-pc-build.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

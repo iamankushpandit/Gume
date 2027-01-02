@@ -1,6 +1,6 @@
 # How it plays
 
-*Chapter 3 of the Braino! guide.* [&larr; The games](02-games.md) &middot; [Contents](../../README.md#the-guide) &middot; [The screens &rarr;](04-screens.md)
+[&larr; The games](02-games.md) &middot; [Index](../../README.md#index) &middot; [The screens &rarr;](04-screens.md)
 
 | Page | What is in it |
 |---|---|
@@ -14,7 +14,7 @@
 
 ---
 
-[&larr; The games](02-games.md) &middot; [Contents](../../README.md#the-guide) &middot; [The screens &rarr;](04-screens.md)
+[&larr; The games](02-games.md) &middot; [Index](../../README.md#index) &middot; [The screens &rarr;](04-screens.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

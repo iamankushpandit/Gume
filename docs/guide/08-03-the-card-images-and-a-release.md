@@ -1,6 +1,6 @@
 # Checks and releases, page 3 of 3
 
-[&larr; Back](08-02-what-runs-on-every-pull-request.md) &middot; [Checks and releases](08-releases.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](09-code.md)
+[&larr; Back](08-02-what-runs-on-every-pull-request.md) &middot; [Checks and releases](08-releases.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](09-code.md)
 
 <!-- page -->
 
@@ -101,7 +101,7 @@ game opened fifty times, beside the figures of the last version.
 
 ---
 
-[&larr; Back](08-02-what-runs-on-every-pull-request.md) &middot; [Checks and releases](08-releases.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](09-code.md)
+[&larr; Back](08-02-what-runs-on-every-pull-request.md) &middot; [Checks and releases](08-releases.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](09-code.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

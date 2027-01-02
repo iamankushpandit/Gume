@@ -1,6 +1,6 @@
 # The code, page 3 of 4
 
-[&larr; Back](09-02-games-from-a-card-and-the-hardware-layer.md) &middot; [The code](09-code.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](09-04-android-the-tools-the-site-and-the-documents.md)
+[&larr; Back](09-02-games-from-a-card-and-the-hardware-layer.md) &middot; [The code](09-code.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](09-04-android-the-tools-the-site-and-the-documents.md)
 
 <!-- page, the listing goes on -->
 
@@ -102,7 +102,7 @@
 
 ---
 
-[&larr; Back](09-02-games-from-a-card-and-the-hardware-layer.md) &middot; [The code](09-code.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](09-04-android-the-tools-the-site-and-the-documents.md)
+[&larr; Back](09-02-games-from-a-card-and-the-hardware-layer.md) &middot; [The code](09-code.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](09-04-android-the-tools-the-site-and-the-documents.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

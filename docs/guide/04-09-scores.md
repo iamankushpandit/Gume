@@ -1,6 +1,6 @@
 # The screens, page 9 of 10
 
-[&larr; Back](04-08-lock-now.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-10-battery.md)
+[&larr; Back](04-08-lock-now.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-10-battery.md)
 
 <!-- page -->
 
@@ -112,7 +112,7 @@ Five more screens, all of them ordinary `Game` subclasses like everything else:
 
 ---
 
-[&larr; Back](04-08-lock-now.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-10-battery.md)
+[&larr; Back](04-08-lock-now.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-10-battery.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

@@ -1,6 +1,6 @@
 # Privacy, page 2 of 5
 
-[&larr; Back](06-01-what-the-two-radios-do.md) &middot; [Privacy](06-privacy.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](06-03-android.md)
+[&larr; Back](06-01-what-the-two-radios-do.md) &middot; [Privacy](06-privacy.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](06-03-android.md)
 
 <!-- page -->
 
@@ -111,7 +111,7 @@ cannot point you somewhere else.
 
 ---
 
-[&larr; Back](06-01-what-the-two-radios-do.md) &middot; [Privacy](06-privacy.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](06-03-android.md)
+[&larr; Back](06-01-what-the-two-radios-do.md) &middot; [Privacy](06-privacy.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](06-03-android.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

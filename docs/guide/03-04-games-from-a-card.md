@@ -1,6 +1,6 @@
 # How it plays, page 4 of 7
 
-[&larr; Back](03-03-phones-as-remotes-more.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](03-05-games-from-a-card-more.md)
+[&larr; Back](03-03-phones-as-remotes-more.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](03-05-games-from-a-card-more.md)
 
 <!-- page -->
 
@@ -74,7 +74,7 @@ else made, from a microSD card, with nothing installed and no restart:
 
 ---
 
-[&larr; Back](03-03-phones-as-remotes-more.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](03-05-games-from-a-card-more.md)
+[&larr; Back](03-03-phones-as-remotes-more.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](03-05-games-from-a-card-more.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->
