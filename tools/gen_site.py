@@ -1229,7 +1229,9 @@ def counter_script():
 
 
 # What every page counts besides visits, on the website only: each link and
-# button pressed (a star under click-star-<where>), each choice made in a list,
+# button pressed (a link that asks for a star under click-star-<where>, any
+# other link to the repository under click-repo-<where>; whether a star was
+# given only GitHub knows), each choice made in a list,
 # which headings are read (read-<page>-<part>), and how long the page is in use
 # (time-<page>-10s, -1m, -3m, -10m). GoatCounter and Umami get the same names. The
 # named download, install and tab counts stay as they are: GoatCounter's own
@@ -1283,7 +1285,7 @@ ALSO_COUNT = r"""<script>
     if (named) { window.alsoCount(named); return; }
     if (node.getAttribute('role') === 'tab') { return; }
     if (/^https:\/\/github\.com\/[^\/]+\/Gume\/?$/.test(node.href || '')) {
-      count('click-star-' + where(node));
+      count((/\bstar\b/i.test(node.textContent + ' ' + node.getAttribute('aria-label')) ? 'click-star-' : 'click-repo-') + where(node));
       return;
     }
     var picture = node.querySelector('img');
