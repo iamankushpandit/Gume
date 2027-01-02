@@ -8,8 +8,9 @@
 // offered. See LICENSE and NOTICE.md.
 
 /* The guest side of Braino's WebAssembly host API: everything a game from a
- * card may call. It is API 1 (`api = 1` in a game's game.txt, checked
- * against src/wasm/CardGame.h), and it is what every console that plays
+ * card may call. It is API 3; a game's game.txt says the lowest it needs
+ * (`api = 1` for one that uses nothing newer, checked against
+ * src/wasm/CardGame.h), and it is what every console that plays
  * card games offers: every ESP32 product image, the Linux card images and
  * the Android build. A call is added under a new API number; none is
  * taken away or changed. wasm/tapsquare/ is a whole game written against
@@ -53,7 +54,7 @@
  *
  * Colours are RGB565. Pixel buffers (blit, sprite) are RGB565 in the app's
  * linear memory, little-endian, 2-byte aligned; the console reads them in
- * place, never copies them, and checks every pointer against the memory.
+ * place or a few at a time, and checks every pointer against the memory.
  *
  * The console's pacing is its own: frame() is called at most every 20 ms
  * (50 Hz), from the same loop that runs every other screen. */
@@ -247,6 +248,46 @@ BRAINO_IMPORT("near_away_ms") int32_t braino_near_away_ms(const char* id);
 BRAINO_IMPORT("near_self")    int32_t braino_near_self(char* out);
 BRAINO_IMPORT("near_fresh_session") int32_t braino_near_fresh_session(int32_t low_bits,
                                                                       int32_t low_bit_count);
+
+/* ---- API 3 ------------------------------------------------------------- */
+
+/* A picture packed with the game, by its number, in the w by h pixels at
+ * (x, y): one made exactly that size, or a drawing, which is made any size on
+ * a ground of the colour `ground`. Its pixels never pass through the game, so
+ * it takes none of the game's memory. 480 by 480 at the most.
+ *
+ * Returns 1 when it is there. Otherwise the console has filled the place
+ * itself, with a frame and "Picture not found" in the player's language, and
+ * the game only has to go on -- a quiz with another question: 0 when it has no
+ * picture of that number and size, -1 when it is damaged, -2 when there is no
+ * memory for it just now.
+ *
+ * A game.wasm has no pictures of this kind: there the answer is always 0, with
+ * "Picture not found" in the place. */
+BRAINO_IMPORT("picture")      int32_t braino_picture(int32_t number, int32_t x, int32_t y, int32_t w,
+                                                     int32_t h, int32_t ground);
+
+/* Shapes the console fills, many in one call: far quicker than working out
+ * their rows in the game. 4096 at most, and one call paints at most about
+ * four times the app's area. */
+typedef struct {
+    int16_t x, y, w, h;
+    uint16_t colour;
+    uint16_t kind;      /* BRAINO_SHAPE_*; one it does not know draws nothing */
+} braino_shape;
+
+enum {
+    BRAINO_SHAPE_RECT = 0,
+    BRAINO_SHAPE_CLIP = 1,        /* draws nothing: those after it stay inside this rectangle */
+    BRAINO_SHAPE_LINE = 2,        /* from x, y to the point w, h */
+    BRAINO_SHAPE_WIDE = 3,        /* the same, two pixels wide */
+    BRAINO_SHAPE_WIDE_DOWN = 4,   /* and two pixels high as well */
+    BRAINO_SHAPE_DISC = 5,        /* its middle x, y; its radius w */
+    BRAINO_SHAPE_RING = 6,        /* and the radius of its hole h */
+    BRAINO_SHAPE_FRAME = 7,       /* a rectangle's edge, one pixel */
+    BRAINO_SHAPE_TRIANGLE = 8     /* x, y; w, h; and the next entry's x, y, which draws nothing itself */
+};
+BRAINO_IMPORT("fill_shapes")  void braino_fill_shapes(const braino_shape* shapes, int32_t count);
 
 static inline int32_t braino_strlen(const char* s) {
     int32_t n = 0;

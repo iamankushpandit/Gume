@@ -32,6 +32,7 @@
   <img src="../../docs/screens/expansions.png" width="280" alt="Expansions as the administrator sees it: the card's games, each with Plays here in green, Not here in red or Waiting in yellow, with Not signed by Braino under its name, and Prev and Next under the list">
   <img src="../../docs/screens/give-card-game.png" width="280" alt="Profiles asks before Tap Square is given: not signed by Braino, give it only if you trust where it came from, it may not run well on this console, at your own risk; Not now and Give it">
   <img src="../../docs/screens/about-cards.png" width="280" alt="About's page on games from a card: somebody else's program, run shut in; how many are in; on a board, that Wi-Fi is off while one is open; what it cannot reach">
+  <img src="../../docs/screens/card-no-picture.png" width="280" alt="A game from a card whose picture could not be had: in its place a frame with a small torn picture and the words Picture not found, and the game goes on">
 </p>
 
 | Console | Where its card games come from | When it looks |

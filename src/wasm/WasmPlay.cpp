@@ -7,7 +7,7 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
-/* The other half of the spike's host API: what the console's own games are
+/* The other half of what a card game may call: what the console's own games are
  * given through AppContext besides drawing -- storage, scores, sound, the
  * light, randomness, the battery, and nearby play -- offered to an app loaded
  * from the card in the same shapes. wasm/braino.h declares it as an app sees
@@ -34,8 +34,7 @@
  *     masked value is a move the app did not mean.
  *   - Sound is the console's vocabulary through playSound(), so Mute holds;
  *     the find bell and the boot phrase are not an app's to play.
- *
- * SPIKE (GUME_CARD_GAMES only). */
+ */
 
 #if GUME_CARD_GAMES
 
@@ -43,10 +42,9 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "wasm3.h"
-
 #include "engine/Game.h"
 #include "hal/Sound.h"
+#include "wasm/CardCalls.h"
 #include "wasm/CardFiles.h"
 #include "wasm/CardGame.h"
 #include "wasm/CardSaves.h"
@@ -58,6 +56,8 @@
 #include "../../wasm/braino.h"
 
 namespace WasmRun {
+
+using CardCalls::Guest;
 
 uint16_t appKeyOf(const char* name) {
     uint32_t h = 2166136261u;
@@ -147,7 +147,8 @@ struct GuestTurn {
 };
 static_assert(sizeof(GuestTurn) == 8, "braino_turn is 8 bytes in wasm/braino.h");
 
-void toGuest(const NearbySeat& s, GuestSeat& g) {
+void toGuest(Guest& game, const NearbySeat& s, uint32_t out) {
+    GuestSeat g;
     memcpy(g.id, s.deviceId, 4);
     memcpy(g.partner, s.partner, 4);
     g.silentMs = s.silentMs;
@@ -156,9 +157,11 @@ void toGuest(const NearbySeat& s, GuestSeat& g) {
               (s.inGame ? 8 : 0) | (s.withUs ? 16 : 0) | (s.asking ? 32 : 0) |
               (s.sameApp ? 64 : 0);
     g.pad[0] = g.pad[1] = 0;
+    game.write(out, &g, sizeof(g));
 }
 
-void toGuest(const NearbyTurn& t, GuestTurn& g) {
+void toGuest(Guest& game, const NearbyTurn& t, uint32_t out) {
+    GuestTurn g;
     g.session = t.session;
     g.ply = t.ply;
     g.from = t.ended ? 0 : t.from;
@@ -166,11 +169,17 @@ void toGuest(const NearbyTurn& t, GuestTurn& g) {
     g.ack = t.ack;
     g.ended = t.ended ? 1 : 0;
     g.pad[0] = g.pad[1] = 0;
+    game.write(out, &g, sizeof(g));
 }
 
-/* A four-character tag from the app's memory, as the console's calls take
- * it: four hex digits and a NUL. Anything else is no tag at all. */
-bool tagFrom(const char* s, char (&out)[5]) {
+/* A four-character tag from the game, as the console's calls take it: four
+ * hex digits and a NUL. Anything else is no tag at all. */
+bool tagFrom(Guest& g, uint32_t at, char (&out)[5]) {
+    char s[4];
+    if (!g.read(at, s, sizeof(s))) {
+        g.outside();
+        return false;
+    }
     for (int i = 0; i < 4; ++i) {
         const char c = s[i];
         if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f'))) return false;
@@ -180,21 +189,22 @@ bool tagFrom(const char* s, char (&out)[5]) {
     return true;
 }
 
+}  // namespace
+
 /* ---- the game's data files --------------------------------------------- */
 
-m3ApiRawFunction(h_file_read) {
-    m3ApiReturnType(int32_t);
-    m3ApiGetArg(int32_t, file);
-    m3ApiGetArg(int32_t, at);
-    m3ApiGetArgMem(void*, dst);
-    m3ApiGetArg(int32_t, len);
+CARD_CALL(file_read) {
+    int32_t file = a[0];
+    int32_t at = a[1];
+    const uint32_t dst = static_cast<uint32_t>(a[2]);
+    int32_t len = a[3];
     if (run.files == 0 && !run.saidNoFiles) {
         run.saidNoFiles = true;
         logLine("file_read: this game.wasm names no data files (tools/game_maker/card.py files)");
     }
-    if (file < 1 || file > run.files || at < 0 || len <= 0 || len > CardFiles::PIECE_MAX) m3ApiReturn(-1);
-    m3ApiCheckMem(dst, static_cast<uint32_t>(len));
-    p.ptr = dst;
+    if (file < 1 || file > run.files || at < 0 || len <= 0 || len > CardFiles::PIECE_MAX) return -1;
+    p.ptr = g.memory(dst, static_cast<uint32_t>(len));
+    if (!p.ptr) return g.outside();
     p.a = file;
     p.b = at;
     p.c = len;
@@ -202,102 +212,96 @@ m3ApiRawFunction(h_file_read) {
         p.result = WasmFiles::dataRead(appName, static_cast<uint8_t>(p.a), static_cast<uint32_t>(p.b),
                                        static_cast<uint8_t*>(p.ptr), static_cast<uint32_t>(p.c));
     });
-    m3ApiReturn(p.result);
+    return p.result;
 }
 
 /* ---- storage --------------------------------------------------------- */
 
-m3ApiRawFunction(h_store_load) {
-    m3ApiReturnType(int32_t);
-    m3ApiGetArg(int32_t, slot);
-    m3ApiGetArgMem(void*, dst);
-    m3ApiGetArg(int32_t, len);
-    if (slot < 0 || slot >= BLOB_SLOTS || len <= 0 || len > BLOB_MAX) m3ApiReturn(0);
-    m3ApiCheckMem(dst, static_cast<uint32_t>(len));
-    p.ptr = dst;
+namespace {
+
+/* Reads the kept thing `what` into the game, or nothing but zeroes. */
+int32_t loadKept(Guest& g, char what, int32_t slot, uint32_t dst, int32_t len) {
+    if (len <= 0 || len > BLOB_MAX) return 0;
+    p.ptr = g.memory(dst, static_cast<uint32_t>(len));
+    if (!p.ptr) return g.outside();
     p.a = len;
     p.b = slot;
-    if (cardFile(static_cast<char>('0' + slot))) {
-        cardWork([] { cardLoad(); });
-    } else {
-        memset(dst, 0, static_cast<size_t>(len));
-    }
-    m3ApiReturn(len);
+    if (cardFile(what)) cardWork([] { cardLoad(); });
+    else memset(p.ptr, 0, static_cast<size_t>(len));
+    return len;
 }
 
-m3ApiRawFunction(h_store_save) {
-    m3ApiGetArg(int32_t, slot);
-    m3ApiGetArgMem(const void*, src);
-    m3ApiGetArg(int32_t, len);
-    if (slot < 0 || slot >= BLOB_SLOTS || len <= 0 || len > BLOB_MAX) m3ApiSuccess();
-    m3ApiCheckMem(src, static_cast<uint32_t>(len));
-    p.ptr = const_cast<void*>(src);
+/* What is saved from a game's fixed data has to be brought together first.
+ * Apart, so that only this pays for the room. */
+__attribute__((noinline)) int32_t saveCopied(Guest& g, uint32_t src, int32_t len) {
+    uint8_t copy[BLOB_MAX];
+    if (!g.read(src, copy, static_cast<uint32_t>(len))) return g.outside();
+    p.ptr = copy;
     p.a = len;
+    cardWork([] { cardSave(); });
+    return 0;
+}
+
+int32_t saveKept(Guest& g, char what, int32_t slot, uint32_t src, int32_t len) {
+    if (len <= 0 || len > BLOB_MAX) return 0;
     p.b = slot;
-    if (cardFile(static_cast<char>('0' + slot))) cardWork([] { cardSave(); });
-    m3ApiSuccess();
+    if (!cardFile(what)) return 0;
+    p.ptr = g.memory(src, static_cast<uint32_t>(len));
+    if (!p.ptr) return saveCopied(g, src, len);
+    p.a = len;
+    cardWork([] { cardSave(); });
+    return 0;
+}
+
+}  // namespace
+
+CARD_CALL(store_load) {
+    if (a[0] < 0 || a[0] >= BLOB_SLOTS) return 0;
+    return loadKept(g, static_cast<char>('0' + a[0]), a[0], static_cast<uint32_t>(a[1]), a[2]);
+}
+
+CARD_CALL(store_save) {
+    if (a[0] < 0 || a[0] >= BLOB_SLOTS) return 0;
+    return saveKept(g, static_cast<char>('0' + a[0]), a[0], static_cast<uint32_t>(a[1]), a[2]);
 }
 
 /* The console's slot: a game across consoles belongs to the console, not
  * the player (CLAUDE.md, "A game across consoles belongs to the console"),
  * and is the one thing kept for Guest. One slot an app. */
-m3ApiRawFunction(h_console_load) {
-    m3ApiReturnType(int32_t);
-    m3ApiGetArgMem(void*, dst);
-    m3ApiGetArg(int32_t, len);
-    if (len <= 0 || len > BLOB_MAX) m3ApiReturn(0);
-    m3ApiCheckMem(dst, static_cast<uint32_t>(len));
-    p.ptr = dst;
-    p.a = len;
-    p.b = CONSOLE_SLOT;
-    if (cardFile('c')) {
-        cardWork([] { cardLoad(); });
-    } else {
-        memset(dst, 0, static_cast<size_t>(len));
-    }
-    m3ApiReturn(len);
+CARD_CALL(console_load) {
+    return loadKept(g, 'c', CONSOLE_SLOT, static_cast<uint32_t>(a[0]), a[1]);
 }
 
-m3ApiRawFunction(h_console_save) {
-    m3ApiGetArgMem(const void*, src);
-    m3ApiGetArg(int32_t, len);
-    if (len <= 0 || len > BLOB_MAX) m3ApiSuccess();
-    m3ApiCheckMem(src, static_cast<uint32_t>(len));
-    p.ptr = const_cast<void*>(src);
-    p.a = len;
-    p.b = CONSOLE_SLOT;
-    if (cardFile('c')) cardWork([] { cardSave(); });
-    m3ApiSuccess();
+CARD_CALL(console_save) {
+    return saveKept(g, 'c', CONSOLE_SLOT, static_cast<uint32_t>(a[0]), a[1]);
 }
 
-m3ApiRawFunction(h_console_clear) {
+CARD_CALL(console_clear) {
     /* An empty file is a cleared one: cardLoad() reads it as zeroes. */
     static const uint8_t none = 0;
     p.ptr = const_cast<uint8_t*>(&none);
     p.a = 0;
     p.b = CONSOLE_SLOT;
     if (cardFile('c')) cardWork([] { cardSave(); });
-    m3ApiSuccess();
+    return 0;
 }
 
 /* One best score an app, the player's own, like a game's AppScoreInfo. The
  * console holds it while the game is open (CardSaves.h), so it is kept where
  * the game leaves no room to open the card too. */
-m3ApiRawFunction(h_score_get) {
-    m3ApiReturnType(int32_t);
+CARD_CALL(score_get) {
     p.result = 0;
     if (cardFile('s')) {
         if (!run.best.known) cardWork([] { bestFromCard(); });
         p.result = static_cast<int32_t>(run.best.value);
     }
-    m3ApiReturn(p.result);
+    return p.result;
 }
 
-m3ApiRawFunction(h_score_best) {
-    m3ApiReturnType(int32_t);
-    m3ApiGetArg(int32_t, value);
-    m3ApiGetArg(int32_t, lowerIsBetter);
-    if (value < 0) m3ApiReturn(0);
+CARD_CALL(score_best) {
+    int32_t value = a[0];
+    int32_t lowerIsBetter = a[1];
+    if (value < 0) return 0;
     p.result = 0;
     if (cardFile('s')) {
         if (!run.best.known) cardWork([] { bestFromCard(); });
@@ -306,7 +310,7 @@ m3ApiRawFunction(h_score_best) {
             cardWork([] { bestToCard(); });
         }
     }
-    m3ApiReturn(p.result);
+    return p.result;
 }
 
 /* ---- sound, light, chance, battery ------------------------------------ */
@@ -325,107 +329,96 @@ static_assert(BRAINO_VICTORY == static_cast<int>(Sound::Victory), "braino.h: BRA
 static_assert(BRAINO_GAME_OVER == static_cast<int>(Sound::GameOver), "braino.h: BRAINO_GAME_OVER is not Sound::GameOver");
 static_assert(BRAINO_YOUR_TURN == static_cast<int>(Sound::YourTurn), "braino.h: BRAINO_YOUR_TURN is not Sound::YourTurn");
 
-m3ApiRawFunction(h_sound) {
-    m3ApiGetArg(int32_t, cue);
+CARD_CALL(sound) {
+    int32_t cue = a[0];
     /* Everything up to the held note; not the find bell, which means "this
      * console is being looked for", and not the boot phrase. */
-    if (cue < 0 || cue > static_cast<int32_t>(Sound::NoteHold)) m3ApiSuccess();
+    if (cue < 0 || cue > static_cast<int32_t>(Sound::NoteHold)) return 0;
     p.a = cue;
     WasmStack::onConsole([] { run.host->playSound(static_cast<Sound>(p.a)); });
-    m3ApiSuccess();
+    return 0;
 }
 
-m3ApiRawFunction(h_light) {
-    m3ApiGetArg(int32_t, rgb);
-    m3ApiGetArg(int32_t, ms);
+CARD_CALL(light) {
+    int32_t rgb = a[0];
+    int32_t ms = a[1];
     /* A pulse, never a strobe a game holds on: two seconds at most. */
-    if (ms <= 0) m3ApiSuccess();
+    if (ms <= 0) return 0;
     p.a = rgb;
     p.b = ms > 2000 ? 2000 : ms;
     WasmStack::onConsole([] {
         run.host->pulseRgb(static_cast<uint8_t>(p.a >> 16), static_cast<uint8_t>(p.a >> 8),
                            static_cast<uint8_t>(p.a), static_cast<uint16_t>(p.b));
     });
-    m3ApiSuccess();
+    return 0;
 }
 
-m3ApiRawFunction(h_random) {
-    m3ApiReturnType(int32_t);
-    m3ApiGetArg(int32_t, below);
-    m3ApiReturn(below > 0 ? static_cast<int32_t>(random(below)) : 0);
+CARD_CALL(random) {
+    int32_t below = a[0];
+    return below > 0 ? static_cast<int32_t>(::random(below)) : 0;
 }
 
-m3ApiRawFunction(h_battery_low) {
-    m3ApiReturnType(int32_t);
-    m3ApiReturn(run.host->batteryLow() ? 1 : 0);
+CARD_CALL(battery_low) {
+    return run.host->batteryLow() ? 1 : 0;
 }
 
 /* ---- nearby play: AppContext's nearby calls, one for one -------------- */
 
-m3ApiRawFunction(h_near_count) {
-    m3ApiReturnType(int32_t);
-    m3ApiReturn(static_cast<int32_t>(run.host->nearbySeatCount()));
+CARD_CALL(near_count) {
+    return static_cast<int32_t>(run.host->nearbySeatCount());
 }
 
-m3ApiRawFunction(h_near_seat) {
-    m3ApiReturnType(int32_t);
-    m3ApiGetArg(int32_t, index);
-    m3ApiGetArgMem(GuestSeat*, out);
-    m3ApiCheckMem(out, sizeof(GuestSeat));
-    if (index < 0 || index > 255) m3ApiReturn(0);
+CARD_CALL(near_seat) {
+    int32_t index = a[0];
+    const uint32_t out = static_cast<uint32_t>(a[1]);
+    if (index < 0 || index > 255) return 0;
     p.a = index;
     WasmStack::onConsole([] { p.result = run.host->nearbySeatAt(static_cast<uint8_t>(p.a), p.seat) ? 1 : 0; });
-    if (p.result) toGuest(p.seat, *out);
-    m3ApiReturn(p.result);
+    if (p.result) toGuest(g, p.seat, out);
+    return p.result;
 }
 
 /* Returns -1 when the invitation could not go out, else 1 when this console
  * moves first -- the service tosses the coin, not the app. */
-m3ApiRawFunction(h_near_invite) {
-    m3ApiReturnType(int32_t);
-    m3ApiGetArgMem(const char*, tag);
-    m3ApiGetArg(int32_t, session);
-    m3ApiCheckMem(tag, 4);
-    if (!tagFrom(tag, p.id) || session < 0 || session > 63) m3ApiReturn(-1);
+CARD_CALL(near_invite) {
+    const uint32_t tag = static_cast<uint32_t>(a[0]);
+    int32_t session = a[1];
+    if (!tagFrom(g, tag, p.id) || session < 0 || session > 63) return -1;
     p.a = session;
     WasmStack::onConsole([] {
         bool first = false;
         p.result = run.host->nearbyInvite(p.id, static_cast<uint8_t>(p.a), first) ? (first ? 1 : 0) : -1;
     });
-    m3ApiReturn(p.result);
+    return p.result;
 }
 
-m3ApiRawFunction(h_near_invite_for_us) {
-    m3ApiReturnType(int32_t);
-    m3ApiGetArgMem(GuestSeat*, out);
-    m3ApiCheckMem(out, sizeof(GuestSeat));
+CARD_CALL(near_invite_for_us) {
+    const uint32_t out = static_cast<uint32_t>(a[0]);
     WasmStack::onConsole([] { p.result = run.host->nearbyInviteForUs(p.seat) ? 1 : 0; });
-    if (p.result) toGuest(p.seat, *out);
-    m3ApiReturn(p.result);
+    if (p.result) toGuest(g, p.seat, out);
+    return p.result;
 }
 
-m3ApiRawFunction(h_near_take_join) {
-    m3ApiReturnType(int32_t);
-    m3ApiGetArgMem(GuestSeat*, out);
-    m3ApiCheckMem(out, sizeof(GuestSeat));
+CARD_CALL(near_take_join) {
+    const uint32_t out = static_cast<uint32_t>(a[0]);
     WasmStack::onConsole([] { p.result = run.host->nearbyTakeJoin(p.seat) ? 1 : 0; });
-    if (p.result) toGuest(p.seat, *out);
-    m3ApiReturn(p.result);
+    if (p.result) toGuest(g, p.seat, out);
+    return p.result;
 }
 
 /* The packed move's widths (docs/BLE_BEACON_SPEC.md): session 6 bits, ply
  * 7, from 6, to 6, ack 7. 63 to 63 is the service's "I am stopping", which an
  * app says with near_end(), never by a move; 0 to 0 is the presence every
  * game answers an invitation with, and is allowed. */
-m3ApiRawFunction(h_near_publish) {
-    m3ApiGetArg(int32_t, session);
-    m3ApiGetArg(int32_t, ply);
-    m3ApiGetArg(int32_t, from);
-    m3ApiGetArg(int32_t, to);
-    m3ApiGetArg(int32_t, ack);
+CARD_CALL(near_publish) {
+    int32_t session = a[0];
+    int32_t ply = a[1];
+    int32_t from = a[2];
+    int32_t to = a[3];
+    int32_t ack = a[4];
     if (session < 0 || session > 63 || ply < 0 || ply > 127 || from < 0 || from > 63 || to < 0 ||
         to > 63 || ack < 0 || ack > 127 || (from == 63 && to == 63)) {
-        m3ApiTrap("a move out of range");
+        return g.stop("a move out of range");
     }
     p.a = session; p.b = ply; p.c = from; p.d = to; p.e = ack;
     WasmStack::onConsole([] {
@@ -433,97 +426,85 @@ m3ApiRawFunction(h_near_publish) {
                                 static_cast<uint8_t>(p.c), static_cast<uint8_t>(p.d),
                                 static_cast<uint8_t>(p.e));
     });
-    m3ApiSuccess();
+    return 0;
 }
 
-m3ApiRawFunction(h_near_end) {
-    m3ApiGetArg(int32_t, session);
-    m3ApiGetArg(int32_t, ply);
-    m3ApiGetArg(int32_t, ack);
+CARD_CALL(near_end) {
+    int32_t session = a[0];
+    int32_t ply = a[1];
+    int32_t ack = a[2];
     if (session < 0 || session > 63 || ply < 0 || ply > 127 || ack < 0 || ack > 127) {
-        m3ApiTrap("an ending out of range");
+        return g.stop("an ending out of range");
     }
     p.a = session; p.b = ply; p.c = ack;
     WasmStack::onConsole([] {
         run.host->nearbyEnd(static_cast<uint8_t>(p.a), static_cast<uint8_t>(p.b), static_cast<uint8_t>(p.c));
     });
-    m3ApiSuccess();
+    return 0;
 }
 
-m3ApiRawFunction(h_near_stop) {
+CARD_CALL(near_stop) {
     WasmStack::onConsole([] { run.host->nearbyStop(); });
-    m3ApiSuccess();
+    return 0;
 }
 
-m3ApiRawFunction(h_near_stop_later) {
+CARD_CALL(near_stop_later) {
     WasmStack::onConsole([] { run.host->nearbyStopLater(); });
-    m3ApiSuccess();
+    return 0;
 }
 
-m3ApiRawFunction(h_near_turn_from) {
-    m3ApiReturnType(int32_t);
-    m3ApiGetArgMem(const char*, tag);
-    m3ApiGetArg(int32_t, session);
-    m3ApiGetArgMem(GuestTurn*, out);
-    m3ApiCheckMem(tag, 4);
-    m3ApiCheckMem(out, sizeof(GuestTurn));
-    if (!tagFrom(tag, p.id) || session < 0 || session > 63) m3ApiReturn(0);
+CARD_CALL(near_turn_from) {
+    const uint32_t tag = static_cast<uint32_t>(a[0]);
+    int32_t session = a[1];
+    const uint32_t out = static_cast<uint32_t>(a[2]);
+    if (!tagFrom(g, tag, p.id) || session < 0 || session > 63) return 0;
     p.a = session;
     WasmStack::onConsole([] { p.result = run.host->nearbyTurnFrom(p.id, static_cast<uint8_t>(p.a), p.turn) ? 1 : 0; });
-    if (p.result) toGuest(p.turn, *out);
-    m3ApiReturn(p.result);
+    if (p.result) toGuest(g, p.turn, out);
+    return p.result;
 }
 
-m3ApiRawFunction(h_near_silent_ms) {
-    m3ApiReturnType(int32_t);
-    m3ApiGetArgMem(const char*, tag);
-    m3ApiCheckMem(tag, 4);
-    if (!tagFrom(tag, p.id)) m3ApiReturn(-1);
+CARD_CALL(near_silent_ms) {
+    const uint32_t tag = static_cast<uint32_t>(a[0]);
+    if (!tagFrom(g, tag, p.id)) return -1;
     WasmStack::onConsole([] { p.result = static_cast<int32_t>(run.host->nearbyPeerSilentMs(p.id)); });
-    m3ApiReturn(p.result);
+    return p.result;
 }
 
-m3ApiRawFunction(h_near_away_ms) {
-    m3ApiReturnType(int32_t);
-    m3ApiGetArgMem(const char*, tag);
-    m3ApiCheckMem(tag, 4);
-    if (!tagFrom(tag, p.id)) m3ApiReturn(-1);
+CARD_CALL(near_away_ms) {
+    const uint32_t tag = static_cast<uint32_t>(a[0]);
+    if (!tagFrom(g, tag, p.id)) return -1;
     WasmStack::onConsole([] { p.result = static_cast<int32_t>(run.host->nearbyPeerAwayMs(p.id)); });
-    m3ApiReturn(p.result);
+    return p.result;
 }
 
 /* This console's own tag, which every console in range already hears. */
-m3ApiRawFunction(h_near_self) {
-    m3ApiReturnType(int32_t);
-    m3ApiGetArgMem(char*, out);
-    m3ApiCheckMem(out, 4);
+CARD_CALL(near_self) {
+    const uint32_t out = static_cast<uint32_t>(a[0]);
     const char* self = run.host->nearbySelfId();
-    if (!self || !self[0]) m3ApiReturn(0);
-    memcpy(out, self, 4);
-    m3ApiReturn(1);
+    if (!self || !self[0]) return 0;
+    if (!g.write(out, self, 4)) return g.outside();
+    return 1;
 }
 
-m3ApiRawFunction(h_near_fresh_session) {
-    m3ApiReturnType(int32_t);
-    m3ApiGetArg(int32_t, lowBits);
-    m3ApiGetArg(int32_t, lowBitCount);
-    if (lowBitCount < 0 || lowBitCount > 5) m3ApiReturn(0);
+CARD_CALL(near_fresh_session) {
+    int32_t lowBits = a[0];
+    int32_t lowBitCount = a[1];
+    if (lowBitCount < 0 || lowBitCount > 5) return 0;
     p.a = lowBits;
     p.b = lowBitCount;
     WasmStack::onConsole([] {
         p.result = run.host->nearbyFreshSession(static_cast<uint8_t>(p.a), static_cast<uint8_t>(p.b));
     });
-    m3ApiReturn(p.result);
+    return p.result;
 }
 
-m3ApiRawFunction(h_go_home) {
+CARD_CALL(go_home) {
     /* Asked of the runtime between frames, never inside one: going home ends
      * this screen, which unloads the very runtime the call is in. */
     run.homePending = true;
-    m3ApiSuccess();
+    return 0;
 }
-
-}  // namespace
 
 void readBest() {
     run.slots = CardSaves::Slots();
@@ -542,37 +523,6 @@ void writeBest() {
     }
     run.best.held = false;
 }
-
-const Link PLAY_LINKS[] = {
-    {"file_read", "i(iiii)", &h_file_read},
-    {"store_load", "i(iii)", &h_store_load},
-    {"store_save", "v(iii)", &h_store_save},
-    {"console_load", "i(ii)", &h_console_load},
-    {"console_save", "v(ii)", &h_console_save},
-    {"console_clear", "v()", &h_console_clear},
-    {"score_get", "i()", &h_score_get},
-    {"score_best", "i(ii)", &h_score_best},
-    {"sound", "v(i)", &h_sound},
-    {"light", "v(ii)", &h_light},
-    {"random", "i(i)", &h_random},
-    {"battery_low", "i()", &h_battery_low},
-    {"near_count", "i()", &h_near_count},
-    {"near_seat", "i(ii)", &h_near_seat},
-    {"near_invite", "i(ii)", &h_near_invite},
-    {"near_invite_for_us", "i(i)", &h_near_invite_for_us},
-    {"near_take_join", "i(i)", &h_near_take_join},
-    {"near_publish", "v(iiiii)", &h_near_publish},
-    {"near_end", "v(iii)", &h_near_end},
-    {"near_stop", "v()", &h_near_stop},
-    {"near_stop_later", "v()", &h_near_stop_later},
-    {"near_turn_from", "i(iii)", &h_near_turn_from},
-    {"near_silent_ms", "i(i)", &h_near_silent_ms},
-    {"near_away_ms", "i(i)", &h_near_away_ms},
-    {"near_self", "i(i)", &h_near_self},
-    {"near_fresh_session", "i(ii)", &h_near_fresh_session},
-    {"go_home", "v()", &h_go_home},
-};
-const size_t PLAY_LINK_COUNT = sizeof(PLAY_LINKS) / sizeof(PLAY_LINKS[0]);
 
 }  // namespace WasmRun
 

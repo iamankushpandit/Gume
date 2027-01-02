@@ -7,26 +7,29 @@
 // author, and stay under the same licence with corresponding source
 // offered. See LICENSE and NOTICE.md.
 
-/* The drawing, input, time and log half of the spike's host API (module
- * "braino"), as wasm/braino.h declares it. Split from WasmApp.cpp, unchanged. */
+/* The drawing, input, time and log half of what a card game may call, as
+ * wasm/braino.h declares it. CardCalls.h says how a call is written. */
 
 #if GUME_CARD_GAMES
 
 #include <Arduino.h>
 #include <string.h>
 
-#include "wasm3.h"
-
+#include "ui/Lang.h"
 #include "ui/Renderer.h"
 #include "ui/Ui.h"
+#include "vm/Picture.h"
+#include "vm/Shapes.h"
+#include "wasm/CardCalls.h"
+#include "wasm/NoPicture.h"
 #include "wasm/WasmClip.h"
 #include "wasm/WasmRun.h"
 
 namespace WasmRun {
 
-namespace {
+using CardCalls::Guest;
 
-/* ---- the host API (module "braino") ---------------------------------- */
+namespace {
 
 /* Everything an app draws is clipped to its area, natively, and no call may
  * take long whatever numbers it is given (WasmClip.h says why). Every call
@@ -54,34 +57,33 @@ struct NativeTimer {
     }
 };
 
-m3ApiRawFunction(h_screen_w) {
-    m3ApiReturnType(int32_t);
-    m3ApiReturn(run.aw);
+}  // namespace
+
+CARD_CALL(screen_w) {
+    return run.aw;
 }
 
-m3ApiRawFunction(h_screen_h) {
-    m3ApiReturnType(int32_t);
-    m3ApiReturn(run.ah);
+CARD_CALL(screen_h) {
+    return run.ah;
 }
 
-m3ApiRawFunction(h_millis) {
-    m3ApiReturnType(int32_t);
-    m3ApiReturn(static_cast<int32_t>(millis()));
+CARD_CALL(millis) {
+    return static_cast<int32_t>(millis());
 }
 
-m3ApiRawFunction(h_fill_rect) {
-    m3ApiGetArg(int32_t, x);
-    m3ApiGetArg(int32_t, y);
-    m3ApiGetArg(int32_t, w);
-    m3ApiGetArg(int32_t, h);
-    m3ApiGetArg(int32_t, colour);
-    if (!WasmClip::sane(x, y, w, h)) m3ApiSuccess();
+CARD_CALL(fill_rect) {
+    int32_t x = a[0];
+    int32_t y = a[1];
+    int32_t w = a[2];
+    int32_t h = a[3];
+    int32_t colour = a[4];
+    if (!WasmClip::sane(x, y, w, h)) return 0;
     NativeTimer t;
     if (clipRect(x, y, w, h)) {
         run.gfx->fillRect(run.ox + x, run.oy + y, w, h, static_cast<uint16_t>(colour));
         drew(x, y, w, h, colour);
     }
-    m3ApiSuccess();
+    return 0;
 }
 
 /* SOMETHING TO PRESS: a filled rectangle and its outline, drawn the way
@@ -91,13 +93,13 @@ m3ApiRawFunction(h_fill_rect) {
  * or a phone as well as a finger, and knows nothing of any of them: OK is a
  * press at the rectangle's middle. One wholly inside the area is drawn so;
  * one that crosses the edge is only a clipped fill, and no stop. */
-m3ApiRawFunction(h_button) {
-    m3ApiGetArg(int32_t, x);
-    m3ApiGetArg(int32_t, y);
-    m3ApiGetArg(int32_t, w);
-    m3ApiGetArg(int32_t, h);
-    m3ApiGetArg(int32_t, fill);
-    m3ApiGetArg(int32_t, edge);
+CARD_CALL(button) {
+    int32_t x = a[0];
+    int32_t y = a[1];
+    int32_t w = a[2];
+    int32_t h = a[3];
+    int32_t fill = a[4];
+    int32_t edge = a[5];
     NativeTimer t;
     switch (WasmClip::button(x, y, w, h, run.aw, run.ah)) {
         case WasmClip::Button::Nothing:
@@ -112,8 +114,10 @@ m3ApiRawFunction(h_button) {
             drew(x, y, w, h, fill);
             break;
     }
-    m3ApiSuccess();
+    return 0;
 }
+
+namespace {
 
 struct GuestRect {
     int16_t x, y, w, h;
@@ -121,52 +125,63 @@ struct GuestRect {
 };
 static_assert(sizeof(GuestRect) == 12, "braino_rect is 12 bytes in wasm/braino.h");
 
-m3ApiRawFunction(h_fill_rects) {
-    m3ApiGetArgMem(const GuestRect*, rects);
-    m3ApiGetArg(int32_t, count);
-    if (count < 0 || count > 4096) m3ApiTrap(m3Err_trapOutOfBoundsMemoryAccess);
-    m3ApiCheckMem(rects, static_cast<uint32_t>(count) * sizeof(GuestRect));
+}  // namespace
+
+CARD_CALL(fill_rects) {
+    const uint32_t rects = static_cast<uint32_t>(a[0]);
+    int32_t count = a[1];
+    if (count < 0 || count > 4096) return g.outside();
     NativeTimer t;
     WasmClip::Batch batch(run.aw, run.ah);
-    run.gfx->startWrite();
-    for (int32_t i = 0; i < count; ++i) {
-        /* int16_t fields: always sane(). */
-        int32_t x = rects[i].x, y = rects[i].y, w = rects[i].w, h = rects[i].h;
-        if (!clipRect(x, y, w, h)) continue;
-        if (!batch.take(w, h)) break;
-        run.gfx->fillRect(run.ox + x, run.oy + y, w, h, rects[i].colour);
-        drew(x, y, w, h, rects[i].colour);
+    /* A few at a time, each lot read before the panel is written to: they may
+     * come from the card, which on some boards is on the panel's own bus. */
+    GuestRect some[16];
+    for (int32_t at = 0; at < count; at += 16) {
+        const int32_t n = count - at < 16 ? count - at : 16;
+        if (!g.read(rects + static_cast<uint32_t>(at) * sizeof(GuestRect), some, static_cast<uint32_t>(n) * sizeof(GuestRect)))
+            return g.outside();
+        run.gfx->startWrite();
+        bool more = true;
+        for (int32_t i = 0; i < n && more; ++i) {
+            /* int16_t fields: always sane(). */
+            int32_t x = some[i].x, y = some[i].y, w = some[i].w, h = some[i].h;
+            if (!clipRect(x, y, w, h)) continue;
+            if (!(more = batch.take(w, h))) break;
+            run.gfx->fillRect(run.ox + x, run.oy + y, w, h, some[i].colour);
+            drew(x, y, w, h, some[i].colour);
+        }
+        run.gfx->endWrite();
+        if (!more) break;
     }
-    run.gfx->endWrite();
-    m3ApiSuccess();
+    return 0;
 }
 
-m3ApiRawFunction(h_line) {
-    m3ApiGetArg(int32_t, x0);
-    m3ApiGetArg(int32_t, y0);
-    m3ApiGetArg(int32_t, x1);
-    m3ApiGetArg(int32_t, y1);
-    m3ApiGetArg(int32_t, colour);
-    if (!WasmClip::sane(x0, y0, x1, y1)) m3ApiSuccess();
+CARD_CALL(line) {
+    int32_t x0 = a[0];
+    int32_t y0 = a[1];
+    int32_t x1 = a[2];
+    int32_t y1 = a[3];
+    int32_t colour = a[4];
+    if (!WasmClip::sane(x0, y0, x1, y1)) return 0;
     NativeTimer t;
     /* A line is clipped by the viewport; one far longer than the area is
      * first cut to it, or the driver would walk every pixel of it. */
-    if (!WasmClip::line(x0, y0, x1, y1, run.aw, run.ah)) m3ApiSuccess();
+    if (!WasmClip::line(x0, y0, x1, y1, run.aw, run.ah)) return 0;
     run.gfx->setViewport(run.ox, run.oy, run.aw, run.ah, false);
     run.gfx->drawLine(run.ox + x0, run.oy + y0, run.ox + x1, run.oy + y1, static_cast<uint16_t>(colour));
     run.gfx->resetViewport();
     /* Its two ends: a line's box would say it had painted everything in it. */
     drew(x0, y0, 1, 1, colour);
     drew(x1, y1, 1, 1, colour);
-    m3ApiSuccess();
+    return 0;
 }
 
-m3ApiRawFunction(h_fill_circle) {
-    m3ApiGetArg(int32_t, x);
-    m3ApiGetArg(int32_t, y);
-    m3ApiGetArg(int32_t, r);
-    m3ApiGetArg(int32_t, colour);
-    if (!WasmClip::sane(x, y, r)) m3ApiSuccess();
+CARD_CALL(fill_circle) {
+    int32_t x = a[0];
+    int32_t y = a[1];
+    int32_t r = a[2];
+    int32_t colour = a[3];
+    if (!WasmClip::sane(x, y, r)) return 0;
     NativeTimer t;
     /* A black disc blacks no corner of its box: the square inside it. */
     const int32_t half = static_cast<uint16_t>(colour) == 0 ? r * 7 / 10 : r;
@@ -189,95 +204,200 @@ m3ApiRawFunction(h_fill_circle) {
             }
             break;
     }
-    m3ApiSuccess();
+    return 0;
+}
+
+namespace {
+
+/* `n` pixels of one row, the runs that are not the key. */
+void pushRow(int32_t x, int32_t y, const uint16_t* row, int32_t n, int32_t key) {
+    int32_t i = 0;
+    while (i < n) {
+        while (key >= 0 && i < n && row[i] == static_cast<uint16_t>(key)) ++i;
+        const int32_t from = i;
+        while (i < n && (key < 0 || row[i] != static_cast<uint16_t>(key))) ++i;
+        if (i > from) {
+            run.gfx->setAddrWindow(x + from, y, i - from, 1);
+            run.gfx->pushPixels(const_cast<uint16_t*>(row + from), static_cast<uint32_t>(i - from));
+        }
+    }
 }
 
 /* Pixels go to the panel as they are, one address window for the lot when
  * nothing is clipped or keyed. The window is the panel driver's raw one,
  * which no viewport clips, so WasmClip::image() is the clip: it places the
- * window inside the area and says where in the image it starts. */
-void pushImage(int32_t x, int32_t y, int32_t w, int32_t h, const uint16_t* px, int32_t key) {
+ * window inside the area and says where in the image it starts.
+ *
+ * Those in the game's memory are read in place. Those among its fixed data
+ * may be on the card, so they are fetched a piece of a row at a time, and
+ * never while the panel is being written to. */
+int32_t pushImage(Guest& g, int32_t x, int32_t y, int32_t w, int32_t h, uint32_t px, int32_t key) {
     WasmClip::Window win;
-    if (!WasmClip::image(x, y, w, h, run.aw, run.ah, win)) return;
-    const int32_t cw = win.w, ch = win.h;
-    run.picture.drew(win.x, win.y, cw, ch);
+    if (!WasmClip::image(x, y, w, h, run.aw, run.ah, win)) return 0;
+    const uint8_t* const at = px & 1 ? nullptr : g.memory(px, static_cast<uint32_t>(w) * static_cast<uint32_t>(h) * 2);
     Ui::Renderer* phys = run.gfx;
-    const int32_t baseX = run.ox + win.x;
-    const int32_t baseY = run.oy + win.y;
+    const int32_t baseX = run.ox + win.x, baseY = run.oy + win.y;
     const bool swap = phys->getSwapBytes();
     phys->setSwapBytes(true);
-    phys->startWrite();
-    const uint16_t* row = px + win.skip;
-    if (key < 0 && cw == w) {
-        phys->setAddrWindow(baseX, baseY, cw, ch);
-        phys->pushPixels(const_cast<uint16_t*>(row), static_cast<uint32_t>(cw) * ch);
-    } else {
-        for (int32_t r = 0; r < ch; ++r, row += w) {
-            if (key < 0) {
-                phys->setAddrWindow(baseX, baseY + r, cw, 1);
-                phys->pushPixels(const_cast<uint16_t*>(row), cw);
-                continue;
-            }
-            /* Runs of drawn pixels, the key skipped. */
-            int32_t i = 0;
-            while (i < cw) {
-                while (i < cw && row[i] == static_cast<uint16_t>(key)) ++i;
-                const int32_t from = i;
-                while (i < cw && row[i] != static_cast<uint16_t>(key)) ++i;
-                if (i > from) {
-                    phys->setAddrWindow(baseX + from, baseY + r, i - from, 1);
-                    phys->pushPixels(const_cast<uint16_t*>(row + from), i - from);
-                }
-            }
+    bool all = true;
+    if (at) {
+        const uint16_t* row = reinterpret_cast<const uint16_t*>(at) + win.skip;
+        phys->startWrite();
+        if (key < 0 && win.w == w) {
+            phys->setAddrWindow(baseX, baseY, win.w, win.h);
+            phys->pushPixels(const_cast<uint16_t*>(row), static_cast<uint32_t>(win.w) * win.h);
+        } else {
+            for (int32_t r = 0; r < win.h; ++r, row += w) pushRow(baseX, baseY + r, row, win.w, key);
         }
+        phys->endWrite();
+    } else {
+        uint16_t some[128];
+        for (int32_t r = 0; r < win.h && all; ++r)
+            for (int32_t c = 0; c < win.w && all; c += 128) {
+                const int32_t n = win.w - c < 128 ? win.w - c : 128;
+                const uint32_t from = win.skip + static_cast<uint32_t>(r) * static_cast<uint32_t>(w) + static_cast<uint32_t>(c);
+                all = g.read(px + from * 2, some, static_cast<uint32_t>(n) * 2);
+                if (!all) break;
+                phys->startWrite();
+                pushRow(baseX + c, baseY + r, some, n, key);
+                phys->endWrite();
+            }
     }
-    phys->endWrite();
     phys->setSwapBytes(swap);
+    if (!all) return g.outside();
+    run.picture.drew(win.x, win.y, win.w, win.h);
+    return 0;
 }
 
-m3ApiRawFunction(h_blit) {
-    m3ApiGetArg(int32_t, x);
-    m3ApiGetArg(int32_t, y);
-    m3ApiGetArg(int32_t, w);
-    m3ApiGetArg(int32_t, h);
-    m3ApiGetArgMem(const uint16_t*, px);
-    if (!WasmClip::sane(x, y) || w <= 0 || h <= 0 || w > WasmClip::IMAGE_SIDE_MAX || h > WasmClip::IMAGE_SIDE_MAX)
-        m3ApiSuccess();
-    m3ApiCheckMem(px, static_cast<uint32_t>(w) * h * 2);
+}  // namespace
+
+CARD_CALL(blit) {
     NativeTimer t;
-    pushImage(x, y, w, h, px, -1);
-    m3ApiSuccess();
+    return pushImage(g, a[0], a[1], a[2], a[3], static_cast<uint32_t>(a[4]), -1);
 }
 
-m3ApiRawFunction(h_sprite) {
-    m3ApiGetArg(int32_t, x);
-    m3ApiGetArg(int32_t, y);
-    m3ApiGetArg(int32_t, w);
-    m3ApiGetArg(int32_t, h);
-    m3ApiGetArgMem(const uint16_t*, px);
-    m3ApiGetArg(int32_t, key);
-    if (!WasmClip::sane(x, y) || w <= 0 || h <= 0 || w > WasmClip::IMAGE_SIDE_MAX || h > WasmClip::IMAGE_SIDE_MAX)
-        m3ApiSuccess();
-    m3ApiCheckMem(px, static_cast<uint32_t>(w) * h * 2);
+CARD_CALL(sprite) {
     NativeTimer t;
-    pushImage(x, y, w, h, px, key & 0xFFFF);
-    m3ApiSuccess();
+    return pushImage(g, a[0], a[1], a[2], a[3], static_cast<uint32_t>(a[4]), a[5] & 0xFFFF);
 }
 
-m3ApiRawFunction(h_text) {
-    m3ApiGetArg(int32_t, x);
-    m3ApiGetArg(int32_t, y);
-    m3ApiGetArgMem(const char*, s);
-    m3ApiGetArg(int32_t, len);
-    m3ApiGetArg(int32_t, font);
-    m3ApiGetArg(int32_t, fg);
-    m3ApiGetArg(int32_t, bg);
-    if (len < 0 || !WasmClip::sane(x, y)) m3ApiSuccess();
-    m3ApiCheckMem(s, static_cast<uint32_t>(len));
+namespace {
+
+/* A picture's rows, cut to the game's area. The panel's window is opened for
+ * each lot and closed behind it: between two of them the card is read, and
+ * on some boards it is on the panel's own bus. */
+class AreaSink : public Vm::PictureSink {
+public:
+    AreaSink(int32_t x, int32_t y, int32_t w, int32_t h) : x_(x), y_(y), w_(w), h_(h) {}
+    void push(const uint16_t* p, uint32_t n) override {
+        run.gfx->startWrite();
+        while (n && row_ < h_) {
+            const int32_t room = w_ - col_;
+            int32_t across = n < static_cast<uint32_t>(room) ? static_cast<int32_t>(n) : room, down = 1;
+            if (!col_ && across == w_) {
+                down = static_cast<int32_t>(n / static_cast<uint32_t>(w_));
+                if (down > h_ - row_) down = h_ - row_;
+            }
+            if (x_ + col_ >= 0 && x_ + col_ + across <= run.aw && y_ + row_ >= 0 && y_ + row_ + down <= run.ah) {
+                run.gfx->setAddrWindow(run.ox + x_ + col_, run.oy + y_ + row_, across, down);
+                run.gfx->pushPixels(const_cast<uint16_t*>(p), static_cast<uint32_t>(across) * static_cast<uint32_t>(down));
+            } else {
+                for (int32_t r = 0; r < down; ++r) part(p + r * across, x_ + col_, y_ + row_ + r, across);
+            }
+            const uint32_t did = static_cast<uint32_t>(across) * static_cast<uint32_t>(down);
+            p += did;
+            n -= did;
+            col_ += across;
+            if (col_ == w_) { col_ = 0; row_ += down; }
+        }
+        run.gfx->endWrite();
+    }
+
+private:
+    static void part(const uint16_t* p, int32_t x, int32_t y, int32_t n) {
+        const int32_t from = x < 0 ? -x : 0, to = x + n > run.aw ? run.aw - x : n;
+        if (y < 0 || y >= run.ah || from >= to) return;
+        run.gfx->setAddrWindow(run.ox + x + from, run.oy + y, to - from, 1);
+        run.gfx->pushPixels(const_cast<uint16_t*>(p + from), static_cast<uint32_t>(to - from));
+    }
+    int32_t x_, y_, w_, h_, col_ = 0, row_ = 0;
+};
+
+}  // namespace
+
+/* A picture of the game's own, from its file to the panel. Where it cannot be
+ * shown whole the place is the console's (NoPicture.h), and the game is told
+ * which it was. A wasm game has no pictures of this kind. */
+CARD_CALL(picture) {
+    const int32_t x = a[1], y = a[2], w = a[3], h = a[4];
+    if (!WasmClip::sane(x, y, w, h) || w <= 0 || h <= 0) return 0;
+    NativeTimer t;
+    Vm::Shown shown = Vm::Shown::NoSuch;
+    if (run.album) {
+        const bool swap = run.gfx->getSwapBytes();
+        run.gfx->setSwapBytes(true);
+        AreaSink to(x, y, w, h);
+        Vm::PictureShow show;
+        shown = show.show(*run.album, a[0], to, w, h, static_cast<uint16_t>(a[5]));
+        run.gfx->setSwapBytes(swap);
+    }
+    if (shown != Vm::Shown::Whole) {
+        run.gfx->setViewport(run.ox, run.oy, run.aw, run.ah, false);
+        NoPicture::draw(*run.gfx, run.ox + x, run.oy + y, w, h, Lang::tr("Picture not found"), Lang::lineHeight(Ui::Type::Text),
+                        Lang::above(Ui::Type::Text),
+                        {Ui::panel(), Ui::muted(), Ui::muted(), Ui::text()});
+        run.gfx->resetViewport();
+    }
+    drew(x, y, w, h, 1);
+    return static_cast<int32_t>(shown);
+}
+
+CARD_CALL(fill_shapes) {
+    const uint32_t shapes = static_cast<uint32_t>(a[0]);
+    const int32_t count = a[1];
+    if (count < 0 || count > 4096) return g.outside();
+    NativeTimer t;
+    struct Panel {
+        /* Noted run by run, so no more than is painted: a frame is its edge. */
+        void run(int x, int y, int w, int h, uint16_t colour) {
+            WasmRun::run.gfx->fillRect(WasmRun::run.ox + x, WasmRun::run.oy + y, w, h, colour);
+            drew(x, y, w, h, colour);
+        }
+    } panel;
+    Vm::Shape some[16];
+    int32_t at = 0;
+    bool all = true;
+    run.gfx->startWrite();
+    Vm::drawShapes(run.aw, run.ah, panel,
+        [&](Vm::Shape& s) {
+            if (at == count) return false;
+            if (at % 16 == 0) {
+                run.gfx->endWrite();   // they may come from the card
+                const int32_t n = count - at < 16 ? count - at : 16;
+                all = g.read(shapes + static_cast<uint32_t>(at) * sizeof(Vm::Shape), some, static_cast<uint32_t>(n) * sizeof(Vm::Shape));
+                run.gfx->startWrite();
+                if (!all) return false;
+            }
+            s = some[at++ % 16];
+            return true;
+        });
+    run.gfx->endWrite();
+    return all ? 0 : g.outside();
+}
+
+CARD_CALL(text) {
+    int32_t x = a[0];
+    int32_t y = a[1];
+    const uint32_t s = static_cast<uint32_t>(a[2]);
+    int32_t len = a[3];
+    int32_t font = a[4];
+    int32_t fg = a[5];
+    int32_t bg = a[6];
+    if (len <= 0 || !WasmClip::sane(x, y)) return 0;
     NativeTimer t;
     char buf[64];
     const int32_t n = len < static_cast<int32_t>(sizeof(buf)) - 1 ? len : sizeof(buf) - 1;
-    memcpy(buf, s, n);
+    if (!g.read(s, buf, static_cast<uint32_t>(n))) return g.outside();
     buf[n] = 0;
     run.gfx->setViewport(run.ox, run.oy, run.aw, run.ah, false);
     run.gfx->setTextDatum(TL_DATUM);
@@ -287,53 +407,50 @@ m3ApiRawFunction(h_text) {
     run.gfx->resetViewport();
     /* Near enough: a letter is about 6 by 8 in font 1 and 8 by 16 in font 2. */
     drew(x, y, n * (font == 1 ? 6 : 8), font == 1 ? 8 : 16, bg < 0 ? 1 : fg | bg);
-    m3ApiSuccess();
+    return 0;
 }
 
-m3ApiRawFunction(h_touch) {
-    m3ApiReturnType(int32_t);
-    m3ApiGetArgMem(int32_t*, out);
-    m3ApiCheckMem(out, 12);
+CARD_CALL(touch) {
+    const uint32_t out = static_cast<uint32_t>(a[0]);
     const bool down = run.touch.down;
-    out[0] = down ? 1 : 0;
-    out[1] = static_cast<int32_t>(run.cx0 + run.touch.x * run.sx) - run.ox;
-    out[2] = static_cast<int32_t>(run.cy0 + run.touch.y * run.sy) - run.oy;
-    m3ApiReturn(down ? 1 : 0);
+    const int32_t said[3] = {down ? 1 : 0, static_cast<int32_t>(run.cx0 + run.touch.x * run.sx) - run.ox,
+                             static_cast<int32_t>(run.cy0 + run.touch.y * run.sy) - run.oy};
+    if (!g.write(out, said, sizeof(said))) return g.outside();
+    return down ? 1 : 0;
 }
 
-m3ApiRawFunction(h_keys) {
-    m3ApiReturnType(int32_t);
-    m3ApiReturn(static_cast<int32_t>(run.keys));
+CARD_CALL(keys) {
+    return static_cast<int32_t>(run.keys);
 }
 
 /* A game's line is heard at most WasmLog::APP_LINES_PER_SECOND times a
  * second; the rest are counted, and the count is said when it closes. Its
  * words are copied printable, so a line stays one line. */
-m3ApiRawFunction(h_log) {
-    m3ApiGetArgMem(const char*, s);
-    m3ApiGetArg(int32_t, len);
-    if (len < 0) m3ApiSuccess();
-    m3ApiCheckMem(s, static_cast<uint32_t>(len));
-    if (!run.log.admitApp(millis())) m3ApiSuccess();
-    const int32_t n = len < static_cast<int32_t>(sizeof(run.appLog)) ? len : sizeof(run.appLog);
-    WasmLog::copyPrintable(run.appLog, s, static_cast<size_t>(n));
+CARD_CALL(log) {
+    const uint32_t s = static_cast<uint32_t>(a[0]);
+    int32_t len = a[1];
+    if (len < 0) return 0;
+    char line[sizeof(run.appLog)];
+    const int32_t n = len < static_cast<int32_t>(sizeof(line)) ? len : sizeof(line);
+    if (!g.read(s, line, static_cast<uint32_t>(n))) return g.outside();
+    if (!run.log.admitApp(millis())) return 0;
+    WasmLog::copyPrintable(run.appLog, line, static_cast<size_t>(n));
     run.appLogLen = static_cast<int16_t>(n);
-    m3ApiSuccess();
+    return 0;
 }
 
-m3ApiRawFunction(h_mark) {
-    m3ApiGetArgMem(const char*, s);
-    m3ApiGetArg(int32_t, len);
-    if (len < 0) m3ApiSuccess();
-    m3ApiCheckMem(s, static_cast<uint32_t>(len));
-    const int32_t n = len < static_cast<int32_t>(sizeof(run.nextMark)) - 1 ? len : sizeof(run.nextMark) - 1;
-    WasmLog::copyPrintable(run.nextMark, s, static_cast<size_t>(n));
+CARD_CALL(mark) {
+    const uint32_t s = static_cast<uint32_t>(a[0]);
+    int32_t len = a[1];
+    if (len < 0) return 0;
+    char name[sizeof(run.nextMark)];
+    const int32_t n = len < static_cast<int32_t>(sizeof(name)) - 1 ? len : sizeof(name) - 1;
+    if (!g.read(s, name, static_cast<uint32_t>(n))) return g.outside();
+    WasmLog::copyPrintable(run.nextMark, name, static_cast<size_t>(n));
     run.nextMark[n] = 0;
     run.markPending = true;
-    m3ApiSuccess();
+    return 0;
 }
-
-}  // namespace
 
 /* Carry out what the last call asked for (see Run::appLog), on the
  * console's own stack. A new mark starts with the frame that asked for it,
@@ -353,25 +470,6 @@ void settleRequests() {
         run.skipInterval = true;
     }
 }
-
-const Link DRAW_LINKS[] = {
-    {"screen_w", "i()", &h_screen_w},
-    {"screen_h", "i()", &h_screen_h},
-    {"millis", "i()", &h_millis},
-    {"fill_rect", "v(iiiii)", &h_fill_rect},
-    {"fill_rects", "v(ii)", &h_fill_rects},
-    {"button", "v(iiiiii)", &h_button},
-    {"line", "v(iiiii)", &h_line},
-    {"fill_circle", "v(iiii)", &h_fill_circle},
-    {"blit", "v(iiiii)", &h_blit},
-    {"sprite", "v(iiiiii)", &h_sprite},
-    {"text", "v(iiiiiii)", &h_text},
-    {"touch", "i(i)", &h_touch},
-    {"keys", "i()", &h_keys},
-    {"log", "v(ii)", &h_log},
-    {"mark", "v(ii)", &h_mark},
-};
-const size_t DRAW_LINK_COUNT = sizeof(DRAW_LINKS) / sizeof(DRAW_LINKS[0]);
 
 }  // namespace WasmRun
 

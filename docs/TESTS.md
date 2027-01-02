@@ -14,7 +14,7 @@ to the tree: every check and test it names exists, every `tools/check_*.py`
 and every `test/host/*_test.cpp` is named here, every row has one of the three
 words, and the count below is the count of the rows.
 
-**237 promises: 197 proved by a test, 20 only by hand, 20 open.**
+**238 promises: 198 proved by a test, 20 only by hand, 20 open.**
 
 ## Where the checks run
 
@@ -539,6 +539,7 @@ GitHub. GitHub itself, and its runners, are tried by a release alone.
 |---|---|---|---|---|---|---|
 | 236 | Before a card game that Braino has not signed is a player's, the administrator is told and asked, and not again for that exact file while some player has it, in Profiles, the setup and over the cable; *Not now*, Home and no answer give nothing, nothing is blocked, and a game given before stays given | README, site | `card_sign_test.cpp`: every case of the decision, and a yes good for that game and file alone; `wasm/sandbox/check.py` (`asked`): `err unsigned` without the word, both games lists by a finger and by the remote's keys, a second player unasked, a file changed before and under the question | source, PC | host, walk-cards | test |
 | 237 | A card game counts as signed by Braino only if one of Braino's keys signed every byte of its listing and the file it names; one changed since is not played, looked at or opened, and only the administrator is told why; a signature or key a console does not know, or no memory to check, makes it not signed, never an error; who signed a game is not said over the cable without the PIN | README, SD_CONTENT_SPEC | `check_card_sign.py`: a listing signed with a published example key and more than sixty ways of spoiling it, asked of the tools and, in the card build, of the console's own code and its own Mbed TLS (`sign_check.cpp`, with published vectors, zero, out of range and broken keys, and each allocation failing in turn); `kept_signs_test.cpp`: the answer Linux and Android keep between looks falls with any bit of what was signed, the signature or the key; `wasm/sandbox/check.py` (`signed`): a card changed between the look and the press, and what a player reads; `card_sign_test.cpp`: what each answer becomes, and no memory for the check never called a changed game; `esp32_qemu.py storage`: the ESP32's own library, the heap it takes and gives back, its stack, and memory running out at one allocation after another; `pi_qemu_smoke.sh` and every other run: the line each Linux and Android console says as it starts | source, PC, ESP32, Pi, Android | plan, walk-cards, esp32-qemu | test |
+| 238 | A card game has its own memory and its own folder on the card, and asks the console for everything else through one list of calls; no call hands it a file's path, a setting, a player's name, the network or the radio itself | source | `check_privacy.py`: the calls linked into a game are `wasm/braino.h`'s, name by name and in order, and no others (`check_card_games_reach_no_network`); what they may include, ask the console for and open is on a list, and none makes a number of a place in the console's memory (`check_card_games_read_nothing_of_the_console`). `check_card_door.py`: each call has its kind, is in `docs/CARD-GAME-CALLS.md` in plain words, and passes whole numbers and places with their length alone. `card_door_test.cpp`: every place of every call is held to the game's own before the call is made | source | plan, host | test |
 
 ## Checks and tests that guard how it works
 
@@ -556,6 +557,12 @@ wrong underneath. Named here so this page lists every one.
   launcher's tiles, that their words stand inside them in every language, and
   that no icon draws another over itself; `check_catalog.py` keeps one icon to
   one tile.
+- `card_picture_test.cpp`: a picture a card game asks for is on the panel
+  whole, or the whole of its place is the console's "Picture not found" --
+  missing, damaged at any byte, or with no memory for it -- compared pixel by
+  pixel, with nothing beside it touched; the words are whole or not there at
+  every size; and neither a picture nor a list of shapes made to do harm goes
+  on for long.
 - `vm_rv32_test.cpp` and `vm_window_test.cpp`: the runner for card games in
   pieces, which no console plays yet. It is held against a second machine
   written from the RISC-V specification, over every instruction and 16,000

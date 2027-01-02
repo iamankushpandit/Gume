@@ -12,6 +12,8 @@
     Pages.h             the pieces of a program in memory, each held to its sum
     Window.h            how many pieces a console has room for
     Vm.h                what the console lends the runner: memory, a clock
+    Picture.h           a picture from a game's own file, row by row
+    Shapes.h            a list of lines, discs, rings and triangles, filled
   wasm/                 games from a card: WebAssembly games run by wasm3
                         (GUME_CARD_GAMES) -- see docs/WASM_SPIKE.md
     CardGame.h          a card game's folder and its listing (pure, host-tested)
@@ -28,6 +30,8 @@
     WasmLog.h           how much an app may make the console log (pure, host-tested)
     WasmClip.h          where an app's drawing may land (pure, host-tested)
     WasmMemory.h        free memory, the chip's own and a board's extra
+    CardCalls.cpp       every call a card game can make, in one table, by number
+    NoPicture.h         "Picture not found", where a card game's picture is missing
     WasmDraw.cpp        the host API's drawing, input and time
     WasmPlay.cpp        the host API's storage, sound and nearby play
     WasmFiles*.cpp      where the games are: the card's /apps, else the data partition's
