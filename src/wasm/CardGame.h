@@ -122,8 +122,8 @@ constexpr const char* why(Verdict v) {
         case Verdict::Ok: return "";
         case Verdict::TooLong: return Lang::key("Its listing is too long");
         case Verdict::NoFormat: return Lang::key("Its listing does not say its format");
-        case Verdict::NewerFormat: return Lang::key("It was made for a newer Braino");
-        case Verdict::NewerApi: return Lang::key("It was made for a newer Braino");
+        case Verdict::NewerFormat: return Lang::key("It was made for a newer Braino!");
+        case Verdict::NewerApi: return Lang::key("It was made for a newer Braino!");
         case Verdict::BadId: return Lang::key("Its listing has no proper name");
         case Verdict::WrongFolder: return Lang::key("Its folder has the wrong name");
         case Verdict::NoTitle: return Lang::key("Its listing has no title");

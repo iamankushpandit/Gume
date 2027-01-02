@@ -108,24 +108,45 @@ public:
 
     /* This game came by this number with that seat: it asked with it, or has
      * it in its saved game. The one last used is last. With all eight taken
-     * the number shown longest ago and never used goes. Where all eight are
-     * used the one not used for longest goes, for an invitation too, or none
-     * could be accepted any more; but never the last used, which is the game
-     * in play, nor the saved game's. */
-    void hold(int32_t seat, int32_t number) { put(seat, number, true); }
-    /* It was shown this number, in an invitation. That alone never puts it
-     * before one that is used: not in the saved game, and not in the list. */
-    void shown(int32_t seat, int32_t number) { put(seat, number, false); }
+     * the one not used for longest goes, but never the last used, which is the
+     * game in play, nor the saved game's. */
+    void hold(int32_t seat, int32_t number) {
+        if (!idOf(seat) || number < 0 || number > 63) return;
+        if (number == fresh_) fresh_ = NO_NUMBER;
+        if (shown_[seat] == number) shown_[seat] = NO_NUMBER;
+        if (!has(seat, number)) {
+            if (held_ == PAIRS) {
+                const uint8_t goes = pairs_[0].seat == partner_ && pairs_[0].number == saved_ ? 1 : 0;
+                uint8_t n = 0;
+                drop([&](const Pair&) { return n++ == goes; });
+            }
+            pairs_[held_++] = {static_cast<uint8_t>(seat), static_cast<uint8_t>(number)};
+        }
+        use([&](const Pair& p) { return p.seat == seat && p.number == number; });
+    }
+    /* It was shown this number, in that seat's invitation. A console asks one
+     * thing at a time, so each seat has one place for it, which its next
+     * invitation takes. It is apart from the numbers that are used: nothing
+     * shown puts any of them off, and none of them an invitation. */
+    void shown(int32_t seat, int32_t number) {
+        if (!idOf(seat) || number < 0 || number > 63) return;
+        if (number == fresh_) fresh_ = NO_NUMBER;
+        if (!has(seat, number)) shown_[seat] = static_cast<uint8_t>(number);
+    }
     /* A number drawn for this game: its own, with the first seat it is used for. */
     void drew(int32_t number) { fresh_ = number >= 0 && number <= 63 ? static_cast<uint8_t>(number) : NO_NUMBER; }
     /* May it hear that seat under this number? Asking is using it. */
     bool holds(int32_t seat, int32_t number) {
-        if (!idOf(seat)) return false;
-        if (number == fresh_) hold(seat, number);
+        if (!idOf(seat) || number < 0 || number > 63) return false;
+        if (number == fresh_ || number == shown_[seat]) hold(seat, number);
         return use([&](const Pair& p) { return p.seat == seat && p.number == number; });
     }
     /* May it say anything under this number? The same. */
     bool holdsNumber(int32_t number) {
+        if (number < 0 || number > 63) return false;
+        for (uint8_t seat = 0; seat < SEATS; ++seat) {
+            if (number == shown_[seat]) hold(seat, number);
+        }
         return use([&](const Pair& p) { return p.number == number; }) || number == fresh_;
     }
 
@@ -148,7 +169,7 @@ public:
         out[1] = id ? 1 : 0;
         if (id) {
             memcpy(out + 2, id, ID);
-            out[2 + ID] = NO_NUMBER;
+            out[2 + ID] = shown_[seat];      // where none was used yet
             for (uint8_t i = 0; i < held_; ++i) {
                 if (pairs_[i].seat == seat) out[2 + ID] = pairs_[i].number;
             }
@@ -203,7 +224,7 @@ public:
         saved_ = raw[2 + ID];
         /* It counts as used from now on. Not again: the one last used is what
          * the next save is under. */
-        if (!has(partner_, saved_, shown_)) hold(partner_, saved_);
+        if (!has(partner_, saved_)) hold(partner_, saved_);
         if (!was && partner_ >= 0) heard_ = static_cast<uint8_t>(heard_ & ~(1u << partner_));
     }
     void forget() {
@@ -216,27 +237,11 @@ public:
 
 private:
     struct Pair { uint8_t seat, number; };
-    bool has(int32_t seat, int32_t number, uint8_t from = 0) const {
-        for (uint8_t i = from; i < held_; ++i) {
+    bool has(int32_t seat, int32_t number) const {
+        for (uint8_t i = 0; i < held_; ++i) {
             if (pairs_[i].seat == seat && pairs_[i].number == number) return true;
         }
         return false;
-    }
-    void put(int32_t seat, int32_t number, bool used) {
-        if (!idOf(seat) || number < 0 || number > 63) return;
-        if (number == fresh_) fresh_ = NO_NUMBER;
-        if (!has(seat, number)) {
-            if (held_ == PAIRS) {
-                const uint8_t goes = pairs_[0].seat == partner_ && pairs_[0].number == saved_ ? 1 : 0;
-                uint8_t n = 0;
-                drop([&](const Pair&) { return n++ == goes; });
-            }
-            memmove(pairs_ + shown_ + 1, pairs_ + shown_, sizeof(Pair) * (held_ - shown_));
-            pairs_[shown_] = {static_cast<uint8_t>(seat), static_cast<uint8_t>(number)};
-            ++shown_;
-            ++held_;
-        }
-        if (used) use([&](const Pair& p) { return p.seat == seat && p.number == number; });
     }
     /* Those go to the end, in the order they have. Were there any? */
     template <typename Which> bool use(Which which) {
@@ -252,22 +257,23 @@ private:
         return true;
     }
     template <typename Which> void drop(Which which) {
-        uint8_t kept = 0, shown = 0;
+        uint8_t kept = 0;
         for (uint8_t i = 0; i < held_; ++i) {
-            if (which(pairs_[i])) continue;
-            if (i < shown_) ++shown;
-            pairs_[kept++] = pairs_[i];
+            if (!which(pairs_[i])) pairs_[kept++] = pairs_[i];
         }
         held_ = kept;
-        shown_ = shown;
     }
     /* Another console sits here now: what was held with the last one goes. */
-    void leave(int8_t seat) { drop([&](const Pair& p) { return p.seat == seat; }); }
+    void leave(int8_t seat) {
+        drop([&](const Pair& p) { return p.seat == seat; });
+        shown_[seat] = NO_NUMBER;
+    }
 
-    /* First those only shown, the longest ago first; then those used, the one
-     * last used at the end. */
+    /* Those used, the one last used at the end; and what each seat's
+     * invitation says, until it is used. */
     Pair pairs_[PAIRS] = {};
-    uint8_t held_ = 0, shown_ = 0, fresh_ = NO_NUMBER, saved_ = NO_NUMBER;
+    uint8_t shown_[SEATS] = {NO_NUMBER, NO_NUMBER, NO_NUMBER, NO_NUMBER, NO_NUMBER, NO_NUMBER, NO_NUMBER, NO_NUMBER};
+    uint8_t held_ = 0, fresh_ = NO_NUMBER, saved_ = NO_NUMBER;
     char id_[SEATS][ID + 1] = {};
     uint8_t heard_ = 0;
     int8_t partner_ = NOBODY, with_ = NOBODY, asked_ = NOBODY;

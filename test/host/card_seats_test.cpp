@@ -126,7 +126,9 @@ static void numbers() {
     c.hold(0, 20);
     c.hold(1, 21);
     c.look();
-    CHECK(c.sit("6000") == 0 && !c.holds(0, 20) && !c.holdsNumber(20) && c.holds(1, 21));
+    c.shown(0, 22);
+    c.look();
+    CHECK(c.sit("6000") == 0 && !c.holds(0, 22) && !c.holdsNumber(22) && !c.holds(0, 20) && !c.holdsNumber(20) && c.holds(1, 21));
 }
 
 /* Numbers a game was only shown, and those it uses. */
@@ -190,22 +192,51 @@ static void shownAndUsed() {
     e.head(0, head);
     CHECK(head[6] == 40);
 
-    /* All eight are used, and an invitation is shown: it can be accepted, and
-     * what it put off is the one not used for longest. */
-    Table f;
-    f.sit("BEEF");
-    for (int n = 0; n < PAIRS; ++n) f.hold(0, n);
-    f.shown(0, 20);
-    CHECK(Table(f).holdsNumber(20) && !Table(f).holdsNumber(0));
-    for (int n = 1; n < PAIRS; ++n) CHECK(Table(f).holdsNumber(n));
-    for (int n = 21; n < 40; ++n) f.shown(0, n);       // no more than that one
-    for (int n = 1; n < PAIRS; ++n) CHECK(Table(f).holdsNumber(n));
-    /* But neither the saved game's, not used since it was read, nor the last
-     * used: the one after it goes. */
+    /* A long time in the lobby, however often this console has asked: what
+     * all eight others show can be accepted, each of them, and what it asked
+     * with itself is still there. */
+    for (int own = 0; own <= PAIRS; ++own) {
+        Table f;
+        for (int i = 0; i < SEATS; ++i) f.sit(tag(0x3000 + i).c_str());
+        for (int n = 0; n < own; ++n) f.hold(n & 1, n);
+        for (int n = 8; n < 64; ++n) {
+            f.shown(n % SEATS, n);
+            for (int k = n; k > n - SEATS && k >= 8; --k) {
+                Table one = f, other = f;
+                CHECK(one.holds(k % SEATS, k) && other.holdsNumber(k));
+            }
+            /* Its next invitation takes the place of its own last one. */
+            if (n >= 16) CHECK(!Table(f).holdsNumber(n - SEATS));
+        }
+        for (int n = 0; n < own; ++n) CHECK(Table(f).holds(n & 1, n));
+        /* One that is accepted takes the place of the oldest asking. */
+        CHECK(f.holdsNumber(63) && Table(f).holdsNumber(0) == (own > 0 && own < PAIRS));
+        f.head(63 % SEATS, head);
+        CHECK(head[6] == 63);
+    }
+    /* Shown, and nothing was used: what is saved with that seat. */
+    Table s;
+    s.sit("BEEF");
+    s.shown(0, 20);
+    s.head(0, head);
+    CHECK(head[6] == 20);
+    /* Asked for a move or not: that is use as well, and so it is saved. */
+    Table u;
+    u.sit("BEEF");
+    u.hold(0, 5);
+    u.hold(0, 9);
+    CHECK(u.holds(0, 5));
+    u.head(0, head);
+    CHECK(head[6] == 5);
+    CHECK(u.holdsNumber(9));
+    u.head(0, head);
+    CHECK(head[6] == 9);
+    /* All eight are used: neither the saved game's goes, not used since it was
+     * read, nor the last used, but the one after it. */
     Table g;
     g.readHead(with5, sizeof(with5));
     for (int n = 10; n < 10 + PAIRS - 1; ++n) g.hold(0, n);
-    g.shown(0, 20);
+    g.hold(0, 20);
     CHECK(Table(g).holdsNumber(20) && Table(g).holdsNumber(5) && !Table(g).holdsNumber(10) && Table(g).holdsNumber(16));
     for (int n = 30; n < 50; ++n) g.hold(0, n);
     CHECK(Table(g).holdsNumber(5) && Table(g).holdsNumber(49));
@@ -297,6 +328,13 @@ static void savedByALaterOne() {
         Table t;
         CHECK(t.load(game, sizeof(game), [&](uint8_t* to, uint32_t most, uint32_t from) { return card.read(to, most, from); }) == 8);
         CHECK(!std::memcmp(game, "THE GAME", 9));
+        /* A count no console writes is no head of ours. */
+        card.file += std::string(1500, 'x');
+        for (int count = SEATS + 1; count < 256; ++count) {
+            card.file[1] = static_cast<char>(count);
+            uint8_t none[8];
+            CHECK(Table().load(none, sizeof(none), [&](uint8_t* to, uint32_t most, uint32_t from) { return card.read(to, most, from); }) == 0);
+        }
         CHECK(consoles ? t.partner() >= 0 && !std::strcmp(t.idOf(t.partner()), "7000") && t.holds(t.partner(), 5) : t.partner() == NOBODY);
     }
 }

@@ -43372,8 +43372,8 @@ msgstr "इसकी सूची अपना प्रारूप नही�
 
 #: src/wasm/CardGame.h
 #, fuzzy
-msgid "It was made for a newer Braino"
-msgstr "यह नए Braino के लिए बना है"
+msgid "It was made for a newer Braino!"
+msgstr "यह नए Braino! के लिए बना है"
 
 #: src/wasm/CardGame.h
 #, fuzzy
@@ -43477,8 +43477,8 @@ msgstr "विस्तार"
 
 #: src/wasm/WasmApp.cpp
 #, fuzzy
-msgid "This game was made for an earlier Braino."
-msgstr "यह गेम पुराने Braino के लिए बना था।"
+msgid "This game was made for an earlier Braino!"
+msgstr "यह गेम पुराने Braino! के लिए बना था।"
 
 #: src/wasm/WasmApp.cpp
 #, fuzzy

@@ -151,7 +151,7 @@ void logHeap(const char* when) {
 constexpr char OUT_OF_MEMORY[] = "out of memory";
 
 void fail(const char* step, const char* what) {
-    if (CardCalls::fromEarlier(what)) run.plainly = Lang::key("This game was made for an earlier Braino.");
+    if (CardCalls::fromEarlier(what)) run.plainly = Lang::key("This game was made for an earlier Braino!");
     snprintf(run.error, sizeof(run.error), "%s: %s", step, what ? what : "?");
     if (engine.rt) {
         M3ErrorInfo info;
