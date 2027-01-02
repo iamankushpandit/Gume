@@ -8,7 +8,7 @@
 [![Platforms](https://img.shields.io/badge/runs%20on-ESP32%20boards%20%7C%20Attaky%20Cyber%20Deck%20Plus%20%7C%20Anbernic%20RG40XX%20V%20%7C%20Raspberry%20Pi%20Zero-e25822)](#pick-your-device)
 [![Framework](https://img.shields.io/badge/framework-Arduino%20%7C%20PlatformIO-orange)](https://platformio.org/)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-00599c)](platformio.ini)
-[![Flash](https://img.shields.io/badge/flash-98.3%25%20of%203.5%20MB%20app%20partition-yellow)](docs/guide/07-01-at-a-glance.md#build-and-flash)
+[![Flash](https://img.shields.io/badge/flash-98.4%25%20of%203.5%20MB%20app%20partition-yellow)](docs/guide/07-01-at-a-glance.md#build-and-flash)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)](docs/guide/06-01-what-the-two-radios-do.md#privacy)
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 

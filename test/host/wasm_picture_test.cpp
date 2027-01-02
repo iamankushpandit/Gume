@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <cstdio>
 
+#include "vm/Shapes.h"
 #include "wasm/WasmPicture.h"
 
 #define CHECK(cond)                                                     \
@@ -47,7 +48,44 @@ static int afterWake(Watch& watch, Frame frame, uint32_t from = 1000) {
     return again;
 }
 
+/* A list of shapes as WasmDraw.cpp's fill_shapes notes it: each run it paints. */
+struct Noted {
+    Watch& watch;
+    void run(int x, int y, int w, int h, uint16_t colour) {
+        if (colour) watch.drew(x, y, w, h);
+        else watch.blacked(x, y, w, h);
+    }
+};
+
+/* A background drawn once, then these shapes alone, every frame. */
+template <int N>
+static int shapesAlone(const Vm::Shape (&list)[N]) {
+    Watch w;
+    w.begin(W, H);
+    w.drew(0, 0, W, H);
+    w.frameDone(0);
+    return afterWake(w, [&](int) {
+        int at = 0;
+        Noted out{w};
+        Vm::drawShapes(W, H, out, [&](Vm::Shape& s) { return at < N && (s = list[at++], true); });
+    });
+}
+
+static void shapes() {
+    CHECK(shapesAlone({Vm::Shape{0, 0, W, H, 1, Vm::SHAPE_FRAME}}) == 1);
+    CHECK(shapesAlone({Vm::Shape{W / 2, H / 2, 190, 188, 1, Vm::SHAPE_RING}}) == 1);
+    CHECK(shapesAlone({Vm::Shape{W / 2, H / 2, 190, 188, 0, Vm::SHAPE_RING}}) == 1);
+    CHECK(shapesAlone({Vm::Shape{10, 10, 10, 10, 0, Vm::SHAPE_CLIP}, Vm::Shape{0, 0, W, H, 1, Vm::SHAPE_RECT}}) == 1);
+    CHECK(shapesAlone({Vm::Shape{0, 0, W - 1, H - 1, 1, Vm::SHAPE_LINE}}) == 1);
+    /* All of it is all of it, however it is painted. */
+    CHECK(shapesAlone({Vm::Shape{0, 0, W, H, 1, Vm::SHAPE_RECT}}) == 0);
+    CHECK(shapesAlone({Vm::Shape{W / 2, H / 2, 200, 0, 1, Vm::SHAPE_DISC}}) == 0);
+    CHECK(shapesAlone({Vm::Shape{0, 0, W - 1, 0, 1, Vm::SHAPE_TRIANGLE}, Vm::Shape{0, H - 1, 0, 0, 0, 0},
+                       Vm::Shape{W - 1, 0, W - 1, H - 1, 1, Vm::SHAPE_TRIANGLE}, Vm::Shape{0, H - 1, 0, 0, 0, 0}}) == 0);
+}
+
 int main() {
+    shapes();
     Watch w;
     auto nothing = [](int) {};
     auto everything = [&](int) { w.drew(0, 0, W, H); };

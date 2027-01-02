@@ -111,14 +111,12 @@ struct Pen {
 };
 
 /* Draws a list: next(shape) gives them one after another, false at the end.
- * `areaW` by `areaH` is the game's area, which nothing leaves. seen(shape,
- * third) is told of each that was drawn; third is null but for a triangle. */
-template <class Out, class Next, class Seen>
-void drawShapes(int areaW, int areaH, Out& out, Next next, Seen seen) {
+ * `areaW` by `areaH` is the game's area, which nothing leaves. */
+template <class Out, class Next>
+void drawShapes(int areaW, int areaH, Out& out, Next next) {
     Pen<Out> pen{out, 0, 0, areaW, areaH, static_cast<int64_t>(areaW) * areaH * 4};
     Shape s;
     while (!pen.over() && next(s)) {
-        const Shape* third = nullptr;
         Shape t;
         switch (s.kind) {
             case SHAPE_RECT: pen.rect(s.x, s.y, s.w, s.h, s.colour); break;
@@ -137,11 +135,9 @@ void drawShapes(int areaW, int areaH, Out& out, Next next, Seen seen) {
             case SHAPE_TRIANGLE:
                 if (!next(t)) return;
                 pen.triangle(s.x, s.y, s.w, s.h, t.x, t.y, s.colour);
-                third = &t;
                 break;
-            default: continue;
+            default: break;
         }
-        seen(s, third);
     }
 }
 
