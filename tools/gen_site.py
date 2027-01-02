@@ -1146,7 +1146,7 @@ def render_nav(page):
     sections = ' aria-label="Sections"' if home else ""
     return ('<nav class="nav" aria-label="Page">\n'
             '  <a class="mark" href="%s"><img src="assets/braino-mark.svg" alt="" '
-            'aria-hidden="true">Braino!</a>\n'
+            'aria-hidden="true">Braino!<sup>&trade;</sup></a>\n'
             '  <ul%s>\n%s\n  </ul>\n'
             '  <a class="star" href="{{REPO}}">Star on GitHub</a>\n'
             '</nav>' % (mark, sections, "\n".join(items)))
