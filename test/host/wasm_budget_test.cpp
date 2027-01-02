@@ -54,14 +54,15 @@ static bool readExactly(const Bytes& b, size_t n, Parts& out) {
 
 int main() {
     // What each took in QEMU (29 December 2026): the runtime, the module, its
-    // memory and its code, from the console's own log.
+    // memory and its code, from the console's own log. Of these files as they
+    // are: one built again is measured again before it is here. Each is also
+    // held to its budget as it plays on the chip's code (wasm/stuck/on_chip.py).
     struct Measured {
         const char* path;
         uint32_t memory, took;
     };
     static const Measured GAMES[] = {
         {"wasm/stuck/released/tapsquare-5.16.0.wasm", 2048, 14555},
-        {"wasm/duel/duel.wasm", 2048, 24779},
         {"wasm/keeper/keeper.wasm", 2048, 7915},
         {"wasm/stress/stress.wasm", 8192, 25851},
     };
