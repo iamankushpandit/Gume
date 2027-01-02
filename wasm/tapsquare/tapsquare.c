@@ -37,8 +37,7 @@
  * Change ROUND_MS for a shorter round, place_target() for a smaller square,
  * and the colours just below. Then build.sh compiles it.
  *
- * (The website shows this file as it is: keep a comment true when the code
- * under it changes.)
+ * (Keep a comment true when the code under it changes.)
  */
 #include "../braino.h"
 

@@ -1,6 +1,6 @@
 # Supported boards
 
-Seven boards run Braino!. Six have been flashed and run on hardware.
+Seven boards run Braino!, and all seven have been flashed and run on hardware.
 The Attaky Core was ported from its maker's documents before a device was
 available and first ran on one on 2026-11-12; its page lists what has been
 seen working. The ST7789 dual-USB CYD was written from its owner's
