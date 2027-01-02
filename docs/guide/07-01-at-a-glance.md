@@ -9,7 +9,7 @@
 | | |
 |---|---|
 | Games | 56 |
-| Flash | 3,608,525 / 3,670,016 bytes of the app partition (**98.3%**) |
+| Flash | 3,609,985 / 3,670,016 bytes of the app partition (**98.4%**) |
 | RAM | 98,780 / 327,680 bytes (**30.1%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
