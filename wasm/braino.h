@@ -19,7 +19,7 @@
  * "braino" and exports two of its own:
  *
  *   void init(void);            once, after the module is loaded
- *   void frame(int32_t now);    once per console frame, now = millis()
+ *   void frame(int32_t now);    once per console frame, now = braino_millis()
  *
  * and may export a third, which a console that does not know it ignores:
  *
@@ -87,6 +87,8 @@ typedef struct {
 
 BRAINO_IMPORT("screen_w")   int32_t braino_screen_w(void);
 BRAINO_IMPORT("screen_h")   int32_t braino_screen_h(void);
+/* Thousandths of a second since this game was opened: 0 in init(). Time the
+ * console spent covered by the saver or asleep is counted. */
 BRAINO_IMPORT("millis")     int32_t braino_millis(void);
 
 BRAINO_IMPORT("fill_rect")  void braino_fill_rect(int32_t x, int32_t y, int32_t w, int32_t h,
@@ -123,11 +125,12 @@ BRAINO_IMPORT("touch")      int32_t braino_touch_read(braino_touch* out);
  * braino_button() and read braino_touch_read(). */
 BRAINO_IMPORT("keys")       int32_t braino_keys(void);
 
-/* A line on the console's log: the first 64 bytes, anything but printable
- * ASCII shown as a full stop. Heard four times a second at most; the rest
- * are counted, and the count is logged when the app closes. */
+/* On a bench only, and nothing at all on a player's console: a line on the
+ * log, the first 64 bytes, anything but printable ASCII shown as a full stop.
+ * Heard four times a second at most; the rest are counted, and the count is
+ * logged when the app closes. */
 BRAINO_IMPORT("log")        void braino_log(const char* s, int32_t len);
-/* Names the phase the app is in now ("sprites", "plasma"): the console keeps
+/* On a bench only, as log(). Names the phase the app is in now ("sprites", "plasma"): the console keeps
  * frame-rate and timing figures per mark, so a benchmark can say which
  * workload cost what. */
 BRAINO_IMPORT("mark")       void braino_mark(const char* s, int32_t len);
@@ -189,7 +192,6 @@ enum { BRAINO_TAP = 0, BRAINO_SELECT = 1, BRAINO_CORRECT = 2, BRAINO_WRONG = 3,
 BRAINO_IMPORT("light")        void braino_light(int32_t rgb, int32_t ms);
 /* 0 .. below-1, from the console's generator. */
 BRAINO_IMPORT("random")       int32_t braino_random(int32_t below);
-BRAINO_IMPORT("battery_low")  int32_t braino_battery_low(void);
 /* Leave for the launcher, after this frame. */
 BRAINO_IMPORT("go_home")      void braino_go_home(void);
 

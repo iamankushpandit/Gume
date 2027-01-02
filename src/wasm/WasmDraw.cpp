@@ -49,11 +49,11 @@ void drew(int32_t x, int32_t y, int32_t w, int32_t h, int32_t colour) {
     else run.picture.drew(x, y, w, h);
 }
 
+/* On a bench, how long the console's own half of a call took. */
 struct NativeTimer {
-    uint32_t t0 = micros();
+    uint32_t t0 = CardBench::ON ? micros() : 0;
     ~NativeTimer() {
-        run.nativeUs += micros() - t0;
-        ++run.calls;
+        if (CardBench::ON) run.notes.drew(micros() - t0);
     }
 };
 
@@ -68,7 +68,7 @@ CARD_CALL(screen_h) {
 }
 
 CARD_CALL(millis) {
-    return static_cast<int32_t>(millis());
+    return static_cast<int32_t>(millis() - run.openedMs);
 }
 
 CARD_CALL(fill_rect) {
@@ -429,52 +429,26 @@ CARD_CALL(keys) {
     return static_cast<int32_t>(run.keys);
 }
 
-/* A game's line is heard at most WasmLog::APP_LINES_PER_SECOND times a
- * second; the rest are counted, and the count is said when it closes. Its
- * words are copied printable, so a line stays one line. */
+/* A bench's alone. In any other image both keep their place in the table, so
+ * that a game made on a bench still starts, and do nothing. */
 CARD_CALL(log) {
-    const uint32_t s = static_cast<uint32_t>(a[0]);
-    int32_t len = a[1];
-    if (len < 0) return 0;
-    char line[sizeof(run.appLog)];
-    const int32_t n = len < static_cast<int32_t>(sizeof(line)) ? len : sizeof(line);
-    if (!g.read(s, line, static_cast<uint32_t>(n))) return g.outside();
-    if (!run.log.admitApp(millis())) return 0;
-    WasmLog::copyPrintable(run.appLog, line, static_cast<size_t>(n));
-    run.appLogLen = static_cast<int16_t>(n);
+    if constexpr (CardBench::ON) {
+        char line[Notes::LINE];
+        const int32_t n = a[1] < 0 ? 0 : a[1] < Notes::LINE ? a[1] : Notes::LINE;
+        if (!g.read(static_cast<uint32_t>(a[0]), line, static_cast<uint32_t>(n))) return g.outside();
+        run.notes.log(line, static_cast<size_t>(n), millis());
+    }
     return 0;
 }
 
 CARD_CALL(mark) {
-    const uint32_t s = static_cast<uint32_t>(a[0]);
-    int32_t len = a[1];
-    if (len < 0) return 0;
-    char name[sizeof(run.nextMark)];
-    const int32_t n = len < static_cast<int32_t>(sizeof(name)) - 1 ? len : sizeof(name) - 1;
-    if (!g.read(s, name, static_cast<uint32_t>(n))) return g.outside();
-    WasmLog::copyPrintable(run.nextMark, name, static_cast<size_t>(n));
-    run.nextMark[n] = 0;
-    run.markPending = true;
+    if constexpr (CardBench::ON) {
+        char name[Notes::NAME];
+        const int32_t n = a[1] < 0 ? 0 : a[1] < Notes::NAME ? a[1] : Notes::NAME - 1;
+        if (!g.read(static_cast<uint32_t>(a[0]), name, static_cast<uint32_t>(n))) return g.outside();
+        run.notes.mark(name, static_cast<size_t>(n));
+    }
     return 0;
-}
-
-/* Carry out what the last call asked for (see Run::appLog), on the
- * console's own stack. A new mark starts with the frame that asked for it,
- * whose interval is not counted: entering a workload clears the area. */
-void settleRequests() {
-    if (run.appLogLen >= 0) {
-        logLine("app: %.*s", static_cast<int>(run.appLogLen), run.appLog);
-        run.appLogLen = -1;
-    }
-    if (run.markPending) {
-        run.markPending = false;
-        closeMark();
-        run.mark = Mark{};
-        memcpy(run.mark.name, run.nextMark, sizeof(run.mark.name));
-        run.mark.startMs = millis();
-        run.haveMark = true;
-        run.skipInterval = true;
-    }
 }
 
 }  // namespace WasmRun

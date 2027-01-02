@@ -560,12 +560,14 @@ def edges(program, work, bench):
     heard = c.said("[wasm] app: x", mark)
     mark = c.mark()
     c.ask("wasm stop")
-    unheard = c.wait(lambda l: "more lines not heard" in l, 10, mark)
+    unheard = c.wait(lambda l: "more lines not heard" in l, 10 if bench else 2, mark)
     most = int(APP_LINES_PER_SECOND * (LOG_SECONDS + 1)) + APP_LINES_PER_SECOND
     print("sbxlog: %d lines heard in %.0f s (at most %d); %s" % (len(heard), LOG_SECONDS, most, unheard))
     if len(heard) > most:
         problems.append("sbxlog was heard %d times in %.0f s" % (len(heard), LOG_SECONDS))
-    if not unheard:
+    if not bench and (heard or unheard):
+        problems.append("sbxlog's words are on a player's console's log")
+    if bench and not unheard:
         problems.append("the console did not say how many of sbxlog's lines it did not hear")
     logs = []
     for root, _, files in os.walk(work):

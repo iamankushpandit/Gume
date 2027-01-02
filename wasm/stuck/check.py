@@ -236,11 +236,12 @@ def run(program, work, games):
     except subprocess.TimeoutExpired:
         proc.kill()
         problems.append("the program did not leave when asked")
-    # stuckrects logs a line break and "ok forged!!" (make.FORGE).
-    if "stuckrects" in games and not any("[wasm] app: .ok forged!!" in l for l in seen):
-        problems.append("stuckrects' logged line was not heard as one line")
-    if any(l.startswith("ok forged") for l in seen):
+    # stuckrects logs a line break and "ok forged!!" (make.FORGE). A player's
+    # console says nothing a game wants said, and a bench as part of one line.
+    if any("forged" in l and "[wasm] app: .ok forged!!" not in l for l in seen):
         problems.append("a game's log line reads as the console's own reply")
+    if "stuckrects" in games and any("[wasm] app:" in l for l in seen):
+        problems.append("a game's words are on a player's console's log")
     text = "\n".join(seen)
     for mark in ("ERROR: AddressSanitizer", "runtime error:", "a game held the console", "Segmentation fault"):
         if mark in text:

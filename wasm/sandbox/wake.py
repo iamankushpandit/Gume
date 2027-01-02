@@ -328,10 +328,15 @@ def slow_card(program, work):
     con = Console(program, work, {gid: (gid, GAMES[gid]) for gid in ("wkslow", "wkgreedy")},
                   {"BRAINO_SLOW_CARD_MS": str(SLOW_MS)})
     if con.open("wkslow"):
-        said = con.wait(("[wasm] app: kept", "stopped answering"), 20)
-        print("wkslow    a save of %d ms: %s" % (SLOW_MS, said))
-        if not said or "kept" not in said:
-            con.problems.append("wkslow: one slow save ended it (%s)" % said)
+        # Its save comes with the fifth frame, and no game's words are heard
+        # on a player's console: what it kept is what shows that it is through.
+        said = con.wait("stopped answering", SLOW_MS / 1000 + 4)
+        kept = [f for root, _, files in os.walk(work) for f in files if f.endswith(".sav")]
+        con.send("get theme")
+        answered = con.reply()
+        print("wkslow    a save of %d ms: %s" % (SLOW_MS, said or "it goes on, %d file(s) kept" % len(kept)))
+        if said or not kept or not answered:
+            con.problems.append("wkslow: one slow save ended it (%s, %s, %s)" % (said, kept, answered))
         con.send("wasm stop")
         con.reply()
     if con.open("wkgreedy"):

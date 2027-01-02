@@ -49,7 +49,6 @@ const Link CALLS[] = {
     {"sound", "v(i)", &WasmRun::call_sound, Kind::Feedback},
     {"light", "v(ii)", &WasmRun::call_light, Kind::Feedback},
     {"random", "i(i)", &WasmRun::call_random, Kind::AboutTheConsole},
-    {"battery_low", "i()", &WasmRun::call_battery_low, Kind::AboutTheConsole},
     {"go_home", "v()", &WasmRun::call_go_home, Kind::AboutTheConsole},
     {"near_count", "i()", &WasmRun::call_near_count, Kind::Nearby},
     {"near_seat", "i(iw16)", &WasmRun::call_near_seat, Kind::Nearby},

@@ -14,9 +14,8 @@ here does not exist. How a game makes them is in `wasm/braino.h`.
 | Call | Kind | The game asks | The console | Comes back |
 |---|---|---|---|---|
 | `screen_w`, `screen_h` | AboutTheConsole | how wide and how high is my part of the screen | answers | the number |
-| `millis` | AboutTheConsole | how long has the console been on | answers | thousandths of a second; not the date or the time of day |
+| `millis` | AboutTheConsole | how long has this game been open | answers | thousandths of a second |
 | `random` | AboutTheConsole | a number below this one, by chance | draws one | the number |
-| `battery_low` | AboutTheConsole | is the battery low | answers | yes or no |
 | `go_home` | AboutTheConsole | I am finished | goes home after this frame | nothing |
 | `fill_rect`, `line`, `fill_circle` | Draw | paint this one | paints it, cut to the game's part of the screen | nothing |
 | `fill_rects` | Draw | paint this list of rectangles | paints them, up to four times the game's part of the screen | nothing |
@@ -44,8 +43,8 @@ here does not exist. How a game makes them is in `wasm/braino.h`.
 | `near_silent_ms`, `near_away_ms` | Nearby | how long has that console been silent, or out of this game | answers | the time |
 | `near_self` | Nearby | what is this console's own tag | answers, while Bluetooth is on | the four characters it already sends to everybody near |
 | `near_fresh_session` | Nearby | a number for a new game | picks one that no game still open has | the number |
-| `log` | Bench | note this line | puts it on the serial log, four a second at most | nothing |
-| `mark` | Bench | I begin this part of a measurement | keeps the times of that part for the log | nothing |
+| `log` | Bench | note this line | on a bench, puts it on the serial log; on a player's console, nothing | nothing |
+| `mark` | Bench | I begin this part of a measurement | the same | nothing |
 
 The console calls the game too: `init()` once, `frame()` for every frame, and
 `redraw()` when something has drawn over its part of the screen.

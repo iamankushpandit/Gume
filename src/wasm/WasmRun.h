@@ -22,9 +22,8 @@
 #include "wasm3.h"
 
 #include "hal/TouchTypes.h"
-#include "wasm/CardBench.h"
 #include "wasm/CardSaves.h"
-#include "wasm/WasmLog.h"
+#include "wasm/WasmNotes.h"
 #include "wasm/WasmPicture.h"
 
 class AppContext;
@@ -38,25 +37,6 @@ struct Album;
 }
 
 namespace WasmRun {
-
-/* The log's buffer (WasmLog.h). A bench's: the DRAM segment had about
- * 1.5 KB to spare; the nearby calls took some, and the link failed by 80
- * bytes until this gave back 128; the Apps list then took 150 more, and this
- * gave back 256 again. A product keeps no log file, so it has one byte. */
-constexpr size_t LOG_CAP = CardBench::keepsLog() ? 576 : 1;
-
-struct Mark {
-    char name[20];
-    uint32_t startMs;
-    uint32_t frames;
-    uint64_t sumFrameUs;      // the frame() call: wasm and the drawing it asked for
-    uint32_t maxFrameUs;
-    uint64_t sumNativeUs;     // of which inside host drawing calls
-    uint64_t sumIntervalUs;   // frame start to frame start: what the player sees
-    uint32_t maxIntervalUs;
-    uint32_t intervals;
-    uint64_t calls;
-};
 
 /* Why the console ended a game that had not finished a call: it took longer
  * than one call may (WasmGuard.h), or went deeper than its stack
@@ -105,28 +85,13 @@ struct Run {
     TouchPoint touch;
     uint16_t keys = 0;
 
-    uint32_t nativeUs = 0;    // this frame's
-    uint32_t calls = 0;
-    uint32_t lastStartUs = 0;
-    bool skipInterval = true;
-    Mark mark{};
-    bool haveMark = false;
     uint32_t totalFrames = 0;
-    uint32_t startedMs = 0;
+    uint32_t startedMs = 0;   // 0 until it has: for the console
+    uint32_t openedMs = 0;    // what the game's own time is counted from
     uint32_t heapAfterLoad = 0;
     uint32_t nativeStack = 0;   // what WasmStack::reserve() took
 
-    /* What the app asked to log or mark during a call, done once the call
-     * has returned: formatting a line (floats in particular) takes KBs of
-     * stack, and inside a call it lands on top of every interpreter frame.
-     * Formatting a mark's line inside the first frame overflowed a 10 KB
-     * native stack that init() had run on comfortably. */
-    char appLog[64];
-    int16_t appLogLen = -1;
-    char nextMark[sizeof(Mark::name)];
-    bool markPending = false;
-
-    WasmLog::Book<LOG_CAP> log;
+    Notes notes;   // nothing at all but on a bench
 };
 
 extern Run run;
@@ -135,10 +100,8 @@ extern const char* appName;
 /* A line for the serial port and, on a bench, the app's log file, stamped
  * with millis(). */
 void logLine(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
-/* The current workload's figures, as one log line. */
-void closeMark();
-/* Carry out what the last call into the app asked for (see Run::appLog). */
-void settleRequests();
+/* The run's last line, which may use the room kept back for it. */
+void lastLine(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 
 /* Work on the card for a host function: on the console's stack, and not
  * charged to the game's three seconds (WasmGuard.h, CARD_WAIT_MS). */

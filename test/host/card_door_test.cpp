@@ -42,7 +42,7 @@ STAND_IN(screen_w) STAND_IN(screen_h) STAND_IN(millis) STAND_IN(fill_rect) STAND
 STAND_IN(line) STAND_IN(fill_circle) STAND_IN(blit) STAND_IN(sprite) STAND_IN(text) STAND_IN(touch) STAND_IN(keys)
 STAND_IN(log) STAND_IN(mark) STAND_IN(file_read) STAND_IN(store_load) STAND_IN(store_save) STAND_IN(console_load)
 STAND_IN(console_save) STAND_IN(console_clear) STAND_IN(score_get) STAND_IN(score_best) STAND_IN(sound) STAND_IN(light)
-STAND_IN(random) STAND_IN(battery_low) STAND_IN(go_home) STAND_IN(near_count) STAND_IN(near_seat) STAND_IN(near_invite)
+STAND_IN(random) STAND_IN(go_home) STAND_IN(near_count) STAND_IN(near_seat) STAND_IN(near_invite)
 STAND_IN(near_invite_for_us) STAND_IN(near_take_join) STAND_IN(near_publish) STAND_IN(near_end) STAND_IN(near_stop)
 STAND_IN(near_stop_later) STAND_IN(near_turn_from) STAND_IN(near_silent_ms) STAND_IN(near_away_ms) STAND_IN(near_self)
 STAND_IN(near_fresh_session) STAND_IN(picture) STAND_IN(fill_shapes)

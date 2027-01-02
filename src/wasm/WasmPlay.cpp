@@ -313,7 +313,7 @@ CARD_CALL(score_best) {
     return p.result;
 }
 
-/* ---- sound, light, chance, battery ------------------------------------ */
+/* ---- sound, light, chance --------------------------------------------- */
 
 /* A game sends a cue as a number, and wasm/braino.h names the numbers. They
  * are Sound's order, so a cue added to hal/Sound.h anywhere but at the end
@@ -356,10 +356,6 @@ CARD_CALL(light) {
 CARD_CALL(random) {
     int32_t below = a[0];
     return below > 0 ? static_cast<int32_t>(::random(below)) : 0;
-}
-
-CARD_CALL(battery_low) {
-    return run.host->batteryLow() ? 1 : 0;
 }
 
 /* ---- nearby play: AppContext's nearby calls, one for one -------------- */

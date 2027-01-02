@@ -137,7 +137,6 @@ int32_t call_score_best(CardCalls::Guest& g, const int32_t* a);
 int32_t call_sound(CardCalls::Guest& g, const int32_t* a);
 int32_t call_light(CardCalls::Guest& g, const int32_t* a);
 int32_t call_random(CardCalls::Guest& g, const int32_t* a);
-int32_t call_battery_low(CardCalls::Guest& g, const int32_t* a);
 int32_t call_go_home(CardCalls::Guest& g, const int32_t* a);
 int32_t call_near_count(CardCalls::Guest& g, const int32_t* a);
 int32_t call_near_seat(CardCalls::Guest& g, const int32_t* a);
