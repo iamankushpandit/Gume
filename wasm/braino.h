@@ -190,8 +190,8 @@ BRAINO_IMPORT("sound")        void braino_sound(int32_t cue);
 enum { BRAINO_TAP = 0, BRAINO_SELECT = 1, BRAINO_CORRECT = 2, BRAINO_WRONG = 3,
        BRAINO_COIN = 5, BRAINO_LEVEL_UP = 6, BRAINO_VICTORY = 7, BRAINO_GAME_OVER = 8,
        BRAINO_YOUR_TURN = 14 };
-/* The case light, 0xRRGGBB, for at most two seconds, three times a second at
- * most. */
+/* The case light, 0xRRGGBB, for at most two seconds. Less than a third of a
+ * second after the last time it does nothing. */
 BRAINO_IMPORT("light")        void braino_light(int32_t rgb, int32_t ms);
 /* 0 .. below-1, from the console's generator. */
 BRAINO_IMPORT("random")       int32_t braino_random(int32_t below);
@@ -214,7 +214,13 @@ BRAINO_IMPORT("go_home")      void braino_go_home(void);
  * near_end()), ack 0-127. 0 to 0 at ply 0 is the presence that answers an
  * invitation, as every built-in game sends it. A number out of range stops the
  * app. Every console in range hears every move: it is a broadcast, not a
- * private line. */
+ * private line.
+ *
+ * A session is this game's once it has invited a seat with it, was shown that
+ * seat's invitation to this game (near_seat(), near_invite_for_us(),
+ * near_take_join()), drew it with near_fresh_session(), or has it with its
+ * saved game: table_save() keeps the newest one of that seat. Under any other
+ * near_turn_from() hears nothing, and near_publish() and near_end() answer 0. */
 #define BRAINO_SEATS 8
 
 typedef struct {

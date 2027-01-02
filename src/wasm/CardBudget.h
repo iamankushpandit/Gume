@@ -39,7 +39,7 @@ struct Row {
 };
 constexpr Row ROWS[WHATS] = {
     {1000 / 16, 16},
-    {1000 / 16, 3},     // three a second is what is safe to flash at
+    {352 / 16, 1},      // three a second is what is safe to flash at: one in 334 ms, counted in 16s
     {60000 / 16, 120},
 };
 

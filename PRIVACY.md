@@ -125,11 +125,13 @@ card. It cannot reach the internet, another game's files, a player's name or
 the console's settings. If Bluetooth and Nearby are both on, a game for two
 consoles sends its moves on the same beacon as the built-in games, as a few
 small numbers. The files it keeps are named with numbers, never a player's
-name, and they stay on the card. On an Android tablet they are in Braino's
-own folder on that card, because Android lets an app write nowhere else on
-it: no other console reads them there, and uninstalling Braino deletes them.
-Nobody but the administrator sees a card's games until the administrator
-gives one to a player.
+name, and they stay on the card. A saved game between two consoles also
+holds the other console's four-character ID and the number of their game, so
+that the two find each other again; the game itself is never told the ID. On
+an Android tablet they are in Braino's own folder on that card, because
+Android lets an app write nowhere else on it: no other console reads them
+there, and uninstalling Braino deletes them. Nobody but the administrator
+sees a card's games until the administrator gives one to a player.
 
 **Only over a USB cable:** a computer plugged into the console can ask what
 it is and how it is set up. Player names and levels need the administrator's

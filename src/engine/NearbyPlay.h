@@ -286,7 +286,7 @@ bool invite(const char* deviceId, uint8_t session, bool& weMoveFirst);
 /** An invitation aimed at THIS device, if one is on the air right now. */
 bool inviteForUs(Board& board, NearbySeat& out);
 /** Put our latest move on the air and leave it there. */
-void publishTurn(uint8_t session, uint8_t ply, uint8_t from, uint8_t to,
+bool publishTurn(uint8_t session, uint8_t ply, uint8_t from, uint8_t to,
                  uint8_t ack);
 /* Say we are stopping. Reaches the other seat as NearbyTurn::ended.
  *
@@ -294,7 +294,7 @@ void publishTurn(uint8_t session, uint8_t ply, uint8_t from, uint8_t to,
  * idempotence -- rather than being a message of its own, because a message of
  * its own is the one that can be missed. The reserved encoding is this
  * module's business and no game should know what it is. */
-void publishEnd(uint8_t session, uint8_t ply, uint8_t ack);
+bool publishEnd(uint8_t session, uint8_t ply, uint8_t ack);
 void stopTurns();
 /* A session number for a new game: from the clock, and never one this console
  * still holds a turn for -- its own on the air, or any peer's last -- nor one

@@ -44,7 +44,7 @@ here does not exist. How a game makes them is in `wasm/braino.h`.
 | `near_publish` | Nearby | send my move | sends five small numbers, which can carry no words | sent, or not now |
 | `near_end` | Nearby | I stop | says so to the other console | sent, or not now |
 | `near_stop`, `near_stop_later` | Nearby | take my last move off the air, now or in a minute | does | nothing |
-| `near_turn_from` | Nearby | what was that console's last move | answers | five small numbers, and whether it stopped |
+| `near_turn_from` | Nearby | what was that console's last move in our game | answers, for a game it invited to, was asked to, joined or saved | five small numbers, and whether it stopped |
 | `near_silent_ms`, `near_away_ms` | Nearby | how long has that console been silent, or out of this game | answers | the time |
 | `near_fresh_session` | Nearby | a number for a new game | picks one that no game still open has | the number |
 | `log` | Bench | note this line | on a bench, puts it on the serial log; on a player's console, nothing | nothing |
