@@ -41,6 +41,15 @@ build), `AGENTS.md` (agent protocol) and the relevant directory `CLAUDE.md`.
 A README claiming the wrong game count or a stale flash figure is a defect
 belonging to whoever last changed the thing it describes.
 
+**The README is a short page; the rest is the guide.** `README.md` says what
+Braino! is, which device to pick and where each chapter is, and stays about
+that long. Everything else is a chapter in `docs/guide/`, and where a rule
+here or in a checker says "the README", a fact in a chapter counts: the
+checks read both through `tools/guide.py`. Write new detail in its chapter,
+and only a line in the README when a first-time visitor needs it. A new
+chapter goes in the README's list, and `check_docs.py` refuses a chapter that
+is not in it and a link or heading that is not there.
+
 **Run every `python tools/check_*.py` before you commit** (and
 `python tools/run_host_tests.py` when `src/` changed); the table under
 "Which rules a machine checks" below says what each one covers. `check_docs.py`
@@ -3787,9 +3796,26 @@ of them fail in someone else's browser rather than here:
    cover that package's own dependencies, which the CDN resolves by range;
    serving a reviewed copy from `site/assets/` would.
 
+   **One message stands before the first install or card download of a
+   visit** (`#ask` in `index.template.html`): thanks, a star, the
+   discussions page, and Continue. It holds the click in the capture phase
+   and Continue clicks the same control again, so the installer still gets
+   the reader's own press, which Web Serial requires, and GoatCounter counts
+   the install once. It stores nothing, and its star and discussion
+   links are counted like every other link on the site. Continue
+   opens after fifteen seconds, the maintainer's choice. It may never
+   need an account or a star to get past.
+   Its pair, `#done` ("Happy learning!"), opens when the installer's window
+   closes after a finished install, read from the pinned package's own
+   `_installState`; check it again whenever that pin moves.
+
 7. **Touching the visit counter.** The website -- not the firmware -- may
-   count visits and clicks on its download and install links with
-   GoatCounter, cookie-free. `GOATCOUNTER_CODE` in `gen_site.py` is the one
+   count what its visitors do, cookie-free: visits, tabs, every link and
+   button, which headings are read and for how long (the maintainer's choice
+   on 2 January 2027; `ALSO_COUNT` in `gen_site.py` is the script and says
+   the names). Nothing typed is read, nothing is stored in the browser, our
+   script gives no visitor an identifier (the services make their own from the
+   IP address, and `PRIVACY.md` says so), and none of it may reach `src/`. `GOATCOUNTER_CODE` in `gen_site.py` is the one
    switch: empty emits no script, and setting it adds the script to every
    page *and* the Privacy sentences that describe it, in the same generation,
    so the page never carries a counter it does not mention. Every download
@@ -3810,7 +3836,12 @@ of them fail in someone else's browser rather than here:
    scheme, and `check_docs.py` runs the same check over the templates. The
    counter is a fact about the page and changes nothing in the console's
    four outbound flows; the Privacy tab's "This page" card and its animation
-   must stay true to it.
+   must stay true to it. **Other counters run beside it to be compared**, the
+   maintainer's choice on 1 January 2027: `UMAMI_ID` and
+   `CLOUDFLARE_TOKEN`, each off while empty. Umami gets the same click names, the
+   Privacy sentences name whichever are on, and the build stops if one is on
+   that `PRIVACY.md` does not name. Cloudflare's counts no clicks. Once one is
+   chosen, take the others out.
 
 `python tools/gen_site.py` writes `site/_build/` locally so you can look at the
 page. The flash button will 404 there — the binaries only exist in CI.

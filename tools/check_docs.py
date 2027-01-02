@@ -39,6 +39,7 @@ import elf_size
 import envs as envs_tool
 import doc_pages
 import game_libs
+import guide
 import pack_release
 import gen_site
 import release_ready
@@ -151,7 +152,7 @@ def check_version(problems):
         return
     version = match.group(1)
 
-    readme = read("README.md")
+    readme = guide.text()
     # Between releases the README says "In development", because a -SNAPSHOT is
     # not a release and calling it one is the kind of small untruth this file
     # exists to catch. Either wording is accepted; the version still has to
@@ -283,7 +284,7 @@ def check_game_count(problems):
     """The headline game count is the fact that has gone stale most often."""
     count = str(len(playable_apps()))
 
-    readme = read("README.md")
+    readme = guide.text()
     stated = re.search(r"\|\s*Games\s*\|\s*(\d+)\s*\|", readme)
     if not stated:
         fail(problems, "README.md: no '| Games | N |' row")
@@ -441,7 +442,7 @@ def check_source_tree(problems):
     exempt; everything else is small enough to enumerate and is the part a
     reader uses to orient themselves.
     """
-    readme = read("README.md")
+    readme = guide.text()
     block = re.search(r"## Layout of the code\s*\n+```(.*?)```", readme, re.S)
     if not block:
         fail(problems, "README.md: no 'Layout of the code' code block")
@@ -473,7 +474,7 @@ def check_size_agreement(problems):
     been built there is nothing to compare against and only the agreement check
     runs, which keeps a fresh checkout (and CI before its build step) clean.
     """
-    readme = read("README.md")
+    readme = guide.text()
     claude = read("CLAUDE.md")
 
     def numbers(text, label, capacity):
@@ -558,7 +559,7 @@ def check_credits_match_artwork(problems):
     uses_country_outlines = any(re.search(r"mnf_map\s*\(", text) for text in sources)
 
     for doc in ("README.md", os.path.join("src", "games", "AboutApp.cpp")):
-        text = read(doc)
+        text = guide.text() if doc == "README.md" else read(doc)
         credits_mapsicon = re.search(r"mapsicon", text, re.I) is not None
         if credits_mapsicon and not uses_country_outlines:
             if doc == "README.md" and "no mapsicon data" in text:
@@ -583,7 +584,7 @@ def check_games_are_documented(problems):
         fail(problems, "AppRegistry metadata: could not parse any game titles")
         return
 
-    readme = read("README.md")
+    readme = guide.text()
     for title in titles:
         if title not in readme:
             fail(problems, "game '%s' is in the playable app registry but never named in "
@@ -617,7 +618,7 @@ EVERYWHERE_CLAIMS = (
     r"in the two tracing games the selector",
     r"every(?:\s|<br>)+game(?:\s|<br>)+(?:runs|plays|works)(?:\s|<br>)+on(?:\s|<br>)+every\b",
 )
-EVERYWHERE_FILES = ("README.md", *site_templates(), "host/rpizero2w/README.md",
+EVERYWHERE_FILES = ("README.md", *guide.chapters(), *site_templates(), "host/rpizero2w/README.md",
                     "host/rpizerow/README.md", "host/rg40xxv/README.md",
                     ".github/ISSUE_TEMPLATE/game_or_feature.yml")
 
@@ -688,7 +689,7 @@ def check_where_games_play(problems):
                 continue
             expected.setdefault(title, set()).add(readme_names[k["key"]])
 
-    readme = read("README.md")
+    readme = guide.text()
     table = re.search(r"^\| Game \| Needs \| Not played on \|\n\|[-|]+\|\n((?:\|.*\|\n)+)",
                       readme, re.M)
     if not table:
@@ -738,7 +739,7 @@ def check_screens(problems):
     generator = read("tools", "gen_screens.py")
     generated = set(re.findall(r'\(\s*"([a-z0-9-]+)"\s*,\s*\w+\s*,', generator))
 
-    readme = read("README.md")
+    readme = guide.text()
     referenced = set(re.findall(r"docs/screens/([a-z0-9-]+)\.png", readme))
 
     for name in sorted(generated - on_disk):
@@ -1320,7 +1321,7 @@ def check_badges(problems):
     generated. These three are checked against the same sources the rest of
     this file uses.
     """
-    readme = read("README.md")
+    readme = guide.text()
 
     match = re.search(r"BRAINO_VERSION\s+\"([^\"]+)\"", read("include", "AppVersion.h"))
     # A pre-release version carries a suffix -- "5.0.1-SNAPSHOT" -- and
@@ -1574,7 +1575,7 @@ def check_course_levels(problems):
     held, for every course: the list, and the row of a course that is not in
     tracks (Calendar's and Pencil Math's rows give no one number).
     """
-    readme = read("README.md")
+    readme = guide.text()
     section = re.search(r"### A level kept for each player\n(.*?)\n### ", readme, re.S)
     if not section or " are courses" not in re.sub(r"\s+", " ", section.group(1)):
         fail(problems, "README.md: no 'A level kept for each player' section that says "
@@ -1825,6 +1826,7 @@ def main():
     args = parser.parse_args()
 
     problems = []
+    problems += guide.problems()
     check_version(problems)
     check_one_version(problems)
     check_release_notes(problems)

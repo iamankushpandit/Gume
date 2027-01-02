@@ -69,7 +69,7 @@ All of this is kept on the device and nowhere else:
 On an ESP32 console these live in the console's own flash memory, and the
 Wi-Fi password is stored there unencrypted. The README explains why and what
 that means in practice:
-[Where the Wi-Fi password is kept](README.md#where-the-wi-fi-password-is-kept-and-what-that-is-worth).
+[Where the Wi-Fi password is kept](docs/guide/06-02-where-the-wi-fi-password-is-kept.md#where-the-wi-fi-password-is-kept-and-what-that-is-worth).
 On the Linux and Android builds they live in a data folder on that
 device, with the Wi-Fi password and PIN sealed. Whatever is changed or erased
 there is written over, but a memory card, like a tablet's own storage, moves
@@ -280,10 +280,24 @@ which receives each visitor's IP address and browser details as any web host
 does; see GitHub's privacy statement. The *Install* button's code is
 loaded from the `unpkg.com` content network, at one fixed version. YouTube
 videos load from `youtube-nocookie.com` only when a visitor clicks one. The
-site counts visits, which of its pages and tabs are opened, and clicks on its
-download and install links, with GoatCounter, whose script loads from `gc.zgo.at` and reports to
-`goatcounter.com`: no cookies, and nothing about who a visitor is. That
-counter is on the website only; no Braino device contains it. There are no
+site counts visits, which pages and tabs are opened, which links and buttons
+are pressed, what is chosen in its lists, which parts are read, how long a
+page is in use and what was being read when it was left, that something was
+copied or printed, and whether an install on a board finished. It does not read
+anything typed or copied, and it stores nothing in the
+browser. Three services do the counting, so their figures can be compared.
+GoatCounter's script loads from `gc.zgo.at` and reports to `goatcounter.com`.
+Umami gets the same counts; its script loads from `cloud.umami.is` and reports
+to `gateway.umami.is`. Cloudflare Web Analytics counts visits and how fast a
+page loads; its script loads from `static.cloudflareinsights.com` and reports to
+`cloudflareinsights.com`. Each of them receives the visitor's IP address, as
+any web server does, and learns the country, the browser, the screen size and
+the page the visitor came from; Umami also learns the browser's language, the
+region and the city. GoatCounter and Umami turn the IP address and browser
+details into a scrambled code on their own servers, to tell one visit from
+another. GoatCounter keeps it for hours, and Umami changes it every month. It
+is not stored in the browser, and none of them is told a name. These counters are on the website only; no Braino device
+contains them. There are no
 cookies, no ad trackers and no third-party fonts.
 Installing Braino on a board happens inside your browser over a USB cable;
 nothing about the board is sent anywhere.
