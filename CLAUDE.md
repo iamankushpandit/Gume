@@ -3833,8 +3833,8 @@ of them fail in someone else's browser rather than here:
    counter is a fact about the page and changes nothing in the console's
    four outbound flows; the Privacy tab's "This page" card and its animation
    must stay true to it. **Other counters run beside it to be compared**, the
-   maintainer's choice on 1 January 2027: `UMAMI_ID`, `CLOUDFLARE_TOKEN` and
-   `RYBBIT_ID`, each off while empty. They get the same click names, the
+   maintainer's choice on 1 January 2027: `UMAMI_ID` and
+   `CLOUDFLARE_TOKEN`, each off while empty. Umami gets the same click names, the
    Privacy sentences name whichever are on, and the build stops if one is on
    that `PRIVACY.md` does not name. Cloudflare's counts no clicks. Once one is
    chosen, take the others out.
