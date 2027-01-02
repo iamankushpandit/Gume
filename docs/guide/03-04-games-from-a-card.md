@@ -14,7 +14,7 @@ else made, from a microSD card, with nothing installed and no restart:
   and a `saves` folder the game keeps its scores in. Every console reads the
   same layout, from a card formatted FAT32, so one card works in all of
   them: [Putting a game on a card](03-05-putting-a-game-on-a-card.md#putting-a-game-on-a-card) says where it
-  goes in each, and [the website shows it](https://iamankushpandit.github.io/Gume/cardgames.html).
+  goes in each.
 - **The administrator sees it first.** A card's games appear on the
   administrator's launcher, marked with a card. Nobody else sees one until
   the administrator ticks it in that player's games list in Profiles, the
