@@ -1,6 +1,6 @@
 # Build it yourself
 
-*Chapter 7 of the Braino! guide.* [&larr; Privacy](06-privacy.md) &middot; [Contents](../../README.md#the-guide) &middot; [Checks and releases &rarr;](08-releases.md)
+[&larr; Privacy](06-privacy.md) &middot; [Index](../../README.md#index) &middot; [Checks and releases &rarr;](08-releases.md)
 
 | Page | What is in it |
 |---|---|
@@ -10,7 +10,7 @@
 
 ---
 
-[&larr; Privacy](06-privacy.md) &middot; [Contents](../../README.md#the-guide) &middot; [Checks and releases &rarr;](08-releases.md)
+[&larr; Privacy](06-privacy.md) &middot; [Index](../../README.md#index) &middot; [Checks and releases &rarr;](08-releases.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

@@ -1,6 +1,6 @@
 # New in 5.16
 
-*Chapter 11 of the Braino! guide.* [&larr; Help wanted](10-help-wanted.md) &middot; [Contents](../../README.md#the-guide) &middot; [Credits and licensing &rarr;](12-credits.md)
+[&larr; Help wanted](10-help-wanted.md) &middot; [Index](../../README.md#index) &middot; [Credits and licensing &rarr;](12-credits.md)
 
 ## New in 5.16
 
@@ -35,7 +35,7 @@
 
 ---
 
-[&larr; Help wanted](10-help-wanted.md) &middot; [Contents](../../README.md#the-guide) &middot; [Credits and licensing &rarr;](12-credits.md)
+[&larr; Help wanted](10-help-wanted.md) &middot; [Index](../../README.md#index) &middot; [Credits and licensing &rarr;](12-credits.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

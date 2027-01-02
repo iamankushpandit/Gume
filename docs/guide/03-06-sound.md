@@ -1,6 +1,6 @@
 # How it plays, page 6 of 6
 
-[&larr; Back](03-05-putting-a-game-on-a-card.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-screens.md)
+[&larr; Back](03-05-putting-a-game-on-a-card.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-screens.md)
 
 <!-- page -->
 
@@ -65,7 +65,7 @@ No supported board is in that state today.
 
 ---
 
-[&larr; Back](03-05-putting-a-game-on-a-card.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-screens.md)
+[&larr; Back](03-05-putting-a-game-on-a-card.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-screens.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

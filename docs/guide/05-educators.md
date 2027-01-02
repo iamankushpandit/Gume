@@ -1,6 +1,6 @@
 # For educators
 
-*Chapter 5 of the Braino! guide.* [&larr; The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Privacy &rarr;](06-privacy.md)
+[&larr; The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Privacy &rarr;](06-privacy.md)
 
 ## For educators
 
@@ -30,7 +30,7 @@ researchers who would like to run one are invited to
 
 ---
 
-[&larr; The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Privacy &rarr;](06-privacy.md)
+[&larr; The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Privacy &rarr;](06-privacy.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

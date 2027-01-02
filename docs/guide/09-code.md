@@ -1,6 +1,6 @@
 # The code
 
-*Chapter 9 of the Braino! guide.* [&larr; Checks and releases](08-releases.md) &middot; [Contents](../../README.md#the-guide) &middot; [Help wanted &rarr;](10-help-wanted.md)
+[&larr; Checks and releases](08-releases.md) &middot; [Index](../../README.md#index) &middot; [Help wanted &rarr;](10-help-wanted.md)
 
 | Page | What is in it |
 |---|---|
@@ -11,7 +11,7 @@
 
 ---
 
-[&larr; Checks and releases](08-releases.md) &middot; [Contents](../../README.md#the-guide) &middot; [Help wanted &rarr;](10-help-wanted.md)
+[&larr; Checks and releases](08-releases.md) &middot; [Index](../../README.md#index) &middot; [Help wanted &rarr;](10-help-wanted.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

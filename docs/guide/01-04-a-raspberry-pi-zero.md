@@ -1,6 +1,6 @@
 # Install it, page 4 of 4
 
-[&larr; Back](01-03-e32r32p.md) &middot; [Install it](01-install.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](02-games.md)
+[&larr; Back](01-03-e32r32p.md) &middot; [Install it](01-install.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](02-games.md)
 
 <!-- page -->
 
@@ -66,7 +66,7 @@ Zero W and Zero WH.
 
 ---
 
-[&larr; Back](01-03-e32r32p.md) &middot; [Install it](01-install.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](02-games.md)
+[&larr; Back](01-03-e32r32p.md) &middot; [Install it](01-install.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](02-games.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

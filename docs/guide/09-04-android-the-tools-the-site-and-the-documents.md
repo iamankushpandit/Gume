@@ -1,6 +1,6 @@
 # The code, page 4 of 4
 
-[&larr; Back](09-03-the-hardware-layer-the-screens-and-the-pc-build.md) &middot; [The code](09-code.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](10-help-wanted.md)
+[&larr; Back](09-03-the-hardware-layer-the-screens-and-the-pc-build.md) &middot; [The code](09-code.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](10-help-wanted.md)
 
 <!-- page, the listing goes on -->
 
@@ -89,7 +89,7 @@ launchable system apps. That replaced the old split between `CATALOG_KINDS[]`,
 
 ---
 
-[&larr; Back](09-03-the-hardware-layer-the-screens-and-the-pc-build.md) &middot; [The code](09-code.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](10-help-wanted.md)
+[&larr; Back](09-03-the-hardware-layer-the-screens-and-the-pc-build.md) &middot; [The code](09-code.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](10-help-wanted.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

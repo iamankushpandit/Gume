@@ -1,6 +1,6 @@
 # The games, page 1 of 4
 
-[&larr; Back](02-games.md) &middot; [The games](02-games.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](02-02-logic-and-the-gallery-numbers-and-early-maths.md)
+[&larr; Back](02-games.md) &middot; [The games](02-games.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](02-02-logic-and-the-gallery-numbers-and-early-maths.md)
 
 <!-- page -->
 
@@ -109,7 +109,7 @@ letter, so what a player misses comes back: see
 
 ---
 
-[&larr; Back](02-games.md) &middot; [The games](02-games.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](02-02-logic-and-the-gallery-numbers-and-early-maths.md)
+[&larr; Back](02-games.md) &middot; [The games](02-games.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](02-02-logic-and-the-gallery-numbers-and-early-maths.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

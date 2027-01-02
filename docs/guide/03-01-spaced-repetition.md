@@ -1,6 +1,6 @@
 # How it plays, page 1 of 6
 
-[&larr; Back](03-how-it-plays.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](03-02-a-game-left-by-mistake-is-still-there.md)
+[&larr; Back](03-how-it-plays.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](03-02-a-game-left-by-mistake-is-still-there.md)
 
 <!-- page -->
 
@@ -103,7 +103,7 @@ the game starts; a tap starts it straight away.
 
 ---
 
-[&larr; Back](03-how-it-plays.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](03-02-a-game-left-by-mistake-is-still-there.md)
+[&larr; Back](03-how-it-plays.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](03-02-a-game-left-by-mistake-is-still-there.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

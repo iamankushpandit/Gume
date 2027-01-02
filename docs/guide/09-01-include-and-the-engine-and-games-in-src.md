@@ -1,6 +1,6 @@
 # The code, page 1 of 4
 
-[&larr; Back](09-code.md) &middot; [The code](09-code.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](09-02-games-from-a-card-and-the-hardware-layer.md)
+[&larr; Back](09-code.md) &middot; [The code](09-code.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](09-02-games-from-a-card-and-the-hardware-layer.md)
 
 <!-- page -->
 
@@ -100,7 +100,7 @@ src/
 
 ---
 
-[&larr; Back](09-code.md) &middot; [The code](09-code.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](09-02-games-from-a-card-and-the-hardware-layer.md)
+[&larr; Back](09-code.md) &middot; [The code](09-code.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](09-02-games-from-a-card-and-the-hardware-layer.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

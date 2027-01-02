@@ -1,6 +1,6 @@
 # The screens, page 8 of 9
 
-[&larr; Back](04-07-hold-to-unlock.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-09-battery.md)
+[&larr; Back](04-07-hold-to-unlock.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-09-battery.md)
 
 <!-- page -->
 
@@ -116,7 +116,7 @@ Four more screens, all of them ordinary `Game` subclasses like everything else:
 
 ---
 
-[&larr; Back](04-07-hold-to-unlock.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-09-battery.md)
+[&larr; Back](04-07-hold-to-unlock.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-09-battery.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

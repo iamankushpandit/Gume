@@ -1,6 +1,6 @@
 # Credits and licensing, page 2 of 2
 
-[&larr; Back](12-01-the-terms-and-the-libraries.md) &middot; [Credits and licensing](12-credits.md) &middot; [Contents](../../README.md#the-guide)
+[&larr; Back](12-01-the-terms-and-the-libraries.md) &middot; [Credits and licensing](12-credits.md) &middot; [Index](../../README.md#index)
 
 <!-- page -->
 
@@ -71,7 +71,7 @@ carries relinking obligations.
 
 ---
 
-[&larr; Back](12-01-the-terms-and-the-libraries.md) &middot; [Credits and licensing](12-credits.md) &middot; [Contents](../../README.md#the-guide)
+[&larr; Back](12-01-the-terms-and-the-libraries.md) &middot; [Credits and licensing](12-credits.md) &middot; [Index](../../README.md#index)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

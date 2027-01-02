@@ -1,6 +1,6 @@
 # The screens
 
-*Chapter 4 of the Braino! guide.* [&larr; How it plays](03-how-it-plays.md) &middot; [Contents](../../README.md#the-guide) &middot; [For educators &rarr;](05-educators.md)
+[&larr; How it plays](03-how-it-plays.md) &middot; [Index](../../README.md#index) &middot; [For educators &rarr;](05-educators.md)
 
 | Page | What is in it |
 |---|---|
@@ -16,7 +16,7 @@
 
 ---
 
-[&larr; How it plays](03-how-it-plays.md) &middot; [Contents](../../README.md#the-guide) &middot; [For educators &rarr;](05-educators.md)
+[&larr; How it plays](03-how-it-plays.md) &middot; [Index](../../README.md#index) &middot; [For educators &rarr;](05-educators.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

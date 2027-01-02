@@ -1,6 +1,6 @@
 # The screens, page 3 of 9
 
-[&larr; Back](04-02-settings.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-04-the-admin-profile.md)
+[&larr; Back](04-02-settings.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-04-the-admin-profile.md)
 
 <!-- page -->
 
@@ -106,7 +106,7 @@ says how.
 
 ---
 
-[&larr; Back](04-02-settings.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-04-the-admin-profile.md)
+[&larr; Back](04-02-settings.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-04-the-admin-profile.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

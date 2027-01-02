@@ -1,6 +1,6 @@
 # Privacy, page 4 of 5
 
-[&larr; Back](06-03-android.md) &middot; [Privacy](06-privacy.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](06-05-what-nearby-adds.md)
+[&larr; Back](06-03-android.md) &middot; [Privacy](06-privacy.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](06-05-what-nearby-adds.md)
 
 <!-- page -->
 
@@ -96,7 +96,7 @@ from the radio path at all.
 
 ---
 
-[&larr; Back](06-03-android.md) &middot; [Privacy](06-privacy.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](06-05-what-nearby-adds.md)
+[&larr; Back](06-03-android.md) &middot; [Privacy](06-privacy.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](06-05-what-nearby-adds.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

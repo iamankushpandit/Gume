@@ -1,6 +1,6 @@
 # The screens, page 7 of 9
 
-[&larr; Back](04-06-network-time.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-08-notices.md)
+[&larr; Back](04-06-network-time.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-08-notices.md)
 
 <!-- page -->
 
@@ -87,7 +87,7 @@ every square of every board too, so the board games play from the keys.
 
 ---
 
-[&larr; Back](04-06-network-time.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-08-notices.md)
+[&larr; Back](04-06-network-time.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-08-notices.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

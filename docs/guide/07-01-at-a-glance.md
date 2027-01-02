@@ -1,6 +1,6 @@
 # Build it yourself, page 1 of 3
 
-[&larr; Back](07-build.md) &middot; [Build it yourself](07-build.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](07-02-the-linux-build.md)
+[&larr; Back](07-build.md) &middot; [Build it yourself](07-build.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](07-02-the-linux-build.md)
 
 <!-- page -->
 
@@ -78,7 +78,7 @@ every clone are both worth failing a build over.
 
 ---
 
-[&larr; Back](07-build.md) &middot; [Build it yourself](07-build.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](07-02-the-linux-build.md)
+[&larr; Back](07-build.md) &middot; [Build it yourself](07-build.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](07-02-the-linux-build.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

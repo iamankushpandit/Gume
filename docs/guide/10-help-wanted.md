@@ -1,6 +1,6 @@
 # Help wanted
 
-*Chapter 10 of the Braino! guide.* [&larr; The code](09-code.md) &middot; [Contents](../../README.md#the-guide) &middot; [New in 5.16 &rarr;](11-whats-new.md)
+[&larr; The code](09-code.md) &middot; [Index](../../README.md#index) &middot; [New in 5.16 &rarr;](11-whats-new.md)
 
 ## Help wanted
 
@@ -79,7 +79,7 @@ Found a security problem instead? Don't open an issue —
 
 ---
 
-[&larr; The code](09-code.md) &middot; [Contents](../../README.md#the-guide) &middot; [New in 5.16 &rarr;](11-whats-new.md)
+[&larr; The code](09-code.md) &middot; [Index](../../README.md#index) &middot; [New in 5.16 &rarr;](11-whats-new.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

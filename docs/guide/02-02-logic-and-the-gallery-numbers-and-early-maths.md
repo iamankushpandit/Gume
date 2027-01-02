@@ -1,6 +1,6 @@
 # The games, page 2 of 4
 
-[&larr; Back](02-01-what-each-game-is-and-what-it-builds.md) &middot; [The games](02-games.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](02-03-the-gallery-world-knowledge.md)
+[&larr; Back](02-01-what-each-game-is-and-what-it-builds.md) &middot; [The games](02-games.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](02-03-the-gallery-world-knowledge.md)
 
 <!-- page -->
 
@@ -66,7 +66,7 @@ One screen per game, in launcher order.
 
 ---
 
-[&larr; Back](02-01-what-each-game-is-and-what-it-builds.md) &middot; [The games](02-games.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](02-03-the-gallery-world-knowledge.md)
+[&larr; Back](02-01-what-each-game-is-and-what-it-builds.md) &middot; [The games](02-games.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](02-03-the-gallery-world-knowledge.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

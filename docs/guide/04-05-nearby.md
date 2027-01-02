@@ -1,6 +1,6 @@
 # The screens, page 5 of 9
 
-[&larr; Back](04-04-the-admin-profile.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-06-network-time.md)
+[&larr; Back](04-04-the-admin-profile.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-06-network-time.md)
 
 <!-- page -->
 
@@ -114,7 +114,7 @@ The list scrolls, with a scroll bar, once there are more peers than fit.
 
 ---
 
-[&larr; Back](04-04-the-admin-profile.md) &middot; [The screens](04-screens.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](04-06-network-time.md)
+[&larr; Back](04-04-the-admin-profile.md) &middot; [The screens](04-screens.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](04-06-network-time.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

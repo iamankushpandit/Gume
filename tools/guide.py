@@ -87,7 +87,7 @@ def problems():
             if not lists or "](%s)" % name not in _read(lists[0]):
                 found.append("no chapter lists the page %s" % path)
         elif "](%s)" % path not in readme:
-            found.append("README.md's guide does not list %s" % path)
+            found.append("README.md's index does not list %s" % path)
         if _read(path).count("\n") > LONGEST:
             found.append("%s is over %d lines: cut it into pages" % (path, LONGEST))
     for path in ["README.md"] + chapters():

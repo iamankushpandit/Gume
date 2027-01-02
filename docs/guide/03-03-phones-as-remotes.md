@@ -1,6 +1,6 @@
 # How it plays, page 3 of 6
 
-[&larr; Back](03-02-a-game-left-by-mistake-is-still-there.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](03-04-games-from-a-card.md)
+[&larr; Back](03-02-a-game-left-by-mistake-is-still-there.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](03-04-games-from-a-card.md)
 
 <!-- page -->
 
@@ -109,7 +109,7 @@ tablets do not offer this: it is for a room looking at one big screen.
 
 ---
 
-[&larr; Back](03-02-a-game-left-by-mistake-is-still-there.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](03-04-games-from-a-card.md)
+[&larr; Back](03-02-a-game-left-by-mistake-is-still-there.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](03-04-games-from-a-card.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

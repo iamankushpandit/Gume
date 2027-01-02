@@ -1,6 +1,6 @@
 # Credits and licensing
 
-*Chapter 12 of the Braino! guide.* [&larr; New in 5.16](11-whats-new.md) &middot; [Contents](../../README.md#the-guide)
+[&larr; New in 5.16](11-whats-new.md) &middot; [Index](../../README.md#index)
 
 | Page | What is in it |
 |---|---|
@@ -9,7 +9,7 @@
 
 ---
 
-[&larr; New in 5.16](11-whats-new.md) &middot; [Contents](../../README.md#the-guide)
+[&larr; New in 5.16](11-whats-new.md) &middot; [Index](../../README.md#index)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

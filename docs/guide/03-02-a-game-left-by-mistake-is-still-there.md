@@ -1,6 +1,6 @@
 # How it plays, page 2 of 6
 
-[&larr; Back](03-01-spaced-repetition.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](03-03-phones-as-remotes.md)
+[&larr; Back](03-01-spaced-repetition.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](03-03-phones-as-remotes.md)
 
 <!-- page -->
 
@@ -35,7 +35,7 @@ timed game ran out behind a dark panel.
 
 ---
 
-[&larr; Back](03-01-spaced-repetition.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](03-03-phones-as-remotes.md)
+[&larr; Back](03-01-spaced-repetition.md) &middot; [How it plays](03-how-it-plays.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](03-03-phones-as-remotes.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->

@@ -1,6 +1,6 @@
 # Privacy, page 5 of 5
 
-[&larr; Back](06-04-the-ble-beacon.md) &middot; [Privacy](06-privacy.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](07-build.md)
+[&larr; Back](06-04-the-ble-beacon.md) &middot; [Privacy](06-privacy.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](07-build.md)
 
 <!-- page -->
 
@@ -67,7 +67,7 @@ owner should be able to see what it is transmitting, from the device itself.**
 
 ---
 
-[&larr; Back](06-04-the-ble-beacon.md) &middot; [Privacy](06-privacy.md) &middot; [Contents](../../README.md#the-guide) &middot; [Next &rarr;](07-build.md)
+[&larr; Back](06-04-the-ble-beacon.md) &middot; [Privacy](06-privacy.md) &middot; [Index](../../README.md#index) &middot; [Next &rarr;](07-build.md)
 
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: Copyright (C) 2026 iamankushpandit -->
