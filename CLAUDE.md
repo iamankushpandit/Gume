@@ -3432,7 +3432,8 @@ of them fail in someone else's browser rather than here:
    and Continue clicks the same control again, so the installer still gets
    the reader's own press, which Web Serial requires, and GoatCounter counts
    the install once. It stores nothing and its two links are not counted,
-   because the Privacy text names only installs and downloads. It may never
+   because the Privacy text names only installs and downloads. Continue
+   opens after ten seconds, the maintainer's choice. It may never
    need an account or a star to get past.
    Its pair, `#done` ("Happy learning!"), opens when the installer's window
    closes after a finished install, read from the pinned package's own

@@ -207,6 +207,8 @@
   .ask .ask-links a:hover{background:#f3f2ee}
   .ask button{width:100%;margin-top:12px;padding:16px 20px;border:0;border-radius:14px;background:var(--ink);color:var(--yellow);font:800 19px var(--font);cursor:pointer}
   .ask button:hover{background:#000}
+  .ask button:disabled{display:flex;justify-content:center;align-items:center;gap:12px;padding:10px 20px;background:#e4e3df;color:#44454b;font-weight:700;font-size:17px;cursor:default}
+  .ask .ring{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle,#e4e3df 0 15px,transparent 16px),conic-gradient(var(--indigo) var(--left,360deg),#c9c8c3 0);color:var(--ink);font-weight:900;font-size:16px;font-variant-numeric:tabular-nums}
   .ask a:focus-visible,.ask button:focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
   .fine{margin-top:16px;font-size:15px;color:rgba(0,0,0,.62)}
   .fine a{color:var(--indigo)}
@@ -1536,7 +1538,7 @@ diskutil eject /dev/diskN</code></pre></details>
   })();
 </script>
 <dialog class="ask" id="ask" aria-labelledby="ask-title">
-  <h2 id="ask-title">Before we help you install this</h2>
+  <h2 id="ask-title" tabindex="-1" style="outline:none">Before we help you install this</h2>
   <p>It takes a lot of work to make Braino and put it out there. If you like it, we would be grateful for a star on GitHub.</p>
   <p>We would also love to hear what you think. A comment, an idea or something we could do better is always welcome on our discussions page.</p>
   <div class="ask-links">
@@ -1566,8 +1568,29 @@ diskutil eject /dev/diskN</code></pre></details>
    * script is off, every button works as it did. */
   (function () {
     var ask = document.getElementById('ask');
+    var go = document.getElementById('ask-go');
+    var WAIT_MS = 10000;
     var held = null;
     var asked = false;
+    var readyAt = 0;
+    var what = '';
+    var ring = document.createElement('span');
+    ring.className = 'ring';
+    /* Continue opens ten seconds after the message first appears, by the
+     * clock: time spent on the page a link opened counts, and closing the
+     * message and pressing Install again does not start it over. */
+    function tick() {
+      var left = Math.max(0, readyAt - Date.now());
+      go.disabled = left > 0;
+      if (!left) { go.textContent = 'Continue to the ' + what; return; }
+      if (!go.contains(ring)) {
+        go.textContent = (what === 'install' ? 'Install' : 'Download') + ' button available in';
+        go.appendChild(ring);
+      }
+      ring.textContent = Math.ceil(left / 1000);
+      ring.style.setProperty('--left', (360 * left / WAIT_MS) + 'deg');
+      if (ask.open) { setTimeout(tick, 50); }
+    }
     if (!ask || !ask.showModal) { return; }
     document.addEventListener('click', function (event) {
       if (asked || event.button || event.ctrlKey || event.metaKey || event.shiftKey) { return; }
@@ -1577,12 +1600,14 @@ diskutil eject /dev/diskN</code></pre></details>
       event.preventDefault();
       event.stopImmediatePropagation();
       held = control;
-      document.getElementById('ask-go').textContent =
-        name.indexOf('install-') === 0 ? 'Continue to the install' : 'Continue to the download';
+      what = name.indexOf('install-') === 0 ? 'install' : 'download';
+      go.textContent = '';
+      readyAt = readyAt || Date.now() + WAIT_MS;
       ask.showModal();
-      document.getElementById('ask-go').focus();
+      document.getElementById('ask-title').focus();
+      tick();
     }, true);
-    document.getElementById('ask-go').addEventListener('click', function () {
+    go.addEventListener('click', function () {
       asked = true;
       ask.close();
       if (held) { held.click(); }
