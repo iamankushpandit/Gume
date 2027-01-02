@@ -57,7 +57,7 @@ Everything else, in chapters.
 |---|---|---|
 | 1 | [Install it](docs/guide/01-install.md) | Every board, the Raspberry Pi card, and which one you have |
 | 2 | [The games](docs/guide/02-games.md) | All the games: what each one is, what it builds, and its pictures |
-| 3 | [How it plays](docs/guide/03-how-it-plays.md) | Levels and practice, phones as remotes, group games, games from a card, players, sound |
+| 3 | [How it plays](docs/guide/03-how-it-plays.md) | Levels and practice, phones as remotes, group games, players, sound |
 | 4 | [The screens](docs/guide/04-screens.md) | The home screen, Settings, languages, the administrator, Nearby, screen savers, battery |
 | 5 | [For educators](docs/guide/05-educators.md) | Using it with a group of players |
 | 6 | [Privacy](docs/guide/06-privacy.md) | Exactly what leaves the device, and how to check it yourself |
@@ -70,8 +70,8 @@ Everything else, in chapters.
 
 ## New in 5.16
 
-Braino! on a television with phones as its remotes, new games, games
-from a card, five languages and the Attaky Cyber Deck Plus. More in
+Braino! on a television with phones as its remotes, new games, five
+languages and the Attaky Cyber Deck Plus. More in
 [New in 5.16](docs/guide/11-whats-new.md) and the [CHANGELOG](CHANGELOG.md).
 
 ## Private by design
