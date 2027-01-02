@@ -196,6 +196,21 @@
   esp-web-install-button button{width:100%;display:inline-flex;justify-content:center;align-items:center;gap:10px;padding:18px 22px;border-radius:14px;border:0;background:var(--ink);color:var(--yellow);font:800 20px var(--font);cursor:pointer}
   esp-web-install-button button:hover{background:#000}
   esp-web-install-button [slot="unsupported"],esp-web-install-button [slot="not-allowed"]{display:block;margin-top:12px;padding:12px 14px;border-radius:12px;background:#fff3c4;color:#5a4200;font-size:15px}
+  .ask{width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;padding:30px;border:0;border-radius:22px;background:#fff;color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+  .flash .happy{margin-top:20px;max-width:50rem}
+  .flash .happy a{text-decoration:underline}
+  .ask::backdrop{background:rgba(11,12,16,.72)}
+  .ask h2{font-size:28px;line-height:1.1}
+  .ask p{margin-top:14px;font-size:17px}
+  .ask .gold{color:#f2a900;font-size:1.25em;line-height:0;vertical-align:-.06em}
+  .ask .ask-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:20px}
+  .ask .ask-links a{display:block;padding:13px 14px;border-radius:12px;border:1.5px solid var(--ink);font-weight:700;font-size:16px;text-align:center;text-decoration:none}
+  .ask .ask-links a:hover{background:#f3f2ee}
+  .ask button{width:100%;margin-top:12px;padding:16px 20px;border:0;border-radius:14px;background:var(--ink);color:var(--yellow);font:800 19px var(--font);cursor:pointer}
+  .ask button:hover{background:#000}
+  .ask button:disabled{display:flex;justify-content:center;align-items:center;gap:12px;padding:10px 20px;background:#e4e3df;color:#44454b;font-weight:700;font-size:17px;cursor:default}
+  .ask .ring{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle,#e4e3df 0 15px,transparent 16px),conic-gradient(var(--indigo) var(--left,360deg),#c9c8c3 0);color:var(--ink);font-weight:900;font-size:16px;font-variant-numeric:tabular-nums}
+  .ask a:focus-visible,.ask button:focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
   .fine{margin-top:16px;font-size:15px;color:rgba(0,0,0,.62)}
   .fine a{color:var(--indigo)}
   .warn{margin-top:16px;padding:12px 14px;border-radius:12px;background:#fff3c4;color:#5a4200;font-size:15px}
@@ -290,15 +305,14 @@
 
   .builders{padding:14vh var(--gutter)}
   .builders h2{font-size:clamp(44px,7vw,112px);font-weight:900;letter-spacing:-.045em;line-height:.92}
-  .asks{display:flex;flex-wrap:wrap;gap:12px;margin-top:40px}
-  .asks a{flex:1 1 320px;min-width:0;display:block;padding:26px;border-radius:22px;text-decoration:none;min-height:220px}
+  .asks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(320px,40%)),1fr));gap:12px;margin-top:40px}
+  .asks a{min-width:0;display:block;padding:26px;border-radius:22px;text-decoration:none;min-height:220px}
   .asks a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   .asks a>b{display:block;font-size:30px;font-weight:900;letter-spacing:-.03em;line-height:1}
   .asks p{margin-top:12px;font-size:17px;opacity:.9}
   .asks .g{background:var(--green)}
   .asks .p{background:var(--purple)}
   .asks .a{background:var(--amber);color:var(--ink)}
-  .asks .m{background:var(--teal)}
   .asks .t{background:var(--indigo)}
   .ai{margin-top:14vh;display:grid;grid-template-columns:1fr 1fr;gap:var(--gutter);align-items:start}
   .ai h2{font-size:clamp(36px,4.5vw,64px)}
@@ -528,16 +542,6 @@
   <figure class="tall"><img src="assets/chess-two.jpg" alt="Two Braino consoles playing chess against each other" loading="lazy"></figure>
 </section>
 
-<section class="chapter flip" data-bg="#1c6b45">
-  <div>
-    <h2>Build your<br>own games!</h2>
-    <p class="body">Write a small game, put it on a microSD card, and it is on the home screen among the others. Share it, and it plays on somebody else&rsquo;s Braino too.</p>
-    <p class="body">Take the card out and the game goes with it, scores and all.</p>
-    <div class="cta"><a class="btn btn-ghost" href="cardgames.html">Build your own games</a></div>
-  </div>
-  <figure class="screen wide"><picture><source srcset="assets/cards-play.png" media="(prefers-reduced-motion: reduce)"><img src="assets/cards-play.gif" alt="A card slides into a console, a tile called Tap Square appears on the home screen, and a tap opens the game" loading="lazy"></picture></figure>
-</section>
-
 <section class="featured" id="featured" aria-labelledby="h-featured">
   <h2 id="h-featured">Picked up by.</h2>
   <div class="clips">
@@ -725,7 +729,7 @@
 <div class="tabpanel" id="panel-install" aria-labelledby="tab-install">
 <section class="start flash" id="flash">
   <h2>Install it.</h2>
-  <p class="lede2">Pick your device. A board or the Attaky deck takes about a minute; the RG40XX V and the Raspberry Pi start from a card.</p>
+  <p class="lede2">Pick your device. A board or the Attaky deck takes about a minute; the RG40XX V and the Raspberry Pi start from a card. Every step in detail is in <a href="{{REPO}}/blob/main/docs/guide/01-install.md">the guide</a>.</p>
   <nav class="devnav" aria-label="What to install">
     <a href="#flash-board">A touchscreen ESP32 board</a>
     <a href="#flash-attaky">Attaky Cyber Deck Plus</a>
@@ -820,6 +824,7 @@
     <li><b>Write the card.</b>The commands for Windows, Linux and macOS are right below: copy, paste, done.</li>
     <li><b>Put it in, switch on.</b>The slot on the left, marked TF1/INT. The first picture is Braino. The handheld&rsquo;s own card stays as it was.</li>
   </ol>
+  <p class="happy"><b>Happy learning!</b> Once it is running, we would love <a href="{{REPO}}">a star on GitHub</a> and to hear <a href="{{REPO}}/discussions">how it went</a>.</p>
   <div class="faq">
     <details><summary>Write the card on Windows</summary><p>Use our small script, not an ordinary image writer: with some card readers Windows writes over the start of the card, and it then does not start. Open PowerShell as administrator (right-click Start, then <i>Terminal (Admin)</i>) and paste this. It downloads what it needs and lists your cards:</p><pre class="cmd"><code>cd "$env:USERPROFILE\Downloads"
 Invoke-WebRequest {{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv.img.gz -OutFile braino-rg40xxv.img.gz
@@ -850,6 +855,7 @@ unzip -o braino-rg40xxv-update.zip -d /path/to/BRAINO</code></pre></details>
     <li><b>Write the card.</b>With <a href="https://www.raspberrypi.com/software/" rel="noopener">Raspberry Pi Imager</a>: <i>Use custom</i>, pick the file, pick the card, and decline its offer to apply settings.</li>
     <li><b>Plug it into the television.</b>Card in, HDMI in, power on. Then the television&rsquo;s remote, a phone, a keyboard or a gamepad takes over.</li>
   </ol>
+  <p class="happy"><b>Happy learning!</b> Once it is running, we would love <a href="{{REPO}}">a star on GitHub</a> and to hear <a href="{{REPO}}/discussions">how it went</a>.</p>
   <div class="faq">
     <details><summary>What do I press with, the first time?</summary><p>The Pi has no buttons, so have one of these to hand: the television&rsquo;s remote, if the television passes its keys on over HDMI-CEC (not every one does); a USB keyboard; or a USB gamepad. A keyboard or gamepad goes in the socket marked USB, not PWR, through a micro-USB OTG adapter.</p><p>A phone is a remote too, once it has scanned the code on the television and typed the four digits beside it. With no Wi-Fi saved, the console makes a network of its own for phones, so a phone alone does the first start as well. Bluetooth gamepads are not supported yet.</p></details>
     <details><summary>Write the card on Linux, from a terminal</summary><p>Find the card with <code>lsblk</code> and put it in place of <code>sdX</code>. For a Zero 2 W, write <code>rpizero2w</code> for <code>rpizerow</code>:</p><pre class="cmd"><code>curl -LO {{REPO}}/releases/download/{{PI_CARD_TAG}}/braino-rpizerow.img.gz
@@ -874,7 +880,7 @@ diskutil eject /dev/diskN</code></pre></details>
   </div>
 
   <h3 class="dev" id="flash-cardgames">Add a game.</h3>
-  <p class="lede2">Yours, or one somebody shared. It goes on a microSD card, with nothing to install.</p>
+  <p class="lede2">It goes on a microSD card, with nothing to install.</p>
   <ol class="how">
     <li><b>Download the games.</b>One small zip, with Tap Square in it. <span class="go"><a class="btn btn-solid" {{DOWNLOAD:cardgames-all-zip}}>The card games</a></span></li>
     <li><b>Unzip it onto a card.</b>A card formatted FAT32, as most of 32&nbsp;GB or less are. Unzip at the top of the card, so that it holds <code>apps/tapsquare</code>. Everything else on it is left alone.</li>
@@ -884,7 +890,7 @@ diskutil eject /dev/diskN</code></pre></details>
   <div class="faq">
     <details><summary>Which slot does the card go in?</summary><p>A board: its own microSD slot. {{CARD_BOARDS_UNREAD}} The Attaky deck: the slot of its Media I/O module. The RG40XX V: its second slot, on the right, marked TF2/EXT. A Raspberry Pi Zero: a USB card reader or stick in its USB port, plugged in before it is switched on.</p></details>
     <details><summary>Where are its scores kept?</summary><p>In its own folder on the card, for each console and each player: on another console it starts afresh, and the scores are there again when the card comes back.</p></details>
-    <details><summary>Is it safe?</summary><p>The game&rsquo;s <code>game.txt</code> names the SHA-256 of its program, and the console checks it before the game runs. Tap Square is built from <a href="{{REPO}}/tree/main/wasm/tapsquare">its source</a> for this release. <a href="cardgames.html">Build your own games</a> says how it all works<!--MAKER-->, and the <a href="gamemaker.html">game maker</a> makes one of your own<!--/MAKER-->.</p></details>
+    <details><summary>Is it safe?</summary><p>The game&rsquo;s <code>game.txt</code> names the SHA-256 of its program, and the console checks it before the game runs. Tap Square is built from <a href="{{REPO}}/tree/main/wasm/tapsquare">its source</a> for this release.</p></details>
   </div>
 
   <!--MAKER-->
@@ -939,7 +945,7 @@ diskutil eject /dev/diskN</code></pre></details>
   <p class="intro" style="margin-top:44px">
     The screens are the board's, drawn from the firmware's own layout and colours.
     Every other screen, including the system apps, is in
-    <a href="{{REPO}}#every-game">the README gallery</a>.
+    <a href="{{REPO}}/blob/main/docs/guide/02-02-logic-and-the-gallery-numbers-and-early-maths.md#every-game">the guide&rsquo;s gallery</a>.
   </p>
 </section>
 
@@ -1003,9 +1009,8 @@ diskutil eject /dev/diskN</code></pre></details>
     and three new ones, Mix Bag, Body Systems and Likho, are made for the larger consoles only.
     That space made the console stronger: it has room for six languages, so that
     more parts of the world can use it, and most of the
-    small boards can play <a href="cardgames.html">games from an SD card</a>. You can make
-    <a href="cardgames.html#write">your own games</a> too, and share them with the community. The
-    larger consoles have all four.
+    small boards can play games from an SD card. The
+    larger consoles have all {{LEFT_OUT_COUNT_ESP32}}.
   </p>
 </section>
 
@@ -1046,7 +1051,6 @@ diskutil eject /dev/diskN</code></pre></details>
     <a class="p" href="{{REPO}}/blob/main/docs/PORTING.md"><b>Port a board.</b><p>A new ESP32 board is one header under include/boards and one section in platformio.ini. Nothing under src names a GPIO, so no game changes.</p></a>
     <a class="t" href="{{REPO}}/blob/main/docs/PORTING.md#a-platform-that-is-not-an-esp32"><b>Port to a platform.</b><p>Another handheld, another small computer, another system: each is a set of answers about its screen, buttons, sound and power, and the games stay as they are. Braino only goes where it can be the whole device.</p></a>
     <a class="a" href="{{REPO}}/tree/main/cases"><b>Design a case.</b><p>The 2.8, 3.2 and 4-inch boards have one, and there are two for the Raspberry Pi Zero by other designers. Variants are welcome, with a speaker or without, and so are cases for other boards. Print notes and fastener sizes are as valuable as the mesh.</p></a>
-    <a class="m" href="cardgames.html#write"><b>Build your own game.</b><p>A game from a card is one small C file, and the same compiled game runs on every console that takes a card. There is a whole one to start from. Nothing to flash.<!--MAKER--> Or describe it to the <b>game maker</b>, which writes it with a free coding model on your own computer.<!--/MAKER--></p></a>
   </div>
   <div class="ai">
     <h2>Built with AI.<br>On purpose.</h2>
@@ -1092,6 +1096,7 @@ diskutil eject /dev/diskN</code></pre></details>
   <span>Braino! v{{VERSION}} &middot; page generated {{BUILT}}</span>
   <span>
     <a href="{{REPO}}">Source on GitHub</a> &middot;
+    <a href="{{REPO}}#index">Index</a> &middot;
     <a href="learning.html">Learning design</a> &middot;
     <a href="design.html">How it works</a> &middot;
     <a href="privacy.html">Privacy policy</a> &middot;
@@ -1317,12 +1322,18 @@ diskutil eject /dev/diskN</code></pre></details>
      * counter's own script counts it. That script loads late, so the first tab
      * waits for it. */
     var counting = null;
+    var unsupported = false;
     function countTab(panel) {
       counting = panel.id === 'panel-home' ? null : {
         path: location.pathname + '#' + panel.id.slice(6),
         title: 'Tab: ' + panel.id.slice(6)
       };
+      if (counting && window.alsoCount) { window.alsoCount('tab-' + panel.id.slice(6)); }
       sendTab();
+      if (panel.id === 'panel-install' && !('serial' in navigator) && !unsupported && window.countBoth) {
+        unsupported = true;
+        window.countBoth('install-unsupported');
+      }
     }
     function sendTab() {
       if (counting && window.goatcounter && window.goatcounter.count) {
@@ -1531,6 +1542,114 @@ diskutil eject /dev/diskN</code></pre></details>
           f.style.cursor = 'default';
         });
       });
+  })();
+</script>
+<dialog class="ask" id="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title" tabindex="-1" style="outline:none">Before we help you install this</h2>
+  <p>It takes a lot of work to make Braino! and put it out there. If you like it, we would be grateful for a star on GitHub.</p>
+  <p>We would also love to hear what you think. A comment, an idea or something we could do better is always welcome on our discussions page.</p>
+  <div class="ask-links">
+    <a href="{{REPO}}" target="_blank" rel="noopener"><span class="gold" aria-hidden="true">&#9733;</span> Star Braino! on GitHub</a>
+    <a href="{{REPO}}/discussions" target="_blank" rel="noopener">Share your thoughts</a>
+  </div>
+  <button type="button" id="ask-go">Continue</button>
+</dialog>
+<dialog class="ask" id="done" aria-labelledby="done-title">
+  <h2 id="done-title">Happy learning!</h2>
+  <p>Braino! is on your device. We hope you have a good time with it.</p>
+  <p>When you have had a go, here is how you can help us:</p>
+  <div class="ask-links">
+    <a href="{{REPO}}" target="_blank" rel="noopener"><span class="gold" aria-hidden="true">&#9733;</span> Star Braino! on GitHub</a>
+    <a href="{{REPO}}/discussions" target="_blank" rel="noopener">Tell us how it went</a>
+    <a href="{{REPO}}/issues" target="_blank" rel="noopener">Report a problem</a>
+    <a href="#community">See the community</a>
+  </div>
+  <button type="button" id="done-go">Start playing</button>
+</dialog>
+<script>
+  /* One message before the first install or card download of a visit. The
+   * click is held here, in the capture phase, so neither the installer nor
+   * GoatCounter sees it; Continue clicks the same control again, inside the
+   * reader's own click, which is what lets the browser open the USB port.
+   * Nothing is stored: a reload asks again. Where <dialog> is missing, or this
+   * script is off, every button works as it did. */
+  (function () {
+    var ask = document.getElementById('ask');
+    var go = document.getElementById('ask-go');
+    var WAIT_MS = 15000;
+    var held = null;
+    var asked = false;
+    var readyAt = 0;
+    var what = '';
+    var ring = document.createElement('span');
+    ring.className = 'ring';
+    /* Continue opens fifteen seconds after the message first appears, by the
+     * clock: time spent on the page a link opened counts, and closing the
+     * message and pressing Install again does not start it over. */
+    function tick() {
+      var left = Math.max(0, readyAt - Date.now());
+      go.disabled = left > 0;
+      if (!left) { go.textContent = 'Continue to the ' + what; return; }
+      if (!go.contains(ring)) {
+        go.textContent = (what === 'install' ? 'Install' : 'Download') + ' button available in';
+        go.appendChild(ring);
+      }
+      var seconds = Math.ceil(left / 1000);
+      /* No animation here shows a thirteen: twelve stays up for two. */
+      ring.textContent = seconds === 12 + 1 ? 12 : seconds;
+      ring.style.setProperty('--left', (360 * left / WAIT_MS) + 'deg');
+      if (ask.open) { setTimeout(tick, 50); }
+    }
+    if (!ask || !ask.showModal) { return; }
+    document.addEventListener('click', function (event) {
+      if (asked || event.button || event.ctrlKey || event.metaKey || event.shiftKey) { return; }
+      var control = event.target.closest('[data-goatcounter-click]');
+      var name = control ? control.getAttribute('data-goatcounter-click') : '';
+      if (!/^(install-|download-card-.*-img)/.test(name)) { return; }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      held = control;
+      what = name.indexOf('install-') === 0 ? 'install' : 'download';
+      go.textContent = '';
+      readyAt = readyAt || Date.now() + WAIT_MS;
+      ask.showModal();
+      if (window.countBoth) { window.countBoth('ask-shown-' + what); }
+      document.getElementById('ask-title').focus();
+      tick();
+    }, true);
+    ask.addEventListener('close', function () {
+      if (!asked && window.countBoth) { window.countBoth('ask-closed-' + what); }
+    });
+    go.addEventListener('click', function () {
+      asked = true;
+      ask.close();
+      if (held) { held.click(); }
+      held = null;
+    });
+
+    /* And one after it. The installer adds its own window to the page and
+     * says "closed" when that goes; only one that finished is thanked, never
+     * a cancelled or failed install. The state is the pinned installer's own
+     * field (INSTALLER_SCRIPT in gen_site.py), so read it again when that pin
+     * moves: if the name changes, this message just stops appearing. */
+    var done = document.getElementById('done');
+    new MutationObserver(function (changes) {
+      changes.forEach(function (change) {
+        change.addedNodes.forEach(function (node) {
+          if (node.nodeName !== 'EWT-INSTALL-DIALOG') { return; }
+          node.addEventListener('closed', function () {
+            var state = node._installState;
+            if (window.countBoth) { window.countBoth('install-result-' + ((state && state.state) || 'not-started')); }
+            if (state && state.state === 'finished') {
+              setTimeout(function () { done.showModal(); }, 0);
+            }
+          });
+        });
+      });
+    }).observe(document.body, { childList: true });
+    done.addEventListener('click', function (event) {
+      if (event.target.closest('#done-go, a[href^="#"]')) { done.close(); }
+    });
   })();
 </script>
 </body>

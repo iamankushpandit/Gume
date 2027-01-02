@@ -41,10 +41,10 @@ using namespace WasmDepth;
 /* The static RAM of 5.16.0's 2.8-inch image, from its README. */
 static constexpr uint32_t RAM_5_16_0 = 101628;
 
-/* This version's, from the README's table: "| RAM | 103,324 / ...". 0 when it
+/* This version's, from the guide's "At a glance" table: "| RAM | 103,324 / ...". 0 when it
  * is not there. */
 static uint32_t ramNow() {
-    std::ifstream in("README.md");
+    std::ifstream in("docs/guide/07-01-at-a-glance.md");
     for (std::string line; std::getline(in, line);) {
         if (line.rfind("| RAM | ", 0) != 0) continue;
         uint32_t n = 0;

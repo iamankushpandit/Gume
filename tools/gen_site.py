@@ -26,9 +26,6 @@ Writes, into DIR (default `site/_build`, which is not committed):
     privacy.html, learning.html            PRIVACY.md and docs/RESEARCH.md,
                                            rendered by tools/doc_pages.py into
                                            site/doc.template.html
-    cardgames.html                         games from a card, with what
-                                           tools/site_card_games.py reads out
-                                           of the tree
     featured.html                          the Featured page, from
                                            site/featured.template.html and
                                            site/featured.json
@@ -69,6 +66,7 @@ import urllib.parse
 from app_registry_parser import playable_apps
 import console_games
 import doc_pages
+import guide
 import release_ready
 import site_card_games
 
@@ -590,7 +588,7 @@ def build_figures():
     They cannot be derived without running a build, and check_docs.py already
     fails if README and CLAUDE.md disagree, so README is the one source.
     """
-    readme = read("README.md")
+    readme = guide.text()
     flash = find(r"\|\s*Flash\s*\|\s*([^|]+?)\s*\|", readme, "the flash figure")
     ram = find(r"\|\s*RAM\s*\|\s*([^|]+?)\s*\|", readme, "the RAM figure")
 
@@ -705,17 +703,25 @@ def render_not_played(kinds):
     return "\n".join(lines)
 
 
+def count_word(number):
+    """A count as running text says it: a word up to ten, then figures."""
+    words = ("none", "one", "two", "three", "four", "five", "six", "seven",
+             "eight", "nine", "ten")
+    return words[number] if number < len(words) else str(number)
+
+
 def console_tokens(kinds):
     """{{PLAYED_<KEY>}}, {{DIMMED_<KEY>}} and {{LEFT_OUT_<KEY>}} for each kind
     of console, and {{ELSEWHERE_<KEY>}}, the kinds that play every game its
     image leaves out, so no count or list of games or consoles on the page is
-    typed."""
+    typed. {{LEFT_OUT_COUNT_<KEY>}} is how many it leaves out, as a word."""
     tokens = []
     for k in kinds:
         key = k["key"].upper()
         tokens.append(("{{PLAYED_%s}}" % key, str(k["played"])))
         tokens.append(("{{DIMMED_%s}}" % key, escape(console_games.spoken(k["dimmed"]))))
         tokens.append(("{{LEFT_OUT_%s}}" % key, escape(console_games.spoken(k["left_out"]))))
+        tokens.append(("{{LEFT_OUT_COUNT_%s}}" % key, count_word(len(k["left_out"]))))
         elsewhere = [other["name"] for other in kinds
                      if not set(k["left_out"]) & set(other["left_out"] + other["dimmed"])]
         # "Android tablets and the PC build" is one kind and two names.
@@ -739,7 +745,7 @@ def readme_game_groups():
     README is where each game's "What it builds" is written, once; the page
     reads it rather than keeping a second copy that would drift from it.
     """
-    readme = read("README.md")
+    readme = guide.text()
     section = find(r"^## The games\n(.*?)(?=^## )", readme,
                    "README's '## The games' section", re.M | re.S).group(1)
     groups = []
@@ -983,6 +989,39 @@ ASSET_DIR = os.path.join(ROOT, "site", "assets")
 # does not carry.
 GOATCOUNTER_CODE = "braino"
 
+# Counters run beside GoatCounter for a while, to compare what each one shows.
+# Each is the site's own public id from that service's dashboard, and empty
+# means that one is off. They are for the website only, like GoatCounter.
+#   UMAMI_ID          the website id, cloud.umami.is > the site > Edit
+#   CLOUDFLARE_TOKEN  the token in Web Analytics' snippet. It counts visits
+#                     and load times, and has no way to count a click
+UMAMI_ID = "5ab0f974-e51a-4411-b6b6-409760c682f1"
+UMAMI_ERRORS_UNTIL = "2027-01-10"
+CLOUDFLARE_TOKEN = "a591207ddcbb4c1aa8bfdd4282262b18"
+
+
+def other_counters():
+    """The names of the counters that are on beside GoatCounter. One that is
+    on and that PRIVACY.md does not name stops the build."""
+    found = []
+    for name, value, shape in (
+            ("Umami", UMAMI_ID, r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"),
+            ("Cloudflare Web Analytics", CLOUDFLARE_TOKEN, r"[0-9a-f]{32}")):
+        if not value:
+            continue
+        if not re.fullmatch(shape, value):
+            die("the %s id %r is not one" % (name, value))
+        if name not in read("PRIVACY.md"):
+            die("%s is on, and PRIVACY.md does not name it" % name)
+        found.append(name)
+    return found
+
+
+def counter_names():
+    """GoatCounter and whatever runs beside it, as a sentence lists them."""
+    names = ["GoatCounter"] + other_counters()
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
 
 def goatcounter_code():
     code = GOATCOUNTER_CODE.strip()
@@ -996,8 +1035,7 @@ def goatcounter_code():
 # template says {{NAV_CSS}} where they go. They were copied into seven pages
 # once, the copies drifted to three different breakpoints, and at 1024px the
 # nine links pushed Star on GitHub past the edge of the page.
-NAV_TEMPLATES = ("index", "featured", "doc", "experimental", "android", "gamemaker",
-                 "cardgames")
+NAV_TEMPLATES = ("index", "featured", "doc", "experimental", "android", "gamemaker")
 # Nothing in the header may be fixed wider than the narrowest phone the site
 # is checked at; the media query conditions themselves are not lengths of
 # anything, and a pill's border-radius is not a width.
@@ -1123,6 +1161,13 @@ def validate_nav_css():
                 "Star on GitHub off the page" % (selector, declaration))
 
 
+# An address that was a page once, and the page it leads to now.
+MOVED = {"cardgames.html": "index.html"}
+MOVED_PAGE = ('<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n<title>Braino!</title>\n'
+              '<meta name="robots" content="noindex">\n<link rel="canonical" href="{target}">\n'
+              '<meta http-equiv="refresh" content="0; url={target}">\n'
+              '<a href="{target}">Braino!</a>\n</html>\n')
+
 # The header's links, once, for every page: (label, page, section). A link to
 # a section of the home page names it; on the home page itself that section is
 # a tab, and the link is written as one (id tab-<tab>, aria-controls
@@ -1135,7 +1180,6 @@ NAV_LINKS = (
     ("Get started", "index.html", "start", "start"),
     ("Install", "index.html", "flash", "install"),
     ("Games", "index.html", "games", "games"),
-    ("Build your own games", "cardgames.html", None, None),
     ("Game maker", "gamemaker.html", None, None),
     ("Privacy", "privacy.html", None, None),
     ("Learning design", "learning.html", None, None),
@@ -1147,7 +1191,7 @@ NAV_LINKS = (
 # Every page the header is written into, as its file name. A page whose name
 # is not a link's (android.html) marks no link as the current one.
 NAV_PAGES = ("index.html", "featured.html", "experimental.html", "android.html",
-             "gamemaker.html", "cardgames.html", "privacy.html", "learning.html",
+             "gamemaker.html", "privacy.html", "learning.html",
              "design.html")
 
 
@@ -1175,7 +1219,7 @@ def render_nav(page):
     sections = ' aria-label="Sections"' if home else ""
     return ('<nav class="nav" aria-label="Page">\n'
             '  <a class="mark" href="%s"><img src="assets/braino-mark.svg" alt="" '
-            'aria-hidden="true">Braino!</a>\n'
+            'aria-hidden="true">Braino!<sup>&trade;</sup></a>\n'
             '  <ul%s>\n%s\n  </ul>\n'
             '  <a class="star" href="{{REPO}}">Star on GitHub</a>\n'
             '</nav>' % (mark, sections, "\n".join(items)))
@@ -1210,17 +1254,167 @@ def counter_script():
     code = goatcounter_code()
     if not code:
         return ""
-    return ('<script data-goatcounter="https://%s.goatcounter.com/count" '
-            'async src="//gc.zgo.at/count.js"></script>' % code)
+    tags = ['<script data-goatcounter="https://%s.goatcounter.com/count" '
+            'async src="//gc.zgo.at/count.js"></script>' % code]
+    other_counters()
+    if UMAMI_ID:
+        tags.append('<script defer src="https://cloud.umami.is/script.js" '
+                    'data-website-id="%s" data-domains="iamankushpandit.github.io" '
+                    'data-exclude-hash="true" data-errors="true"></script>' % UMAMI_ID)
+        # Umami hears of the page's own script errors until this day, to find a
+        # browser the installer fails on. The tag is deferred, so it reads its
+        # attributes after this line has run.
+        tags.append("<script>if (Date.now() >= Date.parse('%s')) { "
+                    "document.querySelector('script[data-website-id]').removeAttribute('data-errors'); }"
+                    "</script>" % UMAMI_ERRORS_UNTIL)
+    if CLOUDFLARE_TOKEN:
+        tags.append('<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" '
+                    'data-cf-beacon=\'{"token": "%s"}\'></script>' % CLOUDFLARE_TOKEN)
+    tags.append(ALSO_COUNT)
+    return "\n".join(tags)
+
+
+# What every page counts besides visits, on the website only: each link and
+# button pressed (a link that asks for a star under click-star-<where>, any
+# other link to the repository under click-repo-<where>; whether a star was
+# given only GitHub knows), each choice made in a list,
+# which headings are read (read-<page>-<part>), and how long the page is in use
+# (time-<page>-10s, -1m, -3m, -10m), what was being read when it was left
+# (left-), and that something was copied or printed, never what. The home page
+# adds the message before an install (ask-shown-, ask-closed-), a browser that
+# cannot install (install-unsupported) and how an install ended
+# (install-result-). GoatCounter and Umami get the same names. The
+# named download, install and tab counts stay as they are: GoatCounter's own
+# script takes those, and Umami is told them from here. Nothing typed is read,
+# nothing is stored in the browser, and no visitor is given a number here. The
+# services tell visits apart on their own servers; PRIVACY.md says how.
+# It listens as the click leaves the page, not as it enters: the message before
+# an install stops the first click, and only the one that goes on is counted.
+ALSO_COUNT = r"""<script>
+(function () {
+  function whenLoaded(tell) {
+    var ready = window.umami && window.goatcounter && window.goatcounter.count;
+    if (ready || document.readyState === 'complete') { tell(); }
+    else { window.addEventListener('load', tell, { once: true }); }
+  }
+  /* Umami cuts a name at fifty characters; keep the end, which tells two apart. */
+  function short(name) { return name.length <= 50 ? name : name.slice(0, 37) + '~' + name.slice(-12); }
+  window.alsoCount = function (name) {
+    whenLoaded(function () {
+      if (window.umami && window.umami.track) { 
+        window.umami.track(short(name), { link: name, kind: name.split('-')[0], place: place() });
+      }
+    });
+  };
+  function count(name) {
+    whenLoaded(function () {
+      if (window.goatcounter && window.goatcounter.count) {
+        window.goatcounter.count({ path: name, title: '', event: true });
+      }
+    });
+    window.alsoCount(name);
+  }
+  window.countBoth = count;
+  function slug(text) {
+    return (text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-$/, '');
+  }
+  var file = location.pathname.split('/').pop().replace(/\.html$/, '');
+  /* The tab that is open on the home page, or the page itself. */
+  function place() {
+    if (file && file !== 'index') { return slug(file); }
+    var panel = document.querySelector('[role="tabpanel"]:not([hidden])');
+    return panel ? panel.id.replace('panel-', '') : 'home';
+  }
+  function where(node) {
+    var box = node.closest('dialog');
+    if (box) { return { ask: 'before-install', done: 'after-install' }[box.id] || slug(box.id); }
+    if (node.closest('nav.nav')) { return 'header'; }
+    if (node.closest('footer')) { return 'footer'; }
+    return place();
+  }
+  /* The path, not the target: a video takes its own button's picture out of
+   * the page before the click gets here. */
+  function pressed(event) {
+    var node = event.composedPath().filter(function (n) {
+      return n.matches && n.matches('a[href],button,summary');
+    })[0];
+    if (!node) { return; }
+    var named = node.getAttribute('data-goatcounter-click') || node.getAttribute('data-count');
+    if (named) { window.alsoCount(named); return; }
+    if (node.getAttribute('data-name')) { count(node.getAttribute('data-name')); return; }
+    if (node.getAttribute('data-yt')) {
+      count('video-' + place() + '-' + slug(node.getAttribute('aria-label')).replace(/^play-(the-)?/, ''));
+      return;
+    }
+    if (node.getAttribute('role') === 'tab') { return; }
+    if (/^https:\/\/github\.com\/[^\/]+\/Gume\/?$/.test(node.href || '')) {
+      count((/\bstar\b/i.test(node.textContent + ' ' + node.getAttribute('aria-label')) ? 'click-star-' : 'click-repo-') + where(node));
+      return;
+    }
+    var picture = node.querySelector('img');
+    var label = slug(node.textContent) || slug(node.getAttribute('aria-label')) || slug(node.title) ||
+      slug(picture && picture.alt);
+    var card = node.closest('article[id]');
+    if (label) { count('click-' + where(node) + '-' + (card ? slug(card.id) + '-' : '') + label); }
+  }
+  document.addEventListener('click', pressed);
+  document.addEventListener('auxclick', function (event) { if (event.button === 1) { pressed(event); } });
+  document.addEventListener('copy', function () {
+    var at = (getSelection() || {}).anchorNode;
+    at = at && (at.nodeType === 1 ? at : at.parentElement);
+    if (at) { count('copy-' + place() + (at.closest('pre,code') ? '-command' : '-text')); }
+  });
+  addEventListener('beforeprint', function () { count('print-' + place()); });
+  document.addEventListener('change', function (event) {
+    var box = event.target;
+    if (box.nodeName === 'SELECT' && box.id) { count('choose-' + slug(box.id) + '-' + slug(box.value)); }
+  });
+
+  /* Once a second, while the page is in view and somebody has moved, pressed
+   * or scrolled in the last minute: add the second to the page and to the
+   * heading being read, and count each mark once as it is passed. */
+  var MARKS = { 10: '10s', 60: '1m', 180: '3m', 600: '10m' };
+  var spent = {};
+  /* A long scroll through every heading may not use up the month's allowance. */
+  var HEADINGS = 12;
+  var headings = 0;
+  var lastRead = '';
+  addEventListener('pagehide', function () { if (lastRead) { count('left-' + lastRead); } });
+  var active = Date.now();
+  ['scroll', 'pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach(function (kind) {
+    addEventListener(kind, function () { active = Date.now(); }, { passive: true, capture: true });
+  });
+  function add(name, last) {
+    spent[name] = (spent[name] || 0) + 1;
+    if (MARKS[spent[name]] && spent[name] <= last) { count(name + '-' + MARKS[spent[name]]); }
+  }
+  setInterval(function () {
+    var watching = document.activeElement && document.activeElement.nodeName === 'IFRAME';
+    if (document.visibilityState !== 'visible' || (!watching && Date.now() - active > 60000)) { return; }
+    add('time-' + place(), 600);
+    if (document.querySelector('dialog[open]')) { return; }
+    var reading = null;
+    document.querySelectorAll('h1,h2').forEach(function (head) {
+      if (head.offsetParent && !head.closest('dialog') && head.getBoundingClientRect().top < innerHeight * 0.6) { reading = head; }
+    });
+    if (reading) {
+      var part = reading.closest('section[id]');
+      lastRead = place() + '-' + (part ? part.id : slug(reading.innerText));
+      if (!spent['read-' + lastRead] && ++headings > HEADINGS) { return; }
+      add('read-' + lastRead, 60);
+    }
+  }, 1000);
+})();
+</script>"""
 
 
 def counter_privacy_intro():
     """The Privacy intro's sentence about the website's own counter."""
     if not goatcounter_code():
         return ""
-    return (" This website, not the console, counts visits to its pages and "
-            "tabs, and download clicks, with GoatCounter: no cookies, and nothing about who you "
-            "are.")
+    return (" This website, not the console, counts visits, what is clicked, which "
+            "parts are read and for how long, with %s. It sets no cookies and does "
+            "not ask who you are." % counter_names())
 
 
 def counter_page_requests():
@@ -1229,9 +1423,10 @@ def counter_page_requests():
         return ("Those two are the only requests this page makes on load "
                 "&mdash; no analytics, no ad trackers, no cookies, no fonts "
                 "from anybody else.")
-    return ("Besides those two, GoatCounter counts visits, which tab is opened "
-            "and clicks on the download and install links, with nothing personal &mdash; no ad "
-            "trackers, no cookies, no fonts from anybody else.")
+    return ("Besides those two, this website counts visits, the tabs, links and "
+            "buttons that are pressed, which parts are read and for how long, with "
+            "%s. There are no ad trackers, no cookies and no fonts from anybody else."
+            % counter_names())
 
 
 # What a click on a download or install link is counted as. One scheme on
@@ -1651,21 +1846,23 @@ def featured_card(entry):
     alt = ('    <p class="alt">%s</p>\n' % escape(entry["title_en"])
            if entry.get("title_en") else "")
     if entry["archive"]:
-        archive = '<a href="%s">Wayback Machine copy</a>' % escape(entry["archive"])
+        archive = '<a href="%s" data-name="click-featured-%s-wayback">Wayback Machine copy</a>' % (
+            escape(entry["archive"]), escape(entry["id"]))
     else:
         archive = '<span class="none">none yet</span>'
     captured = datetime.datetime.strptime(entry["captured"], "%Y-%m-%dT%H:%M:%SZ")
     return "\n".join([
         '  <article class="card" id="%s">' % escape(entry["id"]),
-        '    <a class="shot" href="featured/%s" aria-label="Screenshot of %s, full size">'
-        % (escape(entry["screenshot"]), escape(entry["outlet"])),
+        '    <a class="shot" href="featured/%s" data-name="click-featured-%s-screenshot" aria-label="Screenshot of %s, full size">'
+        % (escape(entry["screenshot"]), escape(entry["id"]), escape(entry["outlet"])),
         '      <img src="featured/%s" width="%d" height="%d" loading="lazy" alt="Screenshot of %s: %s">'
         % (escape(entry["screenshot"]), entry["width"], entry["height"],
            escape(entry["outlet"]), escape(entry["title"])),
         '    </a>',
         '    <div class="body">',
         '    <p class="outlet">%s</p>' % escape(entry["outlet"]),
-        '    <h3><a href="%s">%s</a></h3>' % (escape(entry["url"]), escape(entry["title"])),
+        '    <h3><a href="%s" data-name="click-featured-%s-article">%s</a></h3>'
+        % (escape(entry["url"]), escape(entry["id"]), escape(entry["title"])),
         alt + '    <p class="by">%s &middot; %s</p>'
         % (escape(entry["byline"]), long_date(entry["published"])),
         '    <dl>',
@@ -1676,8 +1873,8 @@ def featured_card(entry):
            captured.strftime("%H:%M")),
         '      <dt>SHA-256</dt><dd><code>%s</code></dd>' % entry["sha256"],
         '      <dt>Archive</dt><dd>%s</dd>' % archive,
-        '      <dt>Original</dt><dd><a href="%s">%s</a></dd>'
-        % (escape(entry["url"]), escape(re.sub(r"^https://(www\.)?", "", entry["url"]))),
+        '      <dt>Original</dt><dd><a href="%s" data-name="click-featured-%s-article">%s</a></dd>'
+        % (escape(entry["url"]), escape(entry["id"]), escape(re.sub(r"^https://(www\.)?", "", entry["url"]))),
         '    </dl>',
         '    </div>',
         '  </article>',
@@ -1696,9 +1893,9 @@ HOME_FEATURED = ("hackaday", "geekygadgets", "hacktuber", "fabscene", "dailydev"
 def render_featured_teaser(entries):
     """The strip on the landing page: outlet, title and date, linking to the card."""
     return "\n".join(
-        '    <a class="clip" href="featured.html#%s">'
+        '    <a class="clip" href="featured.html#%s" data-name="click-home-featured-%s">'
         '<b>%s</b><span>%s</span><time datetime="%s">%s</time></a>'
-        % (escape(e["id"]), escape(e["outlet"]), escape(e.get("title_en") or e["title"]),
+        % (escape(e["id"]), escape(e["id"]), escape(e["outlet"]), escape(e.get("title_en") or e["title"]),
            e["published"], long_date(e["published"]))
         for e in entries)
 
@@ -2247,16 +2444,9 @@ def build(out, repo=REPO_URL, pictures=True):
 
     featured = featured_entries()
 
-    # Games from a card. The games, the consoles and the example are read out
-    # of the tree by tools/site_card_games.py; the pictures are
-    # tools/gen_card_games.py's.
+    # Which boards' cards Braino cannot read, out of their profiles.
     try:
         unread_boards = site_card_games.render_unread_boards(supported)
-        card_facts = (
-            ("{{CARD_GAMES}}", site_card_games.render_games(repo)),
-            ("{{CARD_CONSOLES}}", site_card_games.render_takes(supported)),
-            ("{{CARD_NONE}}", site_card_games.render_none(supported)),
-        ) + site_card_games.render_example()
     except site_card_games.CardGamesError as error:
         die(str(error))
 
@@ -2332,14 +2522,17 @@ def build(out, repo=REPO_URL, pictures=True):
     if game_maker_on():
         write_page(GAME_MAKER_PAGE, templates["gamemaker"])
 
-    # Games from a card, on a page of their own.
-    write_page("cardgames.html", templates["cardgames"], *card_facts)
-
     dead = dead_links(pages)
     if dead:
         die("the site has link(s) to a place that is not there:\n  %s"
             % "\n  ".join(dead))
     validate_game_maker(pages)
+    for name, target in MOVED.items():
+        if name in pages or target not in pages:
+            die("MOVED sends %s to %s: the first must be gone and the second a page"
+                % (name, target))
+        with open(os.path.join(out, name), "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(MOVED_PAGE.format(target=escape(target)))
 
     if pictures:
         copy_pictures(out, catalog, pages)

@@ -61,7 +61,7 @@ None of this is in Braino, but for the last line.
 | A card from 5.16, with its `game.wasm`, no longer plays | The walk with card games opens one; `fifty.py` and `on_chip.py` open it fifty times | CI |
 | A file cut short, changed, replaced, or from a later Braino | `vm_game_file_test.cpp` for the reader; `wasm/rv/check.py`: none of them is played | on hold |
 | A card that is not FAT32 is taken for an empty slot, or mounted again and again | `card_format_test.cpp`: telling the two apart. The mount itself: by hand, with such a card | CI, hand |
-| A card taken out while a piece is needed | `vm_rv32_test.cpp`: the runner ends the game. The console around it: to be added to `wasm/rv/check.py`. On a board, "Put the card back in": by hand | on hold, GAP, hand |
+| A card taken out while a piece is needed | `vm_rv32_test.cpp`: the runner stops the game where it stood and goes on from there once the card is back, with no call made twice and none left out. The console around it: to be added to `wasm/rv/check.py`. On a board, "Put the card back in": by hand | on hold, GAP, hand |
 | A damaged picture is shown, or ends the game | `card_picture_test.cpp`, `wasm/rv/check.py`'s `rvshows`: "Picture not found" in its place, and the game goes on | on hold |
 | Two cards hold a game of one name, and it reads from the wrong one | `wasm/sandbox/two_folders.py` | CI |
 | A file nobody approved is played | `card_grant_test.cpp` for the rule; `wasm/rv/check.py`: another game under an approved one's name is not played | CI, on hold |
@@ -84,7 +84,7 @@ None of this is in Braino, but for the last line.
 `verify` takes a job that was left out for one that passed. So a change to the
 runner, the radios, the calls or the packers has to start every job, and
 `tools/check_ci_inputs.py` holds that: its table `PLATFORM` names the folders,
-the new runner's `src/vm/` among them, which does not exist here, and fails when a change to one would
+the new runner's `src/vm/` among them, and fails when a change to one would
 leave out a board, the walks, the emulator, Android or a card image. With the
 lists as they were before, it found 41 such holes: a change to the runner
 built one board and no card image.
