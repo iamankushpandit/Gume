@@ -950,6 +950,41 @@ ASSET_DIR = os.path.join(ROOT, "site", "assets")
 # does not carry.
 GOATCOUNTER_CODE = "braino"
 
+# Counters run beside GoatCounter for a while, to compare what each one shows.
+# Each is the site's own public id from that service's dashboard, and empty
+# means that one is off. They are for the website only, like GoatCounter.
+#   UMAMI_ID          the website id, cloud.umami.is > the site > Edit
+#   CLOUDFLARE_TOKEN  the token in Web Analytics' snippet. It counts visits
+#                     and load times, and has no way to count a click
+#   RYBBIT_ID         the site id, app.rybbit.io. Its session replay stays off
+UMAMI_ID = ""
+CLOUDFLARE_TOKEN = ""
+RYBBIT_ID = ""
+
+
+def other_counters():
+    """The names of the counters that are on beside GoatCounter. One that is
+    on and that PRIVACY.md does not name stops the build."""
+    found = []
+    for name, value, shape in (
+            ("Umami", UMAMI_ID, r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"),
+            ("Cloudflare Web Analytics", CLOUDFLARE_TOKEN, r"[0-9a-f]{32}"),
+            ("Rybbit", RYBBIT_ID, r"[0-9A-Za-z]{1,40}")):
+        if not value:
+            continue
+        if not re.fullmatch(shape, value):
+            die("the %s id %r is not one" % (name, value))
+        if name not in read("PRIVACY.md"):
+            die("%s is on, and PRIVACY.md does not name it" % name)
+        found.append(name)
+    return found
+
+
+def counter_names():
+    """GoatCounter and whatever runs beside it, as a sentence lists them."""
+    names = ["GoatCounter"] + other_counters()
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
 
 def goatcounter_code():
     code = GOATCOUNTER_CODE.strip()
@@ -1182,8 +1217,40 @@ def counter_script():
     code = goatcounter_code()
     if not code:
         return ""
-    return ('<script data-goatcounter="https://%s.goatcounter.com/count" '
-            'async src="//gc.zgo.at/count.js"></script>' % code)
+    tags = ['<script data-goatcounter="https://%s.goatcounter.com/count" '
+            'async src="//gc.zgo.at/count.js"></script>' % code]
+    other_counters()
+    if UMAMI_ID:
+        tags.append('<script defer src="https://cloud.umami.is/script.js" '
+                    'data-website-id="%s" data-exclude-hash="true"></script>' % UMAMI_ID)
+    if RYBBIT_ID:
+        tags.append('<script defer src="https://app.rybbit.io/api/script.js?siteId=%s" '
+                    'data-replay-sample-rate="0"></script>' % RYBBIT_ID)
+    if CLOUDFLARE_TOKEN:
+        tags.append('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" '
+                    'data-cf-beacon=\'{"token": "%s"}\'></script>' % CLOUDFLARE_TOKEN)
+    if UMAMI_ID or RYBBIT_ID:
+        tags.append(ALSO_COUNT)
+    return "\n".join(tags)
+
+
+# The clicks and tabs GoatCounter counts, told to the others by the same name.
+# It listens as the click leaves the page, not as it enters: the message before
+# an install stops the first click, and only the one that goes on is counted.
+ALSO_COUNT = """<script>
+  window.alsoCount = function (name) {
+    function tell() {
+      if (window.umami && window.umami.track) { window.umami.track(name.slice(0, 50), { link: name }); }
+      if (window.rybbit && window.rybbit.event) { window.rybbit.event(name); }
+    }
+    if (document.readyState === 'complete') { tell(); }
+    else { window.addEventListener('load', tell, { once: true }); }
+  };
+  document.addEventListener('click', function (event) {
+    var at = event.target.closest && event.target.closest('[data-goatcounter-click],[data-count]');
+    if (at) { window.alsoCount(at.getAttribute('data-goatcounter-click') || at.getAttribute('data-count')); }
+  });
+</script>"""
 
 
 def counter_privacy_intro():
@@ -1191,8 +1258,8 @@ def counter_privacy_intro():
     if not goatcounter_code():
         return ""
     return (" This website, not the console, counts visits to its pages and "
-            "tabs, and download clicks, with GoatCounter: no cookies, and nothing about who you "
-            "are.")
+            "tabs, and download clicks, with %s: no cookies, and nothing about who you "
+            "are." % counter_names())
 
 
 def counter_page_requests():
@@ -1201,9 +1268,10 @@ def counter_page_requests():
         return ("Those two are the only requests this page makes on load "
                 "&mdash; no analytics, no ad trackers, no cookies, no fonts "
                 "from anybody else.")
-    return ("Besides those two, GoatCounter counts visits, which tab is opened "
-            "and clicks on the download and install links, with nothing personal &mdash; no ad "
-            "trackers, no cookies, no fonts from anybody else.")
+    return ("Besides those two, visits, which tab is opened and clicks on the "
+            "download and install links are counted with %s, with nothing personal "
+            "&mdash; no ad trackers, no cookies, no fonts from anybody else."
+            % counter_names())
 
 
 # What a click on a download or install link is counted as. One scheme on

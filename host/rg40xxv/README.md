@@ -183,7 +183,7 @@ A game card goes in the **second slot**; the first holds Braino. It is the
 same card an ESP32 board takes in its slot and a Raspberry Pi in a USB
 reader: a microSD card formatted FAT32 (exFAT works here too) with `apps/`
 at its top, one folder a game. The README's
-[Putting a game on a card](../../docs/guide/03-how-it-plays.md#putting-a-game-on-a-card) has the
+[Putting a game on a card](../../docs/guide/03-05-putting-a-game-on-a-card.md#putting-a-game-on-a-card) has the
 steps. A game writes its scores and progress into its own `saves/` on that
 card, never onto the console's own card, so they leave with the card.
 `apps/` on `BRAINODATA` is read as well, but that partition is ext4, which

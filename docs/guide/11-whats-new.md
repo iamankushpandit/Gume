@@ -15,7 +15,7 @@
   group games.
 - **Games from a card.** Most consoles play games somebody else made, from
   a microSD card, with no restart. The administrator sees them first and
-  decides who else may play. See [Games from a card](03-how-it-plays.md#games-from-a-card).
+  decides who else may play. See [Games from a card](03-04-games-from-a-card.md#games-from-a-card).
 - **Five languages.** The screens come in English, Spanish, French, Hindi
   and Russian, and on the Raspberry Pi, the RG40XX V and Android the games
   do too.
@@ -31,7 +31,7 @@
 - **Seven screen savers and twenty-five themes**, one of them for players
   who see colour differently, a clock on the lock
   screen, and clocks drawn in lines like the mark. See them moving under
-  [Screen saver and sleep](04-screens.md#screen-saver-and-sleep) and [Settings](04-screens.md#settings).
+  [Screen saver and sleep](04-06-network-time.md#screen-saver-and-sleep) and [Settings](04-02-settings.md#settings).
 
 ---
 
