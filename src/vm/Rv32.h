@@ -67,7 +67,9 @@ public:
     const char* why() const { return why_; }   // null while all is well
     uint32_t where() const { return where_; }  // and the instruction it was at
 
-    /* Any place of the game's, program or memory; false outside it. */
+    /* Any place of the game's, program or memory; false outside it. False as
+     * well when the card was out, and then the game is stopped (NOT_THERE): the
+     * call of the console that asked is made again by goOn(). */
     bool read(uint32_t at, void* dst, uint32_t n);
     bool write(uint32_t at, const void* src, uint32_t n);   // its memory alone
 

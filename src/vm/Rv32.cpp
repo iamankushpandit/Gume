@@ -61,7 +61,7 @@ void Rv32::begin(Pages& pages, uint8_t* memory, uint32_t memoryBytes, Calls& cal
     calls_ = &calls;
     env_ = &env;
     why_ = nullptr;
-    where_ = 0;
+    where_ = LEAVE;   // nothing to go on with yet
 }
 
 bool Rv32::run(uint32_t at, int32_t number) {
@@ -91,7 +91,11 @@ bool Rv32::read(uint32_t at, void* dst, uint32_t n) {
         memcpy(dst, memory_ + in, n);
         return true;
     }
-    return at >= PROGRAM_AT && pages_ && pages_->copy(at - PROGRAM_AT, dst, n);
+    const uint32_t c = at - PROGRAM_AT;
+    if (!pages_ || c >= pages_->bytes() || n > pages_->bytes() - c) return false;
+    if (pages_->copy(c, dst, n)) return true;
+    stop(NOT_THERE);
+    return false;
 }
 
 bool Rv32::write(uint32_t at, const void* src, uint32_t n) {
@@ -351,7 +355,7 @@ fop: {
         case 0x04: FD = one(FA - FB); NEXT;
         case 0x08: FD = one(FA * FB); NEXT;
         case 0x0C: FD = one(FA / FB); NEXT;
-        case 0x2C: FD = one(__builtin_sqrtf(FA)); NEXT;
+        case 0x2C: if ((w >> 20) & 31) goto none; FD = one(__builtin_sqrtf(FA)); NEXT;
         case 0x10: {
             uint32_t a, b;
             memcpy(&a, &FA, 4);
@@ -375,6 +379,7 @@ fop: {
             goto none;
         case 0x60: {
             float a = FA;
+            if ((w >> 21) & 15) goto none;   // to 64 bits
             if (kind == 2) a = std::floor(a);
             else if (kind == 3) a = std::ceil(a);
             else if (kind == 4) a = std::round(a);
@@ -382,19 +387,19 @@ fop: {
             else if (kind != 1) a = std::nearbyint(a);
             SET(((w >> 20) & 31) == 0 ? static_cast<uint32_t>(whole(a)) : wholeUp(a));
         }
-        case 0x68: FD = ((w >> 20) & 31) == 0 ? static_cast<float>(S(A)) : static_cast<float>(A); NEXT;
+        case 0x68: if ((w >> 21) & 15) goto none; FD = ((w >> 20) & 31) == 0 ? static_cast<float>(S(A)) : static_cast<float>(A); NEXT;
         case 0x70: {
             uint32_t a;
             memcpy(&a, &FA, 4);
+            if (kind > 1 || ((w >> 20) & 31)) goto none;
             if (kind == 0) SET(a);
-            if (kind != 1) goto none;
             const uint32_t e = (a >> 23) & 255, m = a & 0x7FFFFF, neg = a >> 31;
             SET(e == 255 ? (m ? (m >> 22 ? 512u : 256u) : neg ? 1u : 128u)
                 : e      ? (neg ? 2u : 64u)
                 : m      ? (neg ? 4u : 32u)
                          : (neg ? 8u : 16u));
         }
-        case 0x78: { const uint32_t a = A; memcpy(&FD, &a, 4); NEXT; }
+        case 0x78: if (kind || ((w >> 20) & 31)) goto none; { const uint32_t a = A; memcpy(&FD, &a, 4); NEXT; }
         default: goto none;
     }
 }

@@ -49,12 +49,16 @@ struct Room {
  * each, in memory or not. */
 constexpr uint32_t PIECE_COST = PIECE + 48, EACH_IN_FILE = 5;
 
+/* How many pieces are asked for in one request (Pages::begin()), and the one
+ * block they come into. */
+constexpr uint32_t AT_ONCE = 4, AHEAD_COST = AT_ONCE * PIECE + 16;
+
 constexpr uint32_t piecesOf(uint32_t bytes) { return bytes / PIECE + (bytes % PIECE ? 1 : 0); }
 
 /* A program smaller than the window needs no more pieces than it has. */
 constexpr uint32_t windowTakes(uint32_t window, const Room& g) {
     const uint32_t all = piecesOf(g.program), most = window / PIECE;
-    return (all < most ? all : most) * PIECE_COST + g.memory + all * EACH_IN_FILE;
+    return (all < most ? all : most) * PIECE_COST + g.memory + all * EACH_IN_FILE + AHEAD_COST;
 }
 
 /* 32 KB, 24 KB, or 0: the game is not opened, and noRoom() says so. Pieces are

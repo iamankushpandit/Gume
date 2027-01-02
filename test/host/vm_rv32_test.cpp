@@ -254,7 +254,10 @@ struct Plain {
             case 0x04: f[d] = out(p - q); return true;
             case 0x08: f[d] = out(p * q); return true;
             case 0x0C: f[d] = out(static_cast<float>(static_cast<double>(p) / static_cast<double>(q))); return true;
-            case 0x2C: f[d] = out(static_cast<float>(std::sqrt(static_cast<double>(p)))); return true;
+            case 0x2C:
+                if (b) return false;
+                f[d] = out(static_cast<float>(std::sqrt(static_cast<double>(p))));
+                return true;
             case 0x10: {
                 if (f3 > 2) return false;
                 const u32 sign = f3 == 0 ? Q : f3 == 1 ? ~Q : P ^ Q;
@@ -278,17 +281,23 @@ struct Plain {
                 v = nan(P) || nan(Q) ? 0 : f3 == 0 ? p <= q : f3 == 1 ? p < q : p == q;
                 return true;
             case 0x60:
-                if (f3 == 5 || f3 == 6) return false;
+                if (f3 == 5 || f3 == 6 || b > 1) return false;
                 puts = true;
                 v = toWhole(P, f3, b == 0);
                 return true;
-            case 0x68: f[d] = bits(b == 0 ? static_cast<float>(static_cast<i32>(x[a])) : static_cast<float>(x[a])); return true;
+            case 0x68:
+                if (b > 1) return false;
+                f[d] = bits(b == 0 ? static_cast<float>(static_cast<i32>(x[a])) : static_cast<float>(x[a]));
+                return true;
             case 0x70:
-                if (f3 > 1) return false;
+                if (f3 > 1 || b) return false;
                 puts = true;
                 v = f3 ? kindOf(P) : P;
                 return true;
-            case 0x78: f[d] = x[a]; return true;
+            case 0x78:
+                if (f3 || b) return false;
+                f[d] = x[a];
+                return true;
             default: return false;
         }
     }
@@ -317,6 +326,7 @@ struct File : PieceSource {
     int damage = 0;          // so many reads come wrong
     u32 gone = 0xFFFFFFFF;   // from this read on there is no card
     u32 every = 0, outs = 0; // the card is out at one read in so many, and in at the next
+    u32 bad = 0xFFFFFFFF;    // this piece cannot be read, nor anything asked for with it
     void settle() {
         sums.clear();
         for (size_t at = 0; at < bytes.size(); at += PIECE) sums.push_back(sumOf(&bytes[at], PIECE));
@@ -325,6 +335,7 @@ struct File : PieceSource {
         CHECK(at % PIECE == 0 && n % PIECE == 0 && n && at + n <= bytes.size());
         if (pc) pc->now += slow;
         if (reads++ >= gone) return false;
+        if (bad != 0xFFFFFFFF && at / PIECE <= bad && bad < (at + n) / PIECE) return false;
         if (every && reads % every == 0) { ++outs; return false; }
         memcpy(dst, &bytes[at], n);
         if (damage) { --damage; dst[reads % PIECE] ^= 16; }
@@ -387,8 +398,9 @@ static End named(const Ran& r) {
     std::printf("said: %s\n", r.why);
     std::exit(1);
 }
-/* Both machines, and all they left behind. A program still going after `most`
- * instructions is not compared. Says how it ended. */
+/* Both machines, and all they left behind. One still going after `most`
+ * instructions has no end to compare: then ours must be ended by the clock,
+ * which is made to run fast for it. Says how it ended. */
 static End both(const std::vector<uint8_t>& program, u32 window, u32 atOnce, u32 most = 100000) {
     Plain p{program, std::vector<uint8_t>(4096, 0)};
     p.pc = PROGRAM_AT;
@@ -397,7 +409,14 @@ static End both(const std::vector<uint8_t>& program, u32 window, u32 atOnce, u32
     p.x[a0] = 7;
     u32 steps = 0;
     while (p.step())
-        if (++steps == most) return TOO_LONG;
+        if (++steps == most) {
+            pc.each = 1600000;   // the second look at it is the last
+            const Ran r = run(program, window, atOnce);
+            pc.each = 5;
+            if (named(r) != TOO_LONG) std::printf("after %u: %s at %x\n", most, r.ok ? "well" : r.why, r.where);
+            CHECK(named(r) == TOO_LONG);
+            return TOO_LONG;
+        }
     const Ran r = run(program, window, atOnce);
     const bool same = named(r) == p.end && r.memory == p.memory;
     if (!same) {
@@ -612,6 +631,22 @@ static void thePagesAreRight() {
         }
     CHECK(pc.blocks == 0);
 }
+/* A loop is not thrown out by the data it reads: it was used last, though it
+ * was fetched first. */
+static void theLoopStays() {
+    file.bytes.assign(40 * PIECE, 1);
+    file.settle();
+    Pages p;
+    CHECK(p.begin(40 * PIECE, file.sums.data(), 8 * PIECE, 1, file, pc));
+    u32 gone = 0;
+    for (u32 turn = 0; turn < 100; ++turn) {
+        CHECK(p.piece(0, false));
+        for (u32 k = 0; k < 7; ++k) CHECK(p.piece((2 + (turn * 7 + k) % 38) * PIECE, true));
+        CHECK(p.piece(PIECE, false));       // somewhere else, and back
+        gone += !p.holds(0);
+    }
+    CHECK(gone == 0);
+}
 static void whatCannotBeOpened() {
     file.bytes.assign(8 * PIECE, 0);
     file.settle();
@@ -620,7 +655,7 @@ static void whatCannotBeOpened() {
     CHECK(!p.begin(0, s, 8 * PIECE, 1, file, pc) && !p.begin(100, s, 8 * PIECE, 1, file, pc) && !p.begin(PROGRAM_MAX + PIECE, s, 8 * PIECE, 1, file, pc));
     CHECK(!p.begin(8 * PIECE, nullptr, 8 * PIECE, 1, file, pc) && !p.begin(8 * PIECE, s, 2 * PIECE, 1, file, pc));
     CHECK(!p.begin(8 * PIECE, s, 8 * PIECE, 0, file, pc) && !p.begin(8 * PIECE, s, 8 * PIECE, 9, file, pc));
-    CHECK(!p.piece(0, false) && pc.blocks == 0);
+    CHECK(!p.piece(0, false) && pc.blocks == 0 && p.bytes() == 0 && p.frames() == 0 && !p.holds(0));
     /* Memory that gives out at any block: nothing is kept. */
     for (long n = 0; n < 11; ++n) {
         pc.left = n;
@@ -646,6 +681,9 @@ static void whatGoesWrongIsSaid() {
     CHECK(says({0xFFFFFFFF}, "has not"));
     CHECK(says({0}, "read outside"));                 // a word of nothing reads from 0
     CHECK(says({0x00100073}, "has not"));             // ebreak
+    for (u32 w : {R(0x2C, 1, 1, 0, 2, 0x53), R(0x60, 2, 1, 0, 10, 0x53), R(0x68, 2, 10, 0, 1, 0x53), R(0x68, 3, 10, 0, 1, 0x53),
+                  R(0x70, 1, 1, 0, 10, 0x53), R(0x70, 1, 1, 1, 10, 0x53), R(0x78, 1, 10, 0, 1, 0x53), R(0x78, 0, 10, 1, 1, 0x53)})
+        CHECK(says({w}, "has not"));                  // of sets beside rv32imf
     CHECK(says({0xC0001073}, "has not"));             // what a compiler puts where nobody may come
     CHECK(says({load(2, a0, sp, 0)}, "read outside"));
     CHECK(says({load(2, a0, sp, -3)}, "read outside"));
@@ -685,7 +723,34 @@ static void theClockSeesAll() {
     file.reads = 0;
     const Ran r = run(f);
     CHECK(!r.ok && strstr(r.why, "three seconds") && file.reads < 80);
+    /* The same of the program's own pieces: round and round through all. */
+    c.assign(120 * PIECE / 4, addi(0, 0, 0));
+    for (int i = 0; i < 120; ++i) c[static_cast<size_t>(i) * PIECE / 4] = i < 119 ? jal(0, PIECE) : jal(0, -119 * static_cast<i32>(PIECE));
+    file.reads = 0;
+    const Ran p = run(asFile(c));
+    CHECK(!p.ok && strstr(p.why, "three seconds") && file.reads < 80);
     file.slow = 0;
+}
+/* Two seconds of work are let be. With the card out behind them, and two more
+ * once it is back, they are still not three: the time begins again. */
+struct Worker : Calls {
+    bool out = false;
+    int32_t call(uint32_t n, const int32_t[7], Rv32& game) override {
+        if (n == 1) pc.now += 2000000;
+        if (n == 2 && !out) { out = true; game.stop(Rv32::NOT_THERE); }
+        return 0;
+    }
+};
+static void theTimeBeginsAgain() {
+    const std::vector<uint8_t> once = asFile({addi(a7, 0, 1), ECALL, RET});
+    const std::vector<uint8_t> twice = asFile({addi(a7, 0, 1), ECALL, addi(a7, 0, 2), ECALL, addi(a7, 0, 1), ECALL, RET});
+    Worker w;
+    CHECK(run(once, 3 * PIECE, 1, &w).ok);
+    file.every = 1000000;      // somebody puts the card back
+    CHECK(run(twice, 3 * PIECE, 1, &w).ok && w.out);
+    const Ran r = run(twice, 3 * PIECE, 1, &w);   // and with the card in all the time they are four
+    CHECK(!r.ok && strstr(r.why, "three seconds"));
+    file.every = 0;
 }
 
 static void damagedPieces() {
@@ -708,6 +773,22 @@ static void damagedPieces() {
     Pages p;
     CHECK(p.begin(4 * PIECE, file.sums.data(), 5 * PIECE, 2, file, pc));
     CHECK(p.piece(0, false) && !p.holds(PIECE) && !p.piece(PIECE, false) && p.piece(2 * PIECE, false) && p.holds(3 * PIECE));
+    p.end();
+    /* Nor does one ahead that cannot be read at all, whatever is asked for
+     * with it: the game goes on until it needs that very piece. */
+    for (u32 atOnce : {1u, 2u, 4u, 8u}) {
+        file.bytes.assign(12 * PIECE, 7);
+        file.settle();
+        file.bad = 3;
+        const u32 before = file.reads;
+        CHECK(p.begin(12 * PIECE, file.sums.data(), 12 * PIECE, atOnce, file, pc));
+        for (u32 k : {0u, 1u, 2u, 4u, 11u}) CHECK(p.piece(k * PIECE, false) && *p.piece(k * PIECE, false) == 7);
+        CHECK(!p.piece(3 * PIECE, false) && !p.holds(3 * PIECE));
+        file.bad = 0xFFFFFFFF;
+        CHECK(p.piece(3 * PIECE, false));
+        CHECK(p.counters().misses == file.reads - before);   // every time it was asked
+        p.end();
+    }
 }
 
 /* ---- the console is called ------------------------------------------------------------------ */
@@ -795,6 +876,58 @@ static void aCallThatFoundNoCard() {
     CHECK(r.ok && twice.times == 3 && r.memory[a0 * 4] == 43 && r.memory[a2 * 4] == 44);
 }
 
+/* One that only reads, and does not look at what it is told: where the card
+ * was out it is made again, and where it asked for what is not the game's it
+ * is told so and the game goes on. */
+struct Teller : Calls {
+    int times = 0;
+    u32 from = 0;
+    bool had = false;
+    uint8_t text[8] = {};
+    int32_t call(uint32_t, const int32_t[7], Rv32& game) override {
+        ++times;
+        had = game.read(from, text, sizeof(text));
+        return times;
+    }
+};
+static void aReadThatFoundNoCard() {
+    std::vector<uint8_t> f = asFile(withRegisters({ECALL}));
+    f.resize(8 * PIECE, 0);
+    for (size_t i = 0; i < 8; ++i) f[5 * PIECE - 4 + i] = static_cast<uint8_t>(60 + i);   // over an edge
+    file.reads = 0;
+    file.every = 2;
+    Teller t;
+    t.from = PROGRAM_AT + 5 * PIECE - 4;
+    Ran r = run(f, 4 * PIECE, 1, &t);
+    CHECK(r.ok && t.had && t.times == 3 && r.memory[a0 * 4] == 3);
+    for (uint8_t i = 0; i < 8; ++i) CHECK(t.text[i] == 60 + i);
+    file.every = 0;
+    for (u32 beyond : {PROGRAM_AT + 8 * PIECE - 4, PROGRAM_AT + 8 * PIECE, 0u, 0xFFFFFFFCu, MEMORY_AT + 4092}) {
+        Teller outside;
+        outside.from = beyond;
+        r = run(f, 4 * PIECE, 1, &outside);
+        CHECK(r.ok && !outside.had && outside.times == 1);
+    }
+    /* Between two calls of the game it is the same, and nothing runs for it. */
+    file.bytes = f;
+    file.settle();
+    Pages pages;
+    std::vector<uint8_t> memory(4096);
+    Teller idle;
+    idle.from = MEMORY_AT;
+    CHECK(pages.begin(8 * PIECE, file.sums.data(), 4 * PIECE, 1, file, pc));
+    Rv32 game;
+    game.begin(pages, memory.data(), 4096, idle, pc);
+    for (int turn = 0; turn < 2; ++turn) {
+        uint8_t b[4];
+        file.gone = 0;
+        CHECK(!game.read(PROGRAM_AT + (6 + static_cast<u32>(turn)) * PIECE, b, 4) && game.why() == Rv32::NOT_THERE);
+        file.gone = 0xFFFFFFFF;
+        const int before = idle.times;
+        CHECK(game.goOn() && !game.why() && idle.times == before && game.run(PROGRAM_AT) && idle.times == before + 1);
+    }
+}
+
 int main() {
     CHECK(sumOf("123456789", 9) == 0xCBF43926);   // the one everybody checks theirs with
     everyInstruction();
@@ -802,13 +935,16 @@ int main() {
     readsAcrossAnEdge();
     aLongProgramThroughASmallWindow();
     thePagesAreRight();
+    theLoopStays();
     whatCannotBeOpened();
     whatGoesWrongIsSaid();
     theClockSeesAll();
+    theTimeBeginsAgain();
     damagedPieces();
     theConsoleIsCalled();
     theConsoleReadsBetween();
     aCallThatFoundNoCard();
+    aReadThatFoundNoCard();
     std::printf("vm_rv32: all good\n");
     return 0;
 }

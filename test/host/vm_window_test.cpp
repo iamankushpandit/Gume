@@ -53,7 +53,7 @@ int main() {
             CHECK(last == 32 * K);
         }
     /* A small program is in memory whole and needs no more. */
-    CHECK(windowTakes(24 * K, {4 * K, 18 * K}) == 36 * PIECE_COST + 4 * K + 36 * 5);
+    CHECK(windowTakes(24 * K, {4 * K, 18 * K}) == 36 * PIECE_COST + 4 * K + 36 * 5 + 4 * PIECE + 16);
     /* A game that says it is larger than any may be. */
     CHECK(!windowFor(0xFFFFFFFF, 0xFFFFFFFF, {65 * K, 18 * K}) && !windowFor(0xFFFFFFFF, 0xFFFFFFFF, {4 * K, 1025 * K}));
     CHECK(!windowFor(0xFFFFFFFF, 0xFFFFFFFF, {0xFFFFFFFF, 0xFFFFFFFF}));
