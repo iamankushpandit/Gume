@@ -196,6 +196,18 @@
   esp-web-install-button button{width:100%;display:inline-flex;justify-content:center;align-items:center;gap:10px;padding:18px 22px;border-radius:14px;border:0;background:var(--ink);color:var(--yellow);font:800 20px var(--font);cursor:pointer}
   esp-web-install-button button:hover{background:#000}
   esp-web-install-button [slot="unsupported"],esp-web-install-button [slot="not-allowed"]{display:block;margin-top:12px;padding:12px 14px;border-radius:12px;background:#fff3c4;color:#5a4200;font-size:15px}
+  .ask{width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;padding:30px;border:0;border-radius:22px;background:#fff;color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+  .flash .happy{margin-top:20px;max-width:50rem}
+  .flash .happy a{text-decoration:underline}
+  .ask::backdrop{background:rgba(11,12,16,.72)}
+  .ask h2{font-size:28px;line-height:1.1}
+  .ask p{margin-top:14px;font-size:17px}
+  .ask .ask-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:20px}
+  .ask .ask-links a{display:block;padding:13px 14px;border-radius:12px;border:1.5px solid var(--ink);font-weight:700;font-size:16px;text-align:center;text-decoration:none}
+  .ask .ask-links a:hover{background:#f3f2ee}
+  .ask button{width:100%;margin-top:12px;padding:16px 20px;border:0;border-radius:14px;background:var(--ink);color:var(--yellow);font:800 19px var(--font);cursor:pointer}
+  .ask button:hover{background:#000}
+  .ask a:focus-visible,.ask button:focus-visible{outline:3px solid var(--indigo);outline-offset:2px}
   .fine{margin-top:16px;font-size:15px;color:rgba(0,0,0,.62)}
   .fine a{color:var(--indigo)}
   .warn{margin-top:16px;padding:12px 14px;border-radius:12px;background:#fff3c4;color:#5a4200;font-size:15px}
@@ -820,6 +832,7 @@
     <li><b>Write the card.</b>The commands for Windows, Linux and macOS are right below: copy, paste, done.</li>
     <li><b>Put it in, switch on.</b>The slot on the left, marked TF1/INT. The first picture is Braino. The handheld&rsquo;s own card stays as it was.</li>
   </ol>
+  <p class="happy"><b>Happy learning!</b> Once it is running, we would love <a href="{{REPO}}">a star on GitHub</a> and to hear <a href="{{REPO}}/discussions">how it went</a>.</p>
   <div class="faq">
     <details><summary>Write the card on Windows</summary><p>Use our small script, not an ordinary image writer: with some card readers Windows writes over the start of the card, and it then does not start. Open PowerShell as administrator (right-click Start, then <i>Terminal (Admin)</i>) and paste this. It downloads what it needs and lists your cards:</p><pre class="cmd"><code>cd "$env:USERPROFILE\Downloads"
 Invoke-WebRequest {{REPO}}/releases/download/{{CARD_TAG}}/braino-rg40xxv.img.gz -OutFile braino-rg40xxv.img.gz
@@ -850,6 +863,7 @@ unzip -o braino-rg40xxv-update.zip -d /path/to/BRAINO</code></pre></details>
     <li><b>Write the card.</b>With <a href="https://www.raspberrypi.com/software/" rel="noopener">Raspberry Pi Imager</a>: <i>Use custom</i>, pick the file, pick the card, and decline its offer to apply settings.</li>
     <li><b>Plug it into the television.</b>Card in, HDMI in, power on. Then the television&rsquo;s remote, a phone, a keyboard or a gamepad takes over.</li>
   </ol>
+  <p class="happy"><b>Happy learning!</b> Once it is running, we would love <a href="{{REPO}}">a star on GitHub</a> and to hear <a href="{{REPO}}/discussions">how it went</a>.</p>
   <div class="faq">
     <details><summary>What do I press with, the first time?</summary><p>The Pi has no buttons, so have one of these to hand: the television&rsquo;s remote, if the television passes its keys on over HDMI-CEC (not every one does); a USB keyboard; or a USB gamepad. A keyboard or gamepad goes in the socket marked USB, not PWR, through a micro-USB OTG adapter.</p><p>A phone is a remote too, once it has scanned the code on the television and typed the four digits beside it. With no Wi-Fi saved, the console makes a network of its own for phones, so a phone alone does the first start as well. Bluetooth gamepads are not supported yet.</p></details>
     <details><summary>Write the card on Linux, from a terminal</summary><p>Find the card with <code>lsblk</code> and put it in place of <code>sdX</code>. For a Zero 2 W, write <code>rpizero2w</code> for <code>rpizerow</code>:</p><pre class="cmd"><code>curl -LO {{REPO}}/releases/download/{{PI_CARD_TAG}}/braino-rpizerow.img.gz
@@ -1531,6 +1545,84 @@ diskutil eject /dev/diskN</code></pre></details>
           f.style.cursor = 'default';
         });
       });
+  })();
+</script>
+<dialog class="ask" id="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title">Before we help you install this</h2>
+  <p>It takes a lot of work to make Braino and put it out there. If you like it, we would be grateful for a star on GitHub.</p>
+  <p>We would also love to hear what you think. A comment, an idea or something we could do better is always welcome on our discussions page.</p>
+  <div class="ask-links">
+    <a href="{{REPO}}" target="_blank" rel="noopener">Star Braino on GitHub</a>
+    <a href="{{REPO}}/discussions" target="_blank" rel="noopener">Share your thoughts</a>
+  </div>
+  <button type="button" id="ask-go">Continue</button>
+</dialog>
+<dialog class="ask" id="done" aria-labelledby="done-title">
+  <h2 id="done-title">Happy learning!</h2>
+  <p>Braino is on your device. We hope you have a good time with it.</p>
+  <p>When you have had a go, here is how you can help us:</p>
+  <div class="ask-links">
+    <a href="{{REPO}}" target="_blank" rel="noopener">Star Braino on GitHub</a>
+    <a href="{{REPO}}/discussions" target="_blank" rel="noopener">Tell us how it went</a>
+    <a href="{{REPO}}/issues" target="_blank" rel="noopener">Report a problem</a>
+    <a href="#community">See the community</a>
+  </div>
+  <button type="button" id="done-go">Start playing</button>
+</dialog>
+<script>
+  /* One message before the first install or card download of a visit. The
+   * click is held here, in the capture phase, so neither the installer nor
+   * GoatCounter sees it; Continue clicks the same control again, inside the
+   * reader's own click, which is what lets the browser open the USB port.
+   * Nothing is stored: a reload asks again. Where <dialog> is missing, or this
+   * script is off, every button works as it did. */
+  (function () {
+    var ask = document.getElementById('ask');
+    var held = null;
+    var asked = false;
+    if (!ask || !ask.showModal) { return; }
+    document.addEventListener('click', function (event) {
+      if (asked || event.button || event.ctrlKey || event.metaKey || event.shiftKey) { return; }
+      var control = event.target.closest('[data-goatcounter-click]');
+      var name = control ? control.getAttribute('data-goatcounter-click') : '';
+      if (!/^(install-|download-card-.*-img)/.test(name)) { return; }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      held = control;
+      document.getElementById('ask-go').textContent =
+        name.indexOf('install-') === 0 ? 'Continue to the install' : 'Continue to the download';
+      ask.showModal();
+      document.getElementById('ask-go').focus();
+    }, true);
+    document.getElementById('ask-go').addEventListener('click', function () {
+      asked = true;
+      ask.close();
+      if (held) { held.click(); }
+      held = null;
+    });
+
+    /* And one after it. The installer adds its own window to the page and
+     * says "closed" when that goes; only one that finished is thanked, never
+     * a cancelled or failed install. The state is the pinned installer's own
+     * field (INSTALLER_SCRIPT in gen_site.py), so read it again when that pin
+     * moves: if the name changes, this message just stops appearing. */
+    var done = document.getElementById('done');
+    new MutationObserver(function (changes) {
+      changes.forEach(function (change) {
+        change.addedNodes.forEach(function (node) {
+          if (node.nodeName !== 'EWT-INSTALL-DIALOG') { return; }
+          node.addEventListener('closed', function () {
+            var state = node._installState;
+            if (state && state.state === 'finished') {
+              setTimeout(function () { done.showModal(); }, 0);
+            }
+          });
+        });
+      });
+    }).observe(document.body, { childList: true });
+    done.addEventListener('click', function (event) {
+      if (event.target.closest('#done-go, a[href^="#"]')) { done.close(); }
+    });
   })();
 </script>
 </body>
