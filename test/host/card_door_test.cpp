@@ -26,6 +26,7 @@
 #include <vector>
 
 #include "wasm/CardCalls.h"
+#include "wasm/CardFiles.h"
 
 using namespace CardCalls;
 
@@ -173,9 +174,25 @@ static void nobodyNearby() {
     CHECK(asked == 16);
 }
 
+/* The figure of the table that only the call itself knows: a piece of a data file. */
+static void theFiguresOfTheCalls() {
+    int found = 0, numbers = 0;
+    for (size_t k = 0; k < COUNT; ++k) {
+        const std::string name = now = CALLS[k].name;
+        const std::vector<Place> all = placesOf(CALLS[k].sig, numbers);
+        if (name == "file_read") {
+            ++found;
+            CHECK(all.size() == 1 && all[0].way == 'w' && all[0].each == 1 && all[0].most == static_cast<uint32_t>(CardFiles::PIECE_MAX));
+        }
+    }
+    CHECK(found == 1);
+    now = "";
+}
+
 int main() {
     everyPlaceOfEveryCall();
     nobodyNearby();
+    theFiguresOfTheCalls();
     if (failures) { std::printf("card_door: %d of %d FAILED\n", failures, checks); return 1; }
     std::printf("card_door: all %d good\n", checks);
     return 0;

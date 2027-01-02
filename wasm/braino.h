@@ -8,8 +8,9 @@
 // offered. See LICENSE and NOTICE.md.
 
 /* The guest side of Braino's WebAssembly host API: everything a game from a
- * card may call. It is API 1 (`api = 1` in a game's game.txt, checked
- * against src/wasm/CardGame.h), and it is what every console that plays
+ * card may call. It is API 3; a game's game.txt says the lowest it needs
+ * (`api = 1` for one that uses nothing newer, checked against
+ * src/wasm/CardGame.h), and it is what every console that plays
  * card games offers: every ESP32 product image, the Linux card images and
  * the Android build. A call is added under a new API number; none is
  * taken away or changed. wasm/tapsquare/ is a whole game written against
@@ -53,7 +54,7 @@
  *
  * Colours are RGB565. Pixel buffers (blit, sprite) are RGB565 in the app's
  * linear memory, little-endian, 2-byte aligned; the console reads them in
- * place, never copies them, and checks every pointer against the memory.
+ * place or a few at a time, and checks every pointer against the memory.
  *
  * The console's pacing is its own: frame() is called at most every 20 ms
  * (50 Hz), from the same loop that runs every other screen. */
@@ -286,7 +287,10 @@ BRAINO_IMPORT("near_fresh_session") int32_t braino_near_fresh_session(int32_t lo
  * itself, with a frame and "Picture not found" in the player's language, and
  * the game only has to go on -- a quiz with another question: 0 when it has no
  * picture of that number and size, -1 when it is damaged, -2 when there is no
- * memory for it just now. */
+ * memory for it just now.
+ *
+ * A game.wasm has no pictures of this kind: there the answer is always 0, with
+ * "Picture not found" in the place. */
 BRAINO_IMPORT("picture")      int32_t braino_picture(int32_t number, int32_t x, int32_t y, int32_t w,
                                                      int32_t h, int32_t ground);
 
