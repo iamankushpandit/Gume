@@ -219,8 +219,9 @@ BRAINO_IMPORT("go_home")      void braino_go_home(void);
  * A session is this game's once it has invited a seat with it, was shown that
  * seat's invitation to this game (near_seat(), near_invite_for_us(),
  * near_take_join()), drew it with near_fresh_session(), or has it with its
- * saved game: table_save() keeps the newest one of that seat. Under any other
- * near_turn_from() hears nothing, and near_publish() and near_end() answer 0. */
+ * saved game: table_save() keeps the one last used with that seat. Under any
+ * other near_turn_from() hears nothing, and near_publish() and near_end()
+ * answer 0. */
 #define BRAINO_SEATS 8
 
 typedef struct {

@@ -129,6 +129,95 @@ static void numbers() {
     CHECK(c.sit("6000") == 0 && !c.holds(0, 20) && !c.holdsNumber(20) && c.holds(1, 21));
 }
 
+/* Numbers a game was only shown, and those it uses. */
+static void shownAndUsed() {
+    uint8_t head[HEAD_MOST];
+    /* Two consoles ask each other at once. This one asked under 5, was shown
+     * the other's 9, and the game is played under 5: saved, closed, opened. */
+    Table a;
+    a.sit("BEEF");
+    a.hold(0, 5);
+    a.shown(0, 9);
+    a.head(0, head);
+    CHECK(head[6] == 5);
+    Table b;
+    b.readHead(head, sizeof(head));
+    CHECK(b.holds(b.partner(), 5) && !b.holdsNumber(9));
+    /* Or it gave way: 9 is used, and 9 is what is saved. */
+    CHECK(a.holdsNumber(9));
+    a.head(0, head);
+    CHECK(head[6] == 9);
+
+    /* Any number of invitations, and the game in play keeps its own. */
+    Table c;
+    c.sit("BEEF");
+    c.sit("A7F3");
+    c.hold(0, 5);
+    for (int n = 10; n < 60; ++n) {
+        c.shown(n & 1, n);
+        c.head(0, head);
+        CHECK(head[6] == 5);
+    }
+    CHECK(c.holds(0, 5));
+
+    /* A long time in the lobby: two consoles ask again and again, each time
+     * with a new number. Whatever is on the screen can be accepted. */
+    Table d;
+    d.sit("BEEF");
+    d.sit("A7F3");
+    for (int n = 0; n < 20; ++n) {
+        for (int look = 0; look < 3; ++look) {
+            d.shown(0, 2 * n);
+            d.shown(1, 2 * n + 1);
+            Table one = d, other = d;
+            CHECK(one.holdsNumber(2 * n) && other.holds(1, 2 * n + 1));
+        }
+    }
+
+    /* A saved game whose number was only shown until now: it is used from
+     * here on, and no invitation puts it off the list. */
+    const uint8_t with5[] = {FORMAT, 1, 'B', 'E', 'E', 'F', 5};
+    Table e;
+    e.sit("BEEF");
+    e.shown(0, 5);
+    e.readHead(with5, sizeof(with5));
+    for (int n = 10; n < 30; ++n) e.shown(0, n);
+    e.head(0, head);
+    CHECK(head[6] == 5 && e.holds(0, 5));
+    /* One that is used already stays where it is. */
+    e.hold(0, 40);
+    e.readHead(with5, sizeof(with5));
+    e.head(0, head);
+    CHECK(head[6] == 40);
+
+    /* All eight are used, and an invitation is shown: it can be accepted, and
+     * what it put off is the one not used for longest. */
+    Table f;
+    f.sit("BEEF");
+    for (int n = 0; n < PAIRS; ++n) f.hold(0, n);
+    f.shown(0, 20);
+    CHECK(Table(f).holdsNumber(20) && !Table(f).holdsNumber(0));
+    for (int n = 1; n < PAIRS; ++n) CHECK(Table(f).holdsNumber(n));
+    for (int n = 21; n < 40; ++n) f.shown(0, n);       // no more than that one
+    for (int n = 1; n < PAIRS; ++n) CHECK(Table(f).holdsNumber(n));
+    /* But neither the saved game's, not used since it was read, nor the last
+     * used: the one after it goes. */
+    Table g;
+    g.readHead(with5, sizeof(with5));
+    for (int n = 10; n < 10 + PAIRS - 1; ++n) g.hold(0, n);
+    g.shown(0, 20);
+    CHECK(Table(g).holdsNumber(20) && Table(g).holdsNumber(5) && !Table(g).holdsNumber(10) && Table(g).holdsNumber(16));
+    for (int n = 30; n < 50; ++n) g.hold(0, n);
+    CHECK(Table(g).holdsNumber(5) && Table(g).holdsNumber(49));
+    /* Nor one that was saved here and not read. */
+    Table h;
+    h.sit("BEEF");
+    h.hold(0, 5);
+    h.save(0, [](const uint8_t*, uint32_t) { return true; });
+    for (int n = 10; n < 30; ++n) h.hold(0, n);
+    CHECK(Table(h).holdsNumber(5) && Table(h).holdsNumber(29));
+}
+
 /* A card: one file, which may refuse a save, and may refuse it and have it. */
 struct Card {
     std::string file;
@@ -193,6 +282,23 @@ static void refusedSaves() {
     uint8_t head[HEAD_MOST];
     t.head(0, head);
     CHECK(head[6] == 9);
+}
+
+/* A table of more consoles than one, from a later Braino!: the game is there,
+ * all of it and nothing else, with the first of them. */
+static void savedByALaterOne() {
+    for (int consoles = 0; consoles <= SEATS; ++consoles) {
+        Card card;
+        card.there = true;
+        card.file = {static_cast<char>(FORMAT), static_cast<char>(consoles)};
+        for (int i = 0; i < consoles; ++i) card.file += tag(0x7000 + i) + static_cast<char>(5 + i);
+        card.file += "THE GAME";
+        uint8_t game[32] = {};
+        Table t;
+        CHECK(t.load(game, sizeof(game), [&](uint8_t* to, uint32_t most, uint32_t from) { return card.read(to, most, from); }) == 8);
+        CHECK(!std::memcmp(game, "THE GAME", 9));
+        CHECK(consoles ? t.partner() >= 0 && !std::strcmp(t.idOf(t.partner()), "7000") && t.holds(t.partner(), 5) : t.partner() == NOBODY);
+    }
 }
 
 /* Two consoles that ask each other at once: one of them gives way, and only
@@ -262,6 +368,8 @@ int main() {
     seats();
     savedGames();
     numbers();
+    shownAndUsed();
+    savedByALaterOne();
     refusedSaves();
     crossed();
     seeds();
