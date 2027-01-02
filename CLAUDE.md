@@ -3452,8 +3452,9 @@ of them fail in someone else's browser rather than here:
    count what its visitors do, cookie-free: visits, tabs, every link and
    button, which headings are read and for how long (the maintainer's choice
    on 2 January 2027; `ALSO_COUNT` in `gen_site.py` is the script and says
-   the names). Nothing typed is read, nothing is stored in the browser, no
-   visitor gets an identifier, and none of it may reach `src/`. `GOATCOUNTER_CODE` in `gen_site.py` is the one
+   the names). Nothing typed is read, nothing is stored in the browser, our
+   script gives no visitor an identifier (the services make their own from the
+   IP address, and `PRIVACY.md` says so), and none of it may reach `src/`. `GOATCOUNTER_CODE` in `gen_site.py` is the one
    switch: empty emits no script, and setting it adds the script to every
    page *and* the Privacy sentences that describe it, in the same generation,
    so the page never carries a counter it does not mention. Every download

@@ -1329,12 +1329,12 @@ diskutil eject /dev/diskN</code></pre></details>
         path: location.pathname + '#' + panel.id.slice(6),
         title: 'Tab: ' + panel.id.slice(6)
       };
+      if (counting && window.alsoCount) { window.alsoCount('tab-' + panel.id.slice(6)); }
       sendTab();
     }
     function sendTab() {
       if (counting && window.goatcounter && window.goatcounter.count) {
         window.goatcounter.count(counting);
-        if (window.alsoCount) { window.alsoCount('tab-' + counting.path.split('#')[1]); }
         counting = null;
       }
     }
