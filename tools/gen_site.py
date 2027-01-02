@@ -1233,7 +1233,11 @@ def counter_script():
 # other link to the repository under click-repo-<where>; whether a star was
 # given only GitHub knows), each choice made in a list,
 # which headings are read (read-<page>-<part>), and how long the page is in use
-# (time-<page>-10s, -1m, -3m, -10m). GoatCounter and Umami get the same names. The
+# (time-<page>-10s, -1m, -3m, -10m), what was being read when it was left
+# (left-), and that something was copied or printed, never what. The home page
+# adds the message before an install (ask-shown-, ask-closed-), a browser that
+# cannot install (install-unsupported) and how an install ended
+# (install-result-). GoatCounter and Umami get the same names. The
 # named download, install and tab counts stay as they are: GoatCounter's own
 # script takes those, and Umami is told them from here. Nothing typed is read,
 # nothing is stored in the browser, and no visitor is given a number here. The
@@ -1243,14 +1247,17 @@ def counter_script():
 ALSO_COUNT = r"""<script>
 (function () {
   function whenLoaded(tell) {
-    if (document.readyState === 'complete') { tell(); }
+    var ready = window.umami && window.goatcounter && window.goatcounter.count;
+    if (ready || document.readyState === 'complete') { tell(); }
     else { window.addEventListener('load', tell, { once: true }); }
   }
   /* Umami cuts a name at fifty characters; keep the end, which tells two apart. */
   function short(name) { return name.length <= 50 ? name : name.slice(0, 37) + '~' + name.slice(-12); }
   window.alsoCount = function (name) {
     whenLoaded(function () {
-      if (window.umami && window.umami.track) { window.umami.track(short(name), { link: name }); }
+      if (window.umami && window.umami.track) { 
+        window.umami.track(short(name), { link: name, kind: name.split('-')[0], place: place() });
+      }
     });
   };
   function count(name) {
@@ -1261,6 +1268,7 @@ ALSO_COUNT = r"""<script>
     });
     window.alsoCount(name);
   }
+  window.countBoth = count;
   function slug(text) {
     return (text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-$/, '');
   }
@@ -1278,11 +1286,20 @@ ALSO_COUNT = r"""<script>
     if (node.closest('footer')) { return 'footer'; }
     return place();
   }
-  document.addEventListener('click', function (event) {
-    var node = event.target.closest && event.target.closest('a[href],button,summary');
+  /* The path, not the target: a video takes its own button's picture out of
+   * the page before the click gets here. */
+  function pressed(event) {
+    var node = event.composedPath().filter(function (n) {
+      return n.matches && n.matches('a[href],button,summary');
+    })[0];
     if (!node) { return; }
     var named = node.getAttribute('data-goatcounter-click') || node.getAttribute('data-count');
     if (named) { window.alsoCount(named); return; }
+    if (node.getAttribute('data-name')) { count(node.getAttribute('data-name')); return; }
+    if (node.getAttribute('data-yt')) {
+      count('video-' + place() + '-' + slug(node.getAttribute('aria-label')).replace(/^play-(the-)?/, ''));
+      return;
+    }
     if (node.getAttribute('role') === 'tab') { return; }
     if (/^https:\/\/github\.com\/[^\/]+\/Gume\/?$/.test(node.href || '')) {
       count((/\bstar\b/i.test(node.textContent + ' ' + node.getAttribute('aria-label')) ? 'click-star-' : 'click-repo-') + where(node));
@@ -1291,8 +1308,17 @@ ALSO_COUNT = r"""<script>
     var picture = node.querySelector('img');
     var label = slug(node.textContent) || slug(node.getAttribute('aria-label')) || slug(node.title) ||
       slug(picture && picture.alt);
-    if (label) { count('click-' + where(node) + '-' + label); }
+    var card = node.closest('article[id]');
+    if (label) { count('click-' + where(node) + '-' + (card ? slug(card.id) + '-' : '') + label); }
+  }
+  document.addEventListener('click', pressed);
+  document.addEventListener('auxclick', function (event) { if (event.button === 1) { pressed(event); } });
+  document.addEventListener('copy', function () {
+    var at = (getSelection() || {}).anchorNode;
+    at = at && (at.nodeType === 1 ? at : at.parentElement);
+    if (at) { count('copy-' + place() + (at.closest('pre,code') ? '-command' : '-text')); }
   });
+  addEventListener('beforeprint', function () { count('print-' + place()); });
   document.addEventListener('change', function (event) {
     var box = event.target;
     if (box.nodeName === 'SELECT' && box.id) { count('choose-' + slug(box.id) + '-' + slug(box.value)); }
@@ -1303,6 +1329,11 @@ ALSO_COUNT = r"""<script>
    * heading being read, and count each mark once as it is passed. */
   var MARKS = { 10: '10s', 60: '1m', 180: '3m', 600: '10m' };
   var spent = {};
+  /* A long scroll through every heading may not use up the month's allowance. */
+  var HEADINGS = 12;
+  var headings = 0;
+  var lastRead = '';
+  addEventListener('pagehide', function () { if (lastRead) { count('left-' + lastRead); } });
   var active = Date.now();
   ['scroll', 'pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach(function (kind) {
     addEventListener(kind, function () { active = Date.now(); }, { passive: true, capture: true });
@@ -1322,7 +1353,9 @@ ALSO_COUNT = r"""<script>
     });
     if (reading) {
       var part = reading.closest('section[id]');
-      add('read-' + place() + '-' + (part ? part.id : slug(reading.innerText)), 60);
+      lastRead = place() + '-' + (part ? part.id : slug(reading.innerText));
+      if (!spent['read-' + lastRead] && ++headings > HEADINGS) { return; }
+      add('read-' + lastRead, 60);
     }
   }, 1000);
 })();
@@ -1764,21 +1797,23 @@ def featured_card(entry):
     alt = ('    <p class="alt">%s</p>\n' % escape(entry["title_en"])
            if entry.get("title_en") else "")
     if entry["archive"]:
-        archive = '<a href="%s">Wayback Machine copy</a>' % escape(entry["archive"])
+        archive = '<a href="%s" data-name="click-featured-%s-wayback">Wayback Machine copy</a>' % (
+            escape(entry["archive"]), escape(entry["id"]))
     else:
         archive = '<span class="none">none yet</span>'
     captured = datetime.datetime.strptime(entry["captured"], "%Y-%m-%dT%H:%M:%SZ")
     return "\n".join([
         '  <article class="card" id="%s">' % escape(entry["id"]),
-        '    <a class="shot" href="featured/%s" aria-label="Screenshot of %s, full size">'
-        % (escape(entry["screenshot"]), escape(entry["outlet"])),
+        '    <a class="shot" href="featured/%s" data-name="click-featured-%s-screenshot" aria-label="Screenshot of %s, full size">'
+        % (escape(entry["screenshot"]), escape(entry["id"]), escape(entry["outlet"])),
         '      <img src="featured/%s" width="%d" height="%d" loading="lazy" alt="Screenshot of %s: %s">'
         % (escape(entry["screenshot"]), entry["width"], entry["height"],
            escape(entry["outlet"]), escape(entry["title"])),
         '    </a>',
         '    <div class="body">',
         '    <p class="outlet">%s</p>' % escape(entry["outlet"]),
-        '    <h3><a href="%s">%s</a></h3>' % (escape(entry["url"]), escape(entry["title"])),
+        '    <h3><a href="%s" data-name="click-featured-%s-article">%s</a></h3>'
+        % (escape(entry["url"]), escape(entry["id"]), escape(entry["title"])),
         alt + '    <p class="by">%s &middot; %s</p>'
         % (escape(entry["byline"]), long_date(entry["published"])),
         '    <dl>',
@@ -1789,8 +1824,8 @@ def featured_card(entry):
            captured.strftime("%H:%M")),
         '      <dt>SHA-256</dt><dd><code>%s</code></dd>' % entry["sha256"],
         '      <dt>Archive</dt><dd>%s</dd>' % archive,
-        '      <dt>Original</dt><dd><a href="%s">%s</a></dd>'
-        % (escape(entry["url"]), escape(re.sub(r"^https://(www\.)?", "", entry["url"]))),
+        '      <dt>Original</dt><dd><a href="%s" data-name="click-featured-%s-article">%s</a></dd>'
+        % (escape(entry["url"]), escape(entry["id"]), escape(re.sub(r"^https://(www\.)?", "", entry["url"]))),
         '    </dl>',
         '    </div>',
         '  </article>',
@@ -1809,9 +1844,9 @@ HOME_FEATURED = ("hackaday", "geekygadgets", "hacktuber", "fabscene", "dailydev"
 def render_featured_teaser(entries):
     """The strip on the landing page: outlet, title and date, linking to the card."""
     return "\n".join(
-        '    <a class="clip" href="featured.html#%s">'
+        '    <a class="clip" href="featured.html#%s" data-name="click-home-featured-%s">'
         '<b>%s</b><span>%s</span><time datetime="%s">%s</time></a>'
-        % (escape(e["id"]), escape(e["outlet"]), escape(e.get("title_en") or e["title"]),
+        % (escape(e["id"]), escape(e["id"]), escape(e["outlet"]), escape(e.get("title_en") or e["title"]),
            e["published"], long_date(e["published"]))
         for e in entries)
 
