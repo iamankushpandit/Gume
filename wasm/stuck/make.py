@@ -119,14 +119,15 @@ def module(funcs, imports=(), start=None, data_offset=None, globals_=(), own_mem
            says=None):
     """funcs: [(type index, body bytes, export name or None)]; types are
     0: () -> (), 1: (i32) -> (), 2: (i32 x5) -> (), 3: (i32 x4) -> (),
-    4: (i32 x2) -> (). `says`: the memory it says it uses, its __heap_base;
+    4: (i32 x2) -> (), 5: (i32 x3) -> (). `says`: the memory it says it uses, its __heap_base;
     one that does not say gets all there is."""
     globals_ = list(globals_) + ([const(says)] if says else [])
     types = [b"\x60" + vec([]) + vec([]),
              b"\x60" + vec([bytes([I32])]) + vec([]),
              b"\x60" + vec([bytes([I32])] * 5) + vec([]),
              b"\x60" + vec([bytes([I32])] * 4) + vec([]),
-             b"\x60" + vec([bytes([I32])] * 2) + vec([])]
+             b"\x60" + vec([bytes([I32])] * 2) + vec([]),
+             b"\x60" + vec([bytes([I32])] * 3) + vec([])]
     out = b"\x00asm\x01\x00\x00\x00"
     out += section(1, vec(types))
     wanted = [name(m) + name(f) + b"\x00" + leb(t) for m, f, t in imports]

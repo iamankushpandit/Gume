@@ -22,7 +22,9 @@
 #include "wasm3.h"
 
 #include "hal/TouchTypes.h"
+#include "wasm/CardBudget.h"
 #include "wasm/CardSaves.h"
+#include "wasm/CardSeats.h"
 #include "wasm/WasmNotes.h"
 #include "wasm/WasmPicture.h"
 
@@ -91,6 +93,12 @@ struct Run {
     uint32_t heapAfterLoad = 0;
     uint32_t nativeStack = 0;   // what WasmStack::reserve() took
 
+    bool nearby = false;      // its listing says it plays with consoles nearby
+    CardSeats::Table seats;   // who they are, which the game is not told
+    CardBudget::Used used;
+    uint32_t said = 0;        // its move on the air, and whether there is one
+    bool saying = false;
+
     Notes notes;   // nothing at all but on a bench
 };
 
@@ -111,6 +119,13 @@ void cardWork(void (*fn)());
  * takes its memory, and written, if it is not on the card yet, once the game
  * has given it back. */
 void readBest();
+/* And which console its saved game is with (CardSeats.h). */
+void readTable();
+/* Words in the game's area, in font 1 or 2; on nothing with `bg` below 0. */
+void write(const char* words, int32_t x, int32_t y, int32_t font, int32_t fg, int32_t bg);
+/* What a console nearby is called on this one: the administrator's name for
+ * it, or its characters. Drawn, never given to a game. */
+const char* consoleName(const char* id);
 void writeBest();
 
 /* FNV-1a of an app's file name, folded to 16 bits. */

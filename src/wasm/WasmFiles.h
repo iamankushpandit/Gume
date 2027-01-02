@@ -115,8 +115,10 @@ int32_t dataRead(const char* name, uint8_t n, uint32_t at, uint8_t* dst, uint32_
  * Android/data/<package>/, so there it is that folder's apps/<id>/saves/
  * on the same card (host/src/HostCardFolders.h, savesRoot()). A card with
  * nowhere to write keeps no saves; the game still plays. */
-int32_t saveRead(const char* name, const char* file, uint8_t* dst, uint32_t cap);
-bool saveWrite(const char* name, const char* file, const uint8_t* data, uint32_t len);
+int32_t saveRead(const char* name, const char* file, uint8_t* dst, uint32_t cap, uint32_t from = 0);
+/* `head`: what the console writes in front (CardSeats.h). */
+bool saveWrite(const char* name, const char* file, const uint8_t* data, uint32_t len,
+               const uint8_t* head = nullptr, uint32_t headLen = 0);
 
 /* DISCOVERY: the apps found, kept current in the background.
  *

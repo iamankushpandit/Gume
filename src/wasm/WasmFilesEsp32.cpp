@@ -513,7 +513,7 @@ int32_t WasmFiles::dataRead(const char* name, uint8_t n, uint32_t at, uint8_t* d
     return got;
 }
 
-int32_t WasmFiles::saveRead(const char* name, const char* file, uint8_t* dst, uint32_t cap) {
+int32_t WasmFiles::saveRead(const char* name, const char* file, uint8_t* dst, uint32_t cap, uint32_t from) {
     if (!CardGame::validId(name) || !plainName(file) || !roomToOpen(name, WasmBudget::KEEP_FREE)) {
         return CardSaves::NOT_READ;
     }
@@ -527,7 +527,7 @@ int32_t WasmFiles::saveRead(const char* name, const char* file, uint8_t* dst, ui
         errno = 0;
         OpenFile f(path, O_RDONLY);
         if (f.fd >= 0) {
-            got = f.read(dst, cap);
+            got = ::lseek(f.fd, static_cast<off_t>(from), SEEK_SET) < 0 ? -1 : f.read(dst, cap);
             if (got < 0) got = CardSaves::NOT_READ;
         } else if (errno == ENOENT) {
             got = CardSaves::NOT_THERE;
@@ -537,7 +537,8 @@ int32_t WasmFiles::saveRead(const char* name, const char* file, uint8_t* dst, ui
     return got;
 }
 
-bool WasmFiles::saveWrite(const char* name, const char* file, const uint8_t* data, uint32_t len) {
+bool WasmFiles::saveWrite(const char* name, const char* file, const uint8_t* data, uint32_t len,
+                          const uint8_t* head, uint32_t headLen) {
     if (!CardGame::validId(name) || !plainName(file) || !roomToOpen(name, WasmBudget::KEEP_FREE)) return false;
     Hold hold;
     fs::FS* fs = folderOf(name);
@@ -552,7 +553,8 @@ bool WasmFiles::saveWrite(const char* name, const char* file, const uint8_t* dat
     bool ok = false;
     {
         OpenFile f(part, O_WRONLY | O_CREAT | O_TRUNC);
-        ok = f.fd >= 0 && ::write(f.fd, data, len) == static_cast<ssize_t>(len);
+        ok = f.fd >= 0 && (headLen == 0 || ::write(f.fd, head, headLen) == static_cast<ssize_t>(headLen)) &&
+             ::write(f.fd, data, len) == static_cast<ssize_t>(len);
         ok = f.shut() && ok;   // the last of it is written as it is closed
     }
     if (ok) {

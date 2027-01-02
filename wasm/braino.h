@@ -140,7 +140,7 @@ BRAINO_IMPORT("mark")       void braino_mark(const char* s, int32_t len);
  * Everything below is what the console's own games are given beside the
  * panel, in the same shapes. Storage is the active player's and this app's
  * alone: an app cannot name another app's data or another player's, and
- * nothing Guest saves is kept (the console slot excepted, as for every game
+ * nothing Guest saves is kept (the table's slot excepted, as for every game
  * across consoles). No name of anybody's is ever given to an app. */
 
 /* What is too much to hold, a piece at a time: pictures, questions, levels.
@@ -165,22 +165,23 @@ BRAINO_IMPORT("file_read")    int32_t braino_file_read(int32_t file, int32_t at,
  * its card only with 17 KB of memory free, 14,520 bytes of them in one block,
  * and the smallest boards have 21 KB for a game when their Wi-Fi is set up. So
  * there a game that takes more than 4 KB keeps nothing in these slots, nor in
- * the console's below: be playable from the beginning. What could not be
+ * the table's below: be playable from the beginning. What could not be
  * loaded is not saved over. The best score is kept there too. */
 BRAINO_IMPORT("store_load")   int32_t braino_store_load(int32_t slot, void* dst, int32_t len);
 BRAINO_IMPORT("store_save")   void braino_store_save(int32_t slot, const void* src, int32_t len);
-/* The console's slot: a game being played against another console, which
- * belongs to the console whoever is holding it. */
-BRAINO_IMPORT("console_load") int32_t braino_console_load(void* dst, int32_t len);
-BRAINO_IMPORT("console_save") void braino_console_save(const void* src, int32_t len);
-BRAINO_IMPORT("console_clear") void braino_console_clear(void);
+/* The table's slot: a game being played against another console, which
+ * belongs to the console whoever is holding it, Guest too. `seat`: who it is
+ * played against, so that near_table() finds that console again, or -1. API 4. */
+BRAINO_IMPORT("table_load")   int32_t braino_table_load(void* dst, int32_t len);
+BRAINO_IMPORT("table_save")   void braino_table_save(int32_t seat, const void* src, int32_t len);
+BRAINO_IMPORT("table_clear")  void braino_table_clear(void);
 /* The player's best score at this app; score_best() keeps `value` if it
  * beats it and says whether it did. Where there is no room to open the card
  * it is written as the game closes. */
 BRAINO_IMPORT("score_get")    int32_t braino_score_get(void);
 BRAINO_IMPORT("score_best")   int32_t braino_score_best(int32_t value, int32_t lower_is_better);
 
-/* A cue from the console's sound vocabulary (hal/Sound.h, in its order:
+/* A cue from the console's sound vocabulary, sixteen a second at most (hal/Sound.h, in its order:
  * 0 Tap, 1 Select, 2 Correct, 3 Wrong, ... up to the held note). Mute holds.
  * The firmware will not build if a number below stops naming the same cue
  * there (static_asserts in src/wasm/WasmPlay.cpp). */
@@ -188,29 +189,39 @@ BRAINO_IMPORT("sound")        void braino_sound(int32_t cue);
 enum { BRAINO_TAP = 0, BRAINO_SELECT = 1, BRAINO_CORRECT = 2, BRAINO_WRONG = 3,
        BRAINO_COIN = 5, BRAINO_LEVEL_UP = 6, BRAINO_VICTORY = 7, BRAINO_GAME_OVER = 8,
        BRAINO_YOUR_TURN = 14 };
-/* The case light, 0xRRGGBB, for at most two seconds. */
+/* The case light, 0xRRGGBB, for at most two seconds, three times a second at
+ * most. */
 BRAINO_IMPORT("light")        void braino_light(int32_t rgb, int32_t ms);
 /* 0 .. below-1, from the console's generator. */
 BRAINO_IMPORT("random")       int32_t braino_random(int32_t below);
 /* Leave for the launcher, after this frame. */
 BRAINO_IMPORT("go_home")      void braino_go_home(void);
 
-/* ---- two consoles: AppContext's nearby calls, one for one -------------
+/* ---- two consoles (API 4) ----------------------------------------------
  *
- * The beacon and Nearby must both be on; otherwise there are no seats and
- * nothing goes out. A console is known by the four-character tag it already
- * broadcasts -- never by a name. A move is five small numbers, exactly what
- * every built-in game sends: session 0-63, ply 0-127, from and to 0-63 but
- * never both 63 (that is near_end()), ack 0-127. 0 to 0 at ply 0 is the
- * presence that answers an invitation, as every built-in game sends it. A number out of range stops the app. Every console
- * in range hears every move: it is a broadcast, not a private line. */
+ * For a game whose game.txt says `nearby` under `needs` or `better-with`; any
+ * other is told that there is nobody, and sends nothing. The beacon and Nearby
+ * must both be on as well.
+ *
+ * A console nearby is a SEAT, a number from 0 to 7 that is good while the game
+ * is open. The game is never told who it is: near_label() has the console
+ * write what it is called, and a game that is saved names the seat
+ * (table_save()) and asks for it again (near_table()).
+ *
+ * A move is five small numbers, exactly what every built-in game sends:
+ * session 0-63, ply 0-127, from and to 0-63 but never both 63 (that is
+ * near_end()), ack 0-127. 0 to 0 at ply 0 is the presence that answers an
+ * invitation, as every built-in game sends it. A number out of range stops the
+ * app. Every console in range hears every move: it is a broadcast, not a
+ * private line. */
+#define BRAINO_SEATS 8
+
 typedef struct {
-    char id[4];        /* the console's tag */
-    char partner[4];   /* who it is playing, when that console is here too */
-    uint32_t silent_ms;
+    uint32_t silent_ms;   /* since it was last heard */
+    uint8_t seat;
     uint8_t session;
-    uint8_t flags;     /* BRAINO_SEAT_* */
-    uint8_t pad[2];
+    uint8_t flags;        /* BRAINO_SEAT_* */
+    uint8_t pad;
 } braino_seat;
 
 enum {
@@ -220,7 +231,9 @@ enum {
     BRAINO_SEAT_IN_GAME = 8,
     BRAINO_SEAT_WITH_US = 16,
     BRAINO_SEAT_ASKING = 32,         /* asking somebody else */
-    BRAINO_SEAT_SAME_APP = 64        /* has this app open too */
+    BRAINO_SEAT_SAME_APP = 64,       /* has this app open too */
+    BRAINO_SEAT_GIVE_WAY = 128       /* each asked the other at once, and it is us
+                                        who near_stop() and accept theirs */
 };
 
 typedef struct {
@@ -229,24 +242,36 @@ typedef struct {
     uint8_t pad[2];
 } braino_turn;
 
+/* How many are heard now. Then ask each seat, 0 to BRAINO_SEATS - 1: 1 and
+ * `out` filled while the console in it is heard, else 0. */
 BRAINO_IMPORT("near_count")   int32_t braino_near_count(void);
-BRAINO_IMPORT("near_seat")    int32_t braino_near_seat(int32_t index, braino_seat* out);
+BRAINO_IMPORT("near_seat")    int32_t braino_near_seat(int32_t seat, braino_seat* out);
+/* Writes what that console is called at (x, y), ten letters at most, as text()
+ * does: the administrator's name for it, or its own four characters. It is
+ * written for a seat that is not heard too. */
+BRAINO_IMPORT("near_label")   void braino_near_label(int32_t seat, int32_t x, int32_t y, int32_t font,
+                                                     int32_t fg, int32_t bg);
+/* A number that this console and that one both work out alike for a session:
+ * deal or roll from it and nothing need be sent. 0 with nobody there. */
+BRAINO_IMPORT("near_seed")    int32_t braino_near_seed(int32_t seat, int32_t session);
+/* The seat the saved game (table_save()) is with, heard or not; -1 for none. */
+BRAINO_IMPORT("near_table")   int32_t braino_near_table(void);
 /* -1 if it could not go out; else 1 when this console moves first. */
-BRAINO_IMPORT("near_invite")  int32_t braino_near_invite(const char* id, int32_t session);
+BRAINO_IMPORT("near_invite")  int32_t braino_near_invite(int32_t seat, int32_t session);
 BRAINO_IMPORT("near_invite_for_us") int32_t braino_near_invite_for_us(braino_seat* out);
 /* A Join pressed on the console's own invitation notice, taken once. */
 BRAINO_IMPORT("near_take_join") int32_t braino_near_take_join(braino_seat* out);
-BRAINO_IMPORT("near_publish") void braino_near_publish(int32_t session, int32_t ply, int32_t from,
-                                                       int32_t to, int32_t ack);
-BRAINO_IMPORT("near_end")     void braino_near_end(int32_t session, int32_t ply, int32_t ack);
+/* 1 when it is on the air. 0 is "not now", and nothing went out: 120 a minute
+ * is the most, and the same move said again is not counted. */
+BRAINO_IMPORT("near_publish") int32_t braino_near_publish(int32_t session, int32_t ply, int32_t from,
+                                                          int32_t to, int32_t ack);
+BRAINO_IMPORT("near_end")     int32_t braino_near_end(int32_t session, int32_t ply, int32_t ack);
 BRAINO_IMPORT("near_stop")    void braino_near_stop(void);
 BRAINO_IMPORT("near_stop_later") void braino_near_stop_later(void);
-BRAINO_IMPORT("near_turn_from") int32_t braino_near_turn_from(const char* id, int32_t session,
+BRAINO_IMPORT("near_turn_from") int32_t braino_near_turn_from(int32_t seat, int32_t session,
                                                               braino_turn* out);
-BRAINO_IMPORT("near_silent_ms") int32_t braino_near_silent_ms(const char* id);
-BRAINO_IMPORT("near_away_ms") int32_t braino_near_away_ms(const char* id);
-/* This console's own tag, into 4 chars. 0 while the beacon is off. */
-BRAINO_IMPORT("near_self")    int32_t braino_near_self(char* out);
+BRAINO_IMPORT("near_silent_ms") int32_t braino_near_silent_ms(int32_t seat);
+BRAINO_IMPORT("near_away_ms") int32_t braino_near_away_ms(int32_t seat);
 BRAINO_IMPORT("near_fresh_session") int32_t braino_near_fresh_session(int32_t low_bits,
                                                                       int32_t low_bit_count);
 

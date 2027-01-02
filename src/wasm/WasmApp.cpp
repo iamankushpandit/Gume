@@ -30,6 +30,8 @@
 #include "m3_env.h"   // M3Runtime::memoryLimit, m3_Malloc
 
 #include "engine/NearbyPlay.h"
+#include "engine/PeerNames.h"
+#include "hal/PlayAbilities.h"
 #include "ui/Renderer.h"
 #include "ui/Lang.h"
 #include "ui/Ui.h"
@@ -93,6 +95,10 @@ void logLine(const char* fmt, ...) {
     va_start(ap, fmt);
     sayLine(false, fmt, ap);
     va_end(ap);
+}
+
+const char* consoleName(const char* id) {
+    return PeerNames::of(static_cast<GameHost*>(run.host)->board().peerName(id), id);
 }
 
 }  // namespace WasmRun
@@ -327,7 +333,7 @@ const void* callTheConsole(const HostCall& c) {
     char shape[CardCalls::PLAIN];
     const int given = CardCalls::plain(*c.link, shape);
     for (int i = 0; i < given; ++i) numbers[i] = static_cast<int32_t>(from[i]);
-    const int32_t said = CardCalls::make(*c.link, guest, numbers);
+    const int32_t said = CardCalls::make(*c.link, guest, numbers, run.nearby);
     if (guest.stopped()) return guest.stopped();
     if (answers) memcpy(c.sp, &said, sizeof(said));
     return m3Err_none;
@@ -533,6 +539,10 @@ void WasmApp::start(AppContext& host) {
     run.notes.begin(millis());
     run.cardKept = WasmFiles::hasFolder(open_);
     run.files = 0;
+    run.nearby = !run.cardKept;   // a bench's bare file has no listing to say it
+    run.seats = CardSeats::Table();
+    run.used = CardBudget::Used();
+    run.saying = false;
     /* A bare <name>.wasm -- no folder, no listing, nothing checked -- is a
      * bench's alone (CardBench.h). A product does not list one, and this
      * is the door a name typed on the serial console comes through too. */
@@ -556,6 +566,7 @@ void WasmApp::start(AppContext& host) {
             return;
         }
         snprintf(title_, sizeof(title_), "%s", listing.title);
+        run.nearby = ((listing.needs | listing.betterWith) & PlayAbilities::NEARBY) != 0;
         snprintf(wantHash, sizeof(wantHash), "%s", listing.sha256);
         const uint32_t asked = static_cast<uint32_t>(listing.memoryKb) * 1024u;
         if (asked < memoryCap) memoryCap = asked;
@@ -590,6 +601,7 @@ void WasmApp::start(AppContext& host) {
         return;
     }
     readBest();
+    readTable();
     /* The stack first, while the heap still has its one large block. How
      * much is WasmDepth::stackFor()'s, by what is free now, Wi-Fi away. */
     uint32_t nativeStack = 0;

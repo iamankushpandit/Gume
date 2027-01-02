@@ -73,14 +73,14 @@ def in_fifth(body):
 # Global 0 is "drawn", global 1 the colour.
 ONCE = (bytes([GLOBAL_GET, 0, IF, VOID, RETURN, END]) + paint(bytes([GLOBAL_GET, 1])) + const(1)
         + bytes([GLOBAL_SET, 0]))
-SAVE = const(16) + const(4) + bytes([CALL, 0])
+SAVE = const(-1) + const(16) + const(4) + bytes([CALL, 0])
 SAVED = store(16, int.from_bytes(b"kept", "little")) + SAVE + const(16) + const(4) + bytes([CALL, 1])
 BUMP = const(16) + const(16) + bytes([I32_LOAD, 2, 0]) + const(1) + bytes([I32_ADD, I32_STORE, 2, 0])
 # Global 0 is "blacked": the whole area, then the field for ever.
 FIELD = (bytes([GLOBAL_GET, 0]) + const(0) + bytes([I32_NE, IF, VOID]) + const(80) + const(20) + const(160)
          + const(120) + const(MAGENTA) + bytes([CALL, 0, RETURN, END]) + paint(const(MAGENTA)) + paint(const(0))
          + const(1) + bytes([GLOBAL_SET, 0]))
-KEEP = [("braino", "console_save", 4), ("braino", "log", 4)]
+KEEP = [("braino", "table_save", 5), ("braino", "log", 4)]
 
 GAMES = {
     "wkonce": module([(0, NOTHING, "init"), (1, ONCE, "frame")], imports=[FILL],

@@ -391,28 +391,26 @@ CARD_CALL(fill_shapes) {
     return all ? 0 : g.outside();
 }
 
-CARD_CALL(text) {
-    int32_t x = a[0];
-    int32_t y = a[1];
-    const uint32_t s = static_cast<uint32_t>(a[2]);
-    int32_t len = a[3];
-    int32_t font = a[4];
-    int32_t fg = a[5];
-    int32_t bg = a[6];
-    if (len <= 0 || !WasmClip::sane(x, y)) return 0;
+void write(const char* words, int32_t x, int32_t y, int32_t font, int32_t fg, int32_t bg) {
+    if (!WasmClip::sane(x, y)) return;
     NativeTimer t;
-    char buf[64];
-    const int32_t n = len < static_cast<int32_t>(sizeof(buf)) - 1 ? len : sizeof(buf) - 1;
-    if (!g.read(s, buf, static_cast<uint32_t>(n))) return g.outside();
-    buf[n] = 0;
     run.gfx->setViewport(run.ox, run.oy, run.aw, run.ah, false);
     run.gfx->setTextDatum(TL_DATUM);
     if (bg < 0) run.gfx->setTextColor(static_cast<uint16_t>(fg));
     else run.gfx->setTextColor(static_cast<uint16_t>(fg), static_cast<uint16_t>(bg), true);
-    run.gfx->drawString(buf, run.ox + x, run.oy + y, font == 1 ? 1 : 2);
+    run.gfx->drawString(words, run.ox + x, run.oy + y, font == 1 ? 1 : 2);
     run.gfx->resetViewport();
     /* Near enough: a letter is about 6 by 8 in font 1 and 8 by 16 in font 2. */
-    drew(x, y, n * (font == 1 ? 6 : 8), font == 1 ? 8 : 16, bg < 0 ? 1 : fg | bg);
+    drew(x, y, static_cast<int32_t>(strlen(words)) * (font == 1 ? 6 : 8), font == 1 ? 8 : 16, bg < 0 ? 1 : fg | bg);
+}
+
+CARD_CALL(text) {
+    char buf[64];
+    if (a[3] <= 0) return 0;
+    const int32_t n = a[3] < static_cast<int32_t>(sizeof(buf)) - 1 ? a[3] : sizeof(buf) - 1;
+    if (!g.read(static_cast<uint32_t>(a[2]), buf, static_cast<uint32_t>(n))) return g.outside();
+    buf[n] = 0;
+    write(buf, a[0], a[1], a[4], a[5], a[6]);
     return 0;
 }
 

@@ -2333,8 +2333,8 @@ msgstr "Ей недоступны интернет,\nнастройки и им�
 
 #: src/games/AboutApp.cpp
 #, fuzzy
-msgid "Its scores stay on its own card.\nWith Nearby on, it can send moves."
-msgstr "Её очки остаются на её карте.\nС «Рядом» она передаёт ходы."
+msgid "Its card keeps its scores, and the ID of a\nconsole it plays. With Nearby, it sends moves."
+msgstr "На её карте — очки и ID второй консоли.\nС «Рядом» она передаёт ходы."
 
 #: src/games/AboutApp.cpp
 #, fuzzy

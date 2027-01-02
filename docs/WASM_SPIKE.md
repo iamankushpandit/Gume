@@ -368,14 +368,14 @@ app sees it.
 | Sound (`playSound`, `beepOk`/`beepError`) | nearly all | yes: `sound(cue)` | through `playSound()`, so Mute holds. The find bell and the boot phrase are refused: the bell means "this console is being looked for" |
 | The case light (`pulseRgb`) | many | yes: `light(rgb, ms)` | two seconds at most, so it is a pulse, never a light an app holds on |
 | Chance | 45 | yes: `random(n)` | the console's generator |
-| The battery (`batteryLow`) | the 9 board games | yes | a yes or no, as games are given it |
+| The battery (`batteryLow`) | the 9 board games | no | the console shows its own notice over any game |
 | Go home | 4 | yes: `go_home()` | done by the runtime between frames: going home unloads the runtime the call is in |
-| **Play another console** (every `nearby*` call) | Backgammon, Chess, Go, Ludo, Mancala, Vepoly, Mirabble, Mosaic, Sea Battle | yes: the same calls, one for one (`near_*`) | below |
-| Keep a game across consoles in the console's slot | the same 9 | yes: `console_load`/`console_save`/`console_clear` | one file an app, in its folder's `saves/`; kept for Guest, as for every game across consoles |
+| **Play another console** (every `nearby*` call) | Backgammon, Chess, Go, Ludo, Mancala, Vepoly, Mirabble, Mosaic, Sea Battle | yes: the same calls, one for one (`near_*`), by seat | below |
+| Keep a game across consoles in the console's slot | the same 9 | yes: `table_load`/`table_save`/`table_clear` | one file an app, in its folder's `saves/`; kept for Guest, as for every game across consoles |
 | Levels that follow the player (`courseLevel`, `Course::Ladder`) | 34 courses | **no** | the level is stored under a game's id in the catalogue; an app has none. It could keep its own in a slot, but then the console's `level` command and the administrator's tools do not reach it |
 | Practice history (`practice*`) | Counting, Fingers, Math | no | the same reason |
 | Players' names and scores (`consolePlayer*`) | Odd One Out | **no, on purpose** | a name is the one thing an app could carry onto the air (below) |
-| A peer console's label (`NearbySeat::name`) | every lobby | **no, on purpose** | the same; an app sees a console's tag, which that console already broadcasts |
+| A peer console's label (`NearbySeat::name`) | every lobby | **no, on purpose** | the same. It sees a seat, 0 to 7, and has the console write what that one is called (`near_label`) |
 | Translation (`Lang::tr`) | every system screen; games as they are converted | no | an app's words are its own; a host call taking an English key into the console's tables would be the way |
 | The themed helpers (`Ui::` buttons, tiles, palettes in every theme) | 84 files | no | an app draws in raw colours and does not follow the theme. These must stay native and become host calls, or every app carries its own copy |
 | Big read-only tables (words, countries, elements, glyphs, flags) | 8 | no | they are hundreds of KB; an app would need a call that reads its own data file a piece at a time |
@@ -392,7 +392,8 @@ service's coin toss for who starts, numbered plies, acks, a move checked
 against this console's own position, an ending, the console's slot and a
 best score -- and it follows Mancala's protocol, the reference every nearby
 game uses (`src/games/MancalaNet.cpp`). It plays itself, so two consoles can
-be tested with nobody holding them: the smaller tag invites, and a console
+be tested with nobody holding them: a console invites one that has the
+game open, and a console
 takes stones after a moment unless a finger picks first.
 
 **On the PC build, two consoles over `BRAINO_BLE_LOOPBACK`:** one invited,
@@ -485,7 +486,7 @@ than asking it to behave:
   chooses (`from`, `to`), plus the ply and the ack, every time the other
   console acknowledges -- tens of bits a second. Every console in range hears
   every move. What an app can read is a player's touches and keys, its own
-  stored data, its own score and the console's tag, so a hostile app could
+  stored data and its own score, so a hostile app could
   send what a player draws or types on it, slowly, to anybody listening. The
   API cannot tell a move from a message, because it does not know the game.
   **So an app from a card must be trusted the way a built-in game is** --

@@ -302,7 +302,10 @@ def problems_in(info):
 
 # The number of wasm/braino.h's calls that came after API 1. A listing says the
 # lowest its game needs, so a game without them still plays on 5.16.
-SINCE = {"file_read": 2, "picture": 3, "fill_shapes": 3}
+SINCE = {"file_read": 2, "picture": 3, "fill_shapes": 3,
+         **dict.fromkeys(("table_load", "table_save", "table_clear", "near_seat", "near_label", "near_seed",
+                          "near_table", "near_invite", "near_invite_for_us", "near_take_join", "near_publish",
+                          "near_end", "near_turn_from", "near_silent_ms", "near_away_ms"), 4)}
 
 
 def api_for(info):

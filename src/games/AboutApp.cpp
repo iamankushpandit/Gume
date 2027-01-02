@@ -481,7 +481,7 @@ void AboutApp::renderCards(Flow& f, Board& board) {
                ? tr("It cannot reach the internet, the settings\nor a player's name; Wi-Fi is off while it runs.")
                : tr("It cannot reach the internet,\nthe settings or a player's name."),
            Ui::muted(), PARA_GAP, Ui::Type::Caption);
-    f.para(tr("Its scores stay on its own card.\nWith Nearby on, it can send moves."),
+    f.para(tr("Its card keeps its scores, and the ID of a\nconsole it plays. With Nearby, it sends moves."),
            Ui::muted(), PARA_GAP, Ui::Type::Caption);
 }
 #endif

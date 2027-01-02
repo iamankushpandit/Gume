@@ -445,19 +445,24 @@ int32_t WasmFiles::dataRead(const char* name, uint8_t n, uint32_t at, uint8_t* d
     return ok ? static_cast<int32_t>(got) : -1;
 }
 
-int32_t WasmFiles::saveRead(const char* name, const char* file, uint8_t* dst, uint32_t cap) {
+int32_t WasmFiles::saveRead(const char* name, const char* file, uint8_t* dst, uint32_t cap, uint32_t from) {
     if (!CardGame::validId(name) || !plainName(file)) return CardSaves::NOT_READ;
     const std::string saves = savesOf(name);
     if (saves.empty()) return CardSaves::NOT_READ;
     FILE* f = fopen((saves + "/" + file).c_str(), "rb");
     if (!f) return errno == ENOENT ? CardSaves::NOT_THERE : CardSaves::NOT_READ;
-    const size_t got = fread(dst, 1, cap, f);
+    const size_t got = fseek(f, static_cast<long>(from), SEEK_SET) == 0 ? fread(dst, 1, cap, f) : 0;
     const bool ok = got == cap || !ferror(f);
     fclose(f);
     return ok ? static_cast<int32_t>(got) : CardSaves::NOT_READ;
 }
 
-bool WasmFiles::saveWrite(const char* name, const char* file, const uint8_t* data, uint32_t len) {
+bool WasmFiles::saveWrite(const char* name, const char* file, const uint8_t* data, uint32_t len,
+                          const uint8_t* head, uint32_t headLen) {
+    std::vector<uint8_t> whole(head, head + headLen);
+    whole.insert(whole.end(), data, data + len);
+    data = whole.data();
+    len = static_cast<uint32_t>(whole.size());
     if (!CardGame::validId(name) || !plainName(file) || folderOf(name).empty()) return false;
     const std::string dir = folderOf(name) + "/" + name;
     if (!isFile(dir + "/game.wasm")) return false;      // only a game in a folder keeps files
