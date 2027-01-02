@@ -101,7 +101,7 @@ made](#games-from-a-card). Two radios exist and both are narrow by design:
 | | |
 |---|---|
 | Games | 56 |
-| Flash | 3,600,409 / 3,670,016 bytes of the app partition (**98.1%**) |
+| Flash | 3,600,617 / 3,670,016 bytes of the app partition (**98.1%**) |
 | RAM | 98,780 / 327,680 bytes (**30.1%**) |
 | Artwork | 195 country flags and the 26 hands of Sign ABC — about 520 KB (15% of the image) |
 
@@ -3322,6 +3322,13 @@ src/
     PlayRecord.cpp      eight weeks of play per game: how many, how right (pure)
     PracticeLog.cpp     thirty days of practice per level: right, wrong, time
     ContentLoader.cpp   optional SD-card config (everything has defaults)
+  vm/                   the runner for card games that are read from the card in
+                        pieces; no image uses it yet (pure, host-tested)
+    Rv32.cpp            the machine: RISC-V, and every read and write kept inside
+                        the game's own memory and program
+    Pages.h             the pieces of a program in memory, each held to its sum
+    Window.h            how many pieces a console has room for
+    Vm.h                what the console lends the runner: memory, a clock
   wasm/                 games from a card: WebAssembly games run by wasm3
                         (GUME_CARD_GAMES) -- see docs/WASM_SPIKE.md
     CardGame.h          a card game's folder and its listing (pure, host-tested)

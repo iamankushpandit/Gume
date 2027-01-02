@@ -556,6 +556,13 @@ wrong underneath. Named here so this page lists every one.
   launcher's tiles, that their words stand inside them in every language, and
   that no icon draws another over itself; `check_catalog.py` keeps one icon to
   one tile.
+- `vm_rv32_test.cpp` and `vm_window_test.cpp`: the runner for card games in
+  pieces, which no console plays yet. It is held against a second machine
+  written from the RISC-V specification, over every instruction and 16,000
+  made-up, damaged and random programs; nothing in a file makes it read or
+  write outside the game, or go on for ever; a card pulled out and put back
+  at every other read changes no result; and a console opens a game only with
+  room left for itself.
 - `filled_picture_test.cpp`: a picture drawn a row or a column at a time
   (Human Body's figure, Coin Flip's coin) has no gaps on any panel, and a
   pie's wedges and spokes end on its rim; a shape Shape Arith takes away
