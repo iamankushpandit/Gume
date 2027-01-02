@@ -1260,10 +1260,11 @@ def counter_script():
 # What every page counts besides visits, on the website only: each link and
 # button pressed (a star under click-star-<where>), each choice made in a list,
 # which headings are read (read-<page>-<part>), and how long the page is in use
-# (time-10s, -1m, -3m, -10m). GoatCounter and Umami get the same names. The
+# (time-<page>-10s, -1m, -3m, -10m). GoatCounter and Umami get the same names. The
 # named download, install and tab counts stay as they are: GoatCounter's own
 # script takes those, and Umami is told them from here. Nothing typed is read,
-# nothing is stored in the browser, and no visitor is given a number.
+# nothing is stored in the browser, and no visitor is given a number here. The
+# services tell visits apart on their own servers; PRIVACY.md says how.
 # It listens as the click leaves the page, not as it enters: the message before
 # an install stops the first click, and only the one that goes on is counted.
 ALSO_COUNT = r"""<script>
@@ -1272,9 +1273,11 @@ ALSO_COUNT = r"""<script>
     if (document.readyState === 'complete') { tell(); }
     else { window.addEventListener('load', tell, { once: true }); }
   }
+  /* Umami cuts a name at fifty characters; keep the end, which tells two apart. */
+  function short(name) { return name.length <= 50 ? name : name.slice(0, 37) + '~' + name.slice(-12); }
   window.alsoCount = function (name) {
     whenLoaded(function () {
-      if (window.umami && window.umami.track) { window.umami.track(name.slice(0, 50), { link: name }); }
+      if (window.umami && window.umami.track) { window.umami.track(short(name), { link: name }); }
     });
   };
   function count(name) {
@@ -1338,7 +1341,7 @@ ALSO_COUNT = r"""<script>
   setInterval(function () {
     var watching = document.activeElement && document.activeElement.nodeName === 'IFRAME';
     if (document.visibilityState !== 'visible' || (!watching && Date.now() - active > 60000)) { return; }
-    add('time', 600);
+    add('time-' + place(), 600);
     if (document.querySelector('dialog[open]')) { return; }
     var reading = null;
     document.querySelectorAll('h1,h2').forEach(function (head) {
